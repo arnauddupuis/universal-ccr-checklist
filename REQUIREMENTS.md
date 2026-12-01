@@ -1,0 +1,192 @@
+# Universal CCR Checklist
+
+## Introduction
+
+The goal of this project is to create a mobile application for Android as a primary target and iOS as a future secondary target.
+The application is a universal digital Closed Circuit Rebreather checklist for technical scuba divers.
+"Universal" means that we are going to ship the application with a couple of pre-configured checklists but the user can add its own (and even share it through an import/export mechanism).
+
+**CRITICAL KNOWLEDGE:** CCR divers life are in danger if the checklist is not completed correctly. Nothing about the checklists, the cells or the thresholds may be left to memory or supposition: it comes from the input data, from reputable sources, or from asking Arnaud.
+
+The application does not replace the manufacturer's procedures or proper rebreather training. It must say so in a disclaimer.
+
+## Project steps
+
+The project needs to follow the following steps:
+
+1. In the input_data/checklists_templates directory, there are a couple of checklists for popular rebreathers (JJ, Optima CM, rEvo, Sidewinder and Symbios CM). They need to be analyzed for the AI agents to understand and document what a checklist for CCR divers is, what are the similitudes between all of them, the differences, as well as the type of data expected for each fields.
+2. In the input_data/scanned_checklists directory, there are a list of my own Sidewinder checklist. They need to be analyzed to understand how they are actually filled. A feature of the application will be to scan a hand-filled form to add it to the list (using OCR).
+3. Once the data are analyzed generate a report with the AI agent's conclusions. The agent need to ask any questions he may have, leave nothing to memory or supposition (see **CRITICAL KNOWLEDGE** above: the agent needs to **understand** the checklists and their usefulness), access reputable sources on the internet to complete its knowledge and ask me as an experienced technical and CCR diver for any information it may miss.
+4. Validate the report with me (Arnaud).
+5. Once the report is validated, create a plan for the development of the application features (see below). During that phase, research current UI/UX recommendations for mobile applications.
+6. Validate the plan with me.
+7. Develop the whole application for Android with Flutter, using Android Studio (/home/arnaud/Local_Installs/android-studio) and Genymotion (see `Tooling` below).
+8. Report when the first version is available, fully functional and fully tested (see `Testing and definition of done` below).
+
+Every report and plan is written into a document in the `docs` directory, with a summary given in the chat.
+
+## Platform and distribution
+
+- **Framework:** Flutter, one code base for Android now and iOS later.
+- **Minimum Android version:** Android 14.0 (API 34).
+- **Distribution:** Google Play Store, and an APK on GitHub if we can. F-Droid is not a target, so Google Play SDKs can be used. Distribution should not be a blocker: if the only viable way is to distribute through the Play Store, we stick with it.
+- **License:** Apache 2.0.
+- **Offline first:** offline is the main target. Only the Google Drive backup needs a network.
+- **Field conditions:** the application is used at dive sites. It must be readable in sunlight, usable with wet hands (large touch targets) and keep the screen on while a checklist is running.
+- **Units:** a setting, Metric or Imperial.
+- **Languages:** English by default, with translations for French, Spanish, German and Polish.
+- **Dates:** YYYY-MM-DD.
+
+### Tooling
+
+- Flutter SDK: /home/arnaud/Local_Installs/flutter/
+- Android Studio: /home/arnaud/Local_Installs/android-studio
+- Genymotion Cloud account through the Genymotion Skill (/home/arnaud/Code/Genymobile/genymotion-skills/ using branch feat/agent-ready-skill).
+- Local Genymotion with gmtool (/home/arnaud/Local_Installs/genymotion) can be used instead if it is easier.
+- A local device was created for this project in Genymotion Desktop, to be used when Google Play Services are needed: `universal-ccr-dev-device` (UUID `ffc119cc-3f09-460d-96af-9af60e69eacb`, listed by `gmtool admin list`).
+- Genymotion usage cost is not a concern.
+
+## Data
+
+The data available in the `input_data` directory are to be used to understand the functional requirements of the application. They are not committed to the repository (see `.gitignore`).
+The application needs to be flexible enough to allow for the creation of checklists for rebreather that are currently unknown to us. This means that each field needs to be configurable (a feature of the application will be a creation wizard to help the user to create a new checklist).
+The data in `input_data` and the `scanned_checklists` need to be used to determine the type of the data for each field (PO2 is in bar and bar is a floating number in that case, milliVolts and Volts are floats, etc.)
+
+The data needs to be saved locally on the device as a sqlite or json database.
+
+The history of the checklists is important as it allows to follow some important metrics over time (O2 cells millivolts, computer battery charge, etc.). Therefore the data need to be exploitable for statistics purposes (see `Features` below).
+
+I would like the data to be as open as possible (that's why I'm suggestion sqlite or json).
+
+### Models, units and checklists
+
+- A **CCR model** is a type of rebreather (Sidewinder, JJ, etc.). Checklists are attached to a model.
+- A **CCR unit** is a rebreather owned by the user. Its O2 cells and its checklist history belong to it.
+- A model can have several checklists (Assembly, Pre-dive, Post-dive, etc.), because they address different moments in the lifecycle of a dive.
+- A checklist can be divided into sections (like "Closed loop", "Open Loop", "Negative", etc.), we need to be able to represent these sections.
+- Some models exist in many configurations. The rEvo will need several variations (see `Pre-configured checklists` below).
+
+### Fields
+
+Every field has:
+
+- a **label** to identify it,
+- a **question / checklist item** displayed to the user,
+- an **answer**, which has a type.
+
+The answer type is not necessarily a basic type. For example `O2Cell` can be a type, and that type requires a cell ID. This is what lets the application know what a value means (which cell, which battery) for the statistics.
+
+Rules that apply to fields:
+
+- **Mandatory:** each field has a `mandatory` boolean. If a field is marked mandatory, a value is needed to move forward.
+- **Out of range or failed item:** warn and record. The application does not block: ultimately the diver is responsible for diving its unit or not.
+- **Warning levels:** there are three levels, info (in blue for example), warning (in orange) and critical warning (in red). A critical warning is recorded but does not prevent the checklist from finishing.
+- **Optional or configuration-dependent items:** some items only apply when the unit is equipped with specific hardware (the `**` and square brackets of the rEvo checklist). We need to be able to represent them.
+- **Timed steps:** some items have a duration (pre-breathe for 5 minutes, negative check for 30 seconds, etc.). They are in scope: the application shows the duration of the test and offers a button to run a timer if the user wants to.
+- **Scrubber time:** in scope as an optional field (we usually have our scrubber time on our computer).
+- **Free notes:** a checklist has a free notes field, because divers sometimes write extra information by hand on their paper checklist. No more than that is needed.
+
+### Linearity worksheet
+
+The linearity worksheet is a specific field type. It is configured with the number of sensors (usually 3, but some units like the rEvo can have 5).
+
+For each sensor:
+
+1. Note the millivolts of the O2 sensor in the air.
+2. Divide that number by 0.21. This gives the theoretical value in O2. (Computed by the application.)
+3. When doing the O2 flush, note the millivolts.
+4. Divide the actual millivolts by the theoretical value. This gives a coefficient that tells us how close to the theoretical value we are. (Computed by the application.)
+
+Rules:
+
+- The worksheet needs to be shown at the relevant steps of the checklist: it cannot be filled in one go.
+- The coefficient is shown as a percentage, as it is an indicator of the current health of the cells.
+- I wouldn't dive with a number below 75%: it is a critical warning.
+
+The linearity worksheet is the only calculation found in the checklists of `input_data`. A general formula editor is therefore not wanted for now (this may be reconsidered later).
+
+### O2 cells
+
+- Every cell has its own identity.
+- The number of cells is mostly defined by the model: the vast majority of CCR models have 3 O2 cells, but some models like the rEvo *can* have 5.
+- Some cells are galvanic, others are solid state sensors, and some units like the rEvo can mix them (2 solid state sensors and 3 galvanic).
+- The rules live in the **cell type**. They are a configuration option that the user can edit, with 3 limiting factors:
+  - **age**,
+  - **mV**,
+  - **linearity health** (optional).
+- When a checklist gives its own range for a value, the checklist wins over the cell type: it is the manufacturer's recommendation. A value outside the range printed by a checklist is a warning.
+- Galvanic cells:
+  - The date of installation drives the end of life (cells are preserved in airtight bags filled with nitrogen, so they do not decay in storage).
+  - Age: we start being careful around the 12 to 18 month period. A cell past its age limit is a warning. The limit is 12 months by default, and it is a configurable setting.
+  - mV in air: below 8.5 mV is an info, below 8 mV is a warning and below 7.5 mV is a critical warning.
+  - mV in O2: we don't want to dive with cells below 35 mV. This is a critical warning.
+  - Linearity: below 75% is a critical warning.
+- Solid state sensors can last many years, so they should have an expiration date far in the future. Their actual lifetime needs to be researched.
+
+### Backup and sharing
+
+- **Google Drive:** backup and import, not a two-way synchronization. On import it replaces everything, so we need a very explicit warning if the local database is not empty. Not mandatory for the first version.
+- **Checklist import/export:** an imported checklist needs to be validated before it is accepted.
+
+## Features
+
+Here is a list of the features that needs to be implemented for the first version of the application.
+
+### Checklists
+
+- Settings with the user's name, its owned CCR units and default one (if only one unit is owned it is the default one), the possibility to select dark/light/system mode, the units (Metric / Imperial) and the language.
+- Create a checklist from scratch (a wizard helps the user with the fields to add and their type). The checklist needs to be attached to a CCR model and the number and type of O2 cells needs to be configurable (see `O2 cells` above).
+- "Execute" a checklist: start a checklist process (process can be started for any units defined, but uses the `default` one by default), pre-fill user data (name, date, time) and help the user run the checklist. Technical scuba divers are "no non-sense" divers so we don't need to hold their hands, have slow moving animation, fields that appears over time, etc. A scrollable checklist is probably the best format. The user may have to leave the application to use its calculator for example, so every time a field is changed, we need to save the current state of the checklist. The date needs to be changeable by hand (it is a pre-filled editable field) in case the diver wants to add its past checklist manually.
+- One checklist at a time: a diver should be focused on the current checklist, so there is never more than one checklist in progress.
+- When the diver is done, before marking the checklist as complete, we need to have a big button that forces the question "Are you certain that you correctly check everything (need I remind you that your life depend on it)?". When the user click it, we mark the checklist at completed.
+- A checklist can also end with an "Aborted / Do not dive" outcome.
+- Once a checklist is marked completed it is immutable: it can be neither modified nor deleted (in the first version at least).
+- Import a manual checklist: import a checklist by scanning a picture of a manually filled checklist (see `Import of a manual checklist` below).
+- List past checklists: each element of the list is clickable and shows a read-only representation of the checklist.
+- Utility: the user need to have the ability to tell the application that it changed the O2 cells (this sets the change date to now). If no information are available, the user need to be able to input an approximate date for the last change date. We need to display a warning when the galvanic cells are nearing their end of life. The warning is shown on the home screen, during the checklist and as a notification.
+
+### Import of a manual checklist
+
+- The goal is for the feature to be sufficiently intelligent to discover the fields/values pairs in the picture and match them to our own fields (not to recognize a specific checklist).
+- The recognition runs on the device.
+- The scan basically pre-fills a new checklist that needs to be validated by the user. The user reviews the data before it is saved and completes the fields that are missing, including the mandatory ones. This is the only moment the data can be changed: the OCR may not be accurate enough. Once validated, the checklist is immutable like any other.
+- The picture does not need to be kept alongside the record.
+- Paper checklists are filled by humans. The scans in `input_data/scanned_checklists` show what to expect:
+  - calculated columns are sometimes left blank,
+  - the linearity is written sometimes as a coefficient (0.91) and sometimes as a percentage (91),
+  - the computer battery voltage is written in the margin because the paper form has no field for it,
+  - dates are written in several formats,
+  - extra information is sometimes written by hand.
+- The application computes the calculated values itself.
+- More hand-filled checklists will be added to `input_data/scanned_checklists`.
+
+### Pre-configured checklists
+
+- The application ships with checklists for the JJ, O2ptima CM, rEvo, Sidewinder and Symbios CM. We have the rights to ship them.
+- The Sidewinder checklist gets a real field for the computer battery voltage (for statistics purposes).
+- The rEvo can have a lot of configurations, so it will need multiple variations. They use 3 to 5 cells, the pre-jump check and the value validation, taken from the 2 rEvo documents of `input_data`.
+
+### Statistics
+
+- O2 cells millivolt evolution over time (per cell)
+- time since an O2 cell was changed (per cell)
+- charge of the computer battery over time.
+- everything else that can be measured.
+
+## Testing and definition of done
+
+- Both unit and functional tests.
+- Coverage expectation: 85%.
+- Tested on API 36 (Android 16.0). A generic Genymotion device is fine.
+- The OCR is tested with the media injection of Genymotion.
+
+## Glossary
+
+- **GF:** GreenFlash, Halcyon's proprietary solid-state optical oxygen sensor (Symbios checklist).
+- **.18/.19:** in the Sidewinder checklist, the PO2 during the negative check should hold around 0.18 or 0.19 bar.
+- **RCT:** remaining cycle time. The rEvo can be equipped with a CO2 absorbent monitor. Instead of pre-breathing their unit for 5 minutes, these divers pre-breathe until RCT is over 45 minutes.
+- **`**` and square brackets:** in the official rEvo checklists (v0.4), they mark optional or configuration-dependent items that only apply if the unit is equipped with specific hardware, such as a Shearwater controller (for eCCR units rather than manual mCCR units) or the rMS (rEvo Monitoring System).
+
+## Open points
+
+None at the moment. Points that come up later are listed here until they are decided.
