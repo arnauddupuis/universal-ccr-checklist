@@ -20,7 +20,7 @@ REQUIREMENTS.md has not been changed for this report. Where a source disagrees w
 6. **A pre-dive linearity check cannot show the failure it is often thought to show.** Several sources say that a cell can pass at the surface and still be unable to read a high PO2 during the dive.
 7. **Three design decisions of the application go against what safety sources recommend:** a failed check does not stop the checklist, every step is a bare tick, and the pre-entry checklist is treated as secondary. They are Arnaud's to keep or change; section 4 gives the sources.
 
-There are 16 questions for Arnaud at the end.
+There are 21 questions for Arnaud at the end.
 
 ## 1. How this report was made
 
@@ -31,7 +31,7 @@ There are 16 questions for Arnaud at the end.
 - **Limits of the sources.**
   - The Rebreather Forum 3 proceedings and one HSE report came from archived copies of their official addresses.
   - The only copy of the Rebreather Forum 4 proceedings that could be downloaded is on a magazine's site. The Forum 4 consensus statements come from the journal that published them.
-  - Three rEvo checklist cards exist only as photographs published by rEvo; an agent typed them out by eye.
+  - Three rEvo checklist cards exist only as photographs published by rEvo; an agent typed them out by eye, so the script check proves nothing for them. The English v0.6 card was read again on the photograph for this report.
   - Statements made by one speaker in a forum's proceedings are that speaker's opinion, not the forum's position. They are attributed by name.
 
 ## 2. What a rebreather checklist is, according to the sources
@@ -45,10 +45,10 @@ There are 16 questions for Arnaud at the end.
 
 ### Three or four checklists, not one
 
-| Checklist | What the sources say it is for | In our material |
+| Checklist | What the sources say it is for | Closest lists in our material (our own matching, not the sources') |
 |---|---|---|
 | Assembly (build) | Named by Forum 3 as part of pre-dive preparation. | All units except the O2ptima Survival and Preflight page |
-| Immediate pre-dive | Named by Forum 3. | Symbios "Onsite", rEvo "closed check", FX CCR "Pre-Dive Checks", KISS second sheet |
+| Immediate pre-dive | Named by Forum 3. | Symbios "Onsite", rEvo "closed check", FX CCR "Pre-Dive Checks" |
 | Pre-entry (pre-jump) | Forum 4: "a brief checklist addressing contextually relevant critical safety items" done "just prior to water entry". | O2ptima "Preflight", rEvo "pre-jump check", JJ-CCR 9.2, FX CCR pre-jump drill |
 | Post-dive | Named by Forum 3. | None of our checklists. Dive Rite publishes one for the O2ptima CM, which we do not have. |
 
@@ -109,7 +109,7 @@ Each point gives what REQUIREMENTS.md says, what the sources say, and the questi
   - AP Diving: "Oxygen cells constantly deteriorate and have a finite life, even in the sealed packaging."
   - Dive Rite: "Even unused sensors still in their original packaging have a limited shelf life."
   - Against that, rEvo assumes that service life starts "when it was taken out of the sealed bag", adding "This seems correct as long as the production date was less then one year before installation."
-- **Sources, on storing in an inert gas:** three manufacturers warn against it. Dive Rite: "Sensors should never be frozen, vacuum sealed, or stored in inert gas or desiccant in an attempt to increase their life span."
+- **Sources, on storing in an inert gas:** three manufacturers warn against it. Dive Rite: "Sensors should never be frozen, vacuum sealed, or stored in inert gas or desiccant in an attempt to increase their life span." These warnings are about divers trying to extend the life of a cell. Arnaud's sentence may be about the bag the cell is sold in, and no source read says what that bag contains.
 
 **4.2 Which date drives the end of life.** *(question 1)*
 
@@ -122,8 +122,8 @@ Each point gives what REQUIREMENTS.md says, what the sources say, and the questi
 | JJ-CCR | "12 months of use in the rebreather" | "15 months from date of manufacture" |
 | Divesoft | "one year after putting them into operation" | "18 months max after their date of manufacture" |
 | AP Diving | cells "expected" to last 12 months | "Under no circumstances should you use the oxygen cells beyond 18 months from date of manufacture." |
-| Halcyon (Symbios) | none found | "Replace 1 year from manufacturing date" |
-| KISS (Sidewinder) | changed every year, counted from the day the bag is opened | none found |
+| Halcyon (Symbios) | not stated in what was read | "Replace 1 year from manufacturing date" |
+| KISS (Sidewinder) | changed every year, counted from the day the bag is opened | not stated in what was read |
 | rEvo | replace one cell when the youngest "reaches the age of 6 months" | see 4.1 |
 
 - **Also:** the Rebreather Forum 4 recommended that manufacturers consider "oxygen sensor replacement warnings in rebreather operating systems", discussed as "based on elapsed time since sensor manufacture."
@@ -142,23 +142,23 @@ Each point gives what REQUIREMENTS.md says, what the sources say, and the questi
 | Analytical Industries, PSR-11-39-MD | "Signal Output: 8.5-14 mV" |
 | Dive Rite | 8 to 14 mV in the specifications; 10 to 14 mV on the checklist |
 
-- **What it means:** for the Sidewinder, the manufacturer's lower limit (9 mV) is above all three of Arnaud's levels. Under "the checklist wins", the Protec sheet prints no range, so the cell type's levels apply and a cell at 8.7 mV would raise nothing.
+- **What it means:** the KISS manual lists three K-22D sensors for the Sidewinder, and its lower limit for that sensor (9 mV) is above all three of Arnaud's levels. Under "the checklist wins", the Protec sheet prints no range, so the cell type's levels apply and a cell at 8.7 mV would raise nothing. Whether Arnaud's unit has K-22D sensors is part of question 2.
 
 **4.4 Millivolts in oxygen.** *(question 2)*
 
 - **Arnaud:** critical below 35 mV.
-- **Sources:** Shearwater, whose computer is on the Sidewinder, the JJ-CCR, the O2ptima and the FX CCR: "Good sensors should be in the range of 35 - 65 mV at sea level in 100% oxygen. A sensor will fail calibration if not in the range of 30mV to 70 mV." The rEvodream switches a sensor off below 36 mV. Dive Rite's checklist prints 50 to 62 mV.
-- **What it means:** 35 mV agrees with Shearwater's lower figure. The sources add an upper limit that REQUIREMENTS.md does not have.
+- **Sources:** Shearwater, whose computer is on the Sidewinder, the JJ-CCR, the O2ptima and the FX CCR: "Good sensors should be in the range of 35 - 65 mV at sea level in 100% oxygen. A sensor will fail calibration if not in the range of 30mV to 70 mV." The KISS manual gives 35 to 60 mV for good sensors. The rEvodream switches a sensor off below 36 mV. Dive Rite's checklist prints 50 to 62 mV.
+- **What it means:** 35 mV agrees with Shearwater's lower figure. The sources add an upper limit that REQUIREMENTS.md does not have, and they do not agree on it: 60, 62 or 65 mV.
 
 **4.5 The linearity limit.** *(question 3)*
 
 - **Arnaud:** critical below 75%.
-- **Sources:** none gives 75%, and every criterion found is far tighter.
-  - Analytical Industries, factory test: "the output must be linear within +2.5% of its theoretical value at 100% oxygen."
+- **Sources:** none gives 75%, and every criterion found is tighter.
+  - Analytical Industries, for its own 45 second factory test: "the output must be linear within +2.5% of its theoretical value at 100% oxygen." This is a factory test, not a diver's check.
   - Halcyon: sensors exposed to air after an oxygen calibration "must stabilize at 0.21 bar ±0.02".
   - rEvo: after calibration, in air, "the calibration was correct if the displayed values are between 0.20 and 0.22."
   - FX CCR checklist (printed): within ±2 mV of the expected value.
-- **Step 2:** the 18 results on Arnaud's sheets lie between 87.8% and 94.1%. All would fail the FX CCR and Analytical Industries criteria, and all pass at 75%.
+- **Step 2:** the 18 results on Arnaud's sheets lie between 87.8% and 94.1%. In every one of the 18 rows the reading in oxygen is more than 2 mV below the expected value, so all would fail the FX CCR checklist's rule, and all pass at 75%.
 - **Also:** the manufacturers' bands are two-sided. REQUIREMENTS.md has no rule for a result well above 100%.
 - **Possible explanation, to confirm with Arnaud:** the Shearwater manual says "The default value of 0.98 is for pure oxygen, but assumes about 2% water vapor", and the Sidewinder form says to open the mouthpiece "slightly" for the flush. A flush that does not reach pure oxygen would lower every result in the same way. This is a hypothesis, not a finding.
 
@@ -166,7 +166,7 @@ Each point gives what REQUIREMENTS.md says, what the sources say, and the questi
 
 - **Arnaud:** the result is "an indicator of the current health of the cells".
 - **Sources:**
-  - The KISS manual names the linearity check only as an in-water skill: "Linearity check of sensors at approximately 5 meter/16 feet on pure oxygen".
+  - The KISS manual's checklist has no linearity step. Its training standards list one as an in-water skill: "Linearity check of sensors at approximately 5 meter/16 feet on pure oxygen".
   - The rEvo manual checks for current limiting in the water: "at a depth of 6 metres, push the manual oxygen addition button", and the displays must "indicate at least up to 1.55".
   - rEvo's second article on sensors asks "How can we check for this type of current limitation before the dive?" and answers "The Myth: we cannot !", because "Only after 20-40 minutes into the dive, the sensor is at working condition".
 - **What it means:** a surface check up to 1.0 bar says the cell is linear up to 1.0 bar. The application should not present a good result as proof that the cell will read a setpoint of 1.2 or 1.3 correctly.
@@ -275,13 +275,13 @@ Each evidence file lists what was searched for these.
 
 ## Questions for Arnaud
 
-Most important first. The agents raised about a hundred smaller questions, listed at the end of each evidence file; many are answered by this report or by REQUIREMENTS.md.
+Most important first. The agents raised about a hundred questions, listed at the end of each evidence file. Those that change a number or the content of a pre-configured checklist are included here; the others are about wording and smaller details of one unit.
 
 **Oxygen cells**
 
 1. Cell age and storage (4.1, 4.2). Manufacturers limit cell life from the date of manufacture as well as from installation, and say cells age in the sealed bag. Do we add a limit from the manufacture date, and with which default: the maker's own figure where we have it (15, 16 or 18 months), or one value for all?
-2. Millivolt ranges (4.3, 4.4). Do we add upper limits (13 or 14 mV in air, 65 mV in oxygen)? And for the Sidewinder, do we use the KISS range of 9 to 13 mV in air, which is stricter than your three levels?
-3. Linearity limit (4.5). Every criterion found is within a few percent, and your own sheets sit around 90%. Is 75% still the critical level? Should there be a warning level closer to the manufacturers' figures, and a rule for results above 100%? Is an incomplete oxygen flush the reason your results are near 90%?
+2. Millivolt ranges (4.3, 4.4). Do we add upper limits, and which: 13 or 14 mV in air, and 60, 62 or 65 mV in oxygen depending on the source? Does your Sidewinder have KISS K-22D sensors, and if so do we use the KISS range of 9 to 13 mV in air, which is stricter than your three levels?
+3. Linearity limit (4.5). The criteria found allow between about 2.5% and 10% of error, and your own sheets sit around 90%. Is 75% still the critical level? Should there be a warning level closer to the manufacturers' figures, and a rule for results above 100%? Is an incomplete oxygen flush the reason your results are near 90%?
 4. Meaning of the linearity result (4.6). Do you agree that the application should present it as linearity up to 1.0 bar, not as proof against current limiting?
 5. Solid state sensors (4.7). No maker gives a lifetime. Do we ship the solid state cell type with no age limit at all? And which rEvo configuration has solid state sensors: no rEvo document mentions one?
 
@@ -304,3 +304,8 @@ Most important first. The agents raised about a hundred smaller questions, liste
 14. Sidewinder. Do we keep the Protec sheet as the pre-configured checklist, add the KISS manufacturer's checklist as a second one, or merge them?
 15. Checklist against manual. When a manufacturer's checklist and its own manual disagree (FX CCR durations, Symbios 2.6 V against 2.5 V), which wins? Your rule for conflicting limits is "the most conservative": does it apply here too?
 16. Missing documents. Can you add the O2ptima "Post Dive Checklist" and, if you have one, a rEvo v0.6 checklist card? And do post-dive checklists belong in the first version?
+17. FX CCR. The manufacturer's manual has steps that SubGravity's form lacks: both intermediate pressures within 9.5 ± 0.5 bar ("It is prohibited to dive the unit" otherwise), a bubble check before 3 m, and an in-water PO2 check. Do we add them to the pre-configured checklist?
+18. O2ptima CM. The manual says the unit has four oxygen sensors (1, 2, 3C and 3H): the controller reads 1, 2 and 3C, and the HUD reads 1, 2 and 3H. The checklist has three blanks. Does the pre-configured unit have three cells or four? You answered that a cell does not need to record which device reads it; does this change it?
+19. Symbios. The French, German and Polish checklists on Halcyon's site are newer files than the English one and differ at one calibration step (they say to remove the calibration cap where the English says to fit it). The application ships in those languages. Do we translate the English checklist, or follow Halcyon's newer translated ones?
+20. Sidewinder wording. In the KISS manual a "tower" is the part on top of each head where the loop hose attaches. You defined towers as the scrubber canisters. Which meaning does the Protec sheet use, and which goes in the glossary?
+21. JJ-CCR. Step 20 says to check the controller and solenoid battery voltages, and no JJ-CCR manual gives a minimum. Do we record the voltages without a limit, or do you have values?
