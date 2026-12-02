@@ -93,7 +93,7 @@ Ranges over the six sheets (printed worksheet only):
 - **The two measurements are always there:** 18 of 18 readings in air and 18 of 18 in oxygen.
 - **The calculated columns are not.** On the 2026-09-12 sheet both are empty for the three cells. On the 2026-02-27 sheet the last "%" is empty.
 - **Measurements have one decimal.** Every reading in air and in oxygen is written with one decimal ("12.0", "50.0").
-- **The decimal mark is often a short stroke, not a dot.** In 9 of the 44 filled cells at least one reader transcribed it as a dash ("12-2"); in 2 of them both did.
+- **The decimal mark is often a short stroke, not a dot.** In 9 of the 65 filled cells at least one reader transcribed it as a dash ("12-2"); in 2 of them both did.
 - **"/ .21" is written with two decimals,** with no fixed rounding. Of the 15 written values, 4 are cut off after the second decimal (58.095 written "58.09"), 3 are rounded (57.619 written "57.62"), and for the other 8 both give the same result.
 - **The linearity is written in three ways:**
   - a whole percentage, "90" (5 cells);

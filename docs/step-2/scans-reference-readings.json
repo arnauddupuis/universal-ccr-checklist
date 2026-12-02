@@ -1,5 +1,5 @@
 {
-  "note": "Reference readings of the six scans. Two independent readings agree on every digit; see scanned-checklists-analysis.md. Values of the 2026-09-12 sheet cannot be cross-checked by arithmetic and await Arnaud's confirmation.",
+  "note": "Reference readings of the six scans. Two independent readings agree on every digit; see scanned-checklists-analysis.md. Values of the 2026-09-12 sheet cannot be cross-checked by arithmetic and await Arnaud's confirmation. 'show_through_not_on_this_sheet' is faint text from another sheet that the readers could make out through the paper; it is recorded to test that an import ignores it, and the readers misread part of it.",
   "scans": [
     {
       "file": "input_data/scanned_checklists/PXL_20261201_015339541.jpg",
@@ -56,7 +56,8 @@
           "computed_linearity_pct": "90.65"
         }
       ],
-      "other_handwriting": [
+      "other_handwriting": [],
+      "show_through_not_on_this_sheet": [
         "Post flooding linearity check",
         "MV | /.21 | Actual | %",
         "12.2 | 58.09 | 57.9 | 91%",
@@ -127,7 +128,8 @@
         "12.2 | 58.09 | 52.9 | 91%",
         "12.0 | 57.14 | 52.5 | 92%",
         "12.1 | 57.62 | 52.2 | 91%"
-      ]
+      ],
+      "show_through_not_on_this_sheet": []
     },
     {
       "file": "input_data/scanned_checklists/PXL_20261201_015407572.jpg",
@@ -190,7 +192,8 @@
           "computed_linearity_pct": "88.27"
         }
       ],
-      "other_handwriting": []
+      "other_handwriting": [],
+      "show_through_not_on_this_sheet": []
     },
     {
       "file": "input_data/scanned_checklists/PXL_20261201_015419877.jpg",
@@ -250,9 +253,8 @@
           "computed_linearity_pct": "87.83"
         }
       ],
-      "other_handwriting": [
-        "(faint short light stroke, no text)"
-      ]
+      "other_handwriting": [],
+      "show_through_not_on_this_sheet": []
     },
     {
       "file": "input_data/scanned_checklists/PXL_20261201_015330954.jpg",
@@ -315,7 +317,8 @@
           "computed_linearity_pct": "92.92"
         }
       ],
-      "other_handwriting": []
+      "other_handwriting": [],
+      "show_through_not_on_this_sheet": []
     },
     {
       "file": "input_data/scanned_checklists/PXL_20261201_015255882.jpg",
@@ -387,7 +390,8 @@
           "computed_linearity_pct": "89.29"
         }
       ],
-      "other_handwriting": []
+      "other_handwriting": [],
+      "show_through_not_on_this_sheet": []
     }
   ]
 }
