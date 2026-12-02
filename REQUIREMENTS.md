@@ -87,6 +87,8 @@ Rules that apply to fields:
 - **Timed steps:** some items have a duration (pre-breathe for 5 minutes, negative check for 30 seconds, etc.). They are in scope: the application shows the duration of the test and offers a button to run a timer if the user wants to.
 - **Scrubber time:** in scope as an optional field (we usually have our scrubber time on our computer).
 - **Free notes:** a checklist has a free notes field, because divers sometimes write extra information by hand on their paper checklist. No more than that is needed.
+- **Sub-steps:** some checklists print sub-steps under a step (the FX CCR does). They are shown under their step.
+- **Printed notes:** a checklist can carry notes that are not steps. The "If not diving now" blocks of the FX CCR and Symbios checklists are notes: it is very common to prepare the rebreather the night before the dive, particularly when we dive early in the morning.
 
 ### Linearity worksheet
 
@@ -105,7 +107,7 @@ Rules:
 - The coefficient is shown as a percentage, as it is an indicator of the current health of the cells.
 - I wouldn't dive with a number below 75%: it is a critical warning.
 
-Two checklists of `input_data` contain a calculation: the Sidewinder, with this linearity worksheet, and the FX CCR, with two tables that compare expected and measured values (see `docs/step-1/checklist-templates-analysis.md`). A general formula editor is not wanted for now (this may be reconsidered later).
+Two checklists of `input_data` contain a calculation: the Sidewinder, with this linearity worksheet, and the FX CCR, with two tables that compare expected and measured values (see `docs/step-1/checklist-templates-analysis.md`). The FX CCR tables add a PO2 table, a tolerance (+/- 2 mV, +/- 0.05) instead of a percentage, and a row after calibration. If it is possible to have both in the same field type, let's do it. Otherwise we can have 2 different field types. A general formula editor is not wanted for now (this may be reconsidered later).
 
 ### O2 cells
 
@@ -166,6 +168,7 @@ Here is a list of the features that needs to be implemented for the first versio
 
 - The application ships with checklists for the FX CCR, JJ, O2ptima CM, rEvo, Sidewinder and Symbios CM. We have the rights to ship them.
 - The Sidewinder checklist gets a real field for the computer battery voltage (for statistics purposes).
+- More generally, when a checklist prints a limit but no blank to write the value (JJ intermediate pressures, rEvo and FX CCR battery voltages), the pre-configured checklist adds a field to record the value.
 - The rEvo can have a lot of configurations, so it will need multiple variations. They use 3 to 5 cells, the pre-jump check and the value validation, taken from the 2 rEvo documents of `input_data`.
 
 ### Statistics
