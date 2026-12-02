@@ -1,0 +1,393 @@
+{
+  "note": "Reference readings of the six scans. Two independent readings agree on every digit; see scanned-checklists-analysis.md. Values of the 2026-09-12 sheet cannot be cross-checked by arithmetic and await Arnaud's confirmation.",
+  "scans": [
+    {
+      "file": "input_data/scanned_checklists/PXL_20261201_015339541.jpg",
+      "diver_as_written": "Arnaud",
+      "date_as_written": "24/01/26",
+      "date": "2026-01-24",
+      "battery_as_written": "1.64 V",
+      "battery_volts": "1.64",
+      "ticked_steps": 14,
+      "worksheet": [
+        {
+          "row": 1,
+          "as_written": {
+            "MV": "12.3",
+            "/ .21": "58.57",
+            "Actual": "53.2",
+            "%": "91"
+          },
+          "mv_air": "12.3",
+          "mv_o2": "53.2",
+          "written_expected": "58.57",
+          "written_linearity": "91",
+          "computed_expected": "58.571",
+          "computed_linearity_pct": "90.83"
+        },
+        {
+          "row": 2,
+          "as_written": {
+            "MV": "12.1",
+            "/ .21": "57.62",
+            "Actual": "52.2",
+            "%": "90.6"
+          },
+          "mv_air": "12.1",
+          "mv_o2": "52.2",
+          "written_expected": "57.62",
+          "written_linearity": "90.6",
+          "computed_expected": "57.619",
+          "computed_linearity_pct": "90.60"
+        },
+        {
+          "row": 3,
+          "as_written": {
+            "MV": "12.0",
+            "/ .21": "57.14",
+            "Actual": "51.8",
+            "%": "90.6"
+          },
+          "mv_air": "12.0",
+          "mv_o2": "51.8",
+          "written_expected": "57.14",
+          "written_linearity": "90.6",
+          "computed_expected": "57.143",
+          "computed_linearity_pct": "90.65"
+        }
+      ],
+      "other_handwriting": [
+        "Post flooding linearity check",
+        "MV | /.21 | Actual | %",
+        "12.2 | 58.09 | 57.9 | 91%",
+        "12.0 | 57.14 | 52.5 | 92%",
+        "12.4 | 59.05 | 53.2 | 91%",
+        "faint short diagonal stroke(s), not readable as a character",
+        "faint grey smudges / oval ghost shapes, no readable text"
+      ]
+    },
+    {
+      "file": "input_data/scanned_checklists/PXL_20261201_015352524.jpg",
+      "diver_as_written": "Arnaud",
+      "date_as_written": "31/01/2026",
+      "date": "2026-01-31",
+      "battery_as_written": "(1.62v)",
+      "battery_volts": "1.62",
+      "ticked_steps": 14,
+      "worksheet": [
+        {
+          "row": 1,
+          "as_written": {
+            "MV": "12.2",
+            "/ .21": "58.09",
+            "Actual": "52.8",
+            "%": "0.91"
+          },
+          "mv_air": "12.2",
+          "mv_o2": "52.8",
+          "written_expected": "58.09",
+          "written_linearity": "0.91",
+          "computed_expected": "58.095",
+          "computed_linearity_pct": "90.89"
+        },
+        {
+          "row": 2,
+          "as_written": {
+            "MV": "12.1",
+            "/ .21": "57.62",
+            "Actual": "51.9",
+            "%": "0.9"
+          },
+          "mv_air": "12.1",
+          "mv_o2": "51.9",
+          "written_expected": "57.62",
+          "written_linearity": "0.9",
+          "computed_expected": "57.619",
+          "computed_linearity_pct": "90.07"
+        },
+        {
+          "row": 3,
+          "as_written": {
+            "MV": "11.9",
+            "/ .21": "56.66",
+            "Actual": "51.5",
+            "%": "0.91"
+          },
+          "mv_air": "11.9",
+          "mv_o2": "51.5",
+          "written_expected": "56.66",
+          "written_linearity": "0.91",
+          "computed_expected": "56.667",
+          "computed_linearity_pct": "90.88"
+        }
+      ],
+      "other_handwriting": [
+        "Post flooding linearity check.",
+        "MV | /.21 | Actual | %",
+        "12.2 | 58.09 | 52.9 | 91%",
+        "12.0 | 57.14 | 52.5 | 92%",
+        "12.1 | 57.62 | 52.2 | 91%"
+      ]
+    },
+    {
+      "file": "input_data/scanned_checklists/PXL_20261201_015407572.jpg",
+      "diver_as_written": "Arnaud",
+      "date_as_written": "14/02/2026",
+      "date": "2026-02-14",
+      "battery_as_written": "(1.64V)",
+      "battery_volts": "1.64",
+      "ticked_steps": 14,
+      "worksheet": [
+        {
+          "row": 1,
+          "as_written": {
+            "MV": "12.5",
+            "/ .21": "59.52",
+            "Actual": "53.5",
+            "%": "0.9"
+          },
+          "mv_air": "12.5",
+          "mv_o2": "53.5",
+          "written_expected": "59.52",
+          "written_linearity": "0.9",
+          "computed_expected": "59.524",
+          "computed_linearity_pct": "89.88"
+        },
+        {
+          "row": 2,
+          "as_written": {
+            "MV": "12.0",
+            "/ .21": "57.14",
+            "Actual": "52.0",
+            "%": "0.91"
+          },
+          "mv_air": "12.0",
+          "mv_o2": "52.0",
+          "written_expected": "57.14",
+          "written_linearity": "0.91",
+          "computed_expected": "57.143",
+          "computed_linearity_pct": "91.00"
+        },
+        {
+          "row": 3,
+          "as_written": {
+            "MV": [
+              "12.3",
+              "12-3"
+            ],
+            "/ .21": "58.57",
+            "Actual": "51.7",
+            "%": [
+              ".0.88",
+              "0.88"
+            ]
+          },
+          "mv_air": "12.3",
+          "mv_o2": "51.7",
+          "written_expected": "58.57",
+          "written_linearity": "0.88",
+          "computed_expected": "58.571",
+          "computed_linearity_pct": "88.27"
+        }
+      ],
+      "other_handwriting": []
+    },
+    {
+      "file": "input_data/scanned_checklists/PXL_20261201_015419877.jpg",
+      "diver_as_written": "Arnaud",
+      "date_as_written": "27/02/2026",
+      "date": "2026-02-27",
+      "battery_as_written": "(1.65V)",
+      "battery_volts": "1.65",
+      "ticked_steps": 14,
+      "worksheet": [
+        {
+          "row": 1,
+          "as_written": {
+            "MV": "12.5",
+            "/ .21": "59.52",
+            "Actual": "53.4",
+            "%": "90"
+          },
+          "mv_air": "12.5",
+          "mv_o2": "53.4",
+          "written_expected": "59.52",
+          "written_linearity": "90",
+          "computed_expected": "59.524",
+          "computed_linearity_pct": "89.71"
+        },
+        {
+          "row": 2,
+          "as_written": {
+            "MV": "12.1",
+            "/ .21": "57.62",
+            "Actual": "52.3",
+            "%": "90.7"
+          },
+          "mv_air": "12.1",
+          "mv_o2": "52.3",
+          "written_expected": "57.62",
+          "written_linearity": "90.7",
+          "computed_expected": "57.619",
+          "computed_linearity_pct": "90.77"
+        },
+        {
+          "row": 3,
+          "as_written": {
+            "MV": [
+              "12-6",
+              "12.6"
+            ],
+            "/ .21": "60",
+            "Actual": "52.7",
+            "%": ""
+          },
+          "mv_air": "12.6",
+          "mv_o2": "52.7",
+          "written_expected": "60",
+          "written_linearity": null,
+          "computed_expected": "60.000",
+          "computed_linearity_pct": "87.83"
+        }
+      ],
+      "other_handwriting": [
+        "(faint short light stroke, no text)"
+      ]
+    },
+    {
+      "file": "input_data/scanned_checklists/PXL_20261201_015330954.jpg",
+      "diver_as_written": [
+        "Arnaud DUPUIS",
+        "Arnaud Dupuis"
+      ],
+      "date_as_written": "2026-09-12",
+      "date": "2026-09-12",
+      "battery_as_written": [
+        "1. 68 V",
+        "1.68 V"
+      ],
+      "battery_volts": "1.68",
+      "ticked_steps": 14,
+      "worksheet": [
+        {
+          "row": 1,
+          "as_written": {
+            "MV": "12-3",
+            "/ .21": "",
+            "Actual": "55.1",
+            "%": ""
+          },
+          "mv_air": "12.3",
+          "mv_o2": "55.1",
+          "written_expected": null,
+          "written_linearity": null,
+          "computed_expected": "58.571",
+          "computed_linearity_pct": "94.07"
+        },
+        {
+          "row": 2,
+          "as_written": {
+            "MV": "11.9",
+            "/ .21": "",
+            "Actual": "52-7",
+            "%": ""
+          },
+          "mv_air": "11.9",
+          "mv_o2": "52.7",
+          "written_expected": null,
+          "written_linearity": null,
+          "computed_expected": "56.667",
+          "computed_linearity_pct": "93.00"
+        },
+        {
+          "row": 3,
+          "as_written": {
+            "MV": "12.0",
+            "/ .21": "",
+            "Actual": "53.1",
+            "%": ""
+          },
+          "mv_air": "12.0",
+          "mv_o2": "53.1",
+          "written_expected": null,
+          "written_linearity": null,
+          "computed_expected": "57.143",
+          "computed_linearity_pct": "92.92"
+        }
+      ],
+      "other_handwriting": []
+    },
+    {
+      "file": "input_data/scanned_checklists/PXL_20261201_015255882.jpg",
+      "diver_as_written": "Arnaud Dupuis",
+      "date_as_written": "2026-10-24",
+      "date": "2026-10-24",
+      "battery_as_written": "1.59V",
+      "battery_volts": "1.59",
+      "ticked_steps": 14,
+      "worksheet": [
+        {
+          "row": 1,
+          "as_written": {
+            "MV": [
+              "12.2",
+              "12-2"
+            ],
+            "/ .21": [
+              "58.09",
+              "58-09"
+            ],
+            "Actual": "52.5",
+            "%": "90"
+          },
+          "mv_air": "12.2",
+          "mv_o2": "52.5",
+          "written_expected": "58.09",
+          "written_linearity": "90",
+          "computed_expected": "58.095",
+          "computed_linearity_pct": "90.37"
+        },
+        {
+          "row": 2,
+          "as_written": {
+            "MV": [
+              "11.8",
+              "11-8"
+            ],
+            "/ .21": [
+              "56.19",
+              "56-19"
+            ],
+            "Actual": "50.0",
+            "%": "89"
+          },
+          "mv_air": "11.8",
+          "mv_o2": "50.0",
+          "written_expected": "56.19",
+          "written_linearity": "89",
+          "computed_expected": "56.190",
+          "computed_linearity_pct": "88.98"
+        },
+        {
+          "row": 3,
+          "as_written": {
+            "MV": "11.9",
+            "/ .21": [
+              "56.66",
+              "56-66"
+            ],
+            "Actual": "50.6",
+            "%": "89"
+          },
+          "mv_air": "11.9",
+          "mv_o2": "50.6",
+          "written_expected": "56.66",
+          "written_linearity": "89",
+          "computed_expected": "56.667",
+          "computed_linearity_pct": "89.29"
+        }
+      ],
+      "other_handwriting": []
+    }
+  ]
+}
