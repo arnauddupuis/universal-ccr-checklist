@@ -89,6 +89,12 @@ Rules that apply to fields:
 - **Free notes:** a checklist has a free notes field, because divers sometimes write extra information by hand on their paper checklist. No more than that is needed.
 - **Sub-steps:** some checklists print sub-steps under a step (the FX CCR does). They are shown under their step.
 - **Printed notes:** a checklist can carry notes that are not steps. The "If not diving now" blocks of the FX CCR and Symbios checklists are notes: it is very common to prepare the rebreather the night before the dive, particularly when we dive early in the morning.
+- **Every step is a tick:** every step of a checklist becomes a tick in the application, also when the paper form prints no tick box.
+- **Steps in the water:** steps that happen at or after entering the water are shown as a reminder only.
+- **Optional common fields:** "Dive Location" and "Dive Buddy" are optional fields that any checklist can have.
+- **A limit to confirm and a value to record:** when a step has a limit to confirm and a value to record (the Sidewinder battery voltage, the Symbios "GF O2 Sensor" cell with its ">2.6v"), ticking is mandatory and writing the value is optional.
+- **Conflicting limits:** when sources give different values for the same limit, we always choose the most conservative: the higher of the low ends and the lower of the high ends.
+- **Wording:** the spelling mistakes of the paper forms are corrected.
 
 ### Linearity worksheet
 
@@ -107,11 +113,13 @@ Rules:
 - The coefficient is shown as a percentage, as it is an indicator of the current health of the cells.
 - I wouldn't dive with a number below 75%: it is a critical warning.
 
-Two checklists of `input_data` contain a calculation: the Sidewinder, with this linearity worksheet, and the FX CCR, with two tables that compare expected and measured values (see `docs/step-1/checklist-templates-analysis.md`). The FX CCR tables add a PO2 table, a tolerance (+/- 2 mV, +/- 0.05) instead of a percentage, and a row after calibration. If it is possible to have both in the same field type, let's do it. Otherwise we can have 2 different field types. A general formula editor is not wanted for now (this may be reconsidered later).
+Two checklists of `input_data` contain a calculation: the Sidewinder, with this linearity worksheet, and the FX CCR, with two tables that compare expected and measured values (see `docs/step-1/checklist-templates-analysis.md`). The FX CCR tables add a PO2 table, a tolerance (+/- 2 mV, +/- 0.05) instead of a percentage, and a row after calibration. If it is possible to have both in the same field type, let's do it. Otherwise we can have 2 different field types. The FX CCR notes that the calculation must be adjusted when the oxygen is less than 100%: the application does not ask for the oxygen purity and does not adjust, the diver needs to know that. A general formula editor is not wanted for now (this may be reconsidered later).
 
 ### O2 cells
 
 - Every cell has its own identity.
+- A cell records its manufacture date as well as its installation date.
+- A cell does not need to record which device reads it (controller or backup).
 - The number of cells is mostly defined by the model: the vast majority of CCR models have 3 O2 cells, but some models like the rEvo *can* have 5.
 - Some cells are galvanic, others are solid state sensors, and some units like the rEvo can mix them (2 solid state sensors and 3 galvanic).
 - The rules live in the **cell type**. They are a configuration option that the user can edit, with 3 limiting factors:
@@ -173,6 +181,13 @@ Here is a list of the features that needs to be implemented for the first versio
 - The "v4" in the name of the Sidewinder file is the Protec versioning, not ours.
 - More generally, when a checklist prints a limit but no blank to write the value (JJ intermediate pressures, rEvo and FX CCR battery voltages), the pre-configured checklist adds a field to record the value.
 - The rEvo can have a lot of configurations, so it will need multiple variations. They use 3 to 5 cells, the pre-jump check and the value validation, taken from the 2 rEvo documents of `input_data`.
+- For the rEvo battery voltages, the two documents differ (">1.25V/3.30V" and "INT > 1.4V or 3.4V"). The most conservative values are used: 1.4 V and 3.4 V.
+- Each titled checklist of a document is a separate checklist in the application (four for Symbios, three for the O2ptima CM).
+- For the JJ, section 9.1 is the checklist. Sections 9.2 and 9.3 are shown as a reminder.
+- The "O2ptima CMCL" of the assembly form is the same unit as the O2ptima CM. In its step 8, "EAC / Sorb" and "New / Used" are choices, and the minutes are the time already used.
+- For the FX CCR leak test, the pressures are in bar. The acceptable loss is not known: we put 10% and revisit later if we have feedback from actual divers. It is not blocking.
+- Versions are our own for every checklist: we do not use the manufacturer's versioning. The version is only shown in an "About" or "Info" tab of the checklist.
+- The title of the Symbios checklist is "Symbios" for now.
 
 ### Statistics
 
@@ -197,4 +212,4 @@ Here is a list of the features that needs to be implemented for the first versio
 
 ## Open points
 
-None at the moment. Points that come up later are listed here until they are decided.
+1. The acceptable pressure loss of the FX CCR leak test is not known. 10% is used for now; it needs a source or feedback from divers.
