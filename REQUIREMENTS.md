@@ -14,7 +14,7 @@ The application does not replace the manufacturer's procedures or proper rebreat
 
 The project needs to follow the following steps:
 
-1. In the input_data/checklists_templates directory, there are a couple of checklists for popular rebreathers (JJ, Optima CM, rEvo, Sidewinder and Symbios CM). They need to be analyzed for the AI agents to understand and document what a checklist for CCR divers is, what are the similitudes between all of them, the differences, as well as the type of data expected for each fields.
+1. In the input_data/checklists_templates directory, there are a couple of checklists for popular rebreathers (FX CCR, JJ, Optima CM, rEvo, Sidewinder and Symbios CM). They need to be analyzed for the AI agents to understand and document what a checklist for CCR divers is, what are the similitudes between all of them, the differences, as well as the type of data expected for each fields.
 2. In the input_data/scanned_checklists directory, there are a list of my own Sidewinder checklist. They need to be analyzed to understand how they are actually filled. A feature of the application will be to scan a hand-filled form to add it to the list (using OCR).
 3. Once the data are analyzed generate a report with the AI agent's conclusions. The agent need to ask any questions he may have, leave nothing to memory or supposition (see **CRITICAL KNOWLEDGE** above: the agent needs to **understand** the checklists and their usefulness), access reputable sources on the internet to complete its knowledge and ask me as an experienced technical and CCR diver for any information it may miss.
 4. Validate the report with me (Arnaud).
@@ -43,12 +43,14 @@ Every report and plan is written into a document in the `docs` directory, with a
 - Android Studio: /home/arnaud/Local_Installs/android-studio
 - Genymotion Cloud account through the Genymotion Skill (/home/arnaud/Code/Genymobile/genymotion-skills/ using branch feat/agent-ready-skill).
 - Local Genymotion with gmtool (/home/arnaud/Local_Installs/genymotion) can be used instead if it is easier.
+- The Genymotion Skill is available in the project as `.claude/skills/genymotion`, a symbolic link to the checkout above.
+- Genymotion Cloud is used with `gmsaas`, which is installed and in the PATH. For testing on Android 16, use the recipe with UUID `dba512d7-021a-4f18-8fe5-38d4548dbcfb` (`gmsaas instances start dba512d7-021a-4f18-8fe5-38d4548dbcfb test-device-01`). Up to 10 devices can be started. Other recipes are available if another template is needed.
 - A local device was created for this project in Genymotion Desktop, to be used when Google Play Services are needed: `universal-ccr-dev-device` (UUID `ffc119cc-3f09-460d-96af-9af60e69eacb`, listed by `gmtool admin list`).
 - Genymotion usage cost is not a concern.
 
 ## Data
 
-The data available in the `input_data` directory are to be used to understand the functional requirements of the application. They are not committed to the repository (see `.gitignore`).
+The data available in the `input_data` directory are to be used to understand the functional requirements of the application. They are committed to the repository.
 The application needs to be flexible enough to allow for the creation of checklists for rebreather that are currently unknown to us. This means that each field needs to be configurable (a feature of the application will be a creation wizard to help the user to create a new checklist).
 The data in `input_data` and the `scanned_checklists` need to be used to determine the type of the data for each field (PO2 is in bar and bar is a floating number in that case, milliVolts and Volts are floats, etc.)
 
@@ -162,7 +164,7 @@ Here is a list of the features that needs to be implemented for the first versio
 
 ### Pre-configured checklists
 
-- The application ships with checklists for the JJ, O2ptima CM, rEvo, Sidewinder and Symbios CM. We have the rights to ship them.
+- The application ships with checklists for the FX CCR, JJ, O2ptima CM, rEvo, Sidewinder and Symbios CM. We have the rights to ship them.
 - The Sidewinder checklist gets a real field for the computer battery voltage (for statistics purposes).
 - The rEvo can have a lot of configurations, so it will need multiple variations. They use 3 to 5 cells, the pre-jump check and the value validation, taken from the 2 rEvo documents of `input_data`.
 

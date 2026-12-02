@@ -21,12 +21,12 @@ Reports and plans go in `docs/`, with a summary in the chat.
 
 ## Input data
 
-- `input_data/` is gitignored. It does not exist in a git worktree: an agent working in a worktree must read it from the main checkout, by absolute path.
-- It is reference material. Never modify it.
+- `input_data/` is committed to the repository. It is reference material: never modify it.
 - The scans are Ultra HDR JPEGs, which make ImageMagick fail on write. Read them with the `jpeg:` prefix and add `-strip`, for example `magick "jpeg:scan.jpg" -auto-orient -strip -resize 1800x1800 out.png`.
 - The scans are photographed sideways. Rotate them upright before reading values from them.
 
 ## Tools
 
 - Flutter is not on PATH. Use `/home/arnaud/Local_Installs/flutter/bin/flutter` and `/home/arnaud/Local_Installs/flutter/bin/dart`.
-- Use Genymotion for Android devices. The paths, the skill and the project device are listed in the Tooling section of REQUIREMENTS.md.
+- Use Genymotion for Android devices, through the `genymotion` skill (`.claude/skills/genymotion`). The cloud recipe, the device limit and the local project device are listed in the Tooling section of REQUIREMENTS.md.
+- Always stop the Genymotion Cloud instances you started, also when the tests fail.
