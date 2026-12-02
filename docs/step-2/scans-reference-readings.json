@@ -1,63 +1,154 @@
 {
-  "note": "Reference readings of the six scans. Two independent readings agree on every digit; see scanned-checklists-analysis.md. Values of the 2026-09-12 sheet cannot be cross-checked by arithmetic and await Arnaud's confirmation. 'show_through_not_on_this_sheet' is faint text from another sheet that the readers could make out through the paper; it is recorded to test that an import ignores it, and the readers misread part of it.",
+  "about": "Readings of the six hand-filled Sidewinder checklists, for use as reference data once Arnaud has confirmed them.",
+  "status": "NOT CONFIRMED. Two readers (the same vision model, run twice, blind to each other) agree on every digit, which does not prove the reading is right: both made the same mistake on a faint table. 'arithmetic' says whether the written calculated columns pin the reading down. 'arnaud' is 'pending' on every field until he has checked it against the paper.",
+  "method": "docs/step-2/scanned-checklists-analysis.md",
   "scans": [
     {
       "file": "input_data/scanned_checklists/PXL_20261201_015339541.jpg",
-      "diver_as_written": "Arnaud",
-      "date_as_written": "24/01/26",
       "date": "2026-01-24",
-      "battery_as_written": "1.64 V",
-      "battery_volts": "1.64",
+      "fields": {
+        "diver": {
+          "as_written": "Arnaud",
+          "readers": "same",
+          "a_reader_was_unsure": true,
+          "arithmetic": "untestable",
+          "arnaud": "pending"
+        },
+        "date": {
+          "as_written": "24/01/26",
+          "readers": "same",
+          "a_reader_was_unsure": false,
+          "value": "2026-01-24",
+          "arithmetic": "untestable",
+          "arnaud": "pending"
+        },
+        "battery_voltage": {
+          "as_written": "1.64 V",
+          "readers": "same",
+          "a_reader_was_unsure": false,
+          "value": "1.64",
+          "unit": "V",
+          "arithmetic": "untestable",
+          "arnaud": "pending"
+        }
+      },
       "ticked_steps": 14,
       "worksheet": [
         {
           "row": 1,
-          "as_written": {
-            "MV": "12.3",
-            "/ .21": "58.57",
-            "Actual": "53.2",
-            "%": "91"
+          "mv_air": {
+            "as_written": "12.3",
+            "readers": "same",
+            "a_reader_was_unsure": false,
+            "value": "12.3",
+            "arithmetic": "confirmed by the written '/ .21'",
+            "arnaud": "pending"
           },
-          "mv_air": "12.3",
-          "mv_o2": "53.2",
-          "written_expected": "58.57",
-          "written_linearity": "91",
-          "computed_expected": "58.571",
+          "mv_o2": {
+            "as_written": "53.2",
+            "readers": "same",
+            "a_reader_was_unsure": false,
+            "value": "53.2",
+            "arithmetic": "loose: every reading from 53.1 to 53.8 gives the written '%'",
+            "arnaud": "pending"
+          },
+          "written_expected": {
+            "as_written": "58.57",
+            "readers": "same",
+            "a_reader_was_unsure": true,
+            "other_readings_considered": [
+              "58.52"
+            ],
+            "consistent_with_the_two_measurements": true
+          },
+          "written_linearity": {
+            "as_written": "91",
+            "readers": "same",
+            "a_reader_was_unsure": false,
+            "consistent_with_the_two_measurements": true
+          },
+          "computed_expected_mv": "58.571",
           "computed_linearity_pct": "90.83"
         },
         {
           "row": 2,
-          "as_written": {
-            "MV": "12.1",
-            "/ .21": "57.62",
-            "Actual": "52.2",
-            "%": "90.6"
+          "mv_air": {
+            "as_written": "12.1",
+            "readers": "same",
+            "a_reader_was_unsure": false,
+            "value": "12.1",
+            "arithmetic": "confirmed by the written '/ .21'",
+            "arnaud": "pending"
           },
-          "mv_air": "12.1",
-          "mv_o2": "52.2",
-          "written_expected": "57.62",
-          "written_linearity": "90.6",
-          "computed_expected": "57.619",
+          "mv_o2": {
+            "as_written": "52.2",
+            "readers": "same",
+            "a_reader_was_unsure": true,
+            "other_readings_considered": [
+              "52.8"
+            ],
+            "value": "52.2",
+            "arithmetic": "confirmed by the written '%'",
+            "arnaud": "pending"
+          },
+          "written_expected": {
+            "as_written": "57.62",
+            "readers": "same",
+            "a_reader_was_unsure": false,
+            "consistent_with_the_two_measurements": true
+          },
+          "written_linearity": {
+            "as_written": "90.6",
+            "readers": "same",
+            "a_reader_was_unsure": true,
+            "other_readings_considered": [
+              "80.6"
+            ],
+            "consistent_with_the_two_measurements": true
+          },
+          "computed_expected_mv": "57.619",
           "computed_linearity_pct": "90.60"
         },
         {
           "row": 3,
-          "as_written": {
-            "MV": "12.0",
-            "/ .21": "57.14",
-            "Actual": "51.8",
-            "%": "90.6"
+          "mv_air": {
+            "as_written": "12.0",
+            "readers": "same",
+            "a_reader_was_unsure": true,
+            "other_readings_considered": [
+              "1200",
+              "12o0"
+            ],
+            "value": "12.0",
+            "arithmetic": "confirmed by the written '/ .21'",
+            "arnaud": "pending"
           },
-          "mv_air": "12.0",
-          "mv_o2": "51.8",
-          "written_expected": "57.14",
-          "written_linearity": "90.6",
-          "computed_expected": "57.143",
+          "mv_o2": {
+            "as_written": "51.8",
+            "readers": "same",
+            "a_reader_was_unsure": false,
+            "value": "51.8",
+            "arithmetic": "confirmed by the written '%'",
+            "arnaud": "pending"
+          },
+          "written_expected": {
+            "as_written": "57.14",
+            "readers": "same",
+            "a_reader_was_unsure": false,
+            "consistent_with_the_two_measurements": true
+          },
+          "written_linearity": {
+            "as_written": "90.6",
+            "readers": "same",
+            "a_reader_was_unsure": false,
+            "consistent_with_the_two_measurements": true
+          },
+          "computed_expected_mv": "57.143",
           "computed_linearity_pct": "90.65"
         }
       ],
       "other_handwriting": [],
-      "show_through_not_on_this_sheet": [
+      "faint_text_not_written_on_this_sheet": [
         "Post flooding linearity check",
         "MV | /.21 | Actual | %",
         "12.2 | 58.09 | 57.9 | 91%",
@@ -69,56 +160,162 @@
     },
     {
       "file": "input_data/scanned_checklists/PXL_20261201_015352524.jpg",
-      "diver_as_written": "Arnaud",
-      "date_as_written": "31/01/2026",
       "date": "2026-01-31",
-      "battery_as_written": "(1.62v)",
-      "battery_volts": "1.62",
+      "fields": {
+        "diver": {
+          "as_written": "Arnaud",
+          "readers": "same",
+          "a_reader_was_unsure": true,
+          "other_readings_considered": [
+            "Amaud",
+            "Arnand"
+          ],
+          "arithmetic": "untestable",
+          "arnaud": "pending"
+        },
+        "date": {
+          "as_written": "31/01/2026",
+          "readers": "same",
+          "a_reader_was_unsure": true,
+          "other_readings_considered": [
+            "31/01/2020"
+          ],
+          "value": "2026-01-31",
+          "arithmetic": "untestable",
+          "arnaud": "pending"
+        },
+        "battery_voltage": {
+          "as_written": "(1.62v)",
+          "readers": "same",
+          "a_reader_was_unsure": true,
+          "other_readings_considered": [
+            "(1.62V)"
+          ],
+          "value": "1.62",
+          "unit": "V",
+          "arithmetic": "untestable",
+          "arnaud": "pending"
+        }
+      },
       "ticked_steps": 14,
       "worksheet": [
         {
           "row": 1,
-          "as_written": {
-            "MV": "12.2",
-            "/ .21": "58.09",
-            "Actual": "52.8",
-            "%": "0.91"
+          "mv_air": {
+            "as_written": "12.2",
+            "readers": "same",
+            "a_reader_was_unsure": false,
+            "value": "12.2",
+            "arithmetic": "confirmed by the written '/ .21'",
+            "arnaud": "pending"
           },
-          "mv_air": "12.2",
-          "mv_o2": "52.8",
-          "written_expected": "58.09",
-          "written_linearity": "0.91",
-          "computed_expected": "58.095",
+          "mv_o2": {
+            "as_written": "52.8",
+            "readers": "same",
+            "a_reader_was_unsure": true,
+            "other_readings_considered": [
+              "3-2.8",
+              "32.8",
+              "5-2.8"
+            ],
+            "value": "52.8",
+            "arithmetic": "loose: every reading from 52.6 to 53.4 gives the written '%'",
+            "arnaud": "pending"
+          },
+          "written_expected": {
+            "as_written": "58.09",
+            "readers": "same",
+            "a_reader_was_unsure": false,
+            "consistent_with_the_two_measurements": true
+          },
+          "written_linearity": {
+            "as_written": "0.91",
+            "readers": "same",
+            "a_reader_was_unsure": false,
+            "consistent_with_the_two_measurements": true
+          },
+          "computed_expected_mv": "58.095",
           "computed_linearity_pct": "90.89"
         },
         {
           "row": 2,
-          "as_written": {
-            "MV": "12.1",
-            "/ .21": "57.62",
-            "Actual": "51.9",
-            "%": "0.9"
+          "mv_air": {
+            "as_written": "12.1",
+            "readers": "same",
+            "a_reader_was_unsure": false,
+            "value": "12.1",
+            "arithmetic": "confirmed by the written '/ .21'",
+            "arnaud": "pending"
           },
-          "mv_air": "12.1",
-          "mv_o2": "51.9",
-          "written_expected": "57.62",
-          "written_linearity": "0.9",
-          "computed_expected": "57.619",
+          "mv_o2": {
+            "as_written": "51.9",
+            "readers": "same",
+            "a_reader_was_unsure": true,
+            "other_readings_considered": [
+              "51.4",
+              "51.8"
+            ],
+            "value": "51.9",
+            "arithmetic": "loose: every reading from 49 to 57.6 gives the written '%'",
+            "arnaud": "pending"
+          },
+          "written_expected": {
+            "as_written": "57.62",
+            "readers": "same",
+            "a_reader_was_unsure": true,
+            "other_readings_considered": [
+              "51.62",
+              "54.62",
+              "57:62"
+            ],
+            "consistent_with_the_two_measurements": true
+          },
+          "written_linearity": {
+            "as_written": "0.9",
+            "readers": "same",
+            "a_reader_was_unsure": false,
+            "consistent_with_the_two_measurements": true
+          },
+          "computed_expected_mv": "57.619",
           "computed_linearity_pct": "90.07"
         },
         {
           "row": 3,
-          "as_written": {
-            "MV": "11.9",
-            "/ .21": "56.66",
-            "Actual": "51.5",
-            "%": "0.91"
+          "mv_air": {
+            "as_written": "11.9",
+            "readers": "same",
+            "a_reader_was_unsure": false,
+            "value": "11.9",
+            "arithmetic": "confirmed by the written '/ .21'",
+            "arnaud": "pending"
           },
-          "mv_air": "11.9",
-          "mv_o2": "51.5",
-          "written_expected": "56.66",
-          "written_linearity": "0.91",
-          "computed_expected": "56.667",
+          "mv_o2": {
+            "as_written": "51.5",
+            "readers": "same",
+            "a_reader_was_unsure": true,
+            "other_readings_considered": [
+              "57.5"
+            ],
+            "value": "51.5",
+            "arithmetic": "loose: every reading from 51.3 to 52.1 gives the written '%'",
+            "arnaud": "pending"
+          },
+          "written_expected": {
+            "as_written": "56.66",
+            "readers": "same",
+            "a_reader_was_unsure": true,
+            "other_readings_considered": [
+              "56-66"
+            ],
+            "consistent_with_the_two_measurements": true
+          },
+          "written_linearity": {
+            "as_written": "0.91",
+            "readers": "same",
+            "a_reader_was_unsure": false,
+            "consistent_with_the_two_measurements": true
+          },
+          "computed_expected_mv": "56.667",
           "computed_linearity_pct": "90.88"
         }
       ],
@@ -129,269 +326,699 @@
         "12.0 | 57.14 | 52.5 | 92%",
         "12.1 | 57.62 | 52.2 | 91%"
       ],
-      "show_through_not_on_this_sheet": []
+      "faint_text_not_written_on_this_sheet": []
     },
     {
       "file": "input_data/scanned_checklists/PXL_20261201_015407572.jpg",
-      "diver_as_written": "Arnaud",
-      "date_as_written": "14/02/2026",
       "date": "2026-02-14",
-      "battery_as_written": "(1.64V)",
-      "battery_volts": "1.64",
+      "fields": {
+        "diver": {
+          "as_written": "Arnaud",
+          "readers": "same",
+          "a_reader_was_unsure": true,
+          "other_readings_considered": [
+            "Armand",
+            "Arnand",
+            "Arnaul",
+            "Arncud"
+          ],
+          "arithmetic": "untestable",
+          "arnaud": "pending"
+        },
+        "date": {
+          "as_written": "14/02/2026",
+          "readers": "same",
+          "a_reader_was_unsure": true,
+          "other_readings_considered": [
+            "14/02/2006",
+            "14/02/2020",
+            "14/07/2026",
+            "19/02/2026"
+          ],
+          "value": "2026-02-14",
+          "arithmetic": "untestable",
+          "arnaud": "pending"
+        },
+        "battery_voltage": {
+          "as_written": "(1.64V)",
+          "readers": "same",
+          "a_reader_was_unsure": true,
+          "other_readings_considered": [
+            "(1.61V)",
+            "(1.62V)",
+            "(1.64 V)",
+            "(1.6hV)"
+          ],
+          "value": "1.64",
+          "unit": "V",
+          "arithmetic": "untestable",
+          "arnaud": "pending"
+        }
+      },
       "ticked_steps": 14,
       "worksheet": [
         {
           "row": 1,
-          "as_written": {
-            "MV": "12.5",
-            "/ .21": "59.52",
-            "Actual": "53.5",
-            "%": "0.9"
+          "mv_air": {
+            "as_written": "12.5",
+            "readers": "same",
+            "a_reader_was_unsure": true,
+            "other_readings_considered": [
+              "12-5"
+            ],
+            "value": "12.5",
+            "arithmetic": "confirmed by the written '/ .21'",
+            "arnaud": "pending"
           },
-          "mv_air": "12.5",
-          "mv_o2": "53.5",
-          "written_expected": "59.52",
-          "written_linearity": "0.9",
-          "computed_expected": "59.524",
+          "mv_o2": {
+            "as_written": "53.5",
+            "readers": "same",
+            "a_reader_was_unsure": false,
+            "value": "53.5",
+            "arithmetic": "loose: every reading from 50.6 to 59.5 gives the written '%'",
+            "arnaud": "pending"
+          },
+          "written_expected": {
+            "as_written": "59.52",
+            "readers": "same",
+            "a_reader_was_unsure": true,
+            "other_readings_considered": [
+              "54.52"
+            ],
+            "consistent_with_the_two_measurements": true
+          },
+          "written_linearity": {
+            "as_written": "0.9",
+            "readers": "same",
+            "a_reader_was_unsure": true,
+            "other_readings_considered": [
+              "0.91"
+            ],
+            "consistent_with_the_two_measurements": true
+          },
+          "computed_expected_mv": "59.524",
           "computed_linearity_pct": "89.88"
         },
         {
           "row": 2,
-          "as_written": {
-            "MV": "12.0",
-            "/ .21": "57.14",
-            "Actual": "52.0",
-            "%": "0.91"
+          "mv_air": {
+            "as_written": "12.0",
+            "readers": "same",
+            "a_reader_was_unsure": false,
+            "value": "12.0",
+            "arithmetic": "confirmed by the written '/ .21'",
+            "arnaud": "pending"
           },
-          "mv_air": "12.0",
-          "mv_o2": "52.0",
-          "written_expected": "57.14",
-          "written_linearity": "0.91",
-          "computed_expected": "57.143",
+          "mv_o2": {
+            "as_written": "52.0",
+            "readers": "same",
+            "a_reader_was_unsure": false,
+            "value": "52.0",
+            "arithmetic": "loose: every reading from 51.8 to 52.5 gives the written '%'",
+            "arnaud": "pending"
+          },
+          "written_expected": {
+            "as_written": "57.14",
+            "readers": "same",
+            "a_reader_was_unsure": true,
+            "other_readings_considered": [
+              "57.19"
+            ],
+            "consistent_with_the_two_measurements": true
+          },
+          "written_linearity": {
+            "as_written": "0.91",
+            "readers": "same",
+            "a_reader_was_unsure": true,
+            "other_readings_considered": [
+              "0.41",
+              "0.9",
+              "0.97"
+            ],
+            "consistent_with_the_two_measurements": true
+          },
+          "computed_expected_mv": "57.143",
           "computed_linearity_pct": "91.00"
         },
         {
           "row": 3,
-          "as_written": {
-            "MV": [
-              "12.3",
-              "12-3"
-            ],
-            "/ .21": "58.57",
-            "Actual": "51.7",
-            "%": [
-              ".0.88",
-              "0.88"
-            ]
+          "mv_air": {
+            "as_written": {
+              "reader_A": "12.3",
+              "reader_B": "12-3"
+            },
+            "readers": "same digits, different form",
+            "a_reader_was_unsure": true,
+            "value": "12.3",
+            "arithmetic": "confirmed by the written '/ .21'",
+            "arnaud": "pending"
           },
-          "mv_air": "12.3",
-          "mv_o2": "51.7",
-          "written_expected": "58.57",
-          "written_linearity": "0.88",
-          "computed_expected": "58.571",
+          "mv_o2": {
+            "as_written": "51.7",
+            "readers": "same",
+            "a_reader_was_unsure": true,
+            "other_readings_considered": [
+              "5-1.7",
+              "57.7"
+            ],
+            "value": "51.7",
+            "arithmetic": "loose: every reading from 51.3 to 52.1 gives the written '%'",
+            "arnaud": "pending"
+          },
+          "written_expected": {
+            "as_written": "58.57",
+            "readers": "same",
+            "a_reader_was_unsure": false,
+            "consistent_with_the_two_measurements": true
+          },
+          "written_linearity": {
+            "as_written": {
+              "reader_A": ".0.88",
+              "reader_B": "0.88"
+            },
+            "readers": "same digits, different form",
+            "a_reader_was_unsure": true,
+            "other_readings_considered": [
+              ".0.86",
+              "0.85",
+              "0.86"
+            ],
+            "consistent_with_the_two_measurements": true
+          },
+          "computed_expected_mv": "58.571",
           "computed_linearity_pct": "88.27"
         }
       ],
       "other_handwriting": [],
-      "show_through_not_on_this_sheet": []
+      "faint_text_not_written_on_this_sheet": []
     },
     {
       "file": "input_data/scanned_checklists/PXL_20261201_015419877.jpg",
-      "diver_as_written": "Arnaud",
-      "date_as_written": "27/02/2026",
       "date": "2026-02-27",
-      "battery_as_written": "(1.65V)",
-      "battery_volts": "1.65",
+      "fields": {
+        "diver": {
+          "as_written": "Arnaud",
+          "readers": "same",
+          "a_reader_was_unsure": false,
+          "arithmetic": "untestable",
+          "arnaud": "pending"
+        },
+        "date": {
+          "as_written": "27/02/2026",
+          "readers": "same",
+          "a_reader_was_unsure": true,
+          "other_readings_considered": [
+            "27/02/2028",
+            "27|02|2026"
+          ],
+          "value": "2026-02-27",
+          "arithmetic": "untestable",
+          "arnaud": "pending"
+        },
+        "battery_voltage": {
+          "as_written": "(1.65V)",
+          "readers": "same",
+          "a_reader_was_unsure": true,
+          "other_readings_considered": [
+            "(1.55V)",
+            "(1.85V)"
+          ],
+          "value": "1.65",
+          "unit": "V",
+          "arithmetic": "untestable",
+          "arnaud": "pending"
+        }
+      },
       "ticked_steps": 14,
       "worksheet": [
         {
           "row": 1,
-          "as_written": {
-            "MV": "12.5",
-            "/ .21": "59.52",
-            "Actual": "53.4",
-            "%": "90"
+          "mv_air": {
+            "as_written": "12.5",
+            "readers": "same",
+            "a_reader_was_unsure": false,
+            "value": "12.5",
+            "arithmetic": "confirmed by the written '/ .21'",
+            "arnaud": "pending"
           },
-          "mv_air": "12.5",
-          "mv_o2": "53.4",
-          "written_expected": "59.52",
-          "written_linearity": "90",
-          "computed_expected": "59.524",
+          "mv_o2": {
+            "as_written": "53.4",
+            "readers": "same",
+            "a_reader_was_unsure": false,
+            "value": "53.4",
+            "arithmetic": "loose: every reading from 53.3 to 54.1 gives the written '%'",
+            "arnaud": "pending"
+          },
+          "written_expected": {
+            "as_written": "59.52",
+            "readers": "same",
+            "a_reader_was_unsure": false,
+            "consistent_with_the_two_measurements": true
+          },
+          "written_linearity": {
+            "as_written": "90",
+            "readers": "same",
+            "a_reader_was_unsure": false,
+            "consistent_with_the_two_measurements": true
+          },
+          "computed_expected_mv": "59.524",
           "computed_linearity_pct": "89.71"
         },
         {
           "row": 2,
-          "as_written": {
-            "MV": "12.1",
-            "/ .21": "57.62",
-            "Actual": "52.3",
-            "%": "90.7"
+          "mv_air": {
+            "as_written": "12.1",
+            "readers": "same",
+            "a_reader_was_unsure": true,
+            "other_readings_considered": [
+              "12-1"
+            ],
+            "value": "12.1",
+            "arithmetic": "confirmed by the written '/ .21'",
+            "arnaud": "pending"
           },
-          "mv_air": "12.1",
-          "mv_o2": "52.3",
-          "written_expected": "57.62",
-          "written_linearity": "90.7",
-          "computed_expected": "57.619",
+          "mv_o2": {
+            "as_written": "52.3",
+            "readers": "same",
+            "a_reader_was_unsure": true,
+            "other_readings_considered": [
+              "52-3",
+              "52-8",
+              "52.7",
+              "52.8"
+            ],
+            "value": "52.3",
+            "arithmetic": "confirmed by the written '%'",
+            "arnaud": "pending"
+          },
+          "written_expected": {
+            "as_written": "57.62",
+            "readers": "same",
+            "a_reader_was_unsure": false,
+            "consistent_with_the_two_measurements": true
+          },
+          "written_linearity": {
+            "as_written": "90.7",
+            "readers": "same",
+            "a_reader_was_unsure": false,
+            "consistent_with_the_two_measurements": true
+          },
+          "computed_expected_mv": "57.619",
           "computed_linearity_pct": "90.77"
         },
         {
           "row": 3,
-          "as_written": {
-            "MV": [
-              "12-6",
-              "12.6"
+          "mv_air": {
+            "as_written": {
+              "reader_A": "12-6",
+              "reader_B": "12.6"
+            },
+            "readers": "same digits, different form",
+            "a_reader_was_unsure": true,
+            "other_readings_considered": [
+              "17.6"
             ],
-            "/ .21": "60",
-            "Actual": "52.7",
-            "%": ""
+            "value": "12.6",
+            "arithmetic": "loose: every reading from 12.5 to 12.8 gives the written '/ .21'",
+            "arnaud": "pending"
           },
-          "mv_air": "12.6",
-          "mv_o2": "52.7",
-          "written_expected": "60",
-          "written_linearity": null,
-          "computed_expected": "60.000",
+          "mv_o2": {
+            "as_written": "52.7",
+            "readers": "same",
+            "a_reader_was_unsure": false,
+            "value": "52.7",
+            "arithmetic": "untestable: '%' is blank",
+            "arnaud": "pending"
+          },
+          "written_expected": {
+            "as_written": "60",
+            "readers": "same",
+            "a_reader_was_unsure": false,
+            "consistent_with_the_two_measurements": true
+          },
+          "written_linearity": {
+            "as_written": "",
+            "readers": "same",
+            "a_reader_was_unsure": false,
+            "consistent_with_the_two_measurements": null
+          },
+          "computed_expected_mv": "60.000",
           "computed_linearity_pct": "87.83"
         }
       ],
       "other_handwriting": [],
-      "show_through_not_on_this_sheet": []
+      "faint_text_not_written_on_this_sheet": []
     },
     {
       "file": "input_data/scanned_checklists/PXL_20261201_015330954.jpg",
-      "diver_as_written": [
-        "Arnaud DUPUIS",
-        "Arnaud Dupuis"
-      ],
-      "date_as_written": "2026-09-12",
       "date": "2026-09-12",
-      "battery_as_written": [
-        "1. 68 V",
-        "1.68 V"
-      ],
-      "battery_volts": "1.68",
+      "fields": {
+        "diver": {
+          "as_written": {
+            "reader_A": "Arnaud DUPUIS",
+            "reader_B": "Arnaud Dupuis"
+          },
+          "readers": "same digits, different form",
+          "a_reader_was_unsure": true,
+          "other_readings_considered": [
+            "Arnaud DUPUB",
+            "Arnaud DUPUiS",
+            "Arnaud DuPUIS",
+            "Arnaud Dupuis (middle letters of the first name illegible on shape alone: \"Arnuud\", \"Arneeed\")",
+            "Arnuuul DUPUIS"
+          ],
+          "arithmetic": "untestable",
+          "arnaud": "pending"
+        },
+        "date": {
+          "as_written": "2026-09-12",
+          "readers": "same",
+          "a_reader_was_unsure": true,
+          "other_readings_considered": [
+            "2020-09-12",
+            "2026-04-12",
+            "2026-0a-12",
+            "2026_09_12",
+            "2028-09-12",
+            "202b-09-12"
+          ],
+          "value": "2026-09-12",
+          "arithmetic": "untestable",
+          "arnaud": "pending"
+        },
+        "battery_voltage": {
+          "as_written": {
+            "reader_A": "1. 68 V",
+            "reader_B": "1.68 V"
+          },
+          "readers": "same digits, different form",
+          "a_reader_was_unsure": false,
+          "other_readings_considered": [
+            "1 . 68 V",
+            "1.68V"
+          ],
+          "value": "1.68",
+          "unit": "V",
+          "arithmetic": "untestable",
+          "arnaud": "pending"
+        }
+      },
       "ticked_steps": 14,
       "worksheet": [
         {
           "row": 1,
-          "as_written": {
-            "MV": "12-3",
-            "/ .21": "",
-            "Actual": "55.1",
-            "%": ""
+          "mv_air": {
+            "as_written": "12-3",
+            "readers": "same",
+            "a_reader_was_unsure": true,
+            "other_readings_considered": [
+              "12.3",
+              "12_3",
+              "√2-3"
+            ],
+            "value": "12.3",
+            "arithmetic": "untestable: '/ .21' is blank",
+            "arnaud": "pending"
           },
-          "mv_air": "12.3",
-          "mv_o2": "55.1",
-          "written_expected": null,
-          "written_linearity": null,
-          "computed_expected": "58.571",
+          "mv_o2": {
+            "as_written": "55.1",
+            "readers": "same",
+            "a_reader_was_unsure": true,
+            "other_readings_considered": [
+              "5-5.1",
+              "53.1",
+              "55. 1",
+              "5S.1",
+              "S5.1"
+            ],
+            "value": "55.1",
+            "arithmetic": "untestable: '%' is blank",
+            "arnaud": "pending"
+          },
+          "written_expected": {
+            "as_written": "",
+            "readers": "same",
+            "a_reader_was_unsure": false,
+            "consistent_with_the_two_measurements": null
+          },
+          "written_linearity": {
+            "as_written": "",
+            "readers": "same",
+            "a_reader_was_unsure": false,
+            "consistent_with_the_two_measurements": null
+          },
+          "computed_expected_mv": "58.571",
           "computed_linearity_pct": "94.07"
         },
         {
           "row": 2,
-          "as_written": {
-            "MV": "11.9",
-            "/ .21": "",
-            "Actual": "52-7",
-            "%": ""
+          "mv_air": {
+            "as_written": "11.9",
+            "readers": "same",
+            "a_reader_was_unsure": false,
+            "value": "11.9",
+            "arithmetic": "untestable: '/ .21' is blank",
+            "arnaud": "pending"
           },
-          "mv_air": "11.9",
-          "mv_o2": "52.7",
-          "written_expected": null,
-          "written_linearity": null,
-          "computed_expected": "56.667",
+          "mv_o2": {
+            "as_written": "52-7",
+            "readers": "same",
+            "a_reader_was_unsure": true,
+            "other_readings_considered": [
+              "52.7",
+              "57-7",
+              "57.7",
+              "5z-7"
+            ],
+            "value": "52.7",
+            "arithmetic": "untestable: '%' is blank",
+            "arnaud": "pending"
+          },
+          "written_expected": {
+            "as_written": "",
+            "readers": "same",
+            "a_reader_was_unsure": false,
+            "consistent_with_the_two_measurements": null
+          },
+          "written_linearity": {
+            "as_written": "",
+            "readers": "same",
+            "a_reader_was_unsure": false,
+            "consistent_with_the_two_measurements": null
+          },
+          "computed_expected_mv": "56.667",
           "computed_linearity_pct": "93.00"
         },
         {
           "row": 3,
-          "as_written": {
-            "MV": "12.0",
-            "/ .21": "",
-            "Actual": "53.1",
-            "%": ""
+          "mv_air": {
+            "as_written": "12.0",
+            "readers": "same",
+            "a_reader_was_unsure": true,
+            "other_readings_considered": [
+              "12.6",
+              "12·0",
+              "1C.0",
+              "1c.0"
+            ],
+            "value": "12.0",
+            "arithmetic": "untestable: '/ .21' is blank",
+            "arnaud": "pending"
           },
-          "mv_air": "12.0",
-          "mv_o2": "53.1",
-          "written_expected": null,
-          "written_linearity": null,
-          "computed_expected": "57.143",
+          "mv_o2": {
+            "as_written": "53.1",
+            "readers": "same",
+            "a_reader_was_unsure": false,
+            "value": "53.1",
+            "arithmetic": "untestable: '%' is blank",
+            "arnaud": "pending"
+          },
+          "written_expected": {
+            "as_written": "",
+            "readers": "same",
+            "a_reader_was_unsure": false,
+            "consistent_with_the_two_measurements": null
+          },
+          "written_linearity": {
+            "as_written": "",
+            "readers": "same",
+            "a_reader_was_unsure": false,
+            "consistent_with_the_two_measurements": null
+          },
+          "computed_expected_mv": "57.143",
           "computed_linearity_pct": "92.92"
         }
       ],
       "other_handwriting": [],
-      "show_through_not_on_this_sheet": []
+      "faint_text_not_written_on_this_sheet": []
     },
     {
       "file": "input_data/scanned_checklists/PXL_20261201_015255882.jpg",
-      "diver_as_written": "Arnaud Dupuis",
-      "date_as_written": "2026-10-24",
       "date": "2026-10-24",
-      "battery_as_written": "1.59V",
-      "battery_volts": "1.59",
+      "fields": {
+        "diver": {
+          "as_written": "Arnaud Dupuis",
+          "readers": "same",
+          "a_reader_was_unsure": true,
+          "other_readings_considered": [
+            "Arnauld Dupuis"
+          ],
+          "arithmetic": "untestable",
+          "arnaud": "pending"
+        },
+        "date": {
+          "as_written": "2026-10-24",
+          "readers": "same",
+          "a_reader_was_unsure": false,
+          "value": "2026-10-24",
+          "arithmetic": "untestable",
+          "arnaud": "pending"
+        },
+        "battery_voltage": {
+          "as_written": "1.59V",
+          "readers": "same",
+          "a_reader_was_unsure": true,
+          "other_readings_considered": [
+            "1-59V",
+            "1.59 V",
+            "1.59v"
+          ],
+          "value": "1.59",
+          "unit": "V",
+          "arithmetic": "untestable",
+          "arnaud": "pending"
+        }
+      },
       "ticked_steps": 14,
       "worksheet": [
         {
           "row": 1,
-          "as_written": {
-            "MV": [
-              "12.2",
-              "12-2"
-            ],
-            "/ .21": [
-              "58.09",
-              "58-09"
-            ],
-            "Actual": "52.5",
-            "%": "90"
+          "mv_air": {
+            "as_written": {
+              "reader_A": "12.2",
+              "reader_B": "12-2"
+            },
+            "readers": "same digits, different form",
+            "a_reader_was_unsure": true,
+            "value": "12.2",
+            "arithmetic": "confirmed by the written '/ .21'",
+            "arnaud": "pending"
           },
-          "mv_air": "12.2",
-          "mv_o2": "52.5",
-          "written_expected": "58.09",
-          "written_linearity": "90",
-          "computed_expected": "58.095",
+          "mv_o2": {
+            "as_written": "52.5",
+            "readers": "same",
+            "a_reader_was_unsure": false,
+            "value": "52.5",
+            "arithmetic": "loose: every reading from 52 to 52.8 gives the written '%'",
+            "arnaud": "pending"
+          },
+          "written_expected": {
+            "as_written": {
+              "reader_A": "58.09",
+              "reader_B": "58-09"
+            },
+            "readers": "same digits, different form",
+            "a_reader_was_unsure": true,
+            "consistent_with_the_two_measurements": true
+          },
+          "written_linearity": {
+            "as_written": "90",
+            "readers": "same",
+            "a_reader_was_unsure": false,
+            "consistent_with_the_two_measurements": true
+          },
+          "computed_expected_mv": "58.095",
           "computed_linearity_pct": "90.37"
         },
         {
           "row": 2,
-          "as_written": {
-            "MV": [
-              "11.8",
-              "11-8"
-            ],
-            "/ .21": [
-              "56.19",
-              "56-19"
-            ],
-            "Actual": "50.0",
-            "%": "89"
+          "mv_air": {
+            "as_written": {
+              "reader_A": "11.8",
+              "reader_B": "11-8"
+            },
+            "readers": "same digits, different form",
+            "a_reader_was_unsure": true,
+            "value": "11.8",
+            "arithmetic": "confirmed by the written '/ .21'",
+            "arnaud": "pending"
           },
-          "mv_air": "11.8",
-          "mv_o2": "50.0",
-          "written_expected": "56.19",
-          "written_linearity": "89",
-          "computed_expected": "56.190",
+          "mv_o2": {
+            "as_written": "50.0",
+            "readers": "same",
+            "a_reader_was_unsure": true,
+            "other_readings_considered": [
+              "50.o",
+              "50.°"
+            ],
+            "value": "50.0",
+            "arithmetic": "loose: every reading from 49.8 to 50.5 gives the written '%'",
+            "arnaud": "pending"
+          },
+          "written_expected": {
+            "as_written": {
+              "reader_A": "56.19",
+              "reader_B": "56-19"
+            },
+            "readers": "same digits, different form",
+            "a_reader_was_unsure": true,
+            "consistent_with_the_two_measurements": true
+          },
+          "written_linearity": {
+            "as_written": "89",
+            "readers": "same",
+            "a_reader_was_unsure": true,
+            "other_readings_considered": [
+              "88",
+              "99"
+            ],
+            "consistent_with_the_two_measurements": true
+          },
+          "computed_expected_mv": "56.190",
           "computed_linearity_pct": "88.98"
         },
         {
           "row": 3,
-          "as_written": {
-            "MV": "11.9",
-            "/ .21": [
-              "56.66",
-              "56-66"
-            ],
-            "Actual": "50.6",
-            "%": "89"
+          "mv_air": {
+            "as_written": "11.9",
+            "readers": "same",
+            "a_reader_was_unsure": false,
+            "value": "11.9",
+            "arithmetic": "confirmed by the written '/ .21'",
+            "arnaud": "pending"
           },
-          "mv_air": "11.9",
-          "mv_o2": "50.6",
-          "written_expected": "56.66",
-          "written_linearity": "89",
-          "computed_expected": "56.667",
+          "mv_o2": {
+            "as_written": "50.6",
+            "readers": "same",
+            "a_reader_was_unsure": false,
+            "value": "50.6",
+            "arithmetic": "loose: every reading from 50.2 to 51 gives the written '%'",
+            "arnaud": "pending"
+          },
+          "written_expected": {
+            "as_written": {
+              "reader_A": "56.66",
+              "reader_B": "56-66"
+            },
+            "readers": "same digits, different form",
+            "a_reader_was_unsure": true,
+            "consistent_with_the_two_measurements": true
+          },
+          "written_linearity": {
+            "as_written": "89",
+            "readers": "same",
+            "a_reader_was_unsure": true,
+            "other_readings_considered": [
+              "84"
+            ],
+            "consistent_with_the_two_measurements": true
+          },
+          "computed_expected_mv": "56.667",
           "computed_linearity_pct": "89.29"
         }
       ],
       "other_handwriting": [],
-      "show_through_not_on_this_sheet": []
+      "faint_text_not_written_on_this_sheet": []
     }
   ]
 }
