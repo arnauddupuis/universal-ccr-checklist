@@ -242,7 +242,7 @@ The table has one printed header row (bold) and three empty rows. No row labels 
 
 - yes column are labelled but referred at as number: 1 = "MV", 2 = "/.21", 3 = "Actual" and 4 = "%"
 - the 3 rows are for the 3 O2 cells (one row per cell).
-- the formula is : Column 1 / 0.21 (result goes in column 2), Column 2 / Column 3 (result goes in column 4). Column 1 and 3 are milliVolts read on the dive computer.
+- the formula is : Column 1 / 0.21 (result goes in column 2), Column 3 / Column 2 (result goes in column 4). Column 1 and 3 are milliVolts read on the dive computer.
 - bar (PO2 is always in bar even for people using imperial units. It represent the partial pressure of oxygen in the breathing mix).
 - both. Ticking the box is mandatory and recording the measured voltage optional.
 - No, it's just the Protec versioning not ours.
