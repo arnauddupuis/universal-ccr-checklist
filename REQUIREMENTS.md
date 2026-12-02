@@ -105,7 +105,7 @@ Rules:
 - The coefficient is shown as a percentage, as it is an indicator of the current health of the cells.
 - I wouldn't dive with a number below 75%: it is a critical warning.
 
-The linearity worksheet is the only calculation found in the checklists of `input_data`. A general formula editor is therefore not wanted for now (this may be reconsidered later).
+Two checklists of `input_data` contain a calculation: the Sidewinder, with this linearity worksheet, and the FX CCR, with two tables that compare expected and measured values (see `docs/step-1/checklist-templates-analysis.md`). A general formula editor is not wanted for now (this may be reconsidered later).
 
 ### O2 cells
 
