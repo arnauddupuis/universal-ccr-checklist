@@ -189,45 +189,45 @@ The table has one printed header row (bold) and three empty rows. No row labels 
 
 ## Terms not explained by the document
 
-- Sidewinder
-- Protec
-- Edd Sorenson
-- computer
-- millivolts
-- MV
-- Linearity
-- Linearity Worksheet
-- / .21
-- Actual
-- % (as a column label)
-- scrubber canisters
-- screens
-- o-rings
-- lube
-- heads
-- tower / towers
-- tower alignments
-- counterlung
-- plastic clip
-- top boltsnaps
-- harness
-- mouthpiece
-- mushroom valve check
-- loop
-- EXHALE
-- RIGHT tower
-- bayonets
-- O2
-- 1st stage
-- tank
-- negative check
-- on air
-- flush
-- cells
-- Calibrate
-- positive check
-- ambient pressure
-- DSV
+- Sidewinder: the name of the CCR model
+- Protec: A dive center in Mexico
+- Edd Sorenson: A very famous cave diver
+- computer: dive computer
+- millivolts: unit of current
+- MV: acronym for millivolts
+- Linearity: how linear is each O2 cell (increase, decrease and how close it is from the theoretical values)
+- Linearity Worksheet: the sheet in which we record the results from linearity check
+- / .21 : divided by 0.21
+- Actual : actually measured value (read from the dive computer)
+- % (as a column label): the percentage between the calculated theoretical value ("/.21") and the Actual value
+- scrubber canisters: the container for the CO2 scrubber.
+- screens: metal grid that prevent the scrubber particles to move around in the loop.
+- o-rings: sealing components
+- lube: lubricant or the action of lubricating.
+- heads: top part of a tower, one contains the O2 and diluent gas injection mechanism and the other the O2 cells to measure the PO2 of the breathing gas.
+- tower / towers : scrubber canisters.
+- tower alignments: alignement between the scrubber canisters and their head.
+- counterlung: a bag that hold the gas we exhale. It hold the same volume that our lungs.
+- plastic clip:  attachment clips.
+- top boltsnaps: attachment clips.
+- harness: the harness on wich we attach the Sidewinder unit for a dive.
+- mouthpiece: part that goes in the mouth of the diver
+- mushroom valve check: a check to make sure that the gas flow in only one way thanks to mushroom valves.
+- loop: breathing loop. The completed CCR unit form a closed breathing loop, we refer to it as "the loop".
+- EXHALE: action of exhaling gas (also refer to the right canister on the Sidewinder)
+- RIGHT tower: the Sidewinder has 2 scrubber canisters: the right tower and the left tower.
+- bayonets : locking mechanism
+- O2 : oxygen
+- 1st stage: the piece connected to a gas cylinder that change the gas from the cylinder pressure to a set or variable pressure.
+- tank: gas cylinder (containing air, nitrox, trimix or oxygen)
+- negative check: a check where we remove the gas from the breathing loop (inhale and exhale out of the loop) to create a negative pressure inside the breathing loop (less than 1 bar) and make sure the unit can hold it. Positive and negative pressure check tells us if the loop is airtight.
+- on air: using air as gas in the breathing loop
+- flush: replace the complete volume of gas in the breathing loop by another gas (O2 flush == replace the air currently in the loop by oxygen)
+- cells: O2 sensor cells
+- Calibrate: the calibration of O2 sensors (how many millivolts are measured with a loop full of oxygen)
+- positive check: a check in wich we close the breathing loop and fill the rebreather with oxygen, the goal is to increase the pressure over 1 bar and make sure the unit hold that pressure.
+- ambient pressure: atmospheric pressure at sea level.
+- DSV: Dive Surface Valve (the mouthpiece valve that allows us to open/close the breathing loop)
 
 ## Questions for Arnaud
 
@@ -237,3 +237,12 @@ The table has one printed header row (bold) and three empty rows. No row labels 
 - S1.13 prints "above 1.00" with no unit. What is the unit?
 - S1.2 prints a limit "(>1.25V)" but no blank to write the voltage. Is the diver expected only to tick the box, or also to record the measured voltage?
 - "v4" appears only in the file name, not on the page. Should the template be recorded as version 4?
+
+## Answers from Arnaud
+
+- yes column are labelled but referred at as number: 1 = "MV", 2 = "/.21", 3 = "Actual" and 4 = "%"
+- the 3 rows are for the 3 O2 cells (one row per cell).
+- the formula is : Column 1 / 0.21 (result goes in column 2), Column 2 / Column 3 (result goes in column 4). Column 1 and 3 are milliVolts read on the dive computer.
+- bar (PO2 is always in bar even for people using imperial units. It represent the partial pressure of oxygen in the breathing mix).
+- both. Ticking the box is mandatory and recording the measured voltage optional.
+- No, it's just the Protec versioning not ours.

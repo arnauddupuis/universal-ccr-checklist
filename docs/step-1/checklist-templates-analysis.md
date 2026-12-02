@@ -13,7 +13,7 @@ References such as `fx-ccr S1.5` point to an item in the transcription of that t
 - **The documents disagree on form.** They differ on how a step is marked, on whether values are written at all, and on how the work is split into phases.
 - **Two templates contain calculations, not one.** The Sidewinder has its linearity worksheet. The FX CCR has two tables that compare expected and measured values, with a different pass rule.
 - **Several things printed on the forms had no place in REQUIREMENTS.md.** The main ones are sub-steps under a step, "if not diving now" blocks, and limits that differ from one document to another for the same rebreather. They are listed in "Where the documents go beyond REQUIREMENTS.md", with the decisions Arnaud has taken since.
-- **Questions for Arnaud** are at the end: 7 are answered and 15 are open.
+- **Questions for Arnaud** are at the end: 10 are answered and 14 are open.
 
 ## What was analysed and how
 
@@ -127,7 +127,7 @@ How the transcriptions were checked:
 
 Points that matter for the field types:
 
-- **No unit is printed for PO2 anywhere.** REQUIREMENTS.md states bar.
+- **No unit is printed for PO2 anywhere.** Arnaud: PO2 is always in bar, even for people using imperial units.
 - **Pressure is in bar wherever a unit is printed.** No document uses psi. The Imperial setting of the application will have no printed source to follow.
 - **Decimals are printed for millivolts, PO2 and voltage.** For pressure, gas content, battery level in percent and scrubber minutes, the documents do not show whether decimals are expected.
 - **Several blanks have no label.** `o2ptima-cm S1.4` and `S1.15` label their blanks "1)", "2)", "3)". The Sidewinder worksheet has three rows with no label at all. The application has to supply the sensor identity that the paper leaves out.
@@ -145,7 +145,7 @@ Points that matter for the field types:
 | PO2, other | "should hold .18/.19" (negative check on air) | `sidewinder S1.11` |
 | | "Flush dil : PPO2 0.21 – 0.22 ?" | `revo-v04 S2.14` |
 | | "PPO2 > 0.7" | `revo-v04 S3.13` |
-| Unit not printed | "Check that cells maintain above 1.00" (positive check) | `sidewinder S1.13` |
+| PO2, unit not printed | "Check that cells maintain above 1.00" (positive check). Arnaud: it is a PO2 in bar. | `sidewinder S1.13` |
 | Battery | "(>1.25V)" | `sidewinder S1.2` |
 | | "Ext. … V (min 7.6V)", "Int. … V (min depends on type of battery used)" | `o2ptima-cm S1.5` |
 | | "EXT Voltage > 6.5V" | `revo-v04 S1.6` |
@@ -166,7 +166,7 @@ What the table shows:
 
 - **The same quantity has a different limit in each document.** The lower limit for a sensor in air is 8.0, 8.5 or 10 mV depending on the source. This supports the rule already in REQUIREMENTS.md that the checklist's own range wins.
 - **A limit can depend on the hardware.** O2ptima ties its mV ranges to one sensor manufacturer and its internal battery limit to "the type of battery used". rEvo prints two voltages separated by a slash.
-- **The two rEvo sources print different battery voltages.** The PDF prints "Batteries rEvodreams / shearwater (>1.25V/3.30V, >6.5V**)" and does not say which voltage belongs to which battery. The web page prints "EXT > 6.5V, INT > 1.4V or 3.4V on SAFT". Whether ">1.25V/3.30V" and "INT > 1.4V or 3.4V" are about the same battery is not printed (see question 4).
+- **The two rEvo sources print different battery voltages.** The PDF prints "Batteries rEvodreams / shearwater (>1.25V/3.30V, >6.5V**)" and does not say which voltage belongs to which battery. The web page prints "EXT > 6.5V, INT > 1.4V or 3.4V on SAFT". Whether ">1.25V/3.30V" and "INT > 1.4V or 3.4V" are about the same battery is not printed (see question 3).
 - **A limit is not always a simple range.** FX CCR prints a tolerance around a calculated value (±2 mV, ±0.05). `fx-ccr S1.11` prints colours (yellow, red) instead of numbers.
 - **Some limits are approximate or unexplained.** "~7 bar" (`symbios-cm S1.3`), "SP 0.5" (`symbios-cm S4.5`), "above 1.00" with no unit (`sidewinder S1.13`).
 
@@ -257,7 +257,7 @@ Each point is something printed that the current requirements do not cover, or c
 
 ## Terms to source in step 3
 
-The documents use these without explaining them. REQUIREMENTS.md already defines GF, RCT, ".18/.19" and the `**` marks. The complete list for each template is at the end of its transcription.
+The documents use these without explaining them. REQUIREMENTS.md already defines GF, RCT, ".18/.19" and the `**` marks. The complete list for each template is at the end of its transcription. Arnaud has defined every term of the Sidewinder checklist in [sidewinder.md](templates/sidewinder.md); several of them (DSV, loop, counterlung, flush, negative and positive check, mushroom valve check) are used by the other checklists too.
 
 - **Abbreviations:** ADV, BCD, BO, BOV, CC, CC+, CMCL, CMF, DSV, EAC, HUD, IP, MAV, NERD, OC, OPV, rMS, SAFT, SP.
 - **Named tests and drills:** negative and positive check (or pressure test), overpressure test, stereo check, bubble check, leak down check, leak test, linearity, calibration, pre-breathe, pre-jump drill, S-Drill, stability check.
@@ -277,32 +277,34 @@ These are recorded in REQUIREMENTS.md.
 - **Can the O2ptima "Preflight Checklist" be provided?** Yes, it is now in `input_data` and transcribed in [o2ptima-preflight.md](templates/o2ptima-preflight.md).
 - **Are "Survival Checklist" and "Preflight Checklist" two more checklists of the O2ptima CM?** Yes. The real checklist is the assembly one. The pre-flight is just the final check before entering the water, and it might be of limited use in the application.
 - **Are "ALWAYS PERFORM BUBBLE CHECK" and "ALWAYS KNOW YOUR PO2" reminders or steps?** Reminders. The application shows both lines when a checklist is validated, for every CCR.
+- **Do Survival and Preflight ship as pre-configured checklists?** Yes, both, for the O2ptima CM.
+- **What is the unit of "above 1.00" in `sidewinder S1.13`?** Bar. PO2 is always in bar, even for people using imperial units.
+- **Sidewinder questions.** Arnaud answered the questions of [sidewinder.md](templates/sidewinder.md) in that file, under "Answers from Arnaud": the worksheet columns are referred to by number (1 = "MV", 2 = "/.21", 3 = "Actual", 4 = "%"), the three rows are the three O2 cells, the battery box must be ticked and recording the voltage is optional, and "v4" is the Protec versioning.
 
 ### Open
 
 **Calculations and limits**
 
 1. FX CCR says the calculation must be adjusted when the oxygen is less than 100% (for example 93%). Should the application ask for the oxygen purity and adjust, and with which calculation? The form does not print it.
-2. `sidewinder S1.13` prints "Check that cells maintain above 1.00" with no unit. Is it a PO2, like the ".18/.19" of the negative check?
-3. `fx-ccr S1.10` records start and end pressures for a 30 second leak test, with no unit and no acceptable loss. Which unit, and is there a limit?
-4. The rEvo PDF prints "Batteries rEvodreams / shearwater (>1.25V/3.30V, >6.5V**)" and the web page prints "EXT > 6.5V, INT > 1.4V or 3.4V on SAFT". Which battery does each voltage belong to, are ">1.25V/3.30V" and "INT > 1.4V or 3.4V" the same battery, and which values go in the rEvo checklists?
+2. `fx-ccr S1.10` records start and end pressures for a 30 second leak test, with no unit and no acceptable loss. Which unit, and is there a limit?
+3. The rEvo PDF prints "Batteries rEvodreams / shearwater (>1.25V/3.30V, >6.5V**)" and the web page prints "EXT > 6.5V, INT > 1.4V or 3.4V on SAFT". Which battery does each voltage belong to, are ">1.25V/3.30V" and "INT > 1.4V or 3.4V" the same battery, and which values go in the rEvo checklists?
 
 **Structure**
 
-5. Steps at or after entering the water (JJ-CCR 9.3, the lines of the FX CCR pre-jump drill from "Enter when ready"): are they in the application, shown as a reminder, or left out?
-6. The Symbios "Onsite" and "Pre-Dive" checklists and the whole JJ-CCR and rEvo PDF have no tick box. Should every step become a tick in the application?
-7. Is each titled checklist of a document a separate checklist in the application (four for Symbios, three for JJ-CCR, two on the O2ptima survival and preflight page), in line with the decision to have several checklists per model?
-8. Should the application keep the forms' own wording exactly, including spelling mistakes ("coloumn", "solonoid", "PP02")?
+4. Steps at or after entering the water (JJ-CCR 9.3, the lines of the FX CCR pre-jump drill from "Enter when ready"): are they in the application, shown as a reminder, or left out?
+5. The Symbios "Onsite" and "Pre-Dive" checklists and the whole JJ-CCR and rEvo PDF have no tick box. Should every step become a tick in the application?
+6. Is each titled checklist of a document a separate checklist in the application (four for Symbios, three for JJ-CCR, two on the O2ptima survival and preflight page), in line with the decision to have several checklists per model?
+7. Should the application keep the forms' own wording exactly, including spelling mistakes ("coloumn", "solonoid", "PP02")?
 
 **Fields**
 
-9. O2ptima prints "Dive Location" and "Dive Buddy". Are they fields of that checklist only, or common fields that any checklist can have?
-10. `o2ptima-cm S1.8`: are "EAC / Sorb" and "New / Used" choices to mark, and does "( … min)" mean time already used?
-11. Symbios asks for the manufacture date of each sensor. Does the application record a manufacture date as well as the installation date?
-12. In the Symbios battery table, the "GF O₂ Sensor" cell has ">2.6v" pre-printed. Does the diver write the voltage there, or only confirm it is above 2.6?
-13. The rEvo web page splits five cells between the controller and the backup. Does a cell need to record which device reads it?
+8. O2ptima prints "Dive Location" and "Dive Buddy". Are they fields of that checklist only, or common fields that any checklist can have?
+9. `o2ptima-cm S1.8`: are "EAC / Sorb" and "New / Used" choices to mark, and does "( … min)" mean time already used?
+10. Symbios asks for the manufacture date of each sensor. Does the application record a manufacture date as well as the installation date?
+11. In the Symbios battery table, the "GF O₂ Sensor" cell has ">2.6v" pre-printed. Does the diver write the voltage there, or only confirm it is above 2.6?
+12. The rEvo web page splits five cells between the controller and the backup. Does a cell need to record which device reads it?
 
 **Sources**
 
-14. Is "O2ptima CMCL" (the printed title of the assembly form) the same unit as the O2ptima CM, and is the JJ-CCR checklist complete with sections 9.1 to 9.3 (the PDF is pages 104 and 105 of a manual)?
-15. Which title and version should the Symbios checklist carry? The page prints neither; the file name says v1.2 and the PDF properties say "RB Checklist 3.0".
+13. Is "O2ptima CMCL" (the printed title of the assembly form) the same unit as the O2ptima CM, and is the JJ-CCR checklist complete with sections 9.1 to 9.3 (the PDF is pages 104 and 105 of a manual)?
+14. Which title and version should the Symbios checklist carry? The page prints neither; the file name says v1.2 and the PDF properties say "RB Checklist 3.0".

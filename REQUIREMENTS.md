@@ -33,7 +33,7 @@ Every report and plan is written into a document in the `docs` directory, with a
 - **License:** Apache 2.0.
 - **Offline first:** offline is the main target. Only the Google Drive backup needs a network.
 - **Field conditions:** the application is used at dive sites. It must be readable in sunlight, usable with wet hands (large touch targets) and keep the screen on while a checklist is running.
-- **Units:** a setting, Metric or Imperial.
+- **Units:** a setting, Metric or Imperial. PO2 is always in bar, even for people using imperial units.
 - **Languages:** English by default, with translations for French, Spanish, German and Polish.
 - **Dates:** YYYY-MM-DD.
 
@@ -168,8 +168,9 @@ Here is a list of the features that needs to be implemented for the first versio
 ### Pre-configured checklists
 
 - The application ships with checklists for the FX CCR, JJ, O2ptima CM, rEvo, Sidewinder and Symbios CM. We have the rights to ship them.
-- The O2ptima CM has 3 checklists in `input_data`: the assembly checklist, the "Survival Checklist" and the "Preflight Checklist". The real checklist is the assembly one. The pre-flight is just the final check before entering the water, and it might be of limited use in our context.
-- The Sidewinder checklist gets a real field for the computer battery voltage (for statistics purposes).
+- The O2ptima CM has 3 checklists in `input_data`: the assembly checklist, the "Survival Checklist" and the "Preflight Checklist". The real checklist is the assembly one. The pre-flight is just the final check before entering the water, and it might be of limited use in our context. All 3 ship as pre-configured checklists for the O2ptima CM.
+- The Sidewinder checklist gets a real field for the computer battery voltage (for statistics purposes). Ticking the box is mandatory and recording the measured voltage is optional.
+- The "v4" in the name of the Sidewinder file is the Protec versioning, not ours.
 - More generally, when a checklist prints a limit but no blank to write the value (JJ intermediate pressures, rEvo and FX CCR battery voltages), the pre-configured checklist adds a field to record the value.
 - The rEvo can have a lot of configurations, so it will need multiple variations. They use 3 to 5 cells, the pre-jump check and the value validation, taken from the 2 rEvo documents of `input_data`.
 
