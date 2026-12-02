@@ -143,6 +143,7 @@ Here is a list of the features that needs to be implemented for the first versio
 - "Execute" a checklist: start a checklist process (process can be started for any units defined, but uses the `default` one by default), pre-fill user data (name, date, time) and help the user run the checklist. Technical scuba divers are "no non-sense" divers so we don't need to hold their hands, have slow moving animation, fields that appears over time, etc. A scrollable checklist is probably the best format. The user may have to leave the application to use its calculator for example, so every time a field is changed, we need to save the current state of the checklist. The date needs to be changeable by hand (it is a pre-filled editable field) in case the diver wants to add its past checklist manually.
 - One checklist at a time: a diver should be focused on the current checklist, so there is never more than one checklist in progress.
 - When the diver is done, before marking the checklist as complete, we need to have a big button that forces the question "Are you certain that you correctly check everything (need I remind you that your life depend on it)?". When the user click it, we mark the checklist at completed.
+- When the checklist is validated, we show these 2 lines, for every CCR: "Always perform a bubble check" and "Always know your PO2". They are fundamentally important advice that everyone should keep in mind.
 - A checklist can also end with an "Aborted / Do not dive" outcome.
 - Once a checklist is marked completed it is immutable: it can be neither modified nor deleted (in the first version at least).
 - Import a manual checklist: import a checklist by scanning a picture of a manually filled checklist (see `Import of a manual checklist` below).
@@ -167,6 +168,7 @@ Here is a list of the features that needs to be implemented for the first versio
 ### Pre-configured checklists
 
 - The application ships with checklists for the FX CCR, JJ, O2ptima CM, rEvo, Sidewinder and Symbios CM. We have the rights to ship them.
+- The O2ptima CM has 3 checklists in `input_data`: the assembly checklist, the "Survival Checklist" and the "Preflight Checklist". The real checklist is the assembly one. The pre-flight is just the final check before entering the water, and it might be of limited use in our context.
 - The Sidewinder checklist gets a real field for the computer battery voltage (for statistics purposes).
 - More generally, when a checklist prints a limit but no blank to write the value (JJ intermediate pressures, rEvo and FX CCR battery voltages), the pre-configured checklist adds a field to record the value.
 - The rEvo can have a lot of configurations, so it will need multiple variations. They use 3 to 5 cells, the pre-jump check and the value validation, taken from the 2 rEvo documents of `input_data`.

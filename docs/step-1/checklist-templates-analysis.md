@@ -13,7 +13,7 @@ References such as `fx-ccr S1.5` point to an item in the transcription of that t
 - **The documents disagree on form.** They differ on how a step is marked, on whether values are written at all, and on how the work is split into phases.
 - **Two templates contain calculations, not one.** The Sidewinder has its linearity worksheet. The FX CCR has two tables that compare expected and measured values, with a different pass rule.
 - **Several things printed on the forms had no place in REQUIREMENTS.md.** The main ones are sub-steps under a step, "if not diving now" blocks, and limits that differ from one document to another for the same rebreather. They are listed in "Where the documents go beyond REQUIREMENTS.md", with the decisions Arnaud has taken since.
-- **Questions for Arnaud** are at the end: 5 are answered and 17 are open.
+- **Questions for Arnaud** are at the end: 7 are answered and 15 are open.
 
 ## What was analysed and how
 
@@ -253,7 +253,7 @@ Each point is something printed that the current requirements do not cover, or c
 10. **Manufacture date.** Symbios records the manufacture date of each sensor. REQUIREMENTS.md uses the installation date for the age rule.
 11. **Source and version of a template.** FX CCR prints its version and tells the diver to check a website for the latest one. The Symbios page prints no version. A pre-configured checklist needs to say which document and version it was made from.
 12. **Checklists that refer to each other.** The O2ptima assembly form and the last step of the O2ptima "Survival Checklist" both send the diver to the "Preflight Checklist"; FX CCR sends the diver to its "Pre-Dive Checks". REQUIREMENTS.md has several checklists per model but nothing that links one to the next.
-13. **Reminders that are not steps.** "ALWAYS KNOW YOUR PO2" is printed at the end of both the O2ptima preflight page and the FX CCR pre-jump drill. They fit the printed notes now in REQUIREMENTS.md.
+13. **Reminders that are not steps.** "ALWAYS KNOW YOUR PO2" is printed at the end of both the O2ptima preflight page and the FX CCR pre-jump drill. **Decided:** the application shows "Always perform a bubble check" and "Always know your PO2" when a checklist is validated, for every CCR.
 
 ## Terms to source in step 3
 
@@ -275,6 +275,8 @@ These are recorded in REQUIREMENTS.md.
 - **Are sub-steps shown under their step, or steps of their own?** Shown under their step.
 - **When a form prints a limit but no blank, should the pre-configured checklist add a field to record the value?** Yes.
 - **Can the O2ptima "Preflight Checklist" be provided?** Yes, it is now in `input_data` and transcribed in [o2ptima-preflight.md](templates/o2ptima-preflight.md).
+- **Are "Survival Checklist" and "Preflight Checklist" two more checklists of the O2ptima CM?** Yes. The real checklist is the assembly one. The pre-flight is just the final check before entering the water, and it might be of limited use in the application.
+- **Are "ALWAYS PERFORM BUBBLE CHECK" and "ALWAYS KNOW YOUR PO2" reminders or steps?** Reminders. The application shows both lines when a checklist is validated, for every CCR.
 
 ### Open
 
@@ -291,18 +293,16 @@ These are recorded in REQUIREMENTS.md.
 6. The Symbios "Onsite" and "Pre-Dive" checklists and the whole JJ-CCR and rEvo PDF have no tick box. Should every step become a tick in the application?
 7. Is each titled checklist of a document a separate checklist in the application (four for Symbios, three for JJ-CCR, two on the O2ptima survival and preflight page), in line with the decision to have several checklists per model?
 8. Should the application keep the forms' own wording exactly, including spelling mistakes ("coloumn", "solonoid", "PP02")?
-9. On the O2ptima preflight page, are "ALWAYS PERFORM BUBBLE CHECK" and "*** ALWAYS KNOW YOUR PO2 ***" reminders to show, or is the bubble check a step to tick?
 
 **Fields**
 
-10. O2ptima prints "Dive Location" and "Dive Buddy". Are they fields of that checklist only, or common fields that any checklist can have?
-11. `o2ptima-cm S1.8`: are "EAC / Sorb" and "New / Used" choices to mark, and does "( … min)" mean time already used?
-12. Symbios asks for the manufacture date of each sensor. Does the application record a manufacture date as well as the installation date?
-13. In the Symbios battery table, the "GF O₂ Sensor" cell has ">2.6v" pre-printed. Does the diver write the voltage there, or only confirm it is above 2.6?
-14. The rEvo web page splits five cells between the controller and the backup. Does a cell need to record which device reads it?
+9. O2ptima prints "Dive Location" and "Dive Buddy". Are they fields of that checklist only, or common fields that any checklist can have?
+10. `o2ptima-cm S1.8`: are "EAC / Sorb" and "New / Used" choices to mark, and does "( … min)" mean time already used?
+11. Symbios asks for the manufacture date of each sensor. Does the application record a manufacture date as well as the installation date?
+12. In the Symbios battery table, the "GF O₂ Sensor" cell has ">2.6v" pre-printed. Does the diver write the voltage there, or only confirm it is above 2.6?
+13. The rEvo web page splits five cells between the controller and the backup. Does a cell need to record which device reads it?
 
 **Sources**
 
-15. Is "O2ptima CMCL" (the printed title of the assembly form) the same unit as the O2ptima CM, and is the JJ-CCR checklist complete with sections 9.1 to 9.3 (the PDF is pages 104 and 105 of a manual)?
-16. The O2ptima survival and preflight page prints neither the name of the rebreather nor a version. Are "Survival Checklist" and "Preflight Checklist" two more checklists of the O2ptima CM, and when is the Survival Checklist used: instead of the assembly checklist, or after it?
-17. Which title and version should the Symbios checklist carry? The page prints neither; the file name says v1.2 and the PDF properties say "RB Checklist 3.0".
+14. Is "O2ptima CMCL" (the printed title of the assembly form) the same unit as the O2ptima CM, and is the JJ-CCR checklist complete with sections 9.1 to 9.3 (the PDF is pages 104 and 105 of a manual)?
+15. Which title and version should the Symbios checklist carry? The page prints neither; the file name says v1.2 and the PDF properties say "RB Checklist 3.0".
