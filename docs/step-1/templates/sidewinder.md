@@ -193,7 +193,7 @@ The table has one printed header row (bold) and three empty rows. No row labels 
 - Protec: A dive center in Mexico
 - Edd Sorenson: A very famous cave diver
 - computer: dive computer
-- millivolts: unit of current
+- millivolts: unit of voltage
 - MV: acronym for millivolts
 - Linearity: how linear is each O2 cell (increase, decrease and how close it is from the theoretical values)
 - Linearity Worksheet: the sheet in which we record the results from linearity check
