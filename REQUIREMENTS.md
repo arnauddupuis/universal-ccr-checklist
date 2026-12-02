@@ -110,7 +110,8 @@ For each sensor:
 Rules:
 
 - The worksheet needs to be shown at the relevant steps of the checklist: it cannot be filled in one go.
-- The coefficient is shown as a percentage, as it is an indicator of the current health of the cells.
+- The coefficient is shown as a percentage with 2 decimals (more is useless), as it is an indicator of the current health of the cells.
+- The cells are entered in the order of the dive computer. That order is always the same (and as far as I know everyone does it this way).
 - I wouldn't dive with a number below 75%: it is a critical warning.
 
 Two checklists of `input_data` contain a calculation: the Sidewinder, with this linearity worksheet, and the FX CCR, with two tables that compare expected and measured values (see `docs/step-1/checklist-templates-analysis.md`). The FX CCR tables add a PO2 table, a tolerance (+/- 2 mV, +/- 0.05) instead of a percentage, and a row after calibration. If it is possible to have both in the same field type, let's do it. Otherwise we can have 2 different field types. The FX CCR notes that the calculation must be adjusted when the oxygen is less than 100%: the application does not ask for the oxygen purity and does not adjust, the diver needs to know that. A general formula editor is not wanted for now (this may be reconsidered later).
@@ -168,7 +169,7 @@ Here is a list of the features that needs to be implemented for the first versio
   - calculated columns are sometimes left blank,
   - the linearity is written sometimes as a coefficient (0.91) and sometimes as a percentage (91),
   - the computer battery voltage is written in the margin because the paper form has no field for it,
-  - dates are written in several formats,
+  - dates are written in several formats (a date that can be read two ways follows the regional setting of the phone, and stays editable until the checklist is validated),
   - extra information is sometimes written by hand.
 - The application computes the calculated values itself.
 - More hand-filled checklists will be added to `input_data/scanned_checklists`.

@@ -8,7 +8,7 @@ The printed form is transcribed in [sidewinder.md](../step-1/templates/sidewinde
 
 - **Six sheets, one diver, one rebreather,** dated from 2026-01-24 to 2026-10-24.
 - **Two readers agree on every digit** of the 90 handwritten fields. They differed 10 times, on form only: a dot or a dash as decimal mark, a space, a stray dot, letter case.
-- **Agreement is not proof.** Both readers are the same vision model, and on a faint table they made the same mistake. The readings have to be confirmed by Arnaud against the paper (question 1).
+- **Agreement is not proof,** since both readers are the same vision model and on a faint table they made the same mistake. Arnaud has since checked every value against his paper sheets: all are correct.
 - **This is not a test of the import.** The readers are large vision models. Nothing here says how an on-device engine will do.
 - **Reading was still uncertain in places.** In 36 of the 90 fields at least one reader was not sure of a character, most often a 1 against a 7, a 2 against a 7, or an 8 against a 9.
 - **The arithmetic confirms the readings in air, and the readings in oxygen only loosely.** Of the 18 readings in air, 14 are pinned down by the written "/ .21". Of the 18 readings in oxygen, only 3 are pinned down by the written "%"; 11 are confirmed to within about half a millivolt or worse, and 4 cannot be checked.
@@ -33,7 +33,7 @@ The printed form is transcribed in [sidewinder.md](../step-1/templates/sidewinde
 
 ## What is written on each sheet
 
-Measurements, as read and not yet confirmed by Arnaud. "mV air" and "mV O2" are columns 1 and 3 of the worksheet. "Row" is the row of the worksheet, top to bottom; whether a row is always the same cell is question 2.
+Measurements, as read, and confirmed by Arnaud against his paper sheets. "mV air" and "mV O2" are columns 1 and 3 of the worksheet. "Row" is the row of the worksheet, top to bottom. Arnaud writes the cells in the order of the dive computer, so a row is the same cell on every sheet.
 
 | Date | Battery | Row | mV air | mV O2 | "/ .21" written | "%" written | Linearity recomputed |
 |---|---|---|---|---|---|---|---|
@@ -134,7 +134,7 @@ Blue ballpoint on the two most recent sheets, dark ink on the four earlier ones.
 - **So a misread digit in an oxygen reading can pass the check.** A 1 read as a 7 ("51.7" as "57.7") is caught, because it moves the value by 6 mV. A 3 read as an 8, or a 4 read as a 9, in the decimal place may not be.
 - **Nothing on the sheet repeats** the battery voltages, the dates or the names, so nothing checks them.
 
-The status of each field (the readers' doubts, what the arithmetic says, and Arnaud's confirmation, pending everywhere) is in [scans-reference-readings.json](scans-reference-readings.json).
+The status of each field (the readers' doubts, what the arithmetic says, and Arnaud's confirmation) is in [scans-reference-readings.json](scans-reference-readings.json).
 
 ## How the photos were taken
 
@@ -143,7 +143,7 @@ The status of each field (the readers' doubts, what the arithmetic says, and Arn
 - **Light:** warm indoor light with a pink cast, uneven across the page, some sensor noise. No flash glare and no hard shadow.
 - **Geometry:** slight perspective and slight paper curl on every photo; the printed frame is never square to the image.
 - **Background:** the sheet lies on a patterned fabric, visible around its edges.
-- **Faint text that is not written on the sheet.** On four photos, faint grey text is visible that is not mirrored, so it is not the back of the sheet. On the 2026-01-24 photo it is the hand-drawn "Post flooding" table of the 2026-01-31 sheet, which is the next photo in the series. Both readers could transcribe it, and both read one of its values wrongly ("57.9" where the real table says "52.9"). The likely cause is that each sheet was photographed lying on the next one; the first and the last photos of the series show none (question 5).
+- **Faint text that is not written on the sheet.** On four photos, faint grey text is visible that is not mirrored, so it is not the back of the sheet. On the 2026-01-24 photo it is the hand-drawn "Post flooding" table of the 2026-01-31 sheet, which is the next photo in the series. Both readers could transcribe it, and both read one of its values wrongly ("57.9" where the real table says "52.9"). Arnaud has confirmed the cause: the sheets were photographed lying on a pile of other sheets.
 - **One session.** The six files were taken within two minutes of each other, so they represent a single set of conditions.
 
 ## What this means for the import of a paper checklist
@@ -152,11 +152,11 @@ Each point follows from something observed above.
 
 1. **Values are not always in a blank.** The battery voltage is in the margin, next to the step it belongs to. The import has to attach a nearby handwritten value to a step, not only fill printed blanks.
 2. **One value has several written forms.** The import must accept a dot or a short stroke as decimal mark, a unit in either case, parentheses, a "%" sign or none, and a ratio or a percentage for the linearity.
-3. **Dates need care.** Three formats appear on six sheets from the same diver. A date such as 03/04/2026 cannot be told apart from its month-first reading (question 3).
+3. **Dates need care.** Three formats appear on six sheets from the same diver. A date such as 03/04/2026 cannot be told apart from its month-first reading. Decided: the import follows the phone's regional setting, and the date stays editable until the checklist is validated.
 4. **Calculated values should be recomputed, and used as a check.** Where "/ .21" and "%" are written, they can confirm or contradict the recognised measurements. The check is strong for the readings in air and weak for the readings in oxygen, so it does not replace the diver's review. Where the calculated columns are blank, the review is the only check.
 5. **Missing values are normal.** One sheet in six has empty calculated columns. REQUIREMENTS.md already says the scan pre-fills a checklist that the user completes.
 6. **A tick is bigger than its box.** Detecting a tick has to look around the box, and a stroke crossing into the next step's text must not be read as writing.
-7. **Not everything visible is on the sheet.** Faint text from a sheet underneath can be read as data. If that only happens when sheets are photographed on a pile, advice to the user (photograph one sheet on a plain surface) may be enough; the review screen still has to show the diver what was picked up.
+7. **Not everything visible is on the sheet.** Faint text from a sheet underneath can be read as data. It happens when a sheet is photographed on a pile, so advice to the user (photograph one sheet on a plain surface) covers most of it; the review screen still has to show the diver what was picked up.
 8. **Extra tables go to the notes,** or are ignored. The hand-drawn table has the same columns as the printed one and could be mistaken for it.
 9. **Uncertain characters should be shown as uncertain.** Even careful readers hesitated on four fields in ten. The review screen should point at the values the recognition is least sure of, and at any row where the arithmetic does not agree.
 10. **The photo needs preparing:** rotation, perspective, uneven light, and the Ultra HDR format.
@@ -171,9 +171,11 @@ Each point follows from something observed above.
 
 ## Questions for Arnaud
 
-1. Can you check the table of "What is written on each sheet" against your paper sheets: the dates, the battery voltages, and the 18 rows of measurements? The readings are consistent, but nothing confirms the battery voltages, the 2026-09-12 sheet, or most of the readings in oxygen to better than half a millivolt.
-2. Is the row order always the same, so that row 1 is the same physical cell on every sheet? The per-cell history built from imported sheets depends on it.
-3. How should the import treat a slashed date that can be read two ways, such as 03/04/2026: assume day first, follow the phone's regional setting, or always ask in the review screen?
-4. With how many decimals should the application show the linearity? You have written "90", "90.6" and "0.91". One decimal of a percent is also what makes the calculated value a real check of the measurement.
-5. Were the sheets photographed lying on top of each other? Four photos show faint text from another sheet.
-6. These six photos were taken in one session. Can you add photos taken in other conditions (daylight, at a dive site, a creased or damp sheet), and sheets filled in by other divers or on other forms? They matter more for testing the import than more sheets like these.
+All answered on 2026-12-01.
+
+- **Are the readings right?** Yes. Arnaud checked every value against his paper sheets and all are correct.
+- **Is the row order always the same?** Yes. The cells are written in the order of the dive computer, always the same, and as far as Arnaud knows everyone does it this way.
+- **A slashed date that can be read two ways?** Follow the phone's regional setting and leave the data editable until the checklist is validated.
+- **Decimals of the linearity?** Two. More is useless.
+- **Were the sheets photographed on top of each other?** Yes, on a pile.
+- **More photos?** Other divers are hard to get. Arnaud can add photos of his own sheets in different light conditions.

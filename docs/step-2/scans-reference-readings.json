@@ -1,6 +1,6 @@
 {
-  "about": "Readings of the six hand-filled Sidewinder checklists, for use as reference data once Arnaud has confirmed them.",
-  "status": "NOT CONFIRMED. Two readers (the same vision model, run twice, blind to each other) agree on every digit, which does not prove the reading is right: both made the same mistake on a faint table. 'arithmetic' says whether the written calculated columns pin the reading down. 'arnaud' is 'pending' on every field until he has checked it against the paper.",
+  "about": "Readings of the six hand-filled Sidewinder checklists, confirmed by Arnaud, for use as reference data.",
+  "status": "CONFIRMED by Arnaud on 2026-12-01: he checked every value against his paper sheets and all are correct. The rows of the worksheet are the O2 cells in the order of the dive computer, the same on every sheet. 'readers' and 'arithmetic' record how each value was read and cross-checked before his confirmation.",
   "method": "docs/step-2/scanned-checklists-analysis.md",
   "scans": [
     {
@@ -12,7 +12,7 @@
           "readers": "same",
           "a_reader_was_unsure": true,
           "arithmetic": "untestable",
-          "arnaud": "pending"
+          "arnaud": "confirmed on 2026-12-01"
         },
         "date": {
           "as_written": "24/01/26",
@@ -20,7 +20,7 @@
           "a_reader_was_unsure": false,
           "value": "2026-01-24",
           "arithmetic": "untestable",
-          "arnaud": "pending"
+          "arnaud": "confirmed on 2026-12-01"
         },
         "battery_voltage": {
           "as_written": "1.64 V",
@@ -29,7 +29,7 @@
           "value": "1.64",
           "unit": "V",
           "arithmetic": "untestable",
-          "arnaud": "pending"
+          "arnaud": "confirmed on 2026-12-01"
         }
       },
       "ticked_steps": 14,
@@ -42,7 +42,7 @@
             "a_reader_was_unsure": false,
             "value": "12.3",
             "arithmetic": "confirmed by the written '/ .21'",
-            "arnaud": "pending"
+            "arnaud": "confirmed on 2026-12-01"
           },
           "mv_o2": {
             "as_written": "53.2",
@@ -50,7 +50,7 @@
             "a_reader_was_unsure": false,
             "value": "53.2",
             "arithmetic": "loose: every reading from 53.1 to 53.8 gives the written '%'",
-            "arnaud": "pending"
+            "arnaud": "confirmed on 2026-12-01"
           },
           "written_expected": {
             "as_written": "58.57",
@@ -78,7 +78,7 @@
             "a_reader_was_unsure": false,
             "value": "12.1",
             "arithmetic": "confirmed by the written '/ .21'",
-            "arnaud": "pending"
+            "arnaud": "confirmed on 2026-12-01"
           },
           "mv_o2": {
             "as_written": "52.2",
@@ -89,7 +89,7 @@
             ],
             "value": "52.2",
             "arithmetic": "confirmed by the written '%'",
-            "arnaud": "pending"
+            "arnaud": "confirmed on 2026-12-01"
           },
           "written_expected": {
             "as_written": "57.62",
@@ -121,7 +121,7 @@
             ],
             "value": "12.0",
             "arithmetic": "confirmed by the written '/ .21'",
-            "arnaud": "pending"
+            "arnaud": "confirmed on 2026-12-01"
           },
           "mv_o2": {
             "as_written": "51.8",
@@ -129,7 +129,7 @@
             "a_reader_was_unsure": false,
             "value": "51.8",
             "arithmetic": "confirmed by the written '%'",
-            "arnaud": "pending"
+            "arnaud": "confirmed on 2026-12-01"
           },
           "written_expected": {
             "as_written": "57.14",
@@ -171,7 +171,7 @@
             "Arnand"
           ],
           "arithmetic": "untestable",
-          "arnaud": "pending"
+          "arnaud": "confirmed on 2026-12-01"
         },
         "date": {
           "as_written": "31/01/2026",
@@ -182,7 +182,7 @@
           ],
           "value": "2026-01-31",
           "arithmetic": "untestable",
-          "arnaud": "pending"
+          "arnaud": "confirmed on 2026-12-01"
         },
         "battery_voltage": {
           "as_written": "(1.62v)",
@@ -194,7 +194,7 @@
           "value": "1.62",
           "unit": "V",
           "arithmetic": "untestable",
-          "arnaud": "pending"
+          "arnaud": "confirmed on 2026-12-01"
         }
       },
       "ticked_steps": 14,
@@ -207,7 +207,7 @@
             "a_reader_was_unsure": false,
             "value": "12.2",
             "arithmetic": "confirmed by the written '/ .21'",
-            "arnaud": "pending"
+            "arnaud": "confirmed on 2026-12-01"
           },
           "mv_o2": {
             "as_written": "52.8",
@@ -220,7 +220,7 @@
             ],
             "value": "52.8",
             "arithmetic": "loose: every reading from 52.6 to 53.4 gives the written '%'",
-            "arnaud": "pending"
+            "arnaud": "confirmed on 2026-12-01"
           },
           "written_expected": {
             "as_written": "58.09",
@@ -245,7 +245,7 @@
             "a_reader_was_unsure": false,
             "value": "12.1",
             "arithmetic": "confirmed by the written '/ .21'",
-            "arnaud": "pending"
+            "arnaud": "confirmed on 2026-12-01"
           },
           "mv_o2": {
             "as_written": "51.9",
@@ -257,7 +257,7 @@
             ],
             "value": "51.9",
             "arithmetic": "loose: every reading from 49 to 57.6 gives the written '%'",
-            "arnaud": "pending"
+            "arnaud": "confirmed on 2026-12-01"
           },
           "written_expected": {
             "as_written": "57.62",
@@ -287,7 +287,7 @@
             "a_reader_was_unsure": false,
             "value": "11.9",
             "arithmetic": "confirmed by the written '/ .21'",
-            "arnaud": "pending"
+            "arnaud": "confirmed on 2026-12-01"
           },
           "mv_o2": {
             "as_written": "51.5",
@@ -298,7 +298,7 @@
             ],
             "value": "51.5",
             "arithmetic": "loose: every reading from 51.3 to 52.1 gives the written '%'",
-            "arnaud": "pending"
+            "arnaud": "confirmed on 2026-12-01"
           },
           "written_expected": {
             "as_written": "56.66",
@@ -343,7 +343,7 @@
             "Arncud"
           ],
           "arithmetic": "untestable",
-          "arnaud": "pending"
+          "arnaud": "confirmed on 2026-12-01"
         },
         "date": {
           "as_written": "14/02/2026",
@@ -357,7 +357,7 @@
           ],
           "value": "2026-02-14",
           "arithmetic": "untestable",
-          "arnaud": "pending"
+          "arnaud": "confirmed on 2026-12-01"
         },
         "battery_voltage": {
           "as_written": "(1.64V)",
@@ -372,7 +372,7 @@
           "value": "1.64",
           "unit": "V",
           "arithmetic": "untestable",
-          "arnaud": "pending"
+          "arnaud": "confirmed on 2026-12-01"
         }
       },
       "ticked_steps": 14,
@@ -388,7 +388,7 @@
             ],
             "value": "12.5",
             "arithmetic": "confirmed by the written '/ .21'",
-            "arnaud": "pending"
+            "arnaud": "confirmed on 2026-12-01"
           },
           "mv_o2": {
             "as_written": "53.5",
@@ -396,7 +396,7 @@
             "a_reader_was_unsure": false,
             "value": "53.5",
             "arithmetic": "loose: every reading from 50.6 to 59.5 gives the written '%'",
-            "arnaud": "pending"
+            "arnaud": "confirmed on 2026-12-01"
           },
           "written_expected": {
             "as_written": "59.52",
@@ -427,7 +427,7 @@
             "a_reader_was_unsure": false,
             "value": "12.0",
             "arithmetic": "confirmed by the written '/ .21'",
-            "arnaud": "pending"
+            "arnaud": "confirmed on 2026-12-01"
           },
           "mv_o2": {
             "as_written": "52.0",
@@ -435,7 +435,7 @@
             "a_reader_was_unsure": false,
             "value": "52.0",
             "arithmetic": "loose: every reading from 51.8 to 52.5 gives the written '%'",
-            "arnaud": "pending"
+            "arnaud": "confirmed on 2026-12-01"
           },
           "written_expected": {
             "as_written": "57.14",
@@ -471,7 +471,7 @@
             "a_reader_was_unsure": true,
             "value": "12.3",
             "arithmetic": "confirmed by the written '/ .21'",
-            "arnaud": "pending"
+            "arnaud": "confirmed on 2026-12-01"
           },
           "mv_o2": {
             "as_written": "51.7",
@@ -483,7 +483,7 @@
             ],
             "value": "51.7",
             "arithmetic": "loose: every reading from 51.3 to 52.1 gives the written '%'",
-            "arnaud": "pending"
+            "arnaud": "confirmed on 2026-12-01"
           },
           "written_expected": {
             "as_written": "58.57",
@@ -521,7 +521,7 @@
           "readers": "same",
           "a_reader_was_unsure": false,
           "arithmetic": "untestable",
-          "arnaud": "pending"
+          "arnaud": "confirmed on 2026-12-01"
         },
         "date": {
           "as_written": "27/02/2026",
@@ -533,7 +533,7 @@
           ],
           "value": "2026-02-27",
           "arithmetic": "untestable",
-          "arnaud": "pending"
+          "arnaud": "confirmed on 2026-12-01"
         },
         "battery_voltage": {
           "as_written": "(1.65V)",
@@ -546,7 +546,7 @@
           "value": "1.65",
           "unit": "V",
           "arithmetic": "untestable",
-          "arnaud": "pending"
+          "arnaud": "confirmed on 2026-12-01"
         }
       },
       "ticked_steps": 14,
@@ -559,7 +559,7 @@
             "a_reader_was_unsure": false,
             "value": "12.5",
             "arithmetic": "confirmed by the written '/ .21'",
-            "arnaud": "pending"
+            "arnaud": "confirmed on 2026-12-01"
           },
           "mv_o2": {
             "as_written": "53.4",
@@ -567,7 +567,7 @@
             "a_reader_was_unsure": false,
             "value": "53.4",
             "arithmetic": "loose: every reading from 53.3 to 54.1 gives the written '%'",
-            "arnaud": "pending"
+            "arnaud": "confirmed on 2026-12-01"
           },
           "written_expected": {
             "as_written": "59.52",
@@ -595,7 +595,7 @@
             ],
             "value": "12.1",
             "arithmetic": "confirmed by the written '/ .21'",
-            "arnaud": "pending"
+            "arnaud": "confirmed on 2026-12-01"
           },
           "mv_o2": {
             "as_written": "52.3",
@@ -609,7 +609,7 @@
             ],
             "value": "52.3",
             "arithmetic": "confirmed by the written '%'",
-            "arnaud": "pending"
+            "arnaud": "confirmed on 2026-12-01"
           },
           "written_expected": {
             "as_written": "57.62",
@@ -640,7 +640,7 @@
             ],
             "value": "12.6",
             "arithmetic": "loose: every reading from 12.5 to 12.8 gives the written '/ .21'",
-            "arnaud": "pending"
+            "arnaud": "confirmed on 2026-12-01"
           },
           "mv_o2": {
             "as_written": "52.7",
@@ -648,7 +648,7 @@
             "a_reader_was_unsure": false,
             "value": "52.7",
             "arithmetic": "untestable: '%' is blank",
-            "arnaud": "pending"
+            "arnaud": "confirmed on 2026-12-01"
           },
           "written_expected": {
             "as_written": "60",
@@ -688,7 +688,7 @@
             "Arnuuul DUPUIS"
           ],
           "arithmetic": "untestable",
-          "arnaud": "pending"
+          "arnaud": "confirmed on 2026-12-01"
         },
         "date": {
           "as_written": "2026-09-12",
@@ -704,7 +704,7 @@
           ],
           "value": "2026-09-12",
           "arithmetic": "untestable",
-          "arnaud": "pending"
+          "arnaud": "confirmed on 2026-12-01"
         },
         "battery_voltage": {
           "as_written": {
@@ -720,7 +720,7 @@
           "value": "1.68",
           "unit": "V",
           "arithmetic": "untestable",
-          "arnaud": "pending"
+          "arnaud": "confirmed on 2026-12-01"
         }
       },
       "ticked_steps": 14,
@@ -738,7 +738,7 @@
             ],
             "value": "12.3",
             "arithmetic": "untestable: '/ .21' is blank",
-            "arnaud": "pending"
+            "arnaud": "confirmed on 2026-12-01"
           },
           "mv_o2": {
             "as_written": "55.1",
@@ -753,7 +753,7 @@
             ],
             "value": "55.1",
             "arithmetic": "untestable: '%' is blank",
-            "arnaud": "pending"
+            "arnaud": "confirmed on 2026-12-01"
           },
           "written_expected": {
             "as_written": "",
@@ -778,7 +778,7 @@
             "a_reader_was_unsure": false,
             "value": "11.9",
             "arithmetic": "untestable: '/ .21' is blank",
-            "arnaud": "pending"
+            "arnaud": "confirmed on 2026-12-01"
           },
           "mv_o2": {
             "as_written": "52-7",
@@ -792,7 +792,7 @@
             ],
             "value": "52.7",
             "arithmetic": "untestable: '%' is blank",
-            "arnaud": "pending"
+            "arnaud": "confirmed on 2026-12-01"
           },
           "written_expected": {
             "as_written": "",
@@ -823,7 +823,7 @@
             ],
             "value": "12.0",
             "arithmetic": "untestable: '/ .21' is blank",
-            "arnaud": "pending"
+            "arnaud": "confirmed on 2026-12-01"
           },
           "mv_o2": {
             "as_written": "53.1",
@@ -831,7 +831,7 @@
             "a_reader_was_unsure": false,
             "value": "53.1",
             "arithmetic": "untestable: '%' is blank",
-            "arnaud": "pending"
+            "arnaud": "confirmed on 2026-12-01"
           },
           "written_expected": {
             "as_written": "",
@@ -864,7 +864,7 @@
             "Arnauld Dupuis"
           ],
           "arithmetic": "untestable",
-          "arnaud": "pending"
+          "arnaud": "confirmed on 2026-12-01"
         },
         "date": {
           "as_written": "2026-10-24",
@@ -872,7 +872,7 @@
           "a_reader_was_unsure": false,
           "value": "2026-10-24",
           "arithmetic": "untestable",
-          "arnaud": "pending"
+          "arnaud": "confirmed on 2026-12-01"
         },
         "battery_voltage": {
           "as_written": "1.59V",
@@ -886,7 +886,7 @@
           "value": "1.59",
           "unit": "V",
           "arithmetic": "untestable",
-          "arnaud": "pending"
+          "arnaud": "confirmed on 2026-12-01"
         }
       },
       "ticked_steps": 14,
@@ -902,7 +902,7 @@
             "a_reader_was_unsure": true,
             "value": "12.2",
             "arithmetic": "confirmed by the written '/ .21'",
-            "arnaud": "pending"
+            "arnaud": "confirmed on 2026-12-01"
           },
           "mv_o2": {
             "as_written": "52.5",
@@ -910,7 +910,7 @@
             "a_reader_was_unsure": false,
             "value": "52.5",
             "arithmetic": "loose: every reading from 52 to 52.8 gives the written '%'",
-            "arnaud": "pending"
+            "arnaud": "confirmed on 2026-12-01"
           },
           "written_expected": {
             "as_written": {
@@ -941,7 +941,7 @@
             "a_reader_was_unsure": true,
             "value": "11.8",
             "arithmetic": "confirmed by the written '/ .21'",
-            "arnaud": "pending"
+            "arnaud": "confirmed on 2026-12-01"
           },
           "mv_o2": {
             "as_written": "50.0",
@@ -953,7 +953,7 @@
             ],
             "value": "50.0",
             "arithmetic": "loose: every reading from 49.8 to 50.5 gives the written '%'",
-            "arnaud": "pending"
+            "arnaud": "confirmed on 2026-12-01"
           },
           "written_expected": {
             "as_written": {
@@ -985,7 +985,7 @@
             "a_reader_was_unsure": false,
             "value": "11.9",
             "arithmetic": "confirmed by the written '/ .21'",
-            "arnaud": "pending"
+            "arnaud": "confirmed on 2026-12-01"
           },
           "mv_o2": {
             "as_written": "50.6",
@@ -993,7 +993,7 @@
             "a_reader_was_unsure": false,
             "value": "50.6",
             "arithmetic": "loose: every reading from 50.2 to 51 gives the written '%'",
-            "arnaud": "pending"
+            "arnaud": "confirmed on 2026-12-01"
           },
           "written_expected": {
             "as_written": {
