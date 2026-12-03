@@ -7,7 +7,9 @@ Arnaud decided on 2026-12-02 to merge the Protec sheet with the manufacturer's "
 - The Protec texts come from [docs/step-1/templates/sidewinder.md](../step-1/templates/sidewinder.md), spelling as printed.
 - The KISS texts come from [research/sidewinder/kiss-predive-checklist.md](research/sidewinder/kiss-predive-checklist.md). `____` is a blank to fill.
 - What the manual says around each step, and where the two documents differ in order, limits and durations, is in [research/sidewinder/side-by-side.md](research/sidewinder/side-by-side.md).
-- The three questions about the shape of the merge (one list or several, which order leads, whose words) are questions A20 to A22 of [plan.md](plan.md). Answer them first: they decide many rows.
+- "Same subject" does not mean the same action or the same criterion. "Partial" means that only a part of the step has a counterpart. Table B1 of the side-by-side file says what differs in each case, and its part B4 lists where the two documents put things in a different order.
+- The KISS checklist was read twice, by two agents that did not see each other's work; the two readings agree on all 29 items (`tools/step5-sidewinder/compare_readings.py`).
+- The three questions about the shape of the merge (one list or several, which order leads, whose words) are questions A25 to A27 of [plan.md](plan.md). Answer them first: they decide many rows.
 
 For each row, write one of: **keep**, **drop**, **merge with** (and the other row), and where it goes if the order changes. Add the wording if it must change.
 
@@ -15,19 +17,19 @@ For each row, write one of: **keep**, **drop**, **merge with** (and the other ro
 
 | Row | Text on the Protec sheet | KISS item on the same subject | Already decided | Your decision |
 |---|---|---|---|---|
-| P1.1 | Turn on computer, note millivolts and fill in coloumn 1 and 2 of Linearity Worksheet | K1.4, K2.5 | The millivolts are mandatory values (FIELD-19). The worksheet is filled at its steps (LIN-06). | |
-| P1.2 | Check voltage of computer battery (>1.25V) | K1.13 | A real field for the voltage: the tick is mandatory, the value optional (PRE-03). | |
+| P1.1 | Turn on computer, note millivolts and fill in coloumn 1 and 2 of Linearity Worksheet | K1.4, K2.5 (partial) | The millivolts are mandatory values (FIELD-19). The worksheet is filled at its steps (LIN-06). | |
+| P1.2 | Check voltage of computer battery (>1.25V) | K1.13 (same subject) | A real field for the voltage: the tick is mandatory, the value optional (PRE-03). | |
 | P1.3 | Pack scrubber canisters, put screens in place | none |  | |
 | P1.4 | Inspect and lube canister o-rings | none |  | |
 | P1.5 | Install heads with proper tower alignments | none |  | |
-| P1.6 | Inspect and lube counterlung o-rings, mount counterlung | K2.4 (second sentence) |  | |
+| P1.6 | Inspect and lube counterlung o-rings, mount counterlung | K2.4 (second sentence) (partial) |  | |
 | P1.7 | Attach towers, secure with plastic clip, attach top boltsnaps to harness | none |  | |
-| P1.8 | Inspect mouthpiece, and perform mushroom valve check | K2.1 |  | |
+| P1.8 | Inspect mouthpiece, and perform mushroom valve check | K2.1 (same subject) |  | |
 | P1.9 | Inspect and lube loop o-rings. Install loop to towers (verify EXHALE goes to RIGHT tower, and bayonets are closed) | none |  | |
 | P1.10 | Mount O2, properly route hose and 1st stage. Leave tank off. | none |  | |
-| P1.11 | Perform negative check on air (should hold .18/.19) | K2.3 | Timer stops at 60 seconds, no "keep going", KISS sentence shown (PRE-17a to PRE-17c). | |
-| P1.12 | Open mouthpiece slightly, flush with oxygen. Monitor cells for smooth, even increases. Calibrate if necessary. Fill coloumn 3 and 4 of Linearity worksheet | K2.8 | The millivolts are mandatory values (FIELD-19). Note about calibration on the worksheet (LIN-15). | |
-| P1.13 | Perform positive check. Check that cells maintain above 1.00 | K2.4 (first sentence) | Timer of 3 minutes by default (PRE-18). | |
+| P1.11 | Perform negative check on air (should hold .18/.19) | K2.3 (same subject, different criterion) | Timer stops at 60 seconds, no "keep going", KISS sentence shown (PRE-17a to PRE-17c). | |
+| P1.12 | Open mouthpiece slightly, flush with oxygen. Monitor cells for smooth, even increases. Calibrate if necessary. Fill coloumn 3 and 4 of Linearity worksheet | K2.8 (partial) | The millivolts are mandatory values (FIELD-19). A warning on the worksheet says that it assumes a correct calibration (LIN-15). | |
+| P1.13 | Perform positive check. Check that cells maintain above 1.00 | K2.4 (first sentence) (same subject, different criterion) | Timer of 3 minutes by default (PRE-18). | |
 | P1.14 | Open mouthpiece to put loop to ambient pressure, close DSV | none |  | |
 | Worksheet | Table "Linearity Worksheet", columns "MV", "/ .21", "Actual", "%" | none | Its own field type, computed by the application (LIN-01 to LIN-11). | |
 
@@ -67,7 +69,7 @@ For each row, write one of: **keep**, **drop**, **merge with** (and the other ro
 | K2.8 | I’ve calibrated the sensors in oxygen. I have verified the sensor readings in air. | P1.12 |  | |
 | K2.9 | I’ve ensured that the size of my bail‐out gas cylinder is adequate for the dive that I am planning, that it is full and that the regulator is working correctly. I have also ensured that my wing and drysuit inflation are working correctly. | none |  | |
 | K2.10 | I have pre‐breathed my KISS rebreather for at least 5 minutes before entering the water. | none | If the step is kept: a timer, the step can stay unticked, and it is not described as a scrubber test (FIELD-11 to FIELD-13). | |
-| K2.11 | I will double check that my oxygen and diluent cylinders are open, that my displays are on, and my computer is properly programmed before I enter the water. | none | If kept: a reminder, because it happens at the entry (FIELD-20). | |
+| K2.11 | I will double check that my oxygen and diluent cylinders are open, that my displays are on, and my computer is properly programmed before I enter the water. | none |  | |
 | K2.12 | Once in the water, I will do a bubble check with my buddy to double check that there are no leaks in my system. | none | If kept: a reminder, because it happens in the water (FIELD-20). | |
 
 ## Also printed on the KISS sheets

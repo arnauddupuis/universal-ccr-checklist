@@ -33,39 +33,39 @@ def put(dest, *ids):
         assert i not in M, i
         M[i] = dest
 # --- requirements trace (T1..T38)
-put('A1', 'T1'); put('A2', 'T2'); put('A3', 'T3'); put('A4', 'T4'); put('A5', 'T5')
-put('C:all units', 'T6'); put('A6', 'T7'); put('C:Sidewinder, rEvo', 'T8')
-put('A7', 'T9', 'T10')
-put('C:rEvo', 'T11', 'T12', 'T13', 'T14', 'T15', 'T16')
+put('A1', 'T1'); put('A2', 'T2'); put('A3', 'T3'); put('A5', 'T4'); put('A6', 'T5')
+put('C:all units', 'T6'); put('A7', 'T7'); put('C:Sidewinder, rEvo', 'T8')
+put('A8', 'T9', 'T10')
+put('C:rEvo', 'T11', 'T13', 'T14', 'T15', 'T16'); put('A28', 'T12')
 put('X:same as S1, S9 and the merge worksheet', 'T17')
-put('C:JJ', 'T18'); put('A30', 'T19'); put('C:O2ptima CM', 'T20', 'T21', 'T22')
+put('C:JJ', 'T18'); put('A31', 'T19'); put('C:O2ptima CM', 'T20', 'T21', 'T22')
 put('C:FX CCR', 'T23'); put('C:Symbios', 'T24', 'T25')
-put('A13', 'T26'); put('A12', 'T27'); put('A11', 'T28'); put('P3', 'T29')
-put('A8', 'T30'); put('A9', 'T31'); put('P1', 'T32'); put('A14', 'T33')
-put('C:all units', 'T34'); put('A23', 'T35'); put('A24', 'T36'); put('A10', 'T37'); put('A15', 'T38')
+put('A17', 'T26'); put('A16', 'T27'); put('A15', 'T28'); put('A13', 'T29')
+put('A10', 'T30'); put('A11', 'T31'); put('A4', 'T32'); put('A19', 'T33')
+put('C:all units', 'T34'); put('A29', 'T35'); put('A30', 'T36'); put('A14', 'T37'); put('A20', 'T38')
 # --- paper import (I1..I11)
-put('A18', 'I1', 'I2'); put('A17', 'I3'); put('P23', 'I4'); put('A19', 'I5'); put('P24', 'I6')
-put('A16', 'I7'); put('A25', 'I8'); put('X:the main session checks it on the devices', 'I9')
-put('X:Gemini Nano is not pursued in the first version', 'I10'); put('A17', 'I11')
+put('A23', 'I1', 'I2'); put('A22', 'I3'); put('P20', 'I4'); put('A24', 'I5'); put('A21', 'I6')
+put('A21', 'I7'); put('A34', 'I8'); put('X:the main session checks it on the devices', 'I9')
+put('X:Gemini Nano is not pursued in the first version', 'I10'); put('A22', 'I11')
 # --- Sidewinder merge (S1..S40)
-put('A20', 'S1'); put('A21', 'S2', 'S9'); put('A22', 'S3', 'S5')
+put('A25', 'S1'); put('A26', 'S2', 'S9'); put('A27', 'S3', 'S5')
 put('C:Sidewinder', 'S4', 'S6', 'S7', 'S8', 'S10', 'S11', 'S12', 'S13', 'S14', 'S15', 'S16', 'S17', 'S18',
     'S19', 'S20', 'S21', 'S22', 'S23', 'S24', 'S25', 'S26', 'S27', 'S28', 'S29', 'S30', 'S31', 'S32',
     'S33', 'S34', 'S35', 'S36', 'S37', 'S38', 'S39')
-put('A24', 'S40')
+put('A30', 'S40')
 # --- build, test, delivery (B1..B14)
-put('A26', 'B1', 'B2'); put('A27', 'B3', 'B5'); put('P22', 'B4'); put('P21', 'B6'); put('P6', 'B7')
-put('A23', 'B8'); put('A12', 'B9'); put('A25', 'B10'); put('A28', 'B11', 'B12', 'B13', 'B14')
+put('A35', 'B1', 'B2'); put('A36', 'B3', 'B5'); put('P19', 'B4'); put('P18', 'B6'); put('P4', 'B7')
+put('A29', 'B8'); put('A16', 'B9'); put('A34', 'B10'); put('A37', 'B11', 'B12', 'B13', 'B14')
 # --- storage (D1..D12)
-put('A8', 'D1'); put('A9', 'D2'); put('A29', 'D3'); put('A5', 'D4', 'D5'); put('P5', 'D6')
-put('A10', 'D7'); put('P7', 'D8'); put('A11', 'D9'); put('P2', 'D10'); put('A14', 'D11')
-put('X:only for the Drive API, which the plan proposes to leave for later (A10)', 'D12')
+put('A10', 'D1'); put('A11', 'D2'); put('A18', 'D3'); put('A6', 'D4', 'D5'); put('P3', 'D6')
+put('A14', 'D7'); put('P5', 'D8'); put('A15', 'D9'); put('P1', 'D10'); put('A19', 'D11')
+put('X:only for the Drive API, which the plan proposes to leave for later (A14)', 'D12')
 # --- UI/UX (U1..U29)
-put('P8', 'U1'); put('P9', 'U2'); put('P10', 'U3'); put('A2', 'U4'); put('P11', 'U5'); put('P12', 'U6')
-put('P13', 'U7'); put('P14', 'U8'); put('P15', 'U9'); put('A8', 'U10'); put('P16', 'U11'); put('A15', 'U12')
-put('P17', 'U13', 'U14', 'U15', 'U16', 'U17'); put('P18', 'U18')
-put('P19', 'U19', 'U20', 'U21', 'U22', 'U23'); put('A12', 'U24')
-put('P20', 'U25', 'U26', 'U27', 'U28'); put('P6', 'U29')
+put('P6', 'U1'); put('P7', 'U2'); put('P8', 'U3'); put('A2', 'U4'); put('P9', 'U5'); put('P10', 'U6')
+put('A12', 'U7'); put('P11', 'U8'); put('P12', 'U9'); put('A10', 'U10'); put('P13', 'U11'); put('A20', 'U12')
+put('P14', 'U13', 'U14', 'U15', 'U16', 'U17'); put('P15', 'U18')
+put('A9', 'U19', 'U20'); put('P16', 'U21', 'U22', 'U23'); put('A16', 'U24')
+put('P17', 'U25', 'U26', 'U27', 'U28'); put('P4', 'U29')
 
 def question_map():
     missing = []
@@ -99,41 +99,48 @@ def question_map():
 
 # ---------------------------------------------------------------- requirement coverage
 MILESTONES = {
-    'M0': 'Foundations', 'M1': 'Import feasibility gate', 'M2': 'Data layer', 'M3': 'Rules',
-    'M4': 'Running a checklist', 'M5': 'Units, cells, settings', 'M6': 'Pre-configured content',
-    'M7': 'Create and share checklists', 'M8': 'Import of a paper sheet', 'M9': 'Statistics',
-    'M10': 'Export and backup', 'M11': 'Release readiness',
+    'M0': 'Foundations and shell', 'M1': 'Import measurement', 'M2': 'Data layer',
+    'M3': 'Rules and shipped cell types', 'M4': 'Units, cells, settings',
+    'M5': 'Running a checklist: steps, values, saving', 'M6': 'Timers and worksheet',
+    'M7': 'Completion, history, reminders', 'M8': 'Create and share checklists',
+    'M9': 'Import of a paper sheet', 'M10': 'Statistics', 'M11': 'Export, backup, upgrades',
+    'M12': 'Release readiness', 'MC': 'Content (runs beside every milestone, gate 1)',
     'process': 'Not a feature: a project step, a tool or context', }
 def milestone(i):
+    special = {'CELL-07b': 'M4', 'CELL-11c': 'M4', 'PRE-22b': 'M7', 'PRE-23': 'M7'}
+    if i in special: return special[i]
     p, n = re.match(r'([A-Z]+)-(\d+)', i).groups(); n = int(n)
-    if p == 'INT': return {1: 'M0', 2: 'M0', 3: 'M6', 4: 'M7', 5: 'M6', 6: 'M11', 7: 'M11'}[n]
-    if p == 'STEP': return 'M8' if n == 3 else 'process'
+    if p == 'INT': return {1: 'M0', 2: 'M0', 3: 'MC', 4: 'M8', 5: 'MC', 6: 'M0', 7: 'M0'}[n]
+    if p == 'STEP': return 'M9' if n == 3 else 'process'
     if p == 'TOOL': return 'process'
-    if p == 'PLAT': return {1: 'M0', 2: 'M0', 3: 'M11', 4: 'M11', 5: 'M11', 6: 'M0', 7: 'M2', 8: 'M4', 9: 'M4',
-                           10: 'M4', 11: 'M5', 12: 'M3', 13: 'M0', 14: 'M0'}[n]
-    if p == 'DATA': return {1: 'process', 2: 'M7', 3: 'M7', 4: 'M2', 5: 'M2', 6: 'M9', 7: 'M10'}[n]
+    if p == 'PLAT': return {1: 'M0', 2: 'M0', 3: 'M12', 4: 'M12', 5: 'M12', 6: 'M0', 7: 'M2', 8: 'M5', 9: 'M5',
+                           10: 'M5', 11: 'M4', 12: 'M3', 13: 'M0', 14: 'M0'}[n]
+    if p == 'DATA': return {1: 'process', 2: 'M8', 3: 'M8', 4: 'M2', 5: 'M2', 6: 'M10', 7: 'M11'}[n]
     if p == 'MOD': return 'M2'
     if p == 'FIELD':
-        if n in (1, 2, 3, 8, 14, 15, 16, 17, 22): return 'M2'
-        if n in (4, 5, 6, 10, 23, 24, 25, 26): return 'M3'
-        if n in (27, 28, 29): return 'M6'
-        return 'M4'
+        if n in (1, 2, 3, 8): return 'M2'
+        if n in (4, 5, 6, 10, 23): return 'M3'
+        if n in (14, 15, 16, 17, 18, 19, 22): return 'M5'
+        if n in (9, 11): return 'M6'
+        if n in (7, 12, 20, 21): return 'M7'
+        return 'MC'          # 13 and 24 to 29: rules for writing the content
     if p == 'LIN':
         if n in (12, 16, 17): return 'process'
-        return 'M4' if n in (6, 7, 8, 15) else 'M3'
-    if p == 'CELL': return 'M5' if n <= 6 else 'M3'
-    if p == 'BAK': return 'M7' if n == 4 else 'M10'
+        return 'M6' if n in (6, 7, 8, 15) else 'M3'
+    if p == 'CELL': return 'M4' if n <= 6 else 'M3'
+    if p == 'BAK': return 'M8' if n == 4 else 'M11'
     if p == 'CHK':
-        if n == 1 or n in (17, 18, 19): return 'M5'
-        if n in (2, 3): return 'M7'
-        if n == 15: return 'M8'
-        if n == 20: return 'M11'
-        return 'M4'
-    if p == 'IMP': return 'process' if n == 12 else 'M8'
-    if p == 'PRE': return 'M6'
-    if p == 'STAT': return 'M9'
-    if p == 'TEST': return 'M8' if n == 4 else 'M11'
-    if p == 'GLO': return 'M6'
+        if n == 1 or n in (17, 18, 19): return 'M4'
+        if n in (2, 3): return 'M8'
+        if n in (4, 5, 6, 7, 8): return 'M5'
+        if n == 15: return 'M9'
+        if n == 20: return 'M12'
+        return 'M7'
+    if p == 'IMP': return 'process' if n == 12 else 'M9'
+    if p == 'PRE': return 'MC'
+    if p == 'STAT': return 'M10'
+    if p == 'TEST': return 'M9' if n == 4 else 'M12'
+    if p == 'GLO': return 'MC'
     if p == 'OPEN': return 'process'
     raise SystemExit('no rule for ' + i)
 
@@ -148,6 +155,7 @@ def coverage():
     L = ['# Which milestone covers each requirement', '',
          'Generated by `tools/step5-plan/generate.py`. Do not edit by hand.', '',
          f'The {len(rows)} numbered requirements come from section 1 of [research/requirements-trace.md](research/requirements-trace.md), a line by line reading of REQUIREMENTS.md made on 2026-12-02. Each requirement is given to the one milestone of [plan.md](plan.md) that delivers it. A requirement is often used by later milestones too; the milestone named here is the one whose tests must prove it. "REQ L" is the line of REQUIREMENTS.md at the time of the reading.', '',
+         '**Changed in REQUIREMENTS.md since the reading:** FIELD-19 now says "in air and in oxygen"; OPEN-01 is replaced by a list of what is open, which points to the plan; PRE-07d still says "the 2 rEvo documents" although there are three (question for the rEvo content sheet). The rows below keep the wording of the reading.', '',
          '| Milestone | Requirements |', '|---|---|']
     for m, name in MILESTONES.items():
         L.append(f'| {m}: {name} | {len(by.get(m, []))} |')
@@ -173,7 +181,7 @@ DECIDED_PROTEC = {
     'S1.1': 'The millivolts are mandatory values (FIELD-19). The worksheet is filled at its steps (LIN-06).',
     'S1.2': 'A real field for the voltage: the tick is mandatory, the value optional (PRE-03).',
     'S1.11': 'Timer stops at 60 seconds, no "keep going", KISS sentence shown (PRE-17a to PRE-17c).',
-    'S1.12': 'The millivolts are mandatory values (FIELD-19). Note about calibration on the worksheet (LIN-15).',
+    'S1.12': 'The millivolts are mandatory values (FIELD-19). A warning on the worksheet says that it assumes a correct calibration (LIN-15).',
     'S1.13': 'Timer of 3 minutes by default (PRE-18).',
 }
 DECIDED_KISS = {
@@ -183,8 +191,11 @@ DECIDED_KISS = {
     'K2.3': 'Timer stops at 60 seconds, no "keep going", KISS sentence shown (PRE-17a to PRE-17c).',
     'K2.4': 'Timer of 3 minutes by default (PRE-18).',
     'K2.10': 'If the step is kept: a timer, the step can stay unticked, and it is not described as a scrubber test (FIELD-11 to FIELD-13).',
-    'K2.11': 'If kept: a reminder, because it happens at the entry (FIELD-20).',
     'K2.12': 'If kept: a reminder, because it happens in the water (FIELD-20).',
+}
+MATCH = {  # how close the two are, from table B1 of side-by-side.md
+    'S1.1': 'Partial', 'S1.2': 'Same subject', 'S1.6': 'Partial', 'S1.8': 'Same subject',
+    'S1.11': 'Same subject, different criterion', 'S1.12': 'Partial', 'S1.13': 'Same subject, different criterion',
 }
 SAME = {  # Protec step -> KISS items on the same subject (table B1 of side-by-side.md)
     'S1.1': 'K1.4, K2.5', 'S1.2': 'K1.13', 'S1.6': 'K2.4 (second sentence)', 'S1.8': 'K2.1',
@@ -202,12 +213,15 @@ def worksheet():
          '- The Protec texts come from [docs/step-1/templates/sidewinder.md](../step-1/templates/sidewinder.md), spelling as printed.',
          '- The KISS texts come from [research/sidewinder/kiss-predive-checklist.md](research/sidewinder/kiss-predive-checklist.md). `____` is a blank to fill.',
          '- What the manual says around each step, and where the two documents differ in order, limits and durations, is in [research/sidewinder/side-by-side.md](research/sidewinder/side-by-side.md).',
-         '- The three questions about the shape of the merge (one list or several, which order leads, whose words) are questions A20 to A22 of [plan.md](plan.md). Answer them first: they decide many rows.', '',
+         '- "Same subject" does not mean the same action or the same criterion. "Partial" means that only a part of the step has a counterpart. Table B1 of the side-by-side file says what differs in each case, and its part B4 lists where the two documents put things in a different order.',
+         '- The KISS checklist was read twice, by two agents that did not see each other\'s work; the two readings agree on all 29 items (`tools/step5-sidewinder/compare_readings.py`).',
+         '- The three questions about the shape of the merge (one list or several, which order leads, whose words) are questions A25 to A27 of [plan.md](plan.md). Answer them first: they decide many rows.', '',
          'For each row, write one of: **keep**, **drop**, **merge with** (and the other row), and where it goes if the order changes. Add the wording if it must change.', '',
          '## Protec sheet, 14 steps and the worksheet', '',
          '| Row | Text on the Protec sheet | KISS item on the same subject | Already decided | Your decision |', '|---|---|---|---|---|']
     for i, t in protec:
-        L.append(f'| P{i[1:]} | {esc(t)} | {SAME.get(i, "none")} | {DECIDED_PROTEC.get(i, "")} | |')
+        same = SAME.get(i, 'none') + (f' ({MATCH[i].lower()})' if i in MATCH else '')
+        L.append(f'| P{i[1:]} | {esc(t)} | {same} | {DECIDED_PROTEC.get(i, "")} | |')
     L.append('| Worksheet | Table "Linearity Worksheet", columns "MV", "/ .21", "Actual", "%" | none | Its own field type, computed by the application (LIN-01 to LIN-11). | |')
     for sheet, title in (('K1.', 'KISS checklist, first sheet (PDF page 53, "prior to suiting up"), 17 items'),
                          ('K2.', 'KISS checklist, second sheet (PDF page 54, on the assembled unit), 12 items')):

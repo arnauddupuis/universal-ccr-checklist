@@ -233,6 +233,7 @@ The questions of the step 3 report are all answered. The acceptable pressure los
 
 What is still open is listed in the plan, `docs/step-5/plan.md`:
 
-1. The questions A1 to A30 of the plan, four of which come from sentences of this file that contradict each other.
-2. The content of the merged Sidewinder checklist (`docs/step-5/sidewinder-merge-worksheet.md`).
-3. The content of each pre-configured checklist, which I validate line by line before it ships. For the rEvo this includes the variations and the source documents: there are now three rEvo documents in `input_data`, not two.
+1. The questions A1 to A37 of the plan. Five of them come from sentences of this file that contradict each other; those sentences are unchanged until the questions are answered.
+2. The defaults P1 to P26 that the plan proposes. None is in this file yet.
+3. The content of the merged Sidewinder checklist (`docs/step-5/sidewinder-merge-worksheet.md`).
+4. The content of each pre-configured checklist. The plan proposes that each one is validated line by line before it ships. For the rEvo this includes the variations and the source documents: there are now three rEvo documents in `input_data`, although this file still says two.
