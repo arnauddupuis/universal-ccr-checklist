@@ -277,7 +277,7 @@ These are recorded in REQUIREMENTS.md.
 - **Can the O2ptima "Preflight Checklist" be provided?** Yes, it is now in `input_data` and transcribed in [o2ptima-preflight.md](templates/o2ptima-preflight.md).
 - **Are "Survival Checklist" and "Preflight Checklist" two more checklists of the O2ptima CM?** Yes. The real checklist is the assembly one. The pre-flight is just the final check before entering the water, and it might be of limited use in the application.
 - **Are "ALWAYS PERFORM BUBBLE CHECK" and "ALWAYS KNOW YOUR PO2" reminders or steps?** Reminders. The application shows both lines when a checklist is validated, for every CCR.
-- **Do Survival and Preflight ship as pre-configured checklists?** Yes, both, for the O2ptima CM.
+- **Do Survival and Preflight ship as pre-configured checklists?** Yes, both, for the O2ptima CM. Changed on 2026-12-02, in step 4: the Preflight still ships, shown as a reminder and not as a checklist, like every pre-entry list (see "Answers from Arnaud" in the [step 3 report](../step-3/report.md), 12 and 12a).
 - **What is the unit of "above 1.00" in `sidewinder S1.13`?** Bar. PO2 is always in bar, even for people using imperial units.
 - **Sidewinder questions.** Arnaud answered the questions of [sidewinder.md](templates/sidewinder.md) in that file, under "Answers from Arnaud": the worksheet columns are referred to by number (1 = "MV", 2 = "/.21", 3 = "Actual", 4 = "%"), the three rows are the three O2 cells, the battery box must be ticked and recording the voltage is optional, and "v4" is the Protec versioning.
 - **FX CCR oxygen purity below 100%: should the application ask and adjust?** No. The diver needs to know that.
