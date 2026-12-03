@@ -4,6 +4,8 @@ A Flutter application (Android first, iOS later): a digital pre-dive checklist f
 
 [REQUIREMENTS.md](REQUIREMENTS.md) is the source of truth. Read it before any work. When it and this file disagree, REQUIREMENTS.md wins.
 
+[docs/HANDOFF.md](docs/HANDOFF.md) says where the project stands and what to do next. The main session reads it at the start of every session and updates it when a step ends or before the context is cleared.
+
 ## Safety rule: nothing from memory
 
 A CCR diver's life depends on the checklist being right. Everything said about rebreathers, O2 cells, thresholds or procedures must be sourced.
