@@ -164,7 +164,7 @@ Points that matter for the field types:
 
 What the table shows:
 
-- **The same quantity has a different limit in each document.** The lower limit for a sensor in air is 8.0, 8.5 or 10 mV depending on the source. This supports the rule already in REQUIREMENTS.md that the checklist's own range wins.
+- **The same quantity has a different limit in each document.** The lower limit for a sensor in air is 8.0, 8.5 or 10 mV depending on the source. This supports the rule already in REQUIREMENTS.md that the checklist's own range wins. (Changed on 2026-12-02, in step 4: the most conservative of the printed range and the cell type now applies.)
 - **A limit can depend on the hardware.** O2ptima ties its mV ranges to one sensor manufacturer and its internal battery limit to "the type of battery used". rEvo prints two voltages separated by a slash.
 - **The two rEvo sources print different battery voltages.** The PDF prints "Batteries rEvodreams / shearwater (>1.25V/3.30V, >6.5V**)" and does not say which voltage belongs to which battery. The web page prints "EXT > 6.5V, INT > 1.4V or 3.4V on SAFT". Whether ">1.25V/3.30V" and "INT > 1.4V or 3.4V" are about the same battery is not printed. Arnaud's rule is to take the most conservative values.
 - **A limit is not always a simple range.** FX CCR prints a tolerance around a calculated value (±2 mV, ±0.05). `fx-ccr S1.11` prints colours (yellow, red) instead of numbers.
@@ -281,7 +281,7 @@ These are recorded in REQUIREMENTS.md.
 - **What is the unit of "above 1.00" in `sidewinder S1.13`?** Bar. PO2 is always in bar, even for people using imperial units.
 - **Sidewinder questions.** Arnaud answered the questions of [sidewinder.md](templates/sidewinder.md) in that file, under "Answers from Arnaud": the worksheet columns are referred to by number (1 = "MV", 2 = "/.21", 3 = "Actual", 4 = "%"), the three rows are the three O2 cells, the battery box must be ticked and recording the voltage is optional, and "v4" is the Protec versioning.
 - **FX CCR oxygen purity below 100%: should the application ask and adjust?** No. The diver needs to know that.
-- **FX CCR leak test: unit and limit?** Bar. The acceptable loss is not known: 10% for now, to revisit with feedback from divers, and not blocking.
+- **FX CCR leak test: unit and limit?** Bar. The acceptable loss is not known: 10% for now, to revisit with feedback from divers, and not blocking. Changed on 2026-12-02, in step 4: no source tolerates any loss, so any drop is a warning.
 - **rEvo battery voltages that differ between the two sources?** When values differ, always choose the most conservative: the higher of the low ends and the lower of the high ends. That gives 1.4 V and 3.4 V.
 - **Steps at or after entering the water?** Shown as a reminder only.
 - **Should every step become a tick, also where the form prints no tick box?** Yes.
@@ -297,4 +297,4 @@ These are recorded in REQUIREMENTS.md.
 
 ### Open
 
-None. The acceptable pressure loss of the FX CCR leak test still needs a source; it is listed in the open points of REQUIREMENTS.md.
+None. The acceptable pressure loss of the FX CCR leak test was settled in step 4: any drop is a warning.
