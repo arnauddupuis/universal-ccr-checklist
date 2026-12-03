@@ -341,7 +341,7 @@ Given on 2026-12-02, in the chat. The numbers are those of the questions above. 
 
 ### Follow-ups
 
-Put back to Arnaud on 2026-12-02 and answered the same day. The letters continue those of the first list given to him in the chat. All are recorded in REQUIREMENTS.md. Where an answer above says that a point is under "Open", it is in this list.
+Put back to Arnaud on 2026-12-02 and answered the same day, in two rounds. The letters continue those of the first list given to him in the chat. All are recorded in REQUIREMENTS.md. Where an answer above says that a point is under "Open", it is in this list.
 
 - **1d. Limit from the manufacture date.** Arnaud first answered 24 months, which is longer than every limit found (12 to 18 months, see 4.2). **Answer:** 18 months from the date of manufacture, as one general setting for all models. He calls the point purely argumentative, because the checks tell whether the cell behaves correctly and outputs the right voltage. The warning at 12 months from installation stays.
 - **2e. Upper limit in air.** **Answer:** none in the cell type. Only the lower side of the KISS range is used.
@@ -356,9 +356,12 @@ Put back to Arnaud on 2026-12-02 and answered the same day. The letters continue
 - **18c. Fourth cell of the O2ptima CM.** **Answer:** yes, the user chooses three or four cells when creating the unit, and with four the checklist shows a fourth millivolt blank.
 - **19a. Symbios translations.** Arnaud first answered to follow the newer translated checklists. Told that they contradict the English one at a calibration step and that the manual lets the English version prevail, he changed his answer. **Answer:** the English version prevails.
 
-Arnaud also confirmed five readings made when recording his first answers: the wording about what the bag contains (1), that printed upper limits still apply (2), that mandatory millivolts cover air and oxygen (11), the 2.6 V of the Symbios (15), and that the two in-water steps of the FX CCR are reminders (17).
+- **2h. Critical below 9 mV on every unit.** With the final levels a cell at 8.8 mV on an FX CCR is critical, although that checklist prints 8.5 to 13 mV, and two makers publish ranges that start below 9 mV (4.3). **Answer:** yes, this is wanted, particularly as the levels are configurable.
+- **15d. Reach of the 3 minutes.** **Answer:** the 3 minutes are for the FX CCR, and the other units keep the durations of their own documents. 3 minutes is also the default for checklists that have no duration for the negative and positive checks.
+- **15g. Sidewinder loop tests.** The KISS manual gives no number for the positive test: the counterlungs must "remain ﬁrm for several minutes" ([evidence/loop-and-gas.md](evidence/loop-and-gas.md)). **Answer:** the positive test defaults to 3 minutes. The timer of the negative test stops at 60 seconds, with no option to keep going, and the application shows the KISS sentence about the diaphragm.
+
+Arnaud also confirmed seven readings made when recording his answers: the wording about what the bag contains (1), that printed upper limits still apply (2), that mandatory millivolts cover air and oxygen (11), the 2.6 V of the Symbios (15), that the two in-water steps of the FX CCR are reminders (17), that the O2ptima Preflight still ships, shown as a reminder (12a), and that the English version prevails for the whole Symbios checklist, which is translated from English into every language, Spanish included (19a).
 
 ### Open
 
-- **15d. Reach of the 3 minutes.** Not answered yet: whether the 3 minutes are for the FX CCR only, with the other units keeping the durations of their own documents.
-- **15g. Sidewinder positive test.** The KISS manual gives no number: the counterlungs must "remain ﬁrm for several minutes" ([evidence/loop-and-gas.md](evidence/loop-and-gas.md)). To confirm: what the application shows for that step, and that the 60 seconds of the negative test are shown as a maximum.
+No question is open. Arnaud was asked on 2026-12-02 whether he validates the report. One reading was given to him with that request and is not in REQUIREMENTS.md: the default of 3 minutes applies only when neither the checklist nor the manufacturer's manual gives a duration, and the option to keep going is not offered where a duration is a maximum.

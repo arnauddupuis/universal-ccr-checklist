@@ -2,17 +2,17 @@
 
 State of the project for a session that starts with no memory of the previous ones. Read [CLAUDE.md](../CLAUDE.md) and [REQUIREMENTS.md](../REQUIREMENTS.md) first; this file only adds what they do not say.
 
-Last updated: 2026-12-02, during step 4, after Arnaud's answers to the follow-ups.
+Last updated: 2026-12-02, at the end of the questions of step 4. The validation is still awaited.
 
 ## Do this first
 
-Arnaud answered the 21 questions of the step 3 report on 2026-12-02, then thirteen of the follow-ups. **Do not ask them again.** Two points are open, and he was asked whether he validates the report.
+Arnaud answered the 21 questions of the step 3 report and all the follow-ups on 2026-12-02. **Do not ask them again.** Everything is in REQUIREMENTS.md and in the section "Answers from Arnaud" at the end of [step-3/report.md](step-3/report.md). He was asked whether he validates the report and had not answered when this was written.
 
 1. Run `git status` and `git log --oneline -5`. Arnaud sometimes edits or commits files himself between turns.
-2. Open the section "Answers from Arnaud" at the end of [step-3/report.md](step-3/report.md). "Answered" and "Follow-ups" are recorded in REQUIREMENTS.md. "Open" holds the two remaining points: 15d (are the 3 minutes of the pressure tests for the FX CCR only) and 15g (what the Sidewinder positive test shows, and the 60 seconds of its negative test as a maximum).
-3. If the conversation does not contain his answers to 15d and 15g, give them to him again in the chat with the same labels. Each must make sense without the report open.
-4. When he answers, write the answer into REQUIREMENTS.md, move it out of "Open" in the report, and empty the last paragraph of "Open points" in REQUIREMENTS.md.
-5. Step 4 ends when he says the report is validated. Step 5 opens only then. If he has not said it, ask.
+2. If the conversation does not contain his validation, ask him: does he validate the step 3 report, so that step 5 can open?
+3. Ask him to confirm one reading at the same time (it is under "Open" in the report and not in REQUIREMENTS.md): the default of 3 minutes for the negative and positive checks applies only when neither the checklist nor the manufacturer's manual gives a duration, and the option to keep going is not offered where a duration is a maximum.
+4. When he validates, mark step 4 as done in the table below and start step 5, the plan. Step 5 includes research on current UI/UX recommendations for mobile applications (REQUIREMENTS.md, "Project steps"). The section "Inputs already gathered for the plan" below and section 6 of the report are the starting material.
+5. Do not start step 5 before he says the report is validated.
 
 ## Where the project stands
 
@@ -23,7 +23,7 @@ The steps are the numbered ones in REQUIREMENTS.md.
 | 1. Analyse the checklist templates | Done, all questions answered | [step-1/checklist-templates-analysis.md](step-1/checklist-templates-analysis.md) and one verbatim transcription per source in [step-1/templates/](step-1/templates/) |
 | 2. Analyse the hand-filled sheets | Done, all questions answered, readings confirmed by Arnaud | [step-2/scanned-checklists-analysis.md](step-2/scanned-checklists-analysis.md) and [step-2/scans-reference-readings.json](step-2/scans-reference-readings.json) |
 | 3. Report with sourced research | Done | [step-3/report.md](step-3/report.md) and the quotes behind it in [step-3/evidence/](step-3/evidence/) |
-| 4. Arnaud validates the report | **In progress**: 21 questions and 13 follow-ups answered, 2 points open (15d, 15g) | "Answers from Arnaud" in [step-3/report.md](step-3/report.md) |
+| 4. Arnaud validates the report | **In progress**: all questions answered, validation awaited | "Answers from Arnaud" in [step-3/report.md](step-3/report.md) |
 | 5 to 8. Plan, validation, development, first version | Not started | |
 
 Everything is committed locally. Nothing has been pushed by an agent, and Arnaud has not asked for a push.
