@@ -107,14 +107,14 @@ Step 7 is cut in thirteen milestones and one stream of content work. Each milest
 | M1 | Import measurement | A throwaway harness on a device, with the two candidate engines, scored on the confirmed sheets | A report with the numbers of gate 3. No application code depends on it. |
 | M2 | Data layer | Schema, migrations, checklist file format and its validator, the seeding of shipped definitions, repositories, immutability | Tests on a file database. A test lists every run table and fails if one has no trigger. A migration test upgrades a database holding completed runs and checks every hash. The format encodes every draft content sheet that exists. Durable saving is timed on a device. |
 | M3 | Rules and shipped cell types | Limits with two sides and three levels, the most conservative of two limits, the rule between two answers, cell age rules, linearity, kinds of duration; the shipped cell-type file | Table-driven tests where each row names its requirement. A test asserts each shipped level against its requirement (CELL-11b to CELL-18) and the default of FIELD-10. The mechanical checks of gate 2. |
-| M4 | Units, cells, settings | Settings (name, units, default unit, theme, measurement system, language), cells and their change, the cell-type editor, age warnings on the home screen, the notification | Tests of each warning date, for today and for a run in the past. A device test asserts that the notification is pending after the application starts and after a restart of the device. |
-| M5 | Running a checklist | Start for a unit, pre-filled header with editable date and time, the scrollable list, ticks, values with mandatory rules, warnings in place, sub-steps, printed notes, free notes, location and buddy, hardware-dependent steps, the screen kept on, saving and restoring | Widget tests. Contrast and target-size tests with the values of P14 and P15, not Flutter's defaults. A device test types a value without leaving the field, stops the application with `adb`, starts it again and finds the value. |
+| M4 | Units, cells, settings | Settings (name, units, default unit, theme, measurement system, language), creating a unit with its number of cells and its hardware options, cells and their change, the cell-type editor, age warnings on the home screen, the notification | Tests of each warning date, for today and for a run in the past. A device test asserts that the notification is pending after the application starts and after a restart of the device. |
+| M5 | Running a checklist | Start for a unit, pre-filled header with editable date and time, the scrollable list, ticks, values with mandatory rules, warnings in place, sub-steps, printed notes, free notes, location and buddy, hardware-dependent steps, the cell-age warning shown during the checklist (CHK-19), the screen kept on, saving and restoring | Widget tests. Contrast and target-size tests with the values of P14 and P15, not Flutter's defaults. A device test types a value without leaving the field, stops the application with `adb`, starts it again and finds the value. |
 | M6 | Timers and worksheet | Timers of each kind of duration, the pre-breathe, the worksheet filled over several steps with its result and its warning texts | Tests with a controlled clock: minimum, maximum that stops, default with "keep going". Worksheet results compared with the confirmed readings of step 2. |
 | M7 | Completion, history, reminders | One checklist at a time, the final confirmation, the critical-warning variant, the aborted outcome, the two closing lines, the list of past checklists and their read-only view, the "About" tab, reminders | Widget and device tests of each outcome. A test proves that no screen offers a change of a completed run. |
 | M8 | Create and share | The creation wizard, export of a checklist, import of a checklist file | A checklist made in the wizard is exported, imported and run, in one test. A set of malformed files is refused, each with its message. An imported file that claims to be shipped is marked imported. |
 | M9 | Import of a paper sheet | Capture or pick a photo, locate, read, review, save | The scope and the pass figures chosen by Arnaud after M1 (gate 3), as a scored test on the confirmed sheets. One camera test with media injection (TEST-04). |
 | M10 | Statistics | Values per cell over time, time since a cell was changed, battery values over time | Tests on a prepared history. |
-| M11 | Export, backup, upgrades | Export of the whole database; import that replaces everything, with its warning; restore from a file of an older schema; installing a new version of a shipped checklist | Round trip on a device. Import of an older export, then the same hash checks as M2. Shipped limits after an import equal those of the installed application. |
+| M11 | Export, backup, upgrades | Export of the whole database; import that replaces everything, with its warning; restore from a file of an older schema; installing a new version of a shipped checklist | One device test exports, wipes, imports and compares every run with its hash. A second imports a prepared export of an older schema and runs the hash checks of M2. A third asserts that the shipped limits after an import equal those of the installed application. The system file picker itself is outside what a Flutter test can drive: that one screen is checked by hand. |
 | M12 | Release readiness | Licences, complete and validated translations, the full device suite, Play internal track | `tools/check.sh` at 85% coverage (TEST-02); the device suite green on API 36 (TEST-03) and once on API 34 (PLAT-02); the report of step 8. |
 
 Order:
@@ -133,12 +133,12 @@ Order:
 | The checklist file format (M2) | A2, A3, A4, A8, A18, A28 |
 | The rules (M3) | A1, A5, A6, A17, A19 |
 | Cells and their warnings (M4) | A13, A15, A16 |
-| The run screen and timers (M5, M6) | A7, A9, A12 |
+| The run screen and timers (M5, M6) | A9, A12 |
 | Completion and history (M7) | A10, A11 |
 | Create and share (M8) | A20 |
 | Import of a paper sheet (M1, M9) | A21 to A24, A34 |
 | The Sidewinder content sheet (MC) | A25 to A27, then the worksheet |
-| Other content sheets (MC) | A28, A29, A30, A31, A33 |
+| Other content sheets (MC) | A7, A28, A29, A30, A31, A33 |
 | Export and backup (M11) | A14 |
 | The first build given to testers | A32, A35, A36 |
 | The way agents work (M0) | A37 |
@@ -187,6 +187,7 @@ Testers will hold real histories as soon as the closed test starts. From M2 on:
 - **Every change of the schema is a migration with a test** that upgrades a database holding completed runs, recreates the triggers and checks every hash.
 - **A new version of a shipped checklist** is installed beside the old one. Past runs keep their frozen copy. P26 proposes what happens to a run in progress.
 - **A file from an older version** (export or backup) is migrated on import, then checked the same way.
+- **How an import replaces everything.** The whole database file is replaced, after it was checked; no row of a completed run is ever deleted by a statement, so the triggers need no bypass (storage 3, point 1). At the next start the application writes its own shipped checklists and shipped cell-type levels over those of the file. The user's edits of levels are kept, as edits. Whether replacing the file is the accepted exception to immutability is question A14.
 - **A build never goes to a tester without the disclaimer,** which is why it is in M0.
 
 ## How step 7 is run
@@ -284,7 +285,7 @@ Numbered A1 to A37, with lettered parts. Each can be answered alone. "I don't kn
 
 **Records**
 
-- **A10. "Aborted / Do not dive".** (a) Can the diver abort at any moment, or only at the end? (b) Is an aborted checklist kept in the history and immutable, like a completed one? (c) Does it ask for a reason, and does it need its own confirmation? (d) Do its values count in the statistics?
+- **A10. "Aborted / Do not dive".** (a) Can the diver abort at any moment, or only at the end? (b) Is an aborted checklist kept in the history and immutable, like a completed one? (c) Does it ask for a reason, and does it need its own confirmation? (d) Do its values count in the statistics? (e) Are the two closing lines ("Always perform a bubble check", "Always know your PO2") shown after an abort too?
 - **A11. Checklist in progress.** When one is in progress and the diver wants to start another, must the first be completed or aborted, or can it be thrown away with no trace?
 - **A12. After a long pause.** Units are often prepared the night before. When a checklist is reopened hours later: (a) do the earlier ticks stay as they are, or do you want a notice, or an offer to start again? (b) Does it reopen where you left it, or at the first unticked step?
 - **A13. A run dated in the past.** (a) Do its millivolts belong to the cells that were installed at that date? (b) If the application has no cell recorded for that date, what should happen?
@@ -336,3 +337,12 @@ Three agents that did not write the plan reviewed its first version on 2026-12-0
 | Feasibility and order | No upgrade path. The checks of gate 2 and the pass figure of gate 3 were not sound. The run screen and the units milestone depended on each other; the file format was frozen too early. Notifications were lost at restart. | Section "Upgrades" and milestone M11. Gate 2 has three mechanical checks. Gate 3 has no figure before the measurement. New order, content first. Boot receiver. Shared files have one owner. |
 
 The reviewers' reports were given to the main session and are not kept as files: this table is their record.
+
+**What the reviews do not cover.** They read the first version. This version was rewritten after them and was checked only by the scripts of `tools/step5-plan/` (every question and every requirement has a place; the quotations of the questions exist in their sources). No agent has reviewed it again.
+
+**Findings that stay open:**
+
+- REQUIREMENTS.md still names two rEvo documents where there are three. It is corrected with the rEvo content sheet.
+- The gates of M7, M8 and M12 are described by what the tests prove, not yet by the exact commands. The commands are written in M0, with `tools/check.sh`.
+- The import measurement of M1 has no pass figure, by design: Arnaud sets it after seeing the numbers.
+- Seven gaps of the requirements trace are only partly covered by a question or a default (for example whether an aborted checklist asks for a reason, now in A10). The trace lists them in its section 4; they are checked again when each milestone starts.

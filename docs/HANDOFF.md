@@ -2,11 +2,11 @@
 
 State of the project for a session that starts with no memory of the previous ones. Read [CLAUDE.md](../CLAUDE.md) and [REQUIREMENTS.md](../REQUIREMENTS.md) first; this file only adds what they do not say.
 
-Last updated: 2026-12-02, at the start of step 5.
+Last updated: 2026-12-02, at the end of step 5: the plan is with Arnaud for validation (step 6).
 
 ## Do this first
 
-Arnaud validated the step 3 report on 2026-12-02 ("yes step 5 can open"). Step 4 is done. **Step 5, the plan, is open.** Do not ask the questions of the report again: his answers are in REQUIREMENTS.md and in the section "Answers from Arnaud" at the end of [step-3/report.md](step-3/report.md).
+Arnaud validated the step 3 report on 2026-12-02 ("yes step 5 can open"). Step 4 is done. **Step 5, the plan, is written; step 6, its validation by Arnaud, is in progress.** Do not ask the questions of the report again: his answers are in REQUIREMENTS.md and in the section "Answers from Arnaud" at the end of [step-3/report.md](step-3/report.md).
 
 1. Run `git status` and `git log --oneline -5`. Arnaud sometimes edits or commits files himself between turns.
 2. The plan is written: [step-5/plan.md](step-5/plan.md). Read it first. Its working files, in `docs/step-5/`:
@@ -33,8 +33,9 @@ The steps are the numbered ones in REQUIREMENTS.md.
 | 2. Analyse the hand-filled sheets | Done, all questions answered, readings confirmed by Arnaud | [step-2/scanned-checklists-analysis.md](step-2/scanned-checklists-analysis.md) and [step-2/scans-reference-readings.json](step-2/scans-reference-readings.json) |
 | 3. Report with sourced research | Done | [step-3/report.md](step-3/report.md) and the quotes behind it in [step-3/evidence/](step-3/evidence/) |
 | 4. Arnaud validates the report | Done, validated on 2026-12-02 | "Answers from Arnaud" in [step-3/report.md](step-3/report.md); REQUIREMENTS.md updated |
-| 5. Plan | **Written, under review**; then Arnaud validates it (step 6) | [step-5/plan.md](step-5/plan.md) |
-| 6 to 8. Validation of the plan, development, first version | Not started | |
+| 5. Plan | Written and reviewed | [step-5/plan.md](step-5/plan.md) |
+| 6. Arnaud validates the plan | **In progress**: 37 questions, 26 proposed defaults and the Sidewinder worksheet are with him | |
+| 7 and 8. Development, first version | Not started. Closed until he validates the plan. | |
 
 Everything is committed locally. Nothing has been pushed by an agent, and Arnaud has not asked for a push.
 
