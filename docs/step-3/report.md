@@ -364,4 +364,4 @@ Arnaud also confirmed seven readings made when recording his answers: the wordin
 
 ### Open
 
-No question is open. Arnaud was asked on 2026-12-02 whether he validates the report. One reading was given to him with that request and is not in REQUIREMENTS.md: the default of 3 minutes applies only when neither the checklist nor the manufacturer's manual gives a duration, and the option to keep going is not offered where a duration is a maximum.
+No question is open. **Arnaud validated the report on 2026-12-02** and opened step 5. One reading was given to him with the request for validation, is not confirmed and is not in REQUIREMENTS.md: the default of 3 minutes applies only when neither the checklist nor the manufacturer's manual gives a duration, and the option to keep going is not offered where a duration is a maximum.
