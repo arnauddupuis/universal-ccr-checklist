@@ -246,3 +246,7 @@ The table has one printed header row (bold) and three empty rows. No row labels 
 - bar (PO2 is always in bar even for people using imperial units. It represent the partial pressure of oxygen in the breathing mix).
 - both. Ticking the box is mandatory and recording the measured voltage optional.
 - No, it's just the Protec versioning not ours.
+
+### Correction of 2026-12-02: "tower"
+
+In the list of terms above, Arnaud defined "tower / towers" as the scrubber canisters. The KISS manual uses the word for the part on top of each head where the loop hose attaches ("the towers on the scrubber heads have a lip in which the quick disconnect hose stubs are secured", see [evidence/sidewinder.md](../../step-3/evidence/sidewinder.md)). Asked in step 4 (question 20 of the [step 3 report](../../step-3/report.md)), Arnaud answered that the manual is right: he uses "tower" as a language abuse for the whole canister and head. The entries "tower / towers", "tower alignments", "heads" and "RIGHT tower" above are to be read with the manual's meaning. The glossary of REQUIREMENTS.md has the corrected definition.

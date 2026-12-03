@@ -275,6 +275,8 @@ Each evidence file lists what was searched for these.
 
 ## Questions for Arnaud
 
+Arnaud answered all 21 on 2026-12-02. His answers are in the section "Answers from Arnaud" below, with the points that are still open.
+
 Most important first. The agents raised about a hundred questions, listed at the end of each evidence file. Those that change a number or the content of a pre-configured checklist are included here; the others are about wording and smaller details of one unit.
 
 **Oxygen cells**
@@ -309,3 +311,48 @@ Most important first. The agents raised about a hundred questions, listed at the
 19. Symbios. The French, German and Polish checklists on Halcyon's site are newer files than the English one and differ at one calibration step (they say to remove the calibration cap where the English says to fit it). The application ships in those languages. Do we translate the English checklist, or follow Halcyon's newer translated ones?
 20. Sidewinder wording. In the KISS manual a "tower" is the part on top of each head where the loop hose attaches. You defined towers as the scrubber canisters. Which meaning does the Protec sheet use, and which goes in the glossary?
 21. JJ-CCR. Step 20 says to check the controller and solenoid battery voltages, and no JJ-CCR manual gives a minimum. Do we record the voltages without a limit, or do you have values?
+
+## Answers from Arnaud
+
+Given on 2026-12-02, in the chat. The numbers are those of the questions above. The sections 1 to 7 of the report were not changed after the answers: where they quote REQUIREMENTS.md, they quote it as it was before them. The answers under "Answered" are recorded in REQUIREMENTS.md. Those under "Open" are not: each one disagrees with a source or with another answer, or can be read in two ways, and was put back to Arnaud.
+
+### Answered
+
+- **1. Cell age and storage.** Most divers count from when the bag is opened: the chemical reactions inside the sealed bag are minimal, but they do happen, at a very slow rate. The sentence about nitrogen bags is removed: what the bag contains depends on the manufacturer, so no rule can be made of it. The limit from the manufacture date is under "Open".
+- **2. Millivolt ranges.** No upper limit in oxygen in the cell type. Arnaud's Sidewinder has KISS K-22D sensors. The levels in air are under "Open".
+- **3. Linearity limit.** 75% stays the critical level: any CCR diver would know not to dive, so it is more of a reminder than anything else. No warning level closer to the manufacturers' figures, and Arnaud is not sure how useful it would be. No rule for results above 100%. The hypothesis is right: there is still air in the loop during the oxygen flush. Arnaud adds that his current cells have a calibration issue: they measure 0.23 in ambient air.
+- **4. Meaning of the linearity result.** Agreed, absolutely: the application presents it as linearity up to 1.0 bar, not as proof against current limiting.
+- **5. Solid state sensors.** People talk about 15 years, which Arnaud finds ridiculous: the application starts with a limit of 5 years. This figure comes from Arnaud, not from a source. A rEvo with solid state sensors is an unsupported modification of the rEvo. The only model on our list that officially supports solid state sensors is the Halcyon Symbios.
+- **6. FX CCR leak test.** Yes: the 10% is replaced by "any drop is a warning".
+- **7. Oxygen purity.** A warning saying that the linearity worksheet assumes a correct calibration of the oxygen sensors is enough.
+- **8. Absorbent.** The JJ-CCR and FX CCR checklists keep the field for scrubber time, with a warning for these two units. In reality every diver has a stack timer on the computer and uses it to measure the time remaining on the scrubber.
+- **9. Pre-breathe.** The step and its timer are kept, and the step is not described as a test of the scrubber. Arnaud often pre-breathes just before entering the water, to start the chemical reaction: he dives in cold water, where the scrubber works better when it is already warm, and he may not have his phone at that moment. What exactly is optional is under "Open".
+- **10. Failed checks.** Yes to the middle way of 4.12: the application never blocks, and when a checklist has a critical warning the final confirmation says so and offers "Aborted / Do not dive" first.
+- **11. Bare ticks.** The value is mandatory for the sensor millivolts. The other steps stay ticks: nobody checks a wrongly ticked box on a paper checklist either, and that is the diver's responsibility.
+- **12. Pre-entry checklist.** No, not in the first version. The reason is practical: at that point divers are fully equipped and may not have their phone, and gloves can prevent the use of a touch screen. Nothing changes: the O2ptima Preflight and the rEvo pre-jump check still ship as REQUIREMENTS.md already says, and JJ-CCR 9.2 and the steps in the water stay reminders.
+- **13. Versions.** Yes: the "About" tab also names the manufacturer's document and revision.
+- **14. Sidewinder.** Merge the Protec sheet and the KISS manufacturer's checklist. The content of the merged checklist is not decided: it is to be proposed to Arnaud in the plan and validated by him.
+- **15. Checklist against manual.** The more conservative always wins, and the rule applies everywhere, also to durations. For the pre-breathe this is the longer one. The duration of the pressure tests and the reach of "everywhere" are under "Open".
+- **16. Missing documents.** Arnaud added the O2ptima "Post Dive Checklist" to `input_data/checklists_templates`. He added the part of the rEvo v0.6 card he could get (`revo-v6-card.jpg`): the full card is only available to rEvo owners. The photograph shows the same face of the card that [evidence/revo.md](evidence/revo.md) already describes, so it adds no step. Post-dive checklists are not in the first version, so the Post Dive Checklist was not transcribed.
+- **17. FX CCR.** Yes, the three steps of the manufacturer's manual are added. The bubble check and the PO2 check happen in the water, so under the existing rule they are reminders. The intermediate pressure step comes in addition to the leak test.
+- **18. O2ptima CM.** Both three and four cells are supported, as both exist in the real world. That a cell does not record which device reads it is kept in mind and does not change for the first version. How the fourth cell appears on a form with three blanks is under "Open".
+- **20. Sidewinder wording.** The manual is right. Arnaud uses "tower" loosely for the whole canister and head. The glossary takes the manual's meaning, and [sidewinder.md](../step-1/templates/sidewinder.md) has a dated correction.
+- **21. JJ-CCR.** The voltages are recorded without a limit.
+
+### Open
+
+Put back to Arnaud on 2026-12-02. The letters continue those of the first list given to him in the chat.
+
+- **1d. Limit from the manufacture date.** Arnaud answered 24 months, as one general setting for all models. Every limit found is shorter: 12 months (Halcyon), 15 (JJ-CCR), 16 (Dive Rite), 18 (Divesoft and AP Diving, see 4.2). His answer to question 15 is that the most conservative wins everywhere. To confirm: 24 months, or a shorter value.
+- **2e. Upper limit in air.** Arnaud answered no upper limit, and yes to the KISS range of 9 to 13 mV. To confirm: only the lower side of the KISS range is used.
+- **2f. New levels in air.** Arnaud raised his three levels by 1 mV: information at or below 9.5 mV, warning at or below 9 mV, critical at or below 8.5 mV. To confirm: whether they apply to the galvanic cell type for all units or to the Sidewinder only, and whether a value exactly on a level raises it. The 18 readings in air on his sheets are between 11.8 and 12.6 mV, so none would raise anything.
+- **2g. Between 8.5 and 9 mV.** The KISS manual calls a cell safe to dive between 9 and 13 mV. With the new levels a cell at 8.8 mV is a warning, not a critical warning. To confirm.
+- **5c. Start of the 5 years.** From the installation date or from the manufacture date.
+- **5d. rEvo variations.** Whether the pre-configured rEvo variations have galvanic cells only.
+- **9a. What is optional in the pre-breathe.** The timer already is. To confirm: whether the step itself can stay unticked when the checklist is completed.
+- **15c. FX CCR pressure tests.** Arnaud does 10 minutes himself and proposes a default of 3 to 5 minutes. No source gives that figure, and the timer needs one number.
+- **15d. Reach of that default.** FX CCR only, or other units too.
+- **15e. Sidewinder negative test.** The KISS manual says that 60 seconds is adequate and that longer "will damage the diaphragm" (section 3). Which duration the Sidewinder checklist shows, and whether a maximum counts as the conservative value.
+- **15f. "Everywhere" against "the checklist wins".** REQUIREMENTS.md says a range printed by a checklist wins over the cell type. With the new levels, a cell at 8.8 mV on an FX CCR is inside the printed 8.5 to 13 mV and at warning level for the cell type. Which applies.
+- **18c. Fourth cell of the O2ptima CM.** Whether the user chooses three or four cells when creating the unit, and the checklist then shows a fourth millivolt blank.
+- **19a. Symbios translations.** Arnaud answered to follow the newer translated checklists. The English checklist would then say "Fit calibration cap to head" where the French, German and Polish ones say to remove the cap when prompted. The Symbios manual 1.2 fits the cap before calibration, as the English checklist does, and says of its own translations that the English version prevails ([evidence/symbios.md](evidence/symbios.md)). To confirm: what the English text says at that step, and which text the Spanish translation follows, since Halcyon publishes no Spanish checklist.
