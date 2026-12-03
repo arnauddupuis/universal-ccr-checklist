@@ -229,4 +229,10 @@ Here is a list of the features that needs to be implemented for the first versio
 
 ## Open points
 
-None. The acceptable pressure loss of the FX CCR leak test is settled: no source tolerates any loss, so any drop is a warning (see `Pre-configured checklists`).
+The questions of the step 3 report are all answered. The acceptable pressure loss of the FX CCR leak test is settled: no source tolerates any loss, so any drop is a warning (see `Pre-configured checklists`).
+
+What is still open is listed in the plan, `docs/step-5/plan.md`:
+
+1. The questions A1 to A30 of the plan, four of which come from sentences of this file that contradict each other.
+2. The content of the merged Sidewinder checklist (`docs/step-5/sidewinder-merge-worksheet.md`).
+3. The content of each pre-configured checklist, which I validate line by line before it ships. For the rEvo this includes the variations and the source documents: there are now three rEvo documents in `input_data`, not two.
