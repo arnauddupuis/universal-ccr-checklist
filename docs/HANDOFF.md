@@ -2,17 +2,17 @@
 
 State of the project for a session that starts with no memory of the previous ones. Read [CLAUDE.md](../CLAUDE.md) and [REQUIREMENTS.md](../REQUIREMENTS.md) first; this file only adds what they do not say.
 
-Last updated: 2026-12-02, during step 4, after Arnaud's first answers.
+Last updated: 2026-12-02, during step 4, after Arnaud's answers to the follow-ups.
 
 ## Do this first
 
-Arnaud answered the 21 questions of the step 3 report on 2026-12-02. Fourteen follow-up questions were put back to him the same day. **Do not ask the 21 questions again.**
+Arnaud answered the 21 questions of the step 3 report on 2026-12-02, then twelve of the follow-ups. **Do not ask them again.** Two points are open, and he was asked whether he validates the report.
 
 1. Run `git status` and `git log --oneline -5`. Arnaud sometimes edits or commits files himself between turns.
-2. Open the section "Answers from Arnaud" at the end of [step-3/report.md](step-3/report.md). "Answered" is recorded in REQUIREMENTS.md. "Open" is the list of the fourteen follow-ups, labelled 1d, 2e, 2f, 2g, 5c, 5d, 9a, 12a, 15c, 15d, 15e, 15f, 18c and 19a.
-3. If the conversation does not contain his answers to the follow-ups, give them to him again in the chat with the same labels. Each must make sense without the report open.
-4. When he answers a follow-up, write it into REQUIREMENTS.md and move it from "Open" to "Answered" in the report. The rows of the table "Where the answers will probably land" below still apply.
-5. When "Open" is empty, ask him whether the report is validated. Step 5 opens only when he says so.
+2. Open the section "Answers from Arnaud" at the end of [step-3/report.md](step-3/report.md). "Answered" and "Follow-ups" are recorded in REQUIREMENTS.md. "Open" holds the two remaining points: 15d (are the 3 minutes of the pressure tests for the FX CCR only) and 15g (what the Sidewinder positive test shows, and the 60 seconds of its negative test as a maximum).
+3. If the conversation does not contain his answers to 15d and 15g, give them to him again in the chat with the same labels. Each must make sense without the report open.
+4. When he answers, write the answer into REQUIREMENTS.md, move it out of "Open" in the report, and empty the last paragraph of "Open points" in REQUIREMENTS.md.
+5. Step 4 ends when he says the report is validated. Step 5 opens only then. If he has not said it, ask.
 
 ## Where the project stands
 
@@ -23,7 +23,7 @@ The steps are the numbered ones in REQUIREMENTS.md.
 | 1. Analyse the checklist templates | Done, all questions answered | [step-1/checklist-templates-analysis.md](step-1/checklist-templates-analysis.md) and one verbatim transcription per source in [step-1/templates/](step-1/templates/) |
 | 2. Analyse the hand-filled sheets | Done, all questions answered, readings confirmed by Arnaud | [step-2/scanned-checklists-analysis.md](step-2/scanned-checklists-analysis.md) and [step-2/scans-reference-readings.json](step-2/scans-reference-readings.json) |
 | 3. Report with sourced research | Done | [step-3/report.md](step-3/report.md) and the quotes behind it in [step-3/evidence/](step-3/evidence/) |
-| 4. Arnaud validates the report | **In progress**: 21 questions answered, 14 follow-ups open | "Answers from Arnaud" in [step-3/report.md](step-3/report.md) |
+| 4. Arnaud validates the report | **In progress**: 21 questions and 12 follow-ups answered, 2 points open (15d, 15g) | "Answers from Arnaud" in [step-3/report.md](step-3/report.md) |
 | 5 to 8. Plan, validation, development, first version | Not started | |
 
 Everything is committed locally. Nothing has been pushed by an agent, and Arnaud has not asked for a push.
@@ -31,7 +31,8 @@ Everything is committed locally. Nothing has been pushed by an agent, and Arnaud
 ## Handling his answers in step 4
 
 - **REQUIREMENTS.md was deliberately left unchanged during step 3.** Several findings contradict it, and the report asks him instead of deciding. His answers of 2026-12-02 are now in it, except the open ones.
-- **Held back on purpose.** Not yet in REQUIREMENTS.md: a limit of 24 months from the manufacture date (longer than every maker's limit), the new millivolt levels in air (9.5, 9 and 8.5 mV), a default of 3 to 5 minutes for the pressure tests, "the most conservative applies everywhere" beyond the checklist-against-manual case, and following Halcyon's newer translated checklists. Each has a follow-up.
+- **Answers that changed after a follow-up.** Three first answers were replaced once he saw the sources, and only the last one is in REQUIREMENTS.md: 18 months from manufacture (first 24), millivolt levels in air of 10, 9.5 and 9 (first 9.5, 9 and 8.5), and the English Symbios checklist prevailing (first "follow the newer translations"). The report keeps both.
+- **Rules that changed.** "The checklist wins over the cell type" is gone: the most conservative of the printed range and the cell type applies. All pre-entry lists are reminders, the O2ptima Preflight and the rEvo pre-jump check included.
 - **Owed to Arnaud in the plan:** the content of the merged Sidewinder checklist (Protec sheet and KISS checklist). He decided to merge and must validate the result. Do not draft it without him.
 - **To ask him in the plan:** REQUIREMENTS.md builds the rEvo variations from "the 2 rEvo documents" of `input_data`. There are now three with the v0.6 card. Ask whether the card changes the rEvo checklists.
 - **Record his words, not an improved version.** REQUIREMENTS.md is written in his voice. Where an answer had to be interpreted, say so in the chat and let him confirm.

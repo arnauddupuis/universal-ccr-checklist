@@ -339,21 +339,26 @@ Given on 2026-12-02, in the chat. The numbers are those of the questions above. 
 - **20. Sidewinder wording.** The manual is right. Arnaud uses "tower" loosely for the whole canister and head. The glossary takes the manual's meaning, and [sidewinder.md](../step-1/templates/sidewinder.md) has a dated correction.
 - **21. JJ-CCR.** The voltages are recorded without a limit.
 
+### Follow-ups
+
+Put back to Arnaud on 2026-12-02 and answered the same day. The letters continue those of the first list given to him in the chat. All are recorded in REQUIREMENTS.md. Where an answer above says that a point is under "Open", it is in this list.
+
+- **1d. Limit from the manufacture date.** Arnaud first answered 24 months, which is longer than every limit found (12 to 18 months, see 4.2). **Answer:** 18 months from the date of manufacture, as one general setting for all models. He calls the point purely argumentative, because the checks tell whether the cell behaves correctly and outputs the right voltage. The warning at 12 months from installation stays.
+- **2e. Upper limit in air.** **Answer:** none in the cell type. Only the lower side of the KISS range is used.
+- **2f and 2g. Levels in air.** Arnaud first raised his three levels by 1 mV, then set them from the KISS lower limit. **Answer:** information below 10 mV, warning below 9.5 mV, critical below 9 mV, for galvanic cells on all models: he does not want different levels per model. The 18 readings in air on his sheets are between 11.8 and 12.6 mV, so none raises anything.
+- **5c. Start of the 5 years.** **Answer:** the installation date.
+- **5d. rEvo variations.** **Answer:** the pre-configured rEvo variations have galvanic cells only.
+- **9a. What is optional in the pre-breathe.** **Answer:** the step itself can stay unticked when the checklist is completed, because he may not have a usable phone just before entering the water.
+- **12a. Pre-entry lists that already ship.** **Answer:** all of them are reminders, the O2ptima Preflight and the rEvo pre-jump check included.
+- **15c. FX CCR pressure tests.** **Answer:** 3 minutes, with the possibility for the diver to keep going. The figure comes from Arnaud, not from a source.
+- **15e. Sidewinder negative test.** Arnaud was holding the negative and the positive test for 10 minutes each. **Answer:** use the durations of the KISS manual. Whether a maximum is the conservative value is hard to say in general: it may depend on the actual value.
+- **15f. "Everywhere" against "the checklist wins".** **Answer:** the most conservative of the printed range and the cell type applies. A cell at 8.8 mV on an FX CCR raises the level of the cell type.
+- **18c. Fourth cell of the O2ptima CM.** **Answer:** yes, the user chooses three or four cells when creating the unit, and with four the checklist shows a fourth millivolt blank.
+- **19a. Symbios translations.** Arnaud first answered to follow the newer translated checklists. Told that they contradict the English one at a calibration step and that the manual lets the English version prevail, he changed his answer. **Answer:** the English version prevails.
+
+Arnaud also confirmed five readings made when recording his first answers: the wording about what the bag contains (1), that printed upper limits still apply (2), that mandatory millivolts cover air and oxygen (11), the 2.6 V of the Symbios (15), and that the two in-water steps of the FX CCR are reminders (17).
+
 ### Open
 
-Put back to Arnaud on 2026-12-02. The letters continue those of the first list given to him in the chat.
-
-- **1d. Limit from the manufacture date.** Arnaud answered 24 months, as one general setting for all models. Every limit found is shorter: 12 months (Halcyon), 15 (JJ-CCR), 16 (Dive Rite), 18 (Divesoft and AP Diving, see 4.2). His answer to question 15 is that the most conservative wins everywhere. To confirm: 24 months, or a shorter value.
-- **2e. Upper limit in air.** Arnaud answered no upper limit, and yes to the KISS range of 9 to 13 mV. To confirm: only the lower side of the KISS range is used.
-- **2f. New levels in air.** Arnaud raised his three levels by 1 mV: information at or below 9.5 mV, warning at or below 9 mV, critical at or below 8.5 mV. To confirm: whether they apply to the galvanic cell type for all units or to the Sidewinder only, and whether a value exactly on a level raises it. The 18 readings in air on his sheets are between 11.8 and 12.6 mV, so none would raise anything.
-- **2g. Between 8.5 and 9 mV.** The KISS manual calls a cell safe to dive between 9 and 13 mV. With the new levels a cell at 8.8 mV is a warning, not a critical warning. To confirm.
-- **5c. Start of the 5 years.** From the installation date or from the manufacture date.
-- **5d. rEvo variations.** Whether the pre-configured rEvo variations have galvanic cells only.
-- **9a. What is optional in the pre-breathe.** The timer already is. To confirm: whether the step itself can stay unticked when the checklist is completed.
-- **12a. Pre-entry lists that already ship.** Arnaud answered no to turning the pre-entry lists into real checklists. REQUIREMENTS.md already ships the O2ptima Preflight as a checklist and the rEvo pre-jump check in the rEvo variations. To confirm: these two stay as they are, and only JJ-CCR 9.2, the FX CCR pre-jump drill and the steps in the water are reminders.
-- **15c. FX CCR pressure tests.** Arnaud does 10 minutes himself and proposes a default of 3 to 5 minutes. No source gives that figure, and the timer needs one number.
-- **15d. Reach of that default.** FX CCR only, or other units too.
-- **15e. Sidewinder negative test.** The KISS manual says that 60 seconds is adequate and that longer "will damage the diaphragm" (section 3). Which duration the Sidewinder checklist shows, and whether a maximum counts as the conservative value.
-- **15f. "Everywhere" against "the checklist wins".** REQUIREMENTS.md says a range printed by a checklist wins over the cell type. With the new levels, a cell at 8.8 mV on an FX CCR is inside the printed 8.5 to 13 mV and at warning level for the cell type. Which applies.
-- **18c. Fourth cell of the O2ptima CM.** Whether the user chooses three or four cells when creating the unit, and the checklist then shows a fourth millivolt blank.
-- **19a. Symbios translations.** Arnaud answered to follow the newer translated checklists. The English checklist would then say "Fit calibration cap to head" where the French, German and Polish ones say to remove the cap when prompted. The Symbios manual 1.2 fits the cap before calibration, as the English checklist does, and says of its own translations that the English version prevails ([evidence/symbios.md](evidence/symbios.md)). To confirm: what the English text says at that step, and which text the Spanish translation follows, since Halcyon publishes no Spanish checklist.
+- **15d. Reach of the 3 minutes.** Not answered yet: whether the 3 minutes are for the FX CCR only, with the other units keeping the durations of their own documents.
+- **15g. Sidewinder positive test.** The KISS manual gives no number: the counterlungs must "remain ﬁrm for several minutes" ([evidence/loop-and-gas.md](evidence/loop-and-gas.md)). To confirm: what the application shows for that step, and that the 60 seconds of the negative test are shown as a maximum.
