@@ -92,7 +92,7 @@ Rules that apply to fields:
 - **Printed notes:** a checklist can carry notes that are not steps. The "If not diving now" blocks of the FX CCR and Symbios checklists are notes: it is very common to prepare the rebreather the night before the dive, particularly when we dive early in the morning.
 - **Every step is a tick:** every step of a checklist becomes a tick in the application, also when the paper form prints no tick box. No one checks if you wrongfully tick a box on a paper checklist either: that is the diver's responsibility.
 - **Sensor millivolts are mandatory values:** for the millivolts of the O2 sensors, a tick is not enough, the value must be written.
-- **Steps in the water:** steps that happen at or after entering the water are shown as a reminder only. The pre-entry lists do not become checklists to run just before entering the water, not in the first version. The reason is practical: at that point of the pre-dive routine divers are fully equipped and may not have their phone with them, and gloves can prevent the use of a touch screen.
+- **Steps in the water:** steps that happen at or after entering the water are shown as a reminder only. The lists that are reminders today do not become checklists to run just before entering the water, not in the first version. The reason is practical: at that point of the pre-dive routine divers are fully equipped and may not have their phone with them, and gloves can prevent the use of a touch screen.
 - **Optional common fields:** "Dive Location" and "Dive Buddy" are optional fields that any checklist can have.
 - **A limit to confirm and a value to record:** when a step has a limit to confirm and a value to record (the Sidewinder battery voltage, the Symbios "GF O2 Sensor" cell with its ">2.6v"), ticking is mandatory and writing the value is optional.
 - **Conflicting limits:** when sources give different values for the same limit, we always choose the most conservative: the higher of the low ends and the lower of the high ends.
@@ -225,4 +225,6 @@ Here is a list of the features that needs to be implemented for the first versio
 
 ## Open points
 
-None. The acceptable pressure loss of the FX CCR leak test was the only one: no source tolerates any loss, so any drop is a warning (see `Pre-configured checklists`).
+The acceptable pressure loss of the FX CCR leak test is settled: no source tolerates any loss, so any drop is a warning (see `Pre-configured checklists`).
+
+Some of my answers to the step 3 report are still being confirmed and are not in this file yet. They are listed under "Open" in the section "Answers from Arnaud" of `docs/step-3/report.md`. They concern the limit from the manufacture date of a cell, the millivolt levels in air, the duration of the pressure tests, how far "the most conservative wins" reaches, the fourth cell of the O2ptima CM and the Symbios translations.
