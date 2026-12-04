@@ -342,13 +342,19 @@ The numbers are those of the questions above. The questions, the milestones and 
 - **A8. Reminders.** (a) Text only for the first version. (b) Both: shown after the checklist is completed, and at any time from the unit. (c) Nothing is recorded. (d) Yes to a timer, "as a general tool". (e) Yes: a reminder step inside a checklist is shown in place, without a tick.
 - **A9. End of a timer.** (a) Display, vibration and sound, each modifiable in the settings. (b) Yes: the phone must alert in the background and when locked. (c) Yes: the time held is recorded.
 
+### Follow-ups answered on 2026-12-03
+
+- **A3, the mechanism.** Arnaud had suggested an overlay with three options on each step and asked for an opinion. The main session proposed a variant from the findings of [research/uiux.md](research/uiux.md) (R1.5 to R1.8, R4.1, F5.5, F5.31), and he agreed: one touch on the box for Pass, and a second, separate control on the row for Fail and Skip / Not applicable.
+- **A4 (b).** He had proposed a default value of 0.0 for an unreadable mandatory value of a scanned sheet. Shown that a saved 0.0 is a recorded measurement (a critical warning, a zero on the charts, no linearity), he chose the alternative: the field stays empty and must be filled before the sheet is saved.
+- **A1.** Confirmed: the new default replaces the 3 minutes for both checks, and applies only where neither the checklist nor the manual gives a duration. The FX CCR keeps its 3 minutes with "keep going".
+- **A7.** Confirmed: the added millivolt fields are mandatory. This is for the first version, to be reviewed with the users' feedback.
+- **A8 (d).** Confirmed: a timer started from the reminder screen, not tied to a step, nothing recorded.
+- **A9 (b).** He knows that an alert on a locked phone needs a system permission on Android 14 and later, and that the technical choice is still to research.
+
 ### Open
 
-- **A3, the mechanism.** Arnaud suggests, as a possibility, a button on each step that opens an overlay with three options: Pass, Fail, Skip / Not applicable, and asks for an opinion. The main session answered with the findings of [research/uiux.md](research/uiux.md) (R1.5 to R1.8, R4.1, F5.5, F5.31) and proposed: one touch on the box for Pass, and a separate control on the row for Fail and Skip. Waiting for his choice. With it: whether a step that is not optional can be skipped, and which warning level a failed step raises.
-- **A4 (b), the default value.** Arnaud would put an unreadable mandatory value of a scanned sheet "to a default value of 0.0". Put back to him: is the 0.0 a placeholder that must be replaced before the sheet is saved, or a value that can be saved? If saved, it is a recorded measurement: it raises a critical warning under the cell-type levels, puts a zero on the charts, and makes the linearity impossible to compute (a division by zero when the reading in air is zero). REQUIREMENTS.md already says that the diver completes the missing mandatory fields during the review (IMP-03).
-- **A7, a reading to confirm.** The added millivolt fields are sensor millivolts, so under FIELD-19 and A4 they are mandatory: a JJ or Symbios checklist could not be completed without typing them.
-- **A8 (d), a reading to confirm.** "As a general tool" is read as: a timer the diver can start from the reminder screen, not tied to a step, with nothing recorded.
-- **A10 to A37, the proposed defaults P1 to P26 and the Sidewinder worksheet:** not answered yet. Silence on a default is not yet an acceptance: Arnaud has not said that he read them.
+- **Two points that came with A3,** asked on 2026-12-03 and not answered yet: whether a step that is not optional can be skipped, and which warning level a failed step raises.
+- **A10 to A37, the proposed defaults P1 to P26 and the Sidewinder worksheet:** not answered yet. Arnaud said on 2026-12-03 that he answers the remaining questions in his next message. Silence on a default is not yet an acceptance: he has not said that he read them.
 
 ### What the answers change in the plan
 
