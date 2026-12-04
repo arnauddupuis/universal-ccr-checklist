@@ -2,7 +2,7 @@
 
 State of the project for a session that starts with no memory of the previous ones. Read [CLAUDE.md](../CLAUDE.md) and [REQUIREMENTS.md](../REQUIREMENTS.md) first; this file only adds what they do not say.
 
-Last updated: 2026-12-02, at the end of step 5: the plan is with Arnaud for validation (step 6).
+Last updated: 2026-12-03, during step 6: Arnaud has answered questions A1 to A9 of the plan and said he will answer the rest later.
 
 ## Do this first
 
@@ -18,6 +18,7 @@ Arnaud validated the step 3 report on 2026-12-02 ("yes step 5 can open"). Step 4
    - State on 2026-12-02: the plan was reviewed by three fresh agents (coverage of the requirements, domain claims, feasibility and order) and corrected; its last section, "Review", says what changed. The KISS checklist was read a second time by an independent agent and the two readings agree (`tools/step5-sidewinder/compare_readings.py`).
    - What Arnaud has to do in step 6: answer the questions A1 to A37 of the plan, refuse any of the proposed defaults P1 to P26 by number, fill the Sidewinder worksheet (after A25 to A27), and validate the plan. His answers go into REQUIREMENTS.md, as in step 4. The table "What waits for which answer" of the plan says what each answer unblocks.
    - Give him the questions in the chat in groups, with the same numbers. He answers numbered lists by number.
+   - **State on 2026-12-03.** He answered A1 to A9 and asked to record them and wait for the rest. They are in the section "Answers from Arnaud" of the plan and in REQUIREMENTS.md. **Do not ask A1 to A9 again.** Four points of those answers are open and were put back to him (A3 mechanism, A4b default value of 0.0, two readings on A7 and A8d): see "Open" in that section. A10 to A37, the defaults P1 to P26 and the Sidewinder worksheet are not answered. He has not said that he read the defaults: silence is not an acceptance. The plan itself is revised in one pass when all answers are in; the list "What the answers change in the plan" says what to apply.
    - No application code before he validates the plan.
 3. One reading from step 4 still needs his word and is not in REQUIREMENTS.md. It is question A1 of the plan.
 4. Step 5 includes research on current UI/UX recommendations for mobile applications (REQUIREMENTS.md, "Project steps"). The section "Inputs already gathered for the plan" below and section 6 of the report are the starting material.

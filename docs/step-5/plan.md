@@ -207,13 +207,13 @@ Found by the line by line reading ([requirements-trace.md](research/requirements
 
 | | The two sentences | Settled by |
 |---|---|---|
-| C1 | No warning level above 75% (LIN-11), against the FX CCR's printed tolerance, which is a printed limit under CELL-09 | A6 |
-| C2 | 3 minutes when a checklist has no duration (FIELD-10), against the Sidewinder negative test stopped at 60 seconds (PRE-17b) | A1 |
+| C1 | No warning level above 75% (LIN-11), against the FX CCR's printed tolerance, which is a printed limit under CELL-09 | A6, answered: outside the printed tolerance is a warning |
+| C2 | 3 minutes when a checklist has no duration (FIELD-10), against the Sidewinder negative test stopped at 60 seconds (PRE-17b) | A1, answered: the default is now 60 seconds, as a maximum, for the negative check |
 | C3 | The pre-breathe is not described as a scrubber test (FIELD-13), against the text of JJ step 21, which ships | A31 |
 | C4 | A completed checklist is never deleted (CHK-14), against an import that replaces everything (BAK-02) | A14 |
 | C5 | The open points said there were none, while the Sidewinder merge and the rEvo variations are undecided | Corrected: the open points now point to this plan |
 | C6 | PRE-07d names two rEvo documents; there are three since the v0.6 card was added | The rEvo content sheet |
-| T1 | A mandatory value is "needed to move forward" (FIELD-03), against "never blocks" (CHK-13) | A4 |
+| T1 | A mandatory value is "needed to move forward" (FIELD-03), against "never blocks" (CHK-13) | A4, answered: a missing mandatory value prevents completion |
 
 ## Proposed defaults
 
@@ -325,6 +325,41 @@ Numbered A1 to A37, with lettered parts. Each can be answered alone. "I don't kn
 - **A35. Identity.** (a) The application ID (permanent after the first Play upload): which reverse domain and which name? (b) The name under the icon? (c) Who is the copyright owner in the Apache notices?
 - **A36. Play.** (a) Do you have a developer account, personal or organisation? Per the page quoted in the research, a personal account created after 2023-11-13 needs 12 testers for 14 days before production. (b) Where will the privacy policy be hosted?
 - **A37. Tools.** (a) `gmsaas` and Flutter use two different Android SDKs and `adb` versions: will you point `gmsaas` to `/home/arnaud/Android/Sdk`? (b) `gmtool license info` says the Desktop licence ends on 2026-12-04: will it be renewed? (c) May an agent commit on its own worktree branch, the main session alone merging into `main`? (d) May we commit a `.genymotion.json` that allows 10 cloud devices? The skill stops at 5 by default.
+
+## Answers from Arnaud
+
+The numbers are those of the questions above. The questions, the milestones and the rest of the plan are not changed yet: the plan is revised in one pass when all the answers are in. "Answered" is recorded in REQUIREMENTS.md; "Open" is not.
+
+### Answered on 2026-12-03 (A1 to A9)
+
+- **A1. Timers.** (a) Yes: the default applies only when neither the checklist nor the manufacturer's manual gives a duration. The default itself changes: 60 seconds, as a maximum, for the negative check, and 3 minutes for the positive check. This replaces the 3 minutes for both checks that he gave on 2026-12-02. (b) Yes: "keep going" is not offered where a duration is a maximum.
+- **A2. Unticked steps.** (a) Yes, if and only if the step is marked optional. (b) Yes to a third state, "skipped / not applicable". (c) A pre-breathe left unticked appears as skipped: there is no way of knowing whether it was done.
+- **A3. Failed step.** A "failed" mark, recorded. How it is entered is under "Open".
+- **A4. Missing mandatory value.** (a) No: a checklist cannot be completed while a mandatory value is missing. (b) No for a scanned sheet too. His proposal of a default value is under "Open".
+- **A5. Limits that are not about cells.** (a) Yes: outside a printed range is a warning, also for battery voltages, intermediate pressures and PO2. (b) Red when the manual says "prohibited".
+- **A6. FX CCR tolerance.** (a) A reading outside the printed tolerance is a warning. (b) A value exactly on a tolerance is inside it. (c) The 75% is judged on the value with two decimals.
+- **A7. Millivolts where the paper has no blank.** (a) Yes, fields in air and in oxygen are added. (b) Yes, the linearity is computed where both readings exist.
+- **A8. Reminders.** (a) Text only for the first version. (b) Both: shown after the checklist is completed, and at any time from the unit. (c) Nothing is recorded. (d) Yes to a timer, "as a general tool". (e) Yes: a reminder step inside a checklist is shown in place, without a tick.
+- **A9. End of a timer.** (a) Display, vibration and sound, each modifiable in the settings. (b) Yes: the phone must alert in the background and when locked. (c) Yes: the time held is recorded.
+
+### Open
+
+- **A3, the mechanism.** Arnaud suggests, as a possibility, a button on each step that opens an overlay with three options: Pass, Fail, Skip / Not applicable, and asks for an opinion. The main session answered with the findings of [research/uiux.md](research/uiux.md) (R1.5 to R1.8, R4.1, F5.5, F5.31) and proposed: one touch on the box for Pass, and a separate control on the row for Fail and Skip. Waiting for his choice. With it: whether a step that is not optional can be skipped, and which warning level a failed step raises.
+- **A4 (b), the default value.** Arnaud would put an unreadable mandatory value of a scanned sheet "to a default value of 0.0". Put back to him: is the 0.0 a placeholder that must be replaced before the sheet is saved, or a value that can be saved? If saved, it is a recorded measurement: it raises a critical warning under the cell-type levels, puts a zero on the charts, and makes the linearity impossible to compute (a division by zero when the reading in air is zero). REQUIREMENTS.md already says that the diver completes the missing mandatory fields during the review (IMP-03).
+- **A7, a reading to confirm.** The added millivolt fields are sensor millivolts, so under FIELD-19 and A4 they are mandatory: a JJ or Symbios checklist could not be completed without typing them.
+- **A8 (d), a reading to confirm.** "As a general tool" is read as: a timer the diver can start from the reminder screen, not tied to a step, with nothing recorded.
+- **A10 to A37, the proposed defaults P1 to P26 and the Sidewinder worksheet:** not answered yet. Silence on a default is not yet an acceptance: Arnaud has not said that he read them.
+
+### What the answers change in the plan
+
+To apply when the plan is revised:
+
+- **Step states** (A2, A3): a step has four states (unanswered, pass, failed, skipped), and an "optional" flag. This changes the data model (Step, Answer), the file format (M2), the run screen (M5), the confirmation (M7, default P12) and default P21.
+- **Timer alert in the background** (A9b): the plan has no technical choice for it. Android 14 and later need the exact-alarm permission or a foreground service ([research/uiux.md](research/uiux.md), section 6); the choice also has to hold on iOS later. To research before M6.
+- **Time held** (A9c): one more value on the Answer of a timed step.
+- **Default durations** (A1): FIELD-10 in REQUIREMENTS.md is rewritten; the rules of M3 have two defaults, one of them a maximum.
+- **Added millivolt fields** (A7): where they go in each checklist is decided on the content sheets of the JJ, the Symbios, the O2ptima CM and the rEvo.
+- **Reminders** (A8): a definition of kind "reminder" has no run and no answers; a general timer tool is one more screen in M7.
 
 ## Review
 

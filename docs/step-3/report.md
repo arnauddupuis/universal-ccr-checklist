@@ -364,4 +364,4 @@ Arnaud also confirmed seven readings made when recording his answers: the wordin
 
 ### Open
 
-No question is open. **Arnaud validated the report on 2026-12-02** and opened step 5. One reading was given to him with the request for validation, is not confirmed and is not in REQUIREMENTS.md: the default of 3 minutes applies only when neither the checklist nor the manufacturer's manual gives a duration, and the option to keep going is not offered where a duration is a maximum.
+No question is open. **Arnaud validated the report on 2026-12-02** and opened step 5. One reading was given to him with the request for validation: the default applies only when neither the checklist nor the manufacturer's manual gives a duration, and the option to keep going is not offered where a duration is a maximum. He confirmed both parts on 2026-12-03 (question A1 of the [plan](../step-5/plan.md)), and changed the default itself: 60 seconds, as a maximum, for the negative check, and 3 minutes for the positive check. This replaces the 3 minutes for both checks of 15d above.
