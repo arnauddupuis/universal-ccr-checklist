@@ -586,6 +586,8 @@ class TestDecisions(unittest.TestCase):
             self.assertIn('| Limits |', unit)
 
     def test_K_view_refuses_docs_content(self):
+        # Whatever happens, this test leaves nothing in the real docs/content.
+        self.addCleanup(lambda: (ROOT / 'docs/content/view-test.md').unlink(missing_ok=True))
         r = subprocess.run([sys.executable, '-I', str(SCRIPT), 'view', f'tools/content/tests/fixtures/{UNIT}', 'docs/content/view-test.md'],
                            cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(r.returncode, 1)

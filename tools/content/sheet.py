@@ -535,7 +535,15 @@ def read_general(text):
 
 
 def answered(ans):
-    return ans is not None and ans.strip() not in ('', '?')
+    """True when an "Arnaud:" line of a question holds an answer.
+
+    An empty line, a lone "?", and words that are empty or only "?" once the quotes and the
+    "(chat, <date>)" or "(<date>)" ending are taken away, are not an answer.
+    """
+    if ans is None: return False
+    words = re.sub(r'\s*\((?:chat, )?\d{4}-\d{2}-\d{2}\)\s*$', '', ans.strip()).strip()
+    if len(words) >= 2 and words[0] == '"' and words[-1] == '"': words = words[1:-1].strip()
+    return words not in ('', '?')
 
 
 # ------------------------------------------------------------------ the sheet
@@ -2204,7 +2212,10 @@ def view(path, out_path, root='.'):
                     elif l.key == 'Fills': typed.append(f'fills {l.value}')
                     elif l.key == 'Printed limit': limits.append(f'printed {l.value.split(" ", 2)[-1] if l.value.count(" ") >= 2 else l.value} →')
                     elif l.key == 'Limit V': limits.append(f'{l.ident}: {l.value}' + ''.join(f' (hardware {x.value})' for x in l.subs if x.key == 'Hardware'))
-                    elif l.key == 'Limit' and not (l.value == 'none' and not r.get('Printed limit')): limits.append(l.value)
+                    elif l.key == 'Limit':
+                        # A decided "no limit" is always shown: it must not look like a missing one.
+                        limits.append(('no limit' if l.value == 'none' else l.value)
+                                      + ''.join(f' (hardware {x.value})' for x in l.subs if x.key == 'Hardware'))
                     elif l.key == 'Rule': limits.append(f'rule: {l.value}')
                     elif l.key == 'Printed duration': limits.append(f'printed {l.value.split(" ", 2)[-1]}')
                     elif l.key == 'Duration': limits.append(plain_duration(l.value))
