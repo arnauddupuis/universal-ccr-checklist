@@ -17,46 +17,46 @@
   - Origin: REQ "A critical warning is recorded but does not prevent the checklist from finishing."
 - Shown: the disclaimer, when the application starts (REQUIREMENTS.md, line 11); whether it is shown again when the application comes back from the background is ? (Q2); with the box of TX2 and the button of TX3; the "Accept" button blocks the application until it is accepted (REQUIREMENTS.md, line 11)
 - Questions: Q1
-- Arnaud:
+- Arnaud: No. It shows when the application starts and it remains on until the diver click on "Accept". But it does not show every time the app loose focus and comes back from the background.
 
 ### Text TX2
 - Text: "do not show anymore"
   - Origin: REQ "It is shown when the application starts, with a "do not show anymore" checkbox, and an "Accept" button blocks the application until it is accepted."
 - Shown: the label of the checkbox of the disclaimer (TX1)
 - Questions: Q3
-- Arnaud:
+- Arnaud: validated but with a majuscule to "do" => "Do not show anymore" (the rule is true for the whole application: a sentence always starts with a majuscule)
 
 ### Text TX3
 - Text: "Accept"
   - Origin: REQ "It is shown when the application starts, with a "do not show anymore" checkbox, and an "Accept" button blocks the application until it is accepted."
 - Shown: the button of the disclaimer (TX1); it "blocks the application until it is accepted" (REQUIREMENTS.md, line 11)
-- Arnaud:
+- Arnaud: validated
 
 ### Text TX4
 - Text: "Are you certain that you correctly check everything (need I remind you that your life depend on it)?"
   - Origin: REQ "When the diver is done, before marking the checklist as complete, we need to have a big button that forces the question "Are you certain that you correctly check everything (need I remind you that your life depend on it)?". When the user click it, we mark the checklist at completed."
 - Shown: the final question, before the checklist is marked as completed (REQUIREMENTS.md: "When the diver is done, before marking the checklist as complete, we need to have a big button that forces the question"); whether it is written on the big button or above the buttons of the final confirmation is ? (Q12)
 - Questions: Q4
-- Arnaud:
+- Arnaud: Text validated (although I wonder if the correct spelling is not "depends" in that case?), written above the buttons of the final confirmation.
 
 ### Text TX5
 - Text: "Always perform a bubble check"
   - Origin: REQ "When the checklist is validated, we show these 2 lines, for every CCR: "Always perform a bubble check" and "Always know your PO2"."
 - Shown: when the checklist is validated (REQUIREMENTS.md: "When the checklist is validated, we show these 2 lines, for every CCR"), first of the two closing lines; not after an abort (REQUIREMENTS.md: "The two lines above are not shown after an abort."); whether also when a scanned sheet or a past checklist typed by hand is validated is ? (Q11)
-- Arnaud:
+- Arnaud: no (it's a past sheet so the dive either happened or not but it's in the past, the exception is if the manual sheet is dated from the same day)
 
 ### Text TX6
 - Text: "Always know your PO2"
   - Origin: REQ "When the checklist is validated, we show these 2 lines, for every CCR: "Always perform a bubble check" and "Always know your PO2"."
 - Shown: when the checklist is validated (REQUIREMENTS.md: "When the checklist is validated, we show these 2 lines, for every CCR"), second of the two closing lines; not after an abort (REQUIREMENTS.md: "The two lines above are not shown after an abort."); whether also when a scanned sheet or a past checklist typed by hand is validated is ? (Q11)
-- Arnaud:
+- Arnaud: validated ("Always know your PO2!")
 
 ### Text TX7
 - Text: "Aborted / Do not dive"
   - Origin: REQ "A checklist can also end with an "Aborted / Do not dive" outcome."
 - Shown: the name of the outcome; a button of the final confirmation, offered first when the checklist has a critical warning (REQUIREMENTS.md: "the final confirmation says so and offers "Aborted / Do not dive" first"; plan, default P12: "Its buttons are named after the outcome"); where else it is shown is ? (Q6)
 - Questions: Q5
-- Arnaud:
+- Arnaud: I think it's the only place
 
 ### Text TX8
 - Text: "Draft, not validated: do not use it for a dive"
@@ -64,7 +64,7 @@
   - Origin: REQ "On a unit that I have not validated yet, the application shows a visible notice, for example "Draft, not validated: do not use it for a dive"."
 - Shown: a visible notice on a unit that Arnaud has not validated yet, in the builds for the testers (plan, A32 (c): "on a unit he has not validated yet, a test build shows a visible notice that it is a draft and must not be used for a dive"); on which screens is ? (Q7)
 - Questions: Q5
-- Arnaud:
+- Arnaud: I'm not sure
 
 ### Text TX9
 - Text: "This translation was not checked by a human diver."
@@ -72,7 +72,7 @@
   - Origin: REQ "I validate the English and the French; the other languages are reviewed by independent agents, and the application says in those languages that the translation was not checked by a human diver."
 - Shown: only in Spanish, German and Polish (plan, A29 (c): "the application says, in Spanish, German and Polish, that the translation was not checked by a human diver"); where and when is ? (Q8)
 - Questions: Q5
-- Arnaud:
+- Arnaud: A warning when the user select the language. If we use its phone language, a dismissible toast inside the application on the main screen.
 
 ### Text TX10
 - Text: "The linearity worksheet assumes a correct calibration of the O2 sensors."
@@ -80,7 +80,7 @@
   - Origin: REQ "A warning saying that the linearity worksheet assumes a correct calibration of the O2 sensors is enough."
 - Shown: a warning shown with the linearity worksheet; with which worksheets and tables is ? (Q9)
 - Questions: Q5
-- Arnaud:
+- Arnaud: With every linearity worksheet we display. I'm thinking of a small line below the table.
 
 ### Text TX11
 - Text: "This result is the linearity of the cell up to 1.0 bar at the surface. It is not a proof that the cell will read a setpoint of 1.2 or 1.3 correctly during the dive: current limiting cannot be checked before the dive."
@@ -88,7 +88,7 @@
   - Origin: REQ "The application presents the result as the linearity of the cell up to 1.0 bar at the surface. It is not a proof that the cell will read a setpoint of 1.2 or 1.3 correctly during the dive: current limiting cannot be checked before the dive (`docs/step-3/report.md`, 4.6)."
 - Shown: with the result of each linearity worksheet; whether also with the tables of the FX CCR is ? (Q9)
 - Questions: Q5
-- Arnaud:
+- Arnaud: yes
 
 ### Text TX12
 - Text: "The manufacturer's manual forbids any re-use of the absorbent."
@@ -96,14 +96,14 @@
   - Origin: REQ "The JJ and FX CCR manuals forbid any re-use of the absorbent (JJ: "Soda lime that has already been used must never be used for another dive."). Their checklists keep the scrubber time field, with a warning saying so."
 - Shown: with the scrubber time field of the JJ and FX CCR checklists
 - Questions: Q10
-- Arnaud:
+- Arnaud: validated
 
 ### Text TX13
 - Text: "This part of the screen could not be shown."
   - Origin: PROPOSED
 - Shown: ? (Q13); no sentence of REQUIREMENTS.md and no answer of Arnaud asks for this text or says when it is shown: it was written by an agent in milestone M0, whose code shows it in a release build in place of a part of a screen that failed to be built (question U8)
 - Questions: Q5
-- Arnaud:
+- Arnaud: Where and why would it be shown?
 
 ## Questions for Arnaud
 
@@ -114,14 +114,14 @@
   - Quote: REQ "CCR divers life are in danger if the checklist is not completed correctly."
   - Quote: REQ "**Out of range or failed item:** warn and record. The application does not block: ultimately the diver is responsible for diving its unit or not."
   - Quote: REQ "A critical warning is recorded but does not prevent the checklist from finishing."
-- Arnaud:
+- Arnaud: Keep all of them. I think it's enough.
 
 ### Q2
 - About: TX1
 - Question: "When the application starts": is the disclaimer shown again when the application comes back from the background, still alive, hours later? This is question U10 of the general list.
   - Quote: REQ "It is shown when the application starts, with a "do not show anymore" checkbox, and an "Accept" button blocks the application until it is accepted."
 - Waits for: U10
-- Arnaud:
+- Arnaud: See my answer in TX1
 
 ### Q3
 - About: TX2
