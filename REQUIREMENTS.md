@@ -249,10 +249,10 @@ Here is a list of the features that needs to be implemented for the first versio
 
 The questions of the step 3 report are all answered. The acceptable pressure loss of the FX CCR leak test is settled: no source tolerates any loss, so any drop is a warning (see `Pre-configured checklists`).
 
-I validated the plan, `docs/step-5/plan.md`, on 2026-12-05. Its proposed defaults P1 to P31 stand, P19 with the signed version above. They are not copied into this file: the table "Proposed defaults" of the plan holds them.
+I validated the plan, `docs/step-5/plan.md`, on 2026-12-04. Its proposed defaults P1 to P31 stand, P19 with the signed version above. They are not copied into this file: the table "Proposed defaults" of the plan holds them.
 
 What is still open:
 
 1. The content of each pre-configured checklist, the merged Sidewinder checklist first. I validate each content sheet line by line before it ships (gate 1 of the plan). For the rEvo this includes the variations and the source documents: there are now three rEvo documents in `input_data`, although this file still says two.
 2. The limits and the scope of the import of paper sheets, which I set after the measurement on a device (gate 3 of the plan).
-3. How the version signed with our own key and the Play version keep the same signature, to settle before the first upload to Play.
+3. Whether the version signed with our own key and the Play version share one signature. It was recommended to me (our own app signing key, with a copy given to Google) and I have not answered yet. To settle before the first upload to Play.

@@ -1,18 +1,18 @@
 # Step 5: development plan
 
-This is the plan asked for in step 5 of [REQUIREMENTS.md](../../REQUIREMENTS.md). **Arnaud validated it on 2026-12-05** (step 6), with its proposed defaults. No application code existed at that date.
+This is the plan asked for in step 5 of [REQUIREMENTS.md](../../REQUIREMENTS.md). **Arnaud validated it on 2026-12-04** (step 6), with its proposed defaults. No application code existed at that date.
 
 The plan says how the application is built, in which order, and what proves each part. It does not decide what the pre-configured checklists contain: that is decided with Arnaud, unit by unit, during development (see "Three gates").
 
 ## What Arnaud decided
 
-State on 2026-12-05.
+State on 2026-12-04.
 
 1. **The plan is validated:** the technical choices, the milestones and the three gates. His words: "The defaults stand and I validate the plan."
 2. **The 37 questions and their follow-ups are all answered:** see "Answers from Arnaud".
 3. **The proposed defaults P1 to P31 stand.** He amended one, P19: he also wants a version signed with a private key of ours.
 
-Still his during step 7: each content sheet, line by line (gate 1); the limits and the scope of the import after its measurement (gate 3); the disclaimer; and how the two signed versions keep one signature.
+Still his during step 7: each content sheet, line by line (gate 1); the limits and the scope of the import after its measurement (gate 3); the disclaimer; and whether the two signed versions share one signature (recommended, not answered).
 
 ## How this plan was made
 
@@ -46,7 +46,7 @@ Still his during step 7: each content sheet, line by line (gate 1); the limits a
 
 ## Technical choices
 
-Each line is a recommendation. Arnaud validates them with the plan.
+Each line was a recommendation. Arnaud validated them with the plan.
 
 | Subject | Choice | Why | Source |
 |---|---|---|---|
@@ -139,7 +139,7 @@ Order:
 
 ## What still waits for an answer
 
-Nothing blocks the start of step 7: every question is answered, the defaults stand and the plan is validated. One point is settled before the first upload to Play: the signing key (P19).
+Nothing blocks the start of step 7: every question is answered, the defaults stand and the plan is validated. One point is still to settle, before the first upload to Play: whether the two signed versions share one signature (P19).
 
 ## Three gates
 
@@ -218,7 +218,7 @@ Found by the line by line reading ([requirements-trace.md](research/requirements
 
 ## Proposed defaults
 
-About presentation and tooling. **Arnaud accepted them on 2026-12-05 ("The defaults stand"), with one amendment, on P19.** Their history: issued again on 2026-12-04, when P1, P12, P16 and P21 were rewritten after his answers; P6 and P31 were decided by his answers A3 and A11; P28 was withdrawn and became question A6 (d). The sources are in the research files; the question behind each one is in [question-map.md](question-map.md).
+About presentation and tooling. **Arnaud accepted them on 2026-12-04 ("The defaults stand"), with one amendment, on P19.** Their history: issued again on 2026-12-04, when P1, P12, P16 and P21 were rewritten after his answers; P6 and P31 were decided by his answers A3 and A11; P28 was withdrawn and became question A6 (d). The sources are in the research files; the question behind each one is in [question-map.md](question-map.md).
 
 | | Default |
 |---|---|
@@ -240,7 +240,7 @@ About presentation and tooling. **Arnaud accepted them on 2026-12-05 ("The defau
 | P16 | Timers on screen: the end of a timer does not mark the step as passed; a running timer stays visible while scrolling; "keep going" counts up; several timers can run at once. |
 | P17 | Charts: one line per cell, at most four lines per chart (five cells give two charts with the same scale); the axis follows the data; the levels of the cell type are drawn; the battery chart is in the unit recorded; no statistic on the time a checklist took. |
 | P18 | The 85% coverage is measured on unit and widget tests; generated code is excluded. |
-| P19 | The APK on GitHub is the one signed by Play, so that a diver can change channel without losing the history. **Amended by Arnaud on 2026-12-05:** "I would also have a version signed with a private key of ours for people to install the application without using the play store if they so desire." Android updates an application only over one signed with the same key, so two different keys would make two applications. The research gives one way to have a single signature: generate our own app signing key and give a copy to Google when Play App Signing is configured (build-test 6.3). Recommended to him on 2026-12-05; to confirm before the first upload. |
+| P19 | The APK on GitHub is the one signed by Play, so that a diver can change channel without losing the history. **Amended by Arnaud on 2026-12-04:** "I would also have a version signed with a private key of ours for people to install the application without using the play store if they so desire." Android updates an application only over one signed with the same key, so two different keys would make two applications. The research gives one way to have a single signature: generate our own app signing key and give a copy to Google when Play App Signing is configured (build-test 6.3). Recommended to him on 2026-12-04; to confirm before the first upload. |
 | P20 | No size limit for the application; recognition models of up to about 30 MB are accepted. |
 | P21 | A step with a required value keeps its own Pass control: typing the value does not mark the step as passed. |
 | P22 | The lists of a unit are shown in the order of their source documents. The application does not chain one checklist into the next. |
@@ -279,7 +279,7 @@ Already decided: post-dive checklists (PRE-21), pre-entry checklists to run (FIE
 
 **All 37 were answered on 2026-12-03 and 2026-12-04: see "Answers from Arnaud" below.** They are kept here as they were asked.
 
-Numbered A1 to A37, with lettered parts. Each can be answered alone. "I don't know" is a valid answer: the point stays open, and the table "What waits for which answer" says what waits.
+Numbered A1 to A37, with lettered parts. Each can be answered alone. "I don't know" is a valid answer: the point stays open.
 
 **Rules for every unit**
 
@@ -338,7 +338,7 @@ Numbered A1 to A37, with lettered parts. Each can be answered alone. "I don't kn
 
 ## Answers from Arnaud
 
-The numbers are those of the questions above. The plan was revised with them on 2026-12-04; the texts of the questions were left as asked. "Answered" is recorded in REQUIREMENTS.md; "Open" is not.
+The numbers are those of the questions above. The plan was revised with them on 2026-12-04; the texts of the questions were left as asked. "Answered" is recorded in REQUIREMENTS.md.
 
 ### Answered on 2026-12-03 (A1 to A9)
 
@@ -372,12 +372,12 @@ The numbers are those of the questions above. The plan was revised with them on 
 - **A16. Nearing end of life.** (a) One month before the limit. (b) For the three age limits. (c) The notification is sent once.
 - **A17. Solid state.** (a) Past the limit is a warning. (b) He does not know of a millivolt or linearity rule: it stays open.
 - **A18. Batteries.** No identity: a series of voltages per battery of the unit.
-- **A19. Imperial.** (a) Pressures in psi, depths in feet, PO2 in bar. (b): see the follow-ups of 2026-12-04 and the open point A19 (c).
+- **A19. Imperial.** (a) Pressures in psi, depths in feet, PO2 in bar. (b): see the follow-ups of 2026-12-04, first and fourth rounds.
 - **A20. Editing a shipped checklist.** (a) Editing is allowed, a copy is preferred, and the metadata record that the user altered it. (b) Its records are marked as modified.
 - **A21. Scope of the import.** (a) Yes, limiting it to the shipped forms is acceptable if an unknown form proves out of reach. IMP-01 is not changed: the measurement comes first. (b) A false value is worse than an empty field.
 - **A22. Google.** (a) Play Services are acceptable. (b) ML Kit's usage metrics are acceptable.
 - **A23. Test material.** He added two photos to `input_data/scanned_checklists`: a Sidewinder sheet with a box left unticked, and an O2ptima assembly sheet filled by hand, with boxes left unticked and decimals written with a comma and with a dot. They are not reference data yet: they are read twice and confirmed by him at the start of M1, as in step 2.
-- **A24. Photo.** (a) Taken in the application or picked from the gallery: both. (b) is under "Open".
+- **A24. Photo.** (a) Taken in the application or picked from the gallery: both. (b): see the third round of follow-ups.
 - **A25. Sidewinder shape.** One merged list.
 - **A26. Order.** (a) The KISS order leads. (b) For the gases, the Protec order: air first, then the oxygen flush.
 - **A27. Words.** (a) The Protec style. (b) The Protec words when both have the step. (c) The KISS text is adapted to the Sidewinder if it is cheap.
@@ -388,11 +388,11 @@ The numbers are those of the questions above. The plan was revised with them on 
 - **A32. Fewer units.** (a) The first version may ship without a unit that is not validated in time. (b): see the follow-ups of 2026-12-04.
 - **A33. Disclaimer.** (a) He validates a proposal. (b) Shown at start, with a "do not show anymore" checkbox. (c) An "Accept" button blocks until it is accepted.
 - **A34. Media injection.** (a) Through the media folder described in Genymotion's documentation, which is not ideal. (b) A manual step is acceptable.
-- **A35. Identity.** The application is "Universal CCR Checklist"; the name under the icon is "CCR Checklist"; the copyright owner is Arnaud Dupuis. The application ID is under "Open".
+- **A35. Identity.** The application is "Universal CCR Checklist"; the name under the icon is "CCR Checklist"; the copyright owner is Arnaud Dupuis. The application ID: see A35 (a) in the third and fourth rounds of follow-ups.
 - **A36. Play.** (a) A personal account. (b) The privacy policy is hosted on GitHub.
 - **A37. Tools.** (a) Done: `gmsaas config list` shows `/home/arnaud/Android/Sdk`. (b) The Desktop licence is permanent. (c) Yes, an agent may commit on its own worktree branch. (d) Yes to the `.genymotion.json`. Both (c) and (d) are applied at the start of M0, not before.
 
-### Follow-ups answered on 2026-12-04
+### Follow-ups answered on 2026-12-04, first round
 
 - **A3 (a).** A step that is not optional cannot be skipped. **(b)** A failed step is a warning if the step is optional, a critical warning if it is mandatory.
 - **A11 (b).** A checklist started by mistake must not end as an aborted one for ever. Arnaud adds a third way out: a checklist can simply be cancelled, and is then not registered in the statistics.
@@ -400,13 +400,13 @@ The numbers are those of the questions above. The plan was revised with them on 
 - **A15 (d).** A manufacture date without a day counts from the 28 of that month. The main session had proposed the first day. **(e)** The warning for a missing manufacture date is an info (blue).
 - **A16 (d).** Yes: an info during the month before a limit, a warning at the limit.
 - **A17 (b).** Solid state sensors can be tested with the same linearity worksheet as galvanic cells: no difference is needed for the linearity check. He had first answered that he did not know of any millivolt or linearity rule; the millivolt half is still open (A17 c).
-- **A19 (b).** He does not know: everything stays in bar for the first version. How this reads with A19 (a) is under "Open".
+- **A19 (b).** He does not know: everything stays in bar for the first version. How this reads with A19 (a): see A19 (c) in the fourth round.
 - **A26 (c).** Yes: the Protec assembly steps go between the two KISS sheets.
 - **A28.** The sensor counts come from the official rEvo website.
 - **A29 (c).** Yes: the application says, in Spanish, German and Polish, that the translation was not checked by a human diver.
 - **A31 (b).** Yes: JJ step 21 is a normal step, ticked like the others.
 - **A32 (b).** A build goes to the testers with all the units there are, to collect feedback. His Play account dates from 2017, was deactivated for inactivity and is being recovered: the plan assumes it counts as created after 2023-11-13, so 12 testers for 14 days.
-- **A37 (c).** Yes to the sentence proposed for CLAUDE.md. It is applied at the start of M0.
+- **A37 (c).** Yes to the sentence proposed for CLAUDE.md, shown to him in the chat: "A sub-agent may commit only on the branch of its own git worktree. Only the main session commits on `main` and merges into it." It is applied at the start of M0.
 - **Sidewinder worksheet.** Yes: he does not fill it. The merged checklist is drafted from A25 to A27 as the first content sheet of step 7, and he validates it line by line.
 
 ### Follow-ups answered on 2026-12-04, second round
@@ -425,22 +425,22 @@ In the same message Arnaud asked that the implementation and review agents run o
 - **A24 (b).** Yes, in this form: a build is made at the end of M1 and he tests it on a real phone.
 - **A35 (a).** He first chose `io.github.universalccrchecklist`, then corrected it the same day: the application ID is `io.github.arnauddupuis.universalccrchecklist`, because the project is hosted under his GitHub account and its website will be at https://arnauddupuis.github.io/universal-ccr-checklist/. It is valid on Android: four segments, letters only.
 
-### Follow-ups answered on 2026-12-05
+### Follow-ups answered on 2026-12-04, fourth round
 
 - **A17 (d).** The reading of his default is correct: for a solid state sensor, his own millivolt levels for galvanic cells do not apply; a millivolt range printed by the model's checklist or manual does; the age limit and the 75% linearity limit always apply. He had not seen a question labelled A17 (d): it was this reading, given to him without the label.
 - **A19 (c).** Yes: in the first version every pressure is typed and shown in bar, also in Imperial, and Imperial only changes depths to feet. This replaces "pressures in psi" of A19 (a).
 - **A32 (c).** Yes: on a unit he has not validated yet, a test build shows a visible notice that it is a draft and must not be used for a dive.
 - **A11 (c) and P31.** The reading is correct: a cancelled checklist is not recorded. That reading was given to him with default P31 (cancelling asks for a confirmation and is possible at any moment before completion); the main session counts P31 as accepted with it, and told him so.
 - **A35 (a).** See above: `io.github.arnauddupuis.universalccrchecklist`.
-- **Agents.** The six personas of `.claude/agents/` all run on Opus 5.5, the device tester and the documenter included. He agreed that a project settings file (agent worktrees started from the local `main`, and a list of commands agents may run without asking) is created at the start of M0.
+- **Agents.** The six personas of `.claude/agents/` are all set to run on Opus 5.5, the device tester and the documenter included; for these two it is to be confirmed by a new probe (see the handoff). He agreed that a project settings file (agent worktrees started from the local `main`, and a list of commands agents may run without asking) is created at the start of M0.
 
-### Validation, 2026-12-05
+### Validation, 2026-12-04
 
 Arnaud: "The defaults stand and I validate the plan. For P19, I would also have a version signed with a private key of ours for people to install the application without using the play store if they so desire." He then asked for the handoff to be updated, to clear the context before step 7 starts.
 
 ### Open
 
-No question of the plan is open. One point came with the validation: how the version signed with our own key and the Play version keep the same signature (see P19). It is settled before the first upload to Play.
+No question of the plan is open. One point came with the validation: whether the version signed with our own key and the Play version share one signature (see P19). Arnaud only said that he wants a version signed with a key of ours; the single signature is a recommendation he has not answered. It is to be settled before the first upload to Play.
 
 ### What the answers changed in the plan
 
@@ -455,13 +455,13 @@ Applied in the revision of 2026-12-04. Kept as the record of what moved:
 - **Aborted runs** (A10, A11): a status of its own, immutable, with an optional reason; maybe a filter in the statistics (M7, M10). A checklist can also be cancelled (A11 b).
 - **Cells** (A13, A15, A16): a manufacture date with a month precision; cells created on demand for a run in the past; a "missing date" warning; "nearing" warnings one month before each of the three limits, one notification each (M3, M4).
 - **Batteries** (A18): no entity; a battery is a named series of values of the unit.
-- **Imperial** (A19): open. His first answer was psi and feet; his second, everything in bar for the first version. The reading that reconciles them is A19 (c).
+- **Imperial** (A19): his first answer was psi and feet; his second, everything in bar for the first version. A19 (c) settles it: every pressure in bar, and Imperial only changes depths to feet.
 - **Edited checklists** (A20): an "altered by the user" mark on the definition and on its runs (M2, M8).
 - **Import** (A21, A22, A24): both candidates of M1 stay possible, Play Services included; uncertain readings are left empty, which was default P24 of the first version; camera and gallery.
 - **Gate 1, translations** (A29): the "named reader" is Arnaud for English and French, and independent agents for Spanish, German and Polish. The procedure for those three is a proposal of the plan, in gate 1.
 - **Gate 1, FIELD-13** (A31): the rule applies to the texts the application writes itself, not to the manufacturers' sentences.
 - **Sidewinder** (A25 to A27, A30): the merged checklist is drafted from these rules as the first content sheet. For the KISS items that have no Protec counterpart the plan proposes new wording in the Protec style, each listed on the sheet for him to accept or change. The worksheet becomes that sheet's starting point.
-- **Release** (A32, A33, A35, A36): the disclaimer flow; units can be left out; the application ID waits for A35 (a).
+- **Release** (A32, A33, A35, A36): the disclaimer flow; units can be left out; the application ID is `io.github.arnauddupuis.universalccrchecklist` (A35 a).
 - **Defaults overtaken by answers:** P1, P6, P12, P16 and P21. They are rewritten in the table of defaults.
 
 ## Review

@@ -15,7 +15,7 @@ If your task does not name the document to change, or asks you to record an answ
 
 1. `docs/HANDOFF.md`, whole. "How Arnaud works" applies to you.
 2. `REQUIREMENTS.md`, whole.
-3. `docs/step-5/plan.md`: "What Arnaud has to decide", "Answers from Arnaud" with "Open", "Review".
+3. `docs/step-5/plan.md`: "What Arnaud decided", "Answers from Arnaud" with "Open", "Review".
 
 ## How to work
 
