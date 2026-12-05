@@ -675,7 +675,7 @@ Numbered once, never renumbered. An answered question stays in the sheet with it
 - Arnaud:
 ```
 
-`About` lists the blocks the question is about, by identifier (`Model` for the Model part, the key for a Source block), and may add values. `Quote` sub-lines give the sentences the question rests on; they are written and checked like origins, without `PROPOSED`. `Waits for` names a question of `docs/step-7/questions-for-arnaud.md` (see "Questions that concern every unit").
+`About` lists the blocks the question is about, by identifier (`Model` for the Model part, the key for a Source block), and may add values. `Quote` sub-lines give the sentences the question rests on; they are written and checked like origins, without `PROPOSED`. Once a question is answered, its quotes are a record of what Arnaud was asked and are never rewritten: when REQUIREMENTS.md is corrected afterwards, often by that very answer, a `REQ` quote of an answered question that is no longer found there is an `info` line of `check`, not a failure. A `REQ` quote of an open question, and every `REQ` origin, must still be found. `Waits for` names a question of `docs/step-7/questions-for-arnaud.md` (see "Questions that concern every unit").
 
 ## The cell types sheet
 
@@ -785,8 +785,8 @@ The numbers are in `cell-types.md` only. They are not repeated on a unit sheet, 
 ## Texts
 
 ### Text TX1
-- Text: "Always perform a bubble check"
-  - Origin: REQ "When the checklist is validated, we show these 2 lines, for every CCR: "Always perform a bubble check" and "Always know your PO2"."
+- Text: "Always perform a bubble check."
+  - Origin: REQ "When the checklist is validated, we show these 2 lines, for every CCR: "Always perform a bubble check." and "Always know your PO2!"."
 - Shown: after a checklist is completed, not after an abort
 - Arnaud:
 ```

@@ -1461,7 +1461,12 @@ class Sheet:
                 for s in l.subs:
                     if s.key in ('Origin', 'Quote'):
                         err = self.check_origin(b, s)
-                        if err: self.fail(17, err[0], s.n, b, err[1])
+                        if err and err[0] == 'req' and s.key == 'Quote' and b.btype == 'question' and self.question_answered(b):
+                            # The quote of an answered question is a record of what he was asked: REQUIREMENTS.md
+                            # may have been corrected since, often by that very answer.
+                            self.note(17, s.n, b, 'a sentence that this answered question quotes is no longer in REQUIREMENTS.md: '
+                                                  'it changed after his answer', kind='info')
+                        elif err: self.fail(17, err[0], s.n, b, err[1])
                 if is_qm(l.value) and self.has_origin(l):
                     self.fail(17, 'origin-on-qm', l.n, b, f'"{l.key}" is a whole "? (Qn)": nothing is decided, so it has no origin')
                 if l.key in table and not self.has_origin(l) and self.origin_needed(b, l, table[l.key]):

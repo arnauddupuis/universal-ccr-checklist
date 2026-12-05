@@ -155,7 +155,7 @@ void main() {
   });
 
   // REQUIREMENTS.md, line 11: "It is shown when the application starts,
-  // with a "do not show anymore" checkbox, and an "Accept" button blocks the
+  // with a "Do not show anymore" checkbox, and an "Accept" button blocks the
   // application until it is accepted."
 
   testWidgets('"Accept" with the box ticked: the version of the text is on '

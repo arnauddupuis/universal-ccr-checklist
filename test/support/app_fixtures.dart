@@ -56,7 +56,7 @@ const String requiredDisclaimerSentence =
     "The application does not replace the manufacturer's procedures or "
     'proper rebreather training.';
 
-/// INT-10. REQUIREMENTS.md, line 11: "with a "do not show anymore" checkbox". The
+/// INT-10. REQUIREMENTS.md, line 11: "with a "Do not show anymore" checkbox". The
 /// English label of the box, with its first letter in capital.
 const String requiredDoNotShowLabel = 'Do not show anymore';
 

@@ -472,6 +472,13 @@ Made by the main session after the new reading of REQUIREMENTS.md at the start o
 - The row of M1 now names the build that Arnaud tests on a real phone (A24 b).
 - The sentence on the gaps that are only partly covered now points to their status of 2026-12-05.
 
+Made by the main session after Arnaud's answers on the sheet of the application's texts, the same day ([the general list](../step-7/questions-for-arnaud.md), W5 to W7; REQUIREMENTS.md was changed with his yes). The sentences of the plan above are left as he validated them on 2026-12-04; where they differ, these lines and REQUIREMENTS.md win:
+
+- Milestone M7 says "the two closing lines after a completion only". REQUIREMENTS.md now says when they are not shown and gives one exception: "They are not shown when a scanned sheet or a past checklist typed by hand is validated: it is a past sheet. The exception is a scanned paper list dated the same day as the scan." (requirements CHK-47 to CHK-49; the scanned sheet belongs to M9).
+- Gate 1 and the row of MC name five texts that the application writes itself. Arnaud validates every such text on its sheet, not only these five (his answer to F7: "Answer a, give them to me and I'll validate them.").
+- Default P11: he chose that the question is written on the big button and that a second touch on the same button completes (Q19 of the sheet). How default P12 fits with it is asked of him (Q24 of the sheet).
+- The disclaimer is not shown again when the application comes back from the background, and the application follows the language of the phone (requirements INT-13 and PLAT-36, both in M0).
+
 ## Review
 
 Three agents that did not write the plan reviewed its first version on 2026-12-02. What they found, and what changed:

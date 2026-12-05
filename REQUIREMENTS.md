@@ -8,7 +8,7 @@ The application is a universal digital Closed Circuit Rebreather checklist for t
 
 **CRITICAL KNOWLEDGE:** CCR divers life are in danger if the checklist is not completed correctly. Nothing about the checklists, the cells or the thresholds may be left to memory or supposition: it comes from the input data, from reputable sources, or from asking Arnaud.
 
-The application does not replace the manufacturer's procedures or proper rebreather training. It must say so in a disclaimer. I validate a proposal for its text. It is shown when the application starts, with a "do not show anymore" checkbox, and an "Accept" button blocks the application until it is accepted.
+The application does not replace the manufacturer's procedures or proper rebreather training. It must say so in a disclaimer. I validate a proposal for its text. It is shown when the application starts, with a "Do not show anymore" checkbox, and an "Accept" button blocks the application until it is accepted. It remains on until the diver clicks on "Accept". It is not shown again when the application loses focus and comes back from the background, even hours later.
 
 ## Project steps
 
@@ -35,7 +35,7 @@ Every report and plan is written into a document in the `docs` directory, with a
 - **Offline first:** offline is the main target. Only the Google Drive backup needs a network.
 - **Field conditions:** the application is used at dive sites. It must be readable in sunlight, usable with wet hands (large touch targets) and keep the screen on while a checklist is running.
 - **Units:** a setting, Metric or Imperial. In the first version every pressure is typed and shown in bar, also in Imperial: the Imperial setting only changes depths to feet. PO2 is always in bar, even for people using imperial units.
-- **Languages:** English by default, with translations for French, Spanish, German and Polish. All the pre-configured checklists are translated for the first version. I validate the English and the French; the other languages are reviewed by independent agents, and the application says in those languages that the translation was not checked by a human diver.
+- **Languages:** English by default, with translations for French, Spanish, German and Polish. The application follows the language of the phone. All the pre-configured checklists are translated for the first version. I validate the English and the French; the other languages are reviewed by independent agents, and the application says in those languages that the translation was not checked by a human diver.
 - **Dates:** YYYY-MM-DD.
 
 ### Tooling
@@ -102,7 +102,7 @@ Rules that apply to fields:
 - **A limit to confirm and a value to record:** when a step has a limit to confirm and a value to record (the Sidewinder battery voltage, the Symbios "GF O2 Sensor" cell with its ">2.6v"), ticking is mandatory and writing the value is optional.
 - **Conflicting limits:** when sources give different values for the same limit, we always choose the most conservative: the higher of the low ends and the lower of the high ends. It applies everywhere, also to durations. When a duration is a maximum, there is no general rule for which one is the conservative one: it can depend on the actual value, so it is decided case by case.
 - **A checklist against its own manual:** when a manufacturer's checklist and its manual disagree, the more conservative always wins. For the FX CCR pre-breathe this is the longer one: 5 minutes (checklist), not 2 to 3 minutes (manual). For the Symbios sensor battery it is 2.6 V (checklist), not 2.5 V (sensor manual).
-- **Wording:** the spelling mistakes of the paper forms are corrected.
+- **Wording:** the spelling mistakes of the paper forms are corrected. A sentence always starts with a capital letter, in the whole application.
 
 ### Linearity worksheet
 
@@ -168,8 +168,8 @@ Here is a list of the features that needs to be implemented for the first versio
 - One checklist at a time: a diver should be focused on the current checklist, so there is never more than one checklist in progress. A checklist in progress must be completed, aborted or cancelled before another one is started. It can simply be cancelled, for example when it was started by mistake: a cancelled checklist is not recorded, and so it is not in the statistics. Cancelling asks for a confirmation and is possible at any moment before the checklist is completed.
 - When a checklist is reopened after a long pause, the earlier ticks stay as they are, and it reopens where it was left. We can offer to redo the positive check (the negative one is going to be false, because the unit is still full of oxygen). The offer appears after 6 hours by default (or else we might bug the cave divers, who often have a long walk to their dive site), on every checklist that has a positive check.
 - A checklist dated in the past: its millivolts belong to the cells that were installed at that date. If no cell is recorded for that date, the value is recorded and the cells are created on demand (obviously the unit had cells at that time).
-- When the diver is done, before marking the checklist as complete, we need to have a big button that forces the question "Are you certain that you correctly check everything (need I remind you that your life depend on it)?". When the user click it, we mark the checklist at completed.
-- When the checklist is validated, we show these 2 lines, for every CCR: "Always perform a bubble check" and "Always know your PO2". They are fundamentally important advice that everyone should keep in mind.
+- When the diver is done, before marking the checklist as complete, we need to have a big button that forces the question "Are you certain that you correctly checked everything (need I remind you that your life depends on it)?". When the user clicks it, we mark the checklist as completed.
+- When the checklist is validated, we show these 2 lines, for every CCR: "Always perform a bubble check." and "Always know your PO2!". They are fundamentally important advice that everyone should keep in mind. They are not shown when a scanned sheet or a past checklist typed by hand is validated: it is a past sheet. The exception is a scanned paper list dated the same day as the scan.
 - A checklist can also end with an "Aborted / Do not dive" outcome. The diver can abort at any moment. A second confirmation is a must have, to avoid aborting by mistake, and a reason can be given (optional). An aborted checklist is kept in the history and is immutable like a completed one. Its values count in the statistics (maybe with a filter to exclude the aborted ones). The two lines above are not shown after an abort.
 - When a checklist has a critical warning, the final confirmation says so and offers "Aborted / Do not dive" first. The application still never blocks: the diver can complete the checklist.
 - Once a checklist is marked completed it is immutable: it can be neither modified nor deleted (in the first version at least).

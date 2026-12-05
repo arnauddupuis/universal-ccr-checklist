@@ -28,7 +28,7 @@ class _Expected {
   final String disclaimerText;
 
   /// The label of the box. For English, the words of REQUIREMENTS.md, line
-  /// 11 (a "do not show anymore" checkbox); for the other languages, the
+  /// 11 (a "Do not show anymore" checkbox); for the other languages, the
   /// draft translations of key "disclaimerDoNotShowAgain".
   final String doNotShow;
 
@@ -140,11 +140,11 @@ void main() {
       await _expectLanguage(tester, language.value);
     });
 
-    // Whether the application follows the language of the device at start
-    // is not decided by REQUIREMENTS.md ("English by default"): it is a
-    // question for Arnaud. This test records the present behaviour only.
-    testWidgets('present behaviour, not decided: the application follows a '
-        'device set to ${language.key}', (tester) async {
+    // PLAT-36. REQUIREMENTS.md, "Languages": "The application follows the
+    // language of the phone." (Arnaud's answer to U1, 2026-12-05.)
+    testWidgets('the application follows a device set to ${language.key}', (
+      tester,
+    ) async {
       tester.platformDispatcher.localesTestValue = <Locale>[
         Locale(language.key),
       ];

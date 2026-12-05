@@ -45,10 +45,11 @@ const List<LocalizationsDelegate<dynamic>> applicationLocalizationsDelegates =
 class UniversalCcrChecklistApp extends StatelessWidget {
   /// Creates the application on [settings], logging to [log], in [locale]
   /// if given, else in the language of the device; a language the
-  /// application does not have falls back to English. Following the
-  /// language of the device is the present behaviour, and it is not
-  /// decided: REQUIREMENTS.md says "English by default", and the choice at
-  /// first start is question U1 of `docs/step-7/questions-for-arnaud.md`.
+  /// application does not have falls back to English. REQUIREMENTS.md,
+  /// "Languages": "The application follows the language of the phone." The
+  /// fall back to English for a language the application does not have is
+  /// the present behaviour and is not decided yet (decision D13 of
+  /// `docs/step-7/decisions.md`).
   ///
   /// A read of [settings] at start that takes longer than
   /// [settingsReadTimeLimit] counts as failed (see `SettingsRepository`).

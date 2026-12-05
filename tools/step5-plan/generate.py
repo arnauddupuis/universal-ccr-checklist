@@ -129,6 +129,10 @@ new('M9', 'IMP', 13, 14, 15, 17); new('M1', 'IMP', 16, 18, 19, 20)
 new('MC', 'PRE', *range(26, 40))
 new('M9', 'TEST', 5, 6)
 new('process', 'OPEN', 2, 3, 4); new('MC', 'OPEN', 5, 6, 7); new('M9', 'OPEN', 8)
+# Added after Arnaud's yes to W6 (docs/step-7/questions-for-arnaud.md), 2026-12-05.
+new('M0', 'INT', 12, 13); new('M0', 'PLAT', 36); new('MC', 'FIELD', 56)
+new('M7', 'CHK', 47)       # the two closing lines and a past checklist typed by hand
+new('M9', 'CHK', 48, 49)   # the two closing lines and a scanned sheet: the import is M9
 
 def milestone(i, status='same'):
     if status == 'new':

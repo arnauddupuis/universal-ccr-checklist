@@ -28,7 +28,7 @@ DisclaimerViewModel _over(InMemorySettingsStore store, {int? textVersion}) =>
 
 void main() {
   // INT-09, INT-10, INT-11. REQUIREMENTS.md, line 11: "It is shown when the application starts,
-  // with a "do not show anymore" checkbox, and an "Accept" button blocks the
+  // with a "Do not show anymore" checkbox, and an "Accept" button blocks the
   // application until it is accepted."
 
   test('shows the present text by default', () {

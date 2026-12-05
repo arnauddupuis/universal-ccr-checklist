@@ -54,7 +54,7 @@ Q6. a) that's perfect.
 
 ## His third chat message
 
-It answered the message kept in git as `docs/step-7/last-message-to-arnaud.md` at commit `200d110`: the text of TX4 to confirm, Q5, Q7, Q19 to Q22, W6, and Q23, which was sent last. He wrote the answer to W6 under the label "Q22"; Q22 and Q23 of the sheet are not answered.
+It answered the message kept in git as `docs/step-7/last-message-to-arnaud.md` at commit `200d110`: the text of TX4 to confirm, Q5, Q7, Q19 to Q22, W6, and Q23, which was sent last. His line labelled "Q22" is read as his answer to W6 (a reading of the main session: W6 asks "(a) Yes to the five, or which one changes?" and "(b)", and Q22 is one yes or no question); Q22 and Q23 of the sheet are not answered.
 
 ```
 TX4. Yes it's ok for me.
@@ -65,6 +65,10 @@ Q20. a) yes. b) yes. c) yes.
 Q21. a) yes. b) yes
 Q22. a) Yes to the five. b) only what divers can read.
 ```
+
+## What the main session told him at once
+
+> Thank you. One note before I record: your last line is labelled "Q22", but "Yes to the five" and "only what divers can read" answer W6 (the words for REQUIREMENTS.md), so I record it under W6. Q22 and Q23 stay open; I repeat them at the end.
 
 ## How "Q6. a) that's perfect." is read
 

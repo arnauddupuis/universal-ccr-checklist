@@ -83,12 +83,12 @@
   },
   {
    "id": "INT-10",
-   "text": "The disclaimer has a \"do not show anymore\" checkbox.",
+   "text": "The disclaimer has a \"Do not show anymore\" checkbox.",
    "quotes": [
-    "with a \"do not show anymore\" checkbox"
+    "with a \"Do not show anymore\" checkbox"
    ],
    "status": "new",
-   "note": "New: the checkbox of the disclaimer."
+   "note": "New: the checkbox of the disclaimer. On 2026-12-05 its label starts with a capital letter (W6, point 1)."
   },
   {
    "id": "INT-11",
@@ -98,6 +98,24 @@
    ],
    "status": "new",
    "note": "New: the application is blocked until the disclaimer is accepted."
+  },
+  {
+   "id": "INT-12",
+   "text": "The disclaimer remains on until the diver clicks on \"Accept\".",
+   "quotes": [
+    "It remains on until the diver clicks on \"Accept\"."
+   ],
+   "status": "new",
+   "note": "New on 2026-12-05 (W6, point 1, from U10). INT-11 says that \"Accept\" blocks the application; this sentence says that the disclaimer stays shown until \"Accept\". A row of its own, because it is a sentence of its own."
+  },
+  {
+   "id": "INT-13",
+   "text": "The disclaimer is not shown again when the application loses focus and comes back from the background, even hours later.",
+   "quotes": [
+    "It is not shown again when the application loses focus and comes back from the background, even hours later."
+   ],
+   "status": "new",
+   "note": "New on 2026-12-05 (W6, point 1, from U10)."
   },
   {
    "id": "STEP-01",
@@ -512,6 +530,15 @@
    ],
    "status": "new",
    "note": "New: a notice in the languages that no human diver checked. Corrected on 2026-12-05 after a row by row check: the row said less than the file does."
+  },
+  {
+   "id": "PLAT-36",
+   "text": "The application follows the language of the phone.",
+   "quotes": [
+    "The application follows the language of the phone."
+   ],
+   "status": "new",
+   "note": "New on 2026-12-05 (W6, point 5, from U1). It does not say which language is shown on a phone set to a language that the application does not have: that question of W6 is not answered."
   },
   {
    "id": "TOOL-01",
@@ -1218,6 +1245,15 @@
    ],
    "status": "new",
    "note": "New: a reminder that is a single step stays at its place in the checklist."
+  },
+  {
+   "id": "FIELD-56",
+   "text": "A sentence always starts with a capital letter, in the whole application.",
+   "quotes": [
+    "A sentence always starts with a capital letter, in the whole application."
+   ],
+   "status": "new",
+   "note": "New on 2026-12-05 (W6, point 2). W6 proposed it as a line of its own; it is written on the line of \"Wording\", after FIELD-29."
   },
   {
    "id": "LIN-01",
@@ -1956,21 +1992,21 @@
   },
   {
    "id": "CHK-10",
-   "text": "Before marking the checklist as complete, a big button forces the question \"Are you certain that you correctly check everything (need I remind you that your life depend on it)?\"; when the user clicks it, the checklist is marked completed.",
+   "text": "Before marking the checklist as complete, a big button forces the question \"Are you certain that you correctly checked everything (need I remind you that your life depends on it)?\"; when the user clicks it, the checklist is marked completed.",
    "quotes": [
-    "When the diver is done, before marking the checklist as complete, we need to have a big button that forces the question \"Are you certain that you correctly check everything (need I remind you that your life depend on it)?\". When the user click it, we mark the checklist at completed."
+    "When the diver is done, before marking the checklist as complete, we need to have a big button that forces the question \"Are you certain that you correctly checked everything (need I remind you that your life depends on it)?\". When the user clicks it, we mark the checklist as completed."
    ],
-   "status": "same",
-   "note": ""
+   "status": "reworded",
+   "note": "Reworded on 2026-12-05 (W6, point 3, from Q4 of the sheet of the application's texts): the grammar of the question and of the sentence after it was corrected (\"checked\", \"depends\", \"clicks\", \"as completed\"); the requirement says the same thing."
   },
   {
    "id": "CHK-11",
-   "text": "When the checklist is validated, two lines are shown, for every CCR: \"Always perform a bubble check\" and \"Always know your PO2\".",
+   "text": "When the checklist is validated, two lines are shown, for every CCR: \"Always perform a bubble check.\" and \"Always know your PO2!\".",
    "quotes": [
-    "When the checklist is validated, we show these 2 lines, for every CCR: \"Always perform a bubble check\" and \"Always know your PO2\". They are fundamentally important advice that everyone should keep in mind."
+    "When the checklist is validated, we show these 2 lines, for every CCR: \"Always perform a bubble check.\" and \"Always know your PO2!\". They are fundamentally important advice that everyone should keep in mind."
    ],
-   "status": "same",
-   "note": ""
+   "status": "reworded",
+   "note": "Reworded on 2026-12-05 (W6, point 4, from Q14 of the sheet of the application's texts): the first line ends with \".\" and the second with \"!\"; the requirement says the same thing. When they are not shown: CHK-39, CHK-47 and CHK-48; the exception: CHK-49."
   },
   {
    "id": "CHK-12",
@@ -2217,12 +2253,12 @@
   },
   {
    "id": "CHK-39",
-   "text": "The two lines \"Always perform a bubble check\" and \"Always know your PO2\" are not shown after an abort.",
+   "text": "The two lines of CHK-11 are not shown after an abort.",
    "quotes": [
     "The two lines above are not shown after an abort."
    ],
    "status": "new",
-   "note": "New: an exception to CHK-11 after an abort."
+   "note": "New: an exception to CHK-11 after an abort. On 2026-12-05 the text names \"the two lines of CHK-11\" instead of copying them, because their words changed on that date (W6, point 4)."
   },
   {
    "id": "CHK-40",
@@ -2286,6 +2322,33 @@
    ],
    "status": "new",
    "note": "New: when and how often the notification is sent."
+  },
+  {
+   "id": "CHK-47",
+   "text": "The two lines of CHK-11 are not shown when a past checklist typed by hand is validated: it is a past sheet.",
+   "quotes": [
+    "or a past checklist typed by hand is validated: it is a past sheet."
+   ],
+   "status": "new",
+   "note": "New on 2026-12-05 (W6, point 4, from Q11 of the sheet of the application's texts). One sentence gives two cases; this row holds the checklist typed by hand, CHK-48 the scanned sheet. The row reads together with the quote of CHK-48: the words \"are not shown when\" are in that quote, not in this one. The sentence is cut in two quotes, and not quoted whole in both rows, because no other row of this reading shares a quote and the docstring of reading.py does not say that two rows may."
+  },
+  {
+   "id": "CHK-48",
+   "text": "The two lines of CHK-11 are not shown when a scanned sheet is validated: it is a past sheet.",
+   "quotes": [
+    "They are not shown when a scanned sheet"
+   ],
+   "status": "new",
+   "note": "New on 2026-12-05 (W6, point 4, from Q11 of the sheet of the application's texts). One sentence gives two cases; this row holds the scanned sheet, CHK-47 the checklist typed by hand. The row reads together with the quote of CHK-47: the words \"is validated: it is a past sheet\" are in that quote, not in this one. The sentence is cut in two quotes, and not quoted whole in both rows, because no other row of this reading shares a quote and the docstring of reading.py does not say that two rows may."
+  },
+  {
+   "id": "CHK-49",
+   "text": "The exception to CHK-48 is a scanned paper list dated the same day as the scan.",
+   "quotes": [
+    "The exception is a scanned paper list dated the same day as the scan."
+   ],
+   "status": "new",
+   "note": "New on 2026-12-05 (W6, point 4, from Q11 and Q15 of the sheet of the application's texts)."
   },
   {
    "id": "IMP-01",
@@ -3184,5 +3247,5 @@
    "reason": "It only introduces the list of the project steps, as on 2026-12-02."
   }
  ],
- "requirements_sha256": "2c380c336675726569a8b0a231178912c31fd06e9b77d687c55cdbe983caf273"
+ "requirements_sha256": "fc2208884d28329f1c841fd9d0a83ac110a663fbaa8bdc50f9d2d90de067f2b1"
 }

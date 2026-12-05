@@ -10,7 +10,7 @@ import 'disclaimer_view_model.dart';
 /// REQUIREMENTS.md, line 11: "The application does not replace the
 /// manufacturer's procedures or proper rebreather training. It must say so
 /// in a disclaimer. [...] It is shown when the application starts, with a
-/// "do not show anymore" checkbox, and an "Accept" button blocks the
+/// "Do not show anymore" checkbox, and an "Accept" button blocks the
 /// application until it is accepted."
 ///
 /// The screen listens to the [DisclaimerViewModel] and owns no state. It is

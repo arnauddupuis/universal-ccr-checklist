@@ -43,7 +43,7 @@ class SettingsRepository {
   /// show anymore", or null.
   ///
   /// REQUIREMENTS.md, line 11: the disclaimer "is shown when the application
-  /// starts, with a "do not show anymore" checkbox". An absent value, a
+  /// starts, with a "Do not show anymore" checkbox". An absent value, a
   /// value of another type, a store that fails, and a store that does not
   /// answer within [readTimeLimit] all read as null, so that the disclaimer
   /// is shown: showing it once too often is safe, not showing it is not.

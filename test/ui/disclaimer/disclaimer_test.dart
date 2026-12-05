@@ -59,7 +59,7 @@ void _expectDisclaimerShown() {
   // manufacturer's procedures or proper rebreather training. It must say so
   // in a disclaimer."
   expect(find.text(requiredDisclaimerSentence), findsOneWidget);
-  // "with a "do not show anymore" checkbox"
+  // "with a "Do not show anymore" checkbox"
   expect(
     find.widgetWithText(CheckboxListTile, requiredDoNotShowLabel),
     findsOneWidget,
@@ -152,7 +152,7 @@ Future<void> _pushPageWithButton(WidgetTester tester) async {
 
 void main() {
   group('REQUIREMENTS.md, line 11: "It is shown when the application starts, '
-      'with a "do not show anymore" checkbox, and an "Accept" button blocks '
+      'with a "Do not show anymore" checkbox, and an "Accept" button blocks '
       'the application until it is accepted."', () {
     testWidgets('it is shown when the application starts', (tester) async {
       await startApp(tester, InMemorySettingsStore());
@@ -163,6 +163,8 @@ void main() {
       expect(box.value, isFalse);
     });
 
+    // INT-12. REQUIREMENTS.md, line 11: "It remains on until the diver clicks
+    // on "Accept"."
     testWidgets('nothing but "Accept" opens the application', (tester) async {
       final store = InMemorySettingsStore();
       await startApp(tester, store);
@@ -177,6 +179,48 @@ void main() {
       expect(store.values, isEmpty);
 
       await tapAccept(tester);
+      expect(_disclaimer, findsNothing);
+      expect(_home, findsOneWidget);
+    });
+
+    // INT-13. REQUIREMENTS.md, line 11: "It is not shown again when the
+    // application loses focus and comes back from the background, even hours
+    // later."
+    testWidgets('after "Accept" it is not shown again when the application '
+        'comes back from the background, hours later', (tester) async {
+      // The box is left unticked: only this run of the application knows
+      // that the disclaimer was accepted.
+      await startApp(tester, InMemorySettingsStore());
+      await tapAccept(tester);
+      expect(_home, findsOneWidget);
+      addTearDown(
+        () => tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        ),
+      );
+
+      // The application goes to the background, as Android reports it.
+      for (final state in <AppLifecycleState>[
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+        await tester.pump();
+      }
+      // Hours pass on the clock of the test while it is away.
+      await tester.pump(const Duration(hours: 6));
+      // It comes back, still running.
+      for (final state in <AppLifecycleState>[
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+        await tester.pump();
+      }
+      await tester.pumpAndSettle();
+
       expect(_disclaimer, findsNothing);
       expect(_home, findsOneWidget);
     });
@@ -522,7 +566,7 @@ void main() {
       }
     });
 
-    testWidgets('a plain "do not show anymore" kept by the older code shows '
+    testWidgets('a plain "Do not show anymore" kept by the older code shows '
         'the disclaimer', (tester) async {
       await startApp(
         tester,

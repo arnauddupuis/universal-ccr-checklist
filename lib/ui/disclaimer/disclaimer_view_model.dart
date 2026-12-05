@@ -38,7 +38,7 @@ enum DisclaimerStatus {
 /// navigator of the application follows.
 ///
 /// REQUIREMENTS.md, line 11: "It is shown when the application starts, with
-/// a "do not show anymore" checkbox, and an "Accept" button blocks the
+/// a "Do not show anymore" checkbox, and an "Accept" button blocks the
 /// application until it is accepted." Only [accept] opens the application.
 ///
 /// The disclaimer is skipped at start only when the diver ticked "Do not

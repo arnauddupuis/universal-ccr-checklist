@@ -153,7 +153,7 @@ void main() {
       });
     });
 
-    test('a "do not show anymore" kept as a boolean by the older code, under '
+    test('a "Do not show anymore" kept as a boolean by the older code, under '
         'its own name, is not read as a choice', () async {
       final preferences = _MapPreferences()
         ..values['settings.disclaimer.doNotShowAgain'] = true;

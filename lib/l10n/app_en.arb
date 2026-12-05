@@ -10,7 +10,7 @@
   },
   "disclaimerDoNotShowAgain": "Do not show anymore",
   "@disclaimerDoNotShowAgain": {
-    "description": "Draft, not validated by Arnaud. The label of the checkbox of the disclaimer; when it is ticked, the disclaimer is not shown at the next starts. Words of REQUIREMENTS.md, line 11: a \"do not show anymore\" checkbox."
+    "description": "Draft, not validated by Arnaud. The label of the checkbox of the disclaimer; when it is ticked, the disclaimer is not shown at the next starts. Words of REQUIREMENTS.md, line 11: a \"Do not show anymore\" checkbox."
   },
   "disclaimerAccept": "Accept",
   "@disclaimerAccept": {
