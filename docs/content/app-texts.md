@@ -3,7 +3,7 @@
 - Sheet: application texts
 - Format: 2
 - Version: 1
-- Last numbers: TX13 Q18
+- Last numbers: TX13 Q21
 - Removed: none
 
 ## Texts
@@ -15,7 +15,7 @@
   - Origin: REQ "CCR divers life are in danger if the checklist is not completed correctly."
   - Origin: REQ "**Out of range or failed item:** warn and record. The application does not block: ultimately the diver is responsible for diving its unit or not."
   - Origin: REQ "A critical warning is recorded but does not prevent the checklist from finishing."
-- Shown: the disclaimer, when the application starts (REQUIREMENTS.md, line 11); not shown again when the application comes back from the background (answer to Q2: "it does not show every time the app loose focus and comes back from the background"); with the box of TX2 and the button of TX3; the "Accept" button blocks the application until it is accepted (REQUIREMENTS.md, line 11); it stays on until the diver touches "Accept" (answer to Q2: "it remains on until the diver click on "Accept"")
+- Shown: the disclaimer, when the application starts (REQUIREMENTS.md, line 11); not shown again when the application comes back from the background, also when it comes back hours later, still running (his line on TX1, now on its History line: "it does not show every time the app loose focus and comes back from the background"; answer to Q2: "No, it's going to be a huge pain in the butt to have that kind of reminder every few hours."); with the box of TX2 and the button of TX3; the "Accept" button blocks the application until it is accepted (REQUIREMENTS.md, line 11); it stays on until the diver touches "Accept" (his line on TX1, now on its History line: "it remains on until the diver click on "Accept"")
 - History: 2026-12-05, the Shown line was rewritten with his answer to Q2 and the Questions line was removed, Arnaud: "No. It shows when the application starts and it remains on until the diver click on "Accept". But it does not show every time the app loose focus and comes back from the background."
 - Arnaud:
 
@@ -35,33 +35,37 @@
 - Arnaud: ok (2026-12-05)
 
 ### Text TX4
-- Text: "Are you certain that you correctly check everything (need I remind you that your life depend on it)?"
+- Text: "Are you certain that you correctly checked everything (need I remind you that your life depends on it)?"
+  - Origin: PROPOSED
   - Origin: REQ "When the diver is done, before marking the checklist as complete, we need to have a big button that forces the question "Are you certain that you correctly check everything (need I remind you that your life depend on it)?". When the user click it, we mark the checklist at completed."
-- Shown: the final question, before the checklist is marked as completed (REQUIREMENTS.md: "When the diver is done, before marking the checklist as complete, we need to have a big button that forces the question"); written above the buttons of the final confirmation (answer to Q12: "written above the buttons of the final confirmation")
-- Questions: Q4, Q16
+  - Origin: ANSWER Q4
+- Shown: the final question, before the checklist is marked as completed (REQUIREMENTS.md: "When the diver is done, before marking the checklist as complete, we need to have a big button that forces the question"); the plan is kept as it was (answer to Q16: "Sorry it's my misunderstanding: keep the original plan."): plan, default P11: "The big button shows the question of CHK-10; a second touch completes. No press-and-hold, no delay."; plan, default P12: "The confirmation lists, above the question, the recorded warnings, the failed steps and the skipped steps, which include the optional steps left unanswered (A2). Its buttons are named after the outcome ("Mark as completed", "Aborted / Do not dive")." (CHK-10 is this question)
+- Questions: Q19
 - History: 2026-12-05, the Shown line was rewritten with his answer to Q12 and Q16 was added to the Questions line, Arnaud: "Text validated (although I wonder if the correct spelling is not "depends" in that case?), written above the buttons of the final confirmation."
 - Arnaud:
 
 ### Text TX5
-- Text: "Always perform a bubble check"
+- Text: "Always perform a bubble check."
+  - Origin: PROPOSED
   - Origin: REQ "When the checklist is validated, we show these 2 lines, for every CCR: "Always perform a bubble check" and "Always know your PO2"."
-- Shown: when the checklist is validated (REQUIREMENTS.md: "When the checklist is validated, we show these 2 lines, for every CCR"), first of the two closing lines; not after an abort (REQUIREMENTS.md: "The two lines above are not shown after an abort."); not when a scanned sheet or a past checklist typed by hand is validated (answer to Q11: "no (it's a past sheet so the dive either happened or not but it's in the past, the exception is if the manual sheet is dated from the same day)"); to which sheets the exception "the exception is if the manual sheet is dated from the same day" applies is ? (Q15)
-- Questions: Q14
+  - Origin: ANSWER Q14
+- Shown: when the checklist is validated (REQUIREMENTS.md: "When the checklist is validated, we show these 2 lines, for every CCR"), first of the two closing lines; not after an abort (REQUIREMENTS.md: "The two lines above are not shown after an abort."); not when a scanned sheet or a past checklist typed by hand is validated (answer to Q11: "no (it's a past sheet so the dive either happened or not but it's in the past, the exception is if the manual sheet is dated from the same day)"); except that they are shown when a scanned paper list is validated whose date is the same day as the scan (answer to Q11: "the exception is if the manual sheet is dated from the same day"; answer to Q15: "a) the same day as the scan. b) a scanned paper list.")
 - History: 2026-12-05, the Shown line was rewritten with his answer to Q11 and a Questions line was added, Arnaud: "no (it's a past sheet so the dive either happened or not but it's in the past, the exception is if the manual sheet is dated from the same day)"
 - Arnaud:
 
 ### Text TX6
-- Text: "Always know your PO2"
+- Text: "Always know your PO2!"
+  - Origin: PROPOSED
   - Origin: REQ "When the checklist is validated, we show these 2 lines, for every CCR: "Always perform a bubble check" and "Always know your PO2"."
-- Shown: when the checklist is validated (REQUIREMENTS.md: "When the checklist is validated, we show these 2 lines, for every CCR"), second of the two closing lines; not after an abort (REQUIREMENTS.md: "The two lines above are not shown after an abort."); not when a scanned sheet or a past checklist typed by hand is validated (answer to Q11, written on TX5: "no (it's a past sheet so the dive either happened or not but it's in the past, the exception is if the manual sheet is dated from the same day)"); to which sheets the exception "the exception is if the manual sheet is dated from the same day" applies is ? (Q15)
-- Questions: Q14
+  - Origin: ANSWER Q14
+- Shown: when the checklist is validated (REQUIREMENTS.md: "When the checklist is validated, we show these 2 lines, for every CCR"), second of the two closing lines; not after an abort (REQUIREMENTS.md: "The two lines above are not shown after an abort."); not when a scanned sheet or a past checklist typed by hand is validated (answer to Q11, written on TX5: "no (it's a past sheet so the dive either happened or not but it's in the past, the exception is if the manual sheet is dated from the same day)"); except that they are shown when a scanned paper list is validated whose date is the same day as the scan (answer to Q11: "the exception is if the manual sheet is dated from the same day"; answer to Q15: "a) the same day as the scan. b) a scanned paper list.")
 - History: 2026-12-05, the Shown line was rewritten with his answer to Q11 written on TX5 and a Questions line was added, Arnaud: "validated ("Always know your PO2!")"
 - Arnaud:
 
 ### Text TX7
 - Text: "Aborted / Do not dive"
   - Origin: REQ "A checklist can also end with an "Aborted / Do not dive" outcome."
-- Shown: the name of the outcome; a button of the final confirmation, offered first when the checklist has a critical warning (REQUIREMENTS.md: "the final confirmation says so and offers "Aborted / Do not dive" first"; plan, default P12: "Its buttons are named after the outcome"); where else it is shown is ? (Q6)
+- Shown: the name of the outcome; a button of the final confirmation, offered first when the checklist has a critical warning (REQUIREMENTS.md: "the final confirmation says so and offers "Aborted / Do not dive" first"; plan, default P12: "Its buttons are named after the outcome"); on an aborted checklist in the list of past checklists (answer to Q6 (b): "yes these words"); the words on the control that aborts a checklist and on its second confirmation are ? (Q18)
 - Questions: Q5
 - History: 2026-12-05, the Shown line was rewritten with his answer to Q6 and its open part is written with the number of Q18, Arnaud: "I think it's the only place"
 - Arnaud:
@@ -78,8 +82,8 @@
 - Text: "This translation was not checked by a human diver."
   - Origin: PROPOSED
   - Origin: REQ "I validate the English and the French; the other languages are reviewed by independent agents, and the application says in those languages that the translation was not checked by a human diver."
-- Shown: only in Spanish, German and Polish (plan, A29 (c): "the application says, in Spanish, German and Polish, that the translation was not checked by a human diver"); where and when: answer to Q8, "A warning when the user select the language. If we use its phone language, a dismissible toast inside the application on the main screen."; whether the toast is shown again after it is dismissed, and the form of the warning shown when the language is selected, is ? (Q17)
-- Questions: Q5
+- Shown: only in Spanish, German and Polish (plan, A29 (c): "the application says, in Spanish, German and Polish, that the translation was not checked by a human diver"); where and when: answer to Q8, "A warning when the user select the language. If we use its phone language, a dismissible toast inside the application on the main screen."; the application follows the language of the phone (answer to Q17: "The application does follow the language of the phone."); the warning when the language is selected is "a line of text under the choice", "colored as information level" (answer to Q17 (b) and (c)); whether the toast is shown again after it is dismissed: answer to Q17 (a), to "Once the diver has dismissed the toast, is it shown again at the next start of the application, or never again?": "a) no."
+- Questions: Q5, Q21
 - History: 2026-12-05, the Shown line was rewritten with his answer to Q8 and the part still open is written with the number of Q17, Arnaud: "A warning when the user select the language. If we use its phone language, a dismissible toast inside the application on the main screen."
 - Arnaud:
 
@@ -87,8 +91,8 @@
 - Text: "The linearity worksheet assumes a correct calibration of the O2 sensors."
   - Origin: PROPOSED
   - Origin: REQ "A warning saying that the linearity worksheet assumes a correct calibration of the O2 sensors is enough."
-- Shown: a warning shown with the linearity worksheet; with which worksheets and tables is ? (Q9)
-- Questions: Q5
+- Shown: a warning shown as a small line below the table (his line on TX10, now on its History line: "I'm thinking of a small line below the table."; answer to Q9 (c): "yes it is"), with every linearity worksheet (same line: "With every linearity worksheet we display.") and with every table, the two tables of the FX CCR included (answer to Q9 (a): "yes with every table whatever the model"); "in blue" (answer to Q9 (d))
+- Questions: Q5, Q20
 - History: 2026-12-05, the Shown line was rewritten with his answer to Q9, Arnaud: "With every linearity worksheet we display. I'm thinking of a small line below the table."
 - Arnaud:
 
@@ -96,8 +100,8 @@
 - Text: "This result is the linearity of the cell up to 1.0 bar at the surface. It is not a proof that the cell will read a setpoint of 1.2 or 1.3 correctly during the dive: current limiting cannot be checked before the dive."
   - Origin: PROPOSED
   - Origin: REQ "The application presents the result as the linearity of the cell up to 1.0 bar at the surface. It is not a proof that the cell will read a setpoint of 1.2 or 1.3 correctly during the dive: current limiting cannot be checked before the dive (`docs/step-3/report.md`, 4.6)."
-- Shown: with the result of each linearity worksheet; whether also with the tables of the FX CCR is ? (Q9)
-- Questions: Q5
+- Shown: with the result of each linearity worksheet; also with the tables of the FX CCR (answer to Q9 (b), to "(1) TX11 is also shown with the tables of the FX CCR; (2) you validate this text here; (3) both?": "both")
+- Questions: Q5, Q20
 - History: 2026-12-05, the Shown line was rewritten with his answer to Q9, Arnaud: "yes"
 - Arnaud:
 
@@ -105,15 +109,15 @@
 - Text: "The manufacturer's manual forbids any re-use of the absorbent."
   - Origin: PROPOSED
   - Origin: REQ "The JJ and FX CCR manuals forbid any re-use of the absorbent (JJ: "Soda lime that has already been used must never be used for another dive."). Their checklists keep the scrubber time field, with a warning saying so."
-- Shown: with the scrubber time field of the JJ and FX CCR checklists
-- Questions: Q10
+- Shown: with the scrubber time field of the JJ and FX CCR checklists, on both, and no sentence of their manuals is shown in its place (answer to Q10 (a): "a) yes"); "in blue" (answer to Q10 (b))
 - History: 2026-12-05, the Shown line was rewritten with his answer to Q10 and the Questions line was removed, Arnaud: "validated"
 - Arnaud:
 
 ### Text TX13
 - Text: "This part of the screen could not be shown."
   - Origin: PROPOSED
-- Shown: ? (Q13); no sentence of REQUIREMENTS.md and no answer of Arnaud asks for this text or says when it is shown: it was written by an agent in milestone M0, whose code shows it in a release build in place of a part of a screen that failed to be built (question U8)
+  - Origin: ANSWER Q13
+- Shown: the sentence is kept (answer to Q13: "Keep the sentence.") for what the Question line of Q13 describes: "Where: anywhere in the application, in place of one part of a screen. Why: a bug of ours.", "the error is written in the local log" and "It is never shown when the code has no bug."; no sentence of REQUIREMENTS.md asks for this text, and question U8 of the general list, still open, names it; the conditions below are those of the code written by an agent in milestone M0, not words of Arnaud or of REQUIREMENTS.md: in a release build, in place of a part of a screen that failed to build (lib/core/errors/error_handlers.dart: "When [debugMode] is false and [releaseErrorWidget] is given, it replaces `ErrorWidget.builder`, so that a part of the screen that failed to build shows that widget"; lib/startup/start_up.dart: "In a release build a part of the screen that fails to build shows [TranslatedBrokenPart]."); not in a debug build (lib/core/errors/error_handlers.dart: "In debug, Flutter's own red error widget stays."); in the language of the application, or in English where no language is known (lib/startup/start_up.dart: "A [BrokenPart] with its text in the language of the application, or in English where no language is known (above the application widget)."); the error is written in the log by the handler (lib/core/errors/broken_part.dart: "the error itself has already been logged by the framework handler")
 - Questions: Q5
 - History: 2026-12-05, the Shown line was rewritten with his answer to Q13 and the text got the origin of that answer, Arnaud: "Where and why would it be shown?"
 - Arnaud:
@@ -152,7 +156,7 @@
 
 ### Q5
 - About: TX7, TX8, TX9, TX10, TX11, TX13
-- Question: The plan names five texts for this sheet (gate 1: the disclaimer, the warning on the linearity worksheet, the warning on re-used absorbent, the final question, the two closing lines). TX7, TX8, TX9 and TX13 are not among them, and gate 1 names one warning on the linearity worksheet where the sheet has two texts, TX10 and TX11. To "Do you validate these texts on this sheet, line by line?" you answered in the chat: "No, I just started answering before reading the whole document." The main session does not know how to read it. For these texts, and later ones such as the cell age warnings: (a) you validate each one on this sheet, as you do for the five; or (b) they are written without your validation line by line. Which one? This is question F7 of the general list.
+- Question: Gate 1 of the plan names five texts that you validate line by line: the disclaimer, the warning on the linearity worksheet, the warning on re-used absorbent, the final question, the two closing lines. This sheet has others: TX7, TX8, TX9 and TX13, a second text on the linearity worksheet (TX10 and TX11 are two), and later ones such as the cell age warnings. To "you answered on TX7 to TX13 one by one. Do you validate these texts on this sheet, line by line? Yes or no." you answered: "No, I just started answering before reading the whole document." To Q9 (b) you answered "both", which includes "you validate this text here" for TX11. For these other texts: (a) you validate each one on this sheet, like the five; (b) you do not, and you say who or what checks them. a or b? This is question F7 of the general list.
 - Waits for: F7
 - History: 2026-12-05, he answered in the chat and the question was asked again with two choices, Arnaud: "No, I just started answering before reading the whole document."
 - Arnaud:
@@ -247,8 +251,29 @@
 
 ### Q18
 - About: TX7
-- Question: To "Which words are shown on the control that aborts a checklist and on its second confirmation?" you answered: "a) I'm mobile, what are the suggestions?" These are proposals of the main session; nothing is decided. The control that aborts, reachable during the whole checklist: "Abort / Do not dive". Its second confirmation: the title "Abort this checklist?"; the line "It is recorded as "Aborted / Do not dive" and can no longer be changed."; the field "Reason (optional)"; the two buttons "Abort / Do not dive" and "Back to the checklist". The words keep "Do not dive" to tell an abort from a cancel, which is not recorded. For each of the five: keep it, change it, or give your own words. Each text that you keep becomes a text of this sheet.
+- Question: To (a) of Q6, "Which words are shown (a) on the control that aborts a checklist and on its second confirmation", you answered: "a) I'm mobile, what are the suggestions?" These are proposals of the main session; nothing is decided. For each of the six, keep it, change it, or give your own words: (a) the control that aborts, reachable during the whole checklist: "Abort / Do not dive"; (b) the title of its second confirmation: "Abort this checklist?"; (c) a line under the title: "It is recorded as "Aborted / Do not dive" and can no longer be changed."; (d) the field: "Reason (optional)"; (e) the button that confirms: "Abort / Do not dive"; (f) the button that goes back: "Back to the checklist". And (g): is "Aborted / Do not dive" also shown when one aborted checklist of the list is opened? Each text that you keep becomes a text of this sheet.
   - Quote: REQ "The diver can abort at any moment. A second confirmation is a must have, to avoid aborting by mistake, and a reason can be given (optional)."
   - Quote: REQ "An aborted checklist is kept in the history and is immutable like a completed one."
   - Quote: REQ "a cancelled checklist is not recorded"
+- Arnaud:
+
+### Q19
+- About: TX4
+- Question: To Q16 you answered: "Sorry it's my misunderstanding: keep the original plan." The plan has two defaults. P11: "The big button shows the question of CHK-10; a second touch completes. No press-and-hold, no delay." (CHK-10 is your question.) P12: "The confirmation lists, above the question, the recorded warnings, the failed steps and the skipped steps, which include the optional steps left unanswered (A2). Its buttons are named after the outcome ("Mark as completed", "Aborted / Do not dive")." Q12 was asked because the two can be read in two ways. Which one is the plan for you: (a) the question is written on the big button, and a second touch on the same button completes; (b) the question is written above two buttons named "Mark as completed" and "Aborted / Do not dive", and "Mark as completed" is the big button; (c) something else: say what.
+  - Quote: REQ "we need to have a big button that forces the question"
+  - Quote: ANSWER P11
+  - Quote: ANSWER P12
+- Arnaud:
+
+### Q20
+- About: TX10, TX11
+- Question: By your answers to Q9, TX10 and TX11 are also shown with the two tables of the FX CCR. These tables compare expected and measured values with a tolerance, not a percentage (line 127). (a) TX10 says "The linearity worksheet assumes a correct calibration of the O2 sensors.": do these words stay with the FX CCR tables, or do they need other words there? (b) TX11 starts with "This result is the linearity of the cell up to 1.0 bar at the surface.": the same question. (c) Is TX11 shown like TX10, as a small line below the table and in blue?
+  - Quote: REQ "Two checklists of `input_data` contain a calculation: the Sidewinder, with this linearity worksheet, and the FX CCR, with two tables that compare expected and measured values"
+  - Quote: REQ "The FX CCR tables add a PO2 table, a tolerance (+/- 2 mV, +/- 0.05) instead of a percentage, and a row after calibration."
+- Arnaud:
+
+### Q21
+- About: TX9
+- Question: (a) To "Once the diver has dismissed the toast, is it shown again at the next start of the application, or never again?" you answered: "a) no." Does it mean that a dismissed toast never comes back? Yes or no. (b) Your "colored as information level" was about the line of text under the choice of the language. Is the toast in that colour too?
+  - Quote: REQ "there are three levels, info (in blue for example), warning (in orange) and critical warning (in red)."
 - Arnaud:

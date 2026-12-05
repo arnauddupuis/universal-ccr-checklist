@@ -154,7 +154,8 @@ Where the labels come from: K = GitHub and tools; N = the sheets of 2026-12-04; 
 
 **F7. The application's own texts.** The plan names five texts for you to validate line by line: the disclaimer, the warning on the linearity worksheet, the warning on re-used absorbent, the final question, the two closing lines. Do you also want to validate the others, such as the "draft" notice, the notice on translations not checked by a diver, the cell age warnings, the message for a missing manufacture date, and "Aborted / Do not dive"?
 
-- Arnaud (chat, 2026-12-05), to "you answered on TX7 to TX13 one by one. Do you validate these texts on this sheet, line by line? Yes or no.": "No, I just started answering before reading the whole document." Not read as an answer to F7: asked again as Q5 of the sheet, with two choices.
+- Arnaud (chat, 2026-12-05), to "you answered on TX7 to TX13 one by one. Do you validate these texts on this sheet, line by line? Yes or no.": "No, I just started answering before reading the whole document."
+- Note of the main session, not his words: not read as an answer to F7; asked again as Q5 of the sheet, with two choices.
 - Arnaud:
 
 **F8. A test build before the cell types are validated.** The "draft" notice exists for a unit you have not validated. What must a test build show while the cell types sheet (the levels of 10, 9.5, 9 and 35 mV, the 75%) or the texts sheet is not validated yet?
@@ -192,6 +193,7 @@ These are listed so that nothing is lost. Each is asked when its sheet or its ga
 - **F5.** Symbios, "O₂ Sensors Manufacture Date": typed at each run, or shown from the cells of the unit? On the Symbios sheet.
 - **F13.** If a field with a depth, a weight or a pressure in psi is kept from the KISS checklist, which unit? On the Sidewinder sheet.
 - **F15.** rEvo: "Negative test (start)" and, six lines lower, "Negative test ok?": which row carries the timer? On the rEvo sheet.
+- **After Q15 of the sheet of the application's texts** (the two closing lines are shown for "a scanned paper list" dated "the same day as the scan"): for a picture picked from the gallery, which day is the day of the scan; which date is compared, the one written on the paper or the date field after the review; and how a past checklist typed by hand is told from a run whose date was edited. At the milestone of the import (M7 and the import milestones of the plan).
 - The 22 other points that the new reading sends to the content sheets are in [requirements-findings.md](requirements-findings.md), section 4.
 
 ## Not asked: decided by the main session
