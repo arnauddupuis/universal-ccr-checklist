@@ -8,7 +8,7 @@ The plan says how the application is built, in which order, and what proves each
 
 State on 2026-12-04, after his answers to the 37 questions.
 
-1. **Ten points still open,** listed under "Open" in the section "Answers from Arnaud". None blocks the validation of the plan; the table "What still waits for an answer" says what each one holds back.
+1. **Six points still open,** listed under "Open" in the section "Answers from Arnaud". None blocks the validation of the plan; the table "What still waits for an answer" says what each one holds back.
 2. **Proposed defaults,** numbered P1 to P30 in a table (P6 is now decided and P28 withdrawn, so 28 are his to accept or refuse). They are about presentation and tooling. Each stands unless he refuses it by number. He has not answered them yet.
 3. **The plan itself:** the technical choices, the milestones and the three gates.
 
@@ -58,7 +58,7 @@ Each line is a recommendation. Arnaud validates them with the plan.
 | Saving | One transaction per field change, in the durable write mode. A typed value is saved while it is typed, not only when the field is left. | CHK-07. The cost of a durable write per change on a phone is not measured yet: it is measured in M2. | storage 2 |
 | Immutability | Completed runs are protected in the database itself: triggers refuse any update or delete, and each run stores a hash of its content and a frozen copy of the checklist and limits it was run with | CHK-14. A later edit of a checklist or of a cell-type level must not change what a past record shows. | storage 3 |
 | Checklist format | Our own versioned JSON format, with a published JSON Schema. Texts carry one entry per language. Limits and durations are decimal strings with their kind and their source. | DATA-02, INT-04, BAK-04, PRE-23; section 6 of the step 3 report | storage 4 |
-| Numbers | Typed values are exact decimals, stored as scaled integers. Our own parser: one separator, comma or point. A computed value such as the linearity is not stored as a rounded number: the two readings are stored. One exception, decided by Arnaud (A6): the 75% limit is judged on the percentage as it is shown, with two decimals. | Findings 2 and 3 above | storage 8, uiux 8 |
+| Numbers | Typed values are exact decimals, stored as scaled integers. Our own parser: one separator, comma or point. A computed value such as the linearity is not stored as a rounded number: the two readings are stored. One exception, decided by Arnaud (A6): the 75% limit is judged on the percentage as it is shown, with two decimals, cut and not rounded. | Findings 2 and 3 above | storage 8, uiux 8 |
 | Languages | Flutter's `gen-l10n` with one file per language for the interface. Checklist texts are translated inside the checklist file. Our own date field for YYYY-MM-DD. | PLAT-13, PLAT-14. The Material date field refuses YYYY-MM-DD. | build-test 2 |
 | Cell reminders | `flutter_local_notifications`, inexact, scheduled again each time the application starts and after the phone restarts (the plugin's boot receiver, declared by the application). No background service. | CHK-19, offline (PLAT-07). Android cancels alarms when the phone shuts down. | build-test 3 |
 | Timer alerts | When a timer ends, the application shows it, vibrates and plays a sound, each of them a setting. To alert when the application is in the background or the phone is locked, the end of the timer is an exact alarm. On Android 14 and later the diver grants that permission in a system screen; when it is refused, the timer itself says that it cannot alert in the background. | Arnaud's answer A9. An inexact alarm can be an hour late; a foreground service is reviewed by Google Play. Not built or measured yet: the first task of M6 is a small test of this on a device. | uiux 6 (R6.11) |
@@ -101,11 +101,11 @@ Rules of the model that matter for safety:
 
 Rules that come from Arnaud's answers:
 
-- **A step that is not optional must be answered** before the checklist can be completed, and cannot be skipped. A required value must be filled. A failed step is a warning if the step is optional and a critical warning if it is mandatory (A2 to A4); "mandatory" is read here as "not optional", a reading to confirm (A3 c). A pre-breathe left unanswered is recorded as skipped (A2); for another optional step left unanswered it is open (A2 d).
+- **A step that is not optional must be answered** before the checklist can be completed, and cannot be skipped. A required value must be filled. A failed step is a warning if the step is optional and a critical warning if it is mandatory (A2 to A4); "mandatory" means "not optional" (A3). An optional step left unanswered at completion, the pre-breathe included, is recorded as skipped (A2).
 - **A run in the past** takes the cells that were installed at its date; if none is recorded, the cells are created on demand (A13).
 - **rEvo.** The first version ships the default variation, with 5 cells (A28). Arnaud listed seven things that distinguish rEvo units; which of them change a checklist, and which steps each one switches, are questions of the rEvo content sheet.
 
-Still open in the model: whether the millivolt levels apply to solid state sensors (A17 c), whether a cancelled checklist leaves any record (A11 c), and how an optional step left unanswered is recorded (A2 d).
+Still open in the model: whether the millivolt levels apply to solid state sensors (A17 c), and whether a cancelled checklist leaves any record (A11 c).
 
 ## Milestones
 
@@ -118,7 +118,7 @@ Step 7 is cut in thirteen milestones and one stream of content work. Each milest
 | M1 | Import measurement | A throwaway harness on a device, with the two candidate engines, scored on the confirmed sheets | A report with the numbers of gate 3. No application code depends on it. |
 | M2 | Data layer | Schema, migrations, checklist file format and its validator, the seeding of shipped definitions, repositories, immutability | Tests on a file database. A test lists every run table and fails if one has no trigger. A migration test upgrades a database holding completed runs and checks every hash. The format encodes every draft content sheet that exists. Durable saving is timed on a device. |
 | M3 | Rules and shipped cell types | Limits with two sides and three levels, the most conservative of two limits, the rule between two answers, cell age rules, linearity, kinds of duration; the shipped cell-type file | Table-driven tests where each row names its requirement. A test asserts each shipped level against its requirement (CELL-11b to CELL-18) and the default of FIELD-10. The mechanical checks of gate 2. |
-| M4 | Units, cells, settings | Settings (name, units, default unit, theme, measurement system, language), creating a unit with its number of cells and its hardware options, cells changed one by one, the cell-type editor, the age warnings on the home screen (an info one month before each of the three limits, a warning at the limit, an info for a missing manufacture date), the notification, sent once (A16; once per what is open, A16 e) | Tests of each warning date, for today and for a run in the past. A device test asserts that the notification is pending after the application starts and after a restart of the device. |
+| M4 | Units, cells, settings | Settings (name, units, default unit, theme, measurement system, language), creating a unit with its number of cells and its hardware options, cells changed one by one, the cell-type editor, the age warnings on the home screen (an info one month before each of the three limits, a warning at the limit, an info for a missing manufacture date), one notification per cell and per limit, when the month before the limit starts (A16) | Tests of each warning date, for today and for a run in the past. A device test asserts that the notification is pending after the application starts and after a restart of the device. |
 | M5 | Running a checklist | Start for a unit, pre-filled header with editable date and time, the scrollable list, the four states of a step (Pass in one touch, Fail and Skip behind a second control), values with mandatory rules, warnings in place, sub-steps, printed notes, free notes, location and buddy, hardware-dependent steps, the cell-age warning shown during the checklist (CHK-19), the screen kept on, saving and restoring | Widget tests. Contrast and target-size tests with the values of P14 and P15, not Flutter's defaults. A device test types a value without leaving the field, stops the application with `adb`, starts it again and finds the value. |
 | M6 | Timers and worksheet | Timers of each kind of duration, their end (display, vibration, sound, alert in the background), the time held, the pre-breathe, the worksheet filled over several steps with its result and its warning texts | Tests with a controlled clock: a minimum, a maximum that stops, a duration with "keep going", and the two defaults of A1. A device test puts the application in the background and finds the alert at the end of the timer. Worksheet results compared with the confirmed readings of step 2. |
 | M7 | Completion, history, reminders | One checklist at a time, the final confirmation, the critical-warning variant, aborting at any moment with a second confirmation and an optional reason, cancelling, the two closing lines after a completion only, the offer to redo the positive check after a long pause, the list of past checklists and their read-only view, the "About" tab, reminders as text with a general timer | Widget and device tests of each outcome. A test proves that no screen offers a change of a completed run. |
@@ -141,11 +141,7 @@ Order:
 
 | Waits | For |
 |---|---|
-| How an optional step left unanswered is recorded (M2, M7) | A2 (d) |
-| The level of a failed step (M3) | A3 (c) |
-| How the linearity is brought to two decimals (M3) | A6 (d) |
 | Whether a cancelled checklist leaves a record (M2, M7) | A11 (c) |
-| When and how often the cell notification is sent (M4) | A16 (e) |
 | The millivolt rules of the solid state cell type (M3, and the Symbios content sheet) | A17 (c) |
 | What the Imperial setting changes for pressures (M3, M4) | A19 (c) |
 | Whether M1 also runs on a real phone | A24 (b) |
@@ -244,7 +240,7 @@ About presentation and tooling. Each stands unless Arnaud refuses it by number. 
 | P9 | A measurement field always starts empty. No plus and minus buttons. |
 | P10 | No delay between ticks; only a protection against a double tap on the same row. |
 | P11 | The big button shows the question of CHK-10; a second touch completes. No press-and-hold, no delay. |
-| P12 | The confirmation lists, above the question, the recorded warnings, the failed steps and the skipped steps (and the optional steps left unanswered, if A2 d keeps them apart). Its buttons are named after the outcome ("Mark as completed", "Aborted / Do not dive"). |
+| P12 | The confirmation lists, above the question, the recorded warnings, the failed steps and the skipped steps, which include the optional steps left unanswered (A2). Its buttons are named after the outcome ("Mark as completed", "Aborted / Do not dive"). |
 | P13 | A pre-configured checklist keeps the lines and the order of its source document. A line is split or moved only by a decision of Arnaud on the content sheet. |
 | P14 | Look: the theme follows the phone by default; forcing full brightness is a setting, off at first; one fixed palette on every phone; contrast of at least 4.5:1 everywhere and 7:1 on the run screen; text follows the phone's size up to 200%, the worksheet scrolling sideways if needed. |
 | P15 | One field test by Arnaud before release, with wet hands and in full sun, to confirm the sizes proposed by the research (64 dp controls on the run screen, a final button 120 dp high). |
@@ -260,7 +256,7 @@ About presentation and tooling. Each stands unless Arnaud refuses it by number. 
 | P25 | A checklist file is imported in two steps: the application checks it, then shows every step and every limit, and the user accepts. It stays marked "imported". |
 | P26 | When an update brings a new version of a shipped checklist, a run in progress finishes on the version it started with. |
 | P27 | If the statistics get a filter for aborted checklists, it is off at first: they are included. The delay before the offer to redo the positive check (6 hours) is a setting. |
-| P28 | Withdrawn: how the 75% is rounded decides how a critical limit is judged, so it is a question (A6 d), not a default. |
+| P28 | Withdrawn: it became question A6 (d), which Arnaud answered (cut, not rounded). |
 | P29 | The 6 hours of the offer to redo the positive check count from the last change made in the checklist. |
 | P30 | On the 3 minute default of the positive check, "keep going" is offered, since it is not a maximum. |
 
@@ -419,13 +415,18 @@ The numbers are those of the questions above. The plan was revised with them on 
 - **A37 (c).** Yes to the sentence proposed for CLAUDE.md. It is applied at the start of M0.
 - **Sidewinder worksheet.** Yes: he does not fill it. The merged checklist is drafted from A25 to A27 as the first content sheet of step 7, and he validates it line by line.
 
+### Follow-ups answered on 2026-12-04, second round
+
+- **A2 (d).** An optional step left unanswered at completion is recorded as skipped.
+- **A3 (c).** Yes: in "critical if mandatory", mandatory means every step that is not optional.
+- **A6 (d).** Cut, not rounded: an exact 74.996% is shown as 74.99 and raises the critical warning. The value shown is the cut one too, so that the screen and the warning agree.
+- **A16 (e).** Yes: one notification per cell and per limit, when the month before the limit starts.
+
+In the same message Arnaud asked that the implementation and review agents run on Opus 5.5, and that agent personas be written before development starts. He did not say that he validates the plan.
+
 ### Open
 
-- **A2 (d).** An optional step left unanswered at completion, other than the pre-breathe: recorded as skipped, or as not answered?
-- **A3 (c).** A reading to confirm: in "critical if mandatory", mandatory means every step that is not optional.
-- **A6 (d).** The 75% is judged on the value shown with two decimals. Is that value rounded or cut? With an exact result of 74.996%, rounding shows 75.00 and raises nothing; cutting shows 74.99 and raises the critical warning.
 - **A11 (c).** A reading to confirm: a cancelled checklist is deleted and leaves no record at all, after a confirmation, and can be cancelled at any moment before it is completed.
-- **A16 (e).** "The notification is sent once": once per cell and per limit? When the month before the limit starts, or at the limit?
 - **A17 (c).** Whether the millivolt levels of the galvanic cell type (in air and in oxygen) also apply to a solid state sensor, or only the age and the linearity.
 - **A19 (c).** A reading to confirm: in the first version every pressure is typed and shown in bar, also in Imperial, and the Imperial setting only changes depths to feet. REQUIREMENTS.md still says that Imperial shows pressures in psi, from A19 (a).
 - **A24 (b).** Whether the measurement of M1 can also run on his own phone. Explained on 2026-12-04, not answered.
