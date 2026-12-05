@@ -130,6 +130,18 @@ Where the labels come from: K = GitHub and tools; N = the sheets of 2026-12-04; 
 - Arnaud: "Yes please" (chat, 2026-12-05)
 - Note of the main session, not his words: point (d) fell the same day. To Q16 of the sheet, which asked about default P11, he answered in the chat: "Sorry it's my misunderstanding: keep the original plan."
 
+**W6. The words for REQUIREMENTS.md.** You said yes to W5. Before the file changes, these are the sentences proposed; REQUIREMENTS.md is not changed until you say yes to them, because points 3 to 5 go beyond the four points of W5.
+
+1. Line 11, the disclaimer: `with a "Do not show anymore" checkbox`, and two sentences added after "until it is accepted.": `It remains on until the diver clicks on "Accept". It is not shown again when the application loses focus and comes back from the background, even hours later.`
+2. A new line under "Languages": `**Wording of the application:** a sentence always starts with a capital letter, in the whole application.`
+3. Line 171, the final question (your answer to Q4 of the sheet): `"Are you certain that you correctly checked everything (need I remind you that your life depends on it)?". When the user clicks it, we mark the checklist as completed.`
+4. Line 172, the two closing lines (your answers to Q11, Q14 and Q15 of the sheet): `"Always perform a bubble check." and "Always know your PO2!"`, and two sentences added: `They are not shown when a scanned sheet or a past checklist typed by hand is validated: it is a past sheet. The exception is a scanned paper list dated the same day as the scan.`
+5. Line 38, "Languages" (your sentence given with Q17 of the sheet; it was not among the four points of W5): `The application follows the language of the phone.` after "English by default, with translations for French, Spanish, German and Polish." One point is not said: on a phone set to a language that we do not have, is the application in English?
+
+(a) Yes to the five, or which one changes? (b) To Q4 you also wrote "you should correct all the grammar and spelling mistakes I made". Where: (1) only in the texts that a diver reads; (2) also in the rest of REQUIREMENTS.md? With (2), every sentence of REQUIREMENTS.md that another document quotes must be changed there too.
+
+- Arnaud:
+
 ## Part 2: needed soon (milestones M2 and M3)
 
 **R2. Cells created for a past checklist.** Your Sidewinder has cells installed on 2026-10-01 in the application. You type a paper checklist dated 2026-03-15. The application creates cells for that date. Which installation date do they get: the date of the checklist, no date, or a date you type?
