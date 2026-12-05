@@ -1,0 +1,3187 @@
+{
+ "rows": [
+  {
+   "id": "INT-01",
+   "text": "The project creates a mobile application for Android as a primary target and iOS as a future secondary target.",
+   "quotes": [
+    "The goal of this project is to create a mobile application for Android as a primary target and iOS as a future secondary target."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "INT-02",
+   "text": "The application is a universal digital Closed Circuit Rebreather checklist for technical scuba divers.",
+   "quotes": [
+    "The application is a universal digital Closed Circuit Rebreather checklist for technical scuba divers."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "INT-03",
+   "text": "\"Universal\" means the application ships with a couple of pre-configured checklists and the user can add its own.",
+   "quotes": [
+    "\"Universal\" means that we are going to ship the application with a couple of pre-configured checklists but the user can add its own"
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "INT-04",
+   "text": "The user can share its own checklist through an import/export mechanism.",
+   "quotes": [
+    "(and even share it through an import/export mechanism)"
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "INT-05",
+   "text": "Nothing about the checklists, the cells or the thresholds may be left to memory or supposition: it comes from the input data, from reputable sources, or from asking Arnaud (CCR divers' lives are in danger if the checklist is not completed correctly).",
+   "quotes": [
+    "**CRITICAL KNOWLEDGE:** CCR divers life are in danger if the checklist is not completed correctly. Nothing about the checklists, the cells or the thresholds may be left to memory or supposition: it comes from the input data, from reputable sources, or from asking Arnaud."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "INT-06",
+   "text": "The application does not replace the manufacturer's procedures or proper rebreather training.",
+   "quotes": [
+    "The application does not replace the manufacturer's procedures or proper rebreather training."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "INT-07",
+   "text": "The application must say so in a disclaimer.",
+   "quotes": [
+    "It must say so in a disclaimer."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "INT-08",
+   "text": "Arnaud validates a proposal for the text of the disclaimer.",
+   "quotes": [
+    "I validate a proposal for its text."
+   ],
+   "status": "new",
+   "note": "New sentence: the text of the disclaimer is a proposal that Arnaud validates."
+  },
+  {
+   "id": "INT-09",
+   "text": "The disclaimer is shown when the application starts.",
+   "quotes": [
+    "It is shown when the application starts"
+   ],
+   "status": "new",
+   "note": "New: when the disclaimer is shown."
+  },
+  {
+   "id": "INT-10",
+   "text": "The disclaimer has a \"do not show anymore\" checkbox.",
+   "quotes": [
+    "with a \"do not show anymore\" checkbox"
+   ],
+   "status": "new",
+   "note": "New: the checkbox of the disclaimer."
+  },
+  {
+   "id": "INT-11",
+   "text": "An \"Accept\" button blocks the application until the disclaimer is accepted.",
+   "quotes": [
+    "and an \"Accept\" button blocks the application until it is accepted."
+   ],
+   "status": "new",
+   "note": "New: the application is blocked until the disclaimer is accepted."
+  },
+  {
+   "id": "STEP-01",
+   "text": "Step 1: analyse the checklists of `input_data/checklists_templates` (FX CCR, JJ, Optima CM, rEvo, Sidewinder, Symbios CM) to document what a CCR checklist is, the similitudes, the differences and the type of data expected for each field.",
+   "quotes": [
+    "In the input_data/checklists_templates directory, there are a couple of checklists for popular rebreathers (FX CCR, JJ, Optima CM, rEvo, Sidewinder and Symbios CM). They need to be analyzed for the AI agents to understand and document what a checklist for CCR divers is, what are the similitudes between all of them, the differences, as well as the type of data expected for each fields."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "STEP-02",
+   "text": "Step 2: analyse the Sidewinder checklists of `input_data/scanned_checklists` to understand how they are actually filled.",
+   "quotes": [
+    "In the input_data/scanned_checklists directory, there are a list of my own Sidewinder checklist. They need to be analyzed to understand how they are actually filled."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "STEP-03",
+   "text": "A feature of the application will be to scan a hand-filled form to add it to the list, using OCR.",
+   "quotes": [
+    "A feature of the application will be to scan a hand-filled form to add it to the list (using OCR)."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "STEP-04",
+   "text": "Step 3: generate a report with the agents' conclusions; the agent asks any question it has, leaves nothing to memory or supposition, uses reputable sources on the internet and asks Arnaud for any information it may miss.",
+   "quotes": [
+    "Once the data are analyzed generate a report with the AI agent's conclusions. The agent need to ask any questions he may have, leave nothing to memory or supposition (see **CRITICAL KNOWLEDGE** above: the agent needs to **understand** the checklists and their usefulness), access reputable sources on the internet to complete its knowledge and ask me as an experienced technical and CCR diver for any information it may miss."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "STEP-05",
+   "text": "Step 4: validate the report with Arnaud.",
+   "quotes": [
+    "Validate the report with me (Arnaud)."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "STEP-06",
+   "text": "Step 5: once the report is validated, create a plan for the development of the application features.",
+   "quotes": [
+    "Once the report is validated, create a plan for the development of the application features (see below)."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "STEP-07",
+   "text": "During step 5, research current UI/UX recommendations for mobile applications.",
+   "quotes": [
+    "During that phase, research current UI/UX recommendations for mobile applications."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "STEP-08",
+   "text": "Step 6: validate the plan with Arnaud.",
+   "quotes": [
+    "Validate the plan with me."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "STEP-09",
+   "text": "Step 7: develop the whole application for Android with Flutter, using Android Studio and Genymotion.",
+   "quotes": [
+    "Develop the whole application for Android with Flutter, using Android Studio (/home/arnaud/Local_Installs/android-studio) and Genymotion (see `Tooling` below)."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "STEP-10",
+   "text": "Step 8: report when the first version is available, fully functional and fully tested.",
+   "quotes": [
+    "Report when the first version is available, fully functional and fully tested (see `Testing and definition of done` below)."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "STEP-11",
+   "text": "Every report and plan is written into a document in the `docs` directory, with a summary given in the chat.",
+   "quotes": [
+    "Every report and plan is written into a document in the `docs` directory, with a summary given in the chat."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "PLAT-01",
+   "text": "Framework: Flutter, one code base for Android now and iOS later.",
+   "quotes": [
+    "**Framework:** Flutter, one code base for Android now and iOS later."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "PLAT-02",
+   "text": "Minimum Android version: Android 14.0 (API 34).",
+   "quotes": [
+    "**Minimum Android version:** Android 14.0 (API 34)."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "PLAT-03",
+   "text": "Distribution: Google Play Store, and an APK on GitHub if we can.",
+   "quotes": [
+    "**Distribution:** Google Play Store, and an APK on GitHub if we can."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "PLAT-04",
+   "text": "F-Droid is not a target, so Google Play SDKs can be used.",
+   "quotes": [
+    "F-Droid is not a target, so Google Play SDKs can be used."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "PLAT-05",
+   "text": "Distribution should not be a blocker: if the only viable way is the Play Store, we stick with it.",
+   "quotes": [
+    "Distribution should not be a blocker: if the only viable way is to distribute through the Play Store, we stick with it."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "PLAT-06",
+   "text": "License: Apache 2.0.",
+   "quotes": [
+    "**License:** Apache 2.0."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "PLAT-07",
+   "text": "Offline first: offline is the main target; only the Google Drive backup needs a network.",
+   "quotes": [
+    "**Offline first:** offline is the main target. Only the Google Drive backup needs a network."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "PLAT-08",
+   "text": "The application is used at dive sites and must be readable in sunlight.",
+   "quotes": [
+    "**Field conditions:** the application is used at dive sites. It must be readable in sunlight"
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "PLAT-09",
+   "text": "It must be usable with wet hands (large touch targets).",
+   "quotes": [
+    "usable with wet hands (large touch targets)"
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "PLAT-10",
+   "text": "It must keep the screen on while a checklist is running.",
+   "quotes": [
+    "keep the screen on while a checklist is running."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "PLAT-11",
+   "text": "Units are a setting: Metric or Imperial.",
+   "quotes": [
+    "**Units:** a setting, Metric or Imperial."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "PLAT-12",
+   "text": "PO2 is always in bar, even for people using imperial units.",
+   "quotes": [
+    "PO2 is always in bar, even for people using imperial units."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "PLAT-13",
+   "text": "Languages: English by default, with translations for French, Spanish, German and Polish.",
+   "quotes": [
+    "**Languages:** English by default, with translations for French, Spanish, German and Polish."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "PLAT-14",
+   "text": "Dates: YYYY-MM-DD.",
+   "quotes": [
+    "**Dates:** YYYY-MM-DD."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "PLAT-15",
+   "text": "Arnaud also wants a version signed with a private key of ours, for people to install the application without using the Play Store if they so desire.",
+   "quotes": [
+    "I also want a version signed with a private key of ours, for people to install the application without using the Play Store if they so desire."
+   ],
+   "status": "new",
+   "note": "New: a signed version that installs without the Play Store."
+  },
+  {
+   "id": "PLAT-16",
+   "text": "Both versions have the same signature: we generate our own signing key and give a copy of it to Google when Play App Signing is set up.",
+   "quotes": [
+    "Both versions have the same signature: we generate our own signing key and give a copy of it to Google when Play App Signing is set up."
+   ],
+   "status": "new",
+   "note": "New: one signing key for the Play Store version and for the signed version."
+  },
+  {
+   "id": "PLAT-17",
+   "text": "The Play developer account is a personal one.",
+   "quotes": [
+    "The Play developer account is a personal one."
+   ],
+   "status": "new",
+   "note": "New: the kind of Play developer account."
+  },
+  {
+   "id": "PLAT-18",
+   "text": "The privacy policy is hosted on GitHub.",
+   "quotes": [
+    "The privacy policy is hosted on GitHub."
+   ],
+   "status": "new",
+   "note": "New: where the privacy policy is hosted."
+  },
+  {
+   "id": "PLAT-19",
+   "text": "The first version may ship without a unit whose checklists are not validated in time.",
+   "quotes": [
+    "The first version may ship without a unit whose checklists are not validated in time."
+   ],
+   "status": "new",
+   "note": "New: a unit that is not validated in time may be left out of the first version."
+  },
+  {
+   "id": "PLAT-20",
+   "text": "A build goes to the testers with all the units we have (or else we will not be able to collect feedback).",
+   "quotes": [
+    "A build goes to the testers with all the units we have, or else we will not be able to collect feedback."
+   ],
+   "status": "new",
+   "note": "New: the testers' build carries all the units."
+  },
+  {
+   "id": "PLAT-21",
+   "text": "On a unit that Arnaud has not validated yet, the application shows a visible notice, for example \"Draft, not validated: do not use it for a dive\".",
+   "quotes": [
+    "On a unit that I have not validated yet, the application shows a visible notice, for example \"Draft, not validated: do not use it for a dive\"."
+   ],
+   "status": "new",
+   "note": "New: a visible notice on a unit that is not validated."
+  },
+  {
+   "id": "PLAT-22",
+   "text": "The Play developer account was created in 2017 and deactivated for inactivity; its recovery is asked.",
+   "quotes": [
+    "The account was created in 2017 and deactivated for inactivity; its recovery is asked,"
+   ],
+   "status": "new",
+   "note": "Adds the history of the Play developer account and that its recovery is asked."
+  },
+  {
+   "id": "PLAT-23",
+   "text": "We assume that the account will count as created after 2023-11-13.",
+   "quotes": [
+    "and we assume that it will count as created after 2023-11-13."
+   ],
+   "status": "new",
+   "note": "Adds an assumption on the date the account counts as created."
+  },
+  {
+   "id": "PLAT-24",
+   "text": "The application is called \"Universal CCR Checklist\".",
+   "quotes": [
+    "**Name:** the application is called \"Universal CCR Checklist\"."
+   ],
+   "status": "new",
+   "note": "New: the name of the application."
+  },
+  {
+   "id": "PLAT-25",
+   "text": "The name under the icon is \"CCR Checklist\".",
+   "quotes": [
+    "The name under the icon is \"CCR Checklist\"."
+   ],
+   "status": "new",
+   "note": "New: the name under the icon."
+  },
+  {
+   "id": "PLAT-26",
+   "text": "The application ID is `io.github.arnauddupuis.universalccrchecklist`.",
+   "quotes": [
+    "The application ID is `io.github.arnauddupuis.universalccrchecklist`"
+   ],
+   "status": "new",
+   "note": "New: the application ID."
+  },
+  {
+   "id": "PLAT-27",
+   "text": "The project is hosted at https://github.com/arnauddupuis/universal-ccr-checklist/.",
+   "quotes": [
+    "the project is hosted at https://github.com/arnauddupuis/universal-ccr-checklist/"
+   ],
+   "status": "new",
+   "note": "New: where the project is hosted."
+  },
+  {
+   "id": "PLAT-28",
+   "text": "The website of the project will be at https://arnauddupuis.github.io/universal-ccr-checklist/ (GitHub Pages, branch `gh-pages`).",
+   "quotes": [
+    "its website will be at https://arnauddupuis.github.io/universal-ccr-checklist/ (GitHub Pages, branch `gh-pages`)."
+   ],
+   "status": "new",
+   "note": "New: the address of the website."
+  },
+  {
+   "id": "PLAT-29",
+   "text": "The copyright owner is Arnaud Dupuis.",
+   "quotes": [
+    "The copyright owner is Arnaud Dupuis."
+   ],
+   "status": "new",
+   "note": "New: the copyright owner."
+  },
+  {
+   "id": "PLAT-30",
+   "text": "In the first version every pressure is typed and shown in bar, also in Imperial.",
+   "quotes": [
+    "In the first version every pressure is typed and shown in bar, also in Imperial"
+   ],
+   "status": "new",
+   "note": "New: pressures stay in bar with the Imperial setting, in the first version."
+  },
+  {
+   "id": "PLAT-31",
+   "text": "In the first version the Imperial setting only changes depths to feet.",
+   "quotes": [
+    "the Imperial setting only changes depths to feet."
+   ],
+   "status": "new",
+   "note": "New: what the Imperial setting changes in the first version."
+  },
+  {
+   "id": "PLAT-32",
+   "text": "All the pre-configured checklists are translated for the first version.",
+   "quotes": [
+    "All the pre-configured checklists are translated for the first version."
+   ],
+   "status": "new",
+   "note": "New: the translation of the pre-configured checklists is in the first version."
+  },
+  {
+   "id": "PLAT-33",
+   "text": "Arnaud validates the English and the French.",
+   "quotes": [
+    "I validate the English and the French"
+   ],
+   "status": "new",
+   "note": "New: who validates the English and the French."
+  },
+  {
+   "id": "PLAT-34",
+   "text": "The other languages are reviewed by independent agents.",
+   "quotes": [
+    "the other languages are reviewed by independent agents"
+   ],
+   "status": "new",
+   "note": "New: who reviews the other languages."
+  },
+  {
+   "id": "PLAT-35",
+   "text": "The application says in those languages that the translation was not checked by a human diver.",
+   "quotes": [
+    "and the application says in those languages that the translation was not checked by a human diver."
+   ],
+   "status": "new",
+   "note": "New: a notice in the languages that no human diver checked."
+  },
+  {
+   "id": "TOOL-01",
+   "text": "Flutter SDK: `/home/arnaud/Local_Installs/flutter/`.",
+   "quotes": [
+    "Flutter SDK: /home/arnaud/Local_Installs/flutter/"
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "TOOL-02",
+   "text": "Android Studio: `/home/arnaud/Local_Installs/android-studio`.",
+   "quotes": [
+    "Android Studio: /home/arnaud/Local_Installs/android-studio"
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "TOOL-03",
+   "text": "Genymotion Cloud account through the Genymotion Skill (`/home/arnaud/Code/Genymobile/genymotion-skills/`, branch `feat/agent-ready-skill`).",
+   "quotes": [
+    "Genymotion Cloud account through the Genymotion Skill (/home/arnaud/Code/Genymobile/genymotion-skills/ using branch feat/agent-ready-skill)."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "TOOL-04",
+   "text": "Local Genymotion with gmtool (`/home/arnaud/Local_Installs/genymotion`) can be used instead if it is easier.",
+   "quotes": [
+    "Local Genymotion with gmtool (/home/arnaud/Local_Installs/genymotion) can be used instead if it is easier."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "TOOL-05",
+   "text": "The Genymotion Skill is available in the project as `.claude/skills/genymotion`, a symbolic link to that checkout.",
+   "quotes": [
+    "The Genymotion Skill is available in the project as `.claude/skills/genymotion`, a symbolic link to the checkout above."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "TOOL-06",
+   "text": "Genymotion Cloud is used with `gmsaas` (installed, in the PATH); for Android 16 use the recipe `dba512d7-021a-4f18-8fe5-38d4548dbcfb`.",
+   "quotes": [
+    "Genymotion Cloud is used with `gmsaas`, which is installed and in the PATH. For testing on Android 16, use the recipe with UUID `dba512d7-021a-4f18-8fe5-38d4548dbcfb` (`gmsaas instances start dba512d7-021a-4f18-8fe5-38d4548dbcfb test-device-01`)."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "TOOL-07",
+   "text": "Up to 10 devices can be started; other recipes are available if another template is needed.",
+   "quotes": [
+    "Up to 10 devices can be started. Other recipes are available if another template is needed."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "TOOL-08",
+   "text": "A local Genymotion Desktop device, `universal-ccr-dev-device` (UUID `ffc119cc-3f09-460d-96af-9af60e69eacb`), is to be used when Google Play Services are needed.",
+   "quotes": [
+    "A local device was created for this project in Genymotion Desktop, to be used when Google Play Services are needed: `universal-ccr-dev-device` (UUID `ffc119cc-3f09-460d-96af-9af60e69eacb`, listed by `gmtool admin list`)."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "TOOL-09",
+   "text": "Genymotion usage cost is not a concern.",
+   "quotes": [
+    "Genymotion usage cost is not a concern."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "DATA-01",
+   "text": "The data of `input_data` are used to understand the functional requirements; they are committed to the repository.",
+   "quotes": [
+    "The data available in the `input_data` directory are to be used to understand the functional requirements of the application. They are committed to the repository."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "DATA-02",
+   "text": "The application must be flexible enough to create checklists for rebreathers currently unknown to us: each field needs to be configurable.",
+   "quotes": [
+    "The application needs to be flexible enough to allow for the creation of checklists for rebreather that are currently unknown to us. This means that each field needs to be configurable"
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "DATA-03",
+   "text": "A creation wizard helps the user to create a new checklist.",
+   "quotes": [
+    "(a feature of the application will be a creation wizard to help the user to create a new checklist)."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "DATA-04",
+   "text": "The data in `input_data` and the `scanned_checklists` are used to determine the data type of each field (PO2 in bar is a floating number, millivolts and volts are floats, etc.).",
+   "quotes": [
+    "The data in `input_data` and the `scanned_checklists` need to be used to determine the type of the data for each field (PO2 is in bar and bar is a floating number in that case, milliVolts and Volts are floats, etc.)"
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "DATA-05",
+   "text": "The data is saved locally on the device as a sqlite or json database.",
+   "quotes": [
+    "The data needs to be saved locally on the device as a sqlite or json database."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "DATA-06",
+   "text": "The history of the checklists is important (O2 cells millivolts, computer battery charge, etc. over time), so the data need to be exploitable for statistics.",
+   "quotes": [
+    "The history of the checklists is important as it allows to follow some important metrics over time (O2 cells millivolts, computer battery charge, etc.). Therefore the data need to be exploitable for statistics purposes (see `Features` below)."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "DATA-07",
+   "text": "Arnaud would like the data to be as open as possible (the reason for suggesting sqlite or json).",
+   "quotes": [
+    "I would like the data to be as open as possible (that's why I'm suggestion sqlite or json)."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "MOD-01a",
+   "text": "A CCR model is a type of rebreather (Sidewinder, JJ, etc.).",
+   "quotes": [
+    "A **CCR model** is a type of rebreather (Sidewinder, JJ, etc.)."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "MOD-01b",
+   "text": "Checklists are attached to a model.",
+   "quotes": [
+    "Checklists are attached to a model."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "MOD-02a",
+   "text": "A CCR unit is a rebreather owned by the user.",
+   "quotes": [
+    "A **CCR unit** is a rebreather owned by the user."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "MOD-02b",
+   "text": "The O2 cells and the checklist history of a unit belong to it.",
+   "quotes": [
+    "Its O2 cells and its checklist history belong to it."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "MOD-03",
+   "text": "A model can have several checklists (Assembly, Pre-dive, Post-dive, etc.), for different moments in the lifecycle of a dive.",
+   "quotes": [
+    "A model can have several checklists (Assembly, Pre-dive, Post-dive, etc.), because they address different moments in the lifecycle of a dive."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "MOD-04",
+   "text": "A checklist can be divided into sections (\"Closed loop\", \"Open Loop\", \"Negative\", etc.), and the sections must be representable.",
+   "quotes": [
+    "A checklist can be divided into sections (like \"Closed loop\", \"Open Loop\", \"Negative\", etc.), we need to be able to represent these sections."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "MOD-05",
+   "text": "Some models exist in many configurations; the rEvo will need several variations.",
+   "quotes": [
+    "Some models exist in many configurations. The rEvo will need several variations (see `Pre-configured checklists` below)."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "FIELD-01",
+   "text": "Every field has a label to identify it, a question / checklist item displayed to the user, and an answer, which has a type.",
+   "quotes": [
+    "Every field has:",
+    "a **label** to identify it,",
+    "a **question / checklist item** displayed to the user,",
+    "an **answer**, which has a type."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "FIELD-02",
+   "text": "The answer type is not necessarily a basic type: `O2Cell` can be a type that requires a cell ID, which lets the application know what a value means (which cell, which battery) for the statistics.",
+   "quotes": [
+    "The answer type is not necessarily a basic type. For example `O2Cell` can be a type, and that type requires a cell ID. This is what lets the application know what a value means (which cell, which battery) for the statistics."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "FIELD-03",
+   "text": "Each field has a `mandatory` boolean; if a field is marked mandatory, a value is needed to move forward.",
+   "quotes": [
+    "**Mandatory:** each field has a `mandatory` boolean. If a field is marked mandatory, a value is needed to move forward"
+   ],
+   "status": "reworded",
+   "note": "The sentence was extended after a colon (\"a checklist cannot be completed while a mandatory value is missing\"); the row says the same thing and the added clause is row FIELD-30."
+  },
+  {
+   "id": "FIELD-04",
+   "text": "Out of range or failed item: warn and record; the application does not block, the diver is ultimately responsible.",
+   "quotes": [
+    "**Out of range or failed item:** warn and record. The application does not block: ultimately the diver is responsible for diving its unit or not."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "FIELD-05",
+   "text": "There are three warning levels: info (in blue for example), warning (in orange) and critical warning (in red).",
+   "quotes": [
+    "**Warning levels:** there are three levels, info (in blue for example), warning (in orange) and critical warning (in red)."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "FIELD-06",
+   "text": "A critical warning is recorded but does not prevent the checklist from finishing.",
+   "quotes": [
+    "A critical warning is recorded but does not prevent the checklist from finishing."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "FIELD-07",
+   "text": "When a checklist has a critical warning, the final confirmation says so and offers \"Aborted / Do not dive\" first.",
+   "quotes": [
+    "When a checklist has a critical warning, the final confirmation says so and offers \"Aborted / Do not dive\" first (see `Checklists` below)."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "FIELD-08",
+   "text": "Items that only apply when the unit is equipped with specific hardware (the `**` and square brackets of the rEvo checklist) must be representable.",
+   "quotes": [
+    "**Optional or configuration-dependent items:** some items only apply when the unit is equipped with specific hardware (the `**` and square brackets of the rEvo checklist). We need to be able to represent them."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "FIELD-09",
+   "text": "Timed steps are in scope: the application shows the duration of the test and offers a button to run a timer if the user wants to.",
+   "quotes": [
+    "**Timed steps:** some items have a duration (pre-breathe for 5 minutes, negative check for 30 seconds, etc.). They are in scope: the application shows the duration of the test and offers a button to run a timer if the user wants to."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "FIELD-10",
+   "text": "When neither the checklist nor the manufacturer's manual gives a duration for the negative or the positive check, the default is 60 seconds for the negative check, as a maximum, and 3 minutes for the positive check.",
+   "quotes": [
+    "When neither the checklist nor the manufacturer's manual gives a duration for the negative or the positive check, the default is 60 seconds for the negative check, as a maximum, and 3 minutes for the positive check."
+   ],
+   "status": "changed",
+   "note": "On 2026-12-02 the default was 3 minutes for both checks, when the checklist had no duration. Today the manufacturer's manual must be silent too, the negative check defaults to 60 seconds, as a maximum, and the positive check keeps 3 minutes."
+  },
+  {
+   "id": "FIELD-11",
+   "text": "The pre-breathe step and its timer are kept.",
+   "quotes": [
+    "**Pre-breathe:** the step and its timer are kept."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "FIELD-12",
+   "text": "The pre-breathe step can stay unticked when the checklist is completed (Arnaud frequently pre-breathes just before going in the water and may not have his phone at that time).",
+   "quotes": [
+    "The step can stay unticked when the checklist is completed: I frequently pre-breathe my unit just before going in the water, to start the chemical reaction (I dive cold water and the scrubber works better when it is already hot), so I may not have my phone at that time."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "FIELD-13",
+   "text": "The application does not describe the pre-breathe as a test of the scrubber.",
+   "quotes": [
+    "The application does not describe the pre-breathe as a test of the scrubber: a pre-breathe cannot reliably detect a missing or failed scrubber (`docs/step-3/report.md`, 4.11)."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "FIELD-14",
+   "text": "Scrubber time is in scope as an optional field.",
+   "quotes": [
+    "**Scrubber time:** in scope as an optional field (we usually have our scrubber time on our computer)."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "FIELD-15",
+   "text": "A checklist has a free notes field; no more than that is needed.",
+   "quotes": [
+    "**Free notes:** a checklist has a free notes field, because divers sometimes write extra information by hand on their paper checklist. No more than that is needed."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "FIELD-16",
+   "text": "Sub-steps printed under a step (the FX CCR does) are shown under their step.",
+   "quotes": [
+    "**Sub-steps:** some checklists print sub-steps under a step (the FX CCR does). They are shown under their step."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "FIELD-17",
+   "text": "A checklist can carry notes that are not steps; the \"If not diving now\" blocks of the FX CCR and Symbios checklists are notes (it is very common to prepare the rebreather the night before the dive).",
+   "quotes": [
+    "**Printed notes:** a checklist can carry notes that are not steps. The \"If not diving now\" blocks of the FX CCR and Symbios checklists are notes: it is very common to prepare the rebreather the night before the dive, particularly when we dive early in the morning."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "FIELD-18",
+   "text": "Every step of a checklist becomes a tick in the application, also when the paper form prints no tick box (a wrongly ticked box is the diver's responsibility, as on paper).",
+   "quotes": [
+    "**Every step is a tick:** every step of a checklist becomes a tick in the application, also when the paper form prints no tick box. No one checks if you wrongfully tick a box on a paper checklist either: that is the diver's responsibility."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "FIELD-19",
+   "text": "For the millivolts of the O2 sensors, in air and in oxygen, a tick is not enough: the value must be written.",
+   "quotes": [
+    "**Sensor millivolts are mandatory values:** for the millivolts of the O2 sensors, in air and in oxygen, a tick is not enough, the value must be written."
+   ],
+   "status": "changed",
+   "note": "The words \"in air and in oxygen\" were inserted in the sentence: the row now names both readings as values that must be written."
+  },
+  {
+   "id": "FIELD-20",
+   "text": "Steps that happen at or after entering the water are shown as a reminder only.",
+   "quotes": [
+    "**Steps in the water:** steps that happen at or after entering the water are shown as a reminder only."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "FIELD-21",
+   "text": "All the pre-entry lists (O2ptima Preflight, rEvo pre-jump check, JJ 9.2, FX CCR pre-jump drill) are shown as a reminder too, not as checklists to run just before entering the water, in the first version (at that point divers are fully equipped, may not have their phone, and gloves can prevent the use of a touch screen).",
+   "quotes": [
+    "All the pre-entry lists (O2ptima Preflight, rEvo pre-jump check, JJ 9.2, FX CCR pre-jump drill) are shown as a reminder too, not as checklists to run just before entering the water, in the first version.",
+    "The reason is practical: at that point of the pre-dive routine divers are fully equipped and may not have their phone with them, and gloves can prevent the use of a touch screen."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "FIELD-22",
+   "text": "\"Dive Location\" and \"Dive Buddy\" are optional fields that any checklist can have.",
+   "quotes": [
+    "**Optional common fields:** \"Dive Location\" and \"Dive Buddy\" are optional fields that any checklist can have."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "FIELD-23",
+   "text": "When a step has a limit to confirm and a value to record (the Sidewinder battery voltage, the Symbios \"GF O2 Sensor\" cell with its \">2.6v\"), ticking is mandatory and writing the value is optional.",
+   "quotes": [
+    "**A limit to confirm and a value to record:** when a step has a limit to confirm and a value to record (the Sidewinder battery voltage, the Symbios \"GF O2 Sensor\" cell with its \">2.6v\"), ticking is mandatory and writing the value is optional."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "FIELD-24",
+   "text": "When sources give different values for the same limit, the most conservative is chosen: the higher of the low ends and the lower of the high ends; it applies everywhere, also to durations.",
+   "quotes": [
+    "**Conflicting limits:** when sources give different values for the same limit, we always choose the most conservative: the higher of the low ends and the lower of the high ends. It applies everywhere, also to durations."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "FIELD-25",
+   "text": "When a duration is a maximum, there is no general rule for which one is conservative: it is decided case by case.",
+   "quotes": [
+    "When a duration is a maximum, there is no general rule for which one is the conservative one: it can depend on the actual value, so it is decided case by case."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "FIELD-26",
+   "text": "When a manufacturer's checklist and its manual disagree, the more conservative always wins.",
+   "quotes": [
+    "**A checklist against its own manual:** when a manufacturer's checklist and its manual disagree, the more conservative always wins."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "FIELD-27",
+   "text": "For the FX CCR pre-breathe the more conservative is the longer one: 5 minutes (checklist), not 2 to 3 minutes (manual).",
+   "quotes": [
+    "For the FX CCR pre-breathe this is the longer one: 5 minutes (checklist), not 2 to 3 minutes (manual)."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "FIELD-28",
+   "text": "For the Symbios sensor battery it is 2.6 V (checklist), not 2.5 V (sensor manual).",
+   "quotes": [
+    "For the Symbios sensor battery it is 2.6 V (checklist), not 2.5 V (sensor manual)."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "FIELD-29",
+   "text": "The spelling mistakes of the paper forms are corrected.",
+   "quotes": [
+    "**Wording:** the spelling mistakes of the paper forms are corrected."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "FIELD-30",
+   "text": "A checklist cannot be completed while a mandatory value is missing.",
+   "quotes": [
+    "a checklist cannot be completed while a mandatory value is missing."
+   ],
+   "status": "new",
+   "note": "New clause added at the end of the sentence of FIELD-03: a missing mandatory value blocks the completion of the checklist."
+  },
+  {
+   "id": "FIELD-31",
+   "text": "A checklist can be completed with a step left unanswered if and only if that step is marked optional.",
+   "quotes": [
+    "**Optional steps:** a checklist can be completed with a step left unanswered if and only if that step is marked optional."
+   ],
+   "status": "new",
+   "note": "New: the rule of optional steps."
+  },
+  {
+   "id": "FIELD-32",
+   "text": "A step that failed gets a \"failed\" mark, which is recorded.",
+   "quotes": [
+    "**Failed and skipped steps:** a step that failed gets a \"failed\" mark, which is recorded."
+   ],
+   "status": "new",
+   "note": "New: the \"failed\" mark."
+  },
+  {
+   "id": "FIELD-33",
+   "text": "A step can also be \"skipped / not applicable\", a state of its own, distinct from done.",
+   "quotes": [
+    "A step can also be \"skipped / not applicable\", a state of its own, distinct from done."
+   ],
+   "status": "new",
+   "note": "New: the \"skipped / not applicable\" state."
+  },
+  {
+   "id": "FIELD-34",
+   "text": "A step that is not optional cannot be skipped.",
+   "quotes": [
+    "A step that is not optional cannot be skipped."
+   ],
+   "status": "new",
+   "note": "New: only an optional step can be skipped."
+  },
+  {
+   "id": "FIELD-35",
+   "text": "A failed step is a warning if the step is optional and a critical warning if it is mandatory, which means every step that is not optional.",
+   "quotes": [
+    "A failed step is a warning if the step is optional and a critical warning if it is mandatory, which means every step that is not optional."
+   ],
+   "status": "new",
+   "note": "New: the warning level of a failed step."
+  },
+  {
+   "id": "FIELD-36",
+   "text": "An optional step left unanswered when the checklist is completed is recorded as skipped.",
+   "quotes": [
+    "An optional step left unanswered when the checklist is completed is recorded as skipped."
+   ],
+   "status": "new",
+   "note": "New: how an unanswered optional step is recorded."
+  },
+  {
+   "id": "FIELD-37",
+   "text": "The diver marks a step as passed in one touch, on the box of the row.",
+   "quotes": [
+    "The diver marks a step as passed in one touch, on the box of the row"
+   ],
+   "status": "new",
+   "note": "New: how a step is marked as passed."
+  },
+  {
+   "id": "FIELD-38",
+   "text": "\"failed\" and \"skipped / not applicable\" are behind a second, separate control on the same row.",
+   "quotes": [
+    "\"failed\" and \"skipped / not applicable\" are behind a second, separate control on the same row."
+   ],
+   "status": "new",
+   "note": "New: where the \"failed\" and \"skipped / not applicable\" marks are set."
+  },
+  {
+   "id": "FIELD-39",
+   "text": "A value outside a range printed by a checklist is a warning also for battery voltages, intermediate pressures and PO2.",
+   "quotes": [
+    "**Printed limits that are not about cells:** a value outside a range printed by a checklist is a warning also for battery voltages, intermediate pressures and PO2."
+   ],
+   "status": "new",
+   "note": "New: the rule of printed ranges applies to limits that are not about cells."
+  },
+  {
+   "id": "FIELD-40",
+   "text": "If the manufacturer's manual says that diving is \"prohibited\" outside the limit, it is a critical warning (red).",
+   "quotes": [
+    "If the manufacturer's manual says that diving is \"prohibited\" outside the limit, it is a critical warning (red)."
+   ],
+   "status": "new",
+   "note": "New: a limit that the manual ties to a prohibition raises a critical warning."
+  },
+  {
+   "id": "FIELD-41",
+   "text": "Where a duration is a maximum, the possibility to keep going is not offered.",
+   "quotes": [
+    "Where a duration is a maximum, the possibility to keep going is not offered."
+   ],
+   "status": "new",
+   "note": "New: no \"keep going\" on a timer whose duration is a maximum."
+  },
+  {
+   "id": "FIELD-42",
+   "text": "At the end of a timer the application shows it, vibrates and plays a sound.",
+   "quotes": [
+    "**End of a timer:** the application shows it, vibrates and plays a sound"
+   ],
+   "status": "new",
+   "note": "New: what happens at the end of a timer."
+  },
+  {
+   "id": "FIELD-43",
+   "text": "The behaviour at the end of a timer can be modified in the settings.",
+   "quotes": [
+    "this behaviour can be modified in the settings."
+   ],
+   "status": "new",
+   "note": "New: a setting for the end of a timer."
+  },
+  {
+   "id": "FIELD-44",
+   "text": "The phone also alerts when the application is in the background or the phone is locked.",
+   "quotes": [
+    "The phone also alerts when the application is in the background or the phone is locked."
+   ],
+   "status": "new",
+   "note": "New: the alert outside the application."
+  },
+  {
+   "id": "FIELD-45",
+   "text": "The time a test was really held is recorded.",
+   "quotes": [
+    "The time a test was really held is recorded."
+   ],
+   "status": "new",
+   "note": "New: the real duration of a test is recorded."
+  },
+  {
+   "id": "FIELD-46",
+   "text": "A pre-breathe left unticked appears in the record as skipped (we have no way of knowing if it has been done or not).",
+   "quotes": [
+    "A pre-breathe left unticked appears in the record as skipped: we have no way of knowing if it has been done or not."
+   ],
+   "status": "new",
+   "note": "New: how an unticked pre-breathe is recorded."
+  },
+  {
+   "id": "FIELD-47",
+   "text": "The rule of not describing the pre-breathe as a test of the scrubber is about the application's own words: a manufacturer's sentence is kept.",
+   "quotes": [
+    "This is about the application's own words. A manufacturer's sentence is kept"
+   ],
+   "status": "new",
+   "note": "New: the scope of FIELD-13 is the application's own words, not the manufacturer's sentences."
+  },
+  {
+   "id": "FIELD-48",
+   "text": "Step 21 of the JJ (\"in order to check that the soda lime is functioning correctly\") is kept in every checklist that has that case (it is a quick dry test during preparation, we actually all do it).",
+   "quotes": [
+    "step 21 of the JJ (\"in order to check that the soda lime is functioning correctly\") is a quick dry test during preparation, we actually all do it, and it is kept in every checklist that has that case."
+   ],
+   "status": "new",
+   "note": "New: the JJ step 21 and its wording are kept."
+  },
+  {
+   "id": "FIELD-49",
+   "text": "That step is a normal step, not a pre-breathe: it must be ticked like the others.",
+   "quotes": [
+    "It is a normal step, not a pre-breathe: it must be ticked like the others."
+   ],
+   "status": "new",
+   "note": "New: the quick dry test of the scrubber is a step to tick."
+  },
+  {
+   "id": "FIELD-50",
+   "text": "The pre-breathe is different: it is a full 5 minutes of breathing and monitoring just before entering the water (final ok check).",
+   "quotes": [
+    "The pre-breathe is different: it is a full 5 minutes of breathing and monitoring just before entering the water (final ok check)."
+   ],
+   "status": "new",
+   "note": "New: what the file calls a pre-breathe, as opposed to the quick dry test."
+  },
+  {
+   "id": "FIELD-51",
+   "text": "A reminder list is text only in the first version: it has no ticks and nothing is recorded for it.",
+   "quotes": [
+    "A reminder list is text only in the first version: it has no ticks and nothing is recorded for it."
+   ],
+   "status": "new",
+   "note": "New: the form of a reminder list."
+  },
+  {
+   "id": "FIELD-52",
+   "text": "A reminder list is shown after the checklist is completed.",
+   "quotes": [
+    "It is shown after the checklist is completed"
+   ],
+   "status": "new",
+   "note": "New: when a reminder list is shown."
+  },
+  {
+   "id": "FIELD-53",
+   "text": "A reminder list can be shown at any time from the unit.",
+   "quotes": [
+    "and it can be shown at any time from the unit."
+   ],
+   "status": "new",
+   "note": "New: a reminder list can be opened from the unit."
+  },
+  {
+   "id": "FIELD-54",
+   "text": "A timer is offered with the reminders, as a general tool: the diver can start it from the reminder screen, it is not tied to a step and nothing is recorded.",
+   "quotes": [
+    "A timer is offered with the reminders, as a general tool: the diver can start it from the reminder screen, it is not tied to a step and nothing is recorded."
+   ],
+   "status": "new",
+   "note": "New: a free timer on the reminder screen."
+  },
+  {
+   "id": "FIELD-55",
+   "text": "A reminder that is one step inside a checklist, such as the FX CCR pre-jump drill, is shown in place, without a tick.",
+   "quotes": [
+    "A reminder that is one step inside a checklist, such as the FX CCR pre-jump drill, is shown in place, without a tick."
+   ],
+   "status": "new",
+   "note": "New: a reminder that is a single step stays at its place in the checklist."
+  },
+  {
+   "id": "LIN-01",
+   "text": "The linearity worksheet is a specific field type, configured with the number of sensors (usually 3, but some units like the rEvo can have 5).",
+   "quotes": [
+    "The linearity worksheet is a specific field type. It is configured with the number of sensors (usually 3, but some units like the rEvo can have 5)."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "LIN-02",
+   "text": "For each sensor the diver notes the millivolts of the O2 sensor in the air.",
+   "quotes": [
+    "For each sensor:",
+    "Note the millivolts of the O2 sensor in the air."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "LIN-03",
+   "text": "The application divides that number by 0.21, which gives the theoretical value in O2.",
+   "quotes": [
+    "Divide that number by 0.21. This gives the theoretical value in O2. (Computed by the application.)"
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "LIN-04",
+   "text": "When doing the O2 flush, the diver notes the millivolts.",
+   "quotes": [
+    "When doing the O2 flush, note the millivolts."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "LIN-05",
+   "text": "The application divides the actual millivolts by the theoretical value, which gives a coefficient.",
+   "quotes": [
+    "Divide the actual millivolts by the theoretical value. This gives a coefficient that tells us how close to the theoretical value we are. (Computed by the application.)"
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "LIN-06",
+   "text": "The worksheet is shown at the relevant steps of the checklist: it cannot be filled in one go.",
+   "quotes": [
+    "The worksheet needs to be shown at the relevant steps of the checklist: it cannot be filled in one go."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "LIN-07",
+   "text": "The coefficient is shown as a percentage with 2 decimals.",
+   "quotes": [
+    "The coefficient is shown as a percentage with 2 decimals (more is useless)."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "LIN-08",
+   "text": "The application presents the result as the linearity of the cell up to 1.0 bar at the surface, not as a proof that the cell will read a setpoint of 1.2 or 1.3 correctly.",
+   "quotes": [
+    "The application presents the result as the linearity of the cell up to 1.0 bar at the surface. It is not a proof that the cell will read a setpoint of 1.2 or 1.3 correctly during the dive: current limiting cannot be checked before the dive (`docs/step-3/report.md`, 4.6)."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "LIN-09",
+   "text": "The cells are entered in the order of the dive computer, which is always the same.",
+   "quotes": [
+    "The cells are entered in the order of the dive computer. That order is always the same (and as far as I know everyone does it this way)."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "LIN-10",
+   "text": "A result below 75% is a critical warning.",
+   "quotes": [
+    "I wouldn't dive with a number below 75%: it is a critical warning. It is more of a reminder than anything else: any CCR diver would know not to dive."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "LIN-11",
+   "text": "There is no warning level above 75% and no rule for a result above 100% (the FX CCR tables have their own printed tolerance).",
+   "quotes": [
+    "There is no warning level above 75% and no rule for a result above 100% (the FX CCR tables have their own printed tolerance, see below)."
+   ],
+   "status": "reworded",
+   "note": "A parenthesis was added to the sentence: it points to the printed tolerance of the FX CCR tables (LIN-20, LIN-21). The rule on the percentage is unchanged."
+  },
+  {
+   "id": "LIN-12",
+   "text": "Context: on Arnaud's own sheets the results are around 90%, because there is still air in the loop during the O2 flush.",
+   "quotes": [
+    "On my own sheets the results are around 90%: there is still air in the loop during the O2 flush."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "LIN-13",
+   "text": "The FX CCR tables (a PO2 table, a tolerance of +/- 2 mV and +/- 0.05 instead of a percentage, a row after calibration) go in the same field type if possible; otherwise there can be 2 field types.",
+   "quotes": [
+    "The FX CCR tables add a PO2 table, a tolerance (+/- 2 mV, +/- 0.05) instead of a percentage, and a row after calibration. If it is possible to have both in the same field type, let's do it. Otherwise we can have 2 different field types."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "LIN-14",
+   "text": "The FX CCR notes that the calculation must be adjusted when the oxygen is less than 100%: the application does not ask for the oxygen purity and does not adjust, the diver needs to know that.",
+   "quotes": [
+    "The FX CCR notes that the calculation must be adjusted when the oxygen is less than 100%: the application does not ask for the oxygen purity and does not adjust, the diver needs to know that."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "LIN-15",
+   "text": "A warning saying that the linearity worksheet assumes a correct calibration of the O2 sensors is enough.",
+   "quotes": [
+    "A warning saying that the linearity worksheet assumes a correct calibration of the O2 sensors is enough."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "LIN-16",
+   "text": "A general formula editor is not wanted for now (this may be reconsidered later).",
+   "quotes": [
+    "A general formula editor is not wanted for now (this may be reconsidered later)."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "LIN-17",
+   "text": "Two checklists of `input_data` contain a calculation: the Sidewinder, with the linearity worksheet, and the FX CCR, with two tables that compare expected and measured values.",
+   "quotes": [
+    "Two checklists of `input_data` contain a calculation: the Sidewinder, with this linearity worksheet, and the FX CCR, with two tables that compare expected and measured values (see `docs/step-1/checklist-templates-analysis.md`)."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "LIN-18",
+   "text": "The 75% is judged on the value shown with 2 decimals.",
+   "quotes": [
+    "The 75% is judged on the value shown with 2 decimals."
+   ],
+   "status": "new",
+   "note": "New: which value is compared with the 75% limit."
+  },
+  {
+   "id": "LIN-19",
+   "text": "The value shown is cut, not rounded: 74.996 is shown as 74.99 and raises the critical warning.",
+   "quotes": [
+    "That value is cut, not rounded: 74.996 is shown as 74.99 and raises the critical warning."
+   ],
+   "status": "new",
+   "note": "New: the percentage is truncated to 2 decimals, not rounded."
+  },
+  {
+   "id": "LIN-20",
+   "text": "On the FX CCR tables, a reading outside the printed tolerance is a warning.",
+   "quotes": [
+    "On the FX CCR tables, a reading outside the printed tolerance is a warning"
+   ],
+   "status": "new",
+   "note": "New: the level raised by the FX CCR tables."
+  },
+  {
+   "id": "LIN-21",
+   "text": "On the FX CCR tables, a value exactly on the tolerance is inside it.",
+   "quotes": [
+    "and a value exactly on the tolerance is inside it."
+   ],
+   "status": "new",
+   "note": "New: the edge of the tolerance of the FX CCR tables."
+  },
+  {
+   "id": "CELL-01",
+   "text": "Every cell has its own identity.",
+   "quotes": [
+    "Every cell has its own identity."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "CELL-02",
+   "text": "A cell records its manufacture date as well as its installation date.",
+   "quotes": [
+    "A cell records its manufacture date as well as its installation date."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "CELL-03",
+   "text": "A cell does not need to record which device reads it; the O2ptima CM case (3C and 3H) is kept in mind and changes nothing in the first version.",
+   "quotes": [
+    "A cell does not need to record which device reads it (controller or backup). On the O2ptima CM the controller and the HUD do not read the same third sensor (3C and 3H): we keep that in mind, but it does not change for the first version."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "CELL-04",
+   "text": "The number of cells is mostly defined by the model: most models have 3, some like the rEvo can have 5.",
+   "quotes": [
+    "The number of cells is mostly defined by the model: the vast majority of CCR models have 3 O2 cells, but some models like the rEvo *can* have 5."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "CELL-05a",
+   "text": "The O2ptima CM exists with 3 or 4 cells: both are supported, as both exist in the real world.",
+   "quotes": [
+    "The O2ptima CM exists with 3 or 4 cells: we support both, as both exist in the real world."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "CELL-05b",
+   "text": "The user chooses 3 or 4 cells when creating the unit.",
+   "quotes": [
+    "The user chooses 3 or 4 cells when creating the unit"
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "CELL-05c",
+   "text": "With 4 cells the checklist shows a fourth millivolt blank.",
+   "quotes": [
+    "and with 4 the checklist shows a fourth millivolt blank."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "CELL-06",
+   "text": "Some cells are galvanic, others are solid state sensors; the only model on our list that officially supports solid state sensors is the Halcyon Symbios, and mixing them on a rEvo is an unsupported modification.",
+   "quotes": [
+    "Some cells are galvanic, others are solid state sensors. The only CCR model on our list that officially supports solid state sensors is the Halcyon Symbios. Mixing them on a rEvo (2 solid state sensors and 3 galvanic) is an unsupported modification of the rEvo."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "CELL-07a",
+   "text": "The rules live in the cell type.",
+   "quotes": [
+    "The rules live in the **cell type**."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "CELL-07b",
+   "text": "They are a configuration option that the user can edit.",
+   "quotes": [
+    "They are a configuration option that the user can edit"
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "CELL-07c",
+   "text": "They have 3 limiting factors: age, mV, and linearity health (optional).",
+   "quotes": [
+    "with 3 limiting factors:",
+    "**age**,",
+    "**mV**,",
+    "**linearity health** (optional)."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "CELL-08",
+   "text": "When a checklist gives its own range for a value and the cell type has its own levels, the most conservative of the two applies (a cell at 8.8 mV on the FX CCR, which prints 8.5 to 13 mV, still raises the level of the cell type).",
+   "quotes": [
+    "When a checklist gives its own range for a value and the cell type has its own levels, the most conservative of the two applies. For example the FX CCR checklist prints 8.5 to 13 mV in air: a cell at 8.8 mV is inside that range, and it still raises the level of the cell type."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "CELL-09",
+   "text": "A value outside the range printed by a checklist is a warning.",
+   "quotes": [
+    "A value outside the range printed by a checklist is a warning."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "CELL-10",
+   "text": "Galvanic cells: the date of installation drives the end of life; no rule is made out of what the sealed bag contains.",
+   "quotes": [
+    "Galvanic cells:",
+    "The date of installation drives the end of life: most divers count from when the bag is opened. The chemical reactions inside the sealed bag are minimal, but they do happen, at a very slow rate. What the bag contains depends on the manufacturer, so we cannot make a rule out of it."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "CELL-11a",
+   "text": "Galvanic cells: a cell past its age limit is a warning (we start being careful around the 12 to 18 month period).",
+   "quotes": [
+    "Age: we start being careful around the 12 to 18 month period. A cell past its age limit is a warning."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "CELL-11b",
+   "text": "The limit is 12 months from the date of installation by default.",
+   "quotes": [
+    "The limit is 12 months from the date of installation by default"
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "CELL-11c",
+   "text": "The limit is a configurable setting.",
+   "quotes": [
+    "and it is a configurable setting."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "CELL-12",
+   "text": "Galvanic cells: a second warning at 18 months from the date of manufacture, as one general setting for all models (Arnaud calls the point purely argumentative, because the checks tell if the cell behaves correctly).",
+   "quotes": [
+    "Age from the date of manufacture: a second warning at 18 months from the date of manufacture. It is one general setting for all models. The point is purely argumentative, because the checks tell if the cell behaves correctly and outputs the right voltage."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "CELL-13",
+   "text": "Galvanic cells, mV in air: below 10 mV is an info, below 9.5 mV a warning, below 9 mV a critical warning, the same on all models (9 mV is the lower side of the KISS range for the K-22D sensor).",
+   "quotes": [
+    "mV in air: below 10 mV is an info, below 9.5 mV is a warning and below 9 mV is a critical warning. The same levels apply to galvanic cells on all models: different levels per model make no sense. The 9 mV is the lower side of the KISS range for the K-22D sensor (\"safe to dive if the millivolt reading is between 9 and 13\")."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "CELL-14",
+   "text": "The cell type has no upper limit in air.",
+   "quotes": [
+    "The cell type has no upper limit in air."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "CELL-15",
+   "text": "A cell inside a maker's published range that starts below 9 mV can be critical: this is wanted, particularly as the levels are configurable.",
+   "quotes": [
+    "Some makers publish ranges that start below 9 mV (Analytical Industries 8.5 to 14 mV, Dive Rite 8 to 14 mV), so a cell inside those ranges can be critical: this is wanted, particularly as the levels are configurable."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "CELL-16a",
+   "text": "Galvanic cells, mV in O2: below 35 mV is a critical warning.",
+   "quotes": [
+    "mV in O2: we don't want to dive with cells below 35 mV. This is a critical warning."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "CELL-16b",
+   "text": "The cell type has no upper limit in O2.",
+   "quotes": [
+    "The cell type has no upper limit in O2."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "CELL-17",
+   "text": "Galvanic cells, linearity: below 75% is a critical warning.",
+   "quotes": [
+    "Linearity: below 75% is a critical warning."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "CELL-18",
+   "text": "Solid state sensors start with a 5 year limit, counted from the date of installation (no manufacturer gives a lifetime).",
+   "quotes": [
+    "Solid state sensors can last many years. No manufacturer gives a lifetime (`docs/step-3/report.md`, 4.7). People are talking about 15 years, that is ridiculous: we start with a 5 year limit, counted from the date of installation."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "CELL-19",
+   "text": "Cells are changed one by one: we are not supposed to change all cells at the same time.",
+   "quotes": [
+    "Cells are changed one by one: we are not supposed to change all cells at the same time."
+   ],
+   "status": "new",
+   "note": "New: cells are changed one by one."
+  },
+  {
+   "id": "CELL-20",
+   "text": "A cell does not change position and does not move to another unit, not in the first version (technically possible but highly unlikely).",
+   "quotes": [
+    "A cell does not change position and does not move to another unit, not in the first version (technically possible but highly unlikely)."
+   ],
+   "status": "new",
+   "note": "New: a cell keeps its position and its unit in the first version."
+  },
+  {
+   "id": "CELL-21",
+   "text": "A battery has no identity: a series of voltages per battery of the unit is enough.",
+   "quotes": [
+    "A battery has no identity: a series of voltages per battery of the unit is enough."
+   ],
+   "status": "new",
+   "note": "New: what is kept for a battery."
+  },
+  {
+   "id": "CELL-22",
+   "text": "On Arnaud's cells the manufacture date is just a year and a month, with no day (for example `2026-08`).",
+   "quotes": [
+    "On my cells the manufacture date is just a year and a month, with no day (for example `2026-08`)."
+   ],
+   "status": "new",
+   "note": "New: the manufacture date can be a year and a month only."
+  },
+  {
+   "id": "CELL-23",
+   "text": "When the manufacture date has no day, the limit counts from the 28 of that month.",
+   "quotes": [
+    "When the date has no day, the limit counts from the 28 of that month."
+   ],
+   "status": "new",
+   "note": "New: the day used when the manufacture date has none."
+  },
+  {
+   "id": "CELL-24",
+   "text": "When a cell has no manufacture date, the warning from the manufacture date cannot be shown: a warning tells the user that the cell is missing its manufacture date.",
+   "quotes": [
+    "When a cell has no manufacture date, the warning from the manufacture date cannot be shown: a warning tells the user that the cell is missing its manufacture date"
+   ],
+   "status": "new",
+   "note": "New: the case of a cell without a manufacture date."
+  },
+  {
+   "id": "CELL-25",
+   "text": "The warning about the missing manufacture date stays as long as the date is empty.",
+   "quotes": [
+    "and it stays as long as the date is empty."
+   ],
+   "status": "new",
+   "note": "New: how long the warning about the missing date stays."
+  },
+  {
+   "id": "CELL-26",
+   "text": "The warning about the missing manufacture date is an info (blue).",
+   "quotes": [
+    "It is an info (blue)."
+   ],
+   "status": "new",
+   "note": "New: the level of the warning about the missing date."
+  },
+  {
+   "id": "CELL-27",
+   "text": "A solid state sensor past its limit is a warning.",
+   "quotes": [
+    "A solid state sensor past its limit is a warning."
+   ],
+   "status": "new",
+   "note": "New: the level raised by a solid state sensor past its age limit."
+  },
+  {
+   "id": "CELL-28",
+   "text": "Solid state sensors can be tested with the same linearity worksheet as galvanic cells: there is no difference for the linearity check.",
+   "quotes": [
+    "Solid state sensors can be tested with the same linearity worksheet as galvanic cells: there is no difference for the linearity check."
+   ],
+   "status": "new",
+   "note": "New: the linearity worksheet applies to solid state sensors."
+  },
+  {
+   "id": "CELL-29",
+   "text": "For the millivolts of solid state sensors Arnaud has no answer, so this default is used: if the documentation of the CCR model gives values for the galvanic cells, the same values are used for the solid state cells; if it does not, we use the 75% threshold by default.",
+   "quotes": [
+    "For the millivolts I have no answer, so we use this default: if the documentation of the CCR model gives values for the galvanic cells, we use the same values for the solid state cells; if it does not, we use the 75% threshold by default."
+   ],
+   "status": "new",
+   "note": "New: the default for the millivolts of solid state sensors."
+  },
+  {
+   "id": "CELL-30",
+   "text": "Arnaud's own millivolt levels for galvanic cells, which come from no model's documentation, do not apply to a solid state sensor.",
+   "quotes": [
+    "So my own millivolt levels for galvanic cells, which come from no model's documentation, do not apply to a solid state sensor"
+   ],
+   "status": "new",
+   "note": "New: the galvanic millivolt levels of the cell type do not apply to solid state sensors."
+  },
+  {
+   "id": "CELL-31",
+   "text": "A millivolt range printed by the model's checklist or manual applies to a solid state sensor.",
+   "quotes": [
+    "a millivolt range printed by the model's checklist or manual does"
+   ],
+   "status": "new",
+   "note": "New: a printed millivolt range applies to solid state sensors."
+  },
+  {
+   "id": "CELL-32",
+   "text": "The age limit and the 75% linearity limit always apply to a solid state sensor.",
+   "quotes": [
+    "the age limit and the 75% linearity limit always apply."
+   ],
+   "status": "new",
+   "note": "New: the limits that always apply to solid state sensors."
+  },
+  {
+   "id": "BAK-01",
+   "text": "Google Drive: backup and import, not a two-way synchronization.",
+   "quotes": [
+    "**Google Drive:** backup and import, not a two-way synchronization."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "BAK-02",
+   "text": "On import it replaces everything, so a very explicit warning is needed if the local database is not empty.",
+   "quotes": [
+    "On import it replaces everything, so we need a very explicit warning if the local database is not empty."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "BAK-03",
+   "text": "Google Drive is not mandatory for the first version.",
+   "quotes": [
+    "Not mandatory for the first version."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "BAK-04",
+   "text": "Checklist import/export: an imported checklist needs to be validated before it is accepted.",
+   "quotes": [
+    "**Checklist import/export:** an imported checklist needs to be validated before it is accepted."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "BAK-05",
+   "text": "First version: an export file sent through the share sheet, which reaches Google Drive.",
+   "quotes": [
+    "**First version:** an export file sent through the share sheet, which reaches Google Drive"
+   ],
+   "status": "new",
+   "note": "New: how the backup leaves the phone in the first version."
+  },
+  {
+   "id": "BAK-06",
+   "text": "First version: no Google Drive sign-in.",
+   "quotes": [
+    "and no Google Drive sign-in."
+   ],
+   "status": "new",
+   "note": "New: no Google Drive sign-in in the first version."
+  },
+  {
+   "id": "BAK-07",
+   "text": "An import replaces everything, completed checklists included: it is the one accepted exception to \"neither modified nor deleted\".",
+   "quotes": [
+    "An import replaces everything, completed checklists included: it is the one accepted exception to \"neither modified nor deleted\"."
+   ],
+   "status": "new",
+   "note": "New: the import is an exception to the immutability of completed checklists (CHK-14)."
+  },
+  {
+   "id": "CHK-01a",
+   "text": "Settings hold the user's name.",
+   "quotes": [
+    "Settings with the user's name"
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "CHK-01b",
+   "text": "Settings hold the CCR units the user owns.",
+   "quotes": [
+    "its owned CCR units"
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "CHK-01c",
+   "text": "Settings hold the default unit; if only one unit is owned it is the default one.",
+   "quotes": [
+    "default one (if only one unit is owned it is the default one)"
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "CHK-01d",
+   "text": "Settings offer dark, light or system mode.",
+   "quotes": [
+    "the possibility to select dark/light/system mode"
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "CHK-01e",
+   "text": "Settings hold the units (Metric / Imperial).",
+   "quotes": [
+    "the units (Metric / Imperial)"
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "CHK-01f",
+   "text": "Settings hold the language.",
+   "quotes": [
+    "and the language."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "CHK-02",
+   "text": "Create a checklist from scratch; a wizard helps the user with the fields to add and their type.",
+   "quotes": [
+    "Create a checklist from scratch (a wizard helps the user with the fields to add and their type)."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "CHK-03",
+   "text": "The checklist needs to be attached to a CCR model, and the number and type of O2 cells needs to be configurable.",
+   "quotes": [
+    "The checklist needs to be attached to a CCR model and the number and type of O2 cells needs to be configurable (see `O2 cells` above)."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "CHK-04",
+   "text": "\"Execute\" a checklist: the process can be started for any unit defined, and uses the default one by default.",
+   "quotes": [
+    "\"Execute\" a checklist: start a checklist process (process can be started for any units defined, but uses the `default` one by default)",
+    "and help the user run the checklist."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "CHK-05",
+   "text": "The user data (name, date, time) are pre-filled.",
+   "quotes": [
+    "pre-fill user data (name, date, time)"
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "CHK-06",
+   "text": "No hand-holding (no slow animation, no fields that appear over time); a scrollable checklist is probably the best format.",
+   "quotes": [
+    "Technical scuba divers are \"no non-sense\" divers so we don't need to hold their hands, have slow moving animation, fields that appears over time, etc. A scrollable checklist is probably the best format."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "CHK-07",
+   "text": "Every time a field is changed, the current state of the checklist is saved (the user may leave the application, for example for its calculator).",
+   "quotes": [
+    "The user may have to leave the application to use its calculator for example, so every time a field is changed, we need to save the current state of the checklist."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "CHK-08",
+   "text": "The date is a pre-filled editable field, in case the diver wants to add its past checklist manually.",
+   "quotes": [
+    "The date needs to be changeable by hand (it is a pre-filled editable field) in case the diver wants to add its past checklist manually."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "CHK-09",
+   "text": "There is never more than one checklist in progress.",
+   "quotes": [
+    "One checklist at a time: a diver should be focused on the current checklist, so there is never more than one checklist in progress."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "CHK-10",
+   "text": "Before marking the checklist as complete, a big button forces the question \"Are you certain that you correctly check everything (need I remind you that your life depend on it)?\"; when the user clicks it, the checklist is marked completed.",
+   "quotes": [
+    "When the diver is done, before marking the checklist as complete, we need to have a big button that forces the question \"Are you certain that you correctly check everything (need I remind you that your life depend on it)?\". When the user click it, we mark the checklist at completed."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "CHK-11",
+   "text": "When the checklist is validated, two lines are shown, for every CCR: \"Always perform a bubble check\" and \"Always know your PO2\".",
+   "quotes": [
+    "When the checklist is validated, we show these 2 lines, for every CCR: \"Always perform a bubble check\" and \"Always know your PO2\". They are fundamentally important advice that everyone should keep in mind."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "CHK-12",
+   "text": "A checklist can also end with an \"Aborted / Do not dive\" outcome.",
+   "quotes": [
+    "A checklist can also end with an \"Aborted / Do not dive\" outcome."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "CHK-13",
+   "text": "When a checklist has a critical warning, the final confirmation says so and offers \"Aborted / Do not dive\" first; the application still never blocks.",
+   "quotes": [
+    "When a checklist has a critical warning, the final confirmation says so and offers \"Aborted / Do not dive\" first. The application still never blocks: the diver can complete the checklist."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "CHK-14",
+   "text": "Once a checklist is marked completed it is immutable: it can be neither modified nor deleted (in the first version at least).",
+   "quotes": [
+    "Once a checklist is marked completed it is immutable: it can be neither modified nor deleted (in the first version at least)."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "CHK-15",
+   "text": "Import a manual checklist by scanning a picture of a manually filled checklist.",
+   "quotes": [
+    "Import a manual checklist: import a checklist by scanning a picture of a manually filled checklist (see `Import of a manual checklist` below)."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "CHK-16",
+   "text": "List past checklists: each element is clickable and shows a read-only representation of the checklist.",
+   "quotes": [
+    "List past checklists: each element of the list is clickable and shows a read-only representation of the checklist."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "CHK-17",
+   "text": "The user can tell the application that it changed the O2 cells, which sets the change date to now.",
+   "quotes": [
+    "Utility: the user need to have the ability to tell the application that it changed the O2 cells (this sets the change date to now)."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "CHK-18",
+   "text": "If no information is available, the user can input an approximate date for the last change.",
+   "quotes": [
+    "If no information are available, the user need to be able to input an approximate date for the last change date."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "CHK-19",
+   "text": "A warning is displayed when the galvanic cells are nearing their end of life, on the home screen, during the checklist and as a notification.",
+   "quotes": [
+    "We need to display a warning when the galvanic cells are nearing their end of life. The warning is shown on the home screen, during the checklist and as a notification."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "CHK-20",
+   "text": "The features listed under \"Features\" need to be implemented for the first version of the application.",
+   "quotes": [
+    "Here is a list of the features that needs to be implemented for the first version of the application."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "CHK-21",
+   "text": "A checklist in progress must be completed, aborted or cancelled before another one is started.",
+   "quotes": [
+    "A checklist in progress must be completed, aborted or cancelled before another one is started."
+   ],
+   "status": "new",
+   "note": "New: what must happen to the checklist in progress before another one starts."
+  },
+  {
+   "id": "CHK-22",
+   "text": "A checklist in progress can simply be cancelled, for example when it was started by mistake.",
+   "quotes": [
+    "It can simply be cancelled, for example when it was started by mistake"
+   ],
+   "status": "new",
+   "note": "New: a checklist can be cancelled."
+  },
+  {
+   "id": "CHK-23",
+   "text": "A cancelled checklist is not recorded, and so it is not in the statistics.",
+   "quotes": [
+    "a cancelled checklist is not recorded, and so it is not in the statistics."
+   ],
+   "status": "new",
+   "note": "New: a cancelled checklist leaves no record."
+  },
+  {
+   "id": "CHK-24",
+   "text": "Cancelling asks for a confirmation.",
+   "quotes": [
+    "Cancelling asks for a confirmation"
+   ],
+   "status": "new",
+   "note": "New: the confirmation of a cancellation."
+  },
+  {
+   "id": "CHK-25",
+   "text": "Cancelling is possible at any moment before the checklist is completed.",
+   "quotes": [
+    "and is possible at any moment before the checklist is completed."
+   ],
+   "status": "new",
+   "note": "New: when a checklist can be cancelled."
+  },
+  {
+   "id": "CHK-26",
+   "text": "When a checklist is reopened after a long pause, the earlier ticks stay as they are.",
+   "quotes": [
+    "When a checklist is reopened after a long pause, the earlier ticks stay as they are"
+   ],
+   "status": "new",
+   "note": "New: the ticks are kept after a long pause."
+  },
+  {
+   "id": "CHK-27",
+   "text": "A checklist reopened after a long pause reopens where it was left.",
+   "quotes": [
+    "and it reopens where it was left."
+   ],
+   "status": "new",
+   "note": "New: where a checklist reopens."
+  },
+  {
+   "id": "CHK-28",
+   "text": "We can offer to redo the positive check (the negative one is going to be false, because the unit is still full of oxygen).",
+   "quotes": [
+    "We can offer to redo the positive check (the negative one is going to be false, because the unit is still full of oxygen)."
+   ],
+   "status": "new",
+   "note": "New: an offer to redo the positive check after a long pause."
+  },
+  {
+   "id": "CHK-29",
+   "text": "The offer appears after 6 hours by default (or else we might bug the cave divers, who often have a long walk to their dive site).",
+   "quotes": [
+    "The offer appears after 6 hours by default (or else we might bug the cave divers, who often have a long walk to their dive site)"
+   ],
+   "status": "new",
+   "note": "New: the delay after which the offer appears."
+  },
+  {
+   "id": "CHK-30",
+   "text": "The offer appears on every checklist that has a positive check.",
+   "quotes": [
+    "on every checklist that has a positive check."
+   ],
+   "status": "new",
+   "note": "New: the checklists on which the offer appears."
+  },
+  {
+   "id": "CHK-31",
+   "text": "A checklist dated in the past: its millivolts belong to the cells that were installed at that date.",
+   "quotes": [
+    "A checklist dated in the past: its millivolts belong to the cells that were installed at that date."
+   ],
+   "status": "new",
+   "note": "New: the cells that receive the millivolts of a checklist dated in the past."
+  },
+  {
+   "id": "CHK-32",
+   "text": "If no cell is recorded for that date, the value is recorded and the cells are created on demand (obviously the unit had cells at that time).",
+   "quotes": [
+    "If no cell is recorded for that date, the value is recorded and the cells are created on demand (obviously the unit had cells at that time)."
+   ],
+   "status": "new",
+   "note": "New: the case where no cell is recorded at the date of the checklist."
+  },
+  {
+   "id": "CHK-33",
+   "text": "The diver can abort at any moment.",
+   "quotes": [
+    "The diver can abort at any moment."
+   ],
+   "status": "new",
+   "note": "New: when a checklist can be aborted."
+  },
+  {
+   "id": "CHK-34",
+   "text": "A second confirmation is a must have, to avoid aborting by mistake.",
+   "quotes": [
+    "A second confirmation is a must have, to avoid aborting by mistake"
+   ],
+   "status": "new",
+   "note": "New: the confirmation of an abort."
+  },
+  {
+   "id": "CHK-35",
+   "text": "A reason can be given for an abort (optional).",
+   "quotes": [
+    "and a reason can be given (optional)."
+   ],
+   "status": "new",
+   "note": "New: the optional reason of an abort."
+  },
+  {
+   "id": "CHK-36",
+   "text": "An aborted checklist is kept in the history.",
+   "quotes": [
+    "An aborted checklist is kept in the history"
+   ],
+   "status": "new",
+   "note": "New: an aborted checklist is in the history."
+  },
+  {
+   "id": "CHK-37",
+   "text": "An aborted checklist is immutable like a completed one.",
+   "quotes": [
+    "and is immutable like a completed one."
+   ],
+   "status": "new",
+   "note": "New: an aborted checklist is immutable."
+  },
+  {
+   "id": "CHK-38",
+   "text": "The values of an aborted checklist count in the statistics (maybe with a filter to exclude the aborted ones).",
+   "quotes": [
+    "Its values count in the statistics (maybe with a filter to exclude the aborted ones)."
+   ],
+   "status": "new",
+   "note": "New: the aborted checklists are in the statistics."
+  },
+  {
+   "id": "CHK-39",
+   "text": "The two lines \"Always perform a bubble check\" and \"Always know your PO2\" are not shown after an abort.",
+   "quotes": [
+    "The two lines above are not shown after an abort."
+   ],
+   "status": "new",
+   "note": "New: an exception to CHK-11 after an abort."
+  },
+  {
+   "id": "CHK-40",
+   "text": "A pre-configured checklist can be edited by the user (a copy is preferred).",
+   "quotes": [
+    "A pre-configured checklist can be edited by the user (a copy is preferred)."
+   ],
+   "status": "new",
+   "note": "New: the user can edit a pre-configured checklist."
+  },
+  {
+   "id": "CHK-41",
+   "text": "The metadata of an edited pre-configured checklist record that it has been altered by the user.",
+   "quotes": [
+    "Its metadata record that it has been altered by the user"
+   ],
+   "status": "new",
+   "note": "New: the alteration is recorded in the metadata of the checklist."
+  },
+  {
+   "id": "CHK-42",
+   "text": "The records of an edited pre-configured checklist are marked as modified from the original.",
+   "quotes": [
+    "and its records are marked as modified from the original."
+   ],
+   "status": "new",
+   "note": "New: the records made with an edited checklist are marked."
+  },
+  {
+   "id": "CHK-43",
+   "text": "The end-of-life warning starts 1 month before the limit (which seems sufficient to order new cells).",
+   "quotes": [
+    "It starts 1 month before the limit, which seems sufficient to order new cells"
+   ],
+   "status": "new",
+   "note": "New: when the end-of-life warning starts."
+  },
+  {
+   "id": "CHK-44",
+   "text": "The end-of-life warning is an info (blue) during that month, then a warning (orange) at the limit.",
+   "quotes": [
+    "an info (blue) during that month, then a warning (orange) at the limit."
+   ],
+   "status": "new",
+   "note": "New: the levels of the end-of-life warning."
+  },
+  {
+   "id": "CHK-45",
+   "text": "The end-of-life warning applies to the three age limits (installation, manufacture, solid state).",
+   "quotes": [
+    "It applies to the three age limits (installation, manufacture, solid state)."
+   ],
+   "status": "new",
+   "note": "New: the age limits covered by the end-of-life warning."
+  },
+  {
+   "id": "CHK-46",
+   "text": "The notification is sent once per cell and per limit, when the month before the limit starts.",
+   "quotes": [
+    "The notification is sent once per cell and per limit, when the month before the limit starts."
+   ],
+   "status": "new",
+   "note": "New: when and how often the notification is sent."
+  },
+  {
+   "id": "IMP-01",
+   "text": "The feature discovers the field/value pairs in the picture and matches them to our own fields; it does not recognize a specific checklist.",
+   "quotes": [
+    "The goal is for the feature to be sufficiently intelligent to discover the fields/values pairs in the picture and match them to our own fields (not to recognize a specific checklist)."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "IMP-02",
+   "text": "The recognition runs on the device.",
+   "quotes": [
+    "The recognition runs on the device."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "IMP-03",
+   "text": "The scan pre-fills a new checklist; the user reviews the data before it is saved and completes the missing fields, including the mandatory ones.",
+   "quotes": [
+    "The scan basically pre-fills a new checklist that needs to be validated by the user. The user reviews the data before it is saved and completes the fields that are missing, including the mandatory ones."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "IMP-04",
+   "text": "This review is the only moment the data can be changed; once validated, the checklist is immutable like any other.",
+   "quotes": [
+    "This is the only moment the data can be changed: the OCR may not be accurate enough. Once validated, the checklist is immutable like any other."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "IMP-05",
+   "text": "The picture does not need to be kept alongside the record.",
+   "quotes": [
+    "The picture does not need to be kept alongside the record."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "IMP-06",
+   "text": "Expect calculated columns left blank.",
+   "quotes": [
+    "Paper checklists are filled by humans. The scans in `input_data/scanned_checklists` show what to expect:",
+    "calculated columns are sometimes left blank,"
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "IMP-07",
+   "text": "Expect the linearity written sometimes as a coefficient (0.91) and sometimes as a percentage (91).",
+   "quotes": [
+    "the linearity is written sometimes as a coefficient (0.91) and sometimes as a percentage (91),"
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "IMP-08",
+   "text": "Expect the computer battery voltage written in the margin.",
+   "quotes": [
+    "the computer battery voltage is written in the margin because the paper form has no field for it,"
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "IMP-09a",
+   "text": "Expect dates written in several formats.",
+   "quotes": [
+    "dates are written in several formats"
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "IMP-09b",
+   "text": "A date that can be read two ways follows the regional setting of the phone, and stays editable until the checklist is validated.",
+   "quotes": [
+    "(a date that can be read two ways follows the regional setting of the phone, and stays editable until the checklist is validated),"
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "IMP-10",
+   "text": "Expect extra information written by hand.",
+   "quotes": [
+    "extra information is sometimes written by hand."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "IMP-11",
+   "text": "The application computes the calculated values itself.",
+   "quotes": [
+    "The application computes the calculated values itself."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "IMP-12",
+   "text": "More hand-filled checklists will be added to `input_data/scanned_checklists`.",
+   "quotes": [
+    "More hand-filled checklists will be added to `input_data/scanned_checklists`."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "IMP-13",
+   "text": "A mandatory value that cannot be read on the picture is left empty.",
+   "quotes": [
+    "A mandatory value that cannot be read on the picture is left empty"
+   ],
+   "status": "new",
+   "note": "New: an unreadable mandatory value is left empty."
+  },
+  {
+   "id": "IMP-14",
+   "text": "The user must fill a mandatory value left empty before the checklist can be saved.",
+   "quotes": [
+    "and the user must fill it before the checklist can be saved."
+   ],
+   "status": "new",
+   "note": "New: an imported checklist cannot be saved with an empty mandatory value."
+  },
+  {
+   "id": "IMP-15",
+   "text": "The picture is taken in the application or picked from the gallery: both.",
+   "quotes": [
+    "The picture is taken in the application or picked from the gallery: both."
+   ],
+   "status": "new",
+   "note": "New: the two sources of the picture."
+  },
+  {
+   "id": "IMP-16",
+   "text": "At the end of the measurement of the recognition engines (milestone M1 of the plan), a build is made that Arnaud tests on a real phone.",
+   "quotes": [
+    "At the end of the measurement of the recognition engines (milestone M1 of the plan), a build is made that I test on a real phone."
+   ],
+   "status": "new",
+   "note": "New: a build for a test on a real phone after the measurement of the engines."
+  },
+  {
+   "id": "IMP-17",
+   "text": "A false value is worse than an empty field.",
+   "quotes": [
+    "A false value is worse than an empty field."
+   ],
+   "status": "new",
+   "note": "New: the principle that guides the import."
+  },
+  {
+   "id": "IMP-18",
+   "text": "An import that needs Google Play Services is acceptable.",
+   "quotes": [
+    "An import that needs Google Play Services is acceptable."
+   ],
+   "status": "new",
+   "note": "New: Google Play Services are accepted for the import."
+  },
+  {
+   "id": "IMP-19",
+   "text": "Google ML Kit, which sends usage metrics to Google while the images stay on the phone, is acceptable too.",
+   "quotes": [
+    "So is Google ML Kit, which sends usage metrics to Google while the images stay on the phone."
+   ],
+   "status": "new",
+   "note": "New: Google ML Kit is accepted for the import."
+  },
+  {
+   "id": "IMP-20",
+   "text": "Two were added on 2026-12-04 as test material: a Sidewinder checklist with a box left unticked, and an O2ptima checklist filled by hand, with boxes left unticked and decimals written with a comma and with a dot.",
+   "quotes": [
+    "Two were added on 2026-12-04 as test material: a Sidewinder checklist with a box left unticked, and an O2ptima checklist filled by hand, with boxes left unticked and decimals written with a comma and with a dot."
+   ],
+   "status": "new",
+   "note": "New: the two hand-filled checklists added on 2026-12-04."
+  },
+  {
+   "id": "PRE-01a",
+   "text": "The application ships with checklists for the FX CCR, JJ, O2ptima CM, rEvo, Sidewinder and Symbios CM.",
+   "quotes": [
+    "The application ships with checklists for the FX CCR, JJ, O2ptima CM, rEvo, Sidewinder and Symbios CM."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "PRE-01b",
+   "text": "We have the rights to ship them.",
+   "quotes": [
+    "We have the rights to ship them."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "PRE-02",
+   "text": "The O2ptima CM ships with all 3 of its lists: the assembly checklist and the \"Survival Checklist\" as checklists, the \"Preflight Checklist\" as a reminder.",
+   "quotes": [
+    "The O2ptima CM has 3 checklists in `input_data`: the assembly checklist, the \"Survival Checklist\" and the \"Preflight Checklist\".",
+    "All 3 ship with the O2ptima CM: the assembly checklist and the \"Survival Checklist\" as checklists, and the \"Preflight Checklist\" shown as a reminder."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "PRE-03",
+   "text": "The Sidewinder checklist gets a real field for the computer battery voltage: ticking the box is mandatory, recording the voltage is optional.",
+   "quotes": [
+    "The Sidewinder checklist gets a real field for the computer battery voltage (for statistics purposes). Ticking the box is mandatory and recording the measured voltage is optional."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "PRE-04",
+   "text": "The \"v4\" of the Sidewinder file name is the Protec versioning, not ours.",
+   "quotes": [
+    "The \"v4\" in the name of the Sidewinder file is the Protec versioning, not ours."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "PRE-05a",
+   "text": "The Sidewinder pre-configured checklist merges the Protec sheet with the manufacturer's own \"Predive Checklist\" (KISS manual R.5).",
+   "quotes": [
+    "The Sidewinder pre-configured checklist merges the Protec sheet with the manufacturer's own \"Predive Checklist\" (KISS manual R.5)."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "PRE-05b",
+   "text": "The merged checklist needs Arnaud's validation.",
+   "quotes": [
+    "The merged checklist needs my validation."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "PRE-06",
+   "text": "When a checklist prints a limit but no blank to write the value (JJ intermediate pressures, rEvo and FX CCR battery voltages), the pre-configured checklist adds a field to record the value.",
+   "quotes": [
+    "More generally, when a checklist prints a limit but no blank to write the value (JJ intermediate pressures, rEvo and FX CCR battery voltages), the pre-configured checklist adds a field to record the value."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "PRE-07a",
+   "text": "The rEvo can have a lot of configurations, so it will need multiple variations.",
+   "quotes": [
+    "The rEvo can have a lot of configurations, so it will need multiple variations."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "PRE-07b",
+   "text": "The rEvo variations use 3 to 5 galvanic cells, with no solid state sensors in the pre-configured variations.",
+   "quotes": [
+    "They use 3 to 5 galvanic cells (no solid state sensors in the pre-configured variations)"
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "PRE-07c",
+   "text": "In the rEvo variations the pre-jump check is shown as a reminder.",
+   "quotes": [
+    "the pre-jump check shown as a reminder"
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "PRE-07d",
+   "text": "The value validation of the rEvo variations is taken from the 2 rEvo documents of `input_data`.",
+   "quotes": [
+    "and the value validation, taken from the 2 rEvo documents of `input_data`."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "PRE-08",
+   "text": "For the rEvo battery voltages the most conservative values are used: 1.4 V and 3.4 V.",
+   "quotes": [
+    "For the rEvo battery voltages, the two documents differ (\">1.25V/3.30V\" and \"INT > 1.4V or 3.4V\"). The most conservative values are used: 1.4 V and 3.4 V."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "PRE-09a",
+   "text": "Each titled checklist of a document is a separate checklist in the application (four for Symbios).",
+   "quotes": [
+    "Each titled checklist of a document is a separate checklist in the application (four for Symbios)."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "PRE-09b",
+   "text": "The pre-entry lists are the exception: they are shown as a reminder.",
+   "quotes": [
+    "The pre-entry lists are the exception: they are shown as a reminder (see `Fields`)."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "PRE-10",
+   "text": "For the JJ, section 9.1 is the checklist; sections 9.2 and 9.3 are shown as a reminder.",
+   "quotes": [
+    "For the JJ, section 9.1 is the checklist. Sections 9.2 and 9.3 are shown as a reminder."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "PRE-11a",
+   "text": "The \"O2ptima CMCL\" of the assembly form is the same unit as the O2ptima CM.",
+   "quotes": [
+    "The \"O2ptima CMCL\" of the assembly form is the same unit as the O2ptima CM."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "PRE-11b",
+   "text": "In step 8 of that form, \"EAC / Sorb\" and \"New / Used\" are choices.",
+   "quotes": [
+    "In its step 8, \"EAC / Sorb\" and \"New / Used\" are choices"
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "PRE-11c",
+   "text": "In step 8 of that form, the minutes are the time already used.",
+   "quotes": [
+    "and the minutes are the time already used."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "PRE-12",
+   "text": "The JJ and FX CCR checklists keep the scrubber time field, with a warning saying that their manuals forbid any re-use of the absorbent (the reality: divers use the \"stack timer\" of their computer to measure the time remaining on the scrubber).",
+   "quotes": [
+    "The JJ and FX CCR manuals forbid any re-use of the absorbent (JJ: \"Soda lime that has already been used must never be used for another dive.\"). Their checklists keep the scrubber time field, with a warning saying so. The reality is that we all have a \"stack timer\" on our computer and we use it to measure the time remaining on the scrubber."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "PRE-13a",
+   "text": "For the FX CCR leak test, the pressures are in bar.",
+   "quotes": [
+    "For the FX CCR leak test, the pressures are in bar."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "PRE-13b",
+   "text": "For the FX CCR leak test, any drop is a warning (no source tolerates any loss).",
+   "quotes": [
+    "No source tolerates any loss (`docs/step-3/report.md`, 4.8): any drop is a warning."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "PRE-13c",
+   "text": "The FX CCR leak-test warning is not blocking.",
+   "quotes": [
+    "It is not blocking."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "PRE-14",
+   "text": "The FX CCR checklist adds three steps from the manufacturer's manual (iQsub, Edition 2025.1): both intermediate pressures within 9.5 ± 0.5 bar and stable, a bubble check before 3 m, and a PO2 check in the water.",
+   "quotes": [
+    "The FX CCR checklist adds three steps that the manufacturer's manual (iQsub, Edition 2025.1) has and that the SubGravity form lacks: both intermediate pressures within 9.5 ± 0.5 bar and stable (\"It is prohibited to dive the unit\" otherwise), a bubble check before 3 m, and a PO2 check in the water."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "PRE-15",
+   "text": "The bubble check and the PO2 check happen in the water, so they are reminders; the intermediate pressure step comes in addition to the leak test.",
+   "quotes": [
+    "The last two happen in the water, so they are reminders (see `Fields`). The intermediate pressure step comes in addition to the leak test, not in its place."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "PRE-16a",
+   "text": "For the FX CCR pressure tests the timer is 3 minutes, with the possibility for the diver to keep going (the 3 minutes are Arnaud's: the checklist prints \"1 minute min\" and the manual says \"wait a few minutes\").",
+   "quotes": [
+    "For the FX CCR pressure tests, the timer is 3 minutes, with the possibility for the diver to keep going. The checklist prints \"1 minute min\" and the manual says \"wait a few minutes\": the 3 minutes are mine."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "PRE-16b",
+   "text": "The 3 minutes are for the FX CCR: the other units keep the durations of their own documents.",
+   "quotes": [
+    "They are for the FX CCR: the other units keep the durations of their own documents."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "PRE-17a",
+   "text": "For the Sidewinder, the durations of the loop tests are those of the KISS manual; for the negative test, \"60 seconds is adequate\".",
+   "quotes": [
+    "For the Sidewinder, the durations of the loop tests are those of the KISS manual. For the negative test: \"60 seconds is adequate\""
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "PRE-17b",
+   "text": "The timer of the Sidewinder negative test stops at 60 seconds, with no possibility to keep going.",
+   "quotes": [
+    "Its timer stops at 60 seconds, with no possibility to keep going"
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "PRE-17c",
+   "text": "The application shows the sentence \"(Longer is not necessary and will damage the diaphragm.)\" with that test.",
+   "quotes": [
+    "\"(Longer is not necessary and will damage the diaphragm.)\"",
+    "and the application shows that sentence."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "PRE-18",
+   "text": "For the Sidewinder positive test the default is 3 minutes (the manual gives no number: the counterlungs must stay firm \"for several minutes\").",
+   "quotes": [
+    "For the positive test the manual gives no number (the counterlungs must stay firm \"for several minutes\"): we default to 3 minutes."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "PRE-19",
+   "text": "For the Symbios the English version prevails, for the whole checklist: we translate the English checklist ourselves into every language, Spanish included.",
+   "quotes": [
+    "For the Symbios, Halcyon's French, German and Polish checklists differ from the English one. The English version prevails, for the whole checklist: we translate the English checklist ourselves into every language, Spanish included."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "PRE-20",
+   "text": "For the JJ, the controller and solenoid battery voltages of step 20 are recorded without a limit.",
+   "quotes": [
+    "For the JJ, step 20 asks to check the controller and solenoid battery voltages and no JJ-CCR manual gives a minimum: the voltages are recorded without a limit."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "PRE-21",
+   "text": "Post-dive checklists are not in the first version; the O2ptima \"Post Dive Checklist\" is in `input_data` for later.",
+   "quotes": [
+    "Post-dive checklists are not in the first version. The O2ptima \"Post Dive Checklist\" is in `input_data` for later."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "PRE-22a",
+   "text": "Versions are our own for every checklist: the manufacturer's versioning is not used.",
+   "quotes": [
+    "Versions are our own for every checklist: we do not use the manufacturer's versioning."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "PRE-22b",
+   "text": "The version is only shown in an \"About\" or \"Info\" tab of the checklist.",
+   "quotes": [
+    "The version is only shown in an \"About\" or \"Info\" tab of the checklist."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "PRE-23",
+   "text": "That tab also names the manufacturer's document and revision the checklist was made from.",
+   "quotes": [
+    "That tab also names the manufacturer's document and revision the checklist was made from."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "PRE-24",
+   "text": "The title of the Symbios checklist is \"Symbios\" for now.",
+   "quotes": [
+    "The title of the Symbios checklist is \"Symbios\" for now."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "PRE-25",
+   "text": "For the O2ptima CM the real checklist is the assembly one; the pre-flight is just the final check before entering the water and might be of limited use in our context.",
+   "quotes": [
+    "The real checklist is the assembly one. The pre-flight is just the final check before entering the water, and it might be of limited use in our context."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "PRE-26",
+   "text": "The rights also cover the text taken from the KISS manual and from the iQsub manual.",
+   "quotes": [
+    "This also covers the text taken from the KISS manual and from the iQsub manual"
+   ],
+   "status": "new",
+   "note": "New: the rights cover the text taken from the two manuals."
+  },
+  {
+   "id": "PRE-27",
+   "text": "The text taken from the manuals can be reformulated, just to be sure.",
+   "quotes": [
+    "it can be reformulated, just to be sure."
+   ],
+   "status": "new",
+   "note": "New: the text of the manuals can be reformulated."
+  },
+  {
+   "id": "PRE-28",
+   "text": "The merged Sidewinder checklist is one merged list.",
+   "quotes": [
+    "It is one merged list."
+   ],
+   "status": "new",
+   "note": "New: the merge gives one list."
+  },
+  {
+   "id": "PRE-29",
+   "text": "When the two documents order things differently the KISS order leads, except for the gases, where the Protec order makes more sense: the millivolts in air first, then the oxygen flush.",
+   "quotes": [
+    "When the two documents order things differently the KISS order leads, except for the gases, where the Protec order makes more sense: the millivolts in air first, then the oxygen flush."
+   ],
+   "status": "new",
+   "note": "New: the order of the merged Sidewinder checklist."
+  },
+  {
+   "id": "PRE-30",
+   "text": "The Protec assembly steps go between the two sheets of the KISS checklist, whose second sheet is done on the assembled unit.",
+   "quotes": [
+    "The Protec assembly steps go between the two sheets of the KISS checklist, whose second sheet is done on the assembled unit."
+   ],
+   "status": "new",
+   "note": "New: the place of the Protec assembly steps in the merged checklist."
+  },
+  {
+   "id": "PRE-31",
+   "text": "The style of the merged Sidewinder checklist is that of Protec.",
+   "quotes": [
+    "The style is that of Protec"
+   ],
+   "status": "new",
+   "note": "New: the style of the merged checklist."
+  },
+  {
+   "id": "PRE-32",
+   "text": "When both documents have the same step the Protec words are kept.",
+   "quotes": [
+    "and when both documents have the same step the Protec words are kept."
+   ],
+   "status": "new",
+   "note": "New: the wording kept for a step that both documents have."
+  },
+  {
+   "id": "PRE-33",
+   "text": "The KISS text, written for all KISS units, is adapted to the Sidewinder if it is cheap.",
+   "quotes": [
+    "The KISS text, written for all KISS units, is adapted to the Sidewinder if it is cheap."
+   ],
+   "status": "new",
+   "note": "New: the KISS text is adapted to the Sidewinder, if it is cheap."
+  },
+  {
+   "id": "PRE-34",
+   "text": "The checklists that have no blank for the millivolts of the O2 sensors get millivolt fields in air and in oxygen: the JJ and the Symbios, which have no millivolt step, the O2ptima \"Survival Checklist\", which only says to check the readings, and the rEvo, which records them in air only.",
+   "quotes": [
+    "The checklists that have no blank for the millivolts of the O2 sensors get millivolt fields in air and in oxygen: the JJ and the Symbios, which have no millivolt step, the O2ptima \"Survival Checklist\", which only says to check the readings, and the rEvo, which records them in air only."
+   ],
+   "status": "new",
+   "note": "New: millivolt fields are added to the checklists that have no blank for them."
+  },
+  {
+   "id": "PRE-35",
+   "text": "Where both readings exist, the linearity is computed.",
+   "quotes": [
+    "Where both readings exist, the linearity is computed."
+   ],
+   "status": "new",
+   "note": "New: the linearity is computed wherever the two readings exist."
+  },
+  {
+   "id": "PRE-36",
+   "text": "These added fields are mandatory, like all sensor millivolts: we do it this way for the first version and see the users' feedback.",
+   "quotes": [
+    "These added fields are mandatory, like all sensor millivolts: we do it this way for the first version and see the users' feedback."
+   ],
+   "status": "new",
+   "note": "New: the added millivolt fields are mandatory, for the first version."
+  },
+  {
+   "id": "PRE-37",
+   "text": "rEvo units differ by their size, frame material, canister size, counterlung size, manual (mCCR) or hybrid (hCCR), the rEvo Monitoring System (rMS) for real-time scrubber tracking, and the computer (with or without a Shearwater Petrel).",
+   "quotes": [
+    "rEvo units differ by their size, frame material, canister size, counterlung size, manual (mCCR) or hybrid (hCCR), the rEvo Monitoring System (rMS) for real-time scrubber tracking, and the computer (with or without a Shearwater Petrel)."
+   ],
+   "status": "new",
+   "note": "New: what differs between rEvo units."
+  },
+  {
+   "id": "PRE-38",
+   "text": "The number of O2 sensors of a rEvo is 3 minimum for a mCCR, 4 minimum for a hCCR, and 5 by default (count taken from the rEvo official website).",
+   "quotes": [
+    "The number of O2 sensors is 3 minimum for a mCCR, 4 minimum for a hCCR, and 5 by default (count taken from the rEvo official website)."
+   ],
+   "status": "new",
+   "note": "New: the number of O2 sensors of a rEvo by configuration."
+  },
+  {
+   "id": "PRE-39",
+   "text": "The first version ships the default rEvo variation, with 5 cells.",
+   "quotes": [
+    "The first version ships the default variation, with 5 cells."
+   ],
+   "status": "new",
+   "note": "New: the rEvo variation of the first version."
+  },
+  {
+   "id": "STAT-01",
+   "text": "O2 cells millivolt evolution over time, per cell.",
+   "quotes": [
+    "O2 cells millivolt evolution over time (per cell)"
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "STAT-02",
+   "text": "Time since an O2 cell was changed, per cell.",
+   "quotes": [
+    "time since an O2 cell was changed (per cell)"
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "STAT-03",
+   "text": "Charge of the computer battery over time.",
+   "quotes": [
+    "charge of the computer battery over time."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "STAT-04",
+   "text": "Everything else that can be measured.",
+   "quotes": [
+    "everything else that can be measured."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "TEST-01",
+   "text": "Both unit and functional tests.",
+   "quotes": [
+    "Both unit and functional tests."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "TEST-02",
+   "text": "Coverage expectation: 85%.",
+   "quotes": [
+    "Coverage expectation: 85%."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "TEST-03",
+   "text": "Tested on API 36 (Android 16.0); a generic Genymotion device is fine.",
+   "quotes": [
+    "Tested on API 36 (Android 16.0). A generic Genymotion device is fine."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "TEST-04",
+   "text": "The OCR is tested with the media injection of Genymotion.",
+   "quotes": [
+    "The OCR is tested with the media injection of Genymotion."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "TEST-05",
+   "text": "Media can be given through the media folder (`$HOME/.Genymobile/Genymotion/media`, see https://docs.genymotion.com/features/media_injection/#media-inputs); it is not ideal.",
+   "quotes": [
+    "Media can be given through the media folder (`$HOME/.Genymobile/Genymotion/media`, see https://docs.genymotion.com/features/media_injection/#media-inputs); it is not ideal"
+   ],
+   "status": "new",
+   "note": "New: how the media are given to Genymotion for the tests of the OCR."
+  },
+  {
+   "id": "TEST-06",
+   "text": "One manual step in the import tests is acceptable.",
+   "quotes": [
+    "and one manual step in the import tests is acceptable."
+   ],
+   "status": "new",
+   "note": "New: a manual step is accepted in the import tests."
+  },
+  {
+   "id": "GLO-01",
+   "text": "GF: GreenFlash, Halcyon's proprietary solid-state optical oxygen sensor (Symbios checklist).",
+   "quotes": [
+    "**GF:** GreenFlash, Halcyon's proprietary solid-state optical oxygen sensor (Symbios checklist)."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "GLO-02",
+   "text": ".18/.19: in the Sidewinder checklist, the PO2 during the negative check should hold around 0.18 or 0.19 bar.",
+   "quotes": [
+    "**.18/.19:** in the Sidewinder checklist, the PO2 during the negative check should hold around 0.18 or 0.19 bar."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "GLO-03",
+   "text": "Tower: on the Sidewinder, the part on top of each head where the loop hose attaches, as in the KISS manual (Arnaud sometimes says \"tower\" for the whole canister and head: a language abuse).",
+   "quotes": [
+    "**Tower:** on the Sidewinder, the part on top of each head where the loop hose attaches, as in the KISS manual. I sometimes say \"tower\" for the whole canister and head: it is a language abuse."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "GLO-04",
+   "text": "RCT: remaining cycle time; with the rEvo CO2 absorbent monitor, divers pre-breathe until RCT is over 45 minutes instead of 5 minutes.",
+   "quotes": [
+    "**RCT:** remaining cycle time. The rEvo can be equipped with a CO2 absorbent monitor. Instead of pre-breathing their unit for 5 minutes, these divers pre-breathe until RCT is over 45 minutes."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "GLO-05",
+   "text": "`**` and square brackets: in the official rEvo checklists (v0.4), they mark items that only apply if the unit has specific hardware, such as a Shearwater controller (eCCR rather than mCCR) or the rMS.",
+   "quotes": [
+    "**`**` and square brackets:** in the official rEvo checklists (v0.4), they mark optional or configuration-dependent items that only apply if the unit is equipped with specific hardware, such as a Shearwater controller (for eCCR units rather than manual mCCR units) or the rMS (rEvo Monitoring System)."
+   ],
+   "status": "same",
+   "note": ""
+  },
+  {
+   "id": "OPEN-01",
+   "text": "The questions of the step 3 report are all answered; the acceptable pressure loss of the FX CCR leak test is settled (any drop is a warning).",
+   "quotes": [
+    "The questions of the step 3 report are all answered.",
+    "The acceptable pressure loss of the FX CCR leak test is settled: no source tolerates any loss, so any drop is a warning (see `Pre-configured checklists`)."
+   ],
+   "status": "changed",
+   "note": "On 2026-12-02 the section started with \"None.\": there was no open point. Today that word is replaced by \"The questions of the step 3 report are all answered.\", and the section lists two points that are still open (OPEN-05 to OPEN-08). The sentence on the FX CCR leak test is unchanged."
+  },
+  {
+   "id": "OPEN-02",
+   "text": "Arnaud validated the plan, `docs/step-5/plan.md`, on 2026-12-04.",
+   "quotes": [
+    "I validated the plan, `docs/step-5/plan.md`, on 2026-12-04."
+   ],
+   "status": "new",
+   "note": "New: the plan is validated."
+  },
+  {
+   "id": "OPEN-03",
+   "text": "The proposed defaults P1 to P31 of the plan stand, P19 with the signed version above.",
+   "quotes": [
+    "Its proposed defaults P1 to P31 stand, P19 with the signed version above."
+   ],
+   "status": "new",
+   "note": "New: the proposed defaults of the plan are accepted, P19 with the signed version."
+  },
+  {
+   "id": "OPEN-04",
+   "text": "The proposed defaults are not copied into REQUIREMENTS.md: the table \"Proposed defaults\" of the plan holds them.",
+   "quotes": [
+    "They are not copied into this file: the table \"Proposed defaults\" of the plan holds them."
+   ],
+   "status": "new",
+   "note": "New: where the accepted defaults are written."
+  },
+  {
+   "id": "OPEN-05",
+   "text": "Still open: the content of each pre-configured checklist, the merged Sidewinder checklist first.",
+   "quotes": [
+    "The content of each pre-configured checklist, the merged Sidewinder checklist first."
+   ],
+   "status": "new",
+   "note": "New open point: the content of the pre-configured checklists."
+  },
+  {
+   "id": "OPEN-06",
+   "text": "Arnaud validates each content sheet line by line before it ships (gate 1 of the plan).",
+   "quotes": [
+    "I validate each content sheet line by line before it ships (gate 1 of the plan)."
+   ],
+   "status": "new",
+   "note": "New: each content sheet is validated line by line before it ships."
+  },
+  {
+   "id": "OPEN-07",
+   "text": "For the rEvo the open point includes the variations and the source documents: there are now three rEvo documents in `input_data`, although REQUIREMENTS.md still says two.",
+   "quotes": [
+    "For the rEvo this includes the variations and the source documents: there are now three rEvo documents in `input_data`, although this file still says two."
+   ],
+   "status": "new",
+   "note": "New: the rEvo variations and source documents are open, and the file says of itself that its count of rEvo documents (two) is out of date."
+  },
+  {
+   "id": "OPEN-08",
+   "text": "Still open: the limits and the scope of the import of paper sheets, which Arnaud sets after the measurement on a device (gate 3 of the plan).",
+   "quotes": [
+    "The limits and the scope of the import of paper sheets, which I set after the measurement on a device (gate 3 of the plan)."
+   ],
+   "status": "new",
+   "note": "New open point: the limits and the scope of the import."
+  }
+ ],
+ "withdrawn": [],
+ "not_requirements": [
+  {
+   "quote": "Rules that apply to fields:",
+   "reason": "A sentence that only introduces the list of rules; each rule of the list is a row."
+  },
+  {
+   "quote": "Rules:",
+   "reason": "A word that only introduces the list of rules of the linearity worksheet; each rule of the list is a row."
+  },
+  {
+   "quote": "What is still open:",
+   "reason": "A sentence that only introduces the list of the open points; each point of the list is a row."
+  },
+  {
+   "quote": "The project needs to follow the following steps:",
+   "reason": "It only introduces the list of the project steps, as on 2026-12-02."
+  }
+ ]
+}
