@@ -1,0 +1,16 @@
+# Configuration of `flutter gen-l10n` (docs/step-5/research/build-test.md, section 2.1).
+# English is the template; every other language must translate every key, and
+# tools/check.sh fails when build/untranslated.json is not empty.
+arb-dir: lib/l10n
+template-arb-file: app_en.arb
+output-localization-file: app_localizations.dart
+# English first: Flutter falls back to the first supported locale when the
+# device asks for a language the application does not have (REQUIREMENTS.md,
+# "Languages": "English by default").
+preferred-supported-locales: [en]
+nullable-getter: false
+format: true
+untranslated-messages-file: build/untranslated.json
+# The generated list of delegates refers to the deprecated delegates of
+# flutter_localizations (research 2.1); lib/app.dart does not use it.
+header: "// ignore_for_file: deprecated_member_use"

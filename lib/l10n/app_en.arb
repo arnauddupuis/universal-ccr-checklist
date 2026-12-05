@@ -1,0 +1,11 @@
+{
+  "@@locale": "en",
+  "applicationName": "Universal CCR Checklist",
+  "@applicationName": {
+    "description": "The name of the application, the same in every language (REQUIREMENTS.md, \"Name\": the application is called \"Universal CCR Checklist\")."
+  },
+  "wiringCheck": "The translations are wired.",
+  "@wiringCheck": {
+    "description": "PLACEHOLDER, to remove in the second wave of M0: a sentence used only by the tests to prove that this language is loaded. A diver never reads it."
+  }
+}
