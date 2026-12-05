@@ -8,8 +8,8 @@ The plan says how the application is built, in which order, and what proves each
 
 State on 2026-12-04, after his answers to the 37 questions.
 
-1. **Nine points still open,** listed under "Open" in the section "Answers from Arnaud". None blocks the validation of the plan; the table "What still waits for an answer" says what each one holds back.
-2. **30 proposed defaults,** in a numbered table. They are about presentation and tooling. Each stands unless he refuses it by number. He has not answered them yet.
+1. **Ten points still open,** listed under "Open" in the section "Answers from Arnaud". None blocks the validation of the plan; the table "What still waits for an answer" says what each one holds back.
+2. **Proposed defaults,** numbered P1 to P30 in a table (P6 is now decided and P28 withdrawn, so 28 are his to accept or refuse). They are about presentation and tooling. Each stands unless he refuses it by number. He has not answered them yet.
 3. **The plan itself:** the technical choices, the milestones and the three gates.
 
 Already decided by him and applied in this version: the 37 answers of the section "Answers from Arnaud". The Sidewinder merge is no longer his to fill row by row: the merged checklist is drafted from his rules as the first content sheet of step 7, and he validates it line by line.
@@ -143,6 +143,7 @@ Order:
 |---|---|
 | How an optional step left unanswered is recorded (M2, M7) | A2 (d) |
 | The level of a failed step (M3) | A3 (c) |
+| How the linearity is brought to two decimals (M3) | A6 (d) |
 | Whether a cancelled checklist leaves a record (M2, M7) | A11 (c) |
 | When and how often the cell notification is sent (M4) | A16 (e) |
 | The millivolt rules of the solid state cell type (M3, and the Symbios content sheet) | A17 (c) |
@@ -228,7 +229,7 @@ Found by the line by line reading ([requirements-trace.md](research/requirements
 
 ## Proposed defaults
 
-About presentation and tooling. Each stands unless Arnaud refuses it by number. Issued again on 2026-12-04: P1, P12, P16 and P21 were rewritten after his answers, P6 is now decided by his answer A3 and is kept only for the record, P27 to P30 are new, the others are unchanged. He has not answered any of them yet. The sources are in the research files; the question behind each one is in [question-map.md](question-map.md).
+About presentation and tooling. Each stands unless Arnaud refuses it by number. Issued again on 2026-12-04: P1, P12, P16 and P21 were rewritten after his answers, P6 is now decided by his answer A3 and is kept only for the record, P27, P29 and P30 are new, P28 was withdrawn, the others are unchanged. He has not answered any of them yet. The sources are in the research files; the question behind each one is in [question-map.md](question-map.md).
 
 | | Default |
 |---|---|
@@ -259,7 +260,7 @@ About presentation and tooling. Each stands unless Arnaud refuses it by number. 
 | P25 | A checklist file is imported in two steps: the application checks it, then shows every step and every limit, and the user accepts. It stays marked "imported". |
 | P26 | When an update brings a new version of a shipped checklist, a run in progress finishes on the version it started with. |
 | P27 | If the statistics get a filter for aborted checklists, it is off at first: they are included. The delay before the offer to redo the positive check (6 hours) is a setting. |
-| P28 | The linearity is rounded to two decimals, not cut, before it is compared with 75%. |
+| P28 | Withdrawn: how the 75% is rounded decides how a critical limit is judged, so it is a question (A6 d), not a default. |
 | P29 | The 6 hours of the offer to redo the positive check count from the last change made in the checklist. |
 | P30 | On the 3 minute default of the positive check, "keep going" is offered, since it is not a maximum. |
 
@@ -422,6 +423,7 @@ The numbers are those of the questions above. The plan was revised with them on 
 
 - **A2 (d).** An optional step left unanswered at completion, other than the pre-breathe: recorded as skipped, or as not answered?
 - **A3 (c).** A reading to confirm: in "critical if mandatory", mandatory means every step that is not optional.
+- **A6 (d).** The 75% is judged on the value shown with two decimals. Is that value rounded or cut? With an exact result of 74.996%, rounding shows 75.00 and raises nothing; cutting shows 74.99 and raises the critical warning.
 - **A11 (c).** A reading to confirm: a cancelled checklist is deleted and leaves no record at all, after a confirmation, and can be cancelled at any moment before it is completed.
 - **A16 (e).** "The notification is sent once": once per cell and per limit? When the month before the limit starts, or at the limit?
 - **A17 (c).** Whether the millivolt levels of the galvanic cell type (in air and in oxygen) also apply to a solid state sensor, or only the age and the linearity.
@@ -466,7 +468,7 @@ Three agents that did not write the plan reviewed its first version on 2026-12-0
 
 The reviewers' reports were given to the main session and are not kept as files: this table is their record.
 
-**What those three reviews do not cover.** They read the first version, of 2026-12-02. The plan was rewritten after them, then revised on 2026-12-04 with Arnaud's answers. The revision of 2026-12-04 was read by one more independent agent, against REQUIREMENTS.md and against his answers. It compared the 37 answers and 20 follow-ups. It found no wrong number, duration or warning level in REQUIREMENTS.md. It found fifteen places where the record or the plan went further than an answer, presented an open point as decided, or kept stale text: among them the 75% limit judged two ways, Imperial pressures, the cancelled checklist, the translation procedure presented as his decision, and the Sidewinder wording rule shortened. All were corrected, and its three questions that only Arnaud can answer were added to "Open" (A2 d, A3 c, A16 e). The corrections themselves were not reviewed again.
+**What those three reviews do not cover.** They read the first version, of 2026-12-02. The plan was rewritten after them, then revised on 2026-12-04 with Arnaud's answers. The revision of 2026-12-04 was read by one more independent agent, against REQUIREMENTS.md and against his answers. It compared the 37 answers and 20 follow-ups. It found no wrong number, duration or warning level in REQUIREMENTS.md. It found fifteen places where the record or the plan went further than an answer, presented an open point as decided, or kept stale text: among them the 75% limit judged two ways, Imperial pressures, the cancelled checklist, the translation procedure presented as his decision, and the Sidewinder wording rule shortened. All were corrected. It raised seven questions for Arnaud: four went to "Open" (A2 d, A3 c, A6 d, A16 e), two became proposed defaults (P29, P30), and one is covered by the open point A32 (c). The corrections themselves were not reviewed again.
 
 **Findings that stay open:**
 

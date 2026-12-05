@@ -251,6 +251,6 @@ The questions of the step 3 report are all answered. The acceptable pressure los
 What is still open is listed in the plan, `docs/step-5/plan.md`:
 
 1. The questions of the plan. A1 to A37 were answered on 2026-12-03 and 2026-12-04 and are in this file, except the points listed under "Open" at the end of the plan.
-2. The defaults P1 to P26 that the plan proposes. None is in this file yet.
+2. The defaults P1 to P30 that the plan proposes. None is in this file yet, except the one my answers decided.
 3. The content of the merged Sidewinder checklist (`docs/step-5/sidewinder-merge-worksheet.md`).
 4. The content of each pre-configured checklist. The plan proposes that each one is validated line by line before it ships. For the rEvo this includes the variations and the source documents: there are now three rEvo documents in `input_data`, although this file still says two.
