@@ -216,6 +216,7 @@ These are listed so that nothing is lost. Each is asked when its sheet or its ga
 - **F13.** If a field with a depth, a weight or a pressure in psi is kept from the KISS checklist, which unit? On the Sidewinder sheet.
 - **F15.** rEvo: "Negative test (start)" and, six lines lower, "Negative test ok?": which row carries the timer? On the rEvo sheet.
 - **After Q15 of the sheet of the application's texts** (the two closing lines are shown for "a scanned paper list" dated "the same day as the scan"): for a picture picked from the gallery, which day is the day of the scan; which date is compared, the one written on the paper or the date field after the review; and how a past checklist typed by hand is told from a run whose date was edited. At the milestone of the import (M7 and the import milestones of the plan).
+- **After Q21 of the sheet of the application's texts** ("a dismissed toast never comes back"): does that still hold when the language of the phone changes to another language that no diver checked, from Spanish to German for example? At the milestone of the settings (M4).
 - The 22 other points that the new reading sends to the content sheets are in [requirements-findings.md](requirements-findings.md), section 4.
 
 ## Not asked: decided by the main session

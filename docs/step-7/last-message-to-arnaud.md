@@ -33,10 +33,12 @@ Seven requirements are new. Three of them concern what is already built, and eac
 - **W7:** the capital-letter sentence on the "Wording" line, as said above: ok, or do you want it as its own line under "Languages"?
 - **U12:** on a phone set to a language we do not have (Italian, for example), is the application in English? Today it is.
 
+The rest of Part 1 of your general list has not changed (R1, U2 to U9, U11, F1, F2, F6, F10 to F12, F16 to F18, N2.12). One of them matters next: **F12**, may I record an "ok" that you give in the chat for a text you name, or does only an `ok` typed in the file count? It decides whether you can accept TX1 to TX19 from your phone.
+
 **For when you are at your computer**
 
 Every text of the sheet, TX1 to TX19, waits for your `ok` in [docs/step-7/views/app-texts.view.md](docs/step-7/views/app-texts.view.md). TX3 lost its `ok` because the sentence of REQUIREMENTS.md it quotes changed; its text, "Accept", did not. You can read the change of REQUIREMENTS.md with `git show 973e00d -- REQUIREMENTS.md`.
 
 **How it was done**
 
-Two agents applied (one for the reading of REQUIREMENTS.md, one for the sheet), three others checked (the sheet against its sources, your words against what was written, the reading against REQUIREMENTS.md), and each applier corrected once. The checkers' findings gave Q22 (b), Q24, Q25, W7 and U12. I wrote the three tests and the questions myself; a reviewer is reading the tests now, and I will tell you what it finds. The questions I wrote after the checks were not checked by an agent.
+Two agents applied (one for the reading of REQUIREMENTS.md, one for the sheet), three others checked (the sheet against its sources, your words against what was written, the reading against REQUIREMENTS.md), and each applier corrected once. The checkers' findings gave Q22 (b), Q24, Q25, W7 and U12. One more point is kept for the settings milestone, not asked now: whether a dismissed toast comes back when the language of the phone changes to another language that no diver checked. I wrote the three tests and the questions myself; a reviewer is reading the tests now, and I will tell you what it finds. The questions I wrote after the checks were not checked by an agent.
