@@ -48,6 +48,7 @@ class _ReadOnlyStore extends InMemorySettingsStore {
   }
 }
 
+/// Requirements INT-06, INT-07, INT-09, INT-10 and INT-11.
 /// The disclaimer as REQUIREMENTS.md, line 11, describes it: its sentence,
 /// its box and its button, under the name of the application, with nothing
 /// of the application on stage.
@@ -68,7 +69,7 @@ void _expectDisclaimerShown() {
     find.widgetWithText(FilledButton, requiredAcceptLabel),
     findsOneWidget,
   );
-  // REQUIREMENTS.md, "Name": "the application is called "Universal CCR
+  // PLAT-24. REQUIREMENTS.md, "Name": "the application is called "Universal CCR
   // Checklist"".
   expect(find.text('Universal CCR Checklist'), findsOneWidget);
 }

@@ -13,6 +13,10 @@ trap 'echo "FAIL: $BASH_COMMAND"' ERR
 step() { echo "== $*"; }
 
 step "the application ID, permanent after the first upload to Play"
+# Facts of the project that no test of the code can prove: PLAT-26 (the application ID), PLAT-02 (the
+# minimum Android version), PLAT-25 (the name under the icon), PLAT-06 (the licence), PLAT-29 (the
+# copyright owner; where the notice must appear is question U11) and PLAT-01 (a Flutter project, with
+# no ios folder until the port starts).
 grep -q "applicationId = \"$APPLICATION_ID\"" android/app/build.gradle.kts
 grep -q "namespace = \"$APPLICATION_ID\"" android/app/build.gradle.kts
 grep -q "minSdk = 34" android/app/build.gradle.kts
@@ -21,6 +25,7 @@ grep -q "compileSdk = 37" android/app/build.gradle.kts
 grep -q 'android:label="CCR Checklist"' android/app/src/main/AndroidManifest.xml          # REQUIREMENTS.md, "Name"
 grep -q 'android:enableOnBackInvokedCallback="true"' android/app/src/main/AndroidManifest.xml
 grep -q "Apache License" LICENSE                                                           # REQUIREMENTS.md, "License"
+grep -q "Copyright Arnaud Dupuis" README.md                                               # REQUIREMENTS.md, "License"
 test ! -e ios
 
 step "the tools the plan names: Flutter 3.50.1 and Dart 3.14.0"
@@ -31,6 +36,13 @@ python3 -I tools/requirements-reading/reading.py check docs/step-7/requirements-
 python3 -I tools/requirements-reading/reading.py render docs/step-7/requirements-reading.json docs/step-7/requirements-reading.md > /dev/null
 python3 -I tools/step5-plan/generate.py > /dev/null
 git diff --quiet -- docs/step-7/requirements-reading.md docs/step-5/requirements-coverage.md docs/step-5/question-map.md docs/step-5/sidewinder-merge-worksheet.md
+
+step "the gates already met still hold: every requirement of those milestones has its proof"
+DONE="$(grep -v '^#' tools/gates-done.txt | tr '\n' ' ')"
+if [ -n "${DONE// /}" ]; then
+  # shellcheck disable=SC2086
+  python3 -I tools/gate.py $DONE > /dev/null
+fi
 
 step "packages, exactly the versions of pubspec.lock"
 "$F" pub get --enforce-lockfile > /dev/null

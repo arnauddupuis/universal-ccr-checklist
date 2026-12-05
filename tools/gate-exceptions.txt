@@ -1,0 +1,5 @@
+# Requirements that no test and no command can prove, each with its reason.
+# One per line: <number>: <reason>. Read by tools/gate.py. Changed by the main session only.
+
+INT-01: it describes the project (Android first, iOS later); PLAT-01 and PLAT-02 carry what can be checked
+INT-02: it describes what the application is; the milestones that build the checklists prove it

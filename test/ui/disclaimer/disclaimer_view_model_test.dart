@@ -27,7 +27,7 @@ DisclaimerViewModel _over(InMemorySettingsStore store, {int? textVersion}) =>
     );
 
 void main() {
-  // REQUIREMENTS.md, line 11: "It is shown when the application starts,
+  // INT-09, INT-10, INT-11. REQUIREMENTS.md, line 11: "It is shown when the application starts,
   // with a "do not show anymore" checkbox, and an "Accept" button blocks the
   // application until it is accepted."
 

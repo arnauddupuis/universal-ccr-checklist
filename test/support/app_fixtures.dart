@@ -49,18 +49,18 @@ class RecordingLog implements AppLog {
   }
 }
 
-/// REQUIREMENTS.md, line 11, the sentence the disclaimer says: "The
+/// INT-06 and INT-07. REQUIREMENTS.md, line 11, the sentence the disclaimer says: "The
 /// application does not replace the manufacturer's procedures or proper
 /// rebreather training."
 const String requiredDisclaimerSentence =
     "The application does not replace the manufacturer's procedures or "
     'proper rebreather training.';
 
-/// REQUIREMENTS.md, line 11: "with a "do not show anymore" checkbox". The
+/// INT-10. REQUIREMENTS.md, line 11: "with a "do not show anymore" checkbox". The
 /// English label of the box, with its first letter in capital.
 const String requiredDoNotShowLabel = 'Do not show anymore';
 
-/// REQUIREMENTS.md, line 11: "an "Accept" button blocks the application
+/// INT-11. REQUIREMENTS.md, line 11: "an "Accept" button blocks the application
 /// until it is accepted".
 const String requiredAcceptLabel = 'Accept';
 

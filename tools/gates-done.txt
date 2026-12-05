@@ -1,0 +1,2 @@
+# Milestones whose gate was met. tools/check.sh runs tools/gate.py on each of them, so that the proof of
+# a requirement cannot disappear later. One milestone per line. Changed by the main session only.

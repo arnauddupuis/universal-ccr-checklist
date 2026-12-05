@@ -33,11 +33,11 @@ void main() {
       addTearDown(() => ErrorHandlers.installed?.restore());
       try {
         await tester.pumpAndSettle();
-        // REQUIREMENTS.md, "Name": "the application is called "Universal CCR
+        // PLAT-24. REQUIREMENTS.md, "Name": "the application is called "Universal CCR
         // Checklist"".
         expect(applicationName, 'Universal CCR Checklist');
         expect(find.text('Universal CCR Checklist'), findsOneWidget);
-        // REQUIREMENTS.md, line 11: "It is shown when the application
+        // INT-09. REQUIREMENTS.md, line 11: "It is shown when the application
         // starts". Under `flutter test` shared_preferences has no platform,
         // so the setting cannot be read: the disclaimer is shown.
         expect(find.byType(DisclaimerScreen), findsOneWidget);

@@ -43,7 +43,7 @@ class _Expected {
 /// `disclaimerTextVersion`, and set this to the new version. Test fixture.
 const int _versionOfTheseDisclaimerTexts = 1;
 
-/// REQUIREMENTS.md, "Languages": "English by default, with translations for
+/// PLAT-13. REQUIREMENTS.md, "Languages": "English by default, with translations for
 /// French, Spanish, German and Polish."
 const Map<String, _Expected> _languages = <String, _Expected>{
   'en': _Expected(
@@ -100,7 +100,7 @@ Future<void> _openPageWithBackButton(WidgetTester tester) async {
 /// [expected]: its own texts on the disclaimer, then the texts of
 /// material_ui above the home screen.
 Future<void> _expectLanguage(WidgetTester tester, _Expected expected) async {
-  // REQUIREMENTS.md, "Name": "the application is called "Universal CCR
+  // PLAT-24. REQUIREMENTS.md, "Name": "the application is called "Universal CCR
   // Checklist"", in every language.
   expect(find.text(applicationName), findsOneWidget);
   final BuildContext context = tester.element(find.byType(Scaffold));

@@ -25,7 +25,7 @@ If your task does not give the commit to review, the checkout to read it in and 
 - Run every command in one Bash call that starts with `cd <absolute path of the checkout> &&`, or with `git -C <absolute path>`. A working directory set in one call is not kept for the next.
 - Rerun `tools/check.sh` yourself, but only in a separate checkout your task says you may run it in, never in `/home/arnaud/Code/universal-ccr-checklist` itself and never in a worktree where an agent still works: it rewrites generated files and formats code. Otherwise report it as "not run: it writes files". Run `git status --short` before and after. Every path that changed is a finding, since the author did not run the check, and you never restore or revert it.
 - A part of the milestone's gate that needs a device is "not run" in your report: name it, so that the main session gives it to the device-tester.
-- For each requirement of the milestone, find the test that proves it. A requirement without a test is a finding.
+- For each requirement of the milestone, find the test that proves it. A requirement without a test is a finding. `python3 -I tools/gate.py <milestone>` (it only reads) lists the requirements that no test names; a test that names a requirement without proving it is a finding too (`docs/step-7/gates.md`).
 - Code, data, a test or a text that implements or presents an open point as decided is a finding. So is any change under `input_data/`, and any change to a check, a threshold, a validated content sheet or a recorded fingerprint.
 
 ## Hard rules

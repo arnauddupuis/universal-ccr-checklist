@@ -4,7 +4,7 @@
 // labels and messages are placeholders: the field takes all its texts from
 // its caller.
 //
-// REQUIREMENTS.md, "Platform and distribution": "Dates: YYYY-MM-DD."
+// PLAT-14. REQUIREMENTS.md, "Platform and distribution": "Dates: YYYY-MM-DD."
 // REQUIREMENTS.md, "Checklists": "The date needs to be changeable by hand (it
 // is a pre-filled editable field) in case the diver wants to add its past
 // checklist manually."
