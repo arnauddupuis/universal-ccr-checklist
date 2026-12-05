@@ -25,6 +25,14 @@ python3 -I tools/requirements-reading/reading.py render docs/step-7/requirements
 python3 -I tools/step5-plan/generate.py > /dev/null
 git diff --quiet -- docs/step-7/requirements-reading.md docs/step-5/requirements-coverage.md docs/step-5/question-map.md docs/step-5/sidewinder-merge-worksheet.md
 
+step "content sheets (gate 1): the tests of the script, then every sheet of docs/content"
+python3 -I -m unittest discover -s tools/content/tests
+for sheet in docs/content/*.md; do
+  [ -e "$sheet" ] || continue
+  case "$(basename "$sheet")" in FORMAT.md | VALIDATIONS.md) continue ;; esac
+  python3 -I tools/content/sheet.py check "$sheet"
+done
+
 step "packages"
 "$F" pub get > /dev/null
 
