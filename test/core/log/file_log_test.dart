@@ -238,6 +238,9 @@ void main() {
       expect(log.lastFailure, isA<FileSystemException>());
       expect(log.currentFile.lengthSync(), lessThanOrEqualTo(100));
       expect(log.currentFile.readAsStringSync(), contains('entry 5'));
+      // Writing goes on, but reading the whole log still fails while a
+      // directory sits in the place of an older file.
+      expect(log.readAll, throwsA(isA<FileSystemException>()));
       expect(console, everyElement(startsWith('FileLog: could not rotate')));
 
       // A new log on the same directory writes too.
