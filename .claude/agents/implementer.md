@@ -19,7 +19,7 @@ If your task does not give a milestone and a set of files, stop before any chang
 - `docs/step-5/requirements-coverage.md`: which requirements your milestone must prove. Its rows give a number and the wording of 2026-12-02; REQUIREMENTS.md has no numbers. Find the current sentence in REQUIREMENTS.md and quote it. If you cannot tell which sentence a number means, list it under "Questions for Arnaud"; do not use the old wording.
 - The files of `docs/step-5/research/` that "Technical choices" names as the source of what you build.
 
-Where the plan marks a point as open or as a proposed default, or disagrees with your task, do not choose: report.
+Where the plan marks a point as open, or disagrees with your task or with REQUIREMENTS.md, do not choose: report.
 
 ## How to work
 

@@ -14,7 +14,7 @@ If your task does not give the commit to review, the checkout to read it in and 
 ## Read first
 
 1. `REQUIREMENTS.md`, whole. It is the source of truth.
-2. `docs/step-5/plan.md`: "Technical choices", "Data model", the row of the milestone in "Milestones", "What still waits for an answer", "Three gates", "Upgrades", "How step 7 is run", "Proposed defaults", and "Open" under "Answers from Arnaud". A proposed default or an open point is not a decision.
+2. `docs/step-5/plan.md`: "Technical choices", "Data model", the row of the milestone in "Milestones", "What still waits for an answer", "Three gates", "Upgrades", "How step 7 is run", "Proposed defaults", and "Open" under "Answers from Arnaud". A point the plan marks as open is not a decision.
 3. `docs/step-5/requirements-coverage.md`: which requirements the milestone must prove. Its rows give a number and the wording of 2026-12-02; REQUIREMENTS.md has no numbers. Find the current sentence in REQUIREMENTS.md and quote it. If you cannot tell which sentence a number means, list it under "Questions for Arnaud".
 4. Section 4 of `docs/step-5/research/requirements-trace.md`: report each gap that touches the milestone and is not answered yet.
 5. The diff and its commits.
@@ -26,7 +26,7 @@ If your task does not give the commit to review, the checkout to read it in and 
 - Rerun `tools/check.sh` yourself, but only in a separate checkout your task says you may run it in, never in `/home/arnaud/Code/universal-ccr-checklist` itself and never in a worktree where an agent still works: it rewrites generated files and formats code. Otherwise report it as "not run: it writes files". Run `git status --short` before and after. Every path that changed is a finding, since the author did not run the check, and you never restore or revert it.
 - A part of the milestone's gate that needs a device is "not run" in your report: name it, so that the main session gives it to the device-tester.
 - For each requirement of the milestone, find the test that proves it. A requirement without a test is a finding.
-- Code, data, a test or a text that implements or presents an open point or a proposed default as decided is a finding. So is any change under `input_data/`, and any change to a check, a threshold, a validated content sheet or a recorded fingerprint.
+- Code, data, a test or a text that implements or presents an open point as decided is a finding. So is any change under `input_data/`, and any change to a check, a threshold, a validated content sheet or a recorded fingerprint.
 
 ## Hard rules
 

@@ -1,18 +1,18 @@
 # Step 5: development plan
 
-This is the plan asked for in step 5 of [REQUIREMENTS.md](../../REQUIREMENTS.md), for Arnaud to validate in step 6. No application code exists yet, and none is written before he validates.
+This is the plan asked for in step 5 of [REQUIREMENTS.md](../../REQUIREMENTS.md). **Arnaud validated it on 2026-12-05** (step 6), with its proposed defaults. No application code existed at that date.
 
 The plan says how the application is built, in which order, and what proves each part. It does not decide what the pre-configured checklists contain: that is decided with Arnaud, unit by unit, during development (see "Three gates").
 
-## What Arnaud has to decide
+## What Arnaud decided
 
-State on 2026-12-04, after his answers to the 37 questions.
+State on 2026-12-05.
 
-1. **Nothing is open:** every question is answered (see "Answers from Arnaud").
-2. **Proposed defaults,** numbered P1 to P31 in a table (P6 and P31 are decided and P28 withdrawn, so 28 are his to accept or refuse). They are about presentation and tooling. Each stands unless he refuses it by number. He has not answered them yet.
-3. **The plan itself:** the technical choices, the milestones and the three gates.
+1. **The plan is validated:** the technical choices, the milestones and the three gates. His words: "The defaults stand and I validate the plan."
+2. **The 37 questions and their follow-ups are all answered:** see "Answers from Arnaud".
+3. **The proposed defaults P1 to P31 stand.** He amended one, P19: he also wants a version signed with a private key of ours.
 
-Already decided by him and applied in this version: the 37 answers of the section "Answers from Arnaud". The Sidewinder merge is no longer his to fill row by row: the merged checklist is drafted from his rules as the first content sheet of step 7, and he validates it line by line.
+Still his during step 7: each content sheet, line by line (gate 1); the limits and the scope of the import after its measurement (gate 3); the disclaimer; and how the two signed versions keep one signature.
 
 ## How this plan was made
 
@@ -66,7 +66,7 @@ Each line is a recommendation. Arnaud validates them with the plan.
 | Charts | `fl_chart` | STAT-01 to STAT-03 | storage 7 |
 | Export | A copy of the database made by SQLite itself, sent through the share sheet or the system file picker. This already reaches Google Drive with no sign-in. | DATA-07; BAK-03 says Drive is not mandatory. Agreed by Arnaud (A14). | storage 5 |
 | Import engine | **Not chosen.** Two candidates are measured on a device first (gate 3). | Finding 1 above | paper-import 8 |
-| Release | App bundle with Play App Signing; closed test started early | PLAT-03 | build-test 6 |
+| Release | App bundle with Play App Signing; closed test started early; an APK signed with a key of ours for installs outside Play (P19 as amended) | PLAT-03 | build-test 6 |
 
 Every plugin must support iOS and sits behind an interface of ours, so that the port stays possible (PLAT-01; build-test 8).
 
@@ -139,7 +139,7 @@ Order:
 
 ## What still waits for an answer
 
-Nothing: every question of the plan is answered. The proposed defaults and the validation of the plan are still with Arnaud.
+Nothing blocks the start of step 7: every question is answered, the defaults stand and the plan is validated. One point is settled before the first upload to Play: the signing key (P19).
 
 ## Three gates
 
@@ -218,7 +218,7 @@ Found by the line by line reading ([requirements-trace.md](research/requirements
 
 ## Proposed defaults
 
-About presentation and tooling. Each stands unless Arnaud refuses it by number. Issued again on 2026-12-04: P1, P12, P16 and P21 were rewritten after his answers, P6 is now decided by his answer A3 and is kept only for the record, P27, P29, P30 and P31 are new, P28 was withdrawn, the others are unchanged. He has not answered any of them yet. The sources are in the research files; the question behind each one is in [question-map.md](question-map.md).
+About presentation and tooling. **Arnaud accepted them on 2026-12-05 ("The defaults stand"), with one amendment, on P19.** Their history: issued again on 2026-12-04, when P1, P12, P16 and P21 were rewritten after his answers; P6 and P31 were decided by his answers A3 and A11; P28 was withdrawn and became question A6 (d). The sources are in the research files; the question behind each one is in [question-map.md](question-map.md).
 
 | | Default |
 |---|---|
@@ -240,7 +240,7 @@ About presentation and tooling. Each stands unless Arnaud refuses it by number. 
 | P16 | Timers on screen: the end of a timer does not mark the step as passed; a running timer stays visible while scrolling; "keep going" counts up; several timers can run at once. |
 | P17 | Charts: one line per cell, at most four lines per chart (five cells give two charts with the same scale); the axis follows the data; the levels of the cell type are drawn; the battery chart is in the unit recorded; no statistic on the time a checklist took. |
 | P18 | The 85% coverage is measured on unit and widget tests; generated code is excluded. |
-| P19 | The APK on GitHub is the one signed by Play, so that a diver can change channel without losing the history. |
+| P19 | The APK on GitHub is the one signed by Play, so that a diver can change channel without losing the history. **Amended by Arnaud on 2026-12-05:** "I would also have a version signed with a private key of ours for people to install the application without using the play store if they so desire." Android updates an application only over one signed with the same key, so two different keys would make two applications. The research gives one way to have a single signature: generate our own app signing key and give a copy to Google when Play App Signing is configured (build-test 6.3). Recommended to him on 2026-12-05; to confirm before the first upload. |
 | P20 | No size limit for the application; recognition models of up to about 30 MB are accepted. |
 | P21 | A step with a required value keeps its own Pass control: typing the value does not mark the step as passed. |
 | P22 | The lists of a unit are shown in the order of their source documents. The application does not chain one checklist into the next. |
@@ -434,12 +434,13 @@ In the same message Arnaud asked that the implementation and review agents run o
 - **A35 (a).** See above: `io.github.arnauddupuis.universalccrchecklist`.
 - **Agents.** The six personas of `.claude/agents/` all run on Opus 5.5, the device tester and the documenter included. He agreed that a project settings file (agent worktrees started from the local `main`, and a list of commands agents may run without asking) is created at the start of M0.
 
+### Validation, 2026-12-05
+
+Arnaud: "The defaults stand and I validate the plan. For P19, I would also have a version signed with a private key of ours for people to install the application without using the play store if they so desire." He then asked for the handoff to be updated, to clear the context before step 7 starts.
+
 ### Open
 
-No question is open. Two things are still with Arnaud:
-
-- **The proposed defaults P1 to P30.** He has said nothing about them; silence is not an acceptance.
-- **The validation of the plan.** He has not said it.
+No question of the plan is open. One point came with the validation: how the version signed with our own key and the Play version keep the same signature (see P19). It is settled before the first upload to Play.
 
 ### What the answers changed in the plan
 

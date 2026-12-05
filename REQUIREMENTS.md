@@ -29,7 +29,7 @@ Every report and plan is written into a document in the `docs` directory, with a
 
 - **Framework:** Flutter, one code base for Android now and iOS later.
 - **Minimum Android version:** Android 14.0 (API 34).
-- **Distribution:** Google Play Store, and an APK on GitHub if we can. F-Droid is not a target, so Google Play SDKs can be used. Distribution should not be a blocker: if the only viable way is to distribute through the Play Store, we stick with it. The Play developer account is a personal one. The privacy policy is hosted on GitHub. The first version may ship without a unit whose checklists are not validated in time. A build goes to the testers with all the units we have, or else we will not be able to collect feedback. On a unit that I have not validated yet, the application shows a visible notice, for example "Draft, not validated: do not use it for a dive". The account was created in 2017 and deactivated for inactivity; its recovery is asked, and we assume that it will count as created after 2023-11-13.
+- **Distribution:** Google Play Store, and an APK on GitHub if we can. I also want a version signed with a private key of ours, for people to install the application without using the Play Store if they so desire. F-Droid is not a target, so Google Play SDKs can be used. Distribution should not be a blocker: if the only viable way is to distribute through the Play Store, we stick with it. The Play developer account is a personal one. The privacy policy is hosted on GitHub. The first version may ship without a unit whose checklists are not validated in time. A build goes to the testers with all the units we have, or else we will not be able to collect feedback. On a unit that I have not validated yet, the application shows a visible notice, for example "Draft, not validated: do not use it for a dive". The account was created in 2017 and deactivated for inactivity; its recovery is asked, and we assume that it will count as created after 2023-11-13.
 - **Name:** the application is called "Universal CCR Checklist". The name under the icon is "CCR Checklist". The application ID is `io.github.arnauddupuis.universalccrchecklist`: the project is hosted at https://github.com/arnauddupuis/universal-ccr-checklist/ and its website will be at https://arnauddupuis.github.io/universal-ccr-checklist/ (GitHub Pages, branch `gh-pages`).
 - **License:** Apache 2.0. The copyright owner is Arnaud Dupuis.
 - **Offline first:** offline is the main target. Only the Google Drive backup needs a network.
@@ -249,9 +249,10 @@ Here is a list of the features that needs to be implemented for the first versio
 
 The questions of the step 3 report are all answered. The acceptable pressure loss of the FX CCR leak test is settled: no source tolerates any loss, so any drop is a warning (see `Pre-configured checklists`).
 
-What is still open is listed in the plan, `docs/step-5/plan.md`:
+I validated the plan, `docs/step-5/plan.md`, on 2026-12-05. Its proposed defaults P1 to P31 stand, P19 with the signed version above. They are not copied into this file: the table "Proposed defaults" of the plan holds them.
 
-1. The questions of the plan are all answered (2026-12-03 to 2026-12-05) and are in this file.
-2. The defaults P1 to P31 that the plan proposes. None is in this file yet, except the one my answers decided.
-3. The content of the merged Sidewinder checklist (`docs/step-5/sidewinder-merge-worksheet.md`).
-4. The content of each pre-configured checklist. The plan proposes that each one is validated line by line before it ships. For the rEvo this includes the variations and the source documents: there are now three rEvo documents in `input_data`, although this file still says two.
+What is still open:
+
+1. The content of each pre-configured checklist, the merged Sidewinder checklist first. I validate each content sheet line by line before it ships (gate 1 of the plan). For the rEvo this includes the variations and the source documents: there are now three rEvo documents in `input_data`, although this file still says two.
+2. The limits and the scope of the import of paper sheets, which I set after the measurement on a device (gate 3 of the plan).
+3. How the version signed with our own key and the Play version keep the same signature, to settle before the first upload to Play.
