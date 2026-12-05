@@ -16,13 +16,16 @@ Your answers are recorded, and the questions now show only what is still open.
 Tell me if one is wrong.
 
 - **Q1:** the disclaimer keeps its four statements; nothing is added.
-- **Q2 and U10:** the disclaimer stays until "Accept". It is not shown again when the application comes back from the background.
 - **Q3:** "Do not show anymore", with a capital D.
 - **Q8:** the notice on translations is a warning when the language is selected, and a toast that can be dismissed on the main screen when the application uses the language of the phone.
 - **Q11:** the two closing lines are not shown for a scanned sheet or a past checklist typed by hand, except "if the manual sheet is dated from the same day".
 - **Q12:** the final question is written above the buttons of the final confirmation.
 
 These answers changed the "Shown" column of TX1, TX4, TX5, TX6 and TX9, and the text of TX2. Your words moved to a history line of each block, and each of these blocks needs your ok on what it says now.
+
+**One reading to confirm**
+
+- **Q2 and U10 (TX1):** you wrote: "No. It shows when the application starts and it remains on until the diver click on "Accept". But it does not show every time the app loose focus and comes back from the background." The application was left in the background for hours and comes back, still running: is the disclaimer shown again? Yes or no. I read "no", and TX1 says so now. One checker read "not every time" as "sometimes".
 
 **Still open on the sheet**
 
@@ -32,7 +35,7 @@ These answers changed the "Shown" column of TX1, TX4, TX5, TX6 and TX9, and the 
 - **Q7 (TX8):** you wrote "I'm not sure". Is your doubt about the screens, about the words of the notice, or both? For the screens, yes or no for each: (a) the screen of the unit; (b) the top of every checklist of that unit while it runs; (c) its reminders; (d) its past checklists.
 - **Q9 (TX10, TX11):** (a) Is TX10 also shown with the two tables of the FX CCR? (b) Your "yes" on TX11: yes to "also shown with the FX CCR tables", yes to "I validate this text", or both? (c) "A small line below the table": is that decided? (d) Is it plain text, or in the colour of a level (blue, orange)?
 - **Q10 (TX12):** you wrote "validated". (a) So TX12 is shown on both the JJ and the FX CCR, and no sentence of their manuals in its place: yes or no? (b) Plain text, or the colour of a level?
-- **Q13 (TX13):** you asked where and why it would be shown. Where: anywhere, in place of one part of a screen. Why: a bug of ours. Example: on a statistics screen, the code that builds one chart fails. Without this text, the diver sees an empty grey area in place of the chart. With it, he reads this sentence there, the rest of the screen still works, and the error goes to the local log. Keep the sentence, change its words, or show only the grey area?
+- **Q13 (TX13):** you asked where and why it would be shown. Where: anywhere, in place of one part of a screen. Why: a bug of ours. Example: on a statistics screen, the code that builds one chart fails. Without this text, the diver sees an empty grey area in place of the chart. With it, the diver reads this sentence there, the rest of the screen still works, and the error goes to the local log. Keep the sentence, change its words, or show only the grey area?
 - **Q14 (TX5, TX6):** you wrote "Always know your PO2!" with an exclamation mark. REQUIREMENTS.md has none. Does the line end with "!"? And "Always perform a bubble check"?
 - **Q15 (TX5, TX6):** your exception. (a) "dated from the same day": the same day as what? (b) "the manual sheet": a past checklist typed by hand, a scanned paper sheet, or both?
 - **Q16 (TX4):** the question is now above the buttons, so default P11 of the plan ("The big button shows the question; a second touch completes") changes. (a) Which button is the big button, and which words are on it? (b) Does "a second touch completes" still hold?
@@ -45,6 +48,15 @@ These answers changed the "Shown" column of TX1, TX4, TX5, TX6 and TX9, and the 
 
 **How it was done**
 
-Your lines are in git exactly as you typed them (`de98ec9`). A script copied each one under its question, word for word. One agent applied the clear answers to the texts, and two others checked the result: one against the sources, one against your own words. They found 29 points. Most were questions of mine that said more than you wrote; all are corrected. One fault of mine to tell you: I had added a copy of your TX1 answer on your own line of Q2. The checker caught it, and your line is back as you wrote it.
+Your lines are in git exactly as you typed them (`de98ec9`). A script copied each one under its question, word for word. One agent applied the clear answers to the texts, and two others checked the result: one against the sources, one against your own words. They found 29 points. Most were questions of mine that said more than you wrote. One fault of mine to tell you: I had added a copy of your TX1 answer on your own line of Q2. The checker caught it, and your line is back as you wrote it.
+
+What I did not apply, and why:
+
+- TX1 keeps my reading of Q2; it is the question to confirm above.
+- TX13 has no sentence of yours behind it. That is Q13 itself, so nothing changes until you answer.
+- Q4 still says that "depends" is the correct English, because you asked.
+- Two points I did not turn into questions: whether your rule on the capital letter also covers labels and buttons that are not sentences, and the translations; and whether "do" after the colon in "Draft, not validated: do not use it for a dive" starts a sentence. Tell me if one matters to you.
+
+The corrections made after the two checks were not checked a second time by an agent. I read them myself, and the script check passes.
 
 The rest of Part 1 of your list has not changed: [docs/step-7/questions-for-arnaud.md](docs/step-7/questions-for-arnaud.md).

@@ -599,6 +599,14 @@ class TestDecisions(unittest.TestCase):
                     ('- Question: Sample question three, invented for the tests?\n', '- Question: Sample question three, invented for the tests?\n- Waits for: X1\n'))
         self.assertTrue(any(n[0] == 'info' and 'X1 is answered' in n[4] for n in s.notes), s.notes)
 
+    def test_O_no_info_once_the_answer_of_the_general_question_is_written(self):
+        # The info asks to write the answer in place of "? (Qn)": with no "? (Q1)" left, nothing is to do.
+        s = self.ok(AT, ('- Text: ? (Q1)\n', '- Text: "Sample text three"\n  - Origin: PROPOSED\n  - Origin: ANSWER GENERAL X1\n'),
+                    ('- Question: Sample question one, invented for the tests?\n', '- Question: Sample question one, invented for the tests?\n- Waits for: X1\n'))
+        self.assertFalse(any(n[0] == 'info' and 'X1 is answered' in n[4] for n in s.notes), s.notes)
+        s = self.ok(AT, ('- Question: Sample question one, invented for the tests?\n', '- Question: Sample question one, invented for the tests?\n- Waits for: X1\n'))
+        self.assertTrue(any(n[0] == 'info' and 'X1 is answered' in n[4] for n in s.notes), s.notes)
+
     def test_O_a_bullet_without_Arnaud_line_exists_and_is_not_answered(self):
         self.ok(UNIT, ('- Question: Sample question three, invented for the tests?\n', '- Question: Sample question three, invented for the tests?\n- Waits for: X3\n'))
         got, s = failed(UNIT, ('- Value V3: battery B1, V, optional\n  - Origin: PROPOSED\n', '- Value V3: battery B1, V, optional\n  - Origin: ANSWER GENERAL X3\n'))
