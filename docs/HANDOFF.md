@@ -2,7 +2,7 @@
 
 State of the project for a session that starts with no memory of the previous ones. Read [CLAUDE.md](../CLAUDE.md) and [REQUIREMENTS.md](../REQUIREMENTS.md) first; this file only adds what they do not say.
 
-Last updated: 2026-12-03, during step 6: Arnaud has answered questions A1 to A9 of the plan and said he will answer the rest later.
+Last updated: 2026-12-04, during step 6: Arnaud has answered the 37 questions of the plan; follow-ups are with him, and the plan is not validated.
 
 ## Do this first
 
@@ -18,7 +18,11 @@ Arnaud validated the step 3 report on 2026-12-02 ("yes step 5 can open"). Step 4
    - State on 2026-12-02: the plan was reviewed by three fresh agents (coverage of the requirements, domain claims, feasibility and order) and corrected; its last section, "Review", says what changed. The KISS checklist was read a second time by an independent agent and the two readings agree (`tools/step5-sidewinder/compare_readings.py`).
    - What Arnaud has to do in step 6: answer the questions A1 to A37 of the plan, refuse any of the proposed defaults P1 to P26 by number, fill the Sidewinder worksheet (after A25 to A27), and validate the plan. His answers go into REQUIREMENTS.md, as in step 4. The table "What waits for which answer" of the plan says what each answer unblocks.
    - Give him the questions in the chat in groups, with the same numbers. He answers numbered lists by number.
-   - **State on 2026-12-03.** He answered A1 to A9 and asked to record them and wait for the rest. They are in the section "Answers from Arnaud" of the plan and in REQUIREMENTS.md. **Do not ask A1 to A9 again.** He then settled the follow-ups (the A3 mechanism, A4b, the readings). Two small points that came with A3 are still open: whether a step that is not optional can be skipped, and which warning level a failed step raises. He said he answers the remaining questions in his next message. A10 to A37, the defaults P1 to P26 and the Sidewinder worksheet are not answered. He has not said that he read the defaults: silence is not an acceptance. The plan itself is revised in one pass when all answers are in; the list "What the answers change in the plan" says what to apply.
+   - **State on 2026-12-04.** He answered A1 to A37. The answers are in the section "Answers from Arnaud" of the plan and, for the clear ones, in REQUIREMENTS.md. **Do not ask A1 to A37 again.** The follow-ups put back to him are under "Open" in that section, with their letters (A3 a-b, A11 b, A12 c-d, A15 d-e, A16 d, A19 b, A24 b, A26 c, A29 c, A31 b, A32 b, A35 a, A37 c). If the conversation does not hold his answers to them, give them again with the same labels.
+   - He has said nothing about the proposed defaults P1 to P26: silence is not an acceptance. He has not filled the Sidewinder worksheet; the proposal made to him is to draft the merged checklist from his rules (A25 to A27) as the first content sheet of step 7, for his line by line validation.
+   - **Next, once the follow-ups are answered:** revise the plan in one pass with the list "What the answers change in the plan", issue the defaults again (several are overtaken), run one fresh review of the revised plan, then ask him to validate that version. Step 7 opens only when he says so.
+   - **At the start of M0, not before:** change the sentence of CLAUDE.md about commits as he agreed in A37 (c), once he has agreed to the wording, and commit a `.genymotion.json` allowing 10 cloud devices (A37 d).
+   - **First task of M1:** read the two photos he added on 2026-12-04 (`PXL_20261205_014024532.jpg`, a Sidewinder sheet with one box unticked; `PXL_20261205_014425943.jpg`, an O2ptima assembly sheet with unticked boxes and mixed decimal marks) with the step 2 method, two blind readings, and have him confirm the values. Until then they are not reference data.
    - No application code before he validates the plan.
 3. One reading from step 4 still needs his word and is not in REQUIREMENTS.md. It is question A1 of the plan.
 4. Step 5 includes research on current UI/UX recommendations for mobile applications (REQUIREMENTS.md, "Project steps"). The section "Inputs already gathered for the plan" below and section 6 of the report are the starting material.
@@ -35,7 +39,7 @@ The steps are the numbered ones in REQUIREMENTS.md.
 | 3. Report with sourced research | Done | [step-3/report.md](step-3/report.md) and the quotes behind it in [step-3/evidence/](step-3/evidence/) |
 | 4. Arnaud validates the report | Done, validated on 2026-12-02 | "Answers from Arnaud" in [step-3/report.md](step-3/report.md); REQUIREMENTS.md updated |
 | 5. Plan | Written and reviewed | [step-5/plan.md](step-5/plan.md) |
-| 6. Arnaud validates the plan | **In progress**: 37 questions, 26 proposed defaults and the Sidewinder worksheet are with him | |
+| 6. Arnaud validates the plan | **In progress**: 37 questions answered, follow-ups open, plan to revise and validate | "Answers from Arnaud" in [step-5/plan.md](step-5/plan.md) |
 | 7 and 8. Development, first version | Not started. Closed until he validates the plan. | |
 
 Everything is committed locally. Nothing has been pushed by an agent, and Arnaud has not asked for a push.
@@ -91,7 +95,7 @@ Things learned over the first sessions that are not written elsewhere.
 ## Things Arnaud may still add
 
 - Photos of his sheets in other light conditions, in `input_data/scanned_checklists`. They are for prototyping the import in step 5 and block nothing.
-- Nothing else is expected. On 2026-12-02 he added `O2ptima-Post-Dive-Checklist.pdf` and `revo-v6-card.jpg` to `input_data/checklists_templates`. Post-dive checklists are not in the first version, so the first was not transcribed. The second is the photograph of the v0.6 card already described in [step-3/evidence/revo.md](step-3/evidence/revo.md): one face readable, the other card mostly hidden.
+- Nothing else is expected. On 2026-12-04 he added two photos of hand-filled sheets as test material (see "Do this first"). On 2026-12-02 he added `O2ptima-Post-Dive-Checklist.pdf` and `revo-v6-card.jpg` to `input_data/checklists_templates`. Post-dive checklists are not in the first version, so the first was not transcribed. The second is the photograph of the v0.6 card already described in [step-3/evidence/revo.md](step-3/evidence/revo.md): one face readable, the other card mostly hidden.
 
 ## Inputs already gathered for the plan (step 5)
 

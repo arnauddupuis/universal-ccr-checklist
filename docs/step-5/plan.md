@@ -209,8 +209,8 @@ Found by the line by line reading ([requirements-trace.md](research/requirements
 |---|---|---|
 | C1 | No warning level above 75% (LIN-11), against the FX CCR's printed tolerance, which is a printed limit under CELL-09 | A6, answered: outside the printed tolerance is a warning |
 | C2 | 3 minutes when a checklist has no duration (FIELD-10), against the Sidewinder negative test stopped at 60 seconds (PRE-17b) | A1, answered: the default is now 60 seconds, as a maximum, for the negative check |
-| C3 | The pre-breathe is not described as a scrubber test (FIELD-13), against the text of JJ step 21, which ships | A31 |
-| C4 | A completed checklist is never deleted (CHK-14), against an import that replaces everything (BAK-02) | A14 |
+| C3 | The pre-breathe is not described as a scrubber test (FIELD-13), against the text of JJ step 21, which ships | A31, answered: FIELD-13 is about the application's own words; the manufacturer's sentence is kept |
+| C4 | A completed checklist is never deleted (CHK-14), against an import that replaces everything (BAK-02) | A14, answered: the import is the one accepted exception |
 | C5 | The open points said there were none, while the Sidewinder merge and the rEvo variations are undecided | Corrected: the open points now point to this plan |
 | C6 | PRE-07d names two rEvo documents; there are three since the v0.6 card was added | The rEvo content sheet |
 | T1 | A mandatory value is "needed to move forward" (FIELD-03), against "never blocks" (CHK-13) | A4, answered: a missing mandatory value prevents completion |
@@ -351,10 +351,55 @@ The numbers are those of the questions above. The questions, the milestones and 
 - **A8 (d).** Confirmed: a timer started from the reminder screen, not tied to a step, nothing recorded.
 - **A9 (b).** He knows that an alert on a locked phone needs a system permission on Android 14 and later, and that the technical choice is still to research.
 
+### Answered on 2026-12-04 (A10 to A37)
+
+- **A10. Aborted.** (a) At any moment. (b) Kept in the history and immutable. (c) An optional reason; a second confirmation is a must, to avoid aborting by mistake. (d) Its values count in the statistics, maybe with a filter to exclude aborted ones. (e) The two closing lines are not shown.
+- **A11. In progress.** It must be completed or aborted.
+- **A12. Long pause.** (a) The ticks stay as they are; the application can offer to redo the positive check. Arnaud: the negative one is going to be false because the unit is still full of oxygen. (b) It reopens where it was left.
+- **A13. Run in the past.** (a) Its millivolts belong to the cells installed at that date. (b) If none is recorded, the value is recorded and the cells are created on demand.
+- **A14. Google Drive.** (a) Yes: an export file through the share sheet, no Drive sign-in in the first version. (b) Yes: an import that replaces everything is the accepted exception.
+- **A15. Cells.** (a) Changed one by one. (b) Without a manufacture date the warning from that date cannot be shown; another warning says the date is missing, and stays until it is filled. On his cells the date is a year and a month, with no day. (c) No change of position or unit in the first version.
+- **A16. Nearing end of life.** (a) One month before the limit. (b) For the three age limits. (c) The notification is sent once.
+- **A17. Solid state.** (a) Past the limit is a warning. (b) He does not know of a millivolt or linearity rule: it stays open.
+- **A18. Batteries.** No identity: a series of voltages per battery of the unit.
+- **A19. Imperial.** (a) Pressures in psi, depths in feet, PO2 in bar. (b) is under "Open".
+- **A20. Editing a shipped checklist.** (a) Editing is allowed, a copy is preferred, and the metadata record that the user altered it. (b) Its records are marked as modified.
+- **A21. Scope of the import.** (a) Yes, limiting it to the shipped forms is acceptable if an unknown form proves out of reach. IMP-01 is not changed: the measurement comes first. (b) A false value is worse than an empty field.
+- **A22. Google.** (a) Play Services are acceptable. (b) ML Kit's usage metrics are acceptable.
+- **A23. Test material.** He added two photos to `input_data/scanned_checklists`: a Sidewinder sheet with a box left unticked, and an O2ptima assembly sheet filled by hand, with boxes left unticked and decimals written with a comma and with a dot. They are not reference data yet: they are read twice and confirmed by him at the start of M1, as in step 2.
+- **A24. Photo.** (a) Taken in the application or picked from the gallery: both. (b) is under "Open".
+- **A25. Sidewinder shape.** One merged list.
+- **A26. Order.** (a) The KISS order leads. (b) For the gases, the Protec order: air first, then the oxygen flush.
+- **A27. Words.** (a) The Protec style. (b) The Protec words when both have the step. (c) The KISS text is adapted to the Sidewinder if it is cheap.
+- **A28. rEvo.** (a) Units differ by size, frame material, canister size, counterlung size, manual (mCCR) or hybrid (hCCR), the rMS, and the computer (with or without a Shearwater Petrel). The number of sensors is 3 minimum for a mCCR, 4 minimum for a hCCR, and 5 by default. These figures have Arnaud as their source; the page he gave (https://www.revo-rebreathers.com/products/revo-iii-closed-circuit-rebreather/compare-units/) has not been read yet. (b) The first version ships the default variation, with 5 cells. Which of the options above it assumes is decided on the rEvo content sheet.
+- **A29. Translations.** (a) All pre-configured checklists are translated. (b) He validates English and French; Spanish, German and Polish are reviewed by independent agents.
+- **A30. Rights.** They cover the texts of the KISS and iQsub manuals; the text can be reformulated to be sure.
+- **A31. JJ step 21.** Kept as printed: it is a quick dry test during preparation, which everybody does. The same holds for every checklist with that case. The pre-breathe is something else: a full 5 minutes of breathing and monitoring just before entering the water.
+- **A32. Fewer units.** (a) The first version may ship without a unit that is not validated in time. (b) is under "Open".
+- **A33. Disclaimer.** (a) He validates a proposal. (b) Shown at start, with a "do not show anymore" checkbox. (c) An "Accept" button blocks until it is accepted.
+- **A34. Media injection.** (a) Through the media folder described in Genymotion's documentation, which is not ideal. (b) A manual step is acceptable.
+- **A35. Identity.** The application is "Universal CCR Checklist"; the name under the icon is "CCR Checklist"; the copyright owner is Arnaud Dupuis. The application ID is under "Open".
+- **A36. Play.** (a) A personal account. (b) The privacy policy is hosted on GitHub.
+- **A37. Tools.** (a) Done: `gmsaas config list` shows `/home/arnaud/Android/Sdk`. (b) The Desktop licence is permanent. (c) Yes, an agent may commit on its own worktree branch. (d) Yes to the `.genymotion.json`. Both (c) and (d) are applied at the start of M0, not before.
+
 ### Open
 
-- **Two points that came with A3,** asked on 2026-12-03 and not answered yet: whether a step that is not optional can be skipped, and which warning level a failed step raises.
-- **A10 to A37, the proposed defaults P1 to P26 and the Sidewinder worksheet:** not answered yet. Arnaud said on 2026-12-03 that he answers the remaining questions in his next message. Silence on a default is not yet an acceptance: he has not said that he read them.
+Put back to Arnaud on 2026-12-04. The letters continue those of each question.
+
+- **A3 (a), (b).** Whether a step that is not optional can be skipped; which warning level a failed step raises. Asked on 2026-12-03.
+- **A11 (b).** With A4 and default P1, a checklist started by mistake, or a scan that is abandoned, can only end as an aborted checklist, kept for ever and counted in the statistics. To confirm.
+- **A12 (c), (d).** After how long the offer to redo the positive check appears, and on which checklists.
+- **A15 (d), (e).** From which day of the month the limit counts when the manufacture date has no day; the level of the warning for a missing date.
+- **A16 (d).** The level of the warning one month before a limit.
+- **A19 (b).** He answered that limits are not converted because they are PO2. REQUIREMENTS.md also has limits in bar that are not PO2: the intermediate pressures of the FX CCR and the JJ, and the pressures of the FX CCR leak test. With A19 (a) a diver in Imperial types those in psi. Not recorded.
+- **A24 (b).** He asked for context. Explained and asked again.
+- **A26 (c).** The KISS order leads, and the KISS checklist has no assembly step: where the Protec assembly steps go.
+- **A29 (c).** Whether the application says, for Spanish, German and Polish, that the translation was not checked by a human diver.
+- **A31 (b).** A reading: JJ step 21 is then not a pre-breathe step, so the rule that a pre-breathe can stay unticked does not apply to it.
+- **A32 (b).** He answered about finding testers. Asked again: may a build go to testers with the validated units only. And when the Play account was created, which decides whether 12 testers are needed.
+- **A35 (a).** His proposal, `io.github.universal-ccr-checklist`, is not valid on Android: "All characters must be alphanumeric or an underscore" ([research/build-test.md](research/build-test.md), 1.4). Alternatives were given to him.
+- **A37 (c).** The sentence of CLAUDE.md to change, shown to him for agreement.
+- **The proposed defaults, the Sidewinder rows and the validation of the plan.** Not answered. Several defaults are overtaken by his answers and will be issued again with the revised plan.
 
 ### What the answers change in the plan
 
@@ -366,6 +411,17 @@ To apply when the plan is revised:
 - **Default durations** (A1): FIELD-10 in REQUIREMENTS.md is rewritten; the rules of M3 have two defaults, one of them a maximum.
 - **Added millivolt fields** (A7): where they go in each checklist is decided on the content sheets of the JJ, the Symbios, the O2ptima CM and the rEvo.
 - **Reminders** (A8): a definition of kind "reminder" has no run and no answers; a general timer tool is one more screen in M7.
+- **Aborted runs** (A10, A11): a status of its own, immutable, with an optional reason; a filter in the statistics (M7, M10). Default P1 has a consequence to confirm (A11 b).
+- **Cells** (A13, A15, A16): a manufacture date with a month precision; cells created on demand for a run in the past; a "missing date" warning; "nearing" warnings one month before each of the three limits, one notification each (M3, M4).
+- **Batteries** (A18): no entity; a battery is a named series of values of the unit.
+- **Imperial** (A19): psi and feet for display and entry; the conversion of limits in bar waits for A19 (b).
+- **Edited checklists** (A20): an "altered by the user" mark on the definition and on its runs (M2, M8).
+- **Import** (A21, A22, A24): both candidates of M1 stay possible, Play Services included; uncertain readings are left empty, which was default P24 of the first version; camera and gallery.
+- **Gate 1, translations** (A29): the "named reader" is Arnaud for English and French, and independent agents for Spanish, German and Polish. The procedure for those three is to be written: for example a translation, an independent translation back into English by an agent that has not seen the original, and a comparison.
+- **Gate 1, FIELD-13** (A31): the rule applies to the texts the application writes itself, not to the manufacturers' sentences.
+- **Sidewinder** (A25 to A27, A30): the merged checklist is drafted from these rules as the first content sheet. The KISS items that have no Protec counterpart get new wording in the Protec style, each listed and validated on the sheet. The worksheet becomes that sheet's starting point.
+- **Release** (A32, A33, A35, A36): the disclaimer flow; units can be left out; the application ID waits for A35 (a).
+- **Defaults overtaken by answers:** P12 (the confirmation lists failed and skipped steps), P16 (timer end), P21 (a step with a value and its states), P22. They are rewritten with the plan.
 
 ## Review
 

@@ -8,7 +8,7 @@ The application is a universal digital Closed Circuit Rebreather checklist for t
 
 **CRITICAL KNOWLEDGE:** CCR divers life are in danger if the checklist is not completed correctly. Nothing about the checklists, the cells or the thresholds may be left to memory or supposition: it comes from the input data, from reputable sources, or from asking Arnaud.
 
-The application does not replace the manufacturer's procedures or proper rebreather training. It must say so in a disclaimer.
+The application does not replace the manufacturer's procedures or proper rebreather training. It must say so in a disclaimer. I validate a proposal for its text. It is shown when the application starts, with a "do not show anymore" checkbox, and an "Accept" button blocks the application until it is accepted.
 
 ## Project steps
 
@@ -29,12 +29,13 @@ Every report and plan is written into a document in the `docs` directory, with a
 
 - **Framework:** Flutter, one code base for Android now and iOS later.
 - **Minimum Android version:** Android 14.0 (API 34).
-- **Distribution:** Google Play Store, and an APK on GitHub if we can. F-Droid is not a target, so Google Play SDKs can be used. Distribution should not be a blocker: if the only viable way is to distribute through the Play Store, we stick with it.
-- **License:** Apache 2.0.
+- **Distribution:** Google Play Store, and an APK on GitHub if we can. F-Droid is not a target, so Google Play SDKs can be used. Distribution should not be a blocker: if the only viable way is to distribute through the Play Store, we stick with it. The Play developer account is a personal one. The privacy policy is hosted on GitHub. The first version may ship without a unit whose checklists are not validated in time.
+- **Name:** the application is called "Universal CCR Checklist". The name under the icon is "CCR Checklist".
+- **License:** Apache 2.0. The copyright owner is Arnaud Dupuis.
 - **Offline first:** offline is the main target. Only the Google Drive backup needs a network.
 - **Field conditions:** the application is used at dive sites. It must be readable in sunlight, usable with wet hands (large touch targets) and keep the screen on while a checklist is running.
-- **Units:** a setting, Metric or Imperial. PO2 is always in bar, even for people using imperial units.
-- **Languages:** English by default, with translations for French, Spanish, German and Polish.
+- **Units:** a setting, Metric or Imperial. Imperial shows pressures in psi and depths in feet. PO2 is always in bar, even for people using imperial units.
+- **Languages:** English by default, with translations for French, Spanish, German and Polish. All the pre-configured checklists are translated for the first version. I validate the English and the French; the other languages are reviewed by independent agents.
 - **Dates:** YYYY-MM-DD.
 
 ### Tooling
@@ -89,7 +90,7 @@ Rules that apply to fields:
 - **Optional or configuration-dependent items:** some items only apply when the unit is equipped with specific hardware (the `**` and square brackets of the rEvo checklist). We need to be able to represent them.
 - **Timed steps:** some items have a duration (pre-breathe for 5 minutes, negative check for 30 seconds, etc.). They are in scope: the application shows the duration of the test and offers a button to run a timer if the user wants to. When neither the checklist nor the manufacturer's manual gives a duration for the negative or the positive check, the default is 60 seconds for the negative check, as a maximum, and 3 minutes for the positive check. Where a duration is a maximum, the possibility to keep going is not offered.
 - **End of a timer:** the application shows it, vibrates and plays a sound; this behaviour can be modified in the settings. The phone also alerts when the application is in the background or the phone is locked. The time a test was really held is recorded.
-- **Pre-breathe:** the step and its timer are kept. The step can stay unticked when the checklist is completed: I frequently pre-breathe my unit just before going in the water, to start the chemical reaction (I dive cold water and the scrubber works better when it is already hot), so I may not have my phone at that time. A pre-breathe left unticked appears in the record as skipped: we have no way of knowing if it has been done or not. The application does not describe the pre-breathe as a test of the scrubber: a pre-breathe cannot reliably detect a missing or failed scrubber (`docs/step-3/report.md`, 4.11).
+- **Pre-breathe:** the step and its timer are kept. The step can stay unticked when the checklist is completed: I frequently pre-breathe my unit just before going in the water, to start the chemical reaction (I dive cold water and the scrubber works better when it is already hot), so I may not have my phone at that time. A pre-breathe left unticked appears in the record as skipped: we have no way of knowing if it has been done or not. The application does not describe the pre-breathe as a test of the scrubber: a pre-breathe cannot reliably detect a missing or failed scrubber (`docs/step-3/report.md`, 4.11). This is about the application's own words. A manufacturer's sentence is kept: step 21 of the JJ ("in order to check that the soda lime is functioning correctly") is a quick dry test during preparation, we actually all do it, and it is kept in every checklist that has that case. The pre-breathe is different: it is a full 5 minutes of breathing and monitoring just before entering the water (final ok check).
 - **Scrubber time:** in scope as an optional field (we usually have our scrubber time on our computer).
 - **Free notes:** a checklist has a free notes field, because divers sometimes write extra information by hand on their paper checklist. No more than that is needed.
 - **Sub-steps:** some checklists print sub-steps under a step (the FX CCR does). They are shown under their step.
@@ -128,7 +129,10 @@ Two checklists of `input_data` contain a calculation: the Sidewinder, with this 
 ### O2 cells
 
 - Every cell has its own identity.
-- A cell records its manufacture date as well as its installation date.
+- Cells are changed one by one: we are not supposed to change all cells at the same time.
+- A cell does not change position and does not move to another unit, not in the first version (technically possible but highly unlikely).
+- A battery has no identity: a series of voltages per battery of the unit is enough.
+- A cell records its manufacture date as well as its installation date. On my cells the manufacture date is just a year and a month, with no day (for example `2026-08`). When a cell has no manufacture date, the warning from the manufacture date cannot be shown: a warning tells the user that the cell is missing its manufacture date, and it stays as long as the date is empty.
 - A cell does not need to record which device reads it (controller or backup). On the O2ptima CM the controller and the HUD do not read the same third sensor (3C and 3H): we keep that in mind, but it does not change for the first version.
 - The number of cells is mostly defined by the model: the vast majority of CCR models have 3 O2 cells, but some models like the rEvo *can* have 5. The O2ptima CM exists with 3 or 4 cells: we support both, as both exist in the real world. The user chooses 3 or 4 cells when creating the unit, and with 4 the checklist shows a fourth millivolt blank.
 - Some cells are galvanic, others are solid state sensors. The only CCR model on our list that officially supports solid state sensors is the Halcyon Symbios. Mixing them on a rEvo (2 solid state sensors and 3 galvanic) is an unsupported modification of the rEvo.
@@ -144,11 +148,12 @@ Two checklists of `input_data` contain a calculation: the Sidewinder, with this 
   - mV in air: below 10 mV is an info, below 9.5 mV is a warning and below 9 mV is a critical warning. The same levels apply to galvanic cells on all models: different levels per model make no sense. The 9 mV is the lower side of the KISS range for the K-22D sensor ("safe to dive if the millivolt reading is between 9 and 13"). The cell type has no upper limit in air. Some makers publish ranges that start below 9 mV (Analytical Industries 8.5 to 14 mV, Dive Rite 8 to 14 mV), so a cell inside those ranges can be critical: this is wanted, particularly as the levels are configurable.
   - mV in O2: we don't want to dive with cells below 35 mV. This is a critical warning. The cell type has no upper limit in O2.
   - Linearity: below 75% is a critical warning.
-- Solid state sensors can last many years. No manufacturer gives a lifetime (`docs/step-3/report.md`, 4.7). People are talking about 15 years, that is ridiculous: we start with a 5 year limit, counted from the date of installation.
+- Solid state sensors can last many years. No manufacturer gives a lifetime (`docs/step-3/report.md`, 4.7). People are talking about 15 years, that is ridiculous: we start with a 5 year limit, counted from the date of installation. A solid state sensor past its limit is a warning. I do not know of any millivolt or linearity rule for them.
 
 ### Backup and sharing
 
 - **Google Drive:** backup and import, not a two-way synchronization. On import it replaces everything, so we need a very explicit warning if the local database is not empty. Not mandatory for the first version.
+- **First version:** an export file sent through the share sheet, which reaches Google Drive, and no Google Drive sign-in. An import replaces everything, completed checklists included: it is the one accepted exception to "neither modified nor deleted".
 - **Checklist import/export:** an imported checklist needs to be validated before it is accepted.
 
 ## Features
@@ -160,15 +165,18 @@ Here is a list of the features that needs to be implemented for the first versio
 - Settings with the user's name, its owned CCR units and default one (if only one unit is owned it is the default one), the possibility to select dark/light/system mode, the units (Metric / Imperial) and the language.
 - Create a checklist from scratch (a wizard helps the user with the fields to add and their type). The checklist needs to be attached to a CCR model and the number and type of O2 cells needs to be configurable (see `O2 cells` above).
 - "Execute" a checklist: start a checklist process (process can be started for any units defined, but uses the `default` one by default), pre-fill user data (name, date, time) and help the user run the checklist. Technical scuba divers are "no non-sense" divers so we don't need to hold their hands, have slow moving animation, fields that appears over time, etc. A scrollable checklist is probably the best format. The user may have to leave the application to use its calculator for example, so every time a field is changed, we need to save the current state of the checklist. The date needs to be changeable by hand (it is a pre-filled editable field) in case the diver wants to add its past checklist manually.
-- One checklist at a time: a diver should be focused on the current checklist, so there is never more than one checklist in progress.
+- One checklist at a time: a diver should be focused on the current checklist, so there is never more than one checklist in progress. A checklist in progress must be completed or aborted before another one is started.
+- When a checklist is reopened after a long pause, the earlier ticks stay as they are, and it reopens where it was left. We can offer to redo the positive check (the negative one is going to be false, because the unit is still full of oxygen).
+- A checklist dated in the past: its millivolts belong to the cells that were installed at that date. If no cell is recorded for that date, the value is recorded and the cells are created on demand (obviously the unit had cells at that time).
 - When the diver is done, before marking the checklist as complete, we need to have a big button that forces the question "Are you certain that you correctly check everything (need I remind you that your life depend on it)?". When the user click it, we mark the checklist at completed.
 - When the checklist is validated, we show these 2 lines, for every CCR: "Always perform a bubble check" and "Always know your PO2". They are fundamentally important advice that everyone should keep in mind.
-- A checklist can also end with an "Aborted / Do not dive" outcome.
+- A checklist can also end with an "Aborted / Do not dive" outcome. The diver can abort at any moment. A second confirmation is a must have, to avoid aborting by mistake, and a reason can be given (optional). An aborted checklist is kept in the history and is immutable like a completed one. Its values count in the statistics (maybe with a filter to exclude the aborted ones). The two lines above are not shown after an abort.
 - When a checklist has a critical warning, the final confirmation says so and offers "Aborted / Do not dive" first. The application still never blocks: the diver can complete the checklist.
 - Once a checklist is marked completed it is immutable: it can be neither modified nor deleted (in the first version at least).
 - Import a manual checklist: import a checklist by scanning a picture of a manually filled checklist (see `Import of a manual checklist` below).
+- A pre-configured checklist can be edited by the user (a copy is preferred). Its metadata record that it has been altered by the user, and its records are marked as modified from the original.
 - List past checklists: each element of the list is clickable and shows a read-only representation of the checklist.
-- Utility: the user need to have the ability to tell the application that it changed the O2 cells (this sets the change date to now). If no information are available, the user need to be able to input an approximate date for the last change date. We need to display a warning when the galvanic cells are nearing their end of life. The warning is shown on the home screen, during the checklist and as a notification.
+- Utility: the user need to have the ability to tell the application that it changed the O2 cells (this sets the change date to now). If no information are available, the user need to be able to input an approximate date for the last change date. We need to display a warning when the galvanic cells are nearing their end of life. The warning is shown on the home screen, during the checklist and as a notification. It starts 1 month before the limit, which seems sufficient to order new cells. It applies to the three age limits (installation, manufacture, solid state). The notification is sent once.
 
 ### Import of a manual checklist
 
@@ -177,6 +185,9 @@ Here is a list of the features that needs to be implemented for the first versio
 - A mandatory value that cannot be read on the picture is left empty, and the user must fill it before the checklist can be saved.
 - The scan basically pre-fills a new checklist that needs to be validated by the user. The user reviews the data before it is saved and completes the fields that are missing, including the mandatory ones. This is the only moment the data can be changed: the OCR may not be accurate enough. Once validated, the checklist is immutable like any other.
 - The picture does not need to be kept alongside the record.
+- The picture is taken in the application or picked from the gallery: both.
+- A false value is worse than an empty field.
+- An import that needs Google Play Services is acceptable. So is Google ML Kit, which sends usage metrics to Google while the images stay on the phone.
 - Paper checklists are filled by humans. The scans in `input_data/scanned_checklists` show what to expect:
   - calculated columns are sometimes left blank,
   - the linearity is written sometimes as a coefficient (0.91) and sometimes as a percentage (91),
@@ -184,18 +195,18 @@ Here is a list of the features that needs to be implemented for the first versio
   - dates are written in several formats (a date that can be read two ways follows the regional setting of the phone, and stays editable until the checklist is validated),
   - extra information is sometimes written by hand.
 - The application computes the calculated values itself.
-- More hand-filled checklists will be added to `input_data/scanned_checklists`.
+- More hand-filled checklists will be added to `input_data/scanned_checklists`. Two were added on 2026-12-04 as test material: a Sidewinder checklist with a box left unticked, and an O2ptima checklist filled by hand, with boxes left unticked and decimals written with a comma and with a dot.
 
 ### Pre-configured checklists
 
-- The application ships with checklists for the FX CCR, JJ, O2ptima CM, rEvo, Sidewinder and Symbios CM. We have the rights to ship them.
+- The application ships with checklists for the FX CCR, JJ, O2ptima CM, rEvo, Sidewinder and Symbios CM. We have the rights to ship them. This also covers the text taken from the KISS manual and from the iQsub manual; it can be reformulated, just to be sure.
 - The O2ptima CM has 3 checklists in `input_data`: the assembly checklist, the "Survival Checklist" and the "Preflight Checklist". The real checklist is the assembly one. The pre-flight is just the final check before entering the water, and it might be of limited use in our context. All 3 ship with the O2ptima CM: the assembly checklist and the "Survival Checklist" as checklists, and the "Preflight Checklist" shown as a reminder.
 - The Sidewinder checklist gets a real field for the computer battery voltage (for statistics purposes). Ticking the box is mandatory and recording the measured voltage is optional.
 - The "v4" in the name of the Sidewinder file is the Protec versioning, not ours.
-- The Sidewinder pre-configured checklist merges the Protec sheet with the manufacturer's own "Predive Checklist" (KISS manual R.5). The merged checklist needs my validation.
+- The Sidewinder pre-configured checklist merges the Protec sheet with the manufacturer's own "Predive Checklist" (KISS manual R.5). The merged checklist needs my validation. It is one merged list. When the two documents order things differently the KISS order leads, except for the gases, where the Protec order makes more sense: the millivolts in air first, then the oxygen flush. The style and the words are those of Protec. The KISS text, written for all KISS units, is adapted to the Sidewinder if it is cheap.
 - More generally, when a checklist prints a limit but no blank to write the value (JJ intermediate pressures, rEvo and FX CCR battery voltages), the pre-configured checklist adds a field to record the value.
 - The checklists that have no blank for the millivolts of the O2 sensors get millivolt fields in air and in oxygen: the JJ and the Symbios, which have no millivolt step, the O2ptima "Survival Checklist", which only says to check the readings, and the rEvo, which records them in air only. Where both readings exist, the linearity is computed. These added fields are mandatory, like all sensor millivolts: we do it this way for the first version and see the users' feedback.
-- The rEvo can have a lot of configurations, so it will need multiple variations. They use 3 to 5 galvanic cells (no solid state sensors in the pre-configured variations), the pre-jump check shown as a reminder, and the value validation, taken from the 2 rEvo documents of `input_data`.
+- The rEvo can have a lot of configurations, so it will need multiple variations. They use 3 to 5 galvanic cells (no solid state sensors in the pre-configured variations), the pre-jump check shown as a reminder, and the value validation, taken from the 2 rEvo documents of `input_data`. rEvo units differ by their size, frame material, canister size, counterlung size, manual (mCCR) or hybrid (hCCR), the rEvo Monitoring System (rMS) for real-time scrubber tracking, and the computer (with or without a Shearwater Petrel). The number of O2 sensors is 3 minimum for a mCCR, 4 minimum for a hCCR, and 5 by default. The first version ships the default variation, with 5 cells.
 - For the rEvo battery voltages, the two documents differ (">1.25V/3.30V" and "INT > 1.4V or 3.4V"). The most conservative values are used: 1.4 V and 3.4 V.
 - Each titled checklist of a document is a separate checklist in the application (four for Symbios). The pre-entry lists are the exception: they are shown as a reminder (see `Fields`).
 - For the JJ, section 9.1 is the checklist. Sections 9.2 and 9.3 are shown as a reminder.
@@ -223,7 +234,7 @@ Here is a list of the features that needs to be implemented for the first versio
 - Both unit and functional tests.
 - Coverage expectation: 85%.
 - Tested on API 36 (Android 16.0). A generic Genymotion device is fine.
-- The OCR is tested with the media injection of Genymotion.
+- The OCR is tested with the media injection of Genymotion. Media can be given through the media folder (`$HOME/.Genymobile/Genymotion/media`, see https://docs.genymotion.com/features/media_injection/#media-inputs); it is not ideal, and one manual step in the import tests is acceptable.
 
 ## Glossary
 
@@ -239,7 +250,7 @@ The questions of the step 3 report are all answered. The acceptable pressure los
 
 What is still open is listed in the plan, `docs/step-5/plan.md`:
 
-1. The questions of the plan. A1 to A9 were answered on 2026-12-03 and are in this file, except two points listed at the end of the plan. A10 to A37 are not answered yet; two of them come from sentences of this file that contradict each other, which stay unchanged until then.
+1. The questions of the plan. A1 to A37 were answered on 2026-12-03 and 2026-12-04 and are in this file, except the points listed under "Open" at the end of the plan.
 2. The defaults P1 to P26 that the plan proposes. None is in this file yet.
 3. The content of the merged Sidewinder checklist (`docs/step-5/sidewinder-merge-worksheet.md`).
 4. The content of each pre-configured checklist. The plan proposes that each one is validated line by line before it ships. For the rEvo this includes the variations and the source documents: there are now three rEvo documents in `input_data`, although this file still says two.
