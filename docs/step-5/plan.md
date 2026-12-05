@@ -8,8 +8,8 @@ The plan says how the application is built, in which order, and what proves each
 
 State on 2026-12-04, after his answers to the 37 questions.
 
-1. **Six points still open,** listed under "Open" in the section "Answers from Arnaud". None blocks the validation of the plan; the table "What still waits for an answer" says what each one holds back.
-2. **Proposed defaults,** numbered P1 to P30 in a table (P6 is now decided and P28 withdrawn, so 28 are his to accept or refuse). They are about presentation and tooling. Each stands unless he refuses it by number. He has not answered them yet.
+1. **Three points still open,** listed under "Open" in the section "Answers from Arnaud". None blocks the validation of the plan; the table "What still waits for an answer" says what each one holds back.
+2. **Proposed defaults,** numbered P1 to P31 in a table (P6 is now decided and P28 withdrawn, so 29 are his to accept or refuse). They are about presentation and tooling. Each stands unless he refuses it by number. He has not answered them yet.
 3. **The plan itself:** the technical choices, the milestones and the three gates.
 
 Already decided by him and applied in this version: the 37 answers of the section "Answers from Arnaud". The Sidewinder merge is no longer his to fill row by row: the merged checklist is drafted from his rules as the first content sheet of step 7, and he validates it line by line.
@@ -87,7 +87,7 @@ Names and relations. Each entity is traced to REQUIREMENTS.md in the "First sket
 | Limit | Low side, high side, warning level, and its source: printed on the form, the manufacturer's manual, Arnaud, or edited by the user. |
 | Rule between two answers | A comparison of two recorded values of the same run, for the FX CCR leak test (PRE-13b). A limit with a low and a high side cannot express it. |
 | Duration | Value, kind (a minimum or a maximum), whether it comes from the source document or is the application's default, and whether the diver may keep going. A maximum never offers it (A1). |
-| Run | One use of a checklist on a unit: status (in progress, completed, aborted), an optional reason when aborted (A10), date and time, diver, origin (run in the application, typed from paper, scanned), notes, location and buddy, the frozen copy of the definition, a hash. What is kept of a cancelled checklist is open (A11 c). |
+| Run | One use of a checklist on a unit: status (in progress, completed, aborted), an optional reason when aborted (A10), date and time, diver, origin (run in the application, typed from paper, scanned), notes, location and buddy, the frozen copy of the definition, a hash. A cancelled checklist is not recorded (A11). |
 | Answer | Belongs to a run and to a step: one of four states (not answered, passed, failed, skipped), a value, the cell or battery it is about, and for a timed step the instant its timer started and the time the test was really held (A2, A3, A9). |
 | Recorded warning | Belongs to an answer: the level, the limit applied, and where that limit came from. |
 
@@ -105,7 +105,7 @@ Rules that come from Arnaud's answers:
 - **A run in the past** takes the cells that were installed at its date; if none is recorded, the cells are created on demand (A13).
 - **rEvo.** The first version ships the default variation, with 5 cells (A28). Arnaud listed seven things that distinguish rEvo units; which of them change a checklist, and which steps each one switches, are questions of the rEvo content sheet.
 
-Still open in the model: whether the millivolt levels apply to solid state sensors (A17 c), and whether a cancelled checklist leaves any record (A11 c).
+Still open in the model: how Arnaud's default for the millivolts of solid state sensors reads (A17 d).
 
 ## Milestones
 
@@ -141,12 +141,9 @@ Order:
 
 | Waits | For |
 |---|---|
-| Whether a cancelled checklist leaves a record (M2, M7) | A11 (c) |
-| The millivolt rules of the solid state cell type (M3, and the Symbios content sheet) | A17 (c) |
+| The millivolt rules of the solid state cell type (M3, and the Symbios content sheet) | A17 (d), a reading to confirm |
 | What the Imperial setting changes for pressures (M3, M4) | A19 (c) |
-| Whether M1 also runs on a real phone | A24 (b) |
 | The first build given to a tester: what it shows on a unit that is not validated yet | A32 (c) |
-| The creation of the project: the application ID is permanent | A35 (a) |
 
 ## Three gates
 
@@ -225,7 +222,7 @@ Found by the line by line reading ([requirements-trace.md](research/requirements
 
 ## Proposed defaults
 
-About presentation and tooling. Each stands unless Arnaud refuses it by number. Issued again on 2026-12-04: P1, P12, P16 and P21 were rewritten after his answers, P6 is now decided by his answer A3 and is kept only for the record, P27, P29 and P30 are new, P28 was withdrawn, the others are unchanged. He has not answered any of them yet. The sources are in the research files; the question behind each one is in [question-map.md](question-map.md).
+About presentation and tooling. Each stands unless Arnaud refuses it by number. Issued again on 2026-12-04: P1, P12, P16 and P21 were rewritten after his answers, P6 is now decided by his answer A3 and is kept only for the record, P27, P29, P30 and P31 are new, P28 was withdrawn, the others are unchanged. He has not answered any of them yet. The sources are in the research files; the question behind each one is in [question-map.md](question-map.md).
 
 | | Default |
 |---|---|
@@ -259,6 +256,7 @@ About presentation and tooling. Each stands unless Arnaud refuses it by number. 
 | P28 | Withdrawn: it became question A6 (d), which Arnaud answered (cut, not rounded). |
 | P29 | The 6 hours of the offer to redo the positive check count from the last change made in the checklist. |
 | P30 | On the 3 minute default of the positive check, "keep going" is offered, since it is not a maximum. |
+| P31 | Cancelling a checklist asks for a confirmation, and is possible at any moment before the checklist is completed. |
 
 ## Not in the first version
 
@@ -424,15 +422,20 @@ The numbers are those of the questions above. The plan was revised with them on 
 
 In the same message Arnaud asked that the implementation and review agents run on Opus 5.5, and that agent personas be written before development starts. He did not say that he validates the plan.
 
+### Follow-ups answered on 2026-12-04, third round
+
+- **A11 (c).** A cancelled checklist is not recorded.
+- **A17 (c).** He has no answer on millivolt levels for solid state sensors and sets a default: if the documentation of the CCR model gives values for the galvanic cells, the same values are used for the solid state cells; if it does not, the 75% threshold is used.
+- **A24 (b).** Yes, in this form: a build is made at the end of M1 and he tests it on a real phone.
+- **A35 (a).** The application ID is `io.github.universalccrchecklist`. It is valid on Android: three segments, letters only.
+
 ### Open
 
-- **A11 (c).** A reading to confirm: a cancelled checklist is deleted and leaves no record at all, after a confirmation, and can be cancelled at any moment before it is completed.
-- **A17 (c).** Whether the millivolt levels of the galvanic cell type (in air and in oxygen) also apply to a solid state sensor, or only the age and the linearity.
-- **A19 (c).** A reading to confirm: in the first version every pressure is typed and shown in bar, also in Imperial, and the Imperial setting only changes depths to feet. REQUIREMENTS.md still says that Imperial shows pressures in psi, from A19 (a).
-- **A24 (b).** Whether the measurement of M1 can also run on his own phone. Explained on 2026-12-04, not answered.
-- **A32 (c).** Test builds would carry units that Arnaud has not validated yet. Proposed: such a unit shows "draft, not validated: do not use it for a dive" on every screen of its checklists.
-- **A35 (a).** The application ID. Three valid choices were given to him on 2026-12-04.
-- **The proposed defaults:** issued again with this revision of the plan.
+- **A17 (d).** A reading of his default, to confirm: for a solid state sensor, the millivolt levels of the galvanic cell type (his own levels, which come from no model's documentation) do not apply; a millivolt range printed by the model's checklist or manual does; the age limit and the 75% linearity limit always do.
+- **A19 (c).** He asked whether any checklist prints a pressure in psi. Answered: no limit is printed in psi anywhere; the six original documents print pressures in bar only (step 1 analysis, "Pressure is in bar wherever a unit is printed"); the KISS checklist lets the diver write a cylinder pressure in "PSI/BAR", a depth in "feet/meter" and a weight in "lb/kg". The reading is put to him again: in the first version every pressure is typed and shown in bar, also in Imperial, and Imperial only changes depths to feet.
+- **A32 (c).** He did not understand the question. Explained and asked again: builds for the testers carry units he has not validated yet; should such a unit show a notice saying that it is a draft and must not be used for a dive.
+- **Cancelling a checklist:** asking for a confirmation, and allowing it at any moment before completion, are proposed as default P31.
+- **The proposed defaults P1 to P31,** not answered.
 - **The validation of the plan.**
 
 ### What the answers changed in the plan

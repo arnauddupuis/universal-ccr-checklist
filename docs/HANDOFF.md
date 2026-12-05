@@ -2,7 +2,7 @@
 
 State of the project for a session that starts with no memory of the previous ones. Read [CLAUDE.md](../CLAUDE.md) and [REQUIREMENTS.md](../REQUIREMENTS.md) first; this file only adds what they do not say.
 
-Last updated: 2026-12-04, during step 6: the plan is revised with Arnaud's answers and reviewed; six small points, the defaults and the validation are with him.
+Last updated: 2026-12-04, during step 6: the plan is revised with Arnaud's answers and reviewed; three small points, the defaults and the validation are with him.
 
 ## Do this first
 
@@ -10,8 +10,8 @@ Arnaud validated the step 3 report on 2026-12-02. The plan of step 5 is [step-5/
 
 1. Run `git status` and `git log --oneline -5`. Arnaud sometimes edits or commits files himself between turns.
 2. Read the plan: at least "What Arnaud has to decide", "Answers from Arnaud" (its sub-section "Open") and "Review".
-3. **Open with him,** under "Open" in the plan: A11 c, A17 c, A19 c, A24 b, A32 c, A35 a. If the conversation does not hold his answers, give them again with the same labels. Each has a proposed reading he can answer by yes or no, except A35 a, where he picks one of three application IDs.
-4. **The proposed defaults P1 to P30** of the plan (P6 decided, P28 withdrawn): he has said nothing about them. Silence is not an acceptance; ask him to refuse by number or to say that they stand.
+3. **Open with him,** under "Open" in the plan: A17 d, A19 c, A32 c. If the conversation does not hold his answers, give them again with the same labels. Each has a proposed reading he can answer by yes or no, A35 a is answered: the application ID is `io.github.universalccrchecklist`.
+4. **The proposed defaults P1 to P31** of the plan (P6 decided, P28 withdrawn): he has said nothing about them. Silence is not an acceptance; ask him to refuse by number or to say that they stand.
 5. **The validation of the plan:** ask it as its own question once the open points are answered. Answers are not a validation. Step 7 opens only when he says so.
 6. When he answers: write the answer into REQUIREMENTS.md in his words, move it out of "Open" in the plan, and correct the plan where it changes. When an answer contradicts an earlier one or a source, show both and ask before recording it.
 
@@ -39,7 +39,7 @@ The steps are the numbered ones in REQUIREMENTS.md.
 | 3. Report with sourced research | Done | [step-3/report.md](step-3/report.md) and the quotes behind it in [step-3/evidence/](step-3/evidence/) |
 | 4. Arnaud validates the report | Done, validated on 2026-12-02 | "Answers from Arnaud" in [step-3/report.md](step-3/report.md); REQUIREMENTS.md updated |
 | 5. Plan | Written and reviewed | [step-5/plan.md](step-5/plan.md) |
-| 6. Arnaud validates the plan | **In progress**: 37 questions answered, plan revised and reviewed; six small points, the defaults and the validation are with him | "Answers from Arnaud" in [step-5/plan.md](step-5/plan.md) |
+| 6. Arnaud validates the plan | **In progress**: 37 questions answered, plan revised and reviewed; three small points, the defaults and the validation are with him | "Answers from Arnaud" in [step-5/plan.md](step-5/plan.md) |
 | 7 and 8. Development, first version | Not started. Closed until he validates the plan. | |
 
 Everything is committed locally. Nothing has been pushed by an agent, and Arnaud has not asked for a push.
