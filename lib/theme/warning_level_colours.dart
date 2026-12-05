@@ -14,6 +14,12 @@ import 'package:material_ui/material_ui.dart';
 /// a text colour as dark (or as light) as the normal text of the theme, and
 /// the hue of the level is carried by [accent]: the icon and a band or an
 /// outline.
+///
+/// A warning area is never marked by the tint of its [container] alone: the
+/// containers are pale tints, close to the surface of the theme. Rule R2.4:
+/// each difference is shown "by a shape, an icon or a word, never only by a
+/// light background tint". Every warning area draws the [icon], the band or
+/// outline in [accent], and the word of the level.
 @immutable
 class WarningLevelStyle {
   /// Creates the style of one level.
@@ -32,8 +38,16 @@ class WarningLevelStyle {
   final Color onContainer;
 
   /// The hue of the level (blue, orange or red): the icon, and a band or an
-  /// outline of the warning area. It stands out from [container] and from the
-  /// surface of the theme (rule R2.3).
+  /// outline of the warning area. It is not a text colour: the run screen
+  /// draws no text in it.
+  ///
+  /// It reaches the 3:1 of rule R2.3 ("icons ... have at least 3:1 against the
+  /// colours next to them") against [container] and against every surface
+  /// colour of the theme it can sit on: `surface`, the five
+  /// `surfaceContainer` colours, `surfaceDim` and `surfaceBright`. The tests
+  /// also hold it to 4.5:1 against [container], `surface` and the five
+  /// `surfaceContainer` colours: a margin chosen by the first author, not
+  /// asked by a rule, which waits for Arnaud's answer on the palette.
   final Color accent;
 
   /// The icon of the level. The three levels have three different shapes

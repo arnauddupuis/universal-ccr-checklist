@@ -65,7 +65,9 @@ class FieldSizes extends ThemeExtension<FieldSizes> {
 
   /// No text is smaller than this at the default text size.
   ///
-  /// Rules R2.7 and R8.20 of uiux.md ("No text under 12 sp").
+  /// Rule R2.7 of uiux.md: "No text is under 12 sp at the default setting".
+  /// Rule R8.20: "No text style under 12 logical pixels at the default text
+  /// size".
   final double minimumTextSize;
 
   /// Size of the text of a step, of entered values, printed limits and warning
@@ -97,8 +99,8 @@ class FieldSizes extends ThemeExtension<FieldSizes> {
     );
   }
 
-  /// Sizes do not animate: a change of theme takes the new sizes at once
-  /// (rule R1.7 of uiux.md, no animation to wait for).
+  /// Sizes are not mixed: during an animation between two themes they switch
+  /// from the old sizes to the new ones at the middle.
   @override
   FieldSizes lerp(covariant ThemeExtension<FieldSizes>? other, double t) {
     if (other is! FieldSizes) {

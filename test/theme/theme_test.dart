@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:universal_ccr_checklist/theme/app_theme.dart';
@@ -126,8 +128,57 @@ void main() {
       expect(icons, hasLength(1));
     });
 
-    test('do not depend on the phone: two builds give the same colours', () {
-      // Default P14: "one fixed palette on every phone".
+    // Default P14: "one fixed palette on every phone". A test host has no
+    // wallpaper colours, so a build cannot show that the phone is ignored:
+    // the proof is the tests below: the scheme made only of the
+    // constants of Palette, and no source of dynamic colour in the project.
+    test('the scheme is made only of the constants of Palette', () {
+      for (final MapEntry(key: name, value: theme) in themes.entries) {
+        final highContrast = name.contains('high contrast');
+        expect(
+          theme.colorScheme,
+          ColorScheme.fromSeed(
+            seedColor: Palette.seed,
+            brightness: theme.brightness,
+            dynamicSchemeVariant: Palette.schemeVariant,
+            contrastLevel: highContrast
+                ? Palette.highContrastLevel
+                : Palette.normalContrastLevel,
+          ),
+          reason: name,
+        );
+      }
+    });
+
+    test('no package of the project reads the colours of the phone', () {
+      final lock = File('pubspec.lock').readAsStringSync();
+      final yaml = File('pubspec.yaml').readAsStringSync();
+      for (final text in [lock, yaml]) {
+        expect(text, isNot(contains('dynamic_color')));
+      }
+    });
+
+    test(
+      'no file of lib/ takes a colour scheme from an image or the phone',
+      () {
+        final sources = Directory('lib')
+            .listSync(recursive: true)
+            .whereType<File>()
+            .where((f) => f.path.endsWith('.dart'));
+        for (final file in sources) {
+          final text = file.readAsStringSync();
+          for (final call in [
+            'fromImageProvider',
+            'DynamicColorBuilder',
+            'CorePalette',
+          ]) {
+            expect(text, isNot(contains(call)), reason: file.path);
+          }
+        }
+      },
+    );
+
+    test('building a theme twice gives the same colour scheme', () {
       for (final brightness in Brightness.values) {
         for (final highContrast in [false, true]) {
           final a = buildTheme(

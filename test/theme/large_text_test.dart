@@ -106,9 +106,8 @@ class _SampleScreen extends StatelessWidget {
 
 void main() {
   for (final MapEntry(key: name, value: theme) in themes.entries) {
-    testWidgets('$name theme: no overflow at text scale 2.0 on a small phone', (
-      tester,
-    ) async {
+    testWidgets('$name theme: a sample screen does not overflow at text scale '
+        '2.0 on a small phone', (tester) async {
       // Rule R8.13 of docs/step-5/research/uiux.md: "widget tests on a small
       // phone size (for example 360x640 dp) with textScaleFactorTestValue =
       // 2.0 report no overflow". Default P14: "text follows the phone's size
@@ -129,6 +128,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(find.text(_finalButton), findsOneWidget);
+      // The sample sizes its final button itself, from
+      // FieldSizes.finalButtonMinimumHeight: the theme does not size any
+      // button. This only shows that the themed FilledButton keeps that
+      // height at text scale 2.0; the run screen of M5 must size its own
+      // button and test it.
       expect(
         tester.getSize(find.byType(FilledButton)).height,
         greaterThanOrEqualTo(FieldSizes.standard.finalButtonMinimumHeight),

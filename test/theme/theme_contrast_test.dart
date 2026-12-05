@@ -132,10 +132,54 @@ List<ColourPair> schemePairs(ThemeData theme) {
   return pairs;
 }
 
+/// The surface colours of [theme] on which run-screen text may be drawn (doc
+/// of AppThemes): `surface` and the five `surfaceContainer` colours.
+Map<String, Color> runScreenSurfaces(ThemeData theme) {
+  final s = theme.colorScheme;
+  return {
+    'surface': s.surface,
+    'surfaceContainerLowest': s.surfaceContainerLowest,
+    'surfaceContainerLow': s.surfaceContainerLow,
+    'surfaceContainer': s.surfaceContainer,
+    'surfaceContainerHigh': s.surfaceContainerHigh,
+    'surfaceContainerHighest': s.surfaceContainerHighest,
+  };
+}
+
+/// Every surface colour of [theme]: the run-screen ones, `surfaceDim` and
+/// `surfaceBright`.
+Map<String, Color> allSurfaces(ThemeData theme) {
+  return {
+    ...runScreenSurfaces(theme),
+    'surfaceDim': theme.colorScheme.surfaceDim,
+    'surfaceBright': theme.colorScheme.surfaceBright,
+  };
+}
+
+/// The error colour of [theme] on each surface where run-screen text may be
+/// drawn, held to [minimum]. A text field draws its error text in this colour
+/// (doc of AppThemes).
+List<ColourPair> errorTextPairs(ThemeData theme, double minimum) {
+  return [
+    for (final MapEntry(key: name, value: surface) in runScreenSurfaces(
+      theme,
+    ).entries)
+      ColourPair('error on $name', theme.colorScheme.error, surface, minimum),
+  ];
+}
+
+/// The names and ratios of the pairs of [pairs] under their minimum.
+List<String> failuresOf(List<ColourPair> pairs) {
+  return [
+    for (final pair in pairs)
+      if (pair.ratio < pair.minimum)
+        '${pair.name}: ${pair.ratio.toStringAsFixed(3)} < ${pair.minimum}',
+  ];
+}
+
 /// The pairs of the warning levels of [theme].
 List<ColourPair> warningPairs(ThemeData theme) {
   final levels = theme.extension<WarningLevelColours>()!;
-  final surface = theme.colorScheme.surface;
   return [
     for (final (name, level) in [
       ('info', levels.info),
@@ -150,21 +194,35 @@ List<ColourPair> warningPairs(ThemeData theme) {
         level.container,
         runScreenTextContrast,
       ),
-      // The icon drawn in the hue of the level, on the warning area and on the
-      // screen around it. Held to the 4.5:1 of text, above the 3:1 that rule
-      // R2.3 asks for icons, bands and outlines.
+      // The accent is not a text colour (doc of WarningLevelStyle.accent): it
+      // draws the icon and the band or outline of the warning area, which
+      // sit on the container and on the screen around it. Rule R2.3 asks 3:1
+      // for them against "the colours next to them": every surface colour of
+      // the theme. The 4.5:1 on the container and on the run-screen surfaces
+      // is a margin of the first author, documented in the class, not a rule.
       ColourPair(
         '$name accent on container',
         level.accent,
         level.container,
         minimumTextContrast,
       ),
-      ColourPair(
-        '$name accent on surface',
-        level.accent,
-        surface,
-        minimumTextContrast,
-      ),
+      for (final MapEntry(key: surfaceName, value: surface) in allSurfaces(
+        theme,
+      ).entries) ...[
+        ColourPair(
+          '$name accent on $surfaceName (R2.3)',
+          level.accent,
+          surface,
+          minimumNonTextContrast,
+        ),
+        if (runScreenSurfaces(theme).containsKey(surfaceName))
+          ColourPair(
+            '$name accent on $surfaceName (margin)',
+            level.accent,
+            surface,
+            minimumTextContrast,
+          ),
+      ],
     ],
   ];
 }
@@ -211,22 +269,33 @@ void main() {
       // Default P14: "contrast of at least 4.5:1 everywhere and 7:1 on the
       // run screen".
       test('every colour pair of the scheme reaches its contrast', () {
-        final failures = [
-          for (final pair in schemePairs(theme))
-            if (pair.ratio < pair.minimum)
-              '${pair.name}: ${pair.ratio.toStringAsFixed(3)} < ${pair.minimum}',
-        ];
-        expect(failures, isEmpty);
+        expect(failuresOf(schemePairs(theme)), isEmpty);
       });
 
       test('every colour pair of the warning levels reaches its contrast', () {
-        final failures = [
-          for (final pair in warningPairs(theme))
-            if (pair.ratio < pair.minimum)
-              '${pair.name}: ${pair.ratio.toStringAsFixed(3)} < ${pair.minimum}',
-        ];
-        expect(failures, isEmpty);
+        expect(failuresOf(warningPairs(theme)), isEmpty);
       });
+
+      // The error text of a field, on the surfaces where run-screen text may
+      // be drawn. Default P14: "at least 4.5:1 everywhere". Measured on
+      // 2026-12-05, lowest pair of each theme: light 4.987
+      // (surfaceContainerHighest), dark 7.225 (surfaceContainerHighest),
+      // light high contrast 8.201 and dark high contrast 8.153 (both
+      // surfaceContainerHighest).
+      test('the error colour reaches 4.5:1 on the run-screen surfaces', () {
+        expect(failuresOf(errorTextPairs(theme, minimumTextContrast)), isEmpty);
+      });
+
+      // Default P14: "7:1 on the run screen", and rule R2.2 counts "the
+      // warning texts" and "the entered values". The light theme does not
+      // reach it today (see the test above), so the doc of AppThemes forbids
+      // text in the error colour on the run screen until Arnaud answers.
+      test('the error colour reaches the 7:1 of the run screen', () {
+        expect(
+          failuresOf(errorTextPairs(theme, runScreenTextContrast)),
+          isEmpty,
+        );
+      }, skip: "waits for Arnaud's answer on the palette");
 
       test('every colour of the warning levels is opaque', () {
         for (final level in theme.extension<WarningLevelColours>()!.all) {
