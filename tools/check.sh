@@ -2,40 +2,59 @@
 # tools/check.sh: the only meaning of "it passes" (plan, "How step 7 is run").
 # Prints PASS and exits 0, or prints "FAIL: <the command that failed>" and exits 1.
 # It takes no option: nobody may skip a part of it.
-set -euo pipefail
+#
+# A requirement number written after a command, as in "# PLAT-06", says that this command is the proof
+# of that requirement: tools/gate.py reads it there, and only there.
+set -Eeuo pipefail
 cd "$(dirname "$0")/.."
 
 F=/home/arnaud/Local_Installs/flutter/bin/flutter
 D=/home/arnaud/Local_Installs/flutter/bin/dart
-APPLICATION_ID=io.github.arnauddupuis.universalccrchecklist   # REQUIREMENTS.md, "Name"
+APPLICATION_ID='io\.github\.arnauddupuis\.universalccrchecklist'   # REQUIREMENTS.md, "Name"; a regular expression
+GRADLE=android/app/build.gradle.kts
+MANIFEST=android/app/src/main/AndroidManifest.xml
 
-trap 'echo "FAIL: $BASH_COMMAND"' ERR
+DATA_HOME=""
+trap 'echo "FAIL: $BASH_COMMAND"; exit 1' ERR
+trap '[ -z "$DATA_HOME" ] || rm -rf "$DATA_HOME"' EXIT
 step() { echo "== $*"; }
 
-step "the application ID, permanent after the first upload to Play"
-# Facts of the project that no test of the code can prove: PLAT-26 (the application ID), PLAT-02 (the
-# minimum Android version), PLAT-25 (the name under the icon), PLAT-06 (the licence), PLAT-29 (the
-# copyright owner; where the notice must appear is question U11) and PLAT-01 (a Flutter project, with
-# no ios folder until the port starts).
-grep -q "applicationId = \"$APPLICATION_ID\"" android/app/build.gradle.kts
-grep -q "namespace = \"$APPLICATION_ID\"" android/app/build.gradle.kts
-grep -q "minSdk = 34" android/app/build.gradle.kts
-grep -q "targetSdk = 36" android/app/build.gradle.kts
-grep -q "compileSdk = 37" android/app/build.gradle.kts
-grep -q 'android:label="CCR Checklist"' android/app/src/main/AndroidManifest.xml          # REQUIREMENTS.md, "Name"
-grep -q 'android:enableOnBackInvokedCallback="true"' android/app/src/main/AndroidManifest.xml
-grep -q "Apache License" LICENSE                                                           # REQUIREMENTS.md, "License"
-grep -q "Copyright Arnaud Dupuis" README.md                                               # REQUIREMENTS.md, "License"
-test ! -e ios
+# only <file> <start of the line> <the whole line>: one line of the file, and only one, starts that
+# way (after spaces), and it is exactly that line. Both are extended regular expressions.
+only() {
+  [ "$(grep -Ec "^[[:space:]]*$2" "$1")" = 1 ]
+  grep -Eqx "[[:space:]]*$3" "$1"
+}
+# same_after <command...> -- <file...>: the command leaves these files exactly as they were. Used for
+# files that a tool regenerates: a stale or hand-edited one fails here, whatever git knows of it.
+same_after() {
+  local cmd=() before
+  while [ "$1" != "--" ]; do cmd+=("$1"); shift; done; shift
+  before="$(sha256sum "$@")"
+  "${cmd[@]}" > /dev/null
+  [ "$before" = "$(sha256sum "$@")" ]
+}
+mkdir -p build
+
+step "facts of the project that no test of the code can prove"
+only "$GRADLE" 'applicationId[[:space:]]*=' "applicationId = \"$APPLICATION_ID\""          # PLAT-26
+only "$GRADLE" 'namespace[[:space:]]*=' "namespace = \"$APPLICATION_ID\""                  # PLAT-26
+only "$GRADLE" 'minSdk[[:space:]]*=' 'minSdk = 34'                                           # PLAT-02
+only "$GRADLE" 'targetSdk[[:space:]]*=' 'targetSdk = 36'
+only "$GRADLE" 'compileSdk[[:space:]]*=' 'compileSdk = 37'
+only "$MANIFEST" 'android:label=' 'android:label="CCR Checklist"'                            # PLAT-25
+only "$MANIFEST" 'android:enableOnBackInvokedCallback=' 'android:enableOnBackInvokedCallback="true"'
+grep -q "Apache License" LICENSE                                                             # PLAT-06
+grep -q "Copyright Arnaud Dupuis" README.md              # PLAT-29 (where the notice must appear: question U11)
+test ! -e ios                                             # PLAT-01: no ios folder until the port starts
 
 step "the tools the plan names: Flutter 3.50.1 and Dart 3.14.0"
-"$F" --version --machine | python3 -I -c 'import json,sys; d=json.load(sys.stdin); v=(d["frameworkVersion"], d["dartSdkVersion"]); print(*v); sys.exit(0 if v==("3.50.1", "3.14.0") else 1)'
+"$F" --version --machine | python3 -I -c 'import json,sys; d=json.load(sys.stdin); v=(d["frameworkVersion"], d["dartSdkVersion"]); print(*v); sys.exit(0 if v==("3.50.1", "3.14.0") else 1)'   # PLAT-01
 
 step "the reading of REQUIREMENTS.md follows the file, and the documents generated from it are current"
-python3 -I tools/requirements-reading/reading.py check docs/step-7/requirements-reading.json > /dev/null
-python3 -I tools/requirements-reading/reading.py render docs/step-7/requirements-reading.json docs/step-7/requirements-reading.md > /dev/null
-python3 -I tools/step5-plan/generate.py > /dev/null
-git diff --quiet -- docs/step-7/requirements-reading.md docs/step-5/requirements-coverage.md docs/step-5/question-map.md docs/step-5/sidewinder-merge-worksheet.md
+python3 -I tools/requirements-reading/reading.py check docs/step-7/requirements-reading.json
+same_after python3 -I tools/requirements-reading/reading.py render docs/step-7/requirements-reading.json docs/step-7/requirements-reading.md -- docs/step-7/requirements-reading.md
+same_after python3 -I tools/step5-plan/generate.py -- docs/step-5/requirements-coverage.md docs/step-5/question-map.md docs/step-5/sidewinder-merge-worksheet.md
 
 step "content sheets (gate 1): the tests of the script, then every sheet of docs/content"
 python3 -I -B -m unittest discover -s tools/content/tests
@@ -44,52 +63,52 @@ sheets_ok=0
 for sheet in docs/content/*.md; do
   [ -e "$sheet" ] || continue
   case "$(basename "$sheet")" in FORMAT.md | VALIDATIONS.md) continue ;; esac
-  python3 -I tools/content/sheet.py check "$sheet" || sheets_ok=1
+  python3 -I -B tools/content/sheet.py check "$sheet" || sheets_ok=1
 done
 test "$sheets_ok" = 0
 
 step "the gates already met still hold: every requirement of those milestones has its proof"
-DONE="$({ grep -v '^#' tools/gates-done.txt || true; } | tr '\n' ' ')"   # grep exits 1 when the list is empty
+test -f tools/gates-done.txt
+DONE="$({ grep -v '^#' tools/gates-done.txt || [ $? -eq 1 ]; } | tr '\n' ' ')"   # grep exits 1 when the list is empty
 if [ -n "${DONE// /}" ]; then
   # shellcheck disable=SC2086
-  python3 -I tools/gate.py $DONE > /dev/null
+  python3 -I tools/gate.py $DONE > build/gate.txt || { cat build/gate.txt; false; }
 fi
 
 step "packages, exactly the versions of pubspec.lock"
-"$F" pub get --enforce-lockfile > /dev/null
+same_after "$F" pub get --enforce-lockfile -- pubspec.lock
 
-if [ -f l10n.yaml ]; then
-  step "translations: generated, and every text exists in the five languages"
-  mkdir -p build
-  "$F" gen-l10n > /dev/null
-  test "$(jq 'length' build/untranslated.json)" = "0"
-fi
-
-DIRS="lib test"
-if [ -d integration_test ]; then DIRS="$DIRS integration_test"; fi
+step "translations: generated, and every text exists in the five languages"
+"$F" gen-l10n > /dev/null
+test "$(jq 'length' build/untranslated.json)" = "0"
+python3 -I -c '
+import json, pathlib, sys
+keys = {p.name: {k for k in json.loads(p.read_text(encoding="utf-8")) if not k.startswith("@")} for p in sorted(pathlib.Path("lib/l10n").glob("app_*.arb"))}
+assert len(keys) == 5, sorted(keys)
+bad = {n: sorted(k ^ keys["app_en.arb"]) for n, k in keys.items() if k != keys["app_en.arb"]}
+print("texts that are not in every language:", bad) if bad else None
+sys.exit(1 if bad else 0)'                                                                  # PLAT-13
 
 step "format"
-# shellcheck disable=SC2086
-"$D" format --output=none --set-exit-if-changed $DIRS
+# shellcheck disable=SC2046
+"$D" format --output=none --set-exit-if-changed lib test integration_test $(git ls-files '*.dart' ':!lib' ':!test' ':!integration_test')
 
 step "analysis, infos and warnings are fatal"
 "$F" analyze
 
-step "unit and widget tests"
-mkdir -p build
+step "unit and widget tests, none skipped or left out without its name in tools/skipped-tests-allowed.txt"
 "$F" test --coverage --file-reporter json:build/test-report.json
+python3 -I tools/test_report.py build/test-report.json
 
-step "coverage"
+step "coverage, with nothing hidden from it inside a source file"
+if grep -rn "coverage:ignore" lib --include='*.dart' --exclude='app_localizations*.dart'; then false; fi
 python3 -I tools/coverage.py 85 coverage/lcov.info
 
-if [ -d integration_test ]; then
-  step "integration tests on the Linux target"
-  # The Linux plugins keep their files under XDG_DATA_HOME: a folder per run, so that two checkouts
-  # running this script at the same time cannot touch each other's files, nor the files of an
-  # application installed on this machine.
-  DATA_HOME="$(mktemp -d)"
-  XDG_DATA_HOME="$DATA_HOME" xvfb-run -a "$F" test integration_test -d linux
-  rm -rf "$DATA_HOME"
-fi
+step "integration tests on the Linux target"
+# The Linux plugins keep their files under XDG_DATA_HOME: a folder per run, removed when the script
+# ends, so that two checkouts running this script at the same time cannot touch each other's files,
+# nor the files of an application installed on this machine. A run that hangs is stopped.
+DATA_HOME="$(mktemp -d)"
+XDG_DATA_HOME="$DATA_HOME" timeout 900 xvfb-run -a "$F" test integration_test -d linux
 
 echo PASS

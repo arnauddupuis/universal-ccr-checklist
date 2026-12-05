@@ -116,9 +116,9 @@ def new(m, prefix, *numbers):
         NEW[i] = m
 new('MC', 'INT', 8); new('M0', 'INT', 9, 10, 11)
 new('M12', 'PLAT', 15, 16, 17, 18, 19, 20, 22, 23, 27, 28, 35); new('M4', 'PLAT', 21, 31)
-new('M0', 'PLAT', 24, 25, 26, 29); new('M3', 'PLAT', 30); new('MC', 'PLAT', 32, 33, 34)
-new('M7', 'FIELD', 30, 31, 36, 51, 52, 53, 54); new('M5', 'FIELD', 32, 33, 34, 37, 38, 55)
-new('M3', 'FIELD', 35, 39, 40); new('M6', 'FIELD', 41, 42, 43, 44, 45, 46); new('MC', 'FIELD', 47, 48, 49, 50)
+new('M0', 'PLAT', 24, 25, 26, 29); new('M4', 'PLAT', 30); new('MC', 'PLAT', 32, 33, 34)
+new('M7', 'FIELD', 30, 31, 36, 46, 51, 52, 53, 54); new('M5', 'FIELD', 32, 33, 34, 37, 38, 55)
+new('M3', 'FIELD', 35, 39, 40); new('M6', 'FIELD', 41, 42, 43, 44, 45); new('MC', 'FIELD', 47, 48, 49, 50)
 new('M3', 'LIN', 18, 19, 20, 21)
 new('M4', 'CELL', 19, 20, 22, 24, 25, 26); new('M2', 'CELL', 21); new('M3', 'CELL', 23, 27, 28, 29, 30, 31, 32)
 new('M11', 'BAK', 5, 6, 7)
@@ -128,14 +128,14 @@ new('M10', 'CHK', 38); new('M8', 'CHK', 40, 41, 42); new('M4', 'CHK', 43, 44, 45
 new('M9', 'IMP', 13, 14, 15, 17); new('M1', 'IMP', 16, 18, 19, 20)
 new('MC', 'PRE', *range(26, 40))
 new('M9', 'TEST', 5, 6)
-new('process', 'OPEN', 2, 3, 4, 5, 6, 7, 8)
+new('process', 'OPEN', 2, 3, 4); new('MC', 'OPEN', 5, 6, 7); new('M9', 'OPEN', 8)
 
 def milestone(i, status='same'):
     if status == 'new':
         if i not in NEW: raise SystemExit('no milestone for the new requirement ' + i)
         return NEW[i]
     assert i not in NEW, i
-    special = {'CELL-07b': 'M4', 'CELL-11c': 'M4', 'PRE-22b': 'M7', 'PRE-23': 'M7'}
+    special = {'CELL-07b': 'M4', 'CELL-11c': 'M4', 'PRE-22b': 'M7', 'PRE-23': 'M7', 'CELL-05c': 'M5'}
     if i in special: return special[i]
     p, n = re.match(r'([A-Z]+)-(\d+)', i).groups(); n = int(n)
     if p == 'INT': return {1: 'M0', 2: 'M0', 3: 'MC', 4: 'M8', 5: 'MC', 6: 'M0', 7: 'M0'}[n]

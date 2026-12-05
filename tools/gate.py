@@ -5,12 +5,14 @@ The requirements of a milestone are those that docs/step-5/requirements-coverage
 (generated from the reading of REQUIREMENTS.md, docs/step-7/requirements-reading.json). A requirement
 is proven when its number, for example INT-09, is written:
 
-  1. in a test: a file under test/, integration_test/ or tools/content/tests/ (in the name of the test
-     or in a comment beside the sentence of REQUIREMENTS.md that the test quotes);
-  2. or in tools/check.sh, beside the command that checks a fact of the project;
+  1. in a test: a file named *_test.dart under test/ or integration_test/ (in the name of the test or
+     in a comment beside the sentence of REQUIREMENTS.md that the test quotes);
+  2. or in tools/check.sh, in the comment that follows the command which checks a fact of the project;
   3. or in tools/gate-exceptions.txt, with the reason why no test can prove it.
 
-This script does not run the tests: tools/check.sh does. A milestone meets its gate when
+This script does not run the tests: tools/check.sh does, and tools/test_report.py fails when a test
+file is not run or a test is skipped. That a test which names a requirement really proves it is
+judged by the reviewer of the milestone, not by this script. A milestone meets its gate when
 tools/check.sh exits 0 and this script exits 0 for it. tools/check.sh runs this script for every
 milestone listed in tools/gates-done.txt, so that a proof cannot disappear later.
 
@@ -21,7 +23,7 @@ import pathlib, re, sys
 ROOT = pathlib.Path('.')
 COVERAGE = ROOT / 'docs/step-5/requirements-coverage.md'
 EXCEPTIONS = ROOT / 'tools/gate-exceptions.txt'
-TEST_DIRS = ('test', 'integration_test', 'tools/content/tests')
+TEST_DIRS = ('test', 'integration_test')
 ID = r'(?:INT|STEP|PLAT|TOOL|DATA|MOD|FIELD|LIN|CELL|BAK|CHK|IMP|PRE|STAT|TEST|GLO|OPEN)-\d+[a-z]?'
 
 
@@ -45,9 +47,23 @@ def mentions(paths):
             text = path.read_text(encoding='utf-8')
         except (UnicodeDecodeError, OSError):
             continue
-        for i in set(re.findall(r'(?<![A-Za-z0-9-])(%s)(?![A-Za-z0-9])' % ID, text)):
+        for i in set(re.findall(r'(?<![A-Za-z0-9_-])(%s)(?![A-Za-z0-9_])' % ID, text)):
             found.setdefault(i, set()).add(path.as_posix())
     return {i: sorted(v) for i, v in found.items()}
+
+
+def check_script_mentions():
+    """id -> ['tools/check.sh'] for the numbers written after a command of tools/check.sh.
+
+    A number in a line that is only a comment proves nothing: the command it spoke of may be gone.
+    """
+    found = {}
+    for line in (ROOT / 'tools/check.sh').read_text(encoding='utf-8').split('\n'):
+        if line.lstrip().startswith('#') or '#' not in line: continue
+        comment = line.rsplit('#', 1)[1]
+        for i in set(re.findall(r'(?<![A-Za-z0-9_-])(%s)(?![A-Za-z0-9_])' % ID, comment)):
+            found[i] = ['tools/check.sh']
+    return found
 
 
 def exceptions():
@@ -64,8 +80,10 @@ def exceptions():
 
 def main(argv):
     if len(argv) < 2: raise SystemExit(__doc__)
-    tests = mentions(p for d in TEST_DIRS for p in sorted((ROOT / d).rglob('*')) if p.is_file() and p.suffix in ('.dart', '.py'))
-    checks = mentions([ROOT / 'tools/check.sh'])
+    # Only files that the test runner loads count: a fixture, or a test file renamed so that it no
+    # longer ends with _test.dart, proves nothing.
+    tests = mentions(p for d in TEST_DIRS for p in sorted((ROOT / d).rglob('*_test.dart')) if p.is_file())
+    checks = check_script_mentions()
     excused = exceptions()
     ok = True
     for milestone in argv[1:]:

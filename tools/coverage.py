@@ -21,9 +21,12 @@ EXCLUSIONS = ROOT / 'tools/coverage-exclusions.txt'
 
 def exclusions():
     out = []
-    for line in EXCLUSIONS.read_text(encoding='utf-8').split('\n'):
-        line = line.split('#', 1)[0].strip()
-        if line: out.append(re.compile(line))
+    for n, line in enumerate(EXCLUSIONS.read_text(encoding='utf-8').split('\n'), 1):
+        if not line.strip() or line.lstrip().startswith('#'): continue
+        pattern, sep, reason = re.split(r'(\s+#\s+)', line, maxsplit=1) if re.search(r'\s+#\s+', line) else (line, '', '')
+        if not sep or not reason.strip():
+            raise SystemExit(f'{EXCLUSIONS}:{n}: every exclusion needs " # " and its reason')
+        out.append(re.compile(pattern.strip()))
     return out
 
 

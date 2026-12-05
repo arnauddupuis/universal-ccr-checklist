@@ -1,0 +1,4 @@
+# Tests that may be skipped. tools/test_report.py fails for any other skipped test.
+# One per line: <full name of the test> # <reason>. Changed by the main session only.
+
+the light theme the error colour reaches the 7:1 of the run screen # waits for Arnaud on the palette and on the red of a wrong entry (questions U5 and U6)

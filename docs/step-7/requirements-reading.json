@@ -3183,5 +3183,6 @@
    "quote": "The project needs to follow the following steps:",
    "reason": "It only introduces the list of the project steps, as on 2026-12-02."
   }
- ]
+ ],
+ "requirements_sha256": "2c380c336675726569a8b0a231178912c31fd06e9b77d687c55cdbe983caf273"
 }

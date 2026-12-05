@@ -11,18 +11,18 @@ A number of [the reading of 2026-12-02](research/requirements-trace.md) is kept 
 | M0: Foundations and shell | 16 |
 | M1: Import measurement | 4 |
 | M2: Data layer | 16 |
-| M3: Rules and shipped cell types | 46 |
+| M3: Rules and shipped cell types | 45 |
 | M4: Units, cells, settings | 32 |
-| M5: Running a checklist: steps, values, saving | 25 |
-| M6: Timers and worksheet | 12 |
-| M7: Completion, history, reminders | 33 |
+| M5: Running a checklist: steps, values, saving | 26 |
+| M6: Timers and worksheet | 11 |
+| M7: Completion, history, reminders | 34 |
 | M8: Create and share checklists | 9 |
-| M9: Import of a paper sheet | 21 |
+| M9: Import of a paper sheet | 22 |
 | M10: Statistics | 6 |
 | M11: Export, backup, upgrades | 7 |
 | M12: Release readiness | 18 |
-| MC: Content (runs beside every milestone, gate 1) | 73 |
-| process: Not a feature: a project step, a tool or context | 32 |
+| MC: Content (runs beside every milestone, gate 1) | 76 |
+| process: Not a feature: a project step, a tool or context | 28 |
 
 ## M0: Foundations and shell
 
@@ -80,7 +80,6 @@ A number of [the reading of 2026-12-02](research/requirements-trace.md) is kept 
 | ID | Requirement | Lines | Since 2026-12-02 |
 |---|---|---|---|
 | PLAT-12 | PO2 is always in bar, even for people using imperial units. | REQ L37 |  |
-| PLAT-30 | In the first version every pressure is typed and shown in bar, also in Imperial. | REQ L37 | new |
 | FIELD-35 | A failed step is a warning if the step is optional and a critical warning if it is mandatory, which means every step that is not optional. | REQ L86 | new |
 | FIELD-04 | Out of range or failed item: warn and record; the application does not block, the diver is ultimately responsible. | REQ L87 |  |
 | FIELD-39 | A value outside a range printed by a checklist is a warning also for battery voltages, intermediate pressures and PO2. | REQ L88 | new |
@@ -132,6 +131,7 @@ A number of [the reading of 2026-12-02](research/requirements-trace.md) is kept 
 |---|---|---|---|
 | PLAT-21 | On a unit that Arnaud has not validated yet, the application shows a visible notice, for example "Draft, not validated: do not use it for a dive". | REQ L32 | new |
 | PLAT-11 | Units are a setting: Metric or Imperial. | REQ L37 |  |
+| PLAT-30 | In the first version every pressure is typed and shown in bar, also in Imperial. | REQ L37 | new |
 | PLAT-31 | In the first version the Imperial setting only changes depths to feet. | REQ L37 | new |
 | CELL-01 | Every cell has its own identity. | REQ L131 |  |
 | CELL-19 | Cells are changed one by one: we are not supposed to change all cells at the same time. | REQ L132 | new |
@@ -145,7 +145,6 @@ A number of [the reading of 2026-12-02](research/requirements-trace.md) is kept 
 | CELL-04 | The number of cells is mostly defined by the model: most models have 3, some like the rEvo can have 5. | REQ L137 |  |
 | CELL-05a | The O2ptima CM exists with 3 or 4 cells: both are supported, as both exist in the real world. | REQ L137 |  |
 | CELL-05b | For the O2ptima CM, the user chooses 3 or 4 cells when creating the unit. | REQ L137 | corrected |
-| CELL-05c | For the O2ptima CM, with 4 cells the checklist shows a fourth millivolt blank. | REQ L137 | corrected |
 | CELL-06 | Some cells are galvanic, others are solid state sensors; the only model on our list that officially supports solid state sensors is the Halcyon Symbios, and mixing them on a rEvo is an unsupported modification. | REQ L138 |  |
 | CELL-07b | They are a configuration option that the user can edit. | REQ L139 |  |
 | CELL-11c | The limit is a configurable setting. | REQ L146 |  |
@@ -183,6 +182,7 @@ A number of [the reading of 2026-12-02](research/requirements-trace.md) is kept 
 | FIELD-19 | For the millivolts of the O2 sensors, in air and in oxygen, a tick is not enough: the value must be written. | REQ L99 | changed |
 | FIELD-55 | A reminder that is one step inside a checklist, such as the FX CCR pre-jump drill, is shown in place, without a tick. | REQ L100 | new |
 | FIELD-22 | "Dive Location" and "Dive Buddy" are optional fields that any checklist can have. | REQ L101 |  |
+| CELL-05c | For the O2ptima CM, with 4 cells the checklist shows a fourth millivolt blank. | REQ L137 | corrected |
 | CHK-04 | "Execute" a checklist: start a checklist process and help the user run the checklist; the process can be started for any unit defined, and uses the default one by default. | REQ L167 | corrected |
 | CHK-05 | The user data (name, date, time) are pre-filled. | REQ L167 |  |
 | CHK-06 | No hand-holding (no slow animation, no fields that appear over time); a scrollable checklist is probably the best format. | REQ L167 |  |
@@ -204,7 +204,6 @@ A number of [the reading of 2026-12-02](research/requirements-trace.md) is kept 
 | FIELD-44 | At the end of a timer, the phone also alerts when the application is in the background or the phone is locked. | REQ L92 | new |
 | FIELD-45 | The time a test was really held is recorded. | REQ L92 | new |
 | FIELD-11 | The pre-breathe step and its timer are kept. | REQ L93 |  |
-| FIELD-46 | A pre-breathe left unticked appears in the record as skipped (we have no way of knowing if it has been done or not). | REQ L93 | new |
 | LIN-06 | The worksheet is shown at the relevant steps of the checklist: it cannot be filled in one go. | REQ L120 |  |
 | LIN-07 | The coefficient is shown as a percentage with 2 decimals. | REQ L121 |  |
 | LIN-08 | The application presents the result as the linearity of the cell up to 1.0 bar at the surface, not as a proof that the cell will read a setpoint of 1.2 or 1.3 correctly during the dive (current limiting cannot be checked before the dive, `docs/step-3/report.md`, 4.6). | REQ L122 | corrected |
@@ -219,6 +218,7 @@ A number of [the reading of 2026-12-02](research/requirements-trace.md) is kept 
 | FIELD-36 | An optional step left unanswered when the checklist is completed is recorded as skipped. | REQ L86 | new |
 | FIELD-07 | When a checklist has a critical warning, the final confirmation says so and offers "Aborted / Do not dive" first. | REQ L89 |  |
 | FIELD-12 | The pre-breathe step can stay unticked when the checklist is completed (Arnaud frequently pre-breathes just before going in the water and may not have his phone at that time). | REQ L93 |  |
+| FIELD-46 | A pre-breathe left unticked appears in the record as skipped (we have no way of knowing if it has been done or not). | REQ L93 | new |
 | FIELD-20 | Steps that happen at or after entering the water are shown as a reminder only. | REQ L100 |  |
 | FIELD-21 | All the pre-entry lists (O2ptima Preflight, rEvo pre-jump check, JJ 9.2, FX CCR pre-jump drill) are shown as a reminder too, not as checklists to run just before entering the water, in the first version (at that point divers are fully equipped, may not have their phone, and gloves can prevent the use of a touch screen). | REQ L100 |  |
 | FIELD-51 | A reminder list is text only in the first version: it has no ticks and nothing is recorded for it. | REQ L100 | new |
@@ -287,6 +287,7 @@ A number of [the reading of 2026-12-02](research/requirements-trace.md) is kept 
 | TEST-04 | The OCR is tested with the media injection of Genymotion. | REQ L238 |  |
 | TEST-05 | Media can be given through the media folder (`$HOME/.Genymobile/Genymotion/media`, see https://docs.genymotion.com/features/media_injection/#media-inputs); it is not ideal. | REQ L238 | new |
 | TEST-06 | One manual step in the import tests is acceptable. | REQ L238 | new |
+| OPEN-08 | Still open: the limits and the scope of the import of paper sheets, which Arnaud sets after the measurement on a device (gate 3 of the plan). | REQ L257 | new |
 
 ## M10: Statistics
 
@@ -411,6 +412,9 @@ A number of [the reading of 2026-12-02](research/requirements-trace.md) is kept 
 | GLO-03 | Tower: on the Sidewinder, the part on top of each head where the loop hose attaches, as in the KISS manual (Arnaud sometimes says "tower" for the whole canister and head: a language abuse). | REQ L244 |  |
 | GLO-04 | RCT: remaining cycle time; with the rEvo CO2 absorbent monitor, divers pre-breathe until RCT is over 45 minutes instead of 5 minutes. | REQ L245 |  |
 | GLO-05 | `**` and square brackets: in the official rEvo checklists (v0.4), they mark items that only apply if the unit has specific hardware, such as a Shearwater controller (eCCR rather than mCCR) or the rMS. | REQ L246 |  |
+| OPEN-05 | Still open: the content of each pre-configured checklist, the merged Sidewinder checklist first. | REQ L256 | new |
+| OPEN-06 | Arnaud validates each content sheet line by line before it ships (gate 1 of the plan). | REQ L256 | new |
+| OPEN-07 | For the rEvo the open point includes the variations and the source documents: there are now three rEvo documents in `input_data`, although REQUIREMENTS.md still says two. | REQ L256 | new |
 
 ## process: Not a feature: a project step, a tool or context
 
@@ -444,7 +448,3 @@ A number of [the reading of 2026-12-02](research/requirements-trace.md) is kept 
 | OPEN-02 | Arnaud validated the plan, `docs/step-5/plan.md`, on 2026-12-04. | REQ L252 | new |
 | OPEN-03 | The proposed defaults P1 to P31 of the plan stand, P19 with the signed version above. | REQ L252 | new |
 | OPEN-04 | The proposed defaults are not copied into REQUIREMENTS.md: the table "Proposed defaults" of the plan holds them. | REQ L252 | new |
-| OPEN-05 | Still open: the content of each pre-configured checklist, the merged Sidewinder checklist first. | REQ L256 | new |
-| OPEN-06 | Arnaud validates each content sheet line by line before it ships (gate 1 of the plan). | REQ L256 | new |
-| OPEN-07 | For the rEvo the open point includes the variations and the source documents: there are now three rEvo documents in `input_data`, although REQUIREMENTS.md still says two. | REQ L256 | new |
-| OPEN-08 | Still open: the limits and the scope of the import of paper sheets, which Arnaud sets after the measurement on a device (gate 3 of the plan). | REQ L257 | new |

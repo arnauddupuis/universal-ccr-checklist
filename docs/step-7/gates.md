@@ -35,4 +35,19 @@ Run from the root of the repository.
 | M12 | Check on `main` with every milestone in `tools/gates-done.txt`. The whole device suite on Android 16 (API 36), and once on Android 14 (API 34). Every content sheet that ships is sealed (`python3 -I tools/content/sheet.py check` passes on each). The Play closed test. Then the report of step 8. |
 | MC | For each sheet: `python3 -I tools/content/sheet.py check docs/content/<sheet>.md` passes (run by command 1), a `domain-checker` agent has compared it with its sources, and Arnaud has validated it: the sheet is sealed and its line is in `docs/content/VALIDATIONS.md`. |
 
+## Requirements that two milestones must prove
+
+The coverage table gives each requirement to one milestone, and `tools/gate.py` counts a requirement as proven wherever a test names it. For the requirements below, a test of the earlier milestone is not enough: the later milestone needs its own. The script cannot see this, so the reviewer of the later milestone checks it. Found by the review of the tooling on 2026-12-05.
+
+| Requirement | First proof | Second proof |
+|---|---|---|
+| CHK-14, CHK-37 (a completed or aborted run cannot be changed) | M2: the database refuses the change | M7: no screen offers it |
+| CHK-19 (the end-of-life warning of a cell) | M4: on the home screen and as a notification | M5: during the checklist |
+| CHK-31, CHK-32 (a run dated in the past and its cells) | M4: the warning dates of a past run | M5: the run screen maps each position to the cell of that date |
+| FIELD-10 (the default durations) | M3: the rule and its two values | M6: the timers, with a controlled clock |
+| LIN-19 (the value shown is cut, not rounded) | M3: the rule | M6: the result that the worksheet shows |
+| PRE-35 (the linearity is computed where both readings exist) | MC: where the added fields go | M6: the computation |
+
+Three requirements are behaviours of the application that the row of their milestone in the plan does not name; each needs a widget test when its milestone comes: PLAT-21 (the draft notice on a unit that is not validated, M4, needed sooner if a build goes to testers before M4), PLAT-35 (the notice that a translation was not checked by a human diver, M12), FIELD-55 (a reminder step shown in place without a tick, M5). Several requirements of M12 are facts that no test can prove (the Play account, where the project and its website are hosted, the privacy policy, the signing): each will need its line in `tools/gate-exceptions.txt`, with its reason.
+
 The file names are where the milestone is expected to put the tests; a milestone may split or rename them, and then corrects this table in the same commit.
