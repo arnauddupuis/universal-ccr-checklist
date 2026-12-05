@@ -1,0 +1,11 @@
+{
+  "@@locale": "fr",
+  "applicationName": "Universal CCR Checklist",
+  "@applicationName": {
+    "description": "The name of the application, the same in every language (REQUIREMENTS.md, \"Name\")."
+  },
+  "wiringCheck": "Les traductions sont branchées.",
+  "@wiringCheck": {
+    "description": "PLACEHOLDER, to remove in the second wave of M0: used only by the tests to prove that French is loaded."
+  }
+}
