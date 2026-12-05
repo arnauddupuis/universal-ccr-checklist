@@ -1,0 +1,202 @@
+import 'dart:math';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:universal_ccr_checklist/core/numbers/decimal_formatter.dart';
+import 'package:universal_ccr_checklist/core/numbers/exact_decimal.dart';
+import 'package:universal_ccr_checklist/core/numbers/typed_decimal_parser.dart';
+
+TypedDecimalResult parse(
+  String text, {
+  int maxDecimals = 3,
+  bool allowNegative = false,
+}) => parseTypedDecimal(
+  text,
+  maxDecimals: maxDecimals,
+  allowNegative: allowNegative,
+);
+
+void main() {
+  group('accepted', () {
+    const cases = {
+      '0': '0',
+      '7': '7',
+      '10': '10',
+      '0,9': '0.9',
+      '0.9': '0.9',
+      '12,345': '12.345',
+      '007,5': '7.5',
+      '1,50': '1.50',
+    };
+    cases.forEach((text, expected) {
+      test('"$text" is $expected', () {
+        final result = parse(text);
+        expect(result.isAccepted, isTrue);
+        expect(result.refusal, isNull);
+        expect(result.value, ExactDecimal.parse(expected));
+        expect(result.toString(), 'accepted($expected)');
+      });
+    });
+
+    test('the decimals are kept as typed', () {
+      final value = parse('1,50').value!;
+      expect(value.scale, 2);
+      expect(value.toString(), '1.50');
+      expect(value, ExactDecimal.parse('1.5'));
+    });
+  });
+
+  group('refused', () {
+    const cases = {
+      '': TypedDecimalRefusal.empty,
+      ' ': TypedDecimalRefusal.invalidCharacter,
+      ' 10': TypedDecimalRefusal.invalidCharacter,
+      '10 ': TypedDecimalRefusal.invalidCharacter,
+      '10 2': TypedDecimalRefusal.invalidCharacter,
+      '1\t0': TypedDecimalRefusal.invalidCharacter,
+      '10\n': TypedDecimalRefusal.invalidCharacter,
+      '1 000': TypedDecimalRefusal.invalidCharacter,
+      '1 000': TypedDecimalRefusal.invalidCharacter,
+      "1'000": TypedDecimalRefusal.invalidCharacter,
+      '1_000': TypedDecimalRefusal.invalidCharacter,
+      '1e3': TypedDecimalRefusal.invalidCharacter,
+      '1E3': TypedDecimalRefusal.invalidCharacter,
+      '1.5e2': TypedDecimalRefusal.invalidCharacter,
+      'abc': TypedDecimalRefusal.invalidCharacter,
+      '10a': TypedDecimalRefusal.invalidCharacter,
+      '0x10': TypedDecimalRefusal.invalidCharacter,
+      'NaN': TypedDecimalRefusal.invalidCharacter,
+      'Infinity': TypedDecimalRefusal.invalidCharacter,
+      '+5': TypedDecimalRefusal.invalidCharacter,
+      '−5': TypedDecimalRefusal.invalidCharacter,
+      '--5': TypedDecimalRefusal.invalidCharacter,
+      '5-': TypedDecimalRefusal.invalidCharacter,
+      '٣': TypedDecimalRefusal.invalidCharacter,
+      '５': TypedDecimalRefusal.invalidCharacter,
+      '1٫5': TypedDecimalRefusal.invalidCharacter,
+      '1.2.3': TypedDecimalRefusal.moreThanOneMark,
+      '1,2,3': TypedDecimalRefusal.moreThanOneMark,
+      '1.000,5': TypedDecimalRefusal.moreThanOneMark,
+      '1,000.5': TypedDecimalRefusal.moreThanOneMark,
+      '1..5': TypedDecimalRefusal.moreThanOneMark,
+      '.': TypedDecimalRefusal.digitMissing,
+      ',': TypedDecimalRefusal.digitMissing,
+      '.5': TypedDecimalRefusal.digitMissing,
+      ',5': TypedDecimalRefusal.digitMissing,
+      '5.': TypedDecimalRefusal.digitMissing,
+      '5,': TypedDecimalRefusal.digitMissing,
+      '-': TypedDecimalRefusal.digitMissing,
+      '1.2345': TypedDecimalRefusal.tooManyDecimals,
+      '-5': TypedDecimalRefusal.negativeNotAllowed,
+      '-0': TypedDecimalRefusal.negativeNotAllowed,
+    };
+    cases.forEach((text, refusal) {
+      test('"${Uri.encodeComponent(text)}" is refused: ${refusal.name}', () {
+        final result = parse(text);
+        expect(result.isAccepted, isFalse);
+        expect(result.value, isNull);
+        expect(result.refusal, refusal);
+        expect(result.toString(), 'refused(${refusal.name})');
+      });
+    });
+
+    test('with negatives allowed, a sign with no digit is still refused', () {
+      expect(
+        parse('-', allowNegative: true).refusal,
+        TypedDecimalRefusal.digitMissing,
+      );
+      expect(
+        parse('-.5', allowNegative: true).refusal,
+        TypedDecimalRefusal.digitMissing,
+      );
+      expect(
+        parse('-5.', allowNegative: true).refusal,
+        TypedDecimalRefusal.digitMissing,
+      );
+    });
+  });
+
+  group('the maximum number of decimals is the caller\'s', () {
+    test('exactly the maximum is accepted, one more is refused', () {
+      for (var max = 0; max <= 6; max++) {
+        final within = max == 0 ? '12' : '12.${'3' * max}';
+        final beyond = '12,${'3' * (max + 1)}';
+        expect(parse(within, maxDecimals: max).isAccepted, isTrue);
+        expect(
+          parse(beyond, maxDecimals: max).refusal,
+          TypedDecimalRefusal.tooManyDecimals,
+        );
+      }
+    });
+
+    test('a trailing zero counts as a decimal', () {
+      expect(
+        parse('10.0', maxDecimals: 0).refusal,
+        TypedDecimalRefusal.tooManyDecimals,
+      );
+      expect(
+        parse('1.50', maxDecimals: 1).refusal,
+        TypedDecimalRefusal.tooManyDecimals,
+      );
+    });
+
+    test('a negative maximum is a programming error', () {
+      expect(() => parse('1', maxDecimals: -1), throwsArgumentError);
+    });
+  });
+
+  group('negative values', () {
+    test('are accepted when the caller allows them', () {
+      expect(
+        parse('-1,5', allowNegative: true).value,
+        ExactDecimal.parse('-1.5'),
+      );
+      expect(parse('-0', allowNegative: true).value, ExactDecimal.zero);
+    });
+
+    test('a refusal for a wrong character wins over the sign', () {
+      expect(parse('-1x').refusal, TypedDecimalRefusal.invalidCharacter);
+    });
+  });
+
+  group('properties', () {
+    test('every value, written with either mark, is read back exactly', () {
+      final random = Random(20261205);
+      for (var i = 0; i < 5000; i++) {
+        final scale = random.nextInt(4);
+        final unscaled = random.nextInt(1 << 31) - (1 << 30);
+        final value = ExactDecimal.fromScaledInt(unscaled, scale);
+        for (final mark in ['.', ',']) {
+          final text = formatDecimal(
+            value,
+            decimalMark: mark,
+            decimals: scale,
+            display: DecimalDisplay.exact,
+          );
+          final result = parseTypedDecimal(
+            text,
+            maxDecimals: scale,
+            allowNegative: true,
+          );
+          expect(result.value, value, reason: text);
+          expect(result.value!.toScaledInt(scale), unscaled, reason: text);
+        }
+      }
+    });
+
+    test('any text with a character outside the alphabet is refused', () {
+      final random = Random(42);
+      const alphabet = '0123456789.,-';
+      for (var i = 0; i < 2000; i++) {
+        final unit = random.nextInt(0x3000);
+        final char = String.fromCharCode(unit);
+        if (alphabet.contains(char)) continue;
+        final text = '1${char}2';
+        expect(
+          parse(text).refusal,
+          TypedDecimalRefusal.invalidCharacter,
+          reason: 'U+${unit.toRadixString(16)}',
+        );
+      }
+    });
+  });
+}
