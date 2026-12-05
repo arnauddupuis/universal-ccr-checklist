@@ -1,6 +1,8 @@
-# M1: the two sheets added on 2026-12-04, values to confirm
+# M1: the two sheets added on 2026-12-04, values confirmed by Arnaud
 
-Read on 2026-12-05 with the method of step 2: each photo turned upright, cut into six full-resolution tiles, and read by two agents that did not see each other. **These values are not reference data until Arnaud has confirmed them** against his paper sheets. Two readings by the same model can share a mistake.
+Read on 2026-12-05 with the method of step 2: each photo turned upright, cut into six full-resolution tiles, and read by two agents that did not see each other.
+
+**Confirmed by Arnaud on 2026-12-05.** His words, after the two tables below were shown to him in the chat: "About the pictures, it's all good except for 26: it is ticked but a lot higher than the bar (close to the bar from the previous question)". So every value below is as written on his sheets, and step 26 of the O2ptima sheet is ticked: its tick sits well above its own blank line, close to the line of step 25. One point is still asked: N2.12.
 
 Values are given as written, with the decimal mark as written. "Doubt" means that a reader was not sure of a character and gives what else it could be. Arnaud answers on each `Arnaud:` line, or in the chat by label.
 
@@ -19,7 +21,7 @@ The two readings agree on every value and every box.
 | N1.7 | Worksheet, row 3 | MV 11.9, Actual 51.7 | none |
 | N1.8 | Worksheet, columns "/ .21" and "%" | empty in the three rows | none |
 
-- Arnaud:
+- Arnaud (chat, 2026-12-05): "it's all good"
 
 ## Sheet N2: O2ptima assembly, `PXL_20261205_014425943.jpg`
 
@@ -38,8 +40,12 @@ The two readings agree on every box and on every value but one (N2.9, second val
 | N2.9 | Step 15, mV in oxygen | 1) 55,3 (a comma)  2) 52.3 or 52-3  3) 56.1 | 2): the second digit is written over another one (8, 9, 0 or 6 under it), and the mark is between a dot and a short dash |
 | N2.10 | Step 26, oxygen cylinder pressure | 203 bar. Both readers could not tell whether the step is ticked. | 203 is retraced: 903, 263, 283 or 293 on shape alone |
 
-- Arnaud:
+- Arnaud (chat, 2026-12-05): "it's all good except for 26: it is ticked but a lot higher than the bar (close to the bar from the previous question)"
 
 Question **N2.11**: on step 26, did you tick the step, or only write the pressure?
+
+- Arnaud (chat, 2026-12-05): "it is ticked but a lot higher than the bar (close to the bar from the previous question)"
+
+Question **N2.12**, asked on 2026-12-05: in N2.9, the second value was read "52.3" by one reader and "52-3" by the other. "All good" confirms the digits; which mark did you write between the 2 and the 3: a dot, or something else?
 
 - Arnaud:
