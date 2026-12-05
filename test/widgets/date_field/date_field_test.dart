@@ -75,6 +75,14 @@ Future<void> leaveField(WidgetTester tester) async {
   await tester.pump();
 }
 
+/// Fails unless [finder] sits in [language], with the Material texts of that
+/// language and not the English fallback of MaterialApp.
+void expectLanguage(WidgetTester tester, Finder finder, String language) {
+  final element = tester.element(finder);
+  expect(Localizations.localeOf(element).languageCode, language);
+  expect(MaterialLocalizations.of(element), isA<GlobalMaterialLocalizations>());
+}
+
 Future<void> pressDone(WidgetTester tester) async {
   await tester.testTextInput.receiveAction(TextInputAction.done);
   await tester.pump();
@@ -88,6 +96,7 @@ void main() {
         await tester.pumpWidget(harness(host, language: language));
         expect(find.text('2026-12-02'), findsOneWidget);
         expect(find.text(fieldLabel), findsOneWidget);
+        expectLanguage(tester, textField, language);
       });
 
       testWidgets('a typed date is reported and shown as typed', (
@@ -135,6 +144,7 @@ void main() {
           find.descendant(of: dialog, matching: find.byType(TextField)),
           findsNothing,
         );
+        expectLanguage(tester, dialog, language);
         final strings = MaterialLocalizations.of(tester.element(dialog));
         await tester.tap(
           find.descendant(of: dialog, matching: find.text('15')),
