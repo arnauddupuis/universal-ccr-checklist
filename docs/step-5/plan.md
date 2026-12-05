@@ -370,7 +370,7 @@ The numbers are those of the questions above. The plan was revised with them on 
 - **A14. Google Drive.** (a) Yes: an export file through the share sheet, no Drive sign-in in the first version. (b) Yes: an import that replaces everything is the accepted exception.
 - **A15. Cells.** (a) Changed one by one. (b) Without a manufacture date the warning from that date cannot be shown; another warning says the date is missing, and stays until it is filled. On his cells the date is a year and a month, with no day. (c) No change of position or unit in the first version.
 - **A16. Nearing end of life.** (a) One month before the limit. (b) For the three age limits. (c) The notification is sent once.
-- **A17. Solid state.** (a) Past the limit is a warning. (b) He does not know of a millivolt or linearity rule: it stays open.
+- **A17. Solid state.** (a) Past the limit is a warning. (b) He does not know of a millivolt or linearity rule. Answered later: see A17 (b), (c) and (d) in the follow-ups.
 - **A18. Batteries.** No identity: a series of voltages per battery of the unit.
 - **A19. Imperial.** (a) Pressures in psi, depths in feet, PO2 in bar. (b): see the follow-ups of 2026-12-04, first and fourth rounds.
 - **A20. Editing a shipped checklist.** (a) Editing is allowed, a copy is preferred, and the metadata record that the user altered it. (b) Its records are marked as modified.
@@ -399,7 +399,7 @@ The numbers are those of the questions above. The plan was revised with them on 
 - **A12 (c).** The offer to redo the positive check appears after 6 hours by default: a shorter delay would bother cave divers, who often walk a long way to their dive site. **(d)** On every checklist that has a positive check.
 - **A15 (d).** A manufacture date without a day counts from the 28 of that month. The main session had proposed the first day. **(e)** The warning for a missing manufacture date is an info (blue).
 - **A16 (d).** Yes: an info during the month before a limit, a warning at the limit.
-- **A17 (b).** Solid state sensors can be tested with the same linearity worksheet as galvanic cells: no difference is needed for the linearity check. He had first answered that he did not know of any millivolt or linearity rule; the millivolt half is still open (A17 c).
+- **A17 (b).** Solid state sensors can be tested with the same linearity worksheet as galvanic cells: no difference is needed for the linearity check. He had first answered that he did not know of any millivolt or linearity rule; the millivolt half was answered later: see A17 (c) and (d).
 - **A19 (b).** He does not know: everything stays in bar for the first version. How this reads with A19 (a): see A19 (c) in the fourth round.
 - **A26 (c).** Yes: the Protec assembly steps go between the two KISS sheets.
 - **A28.** The sensor counts come from the official rEvo website.
