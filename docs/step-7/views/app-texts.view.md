@@ -20,7 +20,7 @@ Generated from app-texts.md by tools/content/sheet.py view. A reading copy: the 
 | TX12 | "The manufacturer's manual forbids any re-use of the absorbent." | **proposed wording**<br>REQ "The JJ and FX CCR manuals forbid any re-use of the absorbent (JJ: "Soda lime that has already been used must never be used for another dive."). Their checklists keep the scrubber time field, with a warning saying so." | with the scrubber time field of the JJ and FX CCR checklists, on both, and no sentence of their manuals is shown in its place (answer to Q10 (a): "a) yes"); "in blue" (answer to Q10 (b)) |  |  (History: 1) |
 | TX13 | "This part of the screen could not be shown." | **proposed wording**<br>ANSWER Q13 | the sentence is kept (answer to Q13: "Keep the sentence.") for what the Question line of Q13 describes: "Where: anywhere in the application, in place of one part of a screen. Why: a bug of ours.", "the error is written in the local log" and "It is never shown when the code has no bug."; no sentence of REQUIREMENTS.md asks for this text, and question U8 of the general list, still open, names it; the conditions below are those of the code written by an agent in milestone M0, not words of Arnaud or of REQUIREMENTS.md: in a release build, in place of a part of a screen that failed to build (lib/core/errors/error_handlers.dart: "When [debugMode] is false and [releaseErrorWidget] is given, it replaces `ErrorWidget.builder`, so that a part of the screen that failed to build shows that widget"; lib/startup/start_up.dart: "In a release build a part of the screen that fails to build shows [TranslatedBrokenPart]."); not in a debug build (lib/core/errors/error_handlers.dart: "In debug, Flutter's own red error widget stays."); in the language of the application, or in English where no language is known (lib/startup/start_up.dart: "A [BrokenPart] with its text in the language of the application, or in English where no language is known (above the application widget)."); the error is written in the log by the handler (lib/core/errors/broken_part.dart: "the error itself has already been logged by the framework handler") | Q5 |  (History: 1) |
 
-## Questions for Arnaud: still open (6)
+## Questions for Arnaud: still open (7)
 
 ### Q5 (about TX7, TX8, TX9, TX10, TX11, TX13)
 
@@ -30,17 +30,18 @@ Gate 1 of the plan names five texts that you validate line by line: the disclaim
 
 ### Q7 (about TX8)
 
-The text of TX8 is "Draft, not validated: do not use it for a dive", your example of REQUIREMENTS.md. On TX8 you wrote: "I'm not sure" Is your doubt about these words, about the screens, or both? For the screens, yes or no for each place: (a) the screen of the unit; (b) the top of every checklist of that unit while it runs; (c) the reminders of that unit; (d) the past checklists of that unit, in the list and when one is opened.
+The text of TX8 is "Draft, not validated: do not use it for a dive", your example of REQUIREMENTS.md. In the chat you answered: "My doubt is about position. I'll leave the decision to you and will circle back when I can try the application." So the position on each screen is chosen by the main session until you try the application. On point (a) you asked: "(you mean: on the screen of the unit until a checklist is completed, correct?)". No: "not validated" in this notice is about you, not about the diver. The notice is shown on a unit whose checklists you have not validated yet on its content sheet. It does not go away when the diver completes a checklist; it stays as long as you have not validated that unit. With that meaning, yes or no for each place: (a) the screen of the unit; (b) the top of every checklist of that unit while it runs; (c) the reminders of that unit; (d) the past checklists of that unit, in the list and when one is opened. Your answers were: "b) no. c) yes. d) yes."
 - REQ "On a unit that I have not validated yet, the application shows a visible notice, for example "Draft, not validated: do not use it for a dive"."
-- Arnaud:  (History: 1)
+- Arnaud:  (History: 2)
 
 ### Q18 (about TX7)
 
-To (a) of Q6, "Which words are shown (a) on the control that aborts a checklist and on its second confirmation", you answered: "a) I'm mobile, what are the suggestions?" These are proposals of the main session; nothing is decided. For each of the six, keep it, change it, or give your own words: (a) the control that aborts, reachable during the whole checklist: "Abort / Do not dive"; (b) the title of its second confirmation: "Abort this checklist?"; (c) a line under the title: "It is recorded as "Aborted / Do not dive" and can no longer be changed."; (d) the field: "Reason (optional)"; (e) the button that confirms: "Abort / Do not dive"; (f) the button that goes back: "Back to the checklist". And (g): is "Aborted / Do not dive" also shown when one aborted checklist of the list is opened? Each text that you keep becomes a text of this sheet.
+To (a) of Q6, "Which words are shown (a) on the control that aborts a checklist and on its second confirmation", you answered: "a) I'm mobile, what are the suggestions?" These are proposals of the main session; nothing is decided. For each of the six, keep it, change it, or give your own words: (a) the control that aborts, reachable during the whole checklist: "Abort / Do not dive"; (b) the title of its second confirmation: "Abort this checklist?"; (c) a line under the title: "It is recorded as "Aborted / Do not dive" and can no longer be changed."; (d) the field: "Reason (optional)"; (e) the button that confirms: "Abort / Do not dive"; (f) the button that goes back: "Back to the checklist". Each text that you keep becomes a text of this sheet.
 - REQ "The diver can abort at any moment. A second confirmation is a must have, to avoid aborting by mistake, and a reason can be given (optional)."
 - REQ "An aborted checklist is kept in the history and is immutable like a completed one."
 - REQ "a cancelled checklist is not recorded"
-- Arnaud: 
+- Answered, and "? (Q18)" is still written in: TX7
+- Arnaud: "Q6. a) that's perfect." (chat, 2026-12-05)
 
 ### Q19 (about TX4)
 
@@ -61,6 +62,12 @@ By your answers to Q9, TX10 and TX11 are also shown with the two tables of the F
 
 (a) To "Once the diver has dismissed the toast, is it shown again at the next start of the application, or never again?" you answered: "a) no." Does it mean that a dismissed toast never comes back? Yes or no. (b) Your "colored as information level" was about the line of text under the choice of the language. Is the toast in that colour too?
 - REQ "there are three levels, info (in blue for example), warning (in orange) and critical warning (in red)."
+- Arnaud: 
+
+### Q22 (about TX7)
+
+You said yes to "Aborted / Do not dive" on an aborted checklist in the list of past checklists (Q6 b). Is it also shown when one aborted checklist of the list is opened? Yes or no.
+- REQ "List past checklists: each element of the list is clickable and shows a read-only representation of the checklist."
 - Arnaud: 
 
 ## Questions for Arnaud: answered (15)

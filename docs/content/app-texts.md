@@ -3,7 +3,7 @@
 - Sheet: application texts
 - Format: 2
 - Version: 1
-- Last numbers: TX13 Q21
+- Last numbers: TX13 Q22
 - Removed: none
 
 ## Texts
@@ -170,9 +170,10 @@
 
 ### Q7
 - About: TX8
-- Question: The text of TX8 is "Draft, not validated: do not use it for a dive", your example of REQUIREMENTS.md. On TX8 you wrote: "I'm not sure" Is your doubt about these words, about the screens, or both? For the screens, yes or no for each place: (a) the screen of the unit; (b) the top of every checklist of that unit while it runs; (c) the reminders of that unit; (d) the past checklists of that unit, in the list and when one is opened.
+- Question: The text of TX8 is "Draft, not validated: do not use it for a dive", your example of REQUIREMENTS.md. In the chat you answered: "My doubt is about position. I'll leave the decision to you and will circle back when I can try the application." So the position on each screen is chosen by the main session until you try the application. On point (a) you asked: "(you mean: on the screen of the unit until a checklist is completed, correct?)". No: "not validated" in this notice is about you, not about the diver. The notice is shown on a unit whose checklists you have not validated yet on its content sheet. It does not go away when the diver completes a checklist; it stays as long as you have not validated that unit. With that meaning, yes or no for each place: (a) the screen of the unit; (b) the top of every checklist of that unit while it runs; (c) the reminders of that unit; (d) the past checklists of that unit, in the list and when one is opened. Your answers were: "b) no. c) yes. d) yes."
   - Quote: REQ "On a unit that I have not validated yet, the application shows a visible notice, for example "Draft, not validated: do not use it for a dive"."
 - History: 2026-12-05, he asked in the chat for the wording and it was added to the question, Arnaud: "Can you give me the wording again please (I don't have access to my computer right now, I'm on my mobile phone)"
+- History: 2026-12-05, he answered in the chat with a question back on point a and the question was asked again with the meaning of the notice, Arnaud: "Q7. My doubt is about position. I'll leave the decision to you and will circle back when I can try the application. a) the screen of the unit (you mean: on the screen of the unit until a checklist is completed, correct?). b) no. c) yes. d) yes."
 - Arnaud:
 
 ### Q8
@@ -251,11 +252,11 @@
 
 ### Q18
 - About: TX7
-- Question: To (a) of Q6, "Which words are shown (a) on the control that aborts a checklist and on its second confirmation", you answered: "a) I'm mobile, what are the suggestions?" These are proposals of the main session; nothing is decided. For each of the six, keep it, change it, or give your own words: (a) the control that aborts, reachable during the whole checklist: "Abort / Do not dive"; (b) the title of its second confirmation: "Abort this checklist?"; (c) a line under the title: "It is recorded as "Aborted / Do not dive" and can no longer be changed."; (d) the field: "Reason (optional)"; (e) the button that confirms: "Abort / Do not dive"; (f) the button that goes back: "Back to the checklist". And (g): is "Aborted / Do not dive" also shown when one aborted checklist of the list is opened? Each text that you keep becomes a text of this sheet.
+- Question: To (a) of Q6, "Which words are shown (a) on the control that aborts a checklist and on its second confirmation", you answered: "a) I'm mobile, what are the suggestions?" These are proposals of the main session; nothing is decided. For each of the six, keep it, change it, or give your own words: (a) the control that aborts, reachable during the whole checklist: "Abort / Do not dive"; (b) the title of its second confirmation: "Abort this checklist?"; (c) a line under the title: "It is recorded as "Aborted / Do not dive" and can no longer be changed."; (d) the field: "Reason (optional)"; (e) the button that confirms: "Abort / Do not dive"; (f) the button that goes back: "Back to the checklist". Each text that you keep becomes a text of this sheet.
   - Quote: REQ "The diver can abort at any moment. A second confirmation is a must have, to avoid aborting by mistake, and a reason can be given (optional)."
   - Quote: REQ "An aborted checklist is kept in the history and is immutable like a completed one."
   - Quote: REQ "a cancelled checklist is not recorded"
-- Arnaud:
+- Arnaud: "Q6. a) that's perfect." (chat, 2026-12-05)
 
 ### Q19
 - About: TX4
@@ -276,4 +277,10 @@
 - About: TX9
 - Question: (a) To "Once the diver has dismissed the toast, is it shown again at the next start of the application, or never again?" you answered: "a) no." Does it mean that a dismissed toast never comes back? Yes or no. (b) Your "colored as information level" was about the line of text under the choice of the language. Is the toast in that colour too?
   - Quote: REQ "there are three levels, info (in blue for example), warning (in orange) and critical warning (in red)."
+- Arnaud:
+
+### Q22
+- About: TX7
+- Question: You said yes to "Aborted / Do not dive" on an aborted checklist in the list of past checklists (Q6 b). Is it also shown when one aborted checklist of the list is opened? Yes or no.
+  - Quote: REQ "List past checklists: each element of the list is clickable and shows a read-only representation of the checklist."
 - Arnaud:
