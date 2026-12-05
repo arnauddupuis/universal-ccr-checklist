@@ -53,7 +53,7 @@ On a unit sheet, a row that depends on such a question:
 
 Once Arnaud answers F2 there (his line `- Arnaud:` under the label is filled):
 
-- `check` prints, for each question that waits for F2, an `info` line that says that F2 is answered;
+- `check` prints, for each question that waits for F2 and whose `? (Qn)` is still written in the sheet, an `info` line that says that F2 is answered;
 - the row is then written with the value his answer gives, and the origin `ANSWER GENERAL F2`;
 - a question of the sheet that waits for an answered general question counts as answered for `seal`, even with an empty `Arnaud:` line.
 
@@ -200,7 +200,7 @@ A sheet is long: a printed step of one line can need twenty lines of keys. Arnau
 python3 -I tools/content/sheet.py view docs/content/<sheet>.md <out.md>
 ```
 
-`view` writes a Markdown file. Its first line says that it is generated and from which sheet. Per list, one table row per row of the sheet: the identifier (a sub-step is marked `↳` once per level under its step), the kind with its tick, role and hardware, the text with its source, what is typed (values, labels, options, columns filled), the limits and durations in plain words, the questions the row raises, and its `Arnaud:` line. Then each worksheet as a table whose columns are its columns, the source items that are not a row, and every question with its quotes and its answer. The view holds nothing that is not in the sheet: it reads no other file. Nothing ever reads a view back, and an answer is always given on the sheet or in the chat by identifier. `view` refuses to write inside `docs/content/`, so that a view can never be taken for a sheet.
+`view` writes a Markdown file. Its first line says that it is generated and from which sheet. Per list, one table row per row of the sheet: the identifier (a sub-step is marked `↳` once per level under its step), the kind with its tick, role and hardware, the text with its source, what is typed (values, labels, options, columns filled), the limits and durations in plain words, the questions the row raises, and its `Arnaud:` line. Then each worksheet as a table whose columns are its columns, the source items that are not a row, and the questions in two parts: first the questions that are still open, each with its quotes, then the answered ones as a table with his answer. A question is still open there when it is not answered (see "The `Arnaud:` line and `History:`"): its `Arnaud:` line holds no answer and it does not wait for an answered general question, or a `? (Qn)` with its number is still written in a block of the sheet. The view holds nothing that is not in the sheet: it reads no other file. Nothing ever reads a view back, and an answer is always given on the sheet or in the chat by identifier. `view` refuses to write inside `docs/content/`, so that a view can never be taken for a sheet.
 
 ## A unit sheet
 

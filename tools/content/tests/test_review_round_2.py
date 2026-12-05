@@ -72,5 +72,76 @@ class ViewOfTexts(unittest.TestCase):
                 self.assertIn(line[len('  - Origin: '):].replace('|', '\\|'), view)
 
 
+class ViewOfQuestions(unittest.TestCase):
+    """The reading copy lists the questions that are still open first, and the answered ones in a table
+    after them (asked by Arnaud on 2026-12-05, after his first answers on a real sheet)."""
+
+    OPEN, DONE = '## Questions for Arnaud: still open', '## Questions for Arnaud: answered'
+
+    def parts(self, text, general=None):
+        """(the part of the open questions, the part of the answered ones) of the view of the sample
+        application texts whose text is replaced by `text`. `general` is the list of general questions."""
+        with tempfile.TemporaryDirectory() as d:
+            d = pathlib.Path(d)
+            (d / 'app-texts.md').write_text(text, encoding='utf-8')
+            if general is not None:
+                (d / 'docs/step-7').mkdir(parents=True)
+                (d / 'docs/step-7/questions-for-arnaud.md').write_text(general, encoding='utf-8')
+            out = d / 'out.view.md'
+            self.assertEqual(sheet.view(d / 'app-texts.md', out, root=d), 0)
+            view = out.read_text(encoding='utf-8')
+        self.assertEqual(view.count(self.OPEN), 1, view)
+        self.assertEqual(view.count(self.DONE), 1, view)
+        self.assertLess(view.index(self.OPEN), view.index(self.DONE))
+        return view[view.index(self.OPEN):view.index(self.DONE)], view[view.index(self.DONE):]
+
+    def sample(self):
+        text = (FIXTURES / 'app-texts.md').read_text(encoding='utf-8')
+        self.assertIn('- Text: ? (Q1)\n', text)
+        self.assertTrue(text.endswith('### Q1\n- About: TX3\n- Question: Sample question one, invented for the tests?\n- Arnaud:\n'))
+        return text
+
+    def decided(self, text):
+        """The same sheet once the text that waited for Q1 is written: no "? (Q1)" is left."""
+        return text.replace('- Text: ? (Q1)\n', '- Text: "Sample text three"\n  - Origin: PROPOSED\n  - Origin: ANSWER Q1\n')
+
+    def test_a_question_without_answer_is_open(self):
+        still_open, done = self.parts(self.sample())
+        self.assertIn('still open (1)', still_open)
+        self.assertIn('### Q1 (about TX3)', still_open)
+        self.assertIn('Sample question one, invented for the tests?', still_open)
+        self.assertIn('answered (0)', done)
+        self.assertNotIn('Q1', done)
+
+    def test_an_answered_question_is_in_the_table_with_his_words(self):
+        text = self.decided(self.sample())[:-1] + ' "a sample | answer" (chat, 2026-12-05)\n'
+        still_open, done = self.parts(text)
+        self.assertIn('still open (0)', still_open)
+        self.assertIn('None.', still_open)
+        self.assertNotIn('Q1', still_open)
+        self.assertIn('answered (1)', done)
+        self.assertIn('| Q1 | TX3 | "a sample \\| answer" (chat, 2026-12-05) |', done)
+
+    def test_an_answer_that_is_not_written_in_its_block_yet_keeps_the_question_open(self):
+        text = self.sample()[:-1] + ' "a sample answer" (chat, 2026-12-05)\n'
+        still_open, done = self.parts(text)
+        self.assertIn('### Q1 (about TX3)', still_open)
+        self.assertIn('- Answered, and "? (Q1)" is still written in: TX3', still_open)
+        self.assertIn('- Arnaud: "a sample answer" (chat, 2026-12-05)', still_open)
+        self.assertNotIn('Q1', done)
+
+    def test_a_question_that_waits_for_an_answered_general_question_is_answered(self):
+        text = self.decided(self.sample())
+        text = text[:text.rindex('- Arnaud:\n')] + '- Waits for: F2\n- Arnaud:\n'
+        general = '**F2. A sample general question?**\n\n- Arnaud: "a general answer" (chat, 2026-12-05)\n'
+        still_open, done = self.parts(text, general)
+        self.assertNotIn('Q1', still_open)
+        self.assertIn('| Q1 | TX3 | (answered in the general list: F2) |', done)
+        still_open, done = self.parts(text, '**F2. A sample general question?**\n\n- Arnaud:\n')
+        self.assertIn('### Q1 (about TX3)', still_open)
+        self.assertIn('- Waits for F2', still_open)
+        self.assertNotIn('Q1', done)
+
+
 if __name__ == '__main__':
     unittest.main()

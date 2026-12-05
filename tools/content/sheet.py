@@ -1989,9 +1989,11 @@ class Sheet:
     def infos(self):
         """Lines that fail nothing: a general question that is answered, a sheet sealed before and a draft again."""
         g = self.general() if self.by_type.get('question') else {}
+        left = {'Q' + n for b in self.blocks for _, n in self.markers(b)}
         for b in self.by_type.get('question', []):
             w = b.val('Waits for')
-            if w and answered(g.get(w)):
+            # Only while a "? (Qn)" of the question is left: once it is written, there is nothing to do.
+            if w and answered(g.get(w)) and b.ident in left:
                 self.note(36, b.one('Waits for').n, b, f'{w} is answered: write its answer in place of "? ({b.ident})" '
                                                        f'with the origin "ANSWER GENERAL {w}"', kind='info')
         if not self.validation and self.validation_lines():
@@ -2265,16 +2267,40 @@ def view(path, out_path, root='.'):
             where = ('**proposed wording**' if proposed else 'given words') + ''.join(f'<br>{o}' for o in rest)
             lines.append(f'| {b.ident} | {cell(t)} | {cell(where)} | {cell(b.val("Shown"))} | {qs(b)} | {cell(arn(b))} |')
         lines.append('')
-    lines += ['## Questions for Arnaud', '']
-    for b in s.by_type.get('question', []):
+    # The questions that are still open first, whole; then the answered ones, one table line each.
+    # Still open: no answer of his (FORMAT.md, "The Arnaud: line and History:"), or a "? (Qn)" with its
+    # number is left in a block of the sheet.
+    left = {}
+    for b in s.blocks:
+        for _, n in s.markers(b):
+            if b.name not in left.setdefault('Q' + n, []): left['Q' + n].append(b.name)
+    questions = s.by_type.get('question', [])
+    still_open = [b for b in questions if not s.question_answered(b) or b.ident in left]
+    done = [b for b in questions if b not in still_open]
+    lines += [f'## Questions for Arnaud: still open ({len(still_open)})', '']
+    if not still_open: lines += ['None.', '']
+    for b in still_open:
         lines.append(f'### {b.ident} (about {b.val("About")})')
         lines.append('')
         lines.append(b.val('Question') or '')
         for l in b.get('Question'):
             for x in l.subs: lines.append(f'- {x.value}')
         if b.get('Waits for'): lines.append(f'- Waits for {b.val("Waits for")}')
+        if s.question_answered(b):
+            lines.append(f'- Answered, and "? ({b.ident})" is still written in: {", ".join(left[b.ident])}')
         lines.append(f'- Arnaud: {arn(b)}')
         lines.append('')
+    lines += [f'## Questions for Arnaud: answered ({len(done)})', '']
+    if done:
+        lines += ['| Question | About | His answer |', '|---|---|---|']
+        for b in done:
+            a = arn(b)
+            if not answered(b.val('Arnaud')):
+                a = (a + ' ' if a else '') + f'(answered in the general list: {b.val("Waits for")})'
+            lines.append(f'| {b.ident} | {cell(b.val("About"))} | {cell(a)} |')
+    else:
+        lines.append('None.')
+    lines.append('')
     if s.validation:
         v = s.validation
         lines += ['## Validation', '', f'Validated by Arnaud on {v.val("Validated by Arnaud on")}: {v.val("His words")}', '']

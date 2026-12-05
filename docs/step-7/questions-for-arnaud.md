@@ -76,7 +76,8 @@ Where the labels come from: K = GitHub and tools; N = the sheets of 2026-12-04; 
 
 **U10. "When the application starts".** The disclaimer "is shown when the application starts". Today that means a fresh start. If the application was left in the background and comes back hours later, still alive, it is not shown again. Is that right?
 
-- Arnaud: "No. It shows when the application starts and it remains on until the diver click on "Accept". But it does not show every time the app loose focus and comes back from the background." (written on TX1 of `docs/content/app-texts.md`, 2026-12-05; his "No" answers the words of that sheet, "whether it is shown again when the application comes back from the background")
+- Arnaud: "No. It shows when the application starts and it remains on until the diver click on "Accept". But it does not show every time the app loose focus and comes back from the background." (written on TX1 of `docs/content/app-texts.md`, 2026-12-05)
+- Reading of the main session, not his words: on that sheet his "No" answered "whether it is shown again when the application comes back from the background". Under this label, which ends with "Is that right?", it reads as the opposite. He confirms the reading when he says ok on the new line of TX1.
 
 **U11. The copyright notice.** REQUIREMENTS.md says "The copyright owner is Arnaud Dupuis." Where must the notice appear (the "About" screen, a NOTICE file, both), with which year, and does every source file get the Apache header?
 
@@ -117,6 +118,14 @@ Where the labels come from: K = GitHub and tools; N = the sheets of 2026-12-04; 
 - Arnaud:
 
 **F11. The general values.** REQUIREMENTS.md gives values that belong to no unit: "60 seconds for the negative check, as a maximum, and 3 minutes for the positive check", "after 6 hours by default", "1 month before the limit", "the 28 of that month". Proposed: they are listed in one part of the cell types sheet and you validate them there, line by line, like the rest. Do you agree?
+
+- Arnaud:
+
+**F20. The word that accepts a block.** On the sheet of the application's texts you wrote "validated" on TX3 and TX12. The script reads only `ok (2026-12-05)`, the word "ok" and a date, as your acceptance of a block. Where you write "validated" or "ok" on a block, may the main session write it as `ok` with the date of your line? Or do you type `ok (date)` yourself?
+
+- Arnaud:
+
+**W5. Your answers of 2026-12-05 and REQUIREMENTS.md.** Four answers that you gave on the sheet of the application's texts are not in REQUIREMENTS.md. (a) "a sentence always starts with a majuscule", for the whole application; line 11 still writes "do not show anymore". (b) The disclaimer: "it does not show every time the app loose focus and comes back from the background". (c) The two closing lines are not shown for a past sheet, and "the exception is if the manual sheet is dated from the same day"; the plan, milestone M7, says "the two closing lines after a completion only". (d) The final question is "written above the buttons of the final confirmation"; default P11 of the plan said "The big button shows the question of CHK-10". Do you want them written into REQUIREMENTS.md, in your words, for you to read in the diff? Or do they stay on the sheet only?
 
 - Arnaud:
 

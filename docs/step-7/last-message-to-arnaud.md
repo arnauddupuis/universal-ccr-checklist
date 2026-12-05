@@ -1,40 +1,50 @@
-# The last message to Arnaud before the context was cleared (2026-12-05)
+# The last message to Arnaud on the sheet of the application's texts (2026-12-05)
 
-Arnaud asked that the next session show him this message again, word for word, and then ask him where his answers stand. He was answering in `docs/content/app-texts.md` when he asked for the context to be cleared.
+Kept so that a session that starts without memory can show it again. It was sent after his first answers on `docs/content/app-texts.md` were recorded. The links are written from the root of the repository.
 
 ---
 
-The first content sheet is ready for you to read: the texts the application writes itself, 13 texts and 13 questions. It is a draft; nothing on it is validated.
+Your answers are recorded, and the questions now show only what is still open.
 
-**Where to read it**
+**Where to read**
 
-- The reading copy: [docs/step-7/views/app-texts.view.md](views/app-texts.view.md). One table of the 13 texts, then the questions. For each text it shows whether the words are yours or a proposal, and the sentence behind them.
-- The sheet itself, which is the source: [docs/content/app-texts.md](../content/app-texts.md). Each block has an `Arnaud:` line. You can answer there, or here by number (TX4, Q3…).
+- The reading copy: [docs/step-7/views/app-texts.view.md](docs/step-7/views/app-texts.view.md). It now lists the 11 open questions first, then your 6 answered ones in a short table.
+- The sheet: [docs/content/app-texts.md](docs/content/app-texts.md). The answered questions stay in it with your words, because a changed text cites them. You can answer on the `Arnaud:` line of a question, on the line of a text as you did, or here by label.
 
-**The disclaimer proposal (TX1)**
+**How I read your answers (closed)**
 
-> The application does not replace the manufacturer's procedures or proper rebreather training. Your life is in danger if a checklist is not completed correctly. The application warns of an out-of-range or failed item and records it; a critical warning does not prevent finishing a checklist. Whether you dive your unit or not is your responsibility.
+Tell me if one is wrong.
 
-Only the first sentence is what REQUIREMENTS.md asks the disclaimer to say. The three others are additions, each built from another sentence of yours. Q1 asks you, for each addition: keep, change or drop.
+- **Q1:** the disclaimer keeps its four statements; nothing is added.
+- **Q2 and U10:** the disclaimer stays until "Accept". It is not shown again when the application comes back from the background.
+- **Q3:** "Do not show anymore", with a capital D.
+- **Q8:** the notice on translations is a warning when the language is selected, and a toast that can be dismissed on the main screen when the application uses the language of the phone.
+- **Q11:** the two closing lines are not shown for a scanned sheet or a past checklist typed by hand, except "if the manual sheet is dated from the same day".
+- **Q12:** the final question is written above the buttons of the final confirmation.
 
-**The texts**
+These answers changed the "Shown" column of TX1, TX4, TX5, TX6 and TX9, and the text of TX2. Your words moved to a history line of each block, and each of these blocks needs your ok on what it says now.
 
-- **Your words, copied exactly (6):** "do not show anymore", "Accept", the final question, the two closing lines, "Aborted / Do not dive".
-- **Proposals (7):** the disclaimer, the draft notice (your example), the notice on translations not checked by a diver, two texts on the linearity worksheet, the warning on re-used absorbent, and the message for a part of a screen that failed.
+**Still open on the sheet**
 
-**The questions that need you now**
+- **Q4 (TX4):** you asked about "depends". Yes: in English it is "your life depends on it". Which text do you want: (a) as written; (b) with "depends" only; (c) with "checked" and "depends"? If it changes, is line 171 of REQUIREMENTS.md corrected the same way?
+- **Q5 (same as F7):** you answered on TX7 to TX13 one by one. Do you validate these texts on this sheet, line by line? Yes or no.
+- **Q6 (TX7):** you wrote "I think it's the only place". Which words are shown (a) on the control that aborts a checklist and on its second confirmation; (b) on an aborted checklist in the list of past checklists: "Aborted / Do not dive", or other words?
+- **Q7 (TX8):** you wrote "I'm not sure". Is your doubt about the screens, about the words of the notice, or both? For the screens, yes or no for each: (a) the screen of the unit; (b) the top of every checklist of that unit while it runs; (c) its reminders; (d) its past checklists.
+- **Q9 (TX10, TX11):** (a) Is TX10 also shown with the two tables of the FX CCR? (b) Your "yes" on TX11: yes to "also shown with the FX CCR tables", yes to "I validate this text", or both? (c) "A small line below the table": is that decided? (d) Is it plain text, or in the colour of a level (blue, orange)?
+- **Q10 (TX12):** you wrote "validated". (a) So TX12 is shown on both the JJ and the FX CCR, and no sentence of their manuals in its place: yes or no? (b) Plain text, or the colour of a level?
+- **Q13 (TX13):** you asked where and why it would be shown. Where: anywhere, in place of one part of a screen. Why: a bug of ours. Example: on a statistics screen, the code that builds one chart fails. Without this text, the diver sees an empty grey area in place of the chart. With it, he reads this sentence there, the rest of the screen still works, and the error goes to the local log. Keep the sentence, change its words, or show only the grey area?
+- **Q14 (TX5, TX6):** you wrote "Always know your PO2!" with an exclamation mark. REQUIREMENTS.md has none. Does the line end with "!"? And "Always perform a bubble check"?
+- **Q15 (TX5, TX6):** your exception. (a) "dated from the same day": the same day as what? (b) "the manual sheet": a past checklist typed by hand, a scanned paper sheet, or both?
+- **Q16 (TX4):** the question is now above the buttons, so default P11 of the plan ("The big button shows the question; a second touch completes") changes. (a) Which button is the big button, and which words are on it? (b) Does "a second touch completes" still hold?
+- **Q17 (TX9):** (a) once the toast is dismissed, is it shown again at the next start, or never again? (b) The warning when the language is selected: a line of text under the choice, or a window to close? (c) Plain text, or the colour of a level? The toast depends on U1 (does the application follow the language of the phone?), which is still open on your list.
 
-- **Q1:** the three additions to the disclaimer.
-- **Q3:** "do not show anymore" or "Do not show anymore"?
-- **Q4:** your final question reads "that you correctly check everything" and "your life depend on it". Correct to "checked" and "depends", or keep as written?
-- **Q11:** are the two closing lines shown only after a checklist run in the application, or also when a scanned or hand-typed past checklist is validated?
-- **Q12:** two defaults you accepted disagree on where the final question sits: on the big button (P11), or above a button named "Mark as completed" (P12).
-- **Q13:** "This part of the screen could not be shown.": keep, change, or drop?
+**Two new general questions**
 
-Q6 to Q10 ask where each text is shown. Q2 and Q5 wait for U10 and F7, which are already on your list.
+- **F20:** you wrote "validated" on TX3 and TX12. The script reads only `ok (2026-12-05)` as your acceptance of a block. May I write it in that form where you write "validated" or "ok"? Or do you type `ok (date)` yourself?
+- **W5:** four of your answers are not in REQUIREMENTS.md: the capital letter at the start of every sentence, the disclaimer not shown again from the background, the two closing lines with their same-day exception, and the question above the buttons. Do you want them written into REQUIREMENTS.md in your words, for you to read in the diff? Or do they stay on the sheet only?
 
-**How it was made**
+**How it was done**
 
-One agent drafted it, a second compared every text and source and found faults, and the drafter corrected them once. I then fixed the reading copy so that it shows where each text's words come from. I have not sent it through a second check; you are the next reader.
+Your lines are in git exactly as you typed them (`de98ec9`). A script copied each one under its question, word for word. One agent applied the clear answers to the texts, and two others checked the result: one against the sources, one against your own words. They found 29 points. Most were questions of mine that said more than you wrote; all are corrected. One fault of mine to tell you: I had added a copy of your TX1 answer on your own line of Q2. The checker caught it, and your line is back as you wrote it.
 
-One point from the checker that is not on this sheet: REQUIREMENTS.md names the JJ and FX CCR for the warning on re-used absorbent, but the Dive Rite manual of the O2ptima is recorded as saying "Granular absorbent should never be reused." too. I will put that question on the O2ptima sheet.
+The rest of Part 1 of your list has not changed: [docs/step-7/questions-for-arnaud.md](docs/step-7/questions-for-arnaud.md).
