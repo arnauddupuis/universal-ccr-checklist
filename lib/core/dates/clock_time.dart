@@ -19,7 +19,11 @@ enum ClockTimeError {
 
 /// A time of day in hours and minutes, with no date and no time zone.
 ///
-/// Its text form is HH:MM, on 24 hours, zero padded, the same in every language.
+/// Its text form here is HH:MM, on 24 hours, zero padded, the same in every
+/// language. That format is a proposal waiting for Arnaud's answer, not a
+/// requirement: REQUIREMENTS.md gives a format for dates ("Dates: YYYY-MM-DD.")
+/// but none for a time of day, and the plan's default P2 only makes the time
+/// of a run editable.
 @immutable
 class ClockTime implements Comparable<ClockTime> {
   const ClockTime._(this.hour, this.minute);

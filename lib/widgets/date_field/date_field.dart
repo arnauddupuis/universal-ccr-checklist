@@ -6,7 +6,7 @@ import '../../core/dates/parse_result.dart';
 
 /// Why the text of a [CalendarDateField] is not a date it accepts.
 enum DateFieldError {
-  /// The text is empty.
+  /// The text is empty, in a field that may not be empty.
   empty,
 
   /// The text is not YYYY-MM-DD.
@@ -37,20 +37,65 @@ enum DateFieldError {
   };
 }
 
+/// What the text of a [CalendarDateField] stands for.
+///
+/// [Parsed] holds the date of the text, or null for an empty text in a field
+/// that may be empty ("no date"). [Refused] holds why the text is not a date
+/// the field accepts: the caller then has no date from the field.
+typedef DateFieldResult = ParseResult<CalendarDate?, DateFieldError>;
+
+/// The gap between the text box and the calendar button, in logical pixels,
+/// when the caller gives none.
+///
+/// Research `docs/step-5/research/uiux.md`, R1.4: "Two adjacent touch targets
+/// are separated by at least 8 dp."
+const double defaultDateFieldGap = 8;
+
 /// A date field that reads and writes YYYY-MM-DD in every language.
 ///
 /// The diver types the date, or opens the Material calendar, limited to its
-/// calendar so that no regional format is ever typed. The field reports a
-/// date through [onChanged] only when its text is a valid date in the allowed
-/// range; an invalid text never replaces the last valid date, and its error
-/// is shown when the field loses focus or the keyboard's action key is
-/// pressed. Every text the diver reads comes from the caller.
+/// calendar so that no regional format is ever typed.
+///
+/// The field is controlled by its caller, which holds the date in [value]:
+/// - Each time what the text stands for changes, the field calls [onChanged]
+///   with a [DateFieldResult]: a date, "no date" (null, only if [allowEmpty]),
+///   or the reason the text is refused. So the caller always knows whether
+///   the text on screen is the date it holds. A refused text stays on screen
+///   for the diver to correct; it never becomes a date.
+/// - When the caller rebuilds the field with a [value] that differs from the
+///   date of an accepted text, the text is replaced by [value]: a caller that
+///   refuses a reported date rebuilds with the date it keeps, and the field
+///   shows that date again. A caller must therefore rebuild with the date it
+///   holds, in the same frame, and not later.
+/// - When the caller's own [value] is refused (outside the limits, or no date
+///   in a field that may not be empty), or when the
+///   caller narrows the limits so that the text is refused, the error is shown
+///   at once, and the refusal is reported after that frame.
+///
+/// The error of a typed text is shown, or updated, only when the field loses
+/// the focus or the keyboard's action key is pressed, not at each keystroke
+/// (research `docs/step-5/research/uiux.md`, R3.18).
+///
+/// Texts: the label, the hint, the error messages and the calendar button's
+/// label come from the caller. The calendar dialog is Material's
+/// `showDatePicker`, which writes these texts itself, from the
+/// `MaterialLocalizations` of the language (material_ui 1.12.0,
+/// `date_picker.dart` and `calendar_date_picker.dart`): the selected date in
+/// its header, in the regional medium format of the language, not YYYY-MM-DD
+/// (`formatMediumDate`); the month and year above the days
+/// (`formatMonthYear`); the weekday initials (`narrowWeekdays`); the numbers
+/// of the days and years; the previous and next month buttons'
+/// tooltips; the texts read by screen readers for the selected date, today
+/// and the year selection; and the title, the cancel and the confirm buttons
+/// when [calendarHelpText], [calendarCancelText] or [calendarConfirmText] is
+/// null.
 class CalendarDateField extends StatefulWidget {
-  /// Creates the field; [value] is the last valid date, or null if none yet.
+  /// Creates the field; [value] is the date the caller holds, or null if none.
   const CalendarDateField({
     super.key,
     required this.value,
     required this.onChanged,
+    required this.allowEmpty,
     required this.label,
     required this.hint,
     required this.errorMessage,
@@ -58,16 +103,31 @@ class CalendarDateField extends StatefulWidget {
     this.earliest,
     this.latest,
     this.minTouchTarget = kMinInteractiveDimension,
+    this.gap = defaultDateFieldGap,
     this.calendarHelpText,
     this.calendarCancelText,
     this.calendarConfirmText,
-  }) : assert(minTouchTarget >= kMinInteractiveDimension);
+  }) : assert(minTouchTarget >= kMinInteractiveDimension),
+       assert(gap >= 0);
 
-  /// The last valid date, shown when the field is built or when it changes.
+  /// The date the caller holds, shown when the field is built and each time
+  /// it differs from the date of the text.
   final CalendarDate? value;
 
-  /// Called with each new valid date, typed or picked.
-  final ValueChanged<CalendarDate> onChanged;
+  /// Called each time what the text stands for changes: a new date, no date,
+  /// or a refusal and its reason.
+  ///
+  /// It is called with every valid date the text passes through while the
+  /// diver edits it, typed or picked, for example 2026-02-28 on the way from
+  /// 2026-03-28 to 2026-02-2. A caller must never tie anything irreversible
+  /// to one call: the next keystroke can replace the date or refuse the text.
+  final ValueChanged<DateFieldResult> onChanged;
+
+  /// Whether the diver may leave the field empty.
+  ///
+  /// If true, an empty text is reported as no date (`Parsed(null)`), with no
+  /// error. If false, it is refused with [DateFieldError.empty].
+  final bool allowEmpty;
 
   /// The label of the field.
   final String label;
@@ -85,10 +145,17 @@ class CalendarDateField extends StatefulWidget {
   final CalendarDate? earliest;
 
   /// The latest date accepted, or null for no limit.
+  ///
+  /// When both limits are given, [earliest] may not come after [latest].
   final CalendarDate? latest;
 
   /// The smallest width and height of each touch target, in logical pixels.
   final double minTouchTarget;
+
+  /// The gap between the text box and the calendar button, in logical pixels.
+  ///
+  /// The default is [defaultDateFieldGap], the 8 dp of research uiux.md R1.4.
+  final double gap;
 
   /// The title of the calendar, or null for the Material one of the language.
   final String? calendarHelpText;
@@ -108,28 +175,63 @@ class _CalendarDateFieldState extends State<CalendarDateField> {
 
   late final TextEditingController _controller;
   final FocusNode _focusNode = FocusNode();
-  CalendarDate? _lastValid;
-  bool _showError = false;
+
+  /// What the caller knows the text stands for: the last result reported to
+  /// it, or the date it gave in [CalendarDateField.value].
+  late DateFieldResult _known;
+
+  /// The error on screen, or null for none.
+  DateFieldError? _shownError;
 
   CalendarDate get _first => widget.earliest ?? CalendarDate.minimum;
   CalendarDate get _last => widget.latest ?? CalendarDate.maximum;
 
+  void _checkLimits() {
+    final earliest = widget.earliest;
+    final latest = widget.latest;
+    assert(
+      earliest == null || latest == null || !earliest.isAfter(latest),
+      'earliest ($earliest) comes after latest ($latest)',
+    );
+  }
+
   @override
   void initState() {
     super.initState();
-    _lastValid = widget.value;
     _controller = TextEditingController(text: widget.value?.format() ?? '');
     _focusNode.addListener(_onFocusChange);
+    _takeCallerValue();
   }
 
   @override
   void didUpdateWidget(CalendarDateField oldWidget) {
     super.didUpdateWidget(oldWidget);
     final value = widget.value;
-    if (value != oldWidget.value && value != _lastValid) {
-      _lastValid = value;
-      _controller.text = value?.format() ?? '';
-      _showError = false;
+    final textResult = _evaluate(_controller.text);
+    final textIsAccepted = textResult is Parsed<CalendarDate?, DateFieldError>;
+    final limitsChanged =
+        widget.earliest != oldWidget.earliest ||
+        widget.latest != oldWidget.latest ||
+        widget.allowEmpty != oldWidget.allowEmpty;
+    if (textIsAccepted && textResult.value == value) {
+      if (limitsChanged) {
+        // The caller's own date, refused before, is accepted again.
+        _shownError = null;
+        _reportAfterFrame();
+      } else {
+        // The caller holds the date of the text, typically the one just
+        // reported: the error on screen waits for the end of the typing.
+        _known = textResult;
+      }
+    } else if (value != oldWidget.value || textIsAccepted) {
+      // The caller gives a new date, or keeps its own date instead of the one
+      // of the text: the text shows the caller's date.
+      final text = value?.format() ?? '';
+      if (_controller.text != text) _controller.text = text;
+      _takeCallerValue();
+    } else if (limitsChanged) {
+      _shownError = _refusal(textResult);
+      _reportAfterFrame();
     }
   }
 
@@ -140,8 +242,34 @@ class _CalendarDateFieldState extends State<CalendarDateField> {
     super.dispose();
   }
 
-  /// The date of [text], or the reason it is refused.
-  ParseResult<CalendarDate, DateFieldError> _evaluate(String text) {
+  /// Records that the text now shows the caller's date, shows its error if
+  /// the field refuses it, and reports that refusal after the frame.
+  void _takeCallerValue() {
+    _known = Parsed(widget.value);
+    _shownError = _refusal(_evaluate(_controller.text));
+    _reportAfterFrame();
+  }
+
+  /// Reports what the text stands for, after the current frame, if the caller
+  /// does not know it yet. The caller may not be called while it builds.
+  void _reportAfterFrame() {
+    if (_evaluate(_controller.text) == _known) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _report();
+    });
+  }
+
+  /// Reports what the text stands for, if the caller does not know it yet.
+  void _report() {
+    final result = _evaluate(_controller.text);
+    if (result == _known) return;
+    _known = result;
+    widget.onChanged(result);
+  }
+
+  /// The date of [text], no date, or the reason it is refused.
+  DateFieldResult _evaluate(String text) {
+    if (text.isEmpty && widget.allowEmpty) return const Parsed(null);
     switch (CalendarDate.parse(text)) {
       case Refused(:final reason):
         return Refused(DateFieldError.fromParse(reason));
@@ -156,33 +284,33 @@ class _CalendarDateFieldState extends State<CalendarDateField> {
     }
   }
 
-  void _accept(CalendarDate value) {
-    _showError = false;
-    if (value != _lastValid) {
-      _lastValid = value;
-      widget.onChanged(value);
-    }
-  }
+  static DateFieldError? _refusal(DateFieldResult result) => switch (result) {
+    Refused(:final reason) => reason,
+    Parsed() => null,
+  };
 
-  void _onTextChanged(String text) {
-    setState(() {
-      if (_evaluate(text) case Parsed(:final value)) _accept(value);
-    });
-  }
+  // A keystroke reports what the text stands for, but does not change the
+  // error on screen (research uiux.md, R3.18).
+  void _onTextChanged(String _) => _report();
+
+  void _showCurrentError() =>
+      setState(() => _shownError = _refusal(_evaluate(_controller.text)));
 
   void _onFocusChange() {
-    if (!_focusNode.hasFocus) setState(() => _showError = true);
+    if (!_focusNode.hasFocus) _showCurrentError();
   }
 
-  void _onSubmitted(String _) => setState(() => _showError = true);
+  void _onSubmitted(String _) => _showCurrentError();
 
   CalendarDate _clamp(CalendarDate date) =>
       date.isBefore(_first) ? _first : (date.isAfter(_last) ? _last : date);
 
   Future<void> _openCalendar() async {
-    final initial = _clamp(
-      _lastValid ?? CalendarDate.fromDateTime(DateTime.now()),
-    );
+    final typed = _evaluate(_controller.text);
+    final start = typed is Parsed<CalendarDate?, DateFieldError>
+        ? typed.value
+        : widget.value;
+    final initial = _clamp(start ?? CalendarDate.fromDateTime(DateTime.now()));
     final picked = await showDatePicker(
       context: context,
       initialDate: initial.toDateTime(),
@@ -194,22 +322,16 @@ class _CalendarDateFieldState extends State<CalendarDateField> {
       confirmText: widget.calendarConfirmText,
     );
     if (picked == null || !mounted) return;
-    final value = CalendarDate.fromDateTime(picked);
-    setState(() {
-      _controller.text = value.format();
-      _accept(value);
-    });
+    _controller.text = CalendarDate.fromDateTime(picked).format();
+    _showCurrentError();
+    _report();
   }
 
   @override
   Widget build(BuildContext context) {
+    _checkLimits();
     final target = widget.minTouchTarget;
-    String? errorText;
-    if (_showError) {
-      if (_evaluate(_controller.text) case Refused(:final reason)) {
-        errorText = widget.errorMessage(reason);
-      }
-    }
+    final error = _shownError;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -229,11 +351,12 @@ class _CalendarDateFieldState extends State<CalendarDateField> {
               decoration: InputDecoration(
                 labelText: widget.label,
                 hintText: widget.hint,
-                errorText: errorText,
+                errorText: error == null ? null : widget.errorMessage(error),
               ),
             ),
           ),
         ),
+        SizedBox(width: widget.gap),
         IconButton(
           onPressed: _openCalendar,
           tooltip: widget.calendarButtonLabel,

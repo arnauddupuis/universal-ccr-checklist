@@ -1,5 +1,6 @@
 /// The outcome of a strict parser: a value, or the reason it was refused.
 sealed class ParseResult<T, E extends Enum> {
+  /// Lets [Parsed] and [Refused], the only two outcomes, be constant.
   const ParseResult();
 }
 
