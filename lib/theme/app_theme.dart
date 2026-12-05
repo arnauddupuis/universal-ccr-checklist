@@ -77,12 +77,10 @@ abstract final class AppThemes {
 ///
 /// Rule R8.20 says "No text style under 12 logical pixels at the default text
 /// size: `labelSmall` (11) is not used". This differs from the letter of the
-/// rule: `labelSmall` is raised to 12 rather than left unused, because
-/// widgets of material_ui 1.12.0 use it by default (the labels of
-/// `NavigationBar`, `navigation_bar.dart` line 1441; the help text of the
-/// date picker, `date_picker_theme.dart` lines 1139 and 1234; the time
-/// picker, `time_picker.dart` line 3591). The test of R8.20 ("finds no
-/// `fontSize` under 12") is met.
+/// rule: `labelSmall` is raised to 12 rather than left unused, because a
+/// Material 3 widget of material_ui can still use it by default (the label
+/// of `Badge`: its Material 3 defaults take `textTheme.labelSmall`). The
+/// test of R8.20 ("finds no `fontSize` under 12") is met.
 ThemeData buildTheme({
   required Brightness brightness,
   required bool highContrast,
