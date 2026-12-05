@@ -2,7 +2,7 @@
 
 - Sheet: cell types
 - Format: 2
-- Last numbers: CT2 LV5 WD1 WP5 GR6 Q2
+- Last numbers: CT3 LV5 WD1 WP5 GR6 Q2
 - Removed: none
 
 ## Cell types
@@ -19,6 +19,12 @@
   - Origin: PROPOSED
 - Kind: solid state
   - Origin: PROPOSED
+- Arnaud:
+
+### Cell type CT3
+- Name: "Sample cell type three"
+  - Origin: PROPOSED
+- Kind: ? (Q1)
 - Arnaud:
 
 ## Levels
@@ -80,8 +86,8 @@
 - Arnaud:
 
 ### Part WP3
-- Filled: printed
-  - Origin: PROPOSED
+- Filled: ? (Q2)
+- Holds: number, ? (Q2), ? (Q2)
 - Arnaud:
 
 ### Part WP4
@@ -151,12 +157,12 @@
 ## Questions for Arnaud
 
 ### Q1
-- About: CT2, LV3, LV4, LV5
+- About: CT2, CT3, LV3, LV4, LV5
 - Question: Sample question one, invented for the tests?
   - Quote: REQ "The name under the icon is "CCR Checklist"."
 - Arnaud: Sample answer, invented for the tests.
 
 ### Q2
-- About: WP4, WP5, GR5
+- About: WP3, WP4, WP5, GR5
 - Question: Sample question two, invented for the tests?
 - Arnaud:

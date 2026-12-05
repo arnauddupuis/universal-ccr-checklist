@@ -98,6 +98,21 @@ class TestSamples(unittest.TestCase):
         got, s = failed(UNIT)
         self.assertTrue(any(n[0] == 'info' and n[1] == 12 and 'kiss-manual-r5' in n[4] for n in s.notes), s.notes)
 
+    def test_a_printed_limit_line_of_a_column_counts_for_check_21(self):
+        # The item SAMPLE S1.2 prints one limit; the Column C3 holds a Printed limit line for it too.
+        got, s = failed(UNIT, ('  - Origin: ANSWER SAMPLE "Sample answer words"\n- Option V4.b: ? (Q2)\n  - Origin: PROPOSED\n'
+                               '- Printed limit: SAMPLE S1.2 "(sample bound 7)"\n',
+                               '  - Origin: ANSWER SAMPLE "Sample answer words"\n- Option V4.b: ? (Q2)\n  - Origin: PROPOSED\n'))
+        self.assertEqual(got, set(), s.failures)
+
+    def test_other_forms_of_list_keys_pass_too(self):
+        for changes in ([('- Shown after: L1\n  - Origin: PROPOSED\n', '- Shown after: ? (Q7)\n')],
+                        [('- Shown after: L1\n', '- Shown after: L1, L3\n')],
+                        [('- Title: ? (Q12)\n- Kind: checklist\n', '- Title: ? (Q12)\n- Kind: ? (Q12)\n')]):
+            with self.subTest(changes):
+                got, s = failed(UNIT, *changes)
+                self.assertEqual(got, set(), s.failures)
+
     def test_forms_that_a_key_can_hold_only_once_per_sheet_pass_too(self):
         # Model: the "? (Qn)" forms of the two cell keys (the sample uses the numbers).
         got, s = failed(UNIT, ('- Cells allowed: 7, 11\n  - Origin: PROPOSED\n- Cells by default: 7\n  - Origin: ANSWER Q1\n',
@@ -145,7 +160,7 @@ class TestEachCheck(unittest.TestCase):
                         ('\n## Questions for Arnaud\n\n### Q1', '\n### Q1'))
 
     def test_4_grammar_of_a_value(self):
-        self.assertOnly(4, UNIT, ('- Version: 1\n', '- Version: one\n'))
+        self.assertOnly(4, UNIT, ('- Version: 2\n', '- Version: two\n'))
 
     def test_4_a_question_mark_without_its_question(self):
         self.assertOnly(4, UNIT, ('- Label V8: ? (Q4)\n', '- Label V8: ?\n'))
@@ -166,7 +181,7 @@ class TestEachCheck(unittest.TestCase):
                         ('- Removed: R23, V9, V4.c\n', '- Removed: R23, V9, V4.c, V1\n'))
 
     def test_7_numbers_and_last_numbers(self):
-        self.assertOnly(7, UNIT, ('R23 V9', 'R24 V9'))
+        self.assertOnly(7, UNIT, ('R24 V9', 'R25 V9'))
 
     def test_7_used_and_removed(self):
         self.assertOnly(7, AT, ('- Removed: TX4\n', '- Removed: TX3, TX4\n'))
@@ -178,7 +193,7 @@ class TestEachCheck(unittest.TestCase):
         self.assertOnly(8, CT, ('- Cell type: CT1\n', '- Cell type: CT7\n'))
 
     def test_9_text_that_does_not_exist_in_app_texts(self):
-        self.assertOnly(9, UNIT, ('- Shows: TX2\n', '- Shows: TX9\n'))
+        self.assertOnly(9, UNIT, ('- Shows: TX2, TX1\n', '- Shows: TX2, TX9\n'))
 
     def test_9_other_sheet_missing_is_not_checked_and_does_not_fail(self):
         got, s = failed(UNIT, files=(UNIT, CT))
@@ -266,7 +281,8 @@ class TestEachCheck(unittest.TestCase):
                                    '- Text: "Sample name"\n- Source: as printed, SAMPLE header "Sample name"\n'))
 
     def test_21_printed_limit_missing(self):
-        self.assertOnly(21, UNIT, ('  - Origin: ANSWER SAMPLE "Sample answer words"\n- Option V4.b: ? (Q2)\n  - Origin: PROPOSED\n'
+        self.assertOnly(21, UNIT, ('- Printed limit: SAMPLE S1.2 "(sample bound 7)"\n- Limit: info when below 7 mV\n',
+                                   '- Limit: info when below 7 mV\n'), ('  - Origin: ANSWER SAMPLE "Sample answer words"\n- Option V4.b: ? (Q2)\n  - Origin: PROPOSED\n'
                                    '- Printed limit: SAMPLE S1.2 "(sample bound 7)"\n',
                                    '  - Origin: ANSWER SAMPLE "Sample answer words"\n- Option V4.b: ? (Q2)\n  - Origin: PROPOSED\n'))
 
@@ -286,6 +302,9 @@ class TestEachCheck(unittest.TestCase):
                                    '- Source: as printed, OTHER S1.1\n- Step: mandatory\n- Hardware: always\n'))
 
     def test_24_a_step_in_a_reminder_list(self):
+        self.assertOnly(24, UNIT, ('- Kind: note\n- Parent: R20\n- Text: "Sample reminder note"', '- Kind: step\n- Text: "Sample reminder note"'))
+
+    def test_24_a_worksheet_row_in_a_reminder_list(self):
         self.assertOnly(24, UNIT, ('- Kind: note\n- Parent: R20\n- Text: "Sample reminder note"\n- Source: new\n- Why: invented for the tests\n'
                                    '  - Origin: PROPOSED\n', '- Kind: worksheet\n- Worksheet: W1\n'))
 
@@ -347,7 +366,7 @@ class TestEachCheck(unittest.TestCase):
         self.assertOnly(32, UNIT, ('- Hardware: not O1\n- Fills', '- Hardware: not O7\n- Fills'))
 
     def test_33_column_filled_at_no_step(self):
-        self.assertOnly(33, UNIT, ('- Fills: W1 C1, C2\n', '- Fills: W1 C1\n'))
+        self.assertOnly(33, UNIT, ('- Fills: W1 C1, C2\n', '- Fills: W1 C2\n'), ('{C1}, {C2.2}', '{C2}, {C2.2}'))
 
     def test_34_rows_out_of_the_order_of_their_source(self):
         self.assertOnly(34, UNIT, ('- Place: moved\n  - Origin: ANSWER R7 2026-12-04\n', ''), ('- Place: ? (Q6)\n', ''))
@@ -363,7 +382,7 @@ class TestEachCheck(unittest.TestCase):
 
     # ---- Questions and answers
     def test_36_question_whose_about_does_not_name_the_block(self):
-        self.assertOnly(36, UNIT, ('- About: S3\n', '- About: R20\n'))
+        self.assertOnly(36, UNIT, ('- About: S3, L2\n', '- About: R20, L2\n'))
 
     def test_37_history_line_without_its_form(self):
         self.assertOnly(37, UNIT, ('- History: 2026-12-04, sample change after his words, Arnaud: "sample words, invented for the tests"\n- Arnaud: ok',
@@ -508,6 +527,53 @@ class TestSeal(unittest.TestCase):
             code, out = c.seal(SEALABLE)
             self.assertEqual(code, 0, out)
             self.assertEqual(len((c.path / 'VALIDATIONS.md').read_text().splitlines()), 2)
+
+
+APP_TEXTS_SEALABLE = """# Content sheet: Sample application texts that can be sealed, invented for the tests
+
+- Sheet: application texts
+- Format: 2
+- Last numbers: TX1 Q0
+- Removed: none
+
+## Texts
+
+### Text TX1
+- Text: "Sample text"
+  - Origin: PROPOSED
+- Shown: a sample place, invented for the tests
+- Arnaud: ok (2026-12-05)
+
+## Questions for Arnaud
+"""
+
+
+class TestSealWithoutLists(unittest.TestCase):
+    """cell-types.md and app-texts.md have no list: their versions are written "-"."""
+
+    def test_seal_check_and_seal_again(self):
+        with Copy(()) as c:
+            (c.path / AT).write_text(APP_TEXTS_SEALABLE)
+            code, out = c.seal(AT)
+            self.assertEqual(code, 0, out)
+            self.assertRegex((c.path / 'VALIDATIONS.md').read_text(), r'^- app-texts\.md, 2026-12-05, sha256:[0-9a-f]{64}, -, "')
+            self.assertEqual(c.check(AT).failures, [])
+            p = c.path / AT
+            p.write_bytes(p.read_bytes().split(b'\n## Validation\n')[0])
+            code, out = c.seal(AT)
+            self.assertEqual(code, 0, out)
+
+    def test_43_a_changed_sheet_without_lists_is_refused(self):
+        # FORMAT.md, check 43, read literally: no list can have a higher version, so the change is refused.
+        with Copy(()) as c:
+            (c.path / AT).write_text(APP_TEXTS_SEALABLE)
+            code, out = c.seal(AT)
+            self.assertEqual(code, 0, out)
+            p = c.path / AT
+            p.write_bytes(p.read_bytes().split(b'\n## Validation\n')[0].replace(b'"Sample text"', b'"Sample text two"'))
+            code, out = c.seal(AT)
+            self.assertEqual(code, 1)
+            self.assertIn('check 43', out)
 
 
 if __name__ == '__main__':

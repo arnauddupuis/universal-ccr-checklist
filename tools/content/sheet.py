@@ -19,6 +19,30 @@ Where the files are looked for:
     folder is docs/content/, the folder FORMAT.md names.
 
 When check 1 or check 2 fails, the lines cannot be read as a sheet and no later check runs.
+
+One failure, one number. Several checks of FORMAT.md name the same thing (for example check 8 and
+check 26 both name "Parent"). The rule used here: the most specific check that names a thing reports
+it, and a more general check stays silent on it, so that one fault prints one check number.
+  - check 3 (keys of a block) leaves to their own checks: the keys a row needs or may have for its
+    kind (15, 24 to 29, 31), the keys of a Column (33), File/Address/SHA-256 (10), the order of History
+    against Arnaud (37) and the whole part ## Validation (38);
+  - check 4 (grammar) leaves the value of Sheet and Format to 5, the 64 hexadecimal characters of
+    SHA-256 to 10, and the form of History lines to 37;
+  - check 8 (identifiers exist) reports a battery in a Value, the value of a Label, Option or Limit,
+    From, Cell type and the identifiers of a Formula; it leaves Parent to 26, Hardware to 32, Fills and
+    Worksheet to 33, Made from and Shown after to 35, About and Questions to 36, the identifiers of a
+    Rule to 30, placeholders to 18, ANSWER and MANUAL origins to 17 and source keys in addresses to 11
+    and 17;
+  - check 11 (addresses) reports the addresses of Source, Item, Printed limit and Printed duration
+    lines; a PRINTED origin or a Quote sub-line is check 17, a Printed line is check 14;
+  - check 17 (origins present) leaves to their own checks the origins of short texts (16), of Why on a
+    changed, merged or new row (15), of Limit V (29), of Rule (30), of Duration, Role and Step (31), of
+    Place (34), and a Printed limit or Printed duration whose Limit or Duration lines are all none
+    without an origin (21, 22);
+  - check 25 leaves a step row in a reminder list to 24; check 24 leaves a header row with Label to 28
+    and with Limit, Rule or Duration to 29, and a sub-step without its own tick to 27.
+A check that depends on another one (the text of an address that does not resolve, the top parent of
+a row whose Parent is missing) is skipped where the other one fails.
 """
 import datetime, hashlib, json, pathlib, re, sys
 
@@ -837,7 +861,7 @@ class Sheet:
                 self.fail(7, line, h, f'options of {v}: the letters are not every letter from a to the last one')
 
     def check_8(self):
-        """Existence of what no more specific check names (see the ownership rule in the report)."""
+        """Existence of what no more specific check names (see "One failure, one number" above)."""
         def need(ident, b, l, what):
             if ident not in self.ids and ident not in self.values:
                 self.fail(8, l.n, b, f'{what} {ident} does not exist in the sheet')
@@ -1184,8 +1208,8 @@ class Sheet:
             for l, st, a in self.source_lines(r):
                 if a and a['item']: cites.setdefault((a['key'], a['item']), []).append((r, l))
         printed = []
-        for r in self.rows():
-            for l in r.get(printed_key):
+        for r in self.blocks:   # "a Printed limit line of the sheet": a row or a Column block
+            for l in (r.get(printed_key) if r.btype in T else []):
                 a = self.address(l.value)
                 if a and a['item']: printed.append((a['key'], a['item'], a['text']))
         for (key, item), rl in cites.items():
@@ -1259,6 +1283,8 @@ class Sheet:
 
     def check_25(self):
         for r in self.rows():
+            lst = self.row_list(r)
+            if lst is not None and lst.val('Kind') == 'reminder': continue   # a step in a reminder list: check 24
             if self.kind_of(r) == 'step': self._tick_required(25, r)
 
     def check_26(self):

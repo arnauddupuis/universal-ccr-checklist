@@ -2,7 +2,7 @@
 
 - Sheet: unit
 - Format: 2
-- Last numbers: L2 S3 R23 V9 Q11 O2 B1 W3 C5 M2 N2
+- Last numbers: L3 S4 R24 V9 Q12 O2 B1 W3 C5 M2 N2
 - Removed: R23, V9, V4.c
 
 ## Sources
@@ -14,7 +14,7 @@
   - Origin: PRINTED SAMPLE other "Sample revision 7"
 - File: tools/content/tests/fixtures/sample-document.txt
 - Transcription: tools/content/tests/fixtures/sample-transcription.md
-- Questions: Q11
+- Questions: Q11, Q1
 - History: 2026-12-04, sample change after his words, Arnaud: "sample words, invented for the tests"
 - Arnaud: ok (2026-12-05)
 
@@ -80,7 +80,7 @@
 
 ### Column C2
 - Label: none
-- Part: WP2
+- Part: ? (Q9)
   - Origin: PROPOSED
 - Arnaud:
 
@@ -227,6 +227,8 @@
 - Limit V4: ? (Q2)
 - Rule: info when V2 below V3
   - Origin: PROPOSED
+- Rule: ? (Q2) when V2 ? (Q2) V3
+  - Origin: PROPOSED
 - Rule: warning when V2 more than 7 V from V3
   - Origin: PROPOSED
 - Rule: critical when V2 7 V or more from V3
@@ -241,7 +243,7 @@
 
 #### R8
 - Kind: step
-- Text: "Sample step three with {C1} and {V5.2}"
+- Text: "Sample step three with {C1}, {C2.2} and {V5.2}"
 - Source: changed, SAMPLE S1.3
 - Printed: SAMPLE S1.3 "Sample stepp three"
 - Why: spelling of "stepp"
@@ -263,7 +265,7 @@
   - Origin: PROPOSED
 - Hardware: not O1
 - Fills: W1 C1, C2
-- Shows: TX2
+- Shows: TX2, TX1
 - Arnaud: "sample remark, invented for the tests" (chat, 2026-12-05)
 
 #### R9
@@ -301,6 +303,7 @@
 - Text: "Sample piece one."
 - Source: as printed, SAMPLE S1.4 part "Sample piece one."
 - Step: mandatory
+- Role: ? (Q4)
 - Value V6: date, none, required, per cell
   - Origin: PRINTED SAMPLE S1.4 part "Sample piece one."
 - Label V6: "Sample date"
@@ -444,6 +447,25 @@
   - Origin: PROPOSED
 - Arnaud:
 
+## List L3
+- Title: ? (Q12)
+- Kind: checklist
+- Version: 1
+- Made from: SAMPLE
+- Arnaud:
+
+### Section S4
+- Title: none
+- Arnaud:
+
+#### R24
+- Kind: note
+- Text: "Sample list three note"
+- Source: new
+- Why: invented for the tests
+  - Origin: PROPOSED
+- Arnaud:
+
 ## Source items that are not a row
 
 ### N1
@@ -461,9 +483,10 @@
 ## Questions for Arnaud
 
 ### Q1
-- About: Model, R13
+- About: Model, R13, SAMPLE
 - Question: Sample question one, invented for the tests?
   - Quote: REQ "The name under the icon is "CCR Checklist"."
+- History: 2026-12-04, sample change after his words, Arnaud: "sample words, invented for the tests"
 - Arnaud: Sample answer, invented for the tests.
 
 ### Q2
@@ -493,7 +516,7 @@
 - Arnaud:
 
 ### Q7
-- About: S3
+- About: S3, L2
 - Question: Sample question seven, invented for the tests?
 - Arnaud:
 
@@ -503,7 +526,7 @@
 - Arnaud:
 
 ### Q9
-- About: W3, C4
+- About: W3, C2, C4
 - Question: Sample question nine, invented for the tests?
 - Arnaud:
 
@@ -516,4 +539,9 @@
 - About: SAMPLE
 - Question: Sample question eleven, invented for the tests?
   - Quote: ANSWER SAMPLE "Sample answer words"
+- Arnaud:
+
+### Q12
+- About: L3
+- Question: Sample question twelve, invented for the tests?
 - Arnaud:
