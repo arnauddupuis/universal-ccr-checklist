@@ -8,8 +8,8 @@ The plan says how the application is built, in which order, and what proves each
 
 State on 2026-12-04, after his answers to the 37 questions.
 
-1. **Six points still open,** listed under "Open" in the section "Answers from Arnaud". None blocks the validation of the plan; the table "What still waits for an answer" says what each one holds back.
-2. **27 proposed defaults,** in a numbered table. They are about presentation and tooling. Each stands unless he refuses it by number. He has not answered them yet.
+1. **Nine points still open,** listed under "Open" in the section "Answers from Arnaud". None blocks the validation of the plan; the table "What still waits for an answer" says what each one holds back.
+2. **30 proposed defaults,** in a numbered table. They are about presentation and tooling. Each stands unless he refuses it by number. He has not answered them yet.
 3. **The plan itself:** the technical choices, the milestones and the three gates.
 
 Already decided by him and applied in this version: the 37 answers of the section "Answers from Arnaud". The Sidewinder merge is no longer his to fill row by row: the merged checklist is drafted from his rules as the first content sheet of step 7, and he validates it line by line.
@@ -58,7 +58,7 @@ Each line is a recommendation. Arnaud validates them with the plan.
 | Saving | One transaction per field change, in the durable write mode. A typed value is saved while it is typed, not only when the field is left. | CHK-07. The cost of a durable write per change on a phone is not measured yet: it is measured in M2. | storage 2 |
 | Immutability | Completed runs are protected in the database itself: triggers refuse any update or delete, and each run stores a hash of its content and a frozen copy of the checklist and limits it was run with | CHK-14. A later edit of a checklist or of a cell-type level must not change what a past record shows. | storage 3 |
 | Checklist format | Our own versioned JSON format, with a published JSON Schema. Texts carry one entry per language. Limits and durations are decimal strings with their kind and their source. | DATA-02, INT-04, BAK-04, PRE-23; section 6 of the step 3 report | storage 4 |
-| Numbers | Typed values are exact decimals, stored as scaled integers. Our own parser: one separator, comma or point. A computed value such as the linearity is not stored as a rounded number: the two readings are stored, and the comparison with a limit is made exactly from them. | Findings 2 and 3 above | storage 8, uiux 8 |
+| Numbers | Typed values are exact decimals, stored as scaled integers. Our own parser: one separator, comma or point. A computed value such as the linearity is not stored as a rounded number: the two readings are stored. One exception, decided by Arnaud (A6): the 75% limit is judged on the percentage as it is shown, with two decimals. | Findings 2 and 3 above | storage 8, uiux 8 |
 | Languages | Flutter's `gen-l10n` with one file per language for the interface. Checklist texts are translated inside the checklist file. Our own date field for YYYY-MM-DD. | PLAT-13, PLAT-14. The Material date field refuses YYYY-MM-DD. | build-test 2 |
 | Cell reminders | `flutter_local_notifications`, inexact, scheduled again each time the application starts and after the phone restarts (the plugin's boot receiver, declared by the application). No background service. | CHK-19, offline (PLAT-07). Android cancels alarms when the phone shuts down. | build-test 3 |
 | Timer alerts | When a timer ends, the application shows it, vibrates and plays a sound, each of them a setting. To alert when the application is in the background or the phone is locked, the end of the timer is an exact alarm. On Android 14 and later the diver grants that permission in a system screen; when it is refused, the timer itself says that it cannot alert in the background. | Arnaud's answer A9. An inexact alarm can be an hour late; a foreground service is reviewed by Google Play. Not built or measured yet: the first task of M6 is a small test of this on a device. | uiux 6 (R6.11) |
@@ -86,8 +86,8 @@ Names and relations. Each entity is traced to REQUIREMENTS.md in the "First sket
 | Answer type | Tick; number with a unit; choice; text; date; cell value; battery value; worksheet. |
 | Limit | Low side, high side, warning level, and its source: printed on the form, the manufacturer's manual, Arnaud, or edited by the user. |
 | Rule between two answers | A comparison of two recorded values of the same run, for the FX CCR leak test (PRE-13b). A limit with a low and a high side cannot express it. |
-| Duration | Value, kind (minimum, maximum or default), and whether the diver may keep going. |
-| Run | One use of a checklist on a unit: status (in progress, completed, aborted), an optional reason when aborted (A10), date and time, diver, origin (run in the application, typed from paper, scanned), notes, location and buddy, the frozen copy of the definition, a hash. A cancelled checklist is not a run that is kept (A11). |
+| Duration | Value, kind (a minimum or a maximum), whether it comes from the source document or is the application's default, and whether the diver may keep going. A maximum never offers it (A1). |
+| Run | One use of a checklist on a unit: status (in progress, completed, aborted), an optional reason when aborted (A10), date and time, diver, origin (run in the application, typed from paper, scanned), notes, location and buddy, the frozen copy of the definition, a hash. What is kept of a cancelled checklist is open (A11 c). |
 | Answer | Belongs to a run and to a step: one of four states (not answered, passed, failed, skipped), a value, the cell or battery it is about, and for a timed step the instant its timer started and the time the test was really held (A2, A3, A9). |
 | Recorded warning | Belongs to an answer: the level, the limit applied, and where that limit came from. |
 
@@ -101,11 +101,11 @@ Rules of the model that matter for safety:
 
 Rules that come from Arnaud's answers:
 
-- **A step that is not optional must be answered** before the checklist can be completed, and cannot be skipped. A required value must be filled. A failed step is a warning if the step is optional and a critical warning if it is not (A2 to A4).
+- **A step that is not optional must be answered** before the checklist can be completed, and cannot be skipped. A required value must be filled. A failed step is a warning if the step is optional and a critical warning if it is mandatory (A2 to A4); "mandatory" is read here as "not optional", a reading to confirm (A3 c). A pre-breathe left unanswered is recorded as skipped (A2); for another optional step left unanswered it is open (A2 d).
 - **A run in the past** takes the cells that were installed at its date; if none is recorded, the cells are created on demand (A13).
-- **rEvo.** The hardware options that change a checklist are the kind of unit (mCCR or hCCR), the rMS and the computer; the first version ships the default variation with 5 cells (A28). Which steps each option switches is decided on the rEvo content sheet.
+- **rEvo.** The first version ships the default variation, with 5 cells (A28). Arnaud listed seven things that distinguish rEvo units; which of them change a checklist, and which steps each one switches, are questions of the rEvo content sheet.
 
-Still open in the model: whether the millivolt levels apply to solid state sensors (A17 c), and whether a cancelled checklist leaves any record (A11 c).
+Still open in the model: whether the millivolt levels apply to solid state sensors (A17 c), whether a cancelled checklist leaves any record (A11 c), and how an optional step left unanswered is recorded (A2 d).
 
 ## Milestones
 
@@ -114,17 +114,17 @@ Step 7 is cut in thirteen milestones and one stream of content work. Each milest
 | | Milestone | What it delivers | Gate |
 |---|---|---|---|
 | MC | Content | The content sheets of gate 1: one per unit, one for the cell types, one for the texts the application writes itself (disclaimer, warnings, the two closing lines); the checklist files generated from them; the translations | Gate 1 |
-| M0 | Foundations and shell | Project, `tools/check.sh`, the coverage rule and its exclusions, themes, the five languages wired, exact decimals and the number parser, date field, navigation and an empty home screen, error handling and a local log, the disclaimer shown at start with its "Accept" button and its "do not show anymore" box (A33), the agent setup | `tools/check.sh` exits 0. Parser and decimal tests cover every case found by the research (comma, point, a value exactly on a limit). |
+| M0 | Foundations and shell | A new line by line reading of REQUIREMENTS.md as it stands then, and the coverage table regenerated from it; project, `tools/check.sh`, the coverage rule and its exclusions, themes, the five languages wired, exact decimals and the number parser, date field, navigation and an empty home screen, error handling and a local log, the disclaimer shown at start with its "Accept" button and its "do not show anymore" box (A33), the agent setup | `tools/check.sh` exits 0. Parser and decimal tests cover every case found by the research (comma, point, a value exactly on a limit). |
 | M1 | Import measurement | A throwaway harness on a device, with the two candidate engines, scored on the confirmed sheets | A report with the numbers of gate 3. No application code depends on it. |
 | M2 | Data layer | Schema, migrations, checklist file format and its validator, the seeding of shipped definitions, repositories, immutability | Tests on a file database. A test lists every run table and fails if one has no trigger. A migration test upgrades a database holding completed runs and checks every hash. The format encodes every draft content sheet that exists. Durable saving is timed on a device. |
 | M3 | Rules and shipped cell types | Limits with two sides and three levels, the most conservative of two limits, the rule between two answers, cell age rules, linearity, kinds of duration; the shipped cell-type file | Table-driven tests where each row names its requirement. A test asserts each shipped level against its requirement (CELL-11b to CELL-18) and the default of FIELD-10. The mechanical checks of gate 2. |
-| M4 | Units, cells, settings | Settings (name, units, default unit, theme, measurement system, language), creating a unit with its number of cells and its hardware options, cells changed one by one, the cell-type editor, the age warnings on the home screen (an info one month before each of the three limits, a warning at the limit, an info for a missing manufacture date), one notification per limit | Tests of each warning date, for today and for a run in the past. A device test asserts that the notification is pending after the application starts and after a restart of the device. |
+| M4 | Units, cells, settings | Settings (name, units, default unit, theme, measurement system, language), creating a unit with its number of cells and its hardware options, cells changed one by one, the cell-type editor, the age warnings on the home screen (an info one month before each of the three limits, a warning at the limit, an info for a missing manufacture date), the notification, sent once (A16; once per what is open, A16 e) | Tests of each warning date, for today and for a run in the past. A device test asserts that the notification is pending after the application starts and after a restart of the device. |
 | M5 | Running a checklist | Start for a unit, pre-filled header with editable date and time, the scrollable list, the four states of a step (Pass in one touch, Fail and Skip behind a second control), values with mandatory rules, warnings in place, sub-steps, printed notes, free notes, location and buddy, hardware-dependent steps, the cell-age warning shown during the checklist (CHK-19), the screen kept on, saving and restoring | Widget tests. Contrast and target-size tests with the values of P14 and P15, not Flutter's defaults. A device test types a value without leaving the field, stops the application with `adb`, starts it again and finds the value. |
-| M6 | Timers and worksheet | Timers of each kind of duration, their end (display, vibration, sound, alert in the background), the time held, the pre-breathe, the worksheet filled over several steps with its result and its warning texts | Tests with a controlled clock: minimum, maximum that stops, default with "keep going". A device test puts the application in the background and finds the alert at the end of the timer. Worksheet results compared with the confirmed readings of step 2. |
+| M6 | Timers and worksheet | Timers of each kind of duration, their end (display, vibration, sound, alert in the background), the time held, the pre-breathe, the worksheet filled over several steps with its result and its warning texts | Tests with a controlled clock: a minimum, a maximum that stops, a duration with "keep going", and the two defaults of A1. A device test puts the application in the background and finds the alert at the end of the timer. Worksheet results compared with the confirmed readings of step 2. |
 | M7 | Completion, history, reminders | One checklist at a time, the final confirmation, the critical-warning variant, aborting at any moment with a second confirmation and an optional reason, cancelling, the two closing lines after a completion only, the offer to redo the positive check after a long pause, the list of past checklists and their read-only view, the "About" tab, reminders as text with a general timer | Widget and device tests of each outcome. A test proves that no screen offers a change of a completed run. |
 | M8 | Create and share | The creation wizard, export of a checklist, import of a checklist file | A checklist made in the wizard is exported, imported and run, in one test. A set of malformed files is refused, each with its message. An imported file that claims to be shipped is marked imported. |
 | M9 | Import of a paper sheet | Capture or pick a photo, locate, read, review, save | The scope and the pass figures chosen by Arnaud after M1 (gate 3), as a scored test on the confirmed sheets. One camera test with media injection (TEST-04). |
-| M10 | Statistics | Values per cell over time, time since a cell was changed, battery values over time, a filter that leaves out aborted checklists | Tests on a prepared history. |
+| M10 | Statistics | Values per cell over time, time since a cell was changed, battery values over time, and possibly a filter that leaves out aborted checklists (Arnaud: "maybe", A10) | Tests on a prepared history. |
 | M11 | Export, backup, upgrades | Export of the whole database; import that replaces everything, with its warning; restore from a file of an older schema; installing a new version of a shipped checklist | One device test exports, wipes, imports and compares every run with its hash. A second imports a prepared export of an older schema and runs the hash checks of M2. A third asserts that the shipped limits after an import equal those of the installed application. The system file picker itself is outside what a Flutter test can drive: that one screen is checked by hand. |
 | M12 | Release readiness | Licences, complete and validated translations, the full device suite, the Play closed test (12 testers for 14 days is assumed, A32) | `tools/check.sh` at 85% coverage (TEST-02); the device suite green on API 36 (TEST-03) and once on API 34 (PLAT-02); the report of step 8. |
 
@@ -141,18 +141,21 @@ Order:
 
 | Waits | For |
 |---|---|
+| How an optional step left unanswered is recorded (M2, M7) | A2 (d) |
+| The level of a failed step (M3) | A3 (c) |
 | Whether a cancelled checklist leaves a record (M2, M7) | A11 (c) |
+| When and how often the cell notification is sent (M4) | A16 (e) |
 | The millivolt rules of the solid state cell type (M3, and the Symbios content sheet) | A17 (c) |
 | What the Imperial setting changes for pressures (M3, M4) | A19 (c) |
 | Whether M1 also runs on a real phone | A24 (b) |
-| What a tester sees on a unit that is not validated yet (MC, M12) | A32 (c) |
+| The first build given to a tester: what it shows on a unit that is not validated yet | A32 (c) |
 | The creation of the project: the application ID is permanent | A35 (a) |
 
 ## Three gates
 
 These three rules are the part of the plan that protects the diver.
 
-### Gate 1: nothing a diver reads ships before Arnaud has validated it
+### Gate 1: nothing a diver reads is in the public release before Arnaud has validated it
 
 - **One content sheet per unit.** It lists every step of every list of the unit, in order, with its exact source (form and step number, or manual and page), its answer type, whether the tick and the value are required, each limit with its level and its source, each duration with its kind, and what is a reminder.
 - **Two more sheets.** One for the cell types and their shipped levels. One for the texts the application writes itself and that have no source document: the disclaimer, the warning on the linearity worksheet, the warning on re-used absorbent, the final question, the two closing lines.
@@ -161,10 +164,10 @@ These three rules are the part of the plan that protects the diver.
 - **Arnaud validates each sheet line by line.** The validation is recorded in the sheet with its date.
 - **The shipped file is generated from the validated sheet by a script,** never written by hand. The fingerprint of each sheet is recorded when Arnaud validates it, and `tools/check.sh` fails if a sheet changed after its validation or if a shipped file does not match its sheet.
 - **Texts are checked against their source by script,** as in step 1. Where a text must differ from its source (a corrected spelling, a field added by PRE-06, an adapted word), the difference is listed on the sheet and validated with it.
-- **Translations.** A checklist is offered in a language only once its translation has been validated. Arnaud validates English and French. Spanish, German and Polish are reviewed by independent agents (A29): one agent translates; a second, which has not seen the English, translates back; a third compares the result with the English and lists every difference of meaning; the differences are settled before the translation is accepted. In those three languages the application says that the translation was not checked by a human diver. For every language a script checks that each number and each unit of a translated step equals the English one. Until a translation is validated, the checklist is shown in English.
+- **Translations.** A checklist is offered in a language only once its translation has been validated. Arnaud validates English and French. Spanish, German and Polish are reviewed by independent agents (A29). How is not his decision but a proposal of this plan: one agent translates; a second, which has not seen the English, translates back; a third compares the result with the English and lists every difference of meaning; the differences are settled before the translation is accepted. In those three languages the application says that the translation was not checked by a human diver. For every language a script checks that each number and each unit of a translated step equals the English one. Until a translation is validated, the checklist is shown in English.
 - **A unit without a validated sheet is not in the public release,** and the first version may ship with fewer than six units (A32). Builds for the testers carry every unit, validated or not, to collect feedback (A32); what a tester sees on a unit that is not validated yet is the open point A32 (c).
 - **Sources that are missing today.** The three FX CCR steps of PRE-14 come from the iQsub manual, which is not in the repository: it is downloaded again from the address and fingerprint in the step 3 evidence, and transcribed with the step 1 method.
-- **The Sidewinder sheet** is drafted from Arnaud's rules (A25 to A27): one list; the KISS order, with the Protec assembly steps between the two KISS sheets; the Protec order for the gases; the Protec style and words. A KISS item that has no Protec counterpart gets new wording in the Protec style, marked as new on the sheet. [sidewinder-merge-worksheet.md](sidewinder-merge-worksheet.md) is its starting point.
+- **The Sidewinder sheet** is drafted from Arnaud's rules (A25 to A27): one list; the KISS order, with the Protec assembly steps between the two KISS sheets; the Protec order for the gases; the Protec style; the Protec words when both documents have the step; the KISS text adapted to the Sidewinder if it is cheap. For a KISS item that has no Protec counterpart, the plan proposes new wording in the Protec style, marked as new on the sheet for him to accept or change. [sidewinder-merge-worksheet.md](sidewinder-merge-worksheet.md) is its starting point.
 - **Order proposed:** the Sidewinder first, since Arnaud dives it and it is the unit of the six sheets; then the O2ptima CM and the Symbios, whose forms are identical to what their makers publish today (step 3 report, section 5); then the FX CCR and the JJ; the rEvo last, because the most is undecided.
 
 ### Gate 2: no domain value in the code
@@ -185,7 +188,7 @@ These three rules are the part of the plan that protects the diver.
 - **No pass figure is proposed here.** After M1, Arnaud sets two limits: how many wrong values shown as read he accepts, and how many empty fields. He then chooses the scope among the options of section 7 of that file, from "read and pre-fill" down to "locate the fields and let the diver type".
 - **In every case** the review screen shows the piece of the photo beside each value, and nothing read from a photo is saved before the diver has reviewed it (IMP-03).
 - **Unknown forms.** If reading a form the application does not know is out of reach, the import is limited to the forms it ships and says so. This narrows IMP-01; Arnaud agreed to it for that case (A21). IMP-01 itself is unchanged until the measurement says so.
-- **Already decided by Arnaud:** a false value is worse than an empty field, so a reading that is not sure is left empty (A21); an import that needs Google Play Services is acceptable, and so are ML Kit's usage metrics (A22); the photo is taken in the application or picked from the gallery (A24).
+- **Already decided by Arnaud:** a false value is worse than an empty field (A21), from which the plan proposes that a reading that is not sure is left empty; an import that needs Google Play Services is acceptable, and so are ML Kit's usage metrics (A22); the photo is taken in the application or picked from the gallery (A24).
 - **Test material.** The two photos added on 2026-12-04 give the first sheet with an empty box, the first sheet of another form, and decimals written with a comma. They are read twice and confirmed by Arnaud at the start of M1, as in step 2.
 
 ## Upgrades
@@ -211,7 +214,7 @@ Testers will hold real histories as soon as the closed test starts. From M2 on:
 
 ## Contradictions in REQUIREMENTS.md
 
-Found by the line by line reading ([requirements-trace.md](research/requirements-trace.md), section 2). Only the section "Open points" of REQUIREMENTS.md was changed for this plan; the sentences below stay as they are until Arnaud answers.
+Found by the line by line reading ([requirements-trace.md](research/requirements-trace.md), section 2). Arnaud's answers settled all of them but C6; REQUIREMENTS.md was changed with each answer.
 
 | | The two sentences | Settled by |
 |---|---|---|
@@ -225,7 +228,7 @@ Found by the line by line reading ([requirements-trace.md](research/requirements
 
 ## Proposed defaults
 
-About presentation and tooling. Each stands unless Arnaud refuses it by number. Issued again on 2026-12-04: P1, P12, P16 and P21 were rewritten after his answers, P27 is new, the others are unchanged. He has not answered any of them yet. The sources are in the research files; the question behind each one is in [question-map.md](question-map.md).
+About presentation and tooling. Each stands unless Arnaud refuses it by number. Issued again on 2026-12-04: P1, P12, P16 and P21 were rewritten after his answers, P6 is now decided by his answer A3 and is kept only for the record, P27 to P30 are new, the others are unchanged. He has not answered any of them yet. The sources are in the research files; the question behind each one is in [question-map.md](question-map.md).
 
 | | Default |
 |---|---|
@@ -234,13 +237,13 @@ About presentation and tooling. Each stands unless Arnaud refuses it by number. 
 | P3 | Millivolts, volts and bar accept up to two decimals and are stored exactly as typed. |
 | P4 | When typing, a comma and a point are both accepted as the decimal mark. Numbers are shown with the mark of the phone's region. |
 | P5 | Android's automatic backup stays on, configured explicitly. |
-| P6 | A step is ticked with a large box at the edge of the row, not by touching anywhere on the row. |
+| P6 | Decided by A3: a step is marked as passed with a large box at the edge of the row, not by touching anywhere on the row. |
 | P7 | The run screen has a button that jumps to the next unticked step, and shows the progress as "12 / 31". |
 | P8 | Sections cannot be folded. |
 | P9 | A measurement field always starts empty. No plus and minus buttons. |
 | P10 | No delay between ticks; only a protection against a double tap on the same row. |
 | P11 | The big button shows the question of CHK-10; a second touch completes. No press-and-hold, no delay. |
-| P12 | The confirmation lists, above the question, the recorded warnings, the failed steps, the skipped steps and the optional steps left unanswered. Its buttons are named after the outcome ("Mark as completed", "Aborted / Do not dive"). |
+| P12 | The confirmation lists, above the question, the recorded warnings, the failed steps and the skipped steps (and the optional steps left unanswered, if A2 d keeps them apart). Its buttons are named after the outcome ("Mark as completed", "Aborted / Do not dive"). |
 | P13 | A pre-configured checklist keeps the lines and the order of its source document. A line is split or moved only by a decision of Arnaud on the content sheet. |
 | P14 | Look: the theme follows the phone by default; forcing full brightness is a setting, off at first; one fixed palette on every phone; contrast of at least 4.5:1 everywhere and 7:1 on the run screen; text follows the phone's size up to 200%, the worksheet scrolling sideways if needed. |
 | P15 | One field test by Arnaud before release, with wet hands and in full sun, to confirm the sizes proposed by the research (64 dp controls on the run screen, a final button 120 dp high). |
@@ -255,7 +258,10 @@ About presentation and tooling. Each stands unless Arnaud refuses it by number. 
 | P24 | To import a paper sheet, the diver first chooses the unit and the checklist. |
 | P25 | A checklist file is imported in two steps: the application checks it, then shows every step and every limit, and the user accepts. It stays marked "imported". |
 | P26 | When an update brings a new version of a shipped checklist, a run in progress finishes on the version it started with. |
-| P27 | The statistics include aborted checklists unless the diver switches the filter on. The delay before the offer to redo the positive check (6 hours) is a setting. |
+| P27 | If the statistics get a filter for aborted checklists, it is off at first: they are included. The delay before the offer to redo the positive check (6 hours) is a setting. |
+| P28 | The linearity is rounded to two decimals, not cut, before it is compared with 75%. |
+| P29 | The 6 hours of the offer to redo the positive check count from the last change made in the checklist. |
+| P30 | On the 3 minute default of the positive check, "keep going" is offered, since it is not a maximum. |
 
 ## Not in the first version
 
@@ -267,7 +273,7 @@ Already decided: post-dive checklists (PRE-21), pre-entry checklists to run (FIE
 |---|---|
 | The import does not read handwriting well enough on a phone | Measured first (M1); Arnaud sets the limits and the scope before any import code is written |
 | A wrong limit or a wrong step ships | Gates 1 and 2: shipped files generated from validated sheets, fingerprints checked, each shipped value asserted against its requirement |
-| A translated safety step says something else | Gate 1: a named reader per language, numbers compared with the English by script, English shown until validated. Halcyon's own translations differ from its English checklist at a calibration step (step 3 report, question 19). |
+| A translated safety step says something else | Gate 1: Arnaud for English and French, the three-agent procedure for the others, numbers compared with the English by script, English shown until validated. Halcyon's own translations differ from its English checklist at a calibration step (step 3 report, question 19). |
 | A history is lost or altered by an upgrade | Migration tests with hash checks from M2; shipped limits never restored from a file |
 | An old or foreign file brings back a wrong limit | Origins are never taken from a file; imported checklists are shown in full before they are accepted |
 | The content sheets take longer than the code | MC starts with M0; a unit ships only when validated, and the first version may ship without a late unit (A32) |
@@ -347,8 +353,8 @@ The numbers are those of the questions above. The plan was revised with them on 
 
 - **A1. Timers.** (a) Yes: the default applies only when neither the checklist nor the manufacturer's manual gives a duration. The default itself changes: 60 seconds, as a maximum, for the negative check, and 3 minutes for the positive check. This replaces the 3 minutes for both checks that he gave on 2026-12-02. (b) Yes: "keep going" is not offered where a duration is a maximum.
 - **A2. Unticked steps.** (a) Yes, if and only if the step is marked optional. (b) Yes to a third state, "skipped / not applicable". (c) A pre-breathe left unticked appears as skipped: there is no way of knowing whether it was done.
-- **A3. Failed step.** A "failed" mark, recorded. How it is entered is under "Open".
-- **A4. Missing mandatory value.** (a) No: a checklist cannot be completed while a mandatory value is missing. (b) No for a scanned sheet too. His proposal of a default value is under "Open".
+- **A3. Failed step.** A "failed" mark, recorded. How it is entered: see the follow-ups of 2026-12-03.
+- **A4. Missing mandatory value.** (a) No: a checklist cannot be completed while a mandatory value is missing. (b) No for a scanned sheet too. His proposal of a default value: see the follow-ups of 2026-12-03.
 - **A5. Limits that are not about cells.** (a) Yes: outside a printed range is a warning, also for battery voltages, intermediate pressures and PO2. (b) Red when the manual says "prohibited".
 - **A6. FX CCR tolerance.** (a) A reading outside the printed tolerance is a warning. (b) A value exactly on a tolerance is inside it. (c) The 75% is judged on the value with two decimals.
 - **A7. Millivolts where the paper has no blank.** (a) Yes, fields in air and in oxygen are added. (b) Yes, the linearity is computed where both readings exist.
@@ -375,7 +381,7 @@ The numbers are those of the questions above. The plan was revised with them on 
 - **A16. Nearing end of life.** (a) One month before the limit. (b) For the three age limits. (c) The notification is sent once.
 - **A17. Solid state.** (a) Past the limit is a warning. (b) He does not know of a millivolt or linearity rule: it stays open.
 - **A18. Batteries.** No identity: a series of voltages per battery of the unit.
-- **A19. Imperial.** (a) Pressures in psi, depths in feet, PO2 in bar. (b) is under "Open".
+- **A19. Imperial.** (a) Pressures in psi, depths in feet, PO2 in bar. (b): see the follow-ups of 2026-12-04 and the open point A19 (c).
 - **A20. Editing a shipped checklist.** (a) Editing is allowed, a copy is preferred, and the metadata record that the user altered it. (b) Its records are marked as modified.
 - **A21. Scope of the import.** (a) Yes, limiting it to the shipped forms is acceptable if an unknown form proves out of reach. IMP-01 is not changed: the measurement comes first. (b) A false value is worse than an empty field.
 - **A22. Google.** (a) Play Services are acceptable. (b) ML Kit's usage metrics are acceptable.
@@ -388,7 +394,7 @@ The numbers are those of the questions above. The plan was revised with them on 
 - **A29. Translations.** (a) All pre-configured checklists are translated. (b) He validates English and French; Spanish, German and Polish are reviewed by independent agents.
 - **A30. Rights.** They cover the texts of the KISS and iQsub manuals; the text can be reformulated to be sure.
 - **A31. JJ step 21.** Kept as printed: it is a quick dry test during preparation, which everybody does. The same holds for every checklist with that case. The pre-breathe is something else: a full 5 minutes of breathing and monitoring just before entering the water.
-- **A32. Fewer units.** (a) The first version may ship without a unit that is not validated in time. (b) is under "Open".
+- **A32. Fewer units.** (a) The first version may ship without a unit that is not validated in time. (b): see the follow-ups of 2026-12-04.
 - **A33. Disclaimer.** (a) He validates a proposal. (b) Shown at start, with a "do not show anymore" checkbox. (c) An "Accept" button blocks until it is accepted.
 - **A34. Media injection.** (a) Through the media folder described in Genymotion's documentation, which is not ideal. (b) A manual step is acceptable.
 - **A35. Identity.** The application is "Universal CCR Checklist"; the name under the icon is "CCR Checklist"; the copyright owner is Arnaud Dupuis. The application ID is under "Open".
@@ -402,7 +408,7 @@ The numbers are those of the questions above. The plan was revised with them on 
 - **A12 (c).** The offer to redo the positive check appears after 6 hours by default: a shorter delay would bother cave divers, who often walk a long way to their dive site. **(d)** On every checklist that has a positive check.
 - **A15 (d).** A manufacture date without a day counts from the 28 of that month. The main session had proposed the first day. **(e)** The warning for a missing manufacture date is an info (blue).
 - **A16 (d).** Yes: an info during the month before a limit, a warning at the limit.
-- **A17 (b).** Solid state sensors are tested with the same linearity worksheet as galvanic cells.
+- **A17 (b).** Solid state sensors can be tested with the same linearity worksheet as galvanic cells: no difference is needed for the linearity check. He had first answered that he did not know of any millivolt or linearity rule; the millivolt half is still open (A17 c).
 - **A19 (b).** He does not know: everything stays in bar for the first version. How this reads with A19 (a) is under "Open".
 - **A26 (c).** Yes: the Protec assembly steps go between the two KISS sheets.
 - **A28.** The sensor counts come from the official rEvo website.
@@ -414,7 +420,10 @@ The numbers are those of the questions above. The plan was revised with them on 
 
 ### Open
 
+- **A2 (d).** An optional step left unanswered at completion, other than the pre-breathe: recorded as skipped, or as not answered?
+- **A3 (c).** A reading to confirm: in "critical if mandatory", mandatory means every step that is not optional.
 - **A11 (c).** A reading to confirm: a cancelled checklist is deleted and leaves no record at all, after a confirmation, and can be cancelled at any moment before it is completed.
+- **A16 (e).** "The notification is sent once": once per cell and per limit? When the month before the limit starts, or at the limit?
 - **A17 (c).** Whether the millivolt levels of the galvanic cell type (in air and in oxygen) also apply to a solid state sensor, or only the age and the linearity.
 - **A19 (c).** A reading to confirm: in the first version every pressure is typed and shown in bar, also in Imperial, and the Imperial setting only changes depths to feet. REQUIREMENTS.md still says that Imperial shows pressures in psi, from A19 (a).
 - **A24 (b).** Whether the measurement of M1 can also run on his own phone. Explained on 2026-12-04, not answered.
@@ -433,17 +442,17 @@ Applied in the revision of 2026-12-04. Kept as the record of what moved:
 - **Default durations** (A1): FIELD-10 in REQUIREMENTS.md is rewritten; the rules of M3 have two defaults, one of them a maximum.
 - **Added millivolt fields** (A7): where they go in each checklist is decided on the content sheets of the JJ, the Symbios, the O2ptima CM and the rEvo.
 - **Reminders** (A8): a definition of kind "reminder" has no run and no answers; a general timer tool is one more screen in M7.
-- **Aborted runs** (A10, A11): a status of its own, immutable, with an optional reason; a filter in the statistics (M7, M10). Default P1 has a consequence to confirm (A11 b).
+- **Aborted runs** (A10, A11): a status of its own, immutable, with an optional reason; maybe a filter in the statistics (M7, M10). A checklist can also be cancelled (A11 b).
 - **Cells** (A13, A15, A16): a manufacture date with a month precision; cells created on demand for a run in the past; a "missing date" warning; "nearing" warnings one month before each of the three limits, one notification each (M3, M4).
 - **Batteries** (A18): no entity; a battery is a named series of values of the unit.
-- **Imperial** (A19): psi and feet for display and entry; the conversion of limits in bar waits for A19 (b).
+- **Imperial** (A19): open. His first answer was psi and feet; his second, everything in bar for the first version. The reading that reconciles them is A19 (c).
 - **Edited checklists** (A20): an "altered by the user" mark on the definition and on its runs (M2, M8).
 - **Import** (A21, A22, A24): both candidates of M1 stay possible, Play Services included; uncertain readings are left empty, which was default P24 of the first version; camera and gallery.
-- **Gate 1, translations** (A29): the "named reader" is Arnaud for English and French, and independent agents for Spanish, German and Polish. The procedure for those three is to be written: for example a translation, an independent translation back into English by an agent that has not seen the original, and a comparison.
+- **Gate 1, translations** (A29): the "named reader" is Arnaud for English and French, and independent agents for Spanish, German and Polish. The procedure for those three is a proposal of the plan, in gate 1.
 - **Gate 1, FIELD-13** (A31): the rule applies to the texts the application writes itself, not to the manufacturers' sentences.
-- **Sidewinder** (A25 to A27, A30): the merged checklist is drafted from these rules as the first content sheet. The KISS items that have no Protec counterpart get new wording in the Protec style, each listed and validated on the sheet. The worksheet becomes that sheet's starting point.
+- **Sidewinder** (A25 to A27, A30): the merged checklist is drafted from these rules as the first content sheet. For the KISS items that have no Protec counterpart the plan proposes new wording in the Protec style, each listed on the sheet for him to accept or change. The worksheet becomes that sheet's starting point.
 - **Release** (A32, A33, A35, A36): the disclaimer flow; units can be left out; the application ID waits for A35 (a).
-- **Defaults overtaken by answers:** P12 (the confirmation lists failed and skipped steps), P16 (timer end), P21 (a step with a value and its states), P22. They are rewritten with the plan.
+- **Defaults overtaken by answers:** P1, P6, P12, P16 and P21. They are rewritten in the table of defaults.
 
 ## Review
 
@@ -457,7 +466,7 @@ Three agents that did not write the plan reviewed its first version on 2026-12-0
 
 The reviewers' reports were given to the main session and are not kept as files: this table is their record.
 
-**What those three reviews do not cover.** They read the first version, of 2026-12-02. The plan was rewritten after them, then revised on 2026-12-04 with Arnaud's answers. The revision of 2026-12-04 was read by one more independent agent, against REQUIREMENTS.md and against his answers; its result is the last paragraph of this section.
+**What those three reviews do not cover.** They read the first version, of 2026-12-02. The plan was rewritten after them, then revised on 2026-12-04 with Arnaud's answers. The revision of 2026-12-04 was read by one more independent agent, against REQUIREMENTS.md and against his answers. It compared the 37 answers and 20 follow-ups. It found no wrong number, duration or warning level in REQUIREMENTS.md. It found fifteen places where the record or the plan went further than an answer, presented an open point as decided, or kept stale text: among them the 75% limit judged two ways, Imperial pressures, the cancelled checklist, the translation procedure presented as his decision, and the Sidewinder wording rule shortened. All were corrected, and its three questions that only Arnaud can answer were added to "Open" (A2 d, A3 c, A16 e). The corrections themselves were not reviewed again.
 
 **Findings that stay open:**
 
