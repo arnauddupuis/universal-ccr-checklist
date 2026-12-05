@@ -382,24 +382,33 @@ The numbers are those of the questions above. The questions, the milestones and 
 - **A36. Play.** (a) A personal account. (b) The privacy policy is hosted on GitHub.
 - **A37. Tools.** (a) Done: `gmsaas config list` shows `/home/arnaud/Android/Sdk`. (b) The Desktop licence is permanent. (c) Yes, an agent may commit on its own worktree branch. (d) Yes to the `.genymotion.json`. Both (c) and (d) are applied at the start of M0, not before.
 
+### Follow-ups answered on 2026-12-04
+
+- **A3 (a).** A step that is not optional cannot be skipped. **(b)** A failed step is a warning if the step is optional, a critical warning if it is mandatory.
+- **A11 (b).** A checklist started by mistake must not end as an aborted one for ever. Arnaud adds a third way out: a checklist can simply be cancelled, and is then not registered in the statistics.
+- **A12 (c).** The offer to redo the positive check appears after 6 hours by default: a shorter delay would bother cave divers, who often walk a long way to their dive site. **(d)** On every checklist that has a positive check.
+- **A15 (d).** A manufacture date without a day counts from the 28 of that month. The main session had proposed the first day. **(e)** The warning for a missing manufacture date is an info (blue).
+- **A16 (d).** Yes: an info during the month before a limit, a warning at the limit.
+- **A17 (b).** Solid state sensors are tested with the same linearity worksheet as galvanic cells.
+- **A19 (b).** He does not know: everything stays in bar for the first version. How this reads with A19 (a) is under "Open".
+- **A26 (c).** Yes: the Protec assembly steps go between the two KISS sheets.
+- **A28.** The sensor counts come from the official rEvo website.
+- **A29 (c).** Yes: the application says, in Spanish, German and Polish, that the translation was not checked by a human diver.
+- **A31 (b).** Yes: JJ step 21 is a normal step, ticked like the others.
+- **A32 (b).** A build goes to the testers with all the units there are, to collect feedback. His Play account dates from 2017, was deactivated for inactivity and is being recovered: the plan assumes it counts as created after 2023-11-13, so 12 testers for 14 days.
+- **A37 (c).** Yes to the sentence proposed for CLAUDE.md. It is applied at the start of M0.
+- **Sidewinder worksheet.** Yes: he does not fill it. The merged checklist is drafted from A25 to A27 as the first content sheet of step 7, and he validates it line by line.
+
 ### Open
 
-Put back to Arnaud on 2026-12-04. The letters continue those of each question.
-
-- **A3 (a), (b).** Whether a step that is not optional can be skipped; which warning level a failed step raises. Asked on 2026-12-03.
-- **A11 (b).** With A4 and default P1, a checklist started by mistake, or a scan that is abandoned, can only end as an aborted checklist, kept for ever and counted in the statistics. To confirm.
-- **A12 (c), (d).** After how long the offer to redo the positive check appears, and on which checklists.
-- **A15 (d), (e).** From which day of the month the limit counts when the manufacture date has no day; the level of the warning for a missing date.
-- **A16 (d).** The level of the warning one month before a limit.
-- **A19 (b).** He answered that limits are not converted because they are PO2. REQUIREMENTS.md also has limits in bar that are not PO2: the intermediate pressures of the FX CCR and the JJ, and the pressures of the FX CCR leak test. With A19 (a) a diver in Imperial types those in psi. Not recorded.
-- **A24 (b).** He asked for context. Explained and asked again.
-- **A26 (c).** The KISS order leads, and the KISS checklist has no assembly step: where the Protec assembly steps go.
-- **A29 (c).** Whether the application says, for Spanish, German and Polish, that the translation was not checked by a human diver.
-- **A31 (b).** A reading: JJ step 21 is then not a pre-breathe step, so the rule that a pre-breathe can stay unticked does not apply to it.
-- **A32 (b).** He answered about finding testers. Asked again: may a build go to testers with the validated units only. And when the Play account was created, which decides whether 12 testers are needed.
-- **A35 (a).** His proposal, `io.github.universal-ccr-checklist`, is not valid on Android: "All characters must be alphanumeric or an underscore" ([research/build-test.md](research/build-test.md), 1.4). Alternatives were given to him.
-- **A37 (c).** The sentence of CLAUDE.md to change, shown to him for agreement.
-- **The proposed defaults, the Sidewinder rows and the validation of the plan.** Not answered. Several defaults are overtaken by his answers and will be issued again with the revised plan.
+- **A11 (c).** A reading to confirm: a cancelled checklist is deleted and leaves no record at all, after a confirmation, and can be cancelled at any moment before it is completed.
+- **A17 (c).** Whether the millivolt levels of the galvanic cell type (in air and in oxygen) also apply to a solid state sensor, or only the age and the linearity.
+- **A19 (c).** A reading to confirm: in the first version every pressure is typed and shown in bar, also in Imperial, and the Imperial setting only changes depths to feet. REQUIREMENTS.md still says that Imperial shows pressures in psi, from A19 (a).
+- **A24 (b).** Whether the measurement of M1 can also run on his own phone. Explained on 2026-12-04, not answered.
+- **A32 (c).** Test builds would carry units that Arnaud has not validated yet. Proposed: such a unit shows "draft, not validated: do not use it for a dive" on every screen of its checklists.
+- **A35 (a).** The application ID. Three valid choices were given to him on 2026-12-04.
+- **The proposed defaults:** issued again with this revision of the plan.
+- **The validation of the plan.**
 
 ### What the answers change in the plan
 
