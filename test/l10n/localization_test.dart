@@ -1,53 +1,109 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:universal_ccr_checklist/app.dart';
+import 'package:universal_ccr_checklist/data/settings/settings_store.dart';
 import 'package:universal_ccr_checklist/l10n/app_localizations.dart';
+import 'package:universal_ccr_checklist/ui/home/home_screen.dart';
+
+import '../support/app_fixtures.dart';
 
 /// What one language must show. Test fixtures only, never shipped.
 class _Expected {
-  const _Expected(this.backButtonTooltip, this.wiringCheck);
+  const _Expected(
+    this.backButtonTooltip,
+    this.disclaimerText,
+    this.doNotShow,
+    this.accept,
+  );
 
   /// The tooltip of material_ui's back button, copied from
   /// material_ui 1.12.0, lib/src/l10n/material_<code>.arb, key
   /// "backButtonTooltip".
   final String backButtonTooltip;
 
-  /// The placeholder sentence of lib/l10n/app_<code>.arb, key "wiringCheck".
-  final String wiringCheck;
+  /// The text of the disclaimer. For English, the sentence of
+  /// REQUIREMENTS.md, line 11; for the other languages, the draft
+  /// translations of lib/l10n/app_<code>.arb, key "disclaimerText", copied
+  /// here (not validated by Arnaud).
+  final String disclaimerText;
+
+  /// The label of the box. For English, the words of REQUIREMENTS.md, line
+  /// 11 (a "do not show anymore" checkbox); for the other languages, the
+  /// draft translations of key "disclaimerDoNotShowAgain".
+  final String doNotShow;
+
+  /// The label of the button. For English, the word of REQUIREMENTS.md,
+  /// line 11 (an "Accept" button); for the other languages, the draft
+  /// translations of key "disclaimerAccept".
+  final String accept;
 }
 
 /// REQUIREMENTS.md, "Languages": "English by default, with translations for
 /// French, Spanish, German and Polish."
 const Map<String, _Expected> _languages = <String, _Expected>{
-  'en': _Expected('Back', 'The translations are wired.'),
-  'fr': _Expected('Retour', 'Les traductions sont branchées.'),
-  'es': _Expected('Atrás', 'Las traducciones están conectadas.'),
-  'de': _Expected('Zurück', 'Die Übersetzungen sind eingebunden.'),
-  'pl': _Expected('Wstecz', 'Tłumaczenia są podłączone.'),
+  'en': _Expected(
+    'Back',
+    requiredDisclaimerSentence,
+    requiredDoNotShowLabel,
+    requiredAcceptLabel,
+  ),
+  'fr': _Expected(
+    'Retour',
+    "L'application ne remplace pas les procédures du fabricant ni une "
+        'formation adéquate au recycleur.',
+    'Ne plus afficher',
+    'Accepter',
+  ),
+  'es': _Expected(
+    'Atrás',
+    'La aplicación no sustituye los procedimientos del fabricante ni una '
+        'formación adecuada en rebreather.',
+    'No volver a mostrar',
+    'Aceptar',
+  ),
+  'de': _Expected(
+    'Zurück',
+    'Die Anwendung ersetzt weder die Verfahren des Herstellers noch eine '
+        'angemessene Rebreather-Ausbildung.',
+    'Nicht mehr anzeigen',
+    'Akzeptieren',
+  ),
+  'pl': _Expected(
+    'Wstecz',
+    'Aplikacja nie zastępuje procedur producenta ani właściwego szkolenia '
+        'z obsługi rebreathera.',
+    'Nie pokazuj ponownie',
+    'Akceptuj',
+  ),
 };
 
 /// A language that material_ui has and the application does not (material_ui
 /// 1.12.0 ships lib/src/l10n/material_ja.arb). Test fixture.
 const Locale _unsupported = Locale('ja');
 
-/// Opens a page with an app bar on the application's own navigator, so that
-/// material_ui draws its back button.
+/// Opens a page with an app bar on the application's own navigator, above
+/// the home screen, so that material_ui draws its back button.
 Future<void> _openPageWithBackButton(WidgetTester tester) async {
-  final BuildContext context = tester.element(find.byType(Scaffold));
+  final BuildContext context = tester.element(find.byType(HomeScreen));
   Navigator.of(context).push(
     MaterialPageRoute<void>(builder: (context) => Scaffold(appBar: AppBar())),
   );
   await tester.pumpAndSettle();
 }
 
-/// Checks that the running application speaks [expected].
+/// Checks that the running application, started on the disclaimer, speaks
+/// [expected]: its own texts on the disclaimer, then the texts of
+/// material_ui above the home screen.
 Future<void> _expectLanguage(WidgetTester tester, _Expected expected) async {
   // REQUIREMENTS.md, "Name": "the application is called "Universal CCR
   // Checklist"", in every language.
   expect(find.text(applicationName), findsOneWidget);
   final BuildContext context = tester.element(find.byType(Scaffold));
   expect(AppLocalizations.of(context).applicationName, applicationName);
-  expect(AppLocalizations.of(context).wiringCheck, expected.wiringCheck);
+  expect(find.text(expected.disclaimerText), findsOneWidget);
+  expect(find.text(expected.doNotShow), findsOneWidget);
+  await tapAccept(tester, label: expected.accept);
+  expect(find.byType(HomeScreen), findsOneWidget);
   await _openPageWithBackButton(tester);
   expect(find.byTooltip(expected.backButtonTooltip), findsOneWidget);
 }
@@ -71,22 +127,24 @@ void main() {
     testWidgets('the application starts in ${language.key} when asked', (
       tester,
     ) async {
-      await tester.pumpWidget(
-        UniversalCcrChecklistApp(locale: Locale(language.key)),
+      await startApp(
+        tester,
+        InMemorySettingsStore(),
+        locale: Locale(language.key),
       );
-      await tester.pumpAndSettle();
       await _expectLanguage(tester, language.value);
     });
 
-    testWidgets('the application follows a device set to ${language.key}', (
-      tester,
-    ) async {
+    // Whether the application follows the language of the device at start
+    // is not decided by REQUIREMENTS.md ("English by default"): it is a
+    // question for Arnaud. This test records the present behaviour only.
+    testWidgets('present behaviour, not decided: the application follows a '
+        'device set to ${language.key}', (tester) async {
       tester.platformDispatcher.localesTestValue = <Locale>[
         Locale(language.key),
       ];
       addTearDown(tester.platformDispatcher.clearLocalesTestValue);
-      await tester.pumpWidget(const UniversalCcrChecklistApp());
-      await tester.pumpAndSettle();
+      await startApp(tester, InMemorySettingsStore());
       await _expectLanguage(tester, language.value);
     });
   }
@@ -96,26 +154,39 @@ void main() {
   ) async {
     tester.platformDispatcher.localesTestValue = <Locale>[_unsupported];
     addTearDown(tester.platformDispatcher.clearLocalesTestValue);
-    await tester.pumpWidget(const UniversalCcrChecklistApp());
-    await tester.pumpAndSettle();
+    await startApp(tester, InMemorySettingsStore());
     await _expectLanguage(tester, _languages['en']!);
   });
 
   testWidgets('an unsupported chosen language falls back to English', (
     tester,
   ) async {
-    await tester.pumpWidget(
-      const UniversalCcrChecklistApp(locale: _unsupported),
-    );
-    await tester.pumpAndSettle();
+    await startApp(tester, InMemorySettingsStore(), locale: _unsupported);
     await _expectLanguage(tester, _languages['en']!);
+  });
+
+  test('the texts a diver reads differ from the English ones in the four '
+      'other languages', () {
+    final english = lookupAppLocalizations(const Locale('en'));
+    for (final code in ['fr', 'es', 'de', 'pl']) {
+      final texts = lookupAppLocalizations(Locale(code));
+      expect(texts.disclaimerText, isNot(english.disclaimerText));
+      expect(
+        texts.disclaimerDoNotShowAgain,
+        isNot(english.disclaimerDoNotShowAgain),
+      );
+      expect(texts.disclaimerAccept, isNot(english.disclaimerAccept));
+      expect(texts.brokenPartMessage, isNot(english.brokenPartMessage));
+      // REQUIREMENTS.md, "Name": the name is the same in every language.
+      expect(texts.applicationName, applicationName);
+    }
   });
 
   testWidgets('the application uses the delegates of material_ui, not the '
       'generated list (docs/step-5/research/build-test.md, section 2.1)', (
     tester,
   ) async {
-    await tester.pumpWidget(const UniversalCcrChecklistApp());
+    await startApp(tester, InMemorySettingsStore());
     final MaterialApp app = tester.widget<MaterialApp>(
       find.byType(MaterialApp),
     );

@@ -68,7 +68,12 @@ class ErrorHandlers {
 /// false or throws), the handler prints the type and the stack trace of the
 /// error to [console], in release too, and the platform dispatcher handler
 /// returns false, so that the engine also prints the error by its own
-/// fallback. Otherwise the platform handler returns true. A handler never
+/// fallback. The engine prints the full text of the error, and that text can
+/// contain what the diver typed: it can then reach the system log of the
+/// phone, also in a release build. This is accepted (decided by the main
+/// session of the project on 2026-12-05), because an error must never be
+/// swallowed and the system log stays on the phone. Otherwise the platform
+/// handler returns true. A handler never
 /// throws: a failure of the console, or an error whose text cannot be built,
 /// is met by a shorter console line.
 ///

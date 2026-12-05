@@ -4,8 +4,20 @@
   "@applicationName": {
     "description": "The name of the application, the same in every language (REQUIREMENTS.md, \"Name\")."
   },
-  "wiringCheck": "Die Übersetzungen sind eingebunden.",
-  "@wiringCheck": {
-    "description": "PLACEHOLDER, to remove in the second wave of M0: used only by the tests to prove that German is loaded."
+  "disclaimerText": "Die Anwendung ersetzt weder die Verfahren des Herstellers noch eine angemessene Rebreather-Ausbildung.",
+  "@disclaimerText": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "disclaimerDoNotShowAgain": "Nicht mehr anzeigen",
+  "@disclaimerDoNotShowAgain": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "disclaimerAccept": "Akzeptieren",
+  "@disclaimerAccept": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "brokenPartMessage": "Dieser Teil des Bildschirms konnte nicht angezeigt werden.",
+  "@brokenPartMessage": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   }
 }

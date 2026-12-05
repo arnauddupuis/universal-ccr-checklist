@@ -1,7 +1,13 @@
-import 'package:material_ui/material_ui.dart';
+import 'data/settings/shared_preferences_settings_store.dart';
+import 'startup/log_directory.dart';
+import 'startup/start_up.dart';
 
-import 'app.dart';
-
+/// Starts the application, with its log in the application support
+/// directory and its settings in shared_preferences (see
+/// `startApplication`).
 void main() {
-  runApp(const UniversalCcrChecklistApp());
+  startApplication(
+    logDirectory: const ApplicationSupportLogDirectory(),
+    settings: SharedPreferencesSettingsStore(),
+  );
 }

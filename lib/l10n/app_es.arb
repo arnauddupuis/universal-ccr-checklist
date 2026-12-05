@@ -4,8 +4,20 @@
   "@applicationName": {
     "description": "The name of the application, the same in every language (REQUIREMENTS.md, \"Name\")."
   },
-  "wiringCheck": "Las traducciones están conectadas.",
-  "@wiringCheck": {
-    "description": "PLACEHOLDER, to remove in the second wave of M0: used only by the tests to prove that Spanish is loaded."
+  "disclaimerText": "La aplicación no sustituye los procedimientos del fabricante ni una formación adecuada en rebreather.",
+  "@disclaimerText": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "disclaimerDoNotShowAgain": "No volver a mostrar",
+  "@disclaimerDoNotShowAgain": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "disclaimerAccept": "Aceptar",
+  "@disclaimerAccept": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "brokenPartMessage": "No se pudo mostrar esta parte de la pantalla.",
+  "@brokenPartMessage": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   }
 }

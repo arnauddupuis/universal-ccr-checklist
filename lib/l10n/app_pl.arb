@@ -4,8 +4,20 @@
   "@applicationName": {
     "description": "The name of the application, the same in every language (REQUIREMENTS.md, \"Name\")."
   },
-  "wiringCheck": "Tłumaczenia są podłączone.",
-  "@wiringCheck": {
-    "description": "PLACEHOLDER, to remove in the second wave of M0: used only by the tests to prove that Polish is loaded."
+  "disclaimerText": "Aplikacja nie zastępuje procedur producenta ani właściwego szkolenia z obsługi rebreathera.",
+  "@disclaimerText": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "disclaimerDoNotShowAgain": "Nie pokazuj ponownie",
+  "@disclaimerDoNotShowAgain": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "disclaimerAccept": "Akceptuj",
+  "@disclaimerAccept": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "brokenPartMessage": "Nie można wyświetlić tej części ekranu.",
+  "@brokenPartMessage": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   }
 }

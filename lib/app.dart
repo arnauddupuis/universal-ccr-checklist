@@ -1,6 +1,13 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
+import 'core/log/app_log.dart';
+import 'data/settings/settings_repository.dart';
+import 'data/settings/settings_store.dart';
 import 'l10n/app_localizations.dart';
+import 'navigation/app_navigation.dart';
+import 'theme/app_theme.dart';
+import 'ui/disclaimer/disclaimer_view_model.dart';
 
 /// The name of the application (REQUIREMENTS.md, "Name").
 const String applicationName = 'Universal CCR Checklist';
@@ -17,37 +24,71 @@ const List<LocalizationsDelegate<dynamic>> applicationLocalizationsDelegates =
       ...GlobalMaterialLocalizations.delegates,
     ];
 
-/// Root of the application. Milestone M0 replaces this empty shell.
+/// Root of the application: the wiring of its dependencies, its themes, its
+/// languages and its navigation.
+///
+/// Dependencies are wired with provider, as the plan says ("Technical
+/// choices", row "Architecture": views, view models, repositories). Above
+/// `MaterialApp` are the [AppLog], the [SettingsRepository] over the
+/// [SettingsStore] given here, and the [DisclaimerViewModel]; screens read
+/// them with `context.read` or listen with `context.watch`, and own no state.
+/// To add a repository or a view model shared by several screens, add a
+/// provider to the list in [build].
+///
+/// The themes are the four of `lib/theme`, and the theme follows the phone
+/// (default P14 of the plan) until the settings of milestone M4.
 class UniversalCcrChecklistApp extends StatelessWidget {
-  /// Creates the application, in [locale] if given, else in the language of
-  /// the device; a language the application does not have falls back to
-  /// English.
-  const UniversalCcrChecklistApp({super.key, this.locale});
+  /// Creates the application on [settings], logging to [log], in [locale]
+  /// if given, else in the language of the device; a language the
+  /// application does not have falls back to English.
+  ///
+  /// Building it again on the same [settings] is a new start of the
+  /// application, as far as the settings go; a test does so by pumping
+  /// another widget first, or by giving a new [key].
+  const UniversalCcrChecklistApp({
+    super.key,
+    required this.settings,
+    required this.log,
+    this.locale,
+  });
+
+  /// Where the settings of the shell are kept.
+  final SettingsStore settings;
+
+  /// The log of the application.
+  final AppLog log;
 
   /// The language chosen by the user, or null to follow the device.
   final Locale? locale;
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      onGenerateTitle: (context) =>
-          AppLocalizations.of(context).applicationName,
-      locale: locale,
-      supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: applicationLocalizationsDelegates,
-      home: const _Shell(),
-    );
-  }
-}
-
-/// The empty home screen of the shell.
-class _Shell extends StatelessWidget {
-  const _Shell();
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(AppLocalizations.of(context).applicationName)),
+    return MultiProvider(
+      providers: [
+        Provider<AppLog>.value(value: log),
+        Provider<SettingsRepository>(
+          create: (_) => SettingsRepository(store: settings, log: log),
+        ),
+        ChangeNotifierProvider<DisclaimerViewModel>(
+          create: (context) =>
+              DisclaimerViewModel(settings: context.read<SettingsRepository>())
+                ..load(),
+        ),
+      ],
+      child: MaterialApp(
+        onGenerateTitle: (context) =>
+            AppLocalizations.of(context).applicationName,
+        theme: AppThemes.light,
+        darkTheme: AppThemes.dark,
+        highContrastTheme: AppThemes.lightHighContrast,
+        highContrastDarkTheme: AppThemes.darkHighContrast,
+        themeMode: ThemeMode.system,
+        locale: locale,
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: applicationLocalizationsDelegates,
+        onGenerateRoute: AppNavigation.onGenerateRoute,
+        onGenerateInitialRoutes: AppNavigation.onGenerateInitialRoutes,
+      ),
     );
   }
 }

@@ -4,8 +4,20 @@
   "@applicationName": {
     "description": "The name of the application, the same in every language (REQUIREMENTS.md, \"Name\": the application is called \"Universal CCR Checklist\")."
   },
-  "wiringCheck": "The translations are wired.",
-  "@wiringCheck": {
-    "description": "PLACEHOLDER, to remove in the second wave of M0: a sentence used only by the tests to prove that this language is loaded. A diver never reads it."
+  "disclaimerText": "The application does not replace the manufacturer's procedures or proper rebreather training.",
+  "@disclaimerText": {
+    "description": "Draft, not validated by Arnaud. The text of the disclaimer shown at start. It is only the sentence of REQUIREMENTS.md, line 11: \"The application does not replace the manufacturer's procedures or proper rebreather training.\" Arnaud validates a proposal for the text later, on the sheet of the application's own texts (plan, gate 1)."
+  },
+  "disclaimerDoNotShowAgain": "Do not show anymore",
+  "@disclaimerDoNotShowAgain": {
+    "description": "Draft, not validated by Arnaud. The label of the checkbox of the disclaimer; when it is ticked, the disclaimer is not shown at the next starts. Words of REQUIREMENTS.md, line 11: a \"do not show anymore\" checkbox."
+  },
+  "disclaimerAccept": "Accept",
+  "@disclaimerAccept": {
+    "description": "Draft, not validated by Arnaud. The button of the disclaimer, the only way to open the application. Word of REQUIREMENTS.md, line 11: an \"Accept\" button blocks the application until it is accepted."
+  },
+  "brokenPartMessage": "This part of the screen could not be shown.",
+  "@brokenPartMessage": {
+    "description": "Draft, not validated by Arnaud: new wording, not taken from REQUIREMENTS.md. Shown in a release build in place of a part of the screen that failed to be built (lib/core/errors/broken_part.dart)."
   }
 }

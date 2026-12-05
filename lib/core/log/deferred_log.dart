@@ -60,8 +60,11 @@ class DeferredLog implements AppLog {
   ///
   /// If entries were dropped, one more entry, at [LogLevel.warning] with
   /// [droppedMessage] and the count of dropped entries, is written before
-  /// the others. The target can be set only once: a second call throws a
-  /// [StateError], since entries already forwarded cannot be taken back.
+  /// the others, with the time of [clock]; if [clock] throws, that entry
+  /// carries no time, so the target takes it from its own clock, and the
+  /// kept entries are still handed over. The target can be set only once: a
+  /// second call throws a [StateError], since entries already forwarded
+  /// cannot be taken back.
   int attach(
     AppLog target, {
     String droppedMessage = 'Log entries dropped before the log was ready',
@@ -72,6 +75,14 @@ class DeferredLog implements AppLog {
     _target = target;
     var written = 0;
     if (_droppedEntries > 0) {
+      DateTime? now;
+      try {
+        now = clock();
+      } catch (_) {
+        // A clock that throws must not lose the kept entries: the target
+        // dates this entry itself.
+        now = null;
+      }
       _forward(
         target,
         _PendingEntry(
@@ -80,7 +91,7 @@ class DeferredLog implements AppLog {
           [LogField.count('dropped', _droppedEntries)],
           null,
           null,
-          clock(),
+          now,
         ),
       );
     }
