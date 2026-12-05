@@ -166,6 +166,7 @@ CASES = [
                   ('### Source OTHER\n', '### Quote M1\n- From: OTHER\n- Page: sample page, invented for the tests\n- Text: "MSL 72.161 Jetsam/Orca Spirit manual R.5"\n- Evidence: claims sidewinder\n\n### Source OTHER\n')],
      None, {(3, 'quote-order')}),
     ('S1', UNIT, [(B1, ''), ('### Option O2\n', B1 + '### Option O2\n')], None, {(3, 'option-order')}),
+    ('S1', UNIT, [('## Sources\n', '## Sources\n- Note: sample\n')], None, {(3, 'unknown-key')}),
     ('S1', AT, [('- Shown: a sample place, invented for the tests\n- Arnaud: ok (2026-12-05)\n',
                  '- Shown: a sample place, invented for the tests\n- Colour: blue\n- Arnaud: ok (2026-12-05)\n')], None, {(3, 'unknown-key')}),
     ('S1', AT, [('- Placeholder {limit}: a sample value, invented for the tests\n',
@@ -210,6 +211,12 @@ CASES = [
     ('S1', CT, [('- Limit: info when below 7 mV\n', '- Limit: info when below 7 %\n')], None, {(4, 'level-unit')}),
     ('J4', CT, [('- Limit: WP4\n', '- Limit: critical when below 41 %\n  - Origin: PROPOSED\n')], None, {(4, 'level-linearity')}),
     ('S1', UNIT, [('O2 B1 W3', 'B1 O2 W3')], None, {(4, 'last-numbers')}),
+    ('J7', UNIT, [('- Step: mandatory\n- Value: none\n- Limit: none\n- Duration: none\n- Hardware: always\n- Arnaud: ok (chat, 2026-12-05)\n',
+                   '- Step: mandatory\n- Value: none\n- Printed limit: SAMPLE S1.1 part "Sample step one"\n- Limit: none\n  - Origin: PROPOSED\n'
+                   '- Duration: none\n- Hardware: always\n- Arnaud: ok (chat, 2026-12-05)\n')], None, {(4, 'part-only-citing')}),
+    ('G', UNIT, [('- Shown: 1 decimals, rounded\n  - Origin: PROPOSED\n', '- Shown: 1 decimals, rounded\n  - Origin: PROPOSED\n- Limit: none\n  - Origin: PROPOSED\n')],
+     None, {(4, 'grammar')}),
+    ('G', UNIT, [('- Limit: info when below 7 mV\n  - Origin: PROPOSED\n', '- Limit: none\n  - Origin: PROPOSED\n')], None, set()),
     # 5
     ('S1', UNIT, [('- Sheet: unit\n', '- Sheet: cell types\n')], None, {(5, 'sheet')}),
     ('S1', CT, [('- Format: 2\n', '- Format: 3\n')], None, {(5, 'format')}),
@@ -252,6 +259,7 @@ CASES = [
                   ('  - Origin: PRINTED M2\n', '  - Origin: PROPOSED\n')], None, {(12, 'transcription')}),
     ('S1', UNIT, [('- Text: "Sample step one"\n', '- Text: "Sample step uno"\n')], None, {(13, 'text')}),
     ('S1', UNIT, [('reads {V2} units.', 'reads {V2}{V2} units.')], None, {(13, 'blanks')}),
+    ('S1', UNIT, [('reads {V2} units.', 'reads {V2} {V2} units.')], None, {(13, 'text')}),
     ('S1', UNIT, [('- Printed: SAMPLE S1.3 "Sample stepp three"\n', '- Printed: SAMPLE S1.5 "Sample step five"\n')], None, {(14, 'address')}),
     ('S1', UNIT, [('- Printed: SAMPLE S1.5 "Sample step five"\n', '- Printed: SAMPLE S1.5 "Sample step 5"\n')], None, {(14, 'text')}),
     ('S1', UNIT, [('- Source: as printed, SAMPLE header "Sample name:"\n',
@@ -328,6 +336,7 @@ CASES = [
     # 24 to 35: rows, lists
     ('S1', UNIT, [('- Kind: note\n- Parent: R20\n- Text: "Sample reminder note"\n- Source: new\n- Why: invented for the tests\n  - Origin: PROPOSED\n',
                    '- Kind: worksheet\n- Worksheet: W1\n')], None, {(24, 'reminder-list-kind')}),
+    ('S1', UNIT, [('- Kind: note\n- Parent: R20\n- Text: "Sample reminder note"', '- Kind: step\n- Text: "Sample reminder note"')], None, {(24, 'reminder-list-kind')}),
     ('S1', UNIT, [('- Text: "Sample list three note"\n' + R24_END[:-len('- Arnaud:\n\n## Source items that are not a row')],
                    '- Text: "Sample list three note"\n' + R24_END[:-len('- Arnaud:\n\n## Source items that are not a row')] + '- Field: buddy\n'),
                   ('- Kind: note\n- Text: "Sample list three note"', '- Kind: header\n- Text: "Sample list three note"')],

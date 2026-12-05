@@ -1022,6 +1022,9 @@ class Sheet:
             return re.fullmatch(r'(?:Model|[A-Z]+\d+(?:\.[a-z])?|[A-Z]+)(?:, (?:Model|[A-Z]+\d+(?:\.[a-z])?|[A-Z]+))*', v)
         if bt == 'head' and k == 'Last numbers':
             return re.fullmatch(r'(?:[A-Z]+\d+)(?: [A-Z]+\d+)*', v)
+        if bt in ('part', 'column') and k == 'Limit' and v == 'none':
+            i = b.lines.index(l)
+            return i > 0 and b.lines[i - 1].key == 'Printed limit'
         pat = g.get((bt, k))
         if pat is None: return True
         return re.fullmatch(pat, v)
@@ -2169,9 +2172,6 @@ def view(path, out_path, root='.'):
                       '| Row | Kind | Text | Typed | Limits and durations | Questions | Arnaud |', '|---|---|---|---|---|---|---|']
             rows = [r for r in s.rows() if s.row_list(r) is lst]
             for r in rows:
-                if r.parent is not lst and r.parent is not None and r.parent.btype == 'section' and r is r.parent.children[0] \
-                        if r.parent.children else False:
-                    pass
                 sec = r.parent if r.parent is not None and r.parent.btype == 'section' else None
                 if sec is not None and r is next(c for c in sec.children if c.btype == 'row'):
                     lines.append(f'| {sec.ident} | section | {cell(sec.val("Title"))} | | | {qs(sec)} | {cell(arn(sec))} |')
@@ -2192,7 +2192,8 @@ def view(path, out_path, root='.'):
                 text = f'{text}<br>({"; ".join(srcs)})' if srcs else text
                 typed, limits = [], []
                 for l in r.lines:
-                    if l.key == 'Value' and l.value == 'none' and not r.get('Fills'): typed.append('nothing typed')
+                    if l.key == 'Value' and l.value == 'none':
+                        if not r.get('Fills'): typed.append('nothing typed')
                     elif l.key == 'Value': typed.append(l.value)
                     elif l.key == 'Value V':
                         hw = ''.join(f' (hardware {x.value})' for x in l.subs if x.key == 'Hardware')
@@ -2207,7 +2208,7 @@ def view(path, out_path, root='.'):
                     elif l.key == 'Printed duration': limits.append(f'printed {l.value.split(" ", 2)[-1]}')
                     elif l.key == 'Duration': limits.append(plain_duration(l.value))
                 if r.get('Shows'): typed.append(f'shows {r.val("Shows")}')
-                lines.append(f'| {ident} | {cell(k)} | {cell(text).replace(chr(92) + "|", chr(92) + "|")} | {cell("<br>".join(typed))} '
+                lines.append(f'| {ident} | {cell(k)} | {cell(text)} | {cell("<br>".join(typed))} '
                              f'| {cell("<br>".join(limits))} | {qs(r)} | {cell(arn(r))} |')
             lines.append('')
         ns = s.by_type.get('nblock', [])
