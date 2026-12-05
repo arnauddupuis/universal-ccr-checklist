@@ -4,7 +4,7 @@ Kept so that a session that starts without memory can show it again. It was sent
 
 ---
 
-All your answers are recorded and applied. Six questions are left on the sheet, and one on REQUIREMENTS.md.
+Your answers are recorded and applied, except the six abort texts, which two agents are still adding and checking. Six questions are left on the sheet, and one on REQUIREMENTS.md.
 
 **Decided by your answers**
 
@@ -26,8 +26,8 @@ You asked for the correct English and did not pick a letter. I took "checked" an
 
 **Still open on the sheet (6)**
 
-- **Q5 (same as F7):** the plan names five texts that you validate line by line. The sheet has others (the abort words, the draft notice, the translation notice, the failed-screen sentence, later the cell age warnings). (a) You validate each one, like the five. (b) You do not, and you say who or what checks them. a or b?
-- **Q7 (the draft notice):** the position is mine to choose until you try the application; noted. On your question: no. "Not validated" is about you, not about the diver. The notice is on a unit whose checklists you have not validated yet, and it stays until you validate that unit, whatever the diver completes. With that meaning, yes or no: (a) the screen of the unit; (b) the top of every running checklist of that unit; (c) its reminders; (d) its past checklists. You wrote "b) no. c) yes. d) yes."
+- **Q5 (same as F7):** the plan names five texts that you validate line by line. The sheet has others (the draft notice, the translation notice, the failed-screen sentence, later the cell age warnings). (a) You validate each one, like the five. (b) You do not, and you say who or what checks them. a or b?
+- **Q7 (the draft notice):** the position is mine to choose until you try the application; noted. You asked whether (a) means "on the screen of the unit until a checklist is completed". No, in case you read it that way: "not validated" in this notice is about you, not about the diver. The notice is on a unit whose checklists you have not validated yet, and it stays until you validate that unit, whatever the diver completes. With that meaning: (a) on the screen of the unit, yes or no? You wrote "b) no. c) yes. d) yes." for (b) the top of every running checklist of that unit, (c) its reminders, (d) its past checklists: answer "same" if they stand.
 - **Q19 (TX4):** "keep the original plan" brings back two defaults that can be read in two ways. (a) The question is written on the big button, and a second touch on the same button completes. (b) The question is written above two buttons, "Mark as completed" and "Aborted / Do not dive", and "Mark as completed" is the big button. (c) Something else.
 - **Q20 (TX10, TX11):** both are now shown with the FX CCR tables, which give a tolerance, not a linearity. (a) "The linearity worksheet assumes a correct calibration of the O2 sensors.": do these words stay there, or other words? (b) "This result is the linearity of the cell up to 1.0 bar at the surface.": the same question. (c) Is TX11 shown like TX10, a small blue line below the table?
 - **Q21 (the toast):** (a) your "no": a dismissed toast never comes back, yes or no? (b) Is the toast blue too?
@@ -51,4 +51,9 @@ Every text that changed waits for your `ok` in [docs/step-7/views/app-texts.view
 
 **How it was done**
 
-Three rounds, each with one agent that applies and independent agents that check: 29, then 26 findings, all handled or turned into the questions above. Three later questions that came out of Q15 (pictures from the gallery, which date is compared, typed past checklists) are kept for the import milestone, not asked now.
+The first two rounds each had one agent that applies and two independent agents that check: 29, then 26 findings. By script, the second check found your 14 chat answers recorded character for character. Each finding was corrected, turned into one of the questions above, or kept for later:
+
+- three points that came out of Q15 (pictures picked from the gallery, which date is compared, past checklists typed by hand) wait for the import milestone;
+- for TX13, the code also decides two things nobody asked you: the sentence is not shown in a debug build, and it is in English where no language is known. They stay with U8 of your list.
+
+Not checked by an agent: the corrections made after each check, the questions I wrote after the second check (Q5, Q7, Q18 to Q22) and W6. The third round, the six abort texts, is still running; I will tell you its result.
