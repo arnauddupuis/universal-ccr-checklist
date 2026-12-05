@@ -16,6 +16,10 @@ import 'package:universal_ccr_checklist/ui/home/home_screen.dart';
 /// or changes the settings of the application on this machine.
 const String _testPrefix = 'integration_test.settings.';
 
+/// The longest a case may take, so that a failing case ends the run instead
+/// of holding it. Engineering bound of the test, not a value of the domain.
+const Timeout _timeout = Timeout(Duration(minutes: 2));
+
 /// Test fixture: a temporary log directory.
 class _TemporaryLogDirectory implements LogDirectory {
   _TemporaryLogDirectory(this.directory);
@@ -109,8 +113,10 @@ void main() {
     var started = await _start(tester, logs);
     expect(find.byType(DisclaimerScreen), findsOneWidget);
     expect(find.byType(HomeScreen, skipOffstage: false), findsNothing);
+    // Found by type, not by text: the application follows the language of
+    // the machine that runs the test.
     await _tap(tester, find.byType(CheckboxListTile));
-    await _tap(tester, find.widgetWithText(FilledButton, 'Accept'));
+    await _tap(tester, find.byType(FilledButton));
     expect(find.byType(HomeScreen), findsOneWidget);
     await _waitForKept(true);
     _stop(started);
@@ -119,13 +125,13 @@ void main() {
     expect(find.byType(DisclaimerScreen), findsNothing);
     expect(find.byType(HomeScreen), findsOneWidget);
     _stop(started);
-  });
+  }, timeout: _timeout);
 
   testWidgets('"Accept" with the box unticked: at the next start the '
       'disclaimer is shown again', (tester) async {
     var started = await _start(tester, logs);
     expect(find.byType(DisclaimerScreen), findsOneWidget);
-    await _tap(tester, find.widgetWithText(FilledButton, 'Accept'));
+    await _tap(tester, find.byType(FilledButton));
     expect(find.byType(HomeScreen), findsOneWidget);
     await _waitForKept(false);
     _stop(started);
@@ -134,5 +140,5 @@ void main() {
     expect(find.byType(DisclaimerScreen), findsOneWidget);
     expect(find.byType(HomeScreen, skipOffstage: false), findsNothing);
     _stop(started);
-  });
+  }, timeout: _timeout);
 }

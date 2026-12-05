@@ -5,9 +5,10 @@ import 'settings_store.dart';
 /// The [SettingsStore] of the application, on shared_preferences.
 ///
 /// This is the only code that touches shared_preferences. It uses
-/// `SharedPreferencesAsync`, which reads from and writes to the platform on
-/// each call, without a cache of its own: what the next start reads is what
-/// was written.
+/// `SharedPreferencesAsync`, which has no cache of its own and asks the
+/// platform on each call; each write returns the future of the platform's
+/// write. The platform side may keep its own copy in memory for the
+/// life of the process (shared_preferences_linux 2.4.1 does).
 class SharedPreferencesSettingsStore implements SettingsStore {
   /// Creates the store.
   ///

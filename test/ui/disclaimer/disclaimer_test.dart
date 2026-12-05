@@ -135,11 +135,11 @@ void main() {
 
     testWidgets('the system back gesture does not dismiss it, and does not '
         'close the application', (tester) async {
-      final platformCalls = <String>[];
+      final platformCalls = <MethodCall>[];
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
         SystemChannels.platform,
         (call) async {
-          platformCalls.add(call.method);
+          platformCalls.add(call);
           return null;
         },
       );
@@ -149,15 +149,33 @@ void main() {
           null,
         ),
       );
+      // The application tells the platform nothing before it is running.
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await startApp(tester, InMemorySettingsStore());
+
+      // On Android the application tells the system that it handles back
+      // itself, so the system does not close it (predictive back, rule
+      // R8.15 of docs/step-5/research/uiux.md).
+      final handlesBack = platformCalls.where(
+        (call) => call.method == 'SystemNavigator.setFrameworkHandlesBack',
+      );
+      expect(handlesBack, isNotEmpty);
+      expect(handlesBack.last.arguments, isTrue);
 
       final handled = await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
 
       expect(handled, isTrue);
-      expect(platformCalls, isNot(contains('SystemNavigator.pop')));
+      expect(
+        platformCalls.map((call) => call.method),
+        isNot(contains('SystemNavigator.pop')),
+      );
       _expectDisclaimerShown();
-    });
+
+      // Once accepted, the home screen gives back to the system.
+      await tapAccept(tester);
+      expect(handlesBack.last.arguments, isFalse);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
     testWidgets('a screen pushed before "Accept" shows the disclaimer too', (
       tester,
