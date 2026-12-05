@@ -62,6 +62,14 @@ Where the labels come from: K = GitHub and tools; N = the sheets of 2026-12-04; 
 
 - Arnaud:
 
+**U7. The back gesture on the disclaimer.** Today, on the disclaimer, the back gesture does nothing: the diver accepts, or leaves with the home button. Is that right, or should back leave the application (the disclaimer then shows again at the next start)?
+
+- Arnaud:
+
+**U8. The texts of the first screens.** They are drafts, marked as such in the code, and they will come to you on the sheet of the application's texts with their French: the disclaimer (today only your sentence "The application does not replace the manufacturer's procedures or proper rebreather training."), "Do not show anymore", "Accept", and one new sentence shown if a part of a screen fails: "This part of the screen could not be shown." One point can be answered now: which word do divers use for "rebreather" in French, Spanish, German and Polish? The drafts use "recycleur" in French and keep "rebreather" in the three others.
+
+- Arnaud:
+
 ### The content sheets
 
 **F12. An "ok" in the chat.** When you write in the chat "R1 to R20 ok" about a content sheet, may the main session record it on those rows as your validation, with the date? Or does only an "ok" that you type in the file count?
