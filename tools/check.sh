@@ -64,6 +64,11 @@ for sheet in docs/content/*.md; do
   [ -e "$sheet" ] || continue
   case "$(basename "$sheet")" in FORMAT.md | VALIDATIONS.md) continue ;; esac
   python3 -I -B tools/content/sheet.py check "$sheet" || sheets_ok=1
+  # The reading copy that Arnaud reads, when one is kept, must be the one the sheet gives today.
+  view="docs/step-7/views/$(basename "$sheet" .md).view.md"
+  if [ -f "$view" ]; then
+    same_after python3 -I -B tools/content/sheet.py view "$sheet" "$view" -- "$view" || { echo "stale reading copy: $view"; sheets_ok=1; }
+  fi
 done
 test "$sheets_ok" = 0
 

@@ -2255,10 +2255,15 @@ def view(path, out_path, root='.'):
                          f'| {cell(b.val("Default for") or "")} | {qs(b)} | {cell(arn(b))} |')
         lines.append('')
     else:
-        lines += ['## Texts', '', '| Id | Text | Shown | Questions | Arnaud |', '|---|---|---|---|---|']
+        lines += ['## Texts', '', '| Id | Text | Where the words come from | Shown | Questions | Arnaud |', '|---|---|---|---|---|---|']
         for b in s.by_type.get('text', []):
             t = b.val('Text') + ''.join(f'<br>{{{p.ident[1:-1]}}}: {p.value}' for p in b.get('Placeholder'))
-            lines.append(f'| {b.ident} | {cell(t)} | {cell(b.val("Shown"))} | {qs(b)} | {cell(arn(b))} |')
+            # Arnaud must see which words are his and which are a proposal: every origin of the text.
+            origins = [x.value for l in b.get('Text') for x in l.subs if x.key == 'Origin']
+            proposed = any(o == 'PROPOSED' for o in origins)
+            rest = [o for o in origins if o != 'PROPOSED']
+            where = ('**proposed wording**' if proposed else 'given words') + ''.join(f'<br>{o}' for o in rest)
+            lines.append(f'| {b.ident} | {cell(t)} | {cell(where)} | {cell(b.val("Shown"))} | {qs(b)} | {cell(arn(b))} |')
         lines.append('')
     lines += ['## Questions for Arnaud', '']
     for b in s.by_type.get('question', []):

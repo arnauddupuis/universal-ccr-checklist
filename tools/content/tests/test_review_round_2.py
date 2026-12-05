@@ -54,5 +54,23 @@ class View(unittest.TestCase):
         self.assertIn('(hardware O1)', self.view(changed))
 
 
+class ViewOfTexts(unittest.TestCase):
+    """The reading copy of the application texts shows where the words of each text come from."""
+
+    def test_the_origins_of_a_text_are_shown(self):
+        with tempfile.TemporaryDirectory() as d:
+            out = pathlib.Path(d) / 'v.md'
+            r = subprocess.run([sys.executable, '-I', '-B', str(SCRIPT), 'view', str(FIXTURES / 'app-texts.md'), str(out)],
+                               cwd=ROOT, capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            view = out.read_text(encoding='utf-8')
+        sheet_text = (FIXTURES / 'app-texts.md').read_text(encoding='utf-8')
+        self.assertIn('Where the words come from', view)
+        self.assertEqual('proposed wording' in view, '- Origin: PROPOSED' in sheet_text)
+        for line in sheet_text.split('\n'):
+            if line.startswith('  - Origin: REQ '):
+                self.assertIn(line[len('  - Origin: '):].replace('|', '\\|'), view)
+
+
 if __name__ == '__main__':
     unittest.main()
