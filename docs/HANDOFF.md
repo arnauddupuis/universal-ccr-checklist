@@ -2,7 +2,7 @@
 
 State of the project for a session that starts with no memory of the previous ones. Read [CLAUDE.md](../CLAUDE.md) and [REQUIREMENTS.md](../REQUIREMENTS.md) first; this file only adds what they do not say.
 
-Last updated: 2026-12-04, during step 6: the plan is revised with Arnaud's answers and reviewed; three small points, the defaults and the validation are with him.
+Last updated: 2026-12-04, during step 6: the plan is revised with Arnaud's answers and reviewed; every question answered; the defaults and the validation are with him.
 
 ## Do this first
 
@@ -10,8 +10,8 @@ Arnaud validated the step 3 report on 2026-12-02. The plan of step 5 is [step-5/
 
 1. Run `git status` and `git log --oneline -5`. Arnaud sometimes edits or commits files himself between turns.
 2. Read the plan: at least "What Arnaud has to decide", "Answers from Arnaud" (its sub-section "Open") and "Review".
-3. **Open with him,** under "Open" in the plan: A17 d, A19 c, A32 c. If the conversation does not hold his answers, give them again with the same labels. Each has a proposed reading he can answer by yes or no, A35 a is answered: the application ID is `io.github.arnauddupuis.universalccrchecklist`.
-4. **The proposed defaults P1 to P31** of the plan (P6 decided, P28 withdrawn): he has said nothing about them. Silence is not an acceptance; ask him to refuse by number or to say that they stand.
+3. **No question is open** (state on 2026-12-05). The last follow-ups are in "Follow-ups answered on 2026-12-05" of the plan.
+4. **The proposed defaults P1 to P30** of the plan (P6 and P31 decided, P28 withdrawn): he has said nothing about them. Silence is not an acceptance; ask him to refuse by number or to say that they stand.
 5. **The validation of the plan:** ask it as its own question once the open points are answered. Answers are not a validation. Step 7 opens only when he says so.
 6. When he answers: write the answer into REQUIREMENTS.md in his words, move it out of "Open" in the plan, and correct the plan where it changes. When an answer contradicts an earlier one or a source, show both and ask before recording it.
 
@@ -23,13 +23,13 @@ Working files of the plan, in `docs/step-5/`:
 
 Agent personas, written on 2026-12-04 at Arnaud's request ("I'd like the implementation and review agents to run on opus 5.5", personas first):
 
-- Six files in `.claude/agents/`: `implementer`, `reviewer`, `domain-checker`, `content-drafter` (all four with `model: claude-opus-5-5`), `device-tester` and `documenter` (no model: they inherit the session's). The choice of model for the four roles he did not name was the main session's and was put to him.
+- Six files in `.claude/agents/`: `implementer`, `reviewer`, `domain-checker`, `content-drafter`, `device-tester` and `documenter`, all six with `model: claude-opus-5-5`. He named implementation and review at first, and on 2026-12-05 asked that the device tester and the documenter run on Opus 5.5 too.
 - They were drafted and criticised by two workflows (three critics on the drafts, two on the final text). The corrections of the last two critics were applied and not reviewed again.
 - **Not proven yet: that they load.** In the session that wrote them, a call by agent type failed ("agent type 'implementer' not found"): the registry of that session did not pick up the new files, although the documentation says they are picked up within seconds. The Agent tool refused the name too. At the start of the next session, rerun the probe (`tools/workflows/agent-personas-verify.js`, with new absolute paths if needed) or call one of them with a harmless read-only task, before relying on them. The probe must also confirm two things in the device-tester's header that were never verified: that `Monitor` is an accepted tool name, and that `skills:` as a list preloads the genymotion skill. Never take an agent's own word for the model it runs on: the workflow records (`agent-*.jsonl` in the workflow's transcript folder) show the model of each agent; on 2026-12-04 they showed `claude-opus-5-5` for the five critics that were asked for `opus`.
 - What the documentation says about these files (model field, precedence, tools, worktrees, loading) is in `step-5/research/claude-code-subagents.md`, with the points it could not find.
 - **Callers pass no model** (Agent tool `model`, workflow `agent()` `model`): a model passed in the call overrides the one in the file.
 - **What they need before real use,** none of it done:
-  - a project settings file with `{"worktree": {"baseRef": "head"}}`, or the implementer's worktree starts from the remote `main`, far behind the local one, and its first check stops it; and an allow list, or background agents stop on permission prompts (sketch in `step-5/research/build-test.md`, 7.4). Both need Arnaud's agreement: asked on 2026-12-04.
+  - a project settings file with `{"worktree": {"baseRef": "head"}}`, or the implementer's worktree starts from the remote `main`, far behind the local one, and its first check stops it; and an allow list, or background agents stop on permission prompts (sketch in `step-5/research/build-test.md`, 7.4). Arnaud agreed on 2026-12-05 that this file is created at the start of M0.
   - `.gitignore` is empty and agent worktrees live under `.claude/worktrees/` in the main checkout: ignore that folder before the first implementer call, and from then on add files to a commit by path, never with `git add -A`.
   - `tools/check.sh`, the Flutter project, and a path and a format for the content sheets: the personas report them as missing.
 - **Duties that stay with the main session:** it commits an implementer's work before a review while CLAUDE.md forbids sub-agent commits; it gives the reviewer a separate checkout of the commit to review; after every `device-tester` call, whatever the outcome, it lists the Genymotion Cloud instances and stops any that the call started; it keeps this handoff current; it alone talks to Arnaud.
@@ -53,7 +53,7 @@ The steps are the numbered ones in REQUIREMENTS.md.
 | 3. Report with sourced research | Done | [step-3/report.md](step-3/report.md) and the quotes behind it in [step-3/evidence/](step-3/evidence/) |
 | 4. Arnaud validates the report | Done, validated on 2026-12-02 | "Answers from Arnaud" in [step-3/report.md](step-3/report.md); REQUIREMENTS.md updated |
 | 5. Plan | Written and reviewed | [step-5/plan.md](step-5/plan.md) |
-| 6. Arnaud validates the plan | **In progress**: 37 questions answered, plan revised and reviewed; three small points, the defaults and the validation are with him | "Answers from Arnaud" in [step-5/plan.md](step-5/plan.md) |
+| 6. Arnaud validates the plan | **In progress**: 37 questions answered, plan revised and reviewed; every question answered; the defaults and the validation are with him | "Answers from Arnaud" in [step-5/plan.md](step-5/plan.md) |
 | 7 and 8. Development, first version | Not started. Closed until he validates the plan. | |
 
 Everything is committed locally. Nothing has been pushed by an agent, and Arnaud has not asked for a push.

@@ -2,6 +2,7 @@
 name: documenter
 description: "Changes the project documents that its task names (records of Arnaud's answers, the plan, reports) and nothing else. It edits docs/HANDOFF.md or REQUIREMENTS.md only when the task names them; keeping the handoff current stays with the main session. No code except tools/step5-plan/generate.py when the task says so, no input_data, no CLAUDE.md, no content sheet."
 tools: Read, Grep, Glob, Edit, Write, Bash
+model: claude-opus-5-5
 ---
 
 # Documenter

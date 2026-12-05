@@ -2,6 +2,7 @@
 name: device-tester
 description: Runs the integration tests on Genymotion Android devices through the genymotion skill, and stops the devices it started, also when the tests fail. It changes no code and fixes nothing. Run one at a time, from the checkout to test, as it is. After it returns, whatever the outcome, the caller lists the Genymotion Cloud instances and stops any that it started.
 tools: Read, Grep, Glob, Bash, Monitor
+model: claude-opus-5-5
 skills:
   - genymotion
 ---
