@@ -54,7 +54,7 @@ Where the labels come from: K = GitHub and tools; N = the sheets of 2026-12-04; 
 
 - Arnaud:
 
-**U5. The colours.** The first themes are grey, with colour kept for the three warning levels (blue, orange, red). To be readable in sunlight the orange is dark, close to brown, in the light theme, and the reds are pale in the dark theme. The main session will show you the four themes on a page. Until then: is "grey, with colour only for warnings" the direction you want?
+**U5. The colours.** The first themes are grey, with colour kept for the three warning levels (blue, orange, red). To be readable in sunlight the orange is dark, close to brown, in the light theme, and the reds are pale in the dark theme. The four themes are shown in [themes-preview.png](themes-preview.png): a sample screen in light, dark, light high contrast and dark high contrast (the texts in it are examples, not texts of the application). Is "grey, with colour only for warnings" the direction you want, and do these blues, oranges and reds read as blue, orange and red to you?
 
 - Arnaud:
 
