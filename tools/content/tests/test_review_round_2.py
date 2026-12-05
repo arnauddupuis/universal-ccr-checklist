@@ -1,8 +1,8 @@
 """Tests added after the second review of sheet.py (must-fix M1 to M3 of that review)."""
-import importlib.util, pathlib, re, subprocess, sys, tempfile, unittest
+import importlib.util, os, pathlib, re, subprocess, sys, tempfile, unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
-SCRIPT = ROOT / 'tools/content/sheet.py'
+SCRIPT = pathlib.Path(os.environ.get('SHEET_UNDER_TEST', ROOT / 'tools/content/sheet.py'))   # as test_sheet.py does
 FIXTURES = ROOT / 'tools/content/tests/fixtures'
 spec = importlib.util.spec_from_file_location('sheet_under_test', SCRIPT)
 sheet = importlib.util.module_from_spec(spec)
@@ -111,6 +111,22 @@ class ViewOfQuestions(unittest.TestCase):
         self.assertIn('### Q1 (about TX3)', still_open)
         self.assertIn('Sample question one, invented for the tests?', still_open)
         self.assertIn('answered (0)', done)
+        self.assertIn('None.', done)
+        self.assertNotIn('Q1', done)
+
+    def test_an_open_question_keeps_its_quotes(self):
+        quote = 'REQ "The name under the icon is "CCR Checklist"."'
+        text = self.sample().replace('invented for the tests?\n- Arnaud:\n', f'invented for the tests?\n  - Quote: {quote}\n- Arnaud:\n')
+        self.assertIn(quote, text)
+        still_open, _ = self.parts(text)
+        self.assertIn(f'- {quote}', still_open)
+
+    def test_a_marker_on_one_of_his_lines_keeps_the_question_open_as_seal_does(self):
+        text = self.decided(self.sample())[:-1] + ' "a sample answer" (chat, 2026-12-05)\n'
+        text = text.replace('- Arnaud: ok (2026-12-05)\n', '- Arnaud: wait for ? (Q1)\n')
+        self.assertIn('- Arnaud: wait for ? (Q1)\n', text)
+        still_open, done = self.parts(text)
+        self.assertIn('- Answered, and "? (Q1)" is still written in: TX1', still_open)
         self.assertNotIn('Q1', done)
 
     def test_an_answered_question_is_in_the_table_with_his_words(self):
@@ -136,7 +152,7 @@ class ViewOfQuestions(unittest.TestCase):
         general = '**F2. A sample general question?**\n\n- Arnaud: "a general answer" (chat, 2026-12-05)\n'
         still_open, done = self.parts(text, general)
         self.assertNotIn('Q1', still_open)
-        self.assertIn('| Q1 | TX3 | (answered in the general list: F2) |', done)
+        self.assertIn('| Q1 | TX3 | "a general answer" (chat, 2026-12-05) (his answer to F2 in the general list) |', done)
         still_open, done = self.parts(text, '**F2. A sample general question?**\n\n- Arnaud:\n')
         self.assertIn('### Q1 (about TX3)', still_open)
         self.assertIn('- Waits for F2', still_open)

@@ -2111,7 +2111,8 @@ def view(path, out_path, root='.'):
     if not s.load():
         s.report(sys.stderr); return 1
     lines = [f'Generated from {path.name} by tools/content/sheet.py view. A reading copy: the sheet is the source, '
-             f'nothing reads this file back, and it holds nothing that is not in the sheet.', '']
+             f'nothing reads this file back, and it holds nothing that is not in the sheet, with one exception: whether a general question '
+             f'that a question waits for is answered, and that answer, come from {QUESTIONS_FILE}.', '']
     head = s.head
     lines += [head.raw if head else f'# {path.name}', '']
 
@@ -2269,10 +2270,11 @@ def view(path, out_path, root='.'):
         lines.append('')
     # The questions that are still open first, whole; then the answered ones, one table line each.
     # Still open: no answer of his (FORMAT.md, "The Arnaud: line and History:"), or a "? (Qn)" with its
-    # number is left in a block of the sheet.
+    # number is left in a block of the sheet. The markers are read as seal reads them, his lines included,
+    # so that a question the view calls answered is never one that seal refuses.
     left = {}
     for b in s.blocks:
-        for _, n in s.markers(b):
+        for _, n in s.markers(b, seal=True):
             if b.name not in left.setdefault('Q' + n, []): left['Q' + n].append(b.name)
     questions = s.by_type.get('question', [])
     still_open = [b for b in questions if not s.question_answered(b) or b.ident in left]
@@ -2296,7 +2298,9 @@ def view(path, out_path, root='.'):
         for b in done:
             a = arn(b)
             if not answered(b.val('Arnaud')):
-                a = (a + ' ' if a else '') + f'(answered in the general list: {b.val("Waits for")})'
+                # Answered through the general question it waits for: his answer there is what is shown.
+                w, h = b.val('Waits for'), len(b.get('History'))
+                a = f'{s.general().get(w)} (his answer to {w} in the general list)' + (f' (History: {h})' if h else '')
             lines.append(f'| {b.ident} | {cell(b.val("About"))} | {cell(a)} |')
     else:
         lines.append('None.')
