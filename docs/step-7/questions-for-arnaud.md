@@ -62,7 +62,7 @@ Where the labels come from: K = GitHub and tools; N = the sheets of 2026-12-04; 
 
 - Arnaud:
 
-**U7. The back gesture on the disclaimer.** On the disclaimer, the back gesture leaves the application, as it does on the first screen of any Android application; the disclaimer shows again at the next start. Is that right, or should back do nothing there, so that the diver must accept or use the home button?
+**U7. The back gesture on the disclaimer.** On the disclaimer, the back gesture leaves the application, as it does on the first screen of any Android application; the disclaimer shows again at the next start. Is that right, or should back do nothing there, so that the diver must accept or use the home button? One more case: if something opened a screen behind the disclaimer (a notification, later), back closes that hidden screen first, and nothing visible changes.
 
 - Arnaud:
 
@@ -71,6 +71,14 @@ Where the labels come from: K = GitHub and tools; N = the sheets of 2026-12-04; 
 - Arnaud:
 
 **U8. The texts of the first screens.** They are drafts, marked as such in the code, and they will come to you on the sheet of the application's texts with their French: the disclaimer (today only your sentence "The application does not replace the manufacturer's procedures or proper rebreather training."), "Do not show anymore", "Accept", and one new sentence shown if a part of a screen fails: "This part of the screen could not be shown." One point can be answered now: which word do divers use for "rebreather" in French, Spanish, German and Polish? The drafts use "recycleur" in French and keep "rebreather" in the three others.
+
+- Arnaud:
+
+**U10. "When the application starts".** The disclaimer "is shown when the application starts". Today that means a fresh start. If the application was left in the background and comes back hours later, still alive, it is not shown again. Is that right?
+
+- Arnaud:
+
+**U11. The copyright notice.** REQUIREMENTS.md says "The copyright owner is Arnaud Dupuis." Where must the notice appear (the "About" screen, a NOTICE file, both), with which year, and does every source file get the Apache header?
 
 - Arnaud:
 
