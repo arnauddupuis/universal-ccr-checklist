@@ -12,19 +12,19 @@ Where the labels come from: K = GitHub and tools; N = the sheets of 2026-12-04; 
 
 **K1. The token.** You pasted the token of your personal account in the chat on 2026-12-05. It is in the transcript of the session on your disk. Will you revoke it and put a new one in `.env`?
 
-- Arnaud:
+- Arnaud (chat, 2026-12-05): "I put a new scoped one in `.env`"
 
 **K2. CLAUDE.md.** It still says "Never use the `gh` tool, for anything", which your new rule contradicts. May the main session replace that line with: "`gh` is logged in on Arnaud's professional GitHub account: never run it directly. For this project use `tools/gh-perso.sh`, which runs `gh` as his personal account with the token of `.env`. Never print or commit `.env`. Only the main session uses it."
 
-- Arnaud:
+- Arnaud (chat, 2026-12-05): "Yes replace it please". Done the same day.
 
 **K3. The invalid `GH_TOKEN` in `.claude/settings.json`.** It makes a plain `gh` fail inside this project, so a slip cannot write as your professional account; `tools/gh-perso.sh` overrides it for its own command. The line is in the file, not committed. Keep it, and may the main session commit it?
 
-- Arnaud:
+- Arnaud (chat, 2026-12-05): "Keep it (this will be the default if no `.env` is available, correct?)". Answer given to him: the invalid token is what a plain `gh` gets in every Claude Code session of this project, with or without `.env`; without `.env`, `tools/gh-perso.sh` stops with an error and does not fall back to a plain `gh`.
 
 **K4. Pushes.** Your git asks `gh` for the login to github.com. With the personal token a push goes out as `arnauddupuis`. The main session still pushes only when you ask. Is that right?
 
-- Arnaud:
+- Arnaud (chat, 2026-12-05): "Yes it's alright. `arnauddupuis` is my personnal account and `adupuis` my professional one."
 
 ### The sheets of 2026-12-04
 

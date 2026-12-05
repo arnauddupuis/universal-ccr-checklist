@@ -23,7 +23,7 @@ Reports and plans go in `docs/`, with a summary in the chat.
 
 ## Git
 
-- **Never use the `gh` tool, for anything.** This is a personal project and `gh` is authenticated on Arnaud's professional GitHub account. Use regular `git` only.
+- `gh` is logged in on Arnaud's professional GitHub account: never run it directly. For this project use `tools/gh-perso.sh`, which runs `gh` as his personal account with the token of `.env`. Never print or commit `.env`. Only the main session uses it.
 - A sub-agent may commit only on the branch of its own git worktree. Only the main session commits on `main` and merges into it.
 - Do not push unless Arnaud asks.
 
