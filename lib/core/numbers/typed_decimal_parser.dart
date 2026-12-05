@@ -35,8 +35,10 @@ enum TypedDecimalRefusal {
 
   /// More digits before the decimal mark than the caller allows
   /// (`maxIntegerDigits` of [parseTypedDecimal]). Leading zeros count, as
-  /// typed: "007" has three. This keeps every accepted value small enough to
-  /// be stored; a key held down cannot reach an error on the save path.
+  /// typed: "007" has three. When the caller has checked, with
+  /// `ExactDecimal.fitsScaledInt`, that its largest accepted value fits the
+  /// scale it stores, a key held down cannot reach an error on the save
+  /// path.
   tooLarge,
 
   /// More decimals than the caller allows.
