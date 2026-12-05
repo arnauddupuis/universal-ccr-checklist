@@ -30,6 +30,7 @@ step "packages"
 
 if [ -f l10n.yaml ]; then
   step "translations: generated, and every text exists in the five languages"
+  mkdir -p build
   "$F" gen-l10n > /dev/null
   test "$(jq 'length' build/untranslated.json)" = "0"
 fi
