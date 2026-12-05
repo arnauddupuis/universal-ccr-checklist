@@ -61,7 +61,12 @@ python3 -I tools/coverage.py 85 coverage/lcov.info
 
 if [ -d integration_test ]; then
   step "integration tests on the Linux target"
-  xvfb-run -a "$F" test integration_test -d linux
+  # The Linux plugins keep their files under XDG_DATA_HOME: a folder per run, so that two checkouts
+  # running this script at the same time cannot touch each other's files, nor the files of an
+  # application installed on this machine.
+  DATA_HOME="$(mktemp -d)"
+  XDG_DATA_HOME="$DATA_HOME" xvfb-run -a "$F" test integration_test -d linux
+  rm -rf "$DATA_HOME"
 fi
 
 echo PASS

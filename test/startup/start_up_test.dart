@@ -248,14 +248,19 @@ void main() {
       'put back', (tester) async {
     final directory = _temporaryDirectory();
     final first = _start(_GivenDirectory(directory), []);
-    await tester.pumpAndSettle();
     Object? second;
+    // The handlers are put back also when the pump itself throws: a failure
+    // must never reach the handlers of the application under test.
     try {
-      _start(_GivenDirectory(directory), []);
-    } catch (error) {
-      second = error;
+      await tester.pumpAndSettle();
+      try {
+        _start(_GivenDirectory(directory), []);
+      } catch (error) {
+        second = error;
+      }
+    } finally {
+      first.handlers.restore();
     }
-    first.handlers.restore();
     // Put back whatever is still installed before any check can fail.
     final stillInstalled = ErrorHandlers.installed;
     stillInstalled?.restore();
@@ -273,9 +278,13 @@ void main() {
   group('a part of the screen that fails to build', () {
     testWidgets('in release, shows the translated message', (tester) async {
       final started = _start(_GivenDirectory(_temporaryDirectory()), []);
-      await tester.pumpAndSettle();
-      final builder = ErrorWidget.builder;
-      started.handlers.restore();
+      late final ErrorWidgetBuilder builder;
+      try {
+        await tester.pumpAndSettle();
+        builder = ErrorWidget.builder;
+      } finally {
+        started.handlers.restore();
+      }
       expect(builder(_fixtureError()), isA<TranslatedBrokenPart>());
     });
 
@@ -286,9 +295,13 @@ void main() {
         [],
         debugMode: true,
       );
-      await tester.pumpAndSettle();
-      final during = ErrorWidget.builder;
-      started.handlers.restore();
+      late final ErrorWidgetBuilder during;
+      try {
+        await tester.pumpAndSettle();
+        during = ErrorWidget.builder;
+      } finally {
+        started.handlers.restore();
+      }
       expect(during, same(before));
     });
 
