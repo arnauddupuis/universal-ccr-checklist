@@ -3,7 +3,7 @@
 - Sheet: application texts
 - Format: 2
 - Version: 1
-- Last numbers: TX13 Q22
+- Last numbers: TX19 Q23
 - Removed: none
 
 ## Texts
@@ -65,8 +65,8 @@
 ### Text TX7
 - Text: "Aborted / Do not dive"
   - Origin: REQ "A checklist can also end with an "Aborted / Do not dive" outcome."
-- Shown: the name of the outcome; a button of the final confirmation, offered first when the checklist has a critical warning (REQUIREMENTS.md: "the final confirmation says so and offers "Aborted / Do not dive" first"; plan, default P12: "Its buttons are named after the outcome"); on an aborted checklist in the list of past checklists (answer to Q6 (b): "yes these words"); the words on the control that aborts a checklist and on its second confirmation are ? (Q18)
-- Questions: Q5
+- Shown: the name of the outcome; a button of the final confirmation, offered first when the checklist has a critical warning (REQUIREMENTS.md: "the final confirmation says so and offers "Aborted / Do not dive" first"; plan, default P12: "Its buttons are named after the outcome"); on an aborted checklist in the list of past checklists (answer to Q6 (b): "yes these words"); the words on the control that aborts a checklist and on its second confirmation are other texts: TX14 to TX19 (answer to Q18: "Q6. a) that's perfect.")
+- Questions: Q5, Q22, Q23
 - History: 2026-12-05, the Shown line was rewritten with his answer to Q6 and its open part is written with the number of Q18, Arnaud: "I think it's the only place"
 - Arnaud:
 
@@ -122,6 +122,54 @@
 - History: 2026-12-05, the Shown line was rewritten with his answer to Q13 and the text got the origin of that answer, Arnaud: "Where and why would it be shown?"
 - Arnaud:
 
+### Text TX14
+- Text: "Abort / Do not dive"
+  - Origin: PROPOSED
+  - Origin: ANSWER Q18
+- Shown: the control that aborts a checklist, reachable during the whole checklist (Q18 (a): "the control that aborts, reachable during the whole checklist"; answer to Q18: "Q6. a) that's perfect."); the diver can abort at any moment (REQUIREMENTS.md, line 173: "The diver can abort at any moment."); its second confirmation is TX15 to TX19 (REQUIREMENTS.md, line 173: "A second confirmation is a must have, to avoid aborting by mistake, and a reason can be given (optional).")
+- Questions: Q5, Q23
+- Arnaud:
+
+### Text TX15
+- Text: "Abort this checklist?"
+  - Origin: PROPOSED
+  - Origin: ANSWER Q18
+- Shown: the title of the second confirmation of the control that aborts (TX14) (Q18 (b): "the title of its second confirmation"; answer to Q18: "Q6. a) that's perfect."); REQUIREMENTS.md, line 173: "A second confirmation is a must have, to avoid aborting by mistake, and a reason can be given (optional)."
+- Questions: Q5
+- Arnaud:
+
+### Text TX16
+- Text: "It is recorded as "Aborted / Do not dive" and can no longer be changed."
+  - Origin: PROPOSED
+  - Origin: ANSWER Q18
+- Shown: a line under the title (TX15) of the second confirmation of the control that aborts (Q18 (c): "a line under the title"; answer to Q18: "Q6. a) that's perfect."); what it says of an aborted checklist is in REQUIREMENTS.md, line 173: "An aborted checklist is kept in the history and is immutable like a completed one."; what immutable means is in REQUIREMENTS.md, line 175: "it can be neither modified nor deleted (in the first version at least)"; "Aborted / Do not dive" in it is the name of the outcome (TX7)
+- Questions: Q5
+- Arnaud:
+
+### Text TX17
+- Text: "Reason (optional)"
+  - Origin: PROPOSED
+  - Origin: ANSWER Q18
+- Shown: the field of the reason, on the second confirmation of the control that aborts (Q18 (d): "the field"; answer to Q18: "Q6. a) that's perfect."); the reason is optional (REQUIREMENTS.md, line 173: "a reason can be given (optional)")
+- Questions: Q5
+- Arnaud:
+
+### Text TX18
+- Text: "Abort / Do not dive"
+  - Origin: PROPOSED
+  - Origin: ANSWER Q18
+- Shown: the button that confirms, on the second confirmation of the control that aborts (Q18 (e): "the button that confirms"; answer to Q18: "Q6. a) that's perfect.")
+- Questions: Q5
+- Arnaud:
+
+### Text TX19
+- Text: "Back to the checklist"
+  - Origin: PROPOSED
+  - Origin: ANSWER Q18
+- Shown: the button that goes back, on the second confirmation of the control that aborts (Q18 (f): "the button that goes back"; answer to Q18: "Q6. a) that's perfect.")
+- Questions: Q5
+- Arnaud:
+
 ## Questions for Arnaud
 
 ### Q1
@@ -155,8 +203,8 @@
 - Arnaud: "I want the correct grammar in English. And yes you should correct all the grammar and spelling mistakes I made." (chat, 2026-12-05)
 
 ### Q5
-- About: TX7, TX8, TX9, TX10, TX11, TX13
-- Question: Gate 1 of the plan names five texts that you validate line by line: the disclaimer, the warning on the linearity worksheet, the warning on re-used absorbent, the final question, the two closing lines. This sheet has others: TX7, TX8, TX9 and TX13, a second text on the linearity worksheet (TX10 and TX11 are two), and later ones such as the cell age warnings. To "you answered on TX7 to TX13 one by one. Do you validate these texts on this sheet, line by line? Yes or no." you answered: "No, I just started answering before reading the whole document." To Q9 (b) you answered "both", which includes "you validate this text here" for TX11. For these other texts: (a) you validate each one on this sheet, like the five; (b) you do not, and you say who or what checks them. a or b? This is question F7 of the general list.
+- About: TX7, TX8, TX9, TX10, TX11, TX13, TX14, TX15, TX16, TX17, TX18, TX19
+- Question: Gate 1 of the plan names five texts that you validate line by line: the disclaimer, the warning on the linearity worksheet, the warning on re-used absorbent, the final question, the two closing lines. This sheet has others: TX7, TX8, TX9, TX13 and the six texts of the abort control (TX14 to TX19), a second text on the linearity worksheet (TX10 and TX11 are two), and later ones such as the cell age warnings. To "you answered on TX7 to TX13 one by one. Do you validate these texts on this sheet, line by line? Yes or no." you answered: "No, I just started answering before reading the whole document." To Q9 (b) you answered "both", which includes "you validate this text here" for TX11. For these other texts: (a) you validate each one on this sheet, like the five; (b) you do not, and you say who or what checks them. a or b? This is question F7 of the general list.
 - Waits for: F7
 - History: 2026-12-05, he answered in the chat and the question was asked again with two choices, Arnaud: "No, I just started answering before reading the whole document."
 - Arnaud:
@@ -283,4 +331,11 @@
 - About: TX7
 - Question: You said yes to "Aborted / Do not dive" on an aborted checklist in the list of past checklists (Q6 b). Is it also shown when one aborted checklist of the list is opened? Yes or no.
   - Quote: REQ "List past checklists: each element of the list is clickable and shows a read-only representation of the checklist."
+- Arnaud:
+
+### Q23
+- About: TX7, TX14
+- Question: There are two ways to abort. During the checklist, the control "Abort / Do not dive" (TX14) opens a second confirmation, "Abort this checklist?". At the end, the final confirmation has a button "Aborted / Do not dive", offered first when the checklist has a critical warning. Does touching that button of the final confirmation abort at once, or does it also open "Abort this checklist?" with its reason field?
+  - Quote: REQ "A second confirmation is a must have, to avoid aborting by mistake, and a reason can be given (optional)."
+  - Quote: REQ "When a checklist has a critical warning, the final confirmation says so and offers "Aborted / Do not dive" first."
 - Arnaud:

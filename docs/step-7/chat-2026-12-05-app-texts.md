@@ -1,0 +1,57 @@
+# The chat of 2026-12-05 on the sheet of the application's texts
+
+Arnaud answered the sheet `docs/content/app-texts.md` twice in the chat, from his phone. His words are copied onto the sheet; this file keeps the messages whole, so that what he was shown and what he answered can be checked in a file. Nothing here is a decision by itself: the sheet records them.
+
+## His first chat message
+
+It answered the message kept in git as `docs/step-7/last-message-to-arnaud.md` at commit `e2bc8d1`.
+
+```
+Q2. No, it's going to be a huge pain in the butt to have that kind of reminder every few hours.
+Q4. I want the correct grammar in English. And yes you should correct all the grammar and spelling mistakes I made.
+
+Q5. No, I just started answering before reading the whole document.
+Q6. a) I'm mobile, what are the suggestions? b) yes these words.
+Q7. Can you give me the wording again please (I don't have access to my computer right now, I'm on my mobile phone)
+Q9. a) yes with every table whatever the model. b) both. c) yes it is. d) in blue.
+Q10. a) yes b) in blue.
+Q13. Keep the sentence.
+Q14. "Always perform a bubble check." and "Always know your PO2!"
+Q15. a) the same day as the scan. b) a scanned paper list.
+Q16. Sorry it's my misunderstanding: keep the original plan.
+Q17. a) no. b) a line of text under the choice. c) colored as information level. The application does follow the language of the phone.
+F20. Yes you may, it is what I meant.
+W5. Yes please
+```
+
+## What the main session sent him next
+
+Sent at once, before his other answers were recorded. The six texts of the abort control were all under the one label "Q6 (a)", and they had no letters of their own.
+
+> **Q7, the wording you asked for (TX8).** The draft notice is your own example from REQUIREMENTS.md:
+>
+> > Draft, not validated: do not use it for a dive
+>
+> Q7 asks two things. Is your doubt about these words, about where they are shown, or both? And where is it shown, yes or no for each: (a) the screen of the unit; (b) the top of every checklist of that unit while it runs; (c) its reminders; (d) its past checklists.
+>
+> **Q6 (a), suggestions for the abort control.** These are proposals of mine, nothing is decided:
+>
+> - The button that aborts, reachable during the whole checklist: **"Abort / Do not dive"**.
+> - Its second confirmation:
+>   - title: **"Abort this checklist?"**
+>   - one line: **"It is recorded as "Aborted / Do not dive" and can no longer be changed."**
+>   - a field: **"Reason (optional)"**
+>   - two buttons: **"Abort / Do not dive"** and **"Back to the checklist"**.
+>
+> The application also has "cancel" (a checklist started by mistake, not recorded), so the abort words keep "Do not dive" to tell the two apart. Keep, change, or give your own words.
+
+## His second chat message
+
+```
+Q7. My doubt is about position. I'll leave the decision to you and will circle back when I can try the application. a) the screen of the unit (you mean: on the screen of the unit until a checklist is completed, correct?). b) no. c) yes. d) yes.
+Q6. a) that's perfect.
+```
+
+## How "Q6. a) that's perfect." is read
+
+As his acceptance of the six texts sent under "Q6 (a)": that label held all six, and he was shown no other letters. On the sheet these texts are (a) to (f) of question Q18, which was written after the message above, and they are the blocks TX14 to TX19. The field and the two buttons belong to the second confirmation because the message lists them under "Its second confirmation". Each block still waits for his `ok`.

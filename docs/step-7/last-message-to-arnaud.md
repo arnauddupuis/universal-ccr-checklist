@@ -57,3 +57,13 @@ The first two rounds each had one agent that applies and two independent agents 
 - for TX13, the code also decides two things nobody asked you: the sentence is not shown in a debug build, and it is in English where no language is known. They stay with U8 of your list.
 
 Not checked by an agent: the corrections made after each check, the questions I wrote after the second check (Q5, Q7, Q18 to Q22) and W6. The third round, the six abort texts, is still running; I will tell you its result.
+
+---
+
+Sent after it, when the third round had reported:
+
+The six abort texts are on the sheet as TX14 to TX19, checked by an agent that did not write them. Its check raised one more question:
+
+- **Q23:** there are two ways to abort. During the checklist, the button "Abort / Do not dive" opens the confirmation "Abort this checklist?". At the end, the final confirmation has a button "Aborted / Do not dive". Does touching that last button abort at once, or does it also open "Abort this checklist?" with its reason field?
+
+Q5 now also covers these six texts. The chat messages of today are kept whole in docs/step-7/chat-2026-12-05-app-texts.md.
