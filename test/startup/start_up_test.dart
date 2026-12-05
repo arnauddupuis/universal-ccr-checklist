@@ -256,8 +256,11 @@ void main() {
       second = error;
     }
     first.handlers.restore();
+    // Put back whatever is still installed before any check can fail.
+    final stillInstalled = ErrorHandlers.installed;
+    stillInstalled?.restore();
     expect(second, isStateError);
-    expect(ErrorHandlers.installed, isNull);
+    expect(stillInstalled, isNull);
 
     final again = _start(_GivenDirectory(directory), []);
     await _whileStarted(again, () async {

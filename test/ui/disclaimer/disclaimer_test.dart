@@ -110,11 +110,43 @@ const String _buttonText = 'fixture: a button';
 void _expectHidden(WidgetTester tester, String text) {
   expect(find.text(text, skipOffstage: false), findsOneWidget);
   expect(find.text(text), findsNothing);
-  expect(find.bySemanticsLabel(text), findsNothing);
+  // Searched in the semantics tree itself, which a screen reader reads.
+  expect(find.semantics.byLabel(text), findsNothing);
   final where = tester.getCenter(find.text(text, skipOffstage: false));
   final hits = tester.hitTestOnBinding(where).path.map((entry) => entry.target);
   final hidden = tester.renderObject(find.text(text, skipOffstage: false));
   expect(hits, isNot(contains(hidden)));
+}
+
+/// Presses Tab until the keyboard focus is inside a widget of type [T], at
+/// most [presses] times; returns whether it got there.
+Future<bool> _tabTo<T extends Widget>(
+  WidgetTester tester, {
+  int presses = 10,
+}) async {
+  bool focused() =>
+      FocusManager.instance.primaryFocus?.context
+          ?.findAncestorWidgetOfExactType<T>() !=
+      null;
+  for (var press = 0; press < presses && !focused(); press++) {
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+  }
+  return focused();
+}
+
+/// Pushes a page with one button on the navigator of the application.
+Future<void> _pushPageWithButton(WidgetTester tester) async {
+  unawaited(
+    _navigator(tester).push(
+      MaterialPageRoute<void>(
+        builder: (context) => Scaffold(
+          body: TextButton(onPressed: () {}, child: const Text(_buttonText)),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -334,6 +366,11 @@ void main() {
         tester.element(find.byType(HomeScreen, skipOffstage: false).first),
       ).showSnackBar(const SnackBar(content: Text('fixture: a snack bar')));
       await tester.pumpAndSettle();
+      // Built on every hidden screen, and on none of the disclaimer.
+      expect(
+        find.text('fixture: a snack bar', skipOffstage: false),
+        findsWidgets,
+      );
       expect(find.text('fixture: a snack bar'), findsNothing);
       _expectDisclaimerShown();
 
@@ -341,6 +378,7 @@ void main() {
       await tapAccept(tester);
       expect(_disclaimer, findsNothing);
       expect(find.text(_dialogText), findsOneWidget);
+      expect(find.semantics.byLabel(_dialogText), findsOne);
       navigator.pop();
       await tester.pumpAndSettle();
       expect(_home, findsOneWidget);
@@ -353,6 +391,26 @@ void main() {
       await tester.tap(find.text(_buttonText));
       expect(taps, 1);
       semantics.dispose();
+    });
+
+    testWidgets('the keyboard reaches "Accept" on the disclaimer, and the '
+        'screens of the application once it is accepted', (tester) async {
+      await startApp(tester, InMemorySettingsStore());
+      expect(await _tabTo<FilledButton>(tester), isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(_disclaimer, findsNothing);
+      expect(_home, findsOneWidget);
+
+      await _pushPageWithButton(tester);
+      expect(await _tabTo<TextButton>(tester), isTrue);
+    });
+
+    testWidgets('the keyboard reaches the screens of the application when '
+        'the disclaimer is skipped at start', (tester) async {
+      await startApp(tester, storeWithDisclaimerSkipped());
+      await _pushPageWithButton(tester);
+      expect(await _tabTo<TextButton>(tester), isTrue);
     });
 
     testWidgets('while the setting is read, nothing of the application is '

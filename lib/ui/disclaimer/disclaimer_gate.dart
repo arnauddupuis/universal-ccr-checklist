@@ -25,15 +25,18 @@ import 'disclaimer_view_model.dart';
 /// so that a snack bar or a banner asked for by a hidden screen does not
 /// show on the disclaimer.
 ///
+/// The keyboard focus follows what is shown: the cover at start, the
+/// navigator once the disclaimer is accepted.
+///
 /// The system back gesture is not handled by the gate: on the disclaimer it
-/// goes to the hidden navigator, which, with its first screen alone, gives
-/// it to the platform, and on Android the application leaves the screen as
-/// at its root; the disclaimer shows again at the next start, since it was
-/// not accepted. If a route was pushed on the hidden navigator, back pops
-/// that hidden route instead, which shows nothing. This is the present
-/// behaviour and it is not decided: question U7 of
-/// `docs/step-7/questions-for-arnaud.md`.
-class DisclaimerGate extends StatelessWidget {
+/// goes to the hidden navigator, which, with its first screen alone, hands
+/// it to the platform (`SystemNavigator.pop`), as at the root of the
+/// application; what the phone then does is seen on a device only. The
+/// disclaimer shows again at the next start, since it was not accepted. If a route was pushed on the
+/// hidden navigator, back pops that hidden route instead, which shows
+/// nothing. This is the present behaviour and it is not decided: question
+/// U7 of `docs/step-7/questions-for-arnaud.md`.
+class DisclaimerGate extends StatefulWidget {
   /// Creates the gate around [child]; it needs a [DisclaimerViewModel] above
   /// it.
   const DisclaimerGate({super.key, required this.child});
@@ -43,11 +46,47 @@ class DisclaimerGate extends StatelessWidget {
   final Widget child;
 
   @override
+  State<DisclaimerGate> createState() => _DisclaimerGateState();
+}
+
+class _DisclaimerGateState extends State<DisclaimerGate> {
+  /// The keyboard focus of the cover: the disclaimer, or the empty page.
+  final FocusScopeNode _cover = FocusScopeNode(
+    debugLabel: 'The cover of the disclaimer gate',
+  );
+
+  /// The keyboard focus of everything behind the gate.
+  final FocusScopeNode _application = FocusScopeNode(
+    debugLabel: 'The application behind the disclaimer gate',
+  );
+
+  bool? _wasAccepted;
+
+  @override
+  void dispose() {
+    _cover.dispose();
+    _application.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final status = context.select<DisclaimerViewModel, DisclaimerStatus>(
       (viewModel) => viewModel.status,
     );
     final accepted = status == DisclaimerStatus.accepted;
+    if (accepted != _wasAccepted) {
+      // The keyboard focus goes to what is shown, at start and when the
+      // application opens: the navigator asked for it at its start, while
+      // it was hidden, and the cover is in no route that would ask for it.
+      final shown = accepted ? _application : _cover;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          shown.requestFocus();
+        }
+      });
+    }
+    _wasAccepted = accepted;
     // The navigator is always the first child, so that it keeps its state
     // when the cover goes.
     return Stack(
@@ -57,15 +96,21 @@ class DisclaimerGate extends StatelessWidget {
           offstage: !accepted,
           child: TickerMode(
             enabled: accepted,
-            child: ExcludeFocus(excluding: !accepted, child: child),
+            child: FocusScope(
+              node: _application,
+              child: ExcludeFocus(excluding: !accepted, child: widget.child),
+            ),
           ),
         ),
         if (!accepted)
-          ScaffoldMessenger(
-            child: switch (status) {
-              DisclaimerStatus.loading => const Scaffold(),
-              _ => const DisclaimerScreen(),
-            },
+          FocusScope(
+            node: _cover,
+            child: ScaffoldMessenger(
+              child: switch (status) {
+                DisclaimerStatus.loading => const Scaffold(),
+                _ => const DisclaimerScreen(),
+              },
+            ),
           ),
       ],
     );
