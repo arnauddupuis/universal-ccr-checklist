@@ -40,7 +40,7 @@ Where the labels come from: K = GitHub and tools; N = the sheets of 2026-12-04; 
 
 **U1. The language at first start.** REQUIREMENTS.md says "English by default". On a phone set to French, does the application start in French, or in English until you choose French in the settings? The code written today follows the phone, and falls back to English for a language we do not have.
 
-- Arnaud:
+- Arnaud: "The application does follow the language of the phone." (chat, 2026-12-05, given with his answer to Q17 of `docs/content/app-texts.md`)
 
 **U2. The time of a checklist.** The date is YYYY-MM-DD. For the time, is "14:05" (24 hours, no seconds) right in every language, English included?
 
@@ -77,7 +77,7 @@ Where the labels come from: K = GitHub and tools; N = the sheets of 2026-12-04; 
 **U10. "When the application starts".** The disclaimer "is shown when the application starts". Today that means a fresh start. If the application was left in the background and comes back hours later, still alive, it is not shown again. Is that right?
 
 - Arnaud: "No. It shows when the application starts and it remains on until the diver click on "Accept". But it does not show every time the app loose focus and comes back from the background." (written on TX1 of `docs/content/app-texts.md`, 2026-12-05)
-- Reading of the main session, not his words: on that sheet his "No" answered "whether it is shown again when the application comes back from the background". Under this label, which ends with "Is that right?", it reads as the opposite. He confirms the reading when he says ok on the new line of TX1.
+- Arnaud (chat, 2026-12-05), to "The application was left in the background for hours and comes back, still running: is the disclaimer shown again? Yes or no.": "No, it's going to be a huge pain in the butt to have that kind of reminder every few hours."
 
 **U11. The copyright notice.** REQUIREMENTS.md says "The copyright owner is Arnaud Dupuis." Where must the notice appear (the "About" screen, a NOTICE file, both), with which year, and does every source file get the Apache header?
 
@@ -123,11 +123,12 @@ Where the labels come from: K = GitHub and tools; N = the sheets of 2026-12-04; 
 
 **F20. The word that accepts a block.** On the sheet of the application's texts you wrote "validated" on TX3 and TX12. The script reads only `ok (2026-12-05)`, the word "ok" and a date, as your acceptance of a block. Where you write "validated" or "ok" on a block, may the main session write it as `ok` with the date of your line? Or do you type `ok (date)` yourself?
 
-- Arnaud:
+- Arnaud: "Yes you may, it is what I meant." (chat, 2026-12-05)
 
 **W5. Your answers of 2026-12-05 and REQUIREMENTS.md.** Four answers that you gave on the sheet of the application's texts are not in REQUIREMENTS.md. (a) "a sentence always starts with a majuscule", for the whole application; line 11 still writes "do not show anymore". (b) The disclaimer: "it does not show every time the app loose focus and comes back from the background". (c) The two closing lines are not shown for a past sheet, and "the exception is if the manual sheet is dated from the same day"; the plan, milestone M7, says "the two closing lines after a completion only". (d) The final question is "written above the buttons of the final confirmation"; default P11 of the plan said "The big button shows the question of CHK-10". Do you want them written into REQUIREMENTS.md, in your words, for you to read in the diff? Or do they stay on the sheet only?
 
-- Arnaud:
+- Arnaud: "Yes please" (chat, 2026-12-05)
+- Note of the main session, not his words: point (d) fell the same day. To Q16 of the sheet, which asked about default P11, he answered in the chat: "Sorry it's my misunderstanding: keep the original plan."
 
 ## Part 2: needed soon (milestones M2 and M3)
 
@@ -153,6 +154,7 @@ Where the labels come from: K = GitHub and tools; N = the sheets of 2026-12-04; 
 
 **F7. The application's own texts.** The plan names five texts for you to validate line by line: the disclaimer, the warning on the linearity worksheet, the warning on re-used absorbent, the final question, the two closing lines. Do you also want to validate the others, such as the "draft" notice, the notice on translations not checked by a diver, the cell age warnings, the message for a missing manufacture date, and "Aborted / Do not dive"?
 
+- Arnaud (chat, 2026-12-05), to "you answered on TX7 to TX13 one by one. Do you validate these texts on this sheet, line by line? Yes or no.": "No, I just started answering before reading the whole document." Not read as an answer to F7: asked again as Q5 of the sheet, with two choices.
 - Arnaud:
 
 **F8. A test build before the cell types are validated.** The "draft" notice exists for a unit you have not validated. What must a test build show while the cell types sheet (the levels of 10, 9.5, 9 and 35 mV, the 75%) or the texts sheet is not validated yet?
