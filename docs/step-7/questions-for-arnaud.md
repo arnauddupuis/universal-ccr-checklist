@@ -62,7 +62,11 @@ Where the labels come from: K = GitHub and tools; N = the sheets of 2026-12-04; 
 
 - Arnaud:
 
-**U7. The back gesture on the disclaimer.** Today, on the disclaimer, the back gesture does nothing: the diver accepts, or leaves with the home button. Is that right, or should back leave the application (the disclaimer then shows again at the next start)?
+**U7. The back gesture on the disclaimer.** On the disclaimer, the back gesture leaves the application, as it does on the first screen of any Android application; the disclaimer shows again at the next start. Is that right, or should back do nothing there, so that the diver must accept or use the home button?
+
+- Arnaud:
+
+**U9. A disclaimer whose text changes.** A tester ticked "Do not show anymore" on today's draft text. Later you validate another text. Must the new text be shown to that tester once again? Today it is: the application remembers which text was accepted.
 
 - Arnaud:
 
@@ -152,10 +156,6 @@ These are listed so that nothing is lost. Each is asked when its sheet or its ga
 - **F15.** rEvo: "Negative test (start)" and, six lines lower, "Negative test ok?": which row carries the timer? On the rEvo sheet.
 - The 22 other points that the new reading sends to the content sheets are in [requirements-findings.md](requirements-findings.md), section 4.
 
-## Not asked: decided by the main session, as tooling or presentation
+## Not asked: decided by the main session
 
-Said here so that you can overrule any of them.
-
-- The gap between two touch targets that sit side by side is 8 dp, the value of the interface research (rule R1.4).
-- A number that the application shows back in an entry field has no thousands separator, so that what is shown can always be typed again.
-- A date field says, field by field, whether it may be left empty.
+Decisions about tooling, engineering and presentation that needed no domain knowledge are in [decisions.md](decisions.md), each with its reason. You can overrule any of them.
