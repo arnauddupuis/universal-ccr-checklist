@@ -427,7 +427,7 @@ In the same message Arnaud asked that the implementation and review agents run o
 - **A11 (c).** A cancelled checklist is not recorded.
 - **A17 (c).** He has no answer on millivolt levels for solid state sensors and sets a default: if the documentation of the CCR model gives values for the galvanic cells, the same values are used for the solid state cells; if it does not, the 75% threshold is used.
 - **A24 (b).** Yes, in this form: a build is made at the end of M1 and he tests it on a real phone.
-- **A35 (a).** The application ID is `io.github.universalccrchecklist`. It is valid on Android: three segments, letters only.
+- **A35 (a).** He first chose `io.github.universalccrchecklist`, then corrected it the same day: the application ID is `io.github.arnauddupuis.universalccrchecklist`, because the project is hosted under his GitHub account and its website will be at https://arnauddupuis.github.io/universal-ccr-checklist/. It is valid on Android: four segments, letters only.
 
 ### Open
 
