@@ -10,12 +10,12 @@ A number of [the reading of 2026-12-02](research/requirements-trace.md) is kept 
 |---|---|
 | M0: Foundations and shell | 16 |
 | M1: Import measurement | 4 |
-| M2: Data layer | 15 |
+| M2: Data layer | 16 |
 | M3: Rules and shipped cell types | 46 |
 | M4: Units, cells, settings | 32 |
 | M5: Running a checklist: steps, values, saving | 25 |
 | M6: Timers and worksheet | 12 |
-| M7: Completion, history, reminders | 34 |
+| M7: Completion, history, reminders | 33 |
 | M8: Create and share checklists | 9 |
 | M9: Import of a paper sheet | 21 |
 | M10: Statistics | 6 |
@@ -73,6 +73,7 @@ A number of [the reading of 2026-12-02](research/requirements-trace.md) is kept 
 | FIELD-03 | Each field has a `mandatory` boolean; if a field is marked mandatory, a value is needed to move forward: a checklist cannot be completed while a mandatory value is missing. | REQ L84 | reworded |
 | FIELD-08 | Items that only apply when the unit is equipped with specific hardware (the `**` and square brackets of the rEvo checklist) must be representable. | REQ L90 |  |
 | CELL-21 | A battery has no identity: a series of voltages per battery of the unit is enough. | REQ L134 | new |
+| CHK-37 | An aborted checklist is immutable like a completed one. | REQ L173 | new |
 
 ## M3: Rules and shipped cell types
 
@@ -240,7 +241,6 @@ A number of [the reading of 2026-12-02](research/requirements-trace.md) is kept 
 | CHK-34 | A second confirmation is a must have, to avoid aborting by mistake. | REQ L173 | new |
 | CHK-35 | A reason can be given for an abort (optional). | REQ L173 | new |
 | CHK-36 | An aborted checklist is kept in the history. | REQ L173 | new |
-| CHK-37 | An aborted checklist is immutable like a completed one. | REQ L173 | new |
 | CHK-39 | The two lines "Always perform a bubble check" and "Always know your PO2" are not shown after an abort. | REQ L173 | new |
 | CHK-13 | When a checklist has a critical warning, the final confirmation says so and offers "Aborted / Do not dive" first; the application still never blocks. | REQ L174 |  |
 | CHK-14 | Once a checklist is marked completed it is immutable: it can be neither modified nor deleted (in the first version at least). One exception is accepted: an import, which replaces everything (BAK-07). | REQ L175 | corrected |

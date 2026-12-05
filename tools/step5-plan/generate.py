@@ -122,7 +122,8 @@ new('M3', 'FIELD', 35, 39, 40); new('M6', 'FIELD', 41, 42, 43, 44, 45, 46); new(
 new('M3', 'LIN', 18, 19, 20, 21)
 new('M4', 'CELL', 19, 20, 22, 24, 25, 26); new('M2', 'CELL', 21); new('M3', 'CELL', 23, 27, 28, 29, 30, 31, 32)
 new('M11', 'BAK', 5, 6, 7)
-new('M7', 'CHK', 21, 22, 23, 24, 25, 28, 29, 30, 33, 34, 35, 36, 37, 39); new('M5', 'CHK', 26, 27, 31, 32)
+new('M7', 'CHK', 21, 22, 23, 24, 25, 28, 29, 30, 33, 34, 35, 36, 39); new('M5', 'CHK', 26, 27, 31, 32)
+new('M2', 'CHK', 37)   # an aborted run is immutable like a completed one: proved in the database
 new('M10', 'CHK', 38); new('M8', 'CHK', 40, 41, 42); new('M4', 'CHK', 43, 44, 45, 46)
 new('M9', 'IMP', 13, 14, 15, 17); new('M1', 'IMP', 16, 18, 19, 20)
 new('MC', 'PRE', *range(26, 40))
