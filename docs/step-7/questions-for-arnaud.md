@@ -4,7 +4,7 @@ Started on 2026-12-05, during milestone M0. One list for every question that wai
 
 "I do not know" is a valid answer: the point then stays open. Silence accepts nothing.
 
-Where the labels come from: K = GitHub and tools; N = the sheets of 2026-12-04; R = the new reading of REQUIREMENTS.md ([requirements-findings.md](requirements-findings.md), which gives the quotes behind each R); U = the interface, raised by the reviewers of the first code; F = the format of the content sheets ([FORMAT.md](../content/FORMAT.md)); W = sentences of REQUIREMENTS.md that are stale or unclear.
+Where the labels come from: K = GitHub and tools; N = the sheets of 2026-12-04; R = the new reading of REQUIREMENTS.md ([requirements-findings.md](requirements-findings.md), which gives the quotes behind each R); U = the interface, raised by the reviewers of the first code; F = the content sheets: how they are validated, and rules that concern every unit ([FORMAT.md](../content/FORMAT.md) says how a sheet waits for one of these answers); W = sentences of REQUIREMENTS.md that are stale or unclear.
 
 ## Part 1: needed now (milestone M0 and the first content sheet)
 
@@ -96,6 +96,22 @@ Where the labels come from: K = GitHub and tools; N = the sheets of 2026-12-04; 
 
 - Arnaud:
 
+**F1. Sub-steps.** The FX CCR form prints lettered sub-steps under a step ("A. Change to .19 Setpoint" under step 3), and only the step has a tick box on paper. In the application, does each sub-step get its own tick, or do you tick only the step?
+
+- Arnaud:
+
+**F16. A printed blank with no rule.** A form prints a blank to fill, for example a cylinder pressure or a gas content, and no sentence of yours says whether it must be filled. Is writing the value required to complete the checklist, or optional? One rule for all such blanks, or row by row? (Decided already: sensor millivolts are required; a value beside a limit to confirm is optional.)
+
+- Arnaud:
+
+**F17. "Keep going" on a printed minimum.** A form prints a minimum, for example "for at least 5 minutes" or "(30 seconds min)". When the timer reaches it, may the diver let it run on? (Decided already: on a maximum, no.)
+
+- Arnaud:
+
+**F18. The marks of the paper forms.** The rEvo form marks some items with `**` and square brackets, the O2ptima form prints `***` around a line, the FX CCR prints bullets. Does the diver see these marks in the application, or only the text without them?
+
+- Arnaud:
+
 **F10. Our version of a checklist.** Proposed: a whole number (1, 2, 3…) that goes up by one each time a validated checklist changes, a corrected word included. Do you agree?
 
 - Arnaud:
@@ -142,6 +158,10 @@ Where the labels come from: K = GitHub and tools; N = the sheets of 2026-12-04; 
 
 - Arnaud:
 
+**F19. Decimals of computed values.** The linearity is shown with 2 decimals, cut. With how many decimals, cut or rounded, are the other values that the application computes shown, for example the "/ .21" column of the worksheet?
+
+- Arnaud:
+
 **W1 to W4. Four sentences of REQUIREMENTS.md.** They are stale or unclear; [requirements-findings.md](requirements-findings.md), section 3, quotes each with the reason. They are your text: say for each whether you change it.
 
 - W1: "the galvanic cells are nearing their end of life", while the warning applies to the three age limits, solid state included.
@@ -156,7 +176,6 @@ Where the labels come from: K = GitHub and tools; N = the sheets of 2026-12-04; 
 These are listed so that nothing is lost. Each is asked when its sheet or its gate comes.
 
 - **R7.** The limits and the scope of the import of paper sheets: at gate 3, after the measurement of M1.
-- **F1.** FX CCR: does a lettered sub-step get its own tick, or only its step? On the FX CCR sheet.
 - **F3.** Sidewinder: the two steps that print a limit and no blank ("should hold .18/.19", "above 1.00"): do they get a field to record the value? On the Sidewinder sheet.
 - **F4.** When a unit has several checklists (O2ptima CM, rEvo), after which one is its reminder list shown? On those sheets.
 - **F5.** Symbios, "O₂ Sensors Manufacture Date": typed at each run, or shown from the cells of the unit? On the Symbios sheet.
