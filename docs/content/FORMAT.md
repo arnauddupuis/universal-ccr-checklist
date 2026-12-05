@@ -82,8 +82,8 @@ One key is one line: a value is never continued on the next line. The keys of ea
 - **A text not drafted yet is `? (Qn)`,** never `"…"`: a quoted string that is only an ellipsis is refused.
 - **A whole `? (Qn)` has no origin.** Nothing is decided, so nothing has a source yet; its question holds the quotes it rests on. A value of which only a part is `? (Qn)` keeps the origins of the parts that are decided.
 - **`none` is a value.** It says that something was looked at and is absent. A key that the tables mark as required is never left out.
-- **Numbers** are digits, then optionally a point and digits, with no zero at the end of the decimals and no zero in front of a whole number: `5`, `0.18`, `1.25`. Never `.18`, `9.0`, `1.00`, `05`, a comma or a sign. A form that prints "1.00" is written `1`: the printed words stay in the `Printed limit` line.
-- `Question`, `Why`, `What`, `Page` and `Placeholder`, `Shown` in a Text block of `app-texts.md`, and `Arnaud` hold free text in plain words. A question mark in them is text, and the rule of one quoted string does not apply to them. A `? (Qn)` written in them outside a quoted string is still a question marker: the script checks that Qn exists and names the block, and `seal` refuses it. The `Question` line is the only line where `? (Q4)` is never read as a marker.
+- **Numbers** are digits, then optionally a point and digits, with no zero at the end of the decimals and no zero in front of a whole number. With numbers invented for this example: `7`, `0.3`, `12.75`; never `.3`, `7.0`, `12.50`, `07`, a comma or a sign. A form that prints "12.50" is written `12.5`: the printed words stay in the `Printed limit` line.
+- `Question`, `Why`, `What`, `Page` and `Placeholder`, `Shown` in a Text block of `app-texts.md`, and `Arnaud` hold free text in plain words. A question mark in them is text, and the rule of one quoted string does not apply to them. A `? (Qn)` written in `Why`, `What`, `Page`, `Placeholder` or such a `Shown` is still a question marker, wherever it stands in the line, between quotes included: the script checks that Qn exists and names the block, and `seal` refuses it. In a `Question` line `? (Q4)` is never read as a marker. In `Arnaud` and `History` lines, which hold his words, only `seal` reads it, and only outside his quoted words.
 
 ### Origins
 
@@ -806,7 +806,7 @@ Only the main session seals a sheet, with `python3 -I tools/content/sheet.py sea
 
 - already has a part `## Validation`;
 - fails a check, or for which a check printed "not checked";
-- holds a `? (Qn)` anywhere outside quoted strings, free text keys included, except in a `Question` line;
+- holds a `? (Qn)` anywhere outside quoted strings, or anywhere in a free text line (between quotes included), except in a `Question` line;
 - has an `Arnaud:` line that is not an `ok` with its date, on a block that is not a question;
 - has a question that is not answered: its `Arnaud:` line is empty or only `?`, and it does not wait for an answered general question;
 - would lower a version, or changed since its last line of `VALIDATIONS.md` while no version went up;
@@ -914,7 +914,7 @@ In every check, "the text of an address" is the string the address names (see "S
 
 **Questions and answers**
 
-36. For every `? (Qn)` of a block (outside quoted strings, `Question`, `Arnaud` and `History` lines) and every question named in a `Questions` line: the block Qn exists (`missing-q`) and its `About` names the block (`about`). A `Questions` line does not name a question that a `? (Qn)` of the block already shows (`questions-and-marker`). Every identifier of an `About` exists (`about-exists`). `Waits for` names a question of `docs/step-7/questions-for-arnaud.md` (`waits-for`).
+36. For every `? (Qn)` of a block (outside quoted strings; anywhere in a free text line; never in `Question`, `Arnaud` and `History` lines) and every question named in a `Questions` line: the block Qn exists (`missing-q`) and its `About` names the block (`about`). A `Questions` line does not name a question that a `? (Qn)` of the block already shows (`questions-and-marker`). Every identifier of an `About` exists (`about-exists`). `Waits for` names a question of `docs/step-7/questions-for-arnaud.md` (`waits-for`).
 37. Each `Arnaud:` line of a block that is not a question is empty, `ok (<date>)`, `ok (chat, <date>)` with a real date, or other words that do not start with `ok (` (`ok-date`). A block that holds a `? (Qn)` has no `ok` (`ok-with-marker`). Each `History:` line has the form given in "The `Arnaud:` line and `History:`" (`history-form`), and comes before the `Arnaud:` line of its block (`history-after`).
 
 **The seal**
@@ -926,7 +926,7 @@ In every check, "the text of an address" is the string the address names (see "S
 
 40. refuses a sheet that already has a part `## Validation` (`sealed`);
 41. runs checks 1 to 37 and refuses a sheet that fails one, or for which a check printed "not checked" (`checks`);
-42. refuses a sheet that holds a `? (Qn)` outside quoted strings, except in a `Question` line (`marker`), an `Arnaud:` line that is not an `ok` on a block that is not a question (`not-ok`), or a question that is not answered (`unanswered`);
+42. refuses a sheet that holds a `? (Qn)` outside quoted strings, or anywhere in a free text line, except in a `Question` line (`marker`), an `Arnaud:` line that is not an `ok` on a block that is not a question (`not-ok`), or a question that is not answered (`unanswered`);
 43. when `VALIDATIONS.md` has a line for this sheet: refuses when that line does not have its form (`line-form`), when a version is lower than in that line (`down`), and when the fingerprint differs from that line while no version is higher (`unchanged-version`);
 44. refuses a date that is not a date, before the last `ok` of the sheet or after today (`date`), and words that are empty or on several lines (`words`); writes the part `## Validation` at the end of the sheet and adds the line to `VALIDATIONS.md`; then runs every check on the result, and if one fails restores both files and refuses (`recheck`).
 

@@ -728,7 +728,8 @@ class Sheet:
         never read; Arnaud and History lines only for the seal."""
         for l in [x for y in b.lines for x in [y] + y.subs]:
             if l.key == 'Question' or (not seal and l.key in ('Arnaud', 'History')): continue
-            for n in QM_ANY.findall(outside(l.value)):
+            free = self.is_free(b, l) and l.key not in ('Arnaud', 'History')   # no quoted string rule: read it all
+            for n in QM_ANY.findall(l.value if free else outside(l.value)):
                 yield l, n
 
     def address(self, s):

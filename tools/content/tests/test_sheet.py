@@ -188,7 +188,10 @@ CASES = [
     ('S1', UNIT, [('- Printed: OTHER S1.3 "Sample reminder three"\n', '')], None, {(3, 'n-printed')}),
     ('S1', CT, [('- Holds: number, mV, required\n- Arnaud:\n\n### Part WP2', '- Arnaud:\n\n### Part WP2')], None, {(3, 'holds')}),
     ('T7', CT, [('- Value: 43\n  - Origin: PROPOSED\n', '- Value: 43\n  - Origin: PROPOSED\n- Kind: maximum\n  - Origin: PROPOSED\n')], None, {(3, 'grule-kind')}),
+    ('T7', CT, [('- Kind: maximum\n  - Origin: PROPOSED\n- Default for: negative check', '- Default for: negative check')], None, {(3, 'grule-kind')}),
     ('T13', UNIT, [('- Definition: WD1\n', '- Definition: WD1\n- Rule: info when C1 below C2\n  - Origin: PROPOSED\n')], None, {(3, 'rule-printed-table')}),
+    ('T13', UNIT, [('- Definition: WD1\n', '- Definition: WD1\n- Printed limit: SAMPLE S1.2 "(sample bound 7)"\n')], None,
+     {(3, 'rule-printed-table'), (21, 'decision-line')}),
     ('S1', AT, [('- Placeholder {limit}: a sample value, invented for the tests\n', '')], None, {(3, 'placeholder-missing')}),
     ('S1', AT, [('- Placeholder {limit}: a sample value, invented for the tests\n',
                  '- Placeholder {limit}: a sample value, invented for the tests\n- Placeholder {other}: sample\n')], None, {(3, 'placeholder-extra')}),
@@ -210,6 +213,7 @@ CASES = [
     ('F', UNIT, [('- Limit V2: warning when above 7 bar\n', '- Limit V2: warning when more than 7 bar from 11 mV\n')], None, {(4, 'tolerance-units')}),
     ('S1', CT, [('- Limit: info when below 7 mV\n', '- Limit: info when below 7 %\n')], None, {(4, 'level-unit')}),
     ('J4', CT, [('- Limit: WP4\n', '- Limit: critical when below 41 %\n  - Origin: PROPOSED\n')], None, {(4, 'level-linearity')}),
+    ('J4', CT, [('- Limit: info when below 7 mV\n  - Origin: PROPOSED\n', '- Limit: WP4\n')], None, {(4, 'level-linearity')}),
     ('S1', UNIT, [('O2 B1 W3', 'B1 O2 W3')], None, {(4, 'last-numbers')}),
     ('J7', UNIT, [('- Step: mandatory\n- Value: none\n- Limit: none\n- Duration: none\n- Hardware: always\n- Arnaud: ok (chat, 2026-12-05)\n',
                    '- Step: mandatory\n- Value: none\n- Printed limit: SAMPLE S1.1 part "Sample step one"\n- Limit: none\n  - Origin: PROPOSED\n'
@@ -221,11 +225,13 @@ CASES = [
     ('S1', UNIT, [('- Sheet: unit\n', '- Sheet: cell types\n')], None, {(5, 'sheet')}),
     ('S1', CT, [('- Format: 2\n', '- Format: 3\n')], None, {(5, 'format')}),
     ('L', CT, [('- Version: 1\n', '')], None, {(5, 'version')}),
+    ('L', UNIT, [('- Format: 2\n', '- Format: 2\n- Version: 1\n')], None, {(5, 'version')}),
     # 6, 7, 8, 9: identifiers
     ('S1', UNIT, [('#### R24\n', '#### R22\n'), ('- Removed: R23, V9, V4.c\n', '- Removed: R23, R24, V9, V4.c\n')], None, {(6, 'block')}),
     ('S1', UNIT, [('- Value V1: text', '- Value V7: text'), ('- Removed: R23, V9, V4.c\n', '- Removed: R23, V9, V4.c, V1\n')], None, {(6, 'value')}),
     ('S1', SEALABLE, [(SMALL_SOURCE, SMALL_SOURCE + SMALL_SOURCE)], None, {(6, 'source-key')}),
     ('S1', UNIT, [('OTHER', 'OT', 'every')], None, {(6, 'key-form')}),
+    ('O', UNIT, [('OTHER', 'GENERAL', 'every')], None, {(6, 'key-form')}),
     ('S1', AT, [('- Removed: TX4\n', '- Removed: TX3, TX4\n')], None, {(7, 'used-and-removed')}),
     ('S1', UNIT, [('R24 V9', 'R25 V9')], None, {(7, 'not-every-number')}),
     ('S1', UNIT, [('V9, V4.c\n', 'V9, V4.b\n')], None, {(7, 'option-used-and-removed')}),
@@ -280,6 +286,7 @@ CASES = [
     ('S1', UNIT, [('- Label V5: "Sample cells"\n  - Origin: PROPOSED\n', '- Label V5: "Sample cells"\n')], None, {(16, 'no-origin')}),
     ('S1', UNIT, [('- Name: "Sample Unit"\n  - Origin: PROPOSED\n',
                    '- Name: "Sample Unit"\n  - Origin: PRINTED SAMPLE other "Sample Form For The Sheet Tests"\n')], None, {(16, 'not-found')}),
+    ('S1', UNIT, [('- Label: "Alpha"\n', '- Label: "Gamma"\n')], None, {(16, 'not-found')}),
     ('J8', UNIT, [('- Label: "Alpha"\n  - Origin: PRINTED SAMPLE table "Sample Grid"\n', '- Label: "Alpha"\n  - Origin: PRINTED SAMPLE other "Alpha"\n')],
      None, {(16, 'table-cell')}),
     ('T-S19', UNIT, [('- Label V2: "Sample label"\n  - Origin: PROPOSED\n', '- Label V2: "Sample label"\n  - Origin: PROPOSED\n  - Origin: PRINTED SAMPLE S1.2 "(sample bound 7)"\n')],
@@ -347,6 +354,9 @@ CASES = [
     ('S1', UNIT, [('- Source: as printed, OTHER S1.1\n- Hardware: always\n', '- Source: as printed, OTHER S1.1\n- Step: mandatory\n- Hardware: always\n')],
      None, {(24, 'key-kind')}),
     ('S1', UNIT, [('- Worksheet: W1\n', '')], None, {(24, 'required')}),
+    ('S1', UNIT, [('- Text: "Sample list three note"\n', '')], None, {(24, 'required')}),
+    ('S1', UNIT, [('- Text: "Sample list three note"\n- Source: new\n', '- Text: "Sample list three note"\n')], None, {(24, 'required')}),
+    ('S1', UNIT, [('- Field: diver\n', '')], None, {(24, 'required')}),
     ('J5', UNIT, [('- Kind: sub-step\n- Parent: R20\n', '- Kind: note\n- Parent: R20\n')], None, {(24, 'sub-address-kind')}),
     ('S1', UNIT, [('- Text: "Sample step seven"\n- Source: as printed, SAMPLE S1.7\n- Step: mandatory\n- Value: none\n- Limit: none\n- Duration: none\n',
                    '- Text: "Sample step seven"\n- Source: as printed, SAMPLE S1.7\n- Step: mandatory\n- Value: none\n- Limit: none\n')], None, {(25, 'missing')}),
@@ -400,6 +410,8 @@ CASES = [
     ('S1', UNIT, [], {CT: [('- Default for: positive check\n', '- Default for: negative check\n')]}, {(31, 'default-rule')}),
     ('J3', UNIT, [('default, keep going no, for negative check', 'default, keep going yes, for negative check')], None, {(31, 'default-keep-going')}),
     ('S1', UNIT, [('no, for positive check\n', 'no\n')], None, {(31, 'for-role')}),
+    ('S1', UNIT, [('no, for positive check\n', 'no, for negative check\n')], None, {(31, 'for-role')}),
+    ('S1', UNIT, [('no, for positive check\n', 'no, for pre-breathe\n')], None, {(31, 'for-role')}),
     ('S1', UNIT, [('11 min, minimum, keep going yes\n', '11 min, minimum, keep going yes, for pre-breathe\n')], None, {(31, 'single-for')}),
     ('J2', UNIT, [('- Step: optional\n  - Origin: ANSWER P30\n', '- Step: mandatory\n')], None, {(31, 'pre-breathe')}),
     ('S1', UNIT, [('- Hardware: not O1\n- Fills', '- Hardware: not O7\n- Fills')], None, {(32, 'option')}),
@@ -433,6 +445,9 @@ CASES = [
     ('J9', UNIT, [('### Section S3\n- Title: ? (Q7)\n', '### Section S3\n- Title: "Sample reminders"\n  - Origin: PROPOSED\n')], None, {(35, 'one-section-title')}),
     # 36, 37: questions and answers
     ('S1', UNIT, [('- Label V8: ? (Q4)\n', '- Label V8: ? (Q44)\n')], None, {(36, 'missing-q')}),
+    ('S1', UNIT, [('- Hardware: always\n- Arnaud:\n\n#### R14', '- Hardware: always\n- Questions: Q44\n- Arnaud:\n\n#### R14')], None, {(36, 'missing-q')}),
+    ('S1', UNIT, [('- Made from: SAMPLE, OTHER\n', '- Made from: SAMPLE, OTHER\n- Questions: Q2\n')], None, {(36, 'about')}),
+    ('A', UNIT, [('- Why: invented merge for the tests\n', '- Why: "invented" merge ? (Q4) for the "tests"\n')], None, {(36, 'about')}),
     ('S1', UNIT, [('- About: S3, L2\n', '- About: R20, L2\n')], None, {(36, 'about')}),
     ('S1', UNIT, [('- About: S3, L2\n', '- About: S3, L2, R99\n')], None, {(36, 'about-exists')}),
     ('J16', UNIT, [('- Hardware: ? (Q4)\n- Fills: W2 C3, C4\n', '- Hardware: ? (Q4)\n- Fills: W2 C3, C4\n- Questions: Q4\n')], None, {(36, 'questions-and-marker')}),
@@ -460,14 +475,21 @@ class TestParts(unittest.TestCase):
         self.assertEqual(set(sheet.PARTS) - have, set())
         self.assertEqual(have - set(sheet.PARTS), set())
 
-    def test_every_case(self):
-        for i, (tag, name, changes, others, want) in enumerate(CASES):
-            with self.subTest(i=i, tag=tag, want=sorted(want)):
-                if isinstance(changes, str):
-                    got, s = failed(name, raw=RAW[changes])
-                else:
-                    got, s = failed(name, *changes, others=others)
-                self.assertEqual(parts_of(s), want, '\n'.join(map(str, s.failures)))
+
+
+def _case_test(tag, name, changes, others, want):
+    def test(self):
+        if isinstance(changes, str):
+            got, s = failed(name, raw=RAW[changes])
+        else:
+            got, s = failed(name, *changes, others=others)
+        self.assertEqual(parts_of(s), want, '\n'.join(map(str, s.failures)))
+    return test
+
+
+for _i, _c in enumerate(CASES):
+    _label = '_'.join(f'{n}_{p}' for n, p in sorted(_c[4])) or 'passes'
+    setattr(TestParts, f'test_case_{_i:03d}_{_c[0]}_{_label}'.replace('-', '_'), _case_test(*_c[:5]))
 
 
 class TestNotes(unittest.TestCase):
@@ -716,6 +738,15 @@ class TestSeal(unittest.TestCase):
                                      ('- Text: "Small sample step"\n- Source: as printed, SMALL S1.1\n',
                                       '- Text: "Small sample step"\n- Source: as printed, SMALL S1.1\n- Why: sample ? (Q1)\n  - Origin: PROPOSED\n')])
             self.unchanged(c, SEALABLE, (42, 'marker'))
+
+    def test_42_M2_A_a_marker_between_two_quoted_words_of_a_free_text_key(self):
+        with Copy() as c:
+            edit(c.path / SEALABLE, [('- About: Model\n', '- About: Model, R1\n'),
+                                     ('- Hardware: always\n- Arnaud: ok (2026-12-05)\n', '- Hardware: always\n- Arnaud:\n'),
+                                     ('- Text: "Small sample step"\n- Source: as printed, SMALL S1.1\n',
+                                      '- Text: "Small sample step"\n- Source: as printed, SMALL S1.1\n- Why: "a" ? (Q1) "b"\n  - Origin: PROPOSED\n')])
+            out = self.unchanged(c, SEALABLE, (42, 'marker'))
+            self.assertIn('? (Q1)', out)
 
     def test_42_M2_a_plain_question_mark_in_a_free_text_key_is_text(self):
         with Copy() as c:
