@@ -50,7 +50,7 @@ Everything is committed locally. Nothing has been pushed by an agent, and Arnaud
 - **Answers that changed after a follow-up.** Three first answers were replaced once he saw the sources, and only the last one is in REQUIREMENTS.md: 18 months from manufacture (first 24), millivolt levels in air of 10, 9.5 and 9 (first 9.5, 9 and 8.5), and the English Symbios checklist prevailing (first "follow the newer translations"). The report keeps both.
 - **Rules that changed.** "The checklist wins over the cell type" is gone: the most conservative of the printed range and the cell type applies. All pre-entry lists are reminders, the O2ptima Preflight and the rEvo pre-jump check included.
 - **Owed to Arnaud in step 7:** the merged Sidewinder checklist, drafted from his rules as the first content sheet, every row traced to its source, for his line by line validation.
-- **To ask him in the plan:** REQUIREMENTS.md builds the rEvo variations from "the 2 rEvo documents" of `input_data`. There are now three with the v0.6 card. Ask whether the card changes the rEvo checklists.
+- **To ask him on the rEvo content sheet:** REQUIREMENTS.md builds the rEvo variations from "the 2 rEvo documents" of `input_data`. There are now three with the v0.6 card. Ask whether the card changes the rEvo checklists.
 - **Record his words, not an improved version.** REQUIREMENTS.md is written in his voice. Where an answer had to be interpreted, say so in the chat and let him confirm.
 - **Mark each question as answered in the report,** with his answer, the way the step 1 and step 2 documents do in their "Answered" lists.
 - **Where the answers will probably land in REQUIREMENTS.md:**
