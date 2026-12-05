@@ -38,7 +38,7 @@ python3 -I tools/step5-plan/generate.py > /dev/null
 git diff --quiet -- docs/step-7/requirements-reading.md docs/step-5/requirements-coverage.md docs/step-5/question-map.md docs/step-5/sidewinder-merge-worksheet.md
 
 step "the gates already met still hold: every requirement of those milestones has its proof"
-DONE="$(grep -v '^#' tools/gates-done.txt | tr '\n' ' ')"
+DONE="$({ grep -v '^#' tools/gates-done.txt || true; } | tr '\n' ' ')"   # grep exits 1 when the list is empty
 if [ -n "${DONE// /}" ]; then
   # shellcheck disable=SC2086
   python3 -I tools/gate.py $DONE > /dev/null
