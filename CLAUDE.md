@@ -24,7 +24,7 @@ Reports and plans go in `docs/`, with a summary in the chat.
 ## Git
 
 - **Never use the `gh` tool, for anything.** This is a personal project and `gh` is authenticated on Arnaud's professional GitHub account. Use regular `git` only.
-- Only the main session commits. Sub-agents run no git command that changes the repository: parallel commits in one working tree collide.
+- A sub-agent may commit only on the branch of its own git worktree. Only the main session commits on `main` and merges into it.
 - Do not push unless Arnaud asks.
 
 ## Input data

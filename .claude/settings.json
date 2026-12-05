@@ -3,6 +3,18 @@
     "baseRef": "head"
   },
   "permissions": {
+    "allow": [
+      "Bash(tools/check.sh)",
+      "Bash(tools/check.sh *)",
+      "Bash(/home/arnaud/Local_Installs/flutter/bin/flutter pub get)",
+      "Bash(/home/arnaud/Local_Installs/flutter/bin/flutter gen-l10n)",
+      "Bash(/home/arnaud/Local_Installs/flutter/bin/flutter analyze *)",
+      "Bash(/home/arnaud/Local_Installs/flutter/bin/flutter test *)",
+      "Bash(/home/arnaud/Local_Installs/flutter/bin/dart format *)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)"
+    ],
     "deny": [
       "Bash(gh *)",
       "Edit(/input_data/**)"
