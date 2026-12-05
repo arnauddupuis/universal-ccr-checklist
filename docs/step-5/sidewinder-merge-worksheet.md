@@ -9,7 +9,7 @@ Arnaud decided on 2026-12-02 to merge the Protec sheet with the manufacturer's "
 - What the manual says around each step, and where the two documents differ in order, limits and durations, is in [research/sidewinder/side-by-side.md](research/sidewinder/side-by-side.md).
 - "Same subject" does not mean the same action or the same criterion. "Partial" means that only a part of the step has a counterpart. Table B1 of the side-by-side file says what differs in each case, and its part B4 lists where the two documents put things in a different order.
 - The KISS checklist was read twice, by two agents that did not see each other's work; the two readings agree on all 29 items (`tools/step5-sidewinder/compare_readings.py`).
-- The three questions about the shape of the merge (one list or several, which order leads, whose words) are questions A25 to A27 of [plan.md](plan.md). Answer them first: they decide many rows.
+- **Arnaud does not fill this file.** He answered the three questions about the shape of the merge on 2026-12-04 (A25 to A27 of [plan.md](plan.md)) and agreed that the merged checklist is drafted from those rules as the first content sheet of step 7, which he validates line by line. This file is the starting point of that sheet; its last column stays empty.
 
 For each row, write one of: **keep**, **drop**, **merge with** (and the other row), and where it goes if the order changes. Add the wording if it must change.
 
