@@ -95,6 +95,12 @@ class TypedDecimalResult {
 /// mV"), is an invalid character here. The caller decides what to trim
 /// before calling it.
 ///
+/// This is not decided. The research rule R3.15 of
+/// `docs/step-5/research/uiux.md` would drop spaces at both ends and a unit
+/// typed after the number, without any message; the parser refuses them
+/// until Arnaud answers question U3 of
+/// `docs/step-7/questions-for-arnaud.md`.
+///
 /// [maxIntegerDigits] and [maxDecimals] are the caller's, never constants of
 /// this file. With them, the caller can check once, with
 /// `ExactDecimal.fitsScaledInt`, that the largest accepted value fits the

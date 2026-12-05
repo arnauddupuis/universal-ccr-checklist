@@ -1,0 +1,75 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../../l10n/app_localizations.dart';
+import '../../theme/field_sizes.dart';
+import 'disclaimer_view_model.dart';
+
+/// The disclaimer, shown when the application starts.
+///
+/// REQUIREMENTS.md, line 11: "The application does not replace the
+/// manufacturer's procedures or proper rebreather training. It must say so
+/// in a disclaimer. [...] It is shown when the application starts, with a
+/// "do not show anymore" checkbox, and an "Accept" button blocks the
+/// application until it is accepted."
+///
+/// The screen listens to the [DisclaimerViewModel] and owns no state. It is
+/// shown by the `DisclaimerGate`, above the navigator of the application,
+/// so it is in no route and does not handle the system back gesture (see
+/// `DisclaimerGate`: what back does here is question U7 of
+/// `docs/step-7/questions-for-arnaud.md`). Only "Accept" opens the
+/// application. The text, the box and the button are in one scrolling
+/// column, so that the button is reached at any text size (rule R8.13 of
+/// `docs/step-5/research/uiux.md`), within the safe area of the phone (rule
+/// R8.14); the button is not pinned to the bottom (rule R3.9).
+class DisclaimerScreen extends StatelessWidget {
+  /// Creates the screen; it needs a [DisclaimerViewModel] above it.
+  const DisclaimerScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final sizes = theme.extension<FieldSizes>() ?? FieldSizes.standard;
+    final viewModel = context.watch<DisclaimerViewModel>();
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(texts.applicationName),
+        automaticallyImplyLeading: false,
+      ),
+      body: SafeArea(
+        // A column that scrolls, not a lazy list: the screen is short, and
+        // every part of it is built, for the screen reader too.
+        child: SingleChildScrollView(
+          padding: EdgeInsets.all(sizes.touchTargetSpacing * 2),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(texts.disclaimerText, style: theme.textTheme.bodyLarge),
+              SizedBox(height: sizes.touchTargetSpacing * 2),
+              CheckboxListTile(
+                value: viewModel.doNotShowAgain,
+                onChanged: (value) =>
+                    viewModel.setDoNotShowAgain(value ?? false),
+                title: Text(texts.disclaimerDoNotShowAgain),
+                controlAffinity: ListTileControlAffinity.leading,
+                contentPadding: EdgeInsets.zero,
+              ),
+              SizedBox(height: sizes.touchTargetSpacing * 2),
+              FilledButton(
+                onPressed: viewModel.accept,
+                style: FilledButton.styleFrom(
+                  minimumSize: Size.fromHeight(sizes.minimumTouchTarget),
+                ),
+                child: Text(
+                  texts.disclaimerAccept,
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

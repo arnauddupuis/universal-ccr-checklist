@@ -117,6 +117,36 @@ void main() {
     expect(deferred.pendingEntries, 0);
   });
 
+  test('a clock that throws at attach still hands the kept entries over', () {
+    // Test fixture: a clock that works while entries are kept, then breaks.
+    var broken = false;
+    DateTime breakingClock() =>
+        broken ? throw StateError('fixture: clock broke') : clock();
+    // One entry kept and one dropped, so that attach needs the clock for
+    // the entry that counts the dropped ones.
+    final deferred = DeferredLog(clock: breakingClock, maxPending: 1)
+      ..log(LogLevel.info, 'dropped')
+      ..log(LogLevel.info, 'kept');
+    expect(deferred.droppedEntries, 1);
+    broken = true;
+
+    final target = _RecordingLog();
+    late int written;
+    expect(() => written = deferred.attach(target), returnsNormally);
+
+    expect(written, 1);
+    expect(deferred.pendingEntries, 0);
+    expect(target.entries.map((e) => e.message), [
+      'Log entries dropped before the log was ready',
+      'kept',
+    ]);
+    // The entry about the dropped ones carries no time: the target dates it.
+    expect(target.entries.first.time, isNull);
+    expect(target.entries.last.time, DateTime.utc(2026, 12, 5, 10));
+    // Later entries are forwarded.
+    expect(deferred.log(LogLevel.info, 'after'), isTrue);
+  });
+
   test('a bound below one is refused, also in release', () {
     expect(() => DeferredLog(clock: clock, maxPending: 0), throwsArgumentError);
   });

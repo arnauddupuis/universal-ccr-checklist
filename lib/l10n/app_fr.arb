@@ -4,8 +4,20 @@
   "@applicationName": {
     "description": "The name of the application, the same in every language (REQUIREMENTS.md, \"Name\")."
   },
-  "wiringCheck": "Les traductions sont branchées.",
-  "@wiringCheck": {
-    "description": "PLACEHOLDER, to remove in the second wave of M0: used only by the tests to prove that French is loaded."
+  "disclaimerText": "L'application ne remplace pas les procédures du fabricant ni une formation adéquate au recycleur.",
+  "@disclaimerText": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "disclaimerDoNotShowAgain": "Ne plus afficher",
+  "@disclaimerDoNotShowAgain": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "disclaimerAccept": "Accepter",
+  "@disclaimerAccept": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "brokenPartMessage": "Cette partie de l'écran n'a pas pu être affichée.",
+  "@brokenPartMessage": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   }
 }

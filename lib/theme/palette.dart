@@ -13,6 +13,9 @@ import 'warning_level_colours.dart';
 /// (rule R5.28), and a dark-on-light or light-on-dark interface holds up best
 /// in a bright surround (finding F2.16, "darker accents, high-luminance-contrast
 /// layouts").
+///
+/// The grey scheme is a proposal: it waits for Arnaud's answer to question
+/// U5 of `docs/step-7/questions-for-arnaud.md`.
 abstract final class Palette {
   /// The seed of the colour scheme. With [schemeVariant] monochrome only its
   /// presence matters: the scheme it gives is grey whatever its hue.
