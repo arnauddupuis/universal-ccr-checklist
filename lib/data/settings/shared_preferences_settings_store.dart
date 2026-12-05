@@ -49,6 +49,14 @@ class SharedPreferencesSettingsStore implements SettingsStore {
       await _store.setBool(nameOf(key), value);
 
   @override
+  Future<int?> readInt(SettingKey key) async =>
+      await _store.getInt(nameOf(key));
+
+  @override
+  Future<void> writeInt(SettingKey key, int value) async =>
+      await _store.setInt(nameOf(key), value);
+
+  @override
   Future<String?> readString(SettingKey key) async =>
       await _store.getString(nameOf(key));
 

@@ -1,6 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:universal_ccr_checklist/data/settings/settings_store.dart';
 import 'package:universal_ccr_checklist/navigation/app_navigation.dart';
 import 'package:universal_ccr_checklist/ui/disclaimer/disclaimer_gate.dart';
 import 'package:universal_ccr_checklist/ui/home/home_screen.dart';
@@ -28,34 +29,36 @@ void main() {
     expect(routes.single.settings.name, AppRoutes.home);
   });
 
-  testWidgets('every screen is built behind the disclaimer', (tester) async {
-    await startApp(
-      tester,
-      InMemorySettingsStore({SettingKey.disclaimerDoNotShowAgain: true}),
-    );
+  testWidgets('the whole navigator is behind the one disclaimer gate', (
+    tester,
+  ) async {
+    await startApp(tester, storeWithDisclaimerSkipped());
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(
       find.ancestor(
-        of: find.byType(HomeScreen),
+        of: find.byType(Navigator),
         matching: find.byType(DisclaimerGate),
       ),
       findsOneWidget,
     );
-    // A screen opened by name is behind its own gate too.
-    tester
-        .state<NavigatorState>(find.byType(Navigator))
-        .pushNamed(AppRoutes.home);
+    // A screen opened by name, or a route pushed directly, is under the
+    // same gate, with no gate of its own.
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    unawaited(navigator.pushNamed(AppRoutes.home));
+    unawaited(
+      navigator.push(
+        MaterialPageRoute<void>(builder: (context) => const HomeScreen()),
+      ),
+    );
     await tester.pumpAndSettle();
-    expect(find.byType(DisclaimerGate, skipOffstage: false), findsNWidgets(2));
+    expect(find.byType(HomeScreen, skipOffstage: false), findsNWidgets(3));
+    expect(find.byType(DisclaimerGate, skipOffstage: false), findsOneWidget);
   });
 
   testWidgets('back on the home screen leaves the application to the system', (
     tester,
   ) async {
-    await startApp(
-      tester,
-      InMemorySettingsStore({SettingKey.disclaimerDoNotShowAgain: true}),
-    );
+    await startApp(tester, storeWithDisclaimerSkipped());
     final navigator = tester.state<NavigatorState>(find.byType(Navigator));
     expect(navigator.canPop(), isFalse);
   });

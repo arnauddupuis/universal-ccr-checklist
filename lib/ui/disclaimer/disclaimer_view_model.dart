@@ -2,6 +2,24 @@ import 'package:flutter/foundation.dart';
 
 import '../../data/settings/settings_repository.dart';
 
+/// The version of the text of the disclaimer that the application shows.
+///
+/// The text is the key `disclaimerText` of `lib/l10n/app_<language>.arb`, a
+/// draft until Arnaud validates it (REQUIREMENTS.md, line 11: "I validate a
+/// proposal for its text."). When the diver ticks "Do not show anymore", this
+/// number is what is kept (`SettingKey.disclaimerDoNotShowForVersion`), and
+/// the disclaimer is skipped only while the kept number is this one.
+///
+/// Raise it by one whenever that text changes in any of the five languages.
+/// `test/l10n/localization_test.dart` holds the texts of the present version
+/// next to this number: a changed text fails there, as a reminder to raise
+/// it. Nothing can check that it was raised.
+///
+/// Showing a changed text again to a diver who ticked "Do not show anymore"
+/// is the conservative behaviour, and it is not decided: it is question U9
+/// of `docs/step-7/questions-for-arnaud.md`.
+const int disclaimerTextVersion = 1;
+
 /// Where the disclaimer stands in this run of the application.
 enum DisclaimerStatus {
   /// The setting is being read: nothing of the application is shown yet.
@@ -12,24 +30,39 @@ enum DisclaimerStatus {
   mustAccept,
 
   /// The disclaimer was accepted in this run, or the diver chose earlier not
-  /// to see it anymore: the application is open.
+  /// to see this text of it anymore: the application is open.
   accepted,
 }
 
-/// The state of the disclaimer, shared by every screen through the
-/// `DisclaimerGate`.
+/// The state of the disclaimer, which the `DisclaimerGate` above the
+/// navigator of the application follows.
 ///
 /// REQUIREMENTS.md, line 11: "It is shown when the application starts, with
 /// a "do not show anymore" checkbox, and an "Accept" button blocks the
 /// application until it is accepted." Only [accept] opens the application.
+///
+/// The disclaimer is skipped at start only when the diver ticked "Do not
+/// show anymore" for the text of version [textVersion]; a choice made for
+/// another version of the text, or one kept by older code as a plain yes or
+/// no, shows it again. That is the conservative behaviour, and it is not
+/// decided: question U9 of `docs/step-7/questions-for-arnaud.md`.
 class DisclaimerViewModel extends ChangeNotifier {
   /// Creates the view model; call [load] once to read the setting.
-  DisclaimerViewModel({required this._settings});
+  /// [textVersion] is the version of the text shown; tests give another one
+  /// to stand for a changed text.
+  DisclaimerViewModel({
+    required this._settings,
+    this.textVersion = disclaimerTextVersion,
+  });
 
   final SettingsRepository _settings;
 
+  /// The version of the text of the disclaimer that is shown.
+  final int textVersion;
+
   DisclaimerStatus _status = DisclaimerStatus.loading;
   bool _doNotShowAgain = false;
+  bool _disposed = false;
   Future<void>? _loading;
 
   /// Where the disclaimer stands.
@@ -40,16 +73,22 @@ class DisclaimerViewModel extends ChangeNotifier {
   bool get doNotShowAgain => _doNotShowAgain;
 
   /// Reads the setting once: the application opens if the diver chose not to
-  /// see the disclaimer anymore, else the disclaimer is shown. A failure to
-  /// read shows the disclaimer (see `SettingsRepository`). Calling it again
-  /// returns the first reading.
+  /// see this text of the disclaimer anymore, else the disclaimer is shown.
+  /// A failure to read, or a read that takes too long, shows the disclaimer
+  /// (see `SettingsRepository`). Calling it again returns the first reading.
   Future<void> load() => _loading ??= _load();
 
   Future<void> _load() async {
-    final skip = await _settings.disclaimerDoNotShowAgain();
+    final keptVersion = await _settings.disclaimerDoNotShowForVersion();
+    if (_disposed) {
+      // The application was closed while the setting was read.
+      return;
+    }
     // Nothing else changes the status while loading: accept needs the
     // disclaimer shown.
-    _status = skip ? DisclaimerStatus.accepted : DisclaimerStatus.mustAccept;
+    _status = keptVersion == textVersion
+        ? DisclaimerStatus.accepted
+        : DisclaimerStatus.mustAccept;
     notifyListeners();
   }
 
@@ -63,15 +102,24 @@ class DisclaimerViewModel extends ChangeNotifier {
   }
 
   /// Accepts the disclaimer: the application opens now, and the choice of
-  /// the box is kept for the next starts. Returns whether it was kept; when
-  /// it was not, the disclaimer is shown again at the next start. Does
-  /// nothing unless the disclaimer is shown.
+  /// the box is kept for the next starts (the version of the text when the
+  /// box is ticked, nothing when it is not). Returns whether it was kept;
+  /// when it was not, what was kept before stays. Does nothing unless the
+  /// disclaimer is shown.
   Future<bool> accept() async {
     if (_status != DisclaimerStatus.mustAccept) {
       return false;
     }
     _status = DisclaimerStatus.accepted;
     notifyListeners();
-    return _settings.setDisclaimerDoNotShowAgain(_doNotShowAgain);
+    return _settings.setDisclaimerDoNotShowForVersion(
+      _doNotShowAgain ? textVersion : null,
+    );
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
   }
 }

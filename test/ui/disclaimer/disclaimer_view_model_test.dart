@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:universal_ccr_checklist/data/settings/settings_repository.dart';
 import 'package:universal_ccr_checklist/data/settings/settings_store.dart';
@@ -5,14 +7,39 @@ import 'package:universal_ccr_checklist/ui/disclaimer/disclaimer_view_model.dart
 
 import '../../support/app_fixtures.dart';
 
-DisclaimerViewModel _over(InMemorySettingsStore store) => DisclaimerViewModel(
-  settings: SettingsRepository(store: store, log: RecordingLog()),
-);
+/// Test fixture: a store whose reads wait until [answer] is called.
+class _SlowStore extends InMemorySettingsStore {
+  final Completer<void> _gate = Completer<void>();
+
+  void answer() => _gate.complete();
+
+  @override
+  Future<int?> readInt(SettingKey key) async {
+    await _gate.future;
+    return super.readInt(key);
+  }
+}
+
+DisclaimerViewModel _over(InMemorySettingsStore store, {int? textVersion}) =>
+    DisclaimerViewModel(
+      settings: SettingsRepository(store: store, log: RecordingLog()),
+      textVersion: textVersion ?? disclaimerTextVersion,
+    );
 
 void main() {
   // REQUIREMENTS.md, line 11: "It is shown when the application starts,
   // with a "do not show anymore" checkbox, and an "Accept" button blocks the
   // application until it is accepted."
+
+  test('shows the present text by default', () {
+    final viewModel = DisclaimerViewModel(
+      settings: SettingsRepository(
+        store: InMemorySettingsStore(),
+        log: RecordingLog(),
+      ),
+    );
+    expect(viewModel.textVersion, disclaimerTextVersion);
+  });
 
   test('starts loading, then must be accepted on a new store', () async {
     final viewModel = _over(InMemorySettingsStore());
@@ -22,12 +49,22 @@ void main() {
     expect(viewModel.doNotShowAgain, isFalse);
   });
 
-  test('is accepted at load when the diver chose so earlier', () async {
-    final viewModel = _over(
-      InMemorySettingsStore({SettingKey.disclaimerDoNotShowAgain: true}),
-    );
+  test('is accepted at load when the diver chose so earlier for this '
+      'text', () async {
+    final viewModel = _over(storeWithDisclaimerSkipped());
     await viewModel.load();
     expect(viewModel.status, DisclaimerStatus.accepted);
+  });
+
+  test('must be accepted again when the text changed (present behaviour, '
+      'not decided: question U9)', () async {
+    // Test fixture: the next version of the text.
+    final viewModel = _over(
+      storeWithDisclaimerSkipped(),
+      textVersion: disclaimerTextVersion + 1,
+    );
+    await viewModel.load();
+    expect(viewModel.status, DisclaimerStatus.mustAccept);
   });
 
   test('reads the setting once', () async {
@@ -36,6 +73,17 @@ void main() {
     final first = viewModel.load();
     expect(viewModel.load(), same(first));
     await first;
+  });
+
+  test('a reading that ends after dispose changes nothing and throws '
+      'nothing', () async {
+    final store = _SlowStore();
+    final viewModel = _over(store);
+    final loading = viewModel.load();
+    viewModel.dispose();
+    store.answer();
+    await loading;
+    expect(viewModel.status, DisclaimerStatus.loading);
   });
 
   test('the box changes only while the disclaimer is shown', () async {
@@ -53,14 +101,26 @@ void main() {
     expect(notified, 1);
   });
 
-  test('accept opens the application and keeps the box', () async {
+  test('accept with the box ticked opens the application and keeps the '
+      'version of the text', () async {
     final store = InMemorySettingsStore();
-    final viewModel = _over(store);
+    // Test fixture: a version of the text.
+    final viewModel = _over(store, textVersion: 7);
     await viewModel.load();
     viewModel.setDoNotShowAgain(true);
     expect(await viewModel.accept(), isTrue);
     expect(viewModel.status, DisclaimerStatus.accepted);
-    expect(store.values[SettingKey.disclaimerDoNotShowAgain], isTrue);
+    expect(store.values, {SettingKey.disclaimerDoNotShowForVersion: 7});
+  });
+
+  test('accept with the box unticked keeps nothing', () async {
+    final store = InMemorySettingsStore({
+      SettingKey.disclaimerDoNotShowForVersion: disclaimerTextVersion + 1,
+    });
+    final viewModel = _over(store);
+    await viewModel.load();
+    expect(await viewModel.accept(), isTrue);
+    expect(store.values, isEmpty);
   });
 
   test('accept does nothing while loading or once accepted', () async {

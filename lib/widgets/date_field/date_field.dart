@@ -83,7 +83,8 @@ const double defaultDateFieldGap = 8;
 /// `MaterialLocalizations` of the language (material_ui 1.12.0,
 /// `date_picker.dart` and `calendar_date_picker.dart`): the selected date in
 /// its header, in the regional medium format of the language, not YYYY-MM-DD
-/// (`formatMediumDate`); the month and year above the days
+/// (`formatMediumDate`; whether this is acceptable is question U4 of
+/// `docs/step-7/questions-for-arnaud.md`); the month and year above the days
 /// (`formatMonthYear`); the weekday initials (`narrowWeekdays`); the numbers
 /// of the days and years; the previous and next month buttons'
 /// tooltips; the texts read by screen readers for the selected date, today

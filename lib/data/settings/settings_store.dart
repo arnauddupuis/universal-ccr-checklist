@@ -12,9 +12,19 @@ library;
 /// written out by hand, not taken from the name of the enum value, so that
 /// renaming a value in the code never loses what a diver already chose.
 enum SettingKey {
-  /// Whether the diver ticked "Do not show anymore" when accepting the
-  /// disclaimer (REQUIREMENTS.md, line 11). A boolean.
-  disclaimerDoNotShowAgain('disclaimer.doNotShowAgain'),
+  /// No longer read. The first code of the disclaimer kept here, as a
+  /// boolean, whether the diver ticked "Do not show anymore". That choice
+  /// said nothing of which text was accepted, so it is never read again: a
+  /// phone that holds it shows the disclaimer, and the choice is asked once
+  /// more. The key stays listed so that its storage name is never given to
+  /// another value.
+  legacyDisclaimerDoNotShowAgain('disclaimer.doNotShowAgain'),
+
+  /// The version of the disclaimer text for which the diver ticked "Do not
+  /// show anymore" (REQUIREMENTS.md, line 11), a whole number. Absent when
+  /// the diver never ticked it, or accepted the last time with the box
+  /// unticked. See `DisclaimerViewModel` for how it is compared.
+  disclaimerDoNotShowForVersion('disclaimer.doNotShowForVersion'),
 
   /// Reserved for the settings of milestone M4: the theme mode chosen by the
   /// diver. Nothing writes or reads it yet, and nothing gives a meaning to
@@ -37,14 +47,21 @@ enum SettingKey {
 ///
 /// The application uses `SharedPreferencesSettingsStore`; tests use
 /// [InMemorySettingsStore]. No other code may touch shared_preferences. Each
-/// method may throw if the storage fails; callers decide what a failure
-/// means (see `SettingsRepository`).
+/// method may throw if the storage fails, or if the value kept under the key
+/// is of another type; callers decide what a failure means (see
+/// `SettingsRepository`).
 abstract interface class SettingsStore {
   /// The boolean kept under [key], or null if none is.
   Future<bool?> readBool(SettingKey key);
 
   /// Keeps [value] under [key], replacing what was there.
   Future<void> writeBool(SettingKey key, bool value);
+
+  /// The whole number kept under [key], or null if none is.
+  Future<int?> readInt(SettingKey key);
+
+  /// Keeps [value] under [key], replacing what was there.
+  Future<void> writeInt(SettingKey key, int value);
 
   /// The text kept under [key], or null if none is.
   Future<String?> readString(SettingKey key);
@@ -60,7 +77,9 @@ abstract interface class SettingsStore {
 ///
 /// Building the application again on the same instance is how a test
 /// simulates a new start of the application. [failing] makes every call
-/// throw, to test what happens when the storage fails.
+/// throw, to test what happens when the storage fails. A value of another
+/// type than the one asked for fails the read with a `TypeError`, as
+/// shared_preferences does.
 class InMemorySettingsStore implements SettingsStore {
   /// Creates a store holding [initial] values, if given.
   InMemorySettingsStore([Map<SettingKey, Object> initial = const {}])
@@ -88,6 +107,18 @@ class InMemorySettingsStore implements SettingsStore {
 
   @override
   Future<void> writeBool(SettingKey key, bool value) async {
+    _check();
+    _values[key] = value;
+  }
+
+  @override
+  Future<int?> readInt(SettingKey key) async {
+    _check();
+    return _values[key] as int?;
+  }
+
+  @override
+  Future<void> writeInt(SettingKey key, int value) async {
     _check();
     _values[key] = value;
   }

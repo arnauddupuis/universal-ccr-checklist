@@ -1,5 +1,18 @@
+import 'dart:async';
+
 import '../../core/log/app_log.dart';
 import 'settings_store.dart';
+
+/// How long a read of the settings at start may take before the application
+/// stops waiting for it: the default of the `settingsReadTimeLimit`
+/// parameter of `startApplication`, `UniversalCcrChecklistApp` and
+/// [SettingsRepository].
+///
+/// An engineering default, not a value of the domain and not validated by
+/// anyone: a read of shared_preferences normally answers in far less. It
+/// bounds the time the diver can face an empty page at start; when it is
+/// reached the disclaimer is shown, which is the safe side.
+const Duration defaultSettingsReadTimeLimit = Duration(seconds: 5);
 
 /// The settings of the shell, as typed values, over a [SettingsStore].
 ///
@@ -12,23 +25,43 @@ import 'settings_store.dart';
 /// here that say what an absent value and a failure mean.
 class SettingsRepository {
   /// Creates the repository over the store `store`, logging failures to the
-  /// log `log`.
-  SettingsRepository({required this._store, required this._log});
+  /// log `log`. A read that does not answer within [readTimeLimit] counts
+  /// as a failed read.
+  SettingsRepository({
+    required this._store,
+    required this._log,
+    this.readTimeLimit = defaultSettingsReadTimeLimit,
+  });
 
   final SettingsStore _store;
   final AppLog _log;
 
-  /// Whether the diver chose not to see the disclaimer at the next starts.
+  /// How long a read may take before it counts as failed.
+  final Duration readTimeLimit;
+
+  /// The version of the disclaimer text for which the diver ticked "Do not
+  /// show anymore", or null.
   ///
   /// REQUIREMENTS.md, line 11: the disclaimer "is shown when the application
   /// starts, with a "do not show anymore" checkbox". An absent value, a
-  /// value of another type, and a store that fails all read as false, so
-  /// that the disclaimer is shown: showing it once too often is safe, not
-  /// showing it is not.
-  Future<bool> disclaimerDoNotShowAgain() async {
+  /// value of another type, a store that fails, and a store that does not
+  /// answer within [readTimeLimit] all read as null, so that the disclaimer
+  /// is shown: showing it once too often is safe, not showing it is not.
+  /// Every case but the absent value is logged as a warning. A store that
+  /// answers after the limit changes nothing: its answer is dropped.
+  Future<int?> disclaimerDoNotShowForVersion() async {
     try {
-      return await _store.readBool(SettingKey.disclaimerDoNotShowAgain) ??
-          false;
+      return await _store
+          .readInt(SettingKey.disclaimerDoNotShowForVersion)
+          .timeout(readTimeLimit);
+    } on TimeoutException {
+      _log.log(
+        LogLevel.warning,
+        'The disclaimer setting was not read within the time limit; the '
+        'disclaimer is shown',
+        fields: [LogField.duration('limit', readTimeLimit)],
+      );
+      return null;
     } catch (error, stackTrace) {
       _log.log(
         LogLevel.warning,
@@ -36,16 +69,24 @@ class SettingsRepository {
         error: error,
         stackTrace: stackTrace,
       );
-      return false;
+      return null;
     }
   }
 
-  /// Keeps whether the disclaimer is shown at the next starts, and returns
-  /// whether it was kept. A failure is logged, not thrown: the disclaimer is
-  /// then shown again at the next start.
-  Future<bool> setDisclaimerDoNotShowAgain(bool value) async {
+  /// Keeps the version of the disclaimer text for which the diver ticked "Do
+  /// not show anymore", or forgets it when [version] is null (the diver
+  /// accepted with the box unticked), and returns whether it was kept. A
+  /// failure is logged, not thrown, and what was kept before stays.
+  Future<bool> setDisclaimerDoNotShowForVersion(int? version) async {
     try {
-      await _store.writeBool(SettingKey.disclaimerDoNotShowAgain, value);
+      if (version == null) {
+        await _store.remove(SettingKey.disclaimerDoNotShowForVersion);
+      } else {
+        await _store.writeInt(
+          SettingKey.disclaimerDoNotShowForVersion,
+          version,
+        );
+      }
       return true;
     } catch (error, stackTrace) {
       _log.log(

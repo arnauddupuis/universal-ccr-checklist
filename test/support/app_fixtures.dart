@@ -3,6 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:universal_ccr_checklist/app.dart';
 import 'package:universal_ccr_checklist/core/log/app_log.dart';
 import 'package:universal_ccr_checklist/data/settings/settings_store.dart';
+import 'package:universal_ccr_checklist/ui/disclaimer/disclaimer_view_model.dart';
+
+export 'package:universal_ccr_checklist/data/settings/settings_store.dart'
+    show InMemorySettingsStore;
 
 /// Test fixture: one entry received by [RecordingLog].
 class RecordedEntry {
@@ -59,6 +63,12 @@ const String requiredDoNotShowLabel = 'Do not show anymore';
 /// REQUIREMENTS.md, line 11: "an "Accept" button blocks the application
 /// until it is accepted".
 const String requiredAcceptLabel = 'Accept';
+
+/// A store in which the diver ticked "Do not show anymore" when accepting
+/// the present text of the disclaimer.
+InMemorySettingsStore storeWithDisclaimerSkipped() => InMemorySettingsStore({
+  SettingKey.disclaimerDoNotShowForVersion: disclaimerTextVersion,
+});
 
 /// Starts the application on [store], as a new start: whatever was pumped
 /// before is removed first, so that every provider is created again and

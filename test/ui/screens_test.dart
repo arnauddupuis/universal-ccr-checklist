@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:universal_ccr_checklist/data/settings/settings_store.dart';
 import 'package:universal_ccr_checklist/l10n/app_localizations.dart';
 import 'package:universal_ccr_checklist/theme/app_theme.dart';
 import 'package:universal_ccr_checklist/ui/disclaimer/disclaimer_screen.dart';
@@ -41,9 +40,8 @@ final Map<String, ({Type screen, bool accepted})> _screens = {
 };
 
 /// A store in which the disclaimer was accepted with the box ticked, or not.
-InMemorySettingsStore _store({required bool accepted}) => InMemorySettingsStore(
-  accepted ? {SettingKey.disclaimerDoNotShowAgain: true} : const {},
-);
+InMemorySettingsStore _store({required bool accepted}) =>
+    accepted ? storeWithDisclaimerSkipped() : InMemorySettingsStore();
 
 /// Asks the phone for [theme].
 void _askFor(WidgetTester tester, _ThemeCase theme) {

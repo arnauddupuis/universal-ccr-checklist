@@ -4,42 +4,53 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:universal_ccr_checklist/app.dart';
+import 'package:universal_ccr_checklist/core/log/app_log.dart';
+import 'package:universal_ccr_checklist/data/settings/settings_repository.dart';
 import 'package:universal_ccr_checklist/data/settings/settings_store.dart';
 import 'package:universal_ccr_checklist/navigation/app_navigation.dart';
 import 'package:universal_ccr_checklist/ui/disclaimer/disclaimer_screen.dart';
+import 'package:universal_ccr_checklist/ui/disclaimer/disclaimer_view_model.dart';
 import 'package:universal_ccr_checklist/ui/home/home_screen.dart';
 
 import '../../support/app_fixtures.dart';
 
-/// Finds the home screen, also when it is built off stage.
-final Finder _home = find.byType(HomeScreen, skipOffstage: false);
+/// Finds the home screen on stage, where the diver could see it.
+final Finder _home = find.byType(HomeScreen);
 
 /// Finds the disclaimer.
 final Finder _disclaimer = find.byType(DisclaimerScreen);
 
-/// Test fixture: a store whose first read waits until [release] is called.
+/// Test fixture: a store whose reads wait until [answer] is called.
 class _SlowStore extends InMemorySettingsStore {
+  _SlowStore([super.initial]);
+
   final Completer<void> _gate = Completer<void>();
 
-  void release() => _gate.complete();
+  void answer() => _gate.complete();
 
   @override
-  Future<bool?> readBool(SettingKey key) async {
+  Future<int?> readInt(SettingKey key) async {
     await _gate.future;
-    return super.readBool(key);
+    return super.readInt(key);
   }
 }
 
 /// Test fixture: a store that reads but cannot write.
 class _ReadOnlyStore extends InMemorySettingsStore {
   @override
-  Future<void> writeBool(SettingKey key, bool value) async {
+  Future<void> writeInt(SettingKey key, int value) async {
+    throw StateError('fixture: cannot write');
+  }
+
+  @override
+  Future<void> remove(SettingKey key) async {
     throw StateError('fixture: cannot write');
   }
 }
 
 /// The disclaimer as REQUIREMENTS.md, line 11, describes it: its sentence,
-/// its box and its button, under the name of the application.
+/// its box and its button, under the name of the application, with nothing
+/// of the application on stage.
 void _expectDisclaimerShown() {
   expect(_disclaimer, findsOneWidget);
   expect(_home, findsNothing);
@@ -60,6 +71,50 @@ void _expectDisclaimerShown() {
   // REQUIREMENTS.md, "Name": "the application is called "Universal CCR
   // Checklist"".
   expect(find.text('Universal CCR Checklist'), findsOneWidget);
+}
+
+/// The navigator of the application, also while it is hidden.
+NavigatorState _navigator(WidgetTester tester) =>
+    tester.state<NavigatorState>(find.byType(Navigator, skipOffstage: false));
+
+/// Records the calls the application makes to the platform channel (back,
+/// leaving the application), and stands for the platform.
+List<MethodCall> _recordPlatformCalls(WidgetTester tester) {
+  final calls = <MethodCall>[];
+  tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+    SystemChannels.platform,
+    (call) async {
+      calls.add(call);
+      return null;
+    },
+  );
+  addTearDown(
+    () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      null,
+    ),
+  );
+  // The application tells the platform nothing before it is running.
+  tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+  return calls;
+}
+
+/// Test fixture: texts of the pushed routes. Never shown to a diver.
+const String _pageText = 'fixture: a page pushed directly';
+const String _dialogText = 'fixture: a dialog';
+const String _buttonText = 'fixture: a button';
+
+/// Checks that [text] is in the tree, under the hidden navigator, and that
+/// nothing of it reaches the diver: not on stage, no node for a screen
+/// reader, not hit by a touch where it lies.
+void _expectHidden(WidgetTester tester, String text) {
+  expect(find.text(text, skipOffstage: false), findsOneWidget);
+  expect(find.text(text), findsNothing);
+  expect(find.bySemanticsLabel(text), findsNothing);
+  final where = tester.getCenter(find.text(text, skipOffstage: false));
+  final hits = tester.hitTestOnBinding(where).path.map((entry) => entry.target);
+  final hidden = tester.renderObject(find.text(text, skipOffstage: false));
+  expect(hits, isNot(contains(hidden)));
 }
 
 void main() {
@@ -93,32 +148,49 @@ void main() {
       expect(_home, findsOneWidget);
     });
 
-    testWidgets('"Accept" with the box unticked: the application opens, and '
-        'the disclaimer is shown again at the next start', (tester) async {
+    testWidgets('"Accept" with the box unticked: the application opens, '
+        'nothing is kept, and the disclaimer is shown again at the next '
+        'start', (tester) async {
       final store = InMemorySettingsStore();
       await startApp(tester, store);
       await tapAccept(tester);
       expect(_home, findsOneWidget);
-      expect(store.values[SettingKey.disclaimerDoNotShowAgain], isFalse);
+      expect(store.values, isEmpty);
 
       await startApp(tester, store);
       _expectDisclaimerShown();
     });
 
-    testWidgets('"Accept" with the box ticked: the disclaimer is not shown at '
-        'the next starts', (tester) async {
+    testWidgets('"Accept" with the box ticked: the version of the text is '
+        'kept, and the disclaimer is not shown at the next starts', (
+      tester,
+    ) async {
       final store = InMemorySettingsStore();
       await startApp(tester, store);
       await tapDoNotShow(tester);
       await tapAccept(tester);
       expect(_home, findsOneWidget);
-      expect(store.values[SettingKey.disclaimerDoNotShowAgain], isTrue);
+      expect(store.values, {
+        SettingKey.disclaimerDoNotShowForVersion: disclaimerTextVersion,
+      });
 
       for (var start = 0; start < 2; start++) {
         await startApp(tester, store);
         expect(_disclaimer, findsNothing);
         expect(_home, findsOneWidget);
       }
+    });
+
+    testWidgets('"Accept" with the box unticked forgets an earlier choice '
+        'made for another text', (tester) async {
+      // Test fixture: a version that is not the present one.
+      final store = InMemorySettingsStore({
+        SettingKey.disclaimerDoNotShowForVersion: disclaimerTextVersion + 1,
+      });
+      await startApp(tester, store);
+      _expectDisclaimerShown();
+      await tapAccept(tester);
+      expect(store.values, isEmpty);
     });
 
     testWidgets('the box ticked then unticked counts as unticked', (
@@ -133,64 +205,154 @@ void main() {
       _expectDisclaimerShown();
     });
 
-    testWidgets('the system back gesture does not dismiss it, and does not '
-        'close the application', (tester) async {
-      final platformCalls = <MethodCall>[];
-      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform,
-        (call) async {
-          platformCalls.add(call);
-          return null;
-        },
-      );
-      addTearDown(
-        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-          SystemChannels.platform,
-          null,
-        ),
-      );
-      // The application tells the platform nothing before it is running.
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-      await startApp(tester, InMemorySettingsStore());
+    // Present behaviour, not decided: what back does on the disclaimer is
+    // question U7 of docs/step-7/questions-for-arnaud.md. The gate does not
+    // handle it, so it goes to the platform as at the root of the
+    // application.
+    testWidgets('present behaviour, not decided (U7): back on the disclaimer '
+        'leaves the application, and the disclaimer is shown again at the '
+        'next start', (tester) async {
+      final platformCalls = _recordPlatformCalls(tester);
+      final store = InMemorySettingsStore();
+      await startApp(tester, store);
 
-      // On Android the application tells the system that it handles back
-      // itself, so the system does not close it (predictive back, rule
-      // R8.15 of docs/step-5/research/uiux.md).
+      // On Android the application tells the system that it does not handle
+      // back itself (predictive back, rule R8.15 of
+      // docs/step-5/research/uiux.md).
       final handlesBack = platformCalls.where(
         (call) => call.method == 'SystemNavigator.setFrameworkHandlesBack',
       );
       expect(handlesBack, isNotEmpty);
-      expect(handlesBack.last.arguments, isTrue);
+      expect(handlesBack.last.arguments, isFalse);
 
-      final handled = await tester.binding.handlePopRoute();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(
+        platformCalls.map((call) => call.method),
+        contains('SystemNavigator.pop'),
+      );
+      // The platform of the test does not close anything: nothing of the
+      // application was reached on the way.
+      _expectDisclaimerShown();
+      expect(store.values, isEmpty);
+
+      await startApp(tester, store);
+      _expectDisclaimerShown();
+    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+    testWidgets('present behaviour, not decided (U7): with a route pushed '
+        'under the disclaimer, back pops that hidden route and shows '
+        'nothing', (tester) async {
+      final platformCalls = _recordPlatformCalls(tester);
+      await startApp(tester, InMemorySettingsStore());
+      unawaited(
+        _navigator(tester).push(
+          MaterialPageRoute<void>(
+            builder: (context) => const Scaffold(body: Text(_pageText)),
+          ),
+        ),
+      );
       await tester.pumpAndSettle();
 
-      expect(handled, isTrue);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
       expect(
         platformCalls.map((call) => call.method),
         isNot(contains('SystemNavigator.pop')),
       );
+      expect(find.text(_pageText, skipOffstage: false), findsNothing);
       _expectDisclaimerShown();
 
-      // Once accepted, the home screen gives back to the system.
       await tapAccept(tester);
-      expect(handlesBack.last.arguments, isFalse);
+      expect(_home, findsOneWidget);
     }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
-    testWidgets('a screen pushed before "Accept" shows the disclaimer too', (
+    testWidgets('a route pushed directly, a named route and a dialog pushed '
+        'before "Accept" stay hidden, and are shown after "Accept"', (
       tester,
     ) async {
+      final semantics = tester.ensureSemantics();
       await startApp(tester, InMemorySettingsStore());
-      // By the application's own navigator, and by a route the platform
-      // asks for.
-      tester
-          .state<NavigatorState>(find.byType(Navigator))
-          .pushNamed(AppRoutes.home);
+      var taps = 0;
+      final field = FocusNode();
+      addTearDown(field.dispose);
+      final navigator = _navigator(tester);
+
+      // Directly, as a plain MaterialPageRoute, with a field that asks for
+      // the keyboard focus and a button.
+      unawaited(
+        navigator.push(
+          MaterialPageRoute<void>(
+            builder: (context) => Scaffold(
+              body: Column(
+                children: [
+                  const Text(_pageText),
+                  TextField(focusNode: field, autofocus: true),
+                  TextButton(
+                    onPressed: () => taps++,
+                    child: const Text(_buttonText),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
       await tester.pumpAndSettle();
+      _expectHidden(tester, _pageText);
+      _expectHidden(tester, _buttonText);
+      await tester.tapAt(
+        tester.getCenter(find.text(_buttonText, skipOffstage: false)),
+      );
+      await tester.pumpAndSettle();
+      expect(taps, 0);
+      expect(field.hasFocus, isFalse);
       _expectDisclaimerShown();
+
+      // By name, by the application's navigator and by the platform.
+      unawaited(navigator.pushNamed(AppRoutes.home));
       await tester.binding.handlePushRoute(AppRoutes.home);
       await tester.pumpAndSettle();
+      expect(find.byType(HomeScreen, skipOffstage: false), findsWidgets);
       _expectDisclaimerShown();
+
+      // A dialog, as showDialog, showModalBottomSheet and showDatePicker
+      // push one.
+      unawaited(
+        showDialog<void>(
+          context: navigator.context,
+          builder: (context) => const AlertDialog(content: Text(_dialogText)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      _expectHidden(tester, _dialogText);
+      _expectDisclaimerShown();
+
+      // A snack bar asked for by a hidden screen does not show on the
+      // disclaimer either.
+      ScaffoldMessenger.of(
+        tester.element(find.byType(HomeScreen, skipOffstage: false).first),
+      ).showSnackBar(const SnackBar(content: Text('fixture: a snack bar')));
+      await tester.pumpAndSettle();
+      expect(find.text('fixture: a snack bar'), findsNothing);
+      _expectDisclaimerShown();
+
+      // After "Accept", each is shown, the last pushed on top.
+      await tapAccept(tester);
+      expect(_disclaimer, findsNothing);
+      expect(find.text(_dialogText), findsOneWidget);
+      navigator.pop();
+      await tester.pumpAndSettle();
+      expect(_home, findsOneWidget);
+      navigator.pop();
+      await tester.pumpAndSettle();
+      expect(_home, findsOneWidget);
+      navigator.pop();
+      await tester.pumpAndSettle();
+      expect(find.text(_pageText), findsOneWidget);
+      await tester.tap(find.text(_buttonText));
+      expect(taps, 1);
+      semantics.dispose();
     });
 
     testWidgets('while the setting is read, nothing of the application is '
@@ -204,17 +366,71 @@ void main() {
       expect(_disclaimer, findsNothing);
       expect(find.byType(Text), findsNothing);
 
-      store.release();
+      store.answer();
       await tester.pumpAndSettle();
       _expectDisclaimerShown();
+    });
+
+    testWidgets('a read that does not answer within the time limit shows the '
+        'disclaimer, with a warning in the log, and its late answer changes '
+        'nothing', (tester) async {
+      // Test fixture: a time limit, and a store that holds the choice for
+      // the present text but answers late.
+      const limit = Duration(seconds: 1);
+      final store = _SlowStore({
+        SettingKey.disclaimerDoNotShowForVersion: disclaimerTextVersion,
+      });
+      final log = RecordingLog();
+      await tester.pumpWidget(
+        UniversalCcrChecklistApp(
+          settings: store,
+          log: log,
+          settingsReadTimeLimit: limit,
+        ),
+      );
+      await tester.pump(limit - const Duration(milliseconds: 1));
+      expect(find.byType(Text), findsNothing);
+      await tester.pump(const Duration(milliseconds: 1));
+      await tester.pumpAndSettle();
+      _expectDisclaimerShown();
+      expect(log.entries.single.level, LogLevel.warning);
+      expect(log.entries.single.message, contains('time limit'));
+
+      store.answer();
+      await tester.pumpAndSettle();
+      _expectDisclaimerShown();
+    });
+
+    testWidgets('without a time limit given, the default one applies', (
+      tester,
+    ) async {
+      final store = _SlowStore();
+      await tester.pumpWidget(
+        UniversalCcrChecklistApp(settings: store, log: RecordingLog()),
+      );
+      await tester.pump(defaultSettingsReadTimeLimit);
+      await tester.pumpAndSettle();
+      _expectDisclaimerShown();
+      store.answer();
+    });
+
+    testWidgets('the application closed while the setting is read reports '
+        'no error', (tester) async {
+      final store = _SlowStore();
+      await tester.pumpWidget(
+        UniversalCcrChecklistApp(settings: store, log: RecordingLog()),
+      );
+      await tester.pump();
+      await tester.pumpWidget(const SizedBox.shrink());
+      store.answer();
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('a setting that cannot be read shows the disclaimer', (
       tester,
     ) async {
-      final store = InMemorySettingsStore({
-        SettingKey.disclaimerDoNotShowAgain: true,
-      })..failing = true;
+      final store = storeWithDisclaimerSkipped()..failing = true;
       final log = RecordingLog();
       await startApp(tester, store, log: log);
       _expectDisclaimerShown();
@@ -225,9 +441,36 @@ void main() {
       tester,
     ) async {
       final store = InMemorySettingsStore({
-        SettingKey.disclaimerDoNotShowAgain: 'fixture',
+        SettingKey.disclaimerDoNotShowForVersion: 'fixture',
       });
       await startApp(tester, store);
+      _expectDisclaimerShown();
+    });
+
+    testWidgets('a choice kept for another text shows the disclaimer '
+        '(present behaviour, not decided: question U9)', (tester) async {
+      for (final version in [
+        disclaimerTextVersion - 1,
+        disclaimerTextVersion + 1,
+      ]) {
+        await startApp(
+          tester,
+          InMemorySettingsStore({
+            SettingKey.disclaimerDoNotShowForVersion: version,
+          }),
+        );
+        _expectDisclaimerShown();
+      }
+    });
+
+    testWidgets('a plain "do not show anymore" kept by the older code shows '
+        'the disclaimer', (tester) async {
+      await startApp(
+        tester,
+        InMemorySettingsStore({
+          SettingKey.legacyDisclaimerDoNotShowAgain: true,
+        }),
+      );
       _expectDisclaimerShown();
     });
 

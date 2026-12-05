@@ -70,10 +70,10 @@ class ErrorHandlers {
 /// returns false, so that the engine also prints the error by its own
 /// fallback. The engine prints the full text of the error, and that text can
 /// contain what the diver typed: it can then reach the system log of the
-/// phone, also in a release build. This is accepted (decided by the main
-/// session of the project on 2026-12-05), because an error must never be
-/// swallowed and the system log stays on the phone. Otherwise the platform
-/// handler returns true. A handler never
+/// phone, also in a release build. The code lets it, because an error must
+/// never be swallowed, and that log stays on the phone. The record of this
+/// decision is `docs/step-7/decisions.md`. Otherwise the platform handler
+/// returns true. A handler never
 /// throws: a failure of the console, or an error whose text cannot be built,
 /// is met by a shorter console line.
 ///

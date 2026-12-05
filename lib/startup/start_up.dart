@@ -9,18 +9,20 @@ import '../core/errors/error_handlers.dart';
 import '../core/log/app_log.dart';
 import '../core/log/deferred_log.dart';
 import '../core/log/file_log.dart';
+import '../data/settings/settings_repository.dart';
 import '../data/settings/settings_store.dart';
 import '../l10n/app_localizations.dart';
 import 'log_directory.dart';
 
 /// The application as started by [startApplication].
 class StartedApplication {
-  StartedApplication._(this.handlers, this.log, this.ready);
+  StartedApplication._(this.handlers, this.log, this.ready, this.logAttached);
 
   /// The error handlers installed at start. The application keeps them for
   /// its whole life; a test that starts the application calls
   /// [ErrorHandlers.restore] before it ends, so that it can start the
-  /// application again.
+  /// application again, and before any expectation can fail, so that the
+  /// failure reaches the test framework and not the application's handlers.
   final ErrorHandlers handlers;
 
   /// The log of the application. It keeps its entries in memory until the
@@ -28,8 +30,17 @@ class StartedApplication {
   /// ([DeferredLog.target] is then the `FileLog`).
   final DeferredLog log;
 
-  /// Completes once the application widget is given to Flutter.
+  /// Completes once the start-up has run: the application widget is given
+  /// to Flutter. It completes also if the start-up failed; the failure is
+  /// then reported by the handlers, like any other error.
   final Future<void> ready;
+
+  /// Completes once the search for the directory of the log has ended: the
+  /// `FileLog` is attached to [log], or the directory could not be found and
+  /// the log stays in memory. Never completes while the platform does not
+  /// answer, nor if the Flutter binding could not be initialised; the
+  /// application runs meanwhile.
+  final Future<void> logAttached;
 }
 
 /// Starts the application: the log, the error handlers, then the
@@ -43,13 +54,21 @@ class StartedApplication {
 ///    directory is known.
 /// 2. The error handlers are installed with it, and the rest runs in their
 ///    guarded zone.
-/// 3. The Flutter binding is initialised inside that zone, then the
-///    directory comes from [logDirectory], and a [FileLog] in it is
-///    attached. If the directory cannot be found, the log stays in memory
-///    (up to its bound) and every error is still printed to the console by
-///    the handlers. If it cannot be written, the `FileLog` says so on each
+/// 3. The Flutter binding is initialised inside that zone, and the
+///    application runs at once: it never waits for the directory of the
+///    log, so that a platform that does not answer cannot leave the screen
+///    blank.
+/// 4. Meanwhile the directory comes from [logDirectory], and a [FileLog] in
+///    it is attached. If the directory cannot be found, the log stays in
+///    memory (up to its bound) and every error is still printed to the
+///    console by the handlers; the same holds while the platform has not
+///    answered. If it cannot be written, the `FileLog` says so on each
 ///    entry, and the handlers print every error to the console too.
-/// 4. The application runs.
+///
+/// A read of [settings] at start that takes longer than
+/// [settingsReadTimeLimit] counts as failed: the disclaimer is shown, and a
+/// warning is logged (see `SettingsRepository` and
+/// [defaultSettingsReadTimeLimit], an engineering default).
 ///
 /// In a release build a part of the screen that fails to build shows
 /// [TranslatedBrokenPart]. [clock], [debugMode] and [console] are given to
@@ -61,26 +80,45 @@ StartedApplication startApplication({
   bool debugMode = kDebugMode,
   void Function(String message)? console,
   Locale? locale,
+  Duration settingsReadTimeLimit = defaultSettingsReadTimeLimit,
 }) {
   final printToConsole = console ?? debugPrint;
   final log = DeferredLog(clock: clock);
   final ready = Completer<void>();
+  final logAttached = Completer<void>();
   final handlers = runWithErrorHandlers(
     log: log,
     debugMode: debugMode,
     console: printToConsole,
     releaseErrorWidget: (details) => const TranslatedBrokenPart(),
-    body: () async {
-      WidgetsFlutterBinding.ensureInitialized();
-      await _attachFileLog(log, logDirectory, clock, debugMode, printToConsole);
-      log.log(LogLevel.info, 'Application started');
-      runApp(
-        UniversalCcrChecklistApp(settings: settings, log: log, locale: locale),
-      );
-      ready.complete();
+    body: () {
+      try {
+        WidgetsFlutterBinding.ensureInitialized();
+        // Not awaited: the application runs while the directory is found.
+        unawaited(
+          _attachFileLog(
+            log,
+            logDirectory,
+            clock,
+            debugMode,
+            printToConsole,
+          ).whenComplete(logAttached.complete),
+        );
+        log.log(LogLevel.info, 'Application started');
+        runApp(
+          UniversalCcrChecklistApp(
+            settings: settings,
+            log: log,
+            locale: locale,
+            settingsReadTimeLimit: settingsReadTimeLimit,
+          ),
+        );
+      } finally {
+        ready.complete();
+      }
     },
   );
-  return StartedApplication._(handlers, log, ready.future);
+  return StartedApplication._(handlers, log, ready.future, logAttached.future);
 }
 
 Future<void> _attachFileLog(

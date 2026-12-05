@@ -289,13 +289,21 @@ void main() {
       // Default P14: "7:1 on the run screen", and rule R2.2 counts "the
       // warning texts" and "the entered values". The light theme does not
       // reach it today (see the test above), so the doc of AppThemes forbids
-      // text in the error colour on the run screen until Arnaud answers.
-      test('the error colour reaches the 7:1 of the run screen', () {
-        expect(
-          failuresOf(errorTextPairs(theme, runScreenTextContrast)),
-          isEmpty,
-        );
-      }, skip: "waits for Arnaud's answer on the palette");
+      // text in the error colour on the run screen until Arnaud answers
+      // (questions U5 and U6 of docs/step-7/questions-for-arnaud.md). Only
+      // the light theme is skipped: the three others reach it.
+      test(
+        'the error colour reaches the 7:1 of the run screen',
+        () {
+          expect(
+            failuresOf(errorTextPairs(theme, runScreenTextContrast)),
+            isEmpty,
+          );
+        },
+        skip: name == 'light'
+            ? "the light theme waits for Arnaud's answer on the palette"
+            : false,
+      );
 
       test('every colour of the warning levels is opaque', () {
         for (final level in theme.extension<WarningLevelColours>()!.all) {

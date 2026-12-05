@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:universal_ccr_checklist/app.dart';
-import 'package:universal_ccr_checklist/data/settings/settings_store.dart';
 import 'package:universal_ccr_checklist/l10n/app_localizations.dart';
+import 'package:universal_ccr_checklist/ui/disclaimer/disclaimer_view_model.dart';
 import 'package:universal_ccr_checklist/ui/home/home_screen.dart';
 
 import '../support/app_fixtures.dart';
@@ -37,6 +37,11 @@ class _Expected {
   /// translations of key "disclaimerAccept".
   final String accept;
 }
+
+/// The version of the disclaimer text that the texts of [_languages] are.
+/// When a text of the disclaimer changes, change it there, raise
+/// `disclaimerTextVersion`, and set this to the new version. Test fixture.
+const int _versionOfTheseDisclaimerTexts = 1;
 
 /// REQUIREMENTS.md, "Languages": "English by default, with translations for
 /// French, Spanish, German and Polish."
@@ -163,6 +168,20 @@ void main() {
   ) async {
     await startApp(tester, InMemorySettingsStore(), locale: _unsupported);
     await _expectLanguage(tester, _languages['en']!);
+  });
+
+  test('the disclaimer texts are those of the version the application '
+      'keeps with "Do not show anymore"', () {
+    expect(disclaimerTextVersion, _versionOfTheseDisclaimerTexts);
+    for (final MapEntry(key: code, value: expected) in _languages.entries) {
+      expect(
+        lookupAppLocalizations(Locale(code)).disclaimerText,
+        expected.disclaimerText,
+        reason:
+            'a disclaimer text changed: raise disclaimerTextVersion '
+            '(lib/ui/disclaimer/disclaimer_view_model.dart)',
+      );
+    }
   });
 
   test('the texts a diver reads differ from the English ones in the four '

@@ -7,6 +7,7 @@ import 'data/settings/settings_store.dart';
 import 'l10n/app_localizations.dart';
 import 'navigation/app_navigation.dart';
 import 'theme/app_theme.dart';
+import 'ui/disclaimer/disclaimer_gate.dart';
 import 'ui/disclaimer/disclaimer_view_model.dart';
 
 /// The name of the application (REQUIREMENTS.md, "Name").
@@ -37,10 +38,20 @@ const List<LocalizationsDelegate<dynamic>> applicationLocalizationsDelegates =
 ///
 /// The themes are the four of `lib/theme`, and the theme follows the phone
 /// (default P14 of the plan) until the settings of milestone M4.
+///
+/// The [DisclaimerGate] is the `builder` of `MaterialApp`, above the
+/// navigator, so that nothing the navigator shows can be seen before the
+/// disclaimer is accepted.
 class UniversalCcrChecklistApp extends StatelessWidget {
   /// Creates the application on [settings], logging to [log], in [locale]
   /// if given, else in the language of the device; a language the
-  /// application does not have falls back to English.
+  /// application does not have falls back to English. Following the
+  /// language of the device is the present behaviour, and it is not
+  /// decided: REQUIREMENTS.md says "English by default", and the choice at
+  /// first start is question U1 of `docs/step-7/questions-for-arnaud.md`.
+  ///
+  /// A read of [settings] at start that takes longer than
+  /// [settingsReadTimeLimit] counts as failed (see `SettingsRepository`).
   ///
   /// Building it again on the same [settings] is a new start of the
   /// application, as far as the settings go; a test does so by pumping
@@ -50,6 +61,7 @@ class UniversalCcrChecklistApp extends StatelessWidget {
     required this.settings,
     required this.log,
     this.locale,
+    this.settingsReadTimeLimit = defaultSettingsReadTimeLimit,
   });
 
   /// Where the settings of the shell are kept.
@@ -61,13 +73,20 @@ class UniversalCcrChecklistApp extends StatelessWidget {
   /// The language chosen by the user, or null to follow the device.
   final Locale? locale;
 
+  /// How long a read of the settings may take before it counts as failed.
+  final Duration settingsReadTimeLimit;
+
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
         Provider<AppLog>.value(value: log),
         Provider<SettingsRepository>(
-          create: (_) => SettingsRepository(store: settings, log: log),
+          create: (_) => SettingsRepository(
+            store: settings,
+            log: log,
+            readTimeLimit: settingsReadTimeLimit,
+          ),
         ),
         ChangeNotifierProvider<DisclaimerViewModel>(
           create: (context) =>
@@ -88,6 +107,8 @@ class UniversalCcrChecklistApp extends StatelessWidget {
         localizationsDelegates: applicationLocalizationsDelegates,
         onGenerateRoute: AppNavigation.onGenerateRoute,
         onGenerateInitialRoutes: AppNavigation.onGenerateInitialRoutes,
+        // The navigator is never null here: the routes are given above.
+        builder: (context, navigator) => DisclaimerGate(child: navigator!),
       ),
     );
   }
