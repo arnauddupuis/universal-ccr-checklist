@@ -1,0 +1,11 @@
+{
+  "worktree": {
+    "baseRef": "head"
+  },
+  "permissions": {
+    "deny": [
+      "Bash(gh *)",
+      "Edit(/input_data/**)"
+    ]
+  }
+}
