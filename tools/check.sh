@@ -17,7 +17,14 @@ grep -q "applicationId = \"$APPLICATION_ID\"" android/app/build.gradle.kts
 grep -q "namespace = \"$APPLICATION_ID\"" android/app/build.gradle.kts
 grep -q "minSdk = 34" android/app/build.gradle.kts
 grep -q "targetSdk = 36" android/app/build.gradle.kts
+grep -q "compileSdk = 37" android/app/build.gradle.kts
+grep -q 'android:label="CCR Checklist"' android/app/src/main/AndroidManifest.xml          # REQUIREMENTS.md, "Name"
+grep -q 'android:enableOnBackInvokedCallback="true"' android/app/src/main/AndroidManifest.xml
+grep -q "Apache License" LICENSE                                                           # REQUIREMENTS.md, "License"
 test ! -e ios
+
+step "the tools the plan names: Flutter 3.50.1 and Dart 3.14.0"
+"$F" --version --machine | python3 -I -c 'import json,sys; d=json.load(sys.stdin); v=(d["frameworkVersion"], d["dartSdkVersion"]); print(*v); sys.exit(0 if v==("3.50.1", "3.14.0") else 1)'
 
 step "the reading of REQUIREMENTS.md follows the file, and the documents generated from it are current"
 python3 -I tools/requirements-reading/reading.py check docs/step-7/requirements-reading.json > /dev/null
@@ -33,8 +40,8 @@ for sheet in docs/content/*.md; do
   python3 -I tools/content/sheet.py check "$sheet"
 done
 
-step "packages"
-"$F" pub get > /dev/null
+step "packages, exactly the versions of pubspec.lock"
+"$F" pub get --enforce-lockfile > /dev/null
 
 if [ -f l10n.yaml ]; then
   step "translations: generated, and every text exists in the five languages"

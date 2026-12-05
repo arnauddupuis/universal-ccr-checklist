@@ -1,0 +1,161 @@
+# Step 7: open questions for Arnaud
+
+Started on 2026-12-05, during milestone M0. One list for every question that waits for Arnaud, with labels that do not change. He answers in the chat by label, or on the `Arnaud:` line here. An answered question stays in the list with his words.
+
+"I do not know" is a valid answer: the point then stays open. Silence accepts nothing.
+
+Where the labels come from: K = GitHub and tools; N = the sheets of 2026-12-04; R = the new reading of REQUIREMENTS.md ([requirements-findings.md](requirements-findings.md), which gives the quotes behind each R); U = the interface, raised by the reviewers of the first code; F = the format of the content sheets ([FORMAT.md](../content/FORMAT.md)); W = sentences of REQUIREMENTS.md that are stale or unclear.
+
+## Part 1: needed now (milestone M0 and the first content sheet)
+
+### GitHub and tools
+
+**K1. The token.** You pasted the token of your personal account in the chat on 2026-12-05. It is in the transcript of the session on your disk. Will you revoke it and put a new one in `.env`?
+
+- Arnaud:
+
+**K2. CLAUDE.md.** It still says "Never use the `gh` tool, for anything", which your new rule contradicts. May the main session replace that line with: "`gh` is logged in on Arnaud's professional GitHub account: never run it directly. For this project use `tools/gh-perso.sh`, which runs `gh` as his personal account with the token of `.env`. Never print or commit `.env`. Only the main session uses it."
+
+- Arnaud:
+
+**K3. The invalid `GH_TOKEN` in `.claude/settings.json`.** It makes a plain `gh` fail inside this project, so a slip cannot write as your professional account; `tools/gh-perso.sh` overrides it for its own command. The line is in the file, not committed. Keep it, and may the main session commit it?
+
+- Arnaud:
+
+**K4. Pushes.** Your git asks `gh` for the login to github.com. With the personal token a push goes out as `arnauddupuis`. The main session still pushes only when you ask. Is that right?
+
+- Arnaud:
+
+### The sheets of 2026-12-04
+
+**N2.12.** O2ptima sheet, step 15, second value: one reader saw "52.3", the other "52-3". Which mark did you write between the 2 and the 3: a dot, or something else?
+
+- Arnaud:
+
+### The first build
+
+**R1. The disclaimer in a test build.** May a build go to the testers, or to your own phone at the end of M1, with a disclaimer text that you have not validated yet? Or does every build wait for your validation of that text?
+
+- Arnaud:
+
+**U1. The language at first start.** REQUIREMENTS.md says "English by default". On a phone set to French, does the application start in French, or in English until you choose French in the settings? The code written today follows the phone, and falls back to English for a language we do not have.
+
+- Arnaud:
+
+**U2. The time of a checklist.** The date is YYYY-MM-DD. For the time, is "14:05" (24 hours, no seconds) right in every language, English included?
+
+- Arnaud:
+
+**U3. Numbers typed with something around them.** The diver types " 10.2" with a space, or "52 mV" with the unit. Should the application accept it silently and keep 10.2 and 52, or refuse it and show a message? Today it refuses. (A second decimal mark, letters inside the number and thousands separators are always refused.)
+
+- Arnaud:
+
+**U4. The calendar.** In our date field the date is typed and shown as YYYY-MM-DD. If the diver opens the calendar instead, the top of the calendar window shows the chosen day in the phone's style, for example "Wed, Dec 2". Is that acceptable, or must that line be YYYY-MM-DD too?
+
+- Arnaud:
+
+**U5. The colours.** The first themes are grey, with colour kept for the three warning levels (blue, orange, red). To be readable in sunlight the orange is dark, close to brown, in the light theme, and the reds are pale in the dark theme. The four themes are shown in [themes-preview.png](themes-preview.png): a sample screen in light, dark, light high contrast and dark high contrast (the texts in it are examples, not texts of the application). Is "grey, with colour only for warnings" the direction you want, and do these blues, oranges and reds read as blue, orange and red to you?
+
+- Arnaud:
+
+**U6. Red for a wrong entry.** Android's usual colour for "this field is wrong" (a date that does not exist, for example) is red, which is also the colour of a critical warning. Should a wrong entry get another colour, so that red only ever means "critical warning"?
+
+- Arnaud:
+
+**U7. The back gesture on the disclaimer.** On the disclaimer, the back gesture leaves the application, as it does on the first screen of any Android application; the disclaimer shows again at the next start. Is that right, or should back do nothing there, so that the diver must accept or use the home button?
+
+- Arnaud:
+
+**U9. A disclaimer whose text changes.** A tester ticked "Do not show anymore" on today's draft text. Later you validate another text. Must the new text be shown to that tester once again? Today it is: the application remembers which text was accepted.
+
+- Arnaud:
+
+**U8. The texts of the first screens.** They are drafts, marked as such in the code, and they will come to you on the sheet of the application's texts with their French: the disclaimer (today only your sentence "The application does not replace the manufacturer's procedures or proper rebreather training."), "Do not show anymore", "Accept", and one new sentence shown if a part of a screen fails: "This part of the screen could not be shown." One point can be answered now: which word do divers use for "rebreather" in French, Spanish, German and Polish? The drafts use "recycleur" in French and keep "rebreather" in the three others.
+
+- Arnaud:
+
+### The content sheets
+
+**F12. An "ok" in the chat.** When you write in the chat "R1 to R20 ok" about a content sheet, may the main session record it on those rows as your validation, with the date? Or does only an "ok" that you type in the file count?
+
+- Arnaud:
+
+**F6. The label of a field.** REQUIREMENTS.md says every field has "a label to identify it". Is the label a text that the diver reads, for example "Ext." beside a voltage or the name of a battery on a chart, which you then validate on the sheet? Or an internal name that the diver never sees?
+
+- Arnaud:
+
+**F2. A value exactly on a printed limit.** The forms print limits in several ways: "(>1.25V)", "(min 7.6V)", "Readings should be between 10 and 14 mV", "9.0 to 10.0 bar". REQUIREMENTS.md says, for the FX CCR tables only, that "a value exactly on the tolerance is inside it". Is there one rule for all printed limits (a value exactly on the printed number is inside the limit, no warning), or do you decide it row by row on each sheet? Example: the Sidewinder battery at exactly 1.25 V with "(>1.25V)".
+
+- Arnaud:
+
+**F10. Our version of a checklist.** Proposed: a whole number (1, 2, 3…) that goes up by one each time a validated checklist changes, a corrected word included. Do you agree?
+
+- Arnaud:
+
+**F11. The general values.** REQUIREMENTS.md gives values that belong to no unit: "60 seconds for the negative check, as a maximum, and 3 minutes for the positive check", "after 6 hours by default", "1 month before the limit", "the 28 of that month". Proposed: they are listed in one part of the cell types sheet and you validate them there, line by line, like the rest. Do you agree?
+
+- Arnaud:
+
+## Part 2: needed soon (milestones M2 and M3)
+
+**R2. Cells created for a past checklist.** Your Sidewinder has cells installed on 2026-10-01 in the application. You type a paper checklist dated 2026-03-15. The application creates cells for that date. Which installation date do they get: the date of the checklist, no date, or a date you type?
+
+- Arnaud:
+
+**R3. Imperial and depths inside a text.** With the Imperial setting, a reminder says "a bubble check before 3 m". Is it shown in feet, or as printed?
+
+- Arnaud:
+
+**R4. The age of a cell in a past checklist.** A cell was installed on 2025-06-01. You type a paper checklist dated 2026-03-15: on that day the cell was 9 months old; today it is 18 months old. Does that checklist show an age warning?
+
+- Arnaud:
+
+**R5. "So it is decided case by case".** REQUIREMENTS.md, on durations that are a maximum, ends with "so it is decided case by case". Your answer of 2026-12-02 stopped before these words; they were added when it was recorded. Keep them, or strike them?
+
+- Arnaud:
+
+**R6. An empty mandatory value.** On the Sidewinder the millivolts in air are still empty. Can the diver tick the steps after them and fill the millivolts later? (The checklist cannot be completed without them: that part is decided.)
+
+- Arnaud:
+
+**F7. The application's own texts.** The plan names five texts for you to validate line by line: the disclaimer, the warning on the linearity worksheet, the warning on re-used absorbent, the final question, the two closing lines. Do you also want to validate the others, such as the "draft" notice, the notice on translations not checked by a diver, the cell age warnings, the message for a missing manufacture date, and "Aborted / Do not dive"?
+
+- Arnaud:
+
+**F8. A test build before the cell types are validated.** The "draft" notice exists for a unit you have not validated. What must a test build show while the cell types sheet (the levels of 10, 9.5, 9 and 35 mV, the 75%) or the texts sheet is not validated yet?
+
+- Arnaud:
+
+**F9. An undecided row in a test build.** On a draft unit, a row still has a question (a limit or a duration not decided). What does the test build show for that row: the step without that limit, or nothing until it is decided?
+
+- Arnaud:
+
+**F14. The 75% and the 18 months.** (a) Is the 75% of the linearity one value for the whole application, or a level that each cell type carries and the user can edit? (b) Does the warning at 18 months from the manufacture date also apply to a solid state sensor?
+
+- Arnaud:
+
+**W1 to W4. Four sentences of REQUIREMENTS.md.** They are stale or unclear; [requirements-findings.md](requirements-findings.md), section 3, quotes each with the reason. They are your text: say for each whether you change it.
+
+- W1: "the galvanic cells are nearing their end of life", while the warning applies to the three age limits, solid state included.
+- W2: "The O2ptima CM has 3 checklists in `input_data`", while a fourth one, the Post Dive Checklist, is named further down.
+- W3: "A value outside the range printed by a checklist is a warning." You confirmed that printed upper limits apply; no sentence names the upper side.
+- W4: "the 2 rEvo documents" and "the two documents differ", while there are three. This one waits for the rEvo sheet.
+
+- Arnaud:
+
+## Part 3: asked later, on a content sheet or at a gate
+
+These are listed so that nothing is lost. Each is asked when its sheet or its gate comes.
+
+- **R7.** The limits and the scope of the import of paper sheets: at gate 3, after the measurement of M1.
+- **F1.** FX CCR: does a lettered sub-step get its own tick, or only its step? On the FX CCR sheet.
+- **F3.** Sidewinder: the two steps that print a limit and no blank ("should hold .18/.19", "above 1.00"): do they get a field to record the value? On the Sidewinder sheet.
+- **F4.** When a unit has several checklists (O2ptima CM, rEvo), after which one is its reminder list shown? On those sheets.
+- **F5.** Symbios, "O₂ Sensors Manufacture Date": typed at each run, or shown from the cells of the unit? On the Symbios sheet.
+- **F13.** If a field with a depth, a weight or a pressure in psi is kept from the KISS checklist, which unit? On the Sidewinder sheet.
+- **F15.** rEvo: "Negative test (start)" and, six lines lower, "Negative test ok?": which row carries the timer? On the rEvo sheet.
+- The 22 other points that the new reading sends to the content sheets are in [requirements-findings.md](requirements-findings.md), section 4.
+
+## Not asked: decided by the main session
+
+Decisions about tooling, engineering and presentation that needed no domain knowledge are in [decisions.md](decisions.md), each with its reason. You can overrule any of them.
