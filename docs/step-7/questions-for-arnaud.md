@@ -76,7 +76,7 @@ Where the labels come from: K = GitHub and tools; N = the sheets of 2026-12-04; 
 
 **U10. "When the application starts".** The disclaimer "is shown when the application starts". Today that means a fresh start. If the application was left in the background and comes back hours later, still alive, it is not shown again. Is that right?
 
-- Arnaud:
+- Arnaud: "No. It shows when the application starts and it remains on until the diver click on "Accept". But it does not show every time the app loose focus and comes back from the background." (written on TX1 of `docs/content/app-texts.md`, 2026-12-05; his "No" answers the words of that sheet, "whether it is shown again when the application comes back from the background")
 
 **U11. The copyright notice.** REQUIREMENTS.md says "The copyright owner is Arnaud Dupuis." Where must the notice appear (the "About" screen, a NOTICE file, both), with which year, and does every source file get the Apache header?
 
