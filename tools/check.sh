@@ -37,6 +37,17 @@ python3 -I tools/requirements-reading/reading.py render docs/step-7/requirements
 python3 -I tools/step5-plan/generate.py > /dev/null
 git diff --quiet -- docs/step-7/requirements-reading.md docs/step-5/requirements-coverage.md docs/step-5/question-map.md docs/step-5/sidewinder-merge-worksheet.md
 
+step "content sheets (gate 1): the tests of the script, then every sheet of docs/content"
+python3 -I -B -m unittest discover -s tools/content/tests
+# Every sheet is checked, also after one fails, so that one run lists the failures of all of them.
+sheets_ok=0
+for sheet in docs/content/*.md; do
+  [ -e "$sheet" ] || continue
+  case "$(basename "$sheet")" in FORMAT.md | VALIDATIONS.md) continue ;; esac
+  python3 -I tools/content/sheet.py check "$sheet" || sheets_ok=1
+done
+test "$sheets_ok" = 0
+
 step "the gates already met still hold: every requirement of those milestones has its proof"
 DONE="$({ grep -v '^#' tools/gates-done.txt || true; } | tr '\n' ' ')"   # grep exits 1 when the list is empty
 if [ -n "${DONE// /}" ]; then
