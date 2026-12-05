@@ -12,7 +12,7 @@ State on 2026-12-04.
 2. **The 37 questions and their follow-ups are all answered:** see "Answers from Arnaud".
 3. **The proposed defaults P1 to P31 stand.** He amended one, P19: he also wants a version signed with a private key of ours.
 
-Still his during step 7: each content sheet, line by line (gate 1); the limits and the scope of the import after its measurement (gate 3); the disclaimer; and whether the two signed versions share one signature (recommended, not answered).
+Still his during step 7: each content sheet, line by line (gate 1); the limits and the scope of the import after its measurement (gate 3); and the disclaimer. The two signed versions share one signature (agreed on 2026-12-05).
 
 ## How this plan was made
 
@@ -139,7 +139,7 @@ Order:
 
 ## What still waits for an answer
 
-Nothing blocks the start of step 7: every question is answered, the defaults stand and the plan is validated. One point is still to settle, before the first upload to Play: whether the two signed versions share one signature (P19).
+Nothing blocks the start of step 7: every question is answered, the defaults stand and the plan is validated. The signing key is decided too (P19): one signature for both versions.
 
 ## Three gates
 
@@ -240,7 +240,7 @@ About presentation and tooling. **Arnaud accepted them on 2026-12-04 ("The defau
 | P16 | Timers on screen: the end of a timer does not mark the step as passed; a running timer stays visible while scrolling; "keep going" counts up; several timers can run at once. |
 | P17 | Charts: one line per cell, at most four lines per chart (five cells give two charts with the same scale); the axis follows the data; the levels of the cell type are drawn; the battery chart is in the unit recorded; no statistic on the time a checklist took. |
 | P18 | The 85% coverage is measured on unit and widget tests; generated code is excluded. |
-| P19 | The APK on GitHub is the one signed by Play, so that a diver can change channel without losing the history. **Amended by Arnaud on 2026-12-04:** "I would also have a version signed with a private key of ours for people to install the application without using the play store if they so desire." Android updates an application only over one signed with the same key, so two different keys would make two applications. The research gives one way to have a single signature: generate our own app signing key and give a copy to Google when Play App Signing is configured (build-test 6.3). Recommended to him on 2026-12-04; to confirm before the first upload. |
+| P19 | The APK on GitHub is the one signed by Play, so that a diver can change channel without losing the history. **Amended by Arnaud on 2026-12-04:** "I would also have a version signed with a private key of ours for people to install the application without using the play store if they so desire." Android updates an application only over one signed with the same key, so two different keys would make two applications. The research gives one way to have a single signature: generate our own app signing key and give a copy to Google when Play App Signing is configured (build-test 6.3). Recommended to him on 2026-12-04. **He agreed on 2026-12-05:** "Yes for the signing key, same signature for both." |
 | P20 | No size limit for the application; recognition models of up to about 30 MB are accepted. |
 | P21 | A step with a required value keeps its own Pass control: typing the value does not mark the step as passed. |
 | P22 | The lists of a unit are shown in the order of their source documents. The application does not chain one checklist into the next. |
@@ -440,7 +440,7 @@ Arnaud: "The defaults stand and I validate the plan. For P19, I would also have 
 
 ### Open
 
-No question of the plan is open. One point came with the validation: whether the version signed with our own key and the Play version share one signature (see P19). Arnaud only said that he wants a version signed with a key of ours; the single signature is a recommendation he has not answered. It is to be settled before the first upload to Play.
+No question of the plan is open. The one point that came with the validation, whether the version signed with our own key and the Play version share one signature, was answered on 2026-12-05: yes, the same signature for both, with our own signing key given to Google when Play App Signing is set up (see P19).
 
 ### What the answers changed in the plan
 

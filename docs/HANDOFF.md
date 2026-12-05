@@ -2,7 +2,7 @@
 
 State of the project for a session that starts with no memory of the previous ones. Read [CLAUDE.md](../CLAUDE.md) and [REQUIREMENTS.md](../REQUIREMENTS.md) first; this file only adds what they do not say.
 
-Last updated: 2026-12-04, late in the evening (the clock of this machine, US Pacific time), at the end of step 6. The plan is validated. Step 7, the development, has not started.
+Last updated: 2026-12-05 (the clock of this machine, US Pacific time), at the end of step 6. The plan is validated. Step 7, the development, has not started.
 
 ## Do this first
 
@@ -35,11 +35,11 @@ The application ID is `io.github.arnauddupuis.universalccrchecklist` (A35 a). `f
 
 ### What waits for Arnaud during step 7
 
-None of these blocks the start. Two are needed sooner than they look: the plan starts the Play tests as soon as a build with the disclaimer exists, which is the end of M0, so ask about the signing key and the Play account early in M0.
+None of these blocks the start. One is needed sooner than it looks: the plan starts the Play tests as soon as a build with the disclaimer exists, which is the end of M0, so ask about the Play account early in M0.
 
 - **Every content sheet,** line by line (gate 1). Nothing a diver reads is in the public release before he validated it. The rEvo sheet has the most questions, among them whether the v0.6 card changes the checklists: REQUIREMENTS.md still names two rEvo documents and there are three.
 - **The disclaimer:** he validates a proposal (A33).
-- **Signing, before the first upload to Play.** With his validation he amended default P19: he also wants a version signed with a private key of ours, for people who install without the Play Store. Android only updates an application over one signed with the same key, so two keys would make two applications. The research gives a way to have one: generate our own app signing key and give a copy to Google when Play App Signing is configured ([step-5/research/build-test.md](step-5/research/build-test.md), 6.3). This was recommended to him on 2026-12-04 and he has not answered: ask him, do not assume it.
+- **Signing: decided, to apply before the first upload to Play.** With his validation he amended default P19: he also wants a version signed with a private key of ours, for people who install without the Play Store. On 2026-12-05 he agreed that both versions have the same signature ("Yes for the signing key, same signature for both"): we generate our own app signing key and give a copy to Google when Play App Signing is configured ([step-5/research/build-test.md](step-5/research/build-test.md), 6.3). The key must never be in the repository nor given to an agent's worktree; where it is kept is his to say when it is generated.
 - **The Play account.** His account dates from 2017, was deactivated for inactivity and is being recovered. The plan assumes it counts as a new one: 12 testers for 14 days before production (A32).
 - **The limits and the scope of the import,** after M1 (gate 3).
 
@@ -123,5 +123,5 @@ Things learned over the sessions that are not written elsewhere.
 
 - Flutter 3.50.1 and Dart 3.14.0 are in `/home/arnaud/Local_Installs/flutter/bin/`, not on PATH. Android platforms 35, 36 and 37 are installed in `/home/arnaud/Android/Sdk`.
 - `gmsaas` now uses the same Android SDK as Flutter, `/home/arnaud/Android/Sdk` (A37 a). Arnaud says his Genymotion Desktop licence is permanent (A37 b); `gmtool license info` still printed an expiry date two days ahead on 2026-12-04, which a licence server renews. Check it before using the local device.
-- Research builds of 2026-12-02 installed things in that SDK: CMake 3.22.1, platform android-35 and NDK 28.2.13676358. Arnaud was told about CMake that day, and about the two others in the last message of the session that wrote this handoff.
+- Research builds of 2026-12-02 installed things in that SDK: CMake 3.22.1, platform android-35 and NDK 28.2.13676358. Arnaud was told about CMake that day, and about the two others on 2026-12-04; he did not ask to remove them.
 - More in [step-5/research/build-test.md](step-5/research/build-test.md), section 0, written on 2026-12-02: where it differs from this list, this list is newer.
