@@ -34,11 +34,14 @@ git diff --quiet -- docs/step-7/requirements-reading.md docs/step-5/requirements
 
 step "content sheets (gate 1): the tests of the script, then every sheet of docs/content"
 python3 -I -m unittest discover -s tools/content/tests
+# Every sheet is checked, also after one fails, so that one run lists the failures of all of them.
+sheets_ok=0
 for sheet in docs/content/*.md; do
   [ -e "$sheet" ] || continue
   case "$(basename "$sheet")" in FORMAT.md | VALIDATIONS.md) continue ;; esac
-  python3 -I tools/content/sheet.py check "$sheet"
+  python3 -I tools/content/sheet.py check "$sheet" || sheets_ok=1
 done
+test "$sheets_ok" = 0
 
 step "packages, exactly the versions of pubspec.lock"
 "$F" pub get --enforce-lockfile > /dev/null

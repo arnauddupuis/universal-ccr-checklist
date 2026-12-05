@@ -2,6 +2,7 @@
 
 - Sheet: application texts
 - Format: 2
+- Version: 1
 - Last numbers: TX4 Q1
 - Removed: TX4
 
@@ -23,7 +24,6 @@
 
 ### Text TX3
 - Text: ? (Q1)
-  - Origin: PROPOSED
 - Shown: a sample place, invented for the tests
 - Arnaud:
 

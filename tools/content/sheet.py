@@ -1,60 +1,47 @@
 #!/usr/bin/env python3
-"""Checks and seals a content sheet. The specification is docs/content/FORMAT.md, format version 2:
-its syntax, its tables of keys and its section "What the script checks", whose numbered checks
-are implemented below one by one, each under its number.
+"""Checks, seals, unseals and shows a content sheet. The specification is docs/content/FORMAT.md, format
+version 2 as corrected after the trial on real forms: its syntax, its tables of keys and its section
+"What the script checks", whose numbered checks are implemented below one by one, each under its number.
 
 Run from the repository root:
 
-  python3 -I tools/content/sheet.py check docs/content/<sheet>.md
-  python3 -I tools/content/sheet.py seal  docs/content/<sheet>.md --date YYYY-MM-DD --words "<his words>"
+  python3 -I tools/content/sheet.py check  docs/content/<sheet>.md
+  python3 -I tools/content/sheet.py seal   docs/content/<sheet>.md --date YYYY-MM-DD --words "<his words>"
+  python3 -I tools/content/sheet.py unseal docs/content/<sheet>.md
+  python3 -I tools/content/sheet.py view   docs/content/<sheet>.md <out.md>
 
-check prints one line per failure (file, line, number of the check, block, what is wrong) and exits 0
-only when no check fails. It writes nothing. seal refuses what checks 40 to 43 refuse, and otherwise
-writes the part "## Validation" at the end of the sheet and adds one line to VALIDATIONS.md.
+check prints one line per failure (file, line, number of the check, part of the check, block, what is
+wrong) and exits 0 only when no check fails. It writes nothing. seal refuses what checks 40 to 44
+refuse, otherwise writes the part "## Validation" and one line of VALIDATIONS.md, then checks the result
+and restores both files if the result fails. unseal removes the part "## Validation", and only it.
+view writes a Markdown view of a sheet for reading; nothing reads it back.
 
 Where the files are looked for:
   - from the repository root (the current directory): REQUIREMENTS.md, docs/step-5/plan.md,
-    docs/step-3/evidence/claims.json, and the paths of the "Transcription" and "File" lines;
-  - in the folder of the sheet: cell-types.md, app-texts.md and VALIDATIONS.md. For a real sheet that
-    folder is docs/content/, the folder FORMAT.md names.
+    docs/step-3/evidence/claims.json, docs/step-7/questions-for-arnaud.md, and the paths of the
+    "Transcription" and "File" lines;
+  - in the folder of the sheet: cell-types.md, app-texts.md and VALIDATIONS.md.
 
 When check 1 or check 2 fails, the lines cannot be read as a sheet and no later check runs.
 
-One failure, one number. Several checks of FORMAT.md name the same thing (for example check 8 and
-check 26 both name "Parent"). The rule used here: the most specific check that names a thing reports
-it, and a more general check stays silent on it, so that one fault prints one check number.
-  - check 3 (keys of a block) leaves to their own checks: the keys a row needs or may have for its
-    kind (15, 24 to 29, 31), the keys of a Column (33), File/Address/SHA-256 (10), the order of History
-    against Arnaud (37) and the whole part ## Validation (38);
-  - check 4 (grammar) leaves the value of Sheet and Format to 5, the 64 hexadecimal characters of
-    SHA-256 to 10, and the form of History lines to 37;
-  - check 8 (identifiers exist) reports a battery in a Value, the value of a Label, Option or Limit,
-    From, Cell type and the identifiers of a Formula; it leaves Parent to 26, Hardware to 32, Fills and
-    Worksheet to 33, Made from and Shown after to 35, About and Questions to 36, the identifiers of a
-    Rule to 30, placeholders to 18, ANSWER and MANUAL origins to 17 and source keys in addresses to 11
-    and 17;
-  - check 11 (addresses) reports the addresses of Source, Item, Printed limit and Printed duration
-    lines; a PRINTED origin or a Quote sub-line is check 17, a Printed line is check 14;
-  - check 17 (origins present) leaves to their own checks the origins of short texts (16), of Why on a
-    changed, merged or new row (15), of Limit V (29), of Rule (30), of Duration, Role and Step (31), of
-    Place (34), and a Printed limit or Printed duration whose Limit or Duration lines are all none
-    without an origin (21, 22);
-  - check 25 leaves a step row in a reminder list to 24; check 24 leaves a header row with Label to 28
-    and with Limit, Rule or Duration to 29, and a sub-step without its own tick to 27.
-A check that depends on another one (the text of an address that does not resolve, the top parent of
-a row whose Parent is missing) is skipped where the other one fails.
+One failure, one number. Several checks name the same thing; the most specific check reports it and a
+more general one stays silent (FORMAT.md, "What the script checks"). Each failure also names its part:
+the part codes are the keys of PARTS below, and every part has a test (tools/content/tests).
 """
 import datetime, hashlib, json, pathlib, re, sys
 
 REQ_FILE = 'REQUIREMENTS.md'
 PLAN_FILE = 'docs/step-5/plan.md'
 CLAIMS_FILE = 'docs/step-3/evidence/claims.json'
+QUESTIONS_FILE = 'docs/step-7/questions-for-arnaud.md'
 VALIDATIONS = 'VALIDATIONS.md'
 NOT_SHEETS = ('FORMAT.md', VALIDATIONS)
+REQ_MIN = 15          # FORMAT.md, "Origins": a REQ origin quotes at least a whole clause
+GENERAL = 'GENERAL'   # ANSWER GENERAL F2: a question of docs/step-7/questions-for-arnaud.md
 
 # ------------------------------------------------------------------ shared grammar (FORMAT.md, "Tables of keys")
 QM = r'\? \(Q\d+\)'
-NUM = r'\d+(?:\.\d+)?'
+NUM = r'(?:0|[1-9]\d*)(?:\.\d*[1-9])?'
 DATE = r'\d{4}-\d{2}-\d{2}'
 UNIT = r'(?:mV|V|bar|%|s|min|h|months|years)'
 LEVEL = r'(?:info|warning|critical)'
@@ -62,6 +49,8 @@ WORD = r'(?:at or below|at or above|below|above)'
 ROLE = r'(?:negative check|positive check|pre-breathe)'
 TYPE = r'(?:number|choice|text|date|cell millivolts in air|cell millivolts in oxygen|battery B\d+)'
 KEY = r'[A-Z]+'
+LABEL = r'[A-Z]\d+(?:\.\d+)?'
+QUOTED = r'"[^\n]*"'
 
 
 def q(x):
@@ -69,32 +58,38 @@ def q(x):
     return f'(?:{x}|{QM})'
 
 
-LIMIT = f'{q(LEVEL)} when {q(WORD)} {q(NUM)} {q(UNIT)}'
+TOL = (f'(?:more than|{QM}) {q(NUM)} {q(UNIT)} from {q(NUM)} {q(UNIT)}'
+       f'|{q(NUM)} {q(UNIT)} or more from {q(NUM)} {q(UNIT)}')
+LIMIT = f'{q(LEVEL)} when (?:{q(WORD)} {q(NUM)} {q(UNIT)}|{TOL})'
 VALUE = f'{q(TYPE)}, {q(UNIT + "|none")}, {q("required|optional")}(?:, per cell)?'
 HOLDS = f'{q(TYPE + "|linearity")}, {q(UNIT + "|none")}(?:, {q("required|optional")})?'
-DURATION = f'(?:{q(NUM)} {q("s|min")}|default), {q("minimum|maximum")}, keep going {q("yes|no")}(?:, for {ROLE})?'
+DURATION = (f'(?:{q(NUM)} {q("s|min")}, {q("minimum|maximum")}, keep going {q("yes|no")}'
+             f'|default, keep going {q("yes|no")})(?:, for {ROLE})?')
 HARDWARE = r'(?:always|O\d+|not O\d+)'
 
 
 def rule_re(ident):
     i = q(ident)
-    return (f'{q(LEVEL)} when (?:{i} {q(WORD)} {i}|{i} more than {q(NUM)} {q(UNIT)} from {i}'
+    return (f'{q(LEVEL)} when (?:{i} {q(WORD)} {i}|{i} (?:more than|{QM}) {q(NUM)} {q(UNIT)} from {i}'
             f'|{i} {q(NUM)} {q(UNIT)} or more from {i})')
 
 
-ADDRESS = re.compile(r'(?P<key>[A-Z]+) (?:(?P<item>S\d+\.\d+)(?: (?P<form>part|sub) "(?P<t1>.*)"| "(?P<t2>.*)")?'
-                     r'|(?P<kind>header|section|table|other) "(?P<t3>.*)")|(?P<m>M\d+)')
-ORIGIN = re.compile(r'REQ "(?P<req>.*)"|ANSWER A(?P<a>\d+)(?: (?P<al>[a-z]))?|ANSWER P(?P<p>\d+)|ANSWER Q(?P<q>\d+)'
-                    r'|ANSWER (?P<bid>[A-Z]+\d+(?:\.[a-z])?) (?P<bdate>' + DATE + r')|ANSWER (?P<akey>[A-Z]+) "(?P<atext>.*)"'
-                    r'|PRINTED (?P<addr>.*)|MANUAL (?P<man>M\d+)|(?P<prop>PROPOSED)')
+ADDRESS = re.compile(r'(?P<key>[A-Z]+) (?:(?P<item>S\d+\.\d+)(?: (?P<form>part|sub) "(?P<t1>.+)"| "(?P<t2>.+)")?'
+                     r'|(?P<kind>header|section|table|other) "(?P<t3>.+)")|(?P<m>M\d+)')
+ORIGIN = re.compile(r'REQ "(?P<req>.+)"|ANSWER A(?P<a>\d+)(?: (?P<al>[a-z]))?|ANSWER P(?P<p>\d+)|ANSWER Q(?P<q>\d+)'
+                    r'|ANSWER GENERAL (?P<gen>' + LABEL + r')'
+                    r'|ANSWER (?P<bid>[A-Z]+\d+(?:\.[a-z])?) (?P<bdate>' + DATE + r')|ANSWER (?P<akey>[A-Z]+) "(?P<atext>.+)"'
+                    r'|PRINTED (?P<addr>.+)|MANUAL (?P<man>M\d+)|(?P<prop>PROPOSED)')
 PLACEHOLDER = re.compile(r'\{([^{}]*)\}')
 QM_ANY = re.compile(r'\? \(Q(\d+)\)')
+ELLIPSIS = ('…', '...')
+VERSIONS = r'(?:L\d+=\d+(?: L\d+=\d+)*|sheet=\d+)'
+VLINE = re.compile(r'- (\S+\.md), (' + DATE + r'), (sha256:[0-9a-f]{64}), (' + VERSIONS + r'), "(.*)"')
 
 # Kinds of sheet, the codes of their identifiers (order of "Identifiers") and the order of their parts.
 CODES = {'unit': ['L', 'S', 'R', 'V', 'Q', 'O', 'B', 'W', 'C', 'M', 'N'],
          'cell types': ['CT', 'LV', 'WD', 'WP', 'GR', 'Q'],
          'application texts': ['TX', 'Q']}
-# Headings: regex -> (block type, level, parent block types). The identifier is group 1 when there is one.
 HEADINGS = {
     'unit': [(r'# Content sheet: (.+)', 'head', None), (r'## Sources', 'sources', None),
              (r'### Source (\S+)', 'source', 'sources'), (r'### Quote (M\d+)', 'quote', 'sources'),
@@ -125,49 +120,54 @@ WITH_ARNAUD = {'source', 'model', 'option', 'battery', 'worksheet', 'column', 'l
                'question', 'celltype', 'level', 'wd', 'part', 'grule', 'text'}
 
 # ------------------------------------------------------------------ tables of keys
-# Each key: (name, rank, origin, repeated). Keys of equal rank may alternate. origin is one of
-# 'no', 'yes', 'quoted' (when quoted), 'unless_qm', 'unless_whole_qm', 'moved', 'optional', 'none_printed',
-# 'not_qm', 'kept'. A key named 'X V' carries a value identifier. Questions, History and Arnaud are
-# added to every block that has an Arnaud: line.
+# Each key: (name, rank, origin, repeated). Keys of equal rank may alternate; their order is then checked by
+# a rule of its own (the value part of a row, Source and Printed). origin is one of:
+#   'no'      no Origin sub-line;              'yes'   at least one, unless the value is a whole ? (Qn);
+#   'text'    a short text: check 16;          'value' Value: none of a row (check 23);
+#   'limit'   Limit lines (checks 21, 29, 17); 'duration' (checks 22, 31); 'moved' (34); 'optional' (31);
+#   'kept'    Kept: no (17).
+# A key named 'X V' carries a value identifier. Questions, History and Arnaud close every block with Arnaud.
 T = {
-    'head': [('Sheet', 0, 'no', 0), ('Format', 1, 'no', 0), ('Last numbers', 2, 'no', 0), ('Removed', 3, 'no', 0)],
-    'source': [('Document', 0, 'yes', 0), ('Revision', 1, 'quoted', 0), ('File', 2, 'no', 0), ('Address', 3, 'no', 0),
+    'head': [('Sheet', 0, 'no', 0), ('Format', 1, 'no', 0), ('Version', 2, 'no', 0), ('Last numbers', 3, 'no', 0),
+             ('Removed', 4, 'no', 0)],
+    'source': [('Document', 0, 'text', 0), ('Revision', 1, 'text', 0), ('File', 2, 'no', 0), ('Address', 3, 'no', 0),
                ('SHA-256', 4, 'no', 0), ('Transcription', 5, 'no', 0)],
     'quote': [('From', 0, 'no', 0), ('Page', 1, 'no', 0), ('Text', 2, 'no', 0), ('Evidence', 3, 'no', 0)],
-    'model': [('Id', 0, 'no', 0), ('Name', 1, 'yes', 0), ('Cells allowed', 2, 'unless_qm', 0),
-              ('Cells by default', 3, 'unless_qm', 0)],
-    'option': [('Name', 0, 'yes', 0)], 'battery': [('Name', 0, 'yes', 0)],
-    'worksheet': [('Title', 0, 'quoted', 0), ('Definition', 1, 'no', 0), ('Rule', 2, 'yes', 1), ('Shows', 3, 'no', 0)],
-    'column': [('Label', 0, 'quoted', 0), ('Part', 1, 'yes', 0), ('Filled', 2, 'unless_qm', 0), ('Holds', 3, 'no', 0),
-               ('Formula', 4, 'unless_qm', 0), ('Shown', 5, 'unless_qm', 0), ('Printed limit', 6, 'no', 1),
-               ('Limit', 7, 'unless_whole_qm', 1)],
-    'list': [('Title', 0, 'quoted', 0), ('Kind', 1, 'no', 0), ('Version', 2, 'no', 0), ('Made from', 3, 'no', 0),
-             ('Shown after', 4, 'not_qm', 0)],
-    'section': [('Title', 0, 'quoted', 0)],
+    'model': [('Id', 0, 'no', 0), ('Name', 1, 'text', 0), ('Cells allowed', 2, 'yes', 0),
+              ('Cells by default', 3, 'yes', 0)],
+    'option': [('Name', 0, 'text', 0)], 'battery': [('Name', 0, 'text', 0)],
+    'worksheet': [('Title', 0, 'text', 0), ('Definition', 1, 'no', 0), ('Printed limit', 2, 'no', 1),
+                  ('Rule', 2, 'yes', 1), ('Shows', 3, 'no', 0)],
+    'column': [('Label', 0, 'text', 0), ('Part', 1, 'yes', 0), ('Filled', 2, 'yes', 0), ('Content', 3, 'text', 0),
+               ('Holds', 4, 'no', 0), ('Formula', 5, 'yes', 0), ('Shown', 6, 'yes', 0),
+               ('Printed limit', 7, 'no', 1), ('Limit', 7, 'limit', 1)],
+    'list': [('Title', 0, 'text', 0), ('Kind', 1, 'no', 0), ('Version', 2, 'no', 0), ('Made from', 3, 'no', 0),
+             ('Shown after', 4, 'yes', 0)],
+    'section': [('Title', 0, 'text', 0)],
     'row': [('Kind', 0, 'no', 0), ('Parent', 1, 'no', 0), ('Text', 2, 'no', 1), ('Source', 3, 'no', 1),
             ('Printed', 3, 'no', 1), ('Why', 4, 'yes', 0), ('Place', 5, 'moved', 0), ('Field', 6, 'no', 0),
-            ('Step', 7, 'optional', 0), ('Role', 8, 'unless_qm', 1), ('Value', 9, 'no', 1), ('Value V', 9, 'unless_whole_qm', 1),
-            ('Label V', 9, 'quoted', 1), ('Option V', 9, 'yes', 1), ('Printed limit', 10, 'no', 1),
-            ('Limit', 11, 'none_printed', 1), ('Limit V', 11, 'limit_v', 1), ('Rule', 12, 'yes', 1),
-            ('Printed duration', 13, 'no', 1), ('Duration', 14, 'duration', 1), ('Hardware', 15, 'no', 0),
-            ('Fills', 16, 'no', 0), ('Worksheet', 17, 'no', 0), ('Shows', 18, 'no', 0)],
+            ('Step', 7, 'optional', 0), ('Role', 8, 'yes', 1),
+            ('Value', 9, 'value', 1), ('Value V', 9, 'yes', 1), ('Label V', 9, 'text', 1), ('Option V', 9, 'text', 1),
+            ('Printed limit', 9, 'no', 1), ('Limit', 9, 'limit', 1), ('Limit V', 9, 'limit', 1), ('Rule', 9, 'yes', 1),
+            ('Printed duration', 10, 'no', 1), ('Duration', 11, 'duration', 1), ('Hardware', 12, 'no', 0),
+            ('Fills', 13, 'no', 1), ('Worksheet', 14, 'no', 0), ('Shows', 15, 'no', 0)],
     'nblock': [('Item', 0, 'no', 0), ('Printed', 1, 'no', 0), ('Kept', 2, 'kept', 0)],
-    'question': [('About', 0, 'no', 0), ('Question', 1, 'no', 0)],
+    'question': [('About', 0, 'no', 0), ('Question', 1, 'no', 0), ('Waits for', 2, 'no', 0)],
     'validation': [('Validated by Arnaud on', 0, 'no', 0), ('His words', 1, 'no', 0), ('Fingerprint', 2, 'no', 0)],
-    'celltype': [('Name', 0, 'yes', 0), ('Kind', 1, 'unless_qm', 0)],
-    'level': [('Cell type', 0, 'no', 0), ('Quantity', 1, 'no', 0), ('Limit', 2, 'unless_whole_qm', 0)],
+    'celltype': [('Name', 0, 'text', 0), ('Kind', 1, 'yes', 0)],
+    'level': [('Cell type', 0, 'no', 0), ('Quantity', 1, 'no', 0), ('Limit', 2, 'limit', 0)],
     'wd': [('What', 0, 'no', 0), ('Shows', 1, 'no', 0)],
-    'part': [('Filled', 0, 'unless_qm', 0), ('Holds', 1, 'no', 0), ('Formula', 2, 'unless_qm', 0),
-             ('Shown', 3, 'unless_qm', 0), ('Limit', 4, 'unless_whole_qm', 1)],
-    'grule': [('What', 0, 'no', 0), ('Value', 1, 'unless_qm', 0), ('Kind', 2, 'unless_qm', 0), ('Default for', 3, 'no', 0)],
-    'text': [('Text', 0, 'yes', 0), ('Shown', 1, 'no', 0), ('Placeholder', 2, 'no', 1)],
+    'part': [('Filled', 0, 'yes', 0), ('Content', 1, 'text', 0), ('Holds', 2, 'no', 0), ('Formula', 3, 'yes', 0),
+             ('Shown', 4, 'yes', 0), ('Limit', 5, 'limit', 1)],
+    'grule': [('What', 0, 'no', 0), ('Value', 1, 'yes', 0), ('Kind', 2, 'yes', 0), ('Default for', 3, 'no', 0)],
+    'text': [('Text', 0, 'text', 0), ('Shown', 1, 'no', 0), ('Placeholder', 2, 'no', 1)],
 }
 for _b in WITH_ARNAUD:
     if _b != 'question':
         T[_b] = T[_b] + [('Questions', 90, 'no', 0)]
-    T[_b] = T[_b] + [('History', 91, 'no', 1), ('Arnaud', 92, 'no', 0)]
+    T[_b] = T[_b] + [('History', 91, 'no', 1), ('Arnaud', 91, 'no', 0)]
 REQUIRED = {'head': ['Sheet', 'Format', 'Last numbers', 'Removed'],
-            'source': ['Document', 'Revision', 'Transcription'], 'quote': ['From', 'Page', 'Text', 'Evidence'],
+            'source': ['Document', 'Revision'], 'quote': ['From', 'Page', 'Text', 'Evidence'],
             'model': ['Id', 'Name', 'Cells allowed', 'Cells by default'], 'option': ['Name'], 'battery': ['Name'],
             'worksheet': ['Title', 'Definition'], 'column': ['Label'], 'list': ['Title', 'Kind', 'Version', 'Made from'],
             'section': ['Title'], 'row': ['Kind'], 'nblock': ['Item', 'Kept'], 'question': ['About', 'Question'],
@@ -175,20 +175,169 @@ REQUIRED = {'head': ['Sheet', 'Format', 'Last numbers', 'Removed'],
             'grule': ['What', 'Value'], 'text': ['Text', 'Shown'], 'validation': []}
 for _b in WITH_ARNAUD:
     REQUIRED[_b] = REQUIRED[_b] + ['Arnaud']
-# Free text: the script reads nothing in it (FORMAT.md, "Texts, ? and none"). Shown is free only where its
-# table says "free text" (the Text block); in a Part or a Column it has a grammar.
+# Free text (FORMAT.md, "Texts, ? and none"): a "?" in it is text. Shown is free only in a Text block.
 FREE = {'Question', 'Why', 'What', 'Page', 'Placeholder', 'Arnaud'}
-SUB_KEYS = ('Origin', 'Hardware', 'Quote')
+TEXT_KEYS = {'Document', 'Revision', 'Name', 'Title', 'Label', 'Label V', 'Option V', 'Content'}
+VALUE_PART = {'Value', 'Value V', 'Label V', 'Option V', 'Printed limit', 'Limit', 'Limit V', 'Rule'}
 # Keys of a row that only a step, or a sub-step with its own tick, may have (FORMAT.md, "Sub-steps").
 TICK_KEYS = ['Role', 'Value', 'Value V', 'Label V', 'Option V', 'Printed limit', 'Limit', 'Limit V', 'Rule',
-             'Printed duration', 'Duration', 'Fills']
-ROW_KINDS_OF = {'Parent': {'sub-step', 'note'}, 'Text': 'not worksheet', 'Source': 'not worksheet',
+             'Printed duration', 'Duration']
+ROW_KINDS_OF = {'Parent': {'sub-step', 'note', '?'}, 'Text': 'not worksheet', 'Source': 'not worksheet',
                 'Printed': 'not worksheet', 'Why': 'not worksheet', 'Place': 'not header', 'Field': {'header'},
-                'Hardware': 'not header', 'Worksheet': {'worksheet'}, 'Shows': 'not header'}
+                'Hardware': 'not header', 'Worksheet': {'worksheet'}, 'Shows': 'not header',
+                'Fills': {'step', 'sub-step'}}
 QUANTITY_UNITS = {'age from installation': ('months', 'years'), 'age from manufacture': ('months', 'years'),
                   'millivolts in air': ('mV',), 'millivolts in oxygen': ('mV',), 'linearity': ('%',)}
 TYPE_UNITS = {'number': UNIT[3:-1].split('|') + ['none'], 'choice': ['none'], 'text': ['none'], 'date': ['none'],
               'cell millivolts in air': ['mV'], 'cell millivolts in oxygen': ['mV'], 'battery': ['V', '%']}
+
+# ------------------------------------------------------------------ the parts of each check
+# (check, part) -> what the part refuses. Every failure the script prints names one of these, and the
+# tests hold one sheet per part that fails that part and nothing else.
+PARTS = {
+    (1, 'utf8'): 'the bytes are not valid UTF-8', (1, 'bom'): 'byte order mark', (1, 'cr'): 'carriage return',
+    (1, 'tab'): 'tab', (1, 'trailing-space'): 'space at the end of a line', (1, 'final-lf'): 'not one final line feed',
+    (2, 'line'): 'a line that is not empty, a heading, a key line or a sub-line',
+    (2, 'sub-line'): 'a sub-line that follows no key line',
+    (3, 'heading'): 'a heading of no form of the format', (3, 'orphan'): 'a key line outside a block with keys',
+    (3, 'parts'): 'the parts out of the order of the format', (3, 'outside-part'): 'a block outside its part',
+    (3, 'quote-order'): 'a Source block after a Quote block', (3, 'option-order'): 'an Option block after a Battery block',
+    (3, 'unknown-key'): 'a key of no table', (3, 'key-ident'): 'a key with a wrong identifier',
+    (3, 'order'): 'keys out of the order of the table', (3, 'repeated'): 'a key repeated where the table does not allow it',
+    (3, 'required'): 'a required key is missing', (3, 'sub-line'): 'a sub-line not allowed under its key',
+    (3, 'sub-order'): 'a Hardware sub-line after an Origin sub-line',
+    (3, 'label-after-value'): 'a Label line not directly after its Value line',
+    (3, 'option-after-label'): 'an Option line not after the Label line of its value',
+    (3, 'limit-in-group'): 'a Limit line outside the lines of its value',
+    (3, 'value-after-trailing'): 'a Value line after the limits that belong to no value',
+    (3, 'shown-after'): 'a reminder list without Shown after', (3, 'n-printed'): 'an N block of a whole item without Printed',
+    (3, 'holds'): 'a part not printed without Holds', (3, 'grule-kind'): 'Kind without Default for, or the reverse',
+    (3, 'rule-printed-table'): 'Rule or Printed limit in a worksheet that is not a printed table',
+    (3, 'placeholder-missing'): 'a placeholder of a text without its Placeholder line',
+    (3, 'placeholder-extra'): 'a Placeholder line that names no placeholder of the text',
+    (4, 'grammar'): 'a value without the grammar of its table',
+    (4, 'after-quote'): 'something follows the quoted string, or a double quote is alone',
+    (4, 'empty-quote'): 'an empty quoted string', (4, 'ellipsis'): 'a text that is only an ellipsis',
+    (4, 'question-mark'): 'a "?" outside quoted strings that is not "? (Q<number>)"',
+    (4, 'origin-grammar'): 'an origin of no form of the format', (4, 'quote-proposed'): 'a Quote sub-line that is PROPOSED',
+    (4, 'hardware-sub'): 'a Hardware sub-line without its grammar',
+    (4, 'part-only-citing'): 'a part address outside a Source or Item line',
+    (4, 'tolerance-units'): 'a tolerance whose two units differ', (4, 'level-unit'): 'a unit not of the quantity',
+    (4, 'level-linearity'): 'a linearity level that does not cite its part, or a part cited by another level',
+    (4, 'last-numbers'): 'Last numbers without the codes of the sheet in their order',
+    (5, 'sheet'): 'Sheet not the kind of the file', (5, 'format'): 'Format not 2',
+    (5, 'version'): 'Version in a unit sheet, or missing in a sheet without lists',
+    (6, 'block'): 'an identifier heads two blocks', (6, 'value'): 'an identifier heads two Value lines',
+    (6, 'source-key'): 'two Source blocks have one key', (6, 'key-form'): 'a source key that is not three capital letters or more, or GENERAL',
+    (7, 'used-and-removed'): 'a number used and removed', (7, 'not-every-number'): 'not every number from 1 to the last one',
+    (7, 'option-used-and-removed'): 'an option letter used and removed', (7, 'option-letters'): 'not every letter from a to the last one',
+    (8, 'battery'): 'a battery that does not exist', (8, 'value'): 'the value of a Label, Option or Limit does not exist',
+    (8, 'from'): 'From names no Source block', (8, 'cell-type'): 'a cell type that does not exist',
+    (8, 'formula'): 'an identifier of a Formula that does not exist', (8, 'level-part'): 'a level cites no part with a Limit',
+    (9, 'missing'): 'an identifier of another sheet that does not exist there',
+    (10, 'transcription-missing'): 'no Transcription line, and no Address with SHA-256',
+    (10, 'transcription-file'): 'the file of Transcription does not exist', (10, 'file'): 'the file of File does not exist',
+    (10, 'file-and-address'): 'File with Address or SHA-256', (10, 'no-file'): 'neither File nor Address with SHA-256',
+    (10, 'sha'): 'SHA-256 not 64 hexadecimal digits',
+    (11, 'resolve'): 'an address that does not resolve', (11, 'no-transcription'): 'an address in a source without transcription',
+    (12, 'claims'): 'no verified claim holds the text', (12, 'transcription'): 'the text is not in the transcription',
+    (13, 'text'): 'the text of an as printed row is not the text of its address',
+    (13, 'blanks'): 'the placeholders are not as many as the runs of underscores',
+    (14, 'address'): 'Printed without the address of the line before it', (14, 'text'): 'Printed is not the text of its address',
+    (15, 'new-alone'): 'new with another Source line', (15, 'as-printed-once'): 'more than one as printed line',
+    (15, 'printed-follows'): 'a changed, merged or undecided whole item not followed by its Printed line',
+    (15, 'why'): 'a changed, merged or new row without a Why with an origin',
+    (15, 'merged-origin'): 'a merged row whose Why has no REQ or ANSWER origin',
+    (15, 'manual-status'): 'a Quote block cited with changed or merged',
+    (15, 'why-kind'): 'a reminder in a checklist, or a note of an item, without a Why with an origin',
+    (16, 'no-origin'): 'a short text without an origin', (16, 'not-found'): 'a short text that is not the text of its origin',
+    (16, 'table-cell'): 'a cell of a table cited by another address than its table',
+    (16, 'changed-reason'): 'a changed printed text without the REQ or ANSWER that asks for it',
+    (17, 'req'): 'a REQ text not in one line of REQUIREMENTS.md', (17, 'req-short'): 'a REQ text shorter than a clause',
+    (17, 'answer-plan'): 'an answer that is not in the plan', (17, 'default-plan'): 'a proposed default that is not in the plan',
+    (17, 'answer-q'): 'ANSWER Q of a question that does not exist or is not answered',
+    (17, 'history'): 'ANSWER of a block without a History line of that date',
+    (17, 'answer-key'): 'an answer that is not in the answers of the transcription',
+    (17, 'general'): 'ANSWER GENERAL of a general question that does not exist or is not answered',
+    (17, 'printed'): 'a PRINTED origin whose address does not resolve', (17, 'manual'): 'MANUAL of a Quote block that does not exist',
+    (17, 'needed'): 'a line without the origin that its table asks for', (17, 'kept-no'): 'Kept: no without a REQ or ANSWER origin',
+    (17, 'origin-on-qm'): 'an origin under a value that is a whole ? (Qn)',
+    (18, 'form'): 'a placeholder that is not a value or a column', (18, 'value'): 'a placeholder that names no value of the row',
+    (18, 'per-cell'): 'a cell of a value that is not per cell', (18, 'per-cell-index'): 'a per cell value without its cell',
+    (18, 'column'): 'a placeholder of a column that the row does not fill',
+    (19, 'whole-and-piece'): 'an item cited as a whole and by a piece', (19, 'twice'): 'an item cited as a whole twice',
+    (19, 'nowhere'): 'an item cited nowhere', (19, 'left'): 'a piece of an item left on no row and in no N block',
+    (20, 'header'): 'a header field cited nowhere', (20, 'sub'): 'a sub-item of a cited item cited nowhere',
+    (21, 'entry'): 'a printed limit without its Printed limit line',
+    (21, 'decision-line'): 'a Printed limit line not directly followed by its decision line',
+    (21, 'none-origin'): 'a none decision of a printed limit without an origin',
+    (22, 'entry'): 'a printed duration without its Printed duration line',
+    (22, 'none-origin'): 'Duration: none without an origin on a row with a Printed duration',
+    (23, 'no-value'): 'an item with values to write and a row without a value',
+    (24, 'reminder-list-kind'): 'a row of a reminder list that is not a reminder, note or sub-step',
+    (24, 'header-place'): 'a header row that is not under its list', (24, 'not-in-section'): 'a row that is not a header outside a section',
+    (24, 'key-kind'): 'a key that the kind of the row does not have',
+    (24, 'required'): 'a key that the kind of the row requires is missing',
+    (24, 'sub-address-kind'): 'a row that cites a sub-item and is not a sub-step',
+    (25, 'missing'): 'a step without Step, Value, Limit, Duration or Hardware',
+    (26, 'parent'): 'Parent that is not a row of the same section before', (26, 'no-parent'): 'a sub-step without Parent',
+    (26, 'step-missing'): 'a sub-step under a step without Step', (26, 'step-extra'): 'a sub-step not under a step with Step',
+    (27, 'tick-key'): 'a sub-step without its own tick with a key of a tick',
+    (27, 'like-step'): 'a sub-step with its own tick not written like a step',
+    (28, 'mix'): 'a mix of Value lines', (28, 'header-label'): 'a header row with a Label',
+    (28, 'label-count'): 'a value without exactly one Label', (28, 'choice-options'): 'a choice with fewer than two options',
+    (28, 'options-not-choice'): 'options on a value that is not a choice', (28, 'unit'): 'a unit not of the type',
+    (28, 'mv-per-cell'): 'a millivolt value not per cell', (28, 'never-per-cell'): 'a choice, text or battery per cell',
+    (28, 'label-other-row'): 'a Label of a value of another row', (28, 'header-value'): 'a header row with a Value but not Field: other',
+    (28, 'header-one-value'): 'Field: other without exactly one Value',
+    (29, 'plain-limit'): 'a row without values whose Limit lines are not one per printed limit, or one',
+    (29, 'value-limit'): 'a value without a Limit line', (29, 'limit-without-id'): 'a Limit line without identifier not after a Printed limit',
+    (29, 'limit-origin'): 'a Limit of a value without an origin', (29, 'header'): 'a header row with a Limit, Rule or Duration',
+    (30, 'origin'): 'a rule without an origin', (30, 'values'): 'a rule of a row on identifiers that are not values',
+    (30, 'first-row'): 'a rule not on the row of its first value', (30, 'columns'): 'a rule of a worksheet not on its columns',
+    (31, 'role-origin'): 'a Role without an origin', (31, 'optional-origin'): 'Step: optional without an origin',
+    (31, 'max-keep-going'): 'a maximum with keep going yes', (31, 'duration-origin'): 'a Duration without an origin',
+    (31, 'default-role'): 'default without a negative or positive check role',
+    (31, 'default-rule'): 'not exactly one general rule for the default of the role',
+    (31, 'default-keep-going'): 'keep going yes on a default whose general rule is a maximum',
+    (31, 'for-role'): 'several Duration lines not each for a different role of the row',
+    (31, 'single-for'): 'one Duration line that ends with , for <role>',
+    (31, 'pre-breathe'): 'a pre-breathe step that is mandatory',
+    (32, 'option'): 'a Hardware that names no option of the Model part',
+    (33, 'fills-worksheet'): 'Fills names no worksheet', (33, 'fills-column'): 'Fills names a column of another worksheet',
+    (33, 'fills-twice'): 'two Fills lines of one row name one worksheet', (33, 'unfilled'): 'a column filled at no step',
+    (33, 'part-and-own'): 'a column with Part and keys of its own', (33, 'part-missing'): 'a column of a definition without Part',
+    (33, 'own-missing'): 'a column of a printed table without Filled and Holds',
+    (33, 'formula'): 'a part filled by the application without Formula, or another part with one',
+    (33, 'worksheet-row'): 'a worksheet row that names no worksheet',
+    (33, 'fills-printed-limit'): 'a Printed limit on a row that only fills columns',
+    (33, 'content'): 'Content without Filled: printed, or the reverse',
+    (33, 'shown'): 'a part filled by the application without Shown',
+    (34, 'order'): 'rows that go back in the order of their source', (34, 'moved-origin'): 'Place: moved without an origin',
+    (35, 'no-section'): 'a list without a section', (35, 'empty-section'): 'a section without a row',
+    (35, 'made-from-source'): 'Made from names no Source block', (35, 'made-from-cited'): 'a source cited by a row and not in Made from',
+    (35, 'shown-after-kind'): 'Shown after on a list that is not a reminder', (35, 'shown-after-list'): 'Shown after names no checklist list',
+    (35, 'cells-default'): 'Cells by default not one of Cells allowed',
+    (35, 'one-section-title'): 'the one section of a list repeats the title of the list',
+    (36, 'missing-q'): 'a ? (Qn) or Questions line of a question that does not exist',
+    (36, 'about'): 'a question whose About does not name the block', (36, 'about-exists'): 'an About that names nothing',
+    (36, 'questions-and-marker'): 'a Questions line that names a question the block already shows',
+    (36, 'waits-for'): 'Waits for names no general question',
+    (37, 'ok-with-marker'): 'ok on a block that holds a ? (Qn)', (37, 'history-form'): 'a History line without its form',
+    (37, 'history-after'): 'a History line after the Arnaud line', (37, 'ok-date'): 'an ok whose date is not a date',
+    (38, 'keys'): 'the validation part without its three keys', (38, 'part-bytes'): 'the validation part not as seal writes it',
+    (38, 'fingerprint'): 'the fingerprint is not that of the bytes before the part',
+    (38, 'refusal'): 'a sealed sheet that seal would refuse',
+    (39, 'no-line'): 'VALIDATIONS.md has no line for the sheet', (39, 'line-form'): 'the line of VALIDATIONS.md without its form',
+    (39, 'differs'): 'the line of VALIDATIONS.md differs from the part',
+    (40, 'sealed'): 'seal of a sheet already sealed', (41, 'checks'): 'seal of a sheet that fails a check or is not checked',
+    (42, 'marker'): 'seal of a sheet that holds a ? (Qn)', (42, 'not-ok'): 'seal of a sheet with an Arnaud line that is not ok',
+    (42, 'unanswered'): 'seal of a sheet with an unanswered question',
+    (43, 'line-form'): 'seal over a line of VALIDATIONS.md without its form',
+    (43, 'down'): 'seal of a list or sheet version that went down', (43, 'unchanged-version'): 'seal of a changed sheet whose versions did not go up',
+    (44, 'date'): 'seal with a date that is not a date, before an ok of the sheet or after today',
+    (44, 'words'): 'seal with empty words or words on several lines', (44, 'recheck'): 'seal whose result fails check',
+}
 
 
 # ------------------------------------------------------------------ reading a sheet
@@ -238,6 +387,17 @@ def unquote(v):
     return m.group(1) if m else None
 
 
+def outside(v):
+    """The value with its quoted string (from the first double quote to the last one) taken out."""
+    v = v or ''
+    i, j = v.find('"'), v.rfind('"')
+    return v if i < 0 else v[:i] + v[j + 1:]
+
+
+def is_qm(v):
+    return re.fullmatch(QM, v or '') is not None
+
+
 def first_quoted(s):
     """In a transcription, a quoted string runs from a double quote to the next one."""
     m = re.search(r'"([^"]*)"', s)
@@ -249,6 +409,11 @@ def valid_date(s):
     try: datetime.date.fromisoformat(s)
     except ValueError: return False
     return True
+
+
+def white(s):
+    """Every run of white space, line feeds included, as one space (Evidence: claims only)."""
+    return re.sub(r'\s+', ' ', s)
 
 
 # ------------------------------------------------------------------ reading a transcription
@@ -274,7 +439,8 @@ class Transcription:
         self.header = '\n'.join(parts.get('## Header fields', []))
         self.header_labels = [first_quoted(l) for l in parts.get('## Header fields', []) if l.startswith('- "')]
         self.answers = '\n'.join(parts.get('## Answers from Arnaud', []))
-        self.sections = [l for l in L if l.startswith('## Section:')]
+        self.section_titles = [re.sub(r' \((?:page|pages) [^)]*\)$', '', l[len('## Section: '):].rstrip())
+                               for l in L if l.startswith('## Section: ')]
         self.tables = self._tables()
         self.other = self._other(parts)
 
@@ -329,8 +495,7 @@ class Transcription:
     def _other(self, parts):
         L, regions = self.lines, []
         first = next((i for i, l in enumerate(L) if l.startswith('## Section:')), len(L))
-        cur = None
-        keep = []
+        cur, keep = None, []
         for l in L[:first]:
             if l.startswith('## '): cur = l.strip()
             if cur != '## Header fields': keep.append(l)
@@ -347,20 +512,47 @@ class Transcription:
     def table(self, title):
         return [t for t in self.tables if title in t[0]]
 
+    def cells(self):
+        return {c for _, cs in self.tables for c in cs if c}
+
+
+def read_general(text):
+    """The labels of docs/step-7/questions-for-arnaud.md: label -> his answer, '' when his line is empty,
+    None when the label has no Arnaud line (a bullet of part 3)."""
+    out = {}
+    if text is None: return out
+    L = text.split('\n')
+    for i, l in enumerate(L):
+        m = re.match(r'(?:- )?\*\*(' + LABEL + r')\.', l)
+        if not m: continue
+        ans = None
+        for k in L[i + 1:]:
+            if re.match(r'(?:- )?\*\*' + LABEL + r'[. ]', k) or k.startswith('#'): break
+            if k.startswith('- Arnaud:'):
+                ans = k[len('- Arnaud:'):].strip(); break
+        out.setdefault(m.group(1), ans)
+    return out
+
+
+def answered(ans):
+    return ans is not None and ans.strip() not in ('', '?')
+
 
 # ------------------------------------------------------------------ the sheet
 class Sheet:
-    def __init__(self, path, root='.'):
+    def __init__(self, path, root='.', questions=None):
         self.path = pathlib.Path(path)
         self.root = pathlib.Path(root)
+        self.questions_path = pathlib.Path(questions) if questions else self.root / QUESTIONS_FILE
         self.name = self.path.name
         self.kind = {'cell-types.md': 'cell types', 'app-texts.md': 'application texts'}.get(self.name, 'unit')
         self.failures, self.notes = [], []
         self._cache = {}
 
     # -------------------------------------------------- output
-    def fail(self, n, line, block, msg):
-        self.failures.append((n, line, block.name if isinstance(block, Block) else (block or '-'), msg))
+    def fail(self, n, part, line, block, msg):
+        assert (n, part) in PARTS, (n, part)
+        self.failures.append((n, line, block.name if isinstance(block, Block) else (block or '-'), msg, part))
 
     def note(self, n, line, block, msg, kind='not checked'):
         self.notes.append((kind, n, line, block.name if isinstance(block, Block) else (block or '-'), msg))
@@ -368,8 +560,8 @@ class Sheet:
     def report(self, out=sys.stdout):
         for kind, n, line, b, msg in self.notes:
             print(f'{self.path}:{line}: {kind}: check {n} [{b}]: {msg}', file=out)
-        for n, line, b, msg in sorted(self.failures, key=lambda f: (f[1], f[0])):
-            print(f'{self.path}:{line}: check {n} [{b}]: {msg}', file=out)
+        for n, line, b, msg, part in sorted(self.failures, key=lambda f: (f[1], f[0])):
+            print(f'{self.path}:{line}: check {n}.{part} [{b}]: {msg}', file=out)
 
     # -------------------------------------------------- files of the repository
     def rfile(self, rel):
@@ -377,6 +569,12 @@ class Sheet:
             p = self.root / rel
             self._cache[rel] = p.read_text(encoding='utf-8') if p.is_file() else None
         return self._cache[rel]
+
+    def general(self):
+        if 'general' not in self._cache:
+            p = self.questions_path
+            self._cache['general'] = read_general(p.read_text(encoding='utf-8') if p.is_file() else None)
+        return self._cache['general']
 
     def transcription(self, key):
         b = self.sources.get(key)
@@ -395,24 +593,29 @@ class Sheet:
             p = self.path.parent / name
             if not p.is_file(): self._cache[ck] = None
             else:
-                s = Sheet(p, self.root)
+                s = Sheet(p, self.root, self.questions_path)
                 s.raw_lines = p.read_text(encoding='utf-8').split('\n')
                 s.parse()
                 self._cache[ck] = s
         return self._cache[ck]
 
     # -------------------------------------------------- run
-    def check(self, upto=39):
+    def load(self):
         data = self.path.read_bytes()
         self.data = data
         self.check_1(data)
-        if self.failures: return self
+        if self.failures: return False
         self.raw_lines = data.decode('utf-8').split('\n')[:-1]
         self.check_2()
-        if self.failures: return self
+        if self.failures: return False
         self.parse()
+        return True
+
+    def check(self, upto=39):
+        if not self.load(): return self
         for n in range(3, upto + 1):
             getattr(self, f'check_{n}')()
+        self.infos()
         return self
 
     # -------------------------------------------------- parsing
@@ -476,28 +679,34 @@ class Sheet:
         self.head = (self.by_type.get('head') or [None])[0]
         self.model = (self.by_type.get('model') or [None])[0]
         self.validation = (self.by_type.get('validation') or [None])[0]
+        self._vp = {}
 
     # -------------------------------------------------- helpers
     def rows(self):
         return self.by_type.get('row', [])
 
     def kind_of(self, r):
-        return r.val('Kind')
+        k = r.val('Kind')
+        return '?' if is_qm(k) else k
 
     def row_list(self, r):
         p = r.parent
         while p is not None and p.btype != 'list': p = p.parent
         return p
 
-    def top_parent(self, r, seen=None):
+    def ancestors(self, r):
         rows = {x.ident: x for x in self.rows()}
-        seen = set()
-        while r.val('Parent') and r.ident not in seen:
-            seen.add(r.ident)
+        out, seen = [], {r.ident}
+        while r.val('Parent'):
             nxt = rows.get(r.val('Parent'))
-            if nxt is None: return None
-            r = nxt
-        return r
+            if nxt is None or nxt.ident in seen: return out, False
+            seen.add(nxt.ident); out.append(nxt); r = nxt
+        return out, True
+
+    def top_parent(self, r):
+        anc, ok = self.ancestors(r)
+        if not ok: return None
+        return anc[-1] if anc else r
 
     def own_tick(self, r):
         k = self.kind_of(r)
@@ -514,12 +723,24 @@ class Sheet:
         if line.key in FREE: return True
         return line.key == 'Shown' and block.btype == 'text'
 
+    def markers(self, b, seal=False):
+        """(line, question number) of every ? (Qn) of a block outside quoted strings. Question lines are
+        never read; Arnaud and History lines only for the seal."""
+        for l in [x for y in b.lines for x in [y] + y.subs]:
+            if l.key == 'Question' or (not seal and l.key in ('Arnaud', 'History')): continue
+            for n in QM_ANY.findall(outside(l.value)):
+                yield l, n
+
     def address(self, s):
         m = ADDRESS.fullmatch(s or '')
         if not m: return None
         d = m.groupdict()
         d['text'] = d['t1'] if d['t1'] is not None else d['t2'] if d['t2'] is not None else d['t3']
         return d
+
+    def no_transcription(self, key):
+        b = self.sources.get(key)
+        return b is not None and b.one('Transcription') is None
 
     def resolve(self, a):
         """None when the address resolves, else what is wrong. a is a parsed address."""
@@ -541,16 +762,14 @@ class Sheet:
             return None if it['text'] is not None else f'{a["item"]} has no Text line'
         k = a['kind']
         if k == 'header': return None if x in t.header else f'"{x}" is not in the header fields'
-        if k == 'section': return None if any(x in h for h in t.sections) else f'no section heading holds "{x}"'
+        if k == 'section': return None if x in t.section_titles else f'no section is titled "{x}"'
         if k == 'table': return None if t.table(x) else f'no table titled "{x}"'
-        if k == 'other': return None if any(x in r for r in t.other) else f'"{x}" is not in the other printed text'
-        return 'unknown address'
+        return None if any(x in r for r in t.other) else f'"{x}" is not in the other printed text'
 
     def address_text(self, a):
-        """The string the address names (FORMAT.md, "What the script checks")."""
         if a['m']:
-            q = self.ids.get(a['m'])
-            return unquote(q.val('Text')) if q else None
+            q_ = self.ids.get(a['m'])
+            return unquote(q_.val('Text')) if q_ else None
         if a['item'] and a['text'] is None:
             t = self.transcription(a['key'])
             it = t.items.get(a['item']) if t else None
@@ -558,11 +777,11 @@ class Sheet:
         return a['text']
 
     def source_lines(self, r):
-        """(line, status, parsed address or None) for each Source line of a row."""
+        """(line, status, parsed address or None) for each Source line of a row. status '?' is undecided."""
         out = []
         for l in r.get('Source'):
-            m = re.fullmatch(r'(as printed|changed|merged), (.*)', l.value)
-            if m: out.append((l, m.group(1), self.address(m.group(2))))
+            m = re.fullmatch(r'(as printed|changed|merged|' + QM + r'), (.*)', l.value)
+            if m: out.append((l, '?' if is_qm(m.group(1)) else m.group(1), self.address(m.group(2))))
             elif l.value == 'new': out.append((l, 'new', None))
         return out
 
@@ -571,19 +790,86 @@ class Sheet:
             yield l
             yield from l.subs
 
+    # -------------------------------------------------- the value part of a row (checks 3, 21, 29)
+    def value_part(self, b):
+        """Reads the Value, Label, Option, Printed limit, Limit and Rule lines of a row, the Printed limit,
+        Limit and Rule lines of a Column or a Worksheet. Returns (problems, printed): problems are
+        (check, part, line, message); printed is a list of (Printed limit line, its decision lines)."""
+        if b.n in self._vp: return self._vp[b.n]
+        lines, probs, printed = b.lines, [], []
+        follow = {'row': ('Limit V', 'Limit'), 'column': ('Limit',), 'part': ('Limit',), 'worksheet': ('Rule',)}
+        allowed = follow.get(b.btype, ())
+        after_p = set()
+        for i, l in enumerate(lines):
+            if l.key != 'Printed limit': continue
+            nxt = lines[i + 1] if i + 1 < len(lines) else None
+            if nxt is None or nxt.key not in allowed:
+                probs.append((21, 'decision-line', l.n, 'a "Printed limit" line not directly followed by its decision line'))
+                printed.append((l, [])); continue
+            run = []
+            for x in lines[i + 1:]:
+                if x.key != nxt.key or x.ident != nxt.ident or (x.key == 'Limit' and b.btype == 'row' and run): break
+                run.append(x)
+            after_p.update(x.n for x in run)
+            printed.append((l, run))
+        if b.btype == 'row':
+            vp = [l for l in lines if l.key in VALUE_PART]
+            valued = bool(b.get('Value V'))
+            cur, trailing = None, False
+            for i, l in enumerate(vp):
+                prev = vp[i - 1] if i else None
+                k = l.key
+                if k == 'Value V':
+                    if trailing: probs.append((3, 'value-after-trailing', l.n, f'"Value {l.ident}" after the limits that belong to no value'))
+                    cur = l.ident
+                elif k == 'Label V':
+                    if not (prev and prev.key == 'Value V' and prev.ident == l.ident):
+                        probs.append((3, 'label-after-value', l.n, f'"Label {l.ident}" is not directly after its Value line'))
+                elif k == 'Option V':
+                    v = l.ident.split('.')[0]
+                    if not (prev and prev.key in ('Label V', 'Option V') and prev.ident.split('.')[0] == v):
+                        probs.append((3, 'option-after-label', l.n, f'"Option {l.ident}" is not after the Label line of its value'))
+                elif k == 'Limit V':
+                    if l.ident != cur or trailing:
+                        probs.append((3, 'limit-in-group', l.n, f'"Limit {l.ident}" is not among the lines of {l.ident}'))
+                elif k == 'Limit' and valued:
+                    if l.n not in after_p:
+                        probs.append((29, 'limit-without-id', l.n, '"Limit" without a value identifier is only the decision of a "Printed limit"'))
+                    trailing = True
+                elif k == 'Rule' and valued:
+                    trailing = True
+            if not valued and (b.get('Limit') or b.get('Limit V')):
+                lim = b.get('Limit')
+                free = [l for l in lim if l.n not in after_p]
+                np_ = len([p for p, run in printed if run and run[0].key == 'Limit'])
+                if b.get('Limit V') or (np_ == 0 and len(lim) != 1) or (np_ and free):
+                    probs.append((29, 'plain-limit', (lim or b.get('Limit V') or [b])[0].n,
+                                  'a row with "Value: none" or "? (Qn)" has one "Limit" line, or one after each "Printed limit"'))
+                elif any(not re.fullmatch(f'none|{QM}', l.value) for l in lim):
+                    probs.append((29, 'plain-limit', lim[0].n, '"Limit" without a value identifier is "none" or "? (Qn)"'))
+        self._vp[b.n] = (probs, printed)
+        return probs, printed
+
+    def _report_vp(self, n):
+        for b in self.blocks:
+            if b.btype not in ('row', 'column', 'worksheet', 'part'): continue
+            if n == 3 and b.btype != 'row': continue
+            for c, part, line, msg in self.value_part(b)[0]:
+                if c == n: self.fail(c, part, line, b, msg)
+
     # ================================================== The file
     def check_1(self, data):
         try:
             text = data.decode('utf-8')
         except UnicodeDecodeError as e:
-            self.fail(1, 1, None, f'not valid UTF-8 ({e})'); return
-        if text.startswith('\ufeff'): self.fail(1, 1, None, 'byte order mark')
+            self.fail(1, 'utf8', 1, None, f'not valid UTF-8 ({e})'); return
+        if text.startswith('﻿'): self.fail(1, 'bom', 1, None, 'byte order mark')
         for n, l in enumerate(text.split('\n'), 1):
-            if '\r' in l: self.fail(1, n, None, 'carriage return')
-            if '\t' in l: self.fail(1, n, None, 'tab')
-            if l.endswith(' '): self.fail(1, n, None, 'space at the end of the line')
+            if '\r' in l: self.fail(1, 'cr', n, None, 'carriage return')
+            if '\t' in l: self.fail(1, 'tab', n, None, 'tab')
+            if l.endswith(' '): self.fail(1, 'trailing-space', n, None, 'space at the end of the line')
         if not text.endswith('\n') or text.endswith('\n\n'):
-            self.fail(1, text.count('\n') + 1, None, 'the file does not end with exactly one line feed')
+            self.fail(1, 'final-lf', text.count('\n') + 1, None, 'the file does not end with exactly one line feed')
 
     def check_2(self):
         prev = 'empty'
@@ -593,159 +879,141 @@ class Sheet:
             elif re.fullmatch(r'- [^:]+:(?: .*)?', l): kind = 'key'
             elif re.fullmatch(r'  - [^:]+:(?: .*)?', l):
                 kind = 'sub'
-                if prev not in ('key', 'sub'): self.fail(2, n, None, 'a sub-line that follows no key line')
+                if prev not in ('key', 'sub'): self.fail(2, 'sub-line', n, None, 'a sub-line that follows no key line')
             else:
-                kind = 'bad'; self.fail(2, n, None, 'neither empty, a heading, a key line nor a sub-line')
+                kind = 'bad'; self.fail(2, 'line', n, None, 'neither empty, a heading, a key line nor a sub-line')
             prev = kind
 
     def check_3(self):
-        for n, raw in self.unknown_headings: self.fail(3, n, None, f'heading not of a form of the format: {raw}')
-        for l in self.orphans: self.fail(3, l.n, None, f'key line outside any block that has keys: {l.raw}')
-        tops = [b for b in self.blocks if b.parent is None and HEADINGS_PARENT(self.kind, b.btype) is None]
+        for n, raw in self.unknown_headings: self.fail(3, 'heading', n, None, f'heading not of a form of the format: {raw}')
+        for l in self.orphans: self.fail(3, 'orphan', l.n, None, f'key line outside any block that has keys: {l.raw}')
+        tops = [b for b in self.blocks if HEADINGS_PARENT(self.kind, b.btype) is None]
         seq = ''.join(b.btype + ' ' for b in tops)
         if not re.fullmatch(PART_ORDER[self.kind], seq):
-            self.fail(3, 1, None, f'the parts are not in the order of the format: {seq.strip()}')
+            self.fail(3, 'parts', 1, None, f'the parts are not in the order of the format: {seq.strip()}')
         for b in self.blocks:
-            par = HEADINGS_PARENT(self.kind, b.btype)
-            if par and b.parent is None:
-                self.fail(3, b.n, b, f'a {b.btype} block outside its part')
-        # Quotes after Sources, Options before Batteries
+            if HEADINGS_PARENT(self.kind, b.btype) and b.parent is None:
+                self.fail(3, 'outside-part', b.n, b, f'a {b.btype} block outside its part')
         for b in self.by_type.get('sources', []):
             seen_q = False
             for c in b.children:
                 if c.btype == 'quote': seen_q = True
-                elif seen_q: self.fail(3, c.n, c, 'a Source block after a Quote block')
+                elif seen_q: self.fail(3, 'quote-order', c.n, c, 'a Source block after a Quote block')
         for b in self.by_type.get('model', []):
             seen_b = False
             for c in b.children:
                 if c.btype == 'battery': seen_b = True
-                elif seen_b: self.fail(3, c.n, c, 'an Option block after a Battery block')
+                elif seen_b: self.fail(3, 'option-order', c.n, c, 'an Option block after a Battery block')
         for b in self.blocks:
             if b.btype not in T:
-                for l in b.lines: self.fail(3, l.n, b, f'this part has no keys: {l.key}')
+                for l in b.lines: self.fail(3, 'unknown-key', l.n, b, f'this part has no keys: {l.key}')
                 continue
             if b.btype == 'validation': continue   # check 38
             self._keys_of_block(b)
+        self._report_vp(3)
 
     def _keys_of_block(self, b):
         table = {k: (rank, origin, rep) for k, rank, origin, rep in T[b.btype]}
         last, counts = -1, {}
         for l in b.lines:
             if l.key not in table:
-                self.fail(3, l.n, b, f'key "{l.key}" is not in the table of this block'); continue
-            if (l.ident is not None) != l.key.endswith(' V') and l.key != 'Placeholder':
-                self.fail(3, l.n, b, f'key "{l.key}" with a wrong identifier'); continue
+                self.fail(3, 'unknown-key', l.n, b, f'key "{l.key}" is not in the table of this block'); continue
+            if (l.ident is not None) != (l.key.endswith(' V') or l.key == 'Placeholder'):
+                self.fail(3, 'key-ident', l.n, b, f'key "{l.key}" with a wrong identifier'); continue
             rank, origin, rep = table[l.key]
-            if l.key != 'History':
-                if rank < last: self.fail(3, l.n, b, f'key "{l.key}" out of the order of the table')
-                last = max(last, rank)
-            elif any(x.key != 'Arnaud' and x.n > l.n for x in b.lines if x.key != 'History'):
-                self.fail(3, l.n, b, 'History before another key of the block')
+            if rank < last: self.fail(3, 'order', l.n, b, f'key "{l.key}" out of the order of the table')
+            last = max(last, rank)
             counts[l.key] = counts.get(l.key, 0) + 1
-            # sub-lines
             last_sub = ''
             for s in l.subs:
-                ok = ((s.key == 'Origin' and (origin != 'no' or (b.btype == 'row' and l.key == 'Value' and l.value == 'none')))
+                ok = ((s.key == 'Origin' and origin != 'no')
                       or (s.key == 'Hardware' and b.btype == 'row' and l.key in ('Value V', 'Limit', 'Limit V'))
                       or (s.key == 'Quote' and b.btype == 'question' and l.key == 'Question'))
-                if not ok: self.fail(3, s.n, b, f'sub-line "{s.key}" is not allowed under "{l.key}"')
+                if not ok: self.fail(3, 'sub-line', s.n, b, f'sub-line "{s.key}" is not allowed under "{l.key}"')
                 if s.key == 'Hardware' and last_sub == 'Origin':
-                    self.fail(3, s.n, b, 'a Hardware sub-line after an Origin sub-line')
+                    self.fail(3, 'sub-order', s.n, b, 'a Hardware sub-line after an Origin sub-line')
                 last_sub = s.key
-        counted_elsewhere = {'Limit', 'Duration', 'Label V', 'Value', 'Value V', 'History'}
+        counted_elsewhere = {'Limit', 'Duration', 'Label V', 'Value', 'Value V'}
         for k, c in counts.items():
             if c > 1 and not table[k][2] and not (b.btype == 'row' and k in counted_elsewhere):
-                self.fail(3, b.get(k)[1].n, b, f'key "{k}" is repeated')
-        if b.btype == 'row':
-            self._value_group(b)
+                self.fail(3, 'repeated', b.get(k)[1].n, b, f'key "{k}" is repeated')
         for k in REQUIRED.get(b.btype, []):
-            if k not in counts: self.fail(3, b.n, b, f'required key "{k}" is missing')
-        # conditional requirements that no later check names
+            if k not in counts: self.fail(3, 'required', b.n, b, f'required key "{k}" is missing')
         if b.btype == 'list' and b.val('Kind') == 'reminder' and 'Shown after' not in counts:
-            self.fail(3, b.n, b, 'a reminder list without "Shown after"')
+            self.fail(3, 'shown-after', b.n, b, 'a reminder list without "Shown after"')
         if b.btype == 'nblock':
             a = self.address(b.val('Item'))
             if a and a['item'] and a['text'] is None and 'Printed' not in counts:
-                self.fail(3, b.n, b, 'a whole item without its "Printed" line')
+                self.fail(3, 'n-printed', b.n, b, 'a whole item without its "Printed" line')
         if b.btype == 'part' and b.val('Filled') != 'printed' and 'Holds' not in counts:
-            self.fail(3, b.n, b, 'required key "Holds" is missing')
-        if b.btype == 'grule':
-            v = b.val('Value') or ''
-            if (re.fullmatch(f'{NUM} (s|min)', v) or b.one('Default for')) and 'Kind' not in counts:
-                self.fail(3, b.n, b, 'a duration without "Kind"')
-        if b.btype == 'worksheet' and b.get('Rule') and b.val('Definition') != 'printed table':
-            self.fail(3, b.get('Rule')[0].n, b, '"Rule" is only allowed with "printed table"')
+            self.fail(3, 'holds', b.n, b, 'required key "Holds" is missing')
+        if b.btype == 'grule' and bool(b.get('Kind')) != bool(b.get('Default for')):
+            self.fail(3, 'grule-kind', b.n, b, '"Kind" is written exactly when "Default for" is')
+        if b.btype == 'worksheet' and (b.get('Rule') or b.get('Printed limit')) and b.val('Definition') != 'printed table':
+            self.fail(3, 'rule-printed-table', (b.get('Rule') + b.get('Printed limit'))[0].n, b,
+                      '"Rule" and "Printed limit" are only allowed with "printed table"')
         if b.btype == 'text':
             names = PLACEHOLDER.findall(unquote(b.val('Text')) or '')
             have = [l.ident for l in b.get('Placeholder')]
             for x in names:
-                if '{' + x + '}' not in have: self.fail(3, b.n, b, f'no "Placeholder {{{x}}}" line')
+                if '{' + x + '}' not in have: self.fail(3, 'placeholder-missing', b.n, b, f'no "Placeholder {{{x}}}" line')
             for h in have:
-                if h[1:-1] not in names: self.fail(3, b.n, b, f'"Placeholder {h}" names no placeholder of the text')
-
-    def _value_group(self, b):
-        cur, label_seen = None, False
-        for l in b.lines:
-            if l.key == 'Value V': cur, label_seen = l.ident, False
-            elif l.key == 'Label V':
-                if l.ident != cur: self.fail(3, l.n, b, f'"Label {l.ident}" is not directly after its Value line')
-                label_seen = True
-            elif l.key == 'Option V':
-                if l.ident.split('.')[0] != cur or not label_seen:
-                    self.fail(3, l.n, b, f'"Option {l.ident}" is not after the Label line of its value')
+                if h and h[1:-1] not in names: self.fail(3, 'placeholder-extra', b.n, b, f'"Placeholder {h}" names no placeholder of the text')
 
     # -------------------------------------------------- 4: grammar
     def grammar(self, b, l):
         k, v, bt = l.key, l.value, b.btype
-        QMf = f'(?:{QM})'
-        quoted = r'".*"'
+        qt = q(QUOTED)
         g = {
             ('head', 'Sheet'): '(?:unit|cell types|application texts)', ('head', 'Format'): r'\d+',
+            ('head', 'Version'): r'[1-9]\d*',
             ('head', 'Removed'): r'none|[A-Z]+\d+(?:\.[a-z])?(?:, [A-Z]+\d+(?:\.[a-z])?)*',
-            ('source', 'Document'): quoted, ('source', 'Revision'): f'{quoted}|none printed',
+            ('source', 'Document'): qt, ('source', 'Revision'): q(f'{QUOTED}|none printed'),
             ('source', 'File'): r'[^/\s].*', ('source', 'Address'): r'https?://\S+', ('source', 'SHA-256'): r'.+',
             ('source', 'Transcription'): r'[^/\s].*',
-            ('quote', 'From'): KEY, ('quote', 'Text'): quoted, ('quote', 'Evidence'): r'claims [a-z0-9-]+|transcription',
-            ('model', 'Id'): r'[a-z][a-z0-9-]*', ('model', 'Name'): quoted,
+            ('quote', 'From'): KEY, ('quote', 'Text'): QUOTED, ('quote', 'Evidence'): r'claims [a-z0-9-]+|transcription',
+            ('model', 'Id'): r'[a-z][a-z0-9-]*', ('model', 'Name'): qt,
             ('model', 'Cells allowed'): q(r'\d+(?:, \d+)*'), ('model', 'Cells by default'): q(r'\d+'),
-            ('option', 'Name'): q(quoted), ('battery', 'Name'): q(quoted),
-            ('worksheet', 'Title'): q(quoted + '|none'), ('worksheet', 'Definition'): q(r'WD\d+|printed table'),
+            ('option', 'Name'): qt, ('battery', 'Name'): qt,
+            ('worksheet', 'Title'): q(QUOTED + '|none'), ('worksheet', 'Definition'): q(r'WD\d+|printed table'),
             ('worksheet', 'Rule'): q(rule_re(r'C\d+')),
-            ('column', 'Label'): q(quoted + '|none'), ('column', 'Part'): q(r'WP\d+'),
-            ('column', 'Rule'): q(rule_re(r'C\d+')),
-            ('list', 'Title'): q(quoted), ('list', 'Kind'): q('checklist|reminder'), ('list', 'Version'): r'[1-9]\d*',
+            ('column', 'Label'): q(QUOTED + '|none'), ('column', 'Part'): q(r'WP\d+'),
+            ('list', 'Title'): qt, ('list', 'Kind'): q('checklist|reminder'), ('list', 'Version'): r'[1-9]\d*',
             ('list', 'Made from'): f'{KEY}(?:, {KEY})*', ('list', 'Shown after'): q(r'L\d+(?:, L\d+)*'),
-            ('section', 'Title'): q(quoted + '|none'),
-            ('row', 'Kind'): 'step|sub-step|note|reminder|header|worksheet', ('row', 'Parent'): r'R\d+',
-            ('row', 'Text'): quoted, ('row', 'Printed'): KEY + r' S\d+\.\d+ ".*"', ('row', 'Place'): q('moved'),
+            ('section', 'Title'): q(QUOTED + '|none'),
+            ('row', 'Kind'): q('step|sub-step|note|reminder|header|worksheet'), ('row', 'Parent'): r'R\d+',
+            ('row', 'Text'): qt, ('row', 'Printed'): KEY + r' S\d+\.\d+ ".+"', ('row', 'Place'): q('moved'),
             ('row', 'Field'): 'diver|date|location|buddy|other', ('row', 'Role'): q(ROLE),
-            ('row', 'Value'): q('none'), ('row', 'Value V'): q(VALUE), ('row', 'Label V'): q(quoted + '|none'),
-            ('row', 'Option V'): q(quoted), ('row', 'Limit'): q('none'), ('row', 'Limit V'): q(LIMIT + '|none'),
+            ('row', 'Value'): q('none'), ('row', 'Value V'): q(VALUE), ('row', 'Label V'): q(QUOTED + '|none'),
+            ('row', 'Option V'): qt, ('row', 'Limit'): q('none'), ('row', 'Limit V'): q(LIMIT + '|none'),
             ('row', 'Rule'): q(rule_re(r'V\d+')), ('row', 'Duration'): f'none|{QM}|{DURATION}',
             ('row', 'Hardware'): q(HARDWARE), ('row', 'Fills'): r'W\d+ C\d+(?:, C\d+)*', ('row', 'Worksheet'): r'W\d+',
-            ('nblock', 'Printed'): KEY + r' S\d+\.\d+ ".*"', ('nblock', 'Kept'): q('no'),
-            ('validation', 'Validated by Arnaud on'): DATE, ('validation', 'His words'): quoted,
+            ('nblock', 'Printed'): KEY + r' S\d+\.\d+ ".+"', ('nblock', 'Kept'): q('no'),
+            ('question', 'Waits for'): LABEL,
+            ('validation', 'Validated by Arnaud on'): DATE, ('validation', 'His words'): QUOTED,
             ('validation', 'Fingerprint'): r'sha256:[0-9a-f]{64}',
-            ('celltype', 'Name'): q(quoted), ('celltype', 'Kind'): q('galvanic|solid state'),
+            ('celltype', 'Name'): qt, ('celltype', 'Kind'): q('galvanic|solid state'),
             ('level', 'Cell type'): q(r'CT\d+|all'),
-            ('level', 'Quantity'): '|'.join(QUANTITY_UNITS), ('level', 'Limit'): q(LIMIT),
+            ('level', 'Quantity'): '|'.join(QUANTITY_UNITS), ('level', 'Limit'): q(LIMIT + r'|WP\d+'),
             ('grule', 'Value'): q(f'{NUM} {UNIT}|{NUM}|{LEVEL}'), ('grule', 'Kind'): q('minimum|maximum'),
-            ('grule', 'Default for'): 'negative check|positive check', ('text', 'Text'): q(quoted),
+            ('grule', 'Default for'): 'negative check|positive check', ('text', 'Text'): qt,
         }
         for part_bt in ('part', 'column'):
             ident = r'WP\d+' if part_bt == 'part' else r'C\d+'
             g[(part_bt, 'Filled')] = q('by the diver|by the application|printed')
+            g[(part_bt, 'Content')] = qt
             g[(part_bt, 'Holds')] = q(HOLDS)
             g[(part_bt, 'Formula')] = q(f'{q(ident)} divided by (?:{q(ident)}|{NUM})')
-            g[(part_bt, 'Shown')] = f'{q(r"\d+")} decimals, {q("cut|rounded")}'
-            g[(part_bt, 'Limit')] = q(LIMIT)
-        if k in ('Questions',): return re.fullmatch(r'Q\d+(?:, Q\d+)*', v)
+            g[(part_bt, 'Shown')] = f'{QM}|{q(r"\d+")} decimals, {q("cut|rounded")}'
+            g[(part_bt, 'Limit')] = q(LIMIT + '|none')
+        if k == 'Questions': return re.fullmatch(r'Q\d+(?:, Q\d+)*', v)
         if k == 'Shows': return re.fullmatch(r'TX\d+(?:, TX\d+)*', v)
         if k == 'Step':
             ok = q('mandatory|optional') if self.kind_of(b) != 'sub-step' else q('mandatory|optional|none')
             return re.fullmatch(ok, v)
-        if k == 'Source': return re.fullmatch(r'new', v) or ((m := re.fullmatch(r'(?:as printed|changed|merged), (.*)', v))
-                                                           and self.address(m.group(1)))
+        if k == 'Source':
+            return re.fullmatch(r'new', v) or ((m := re.fullmatch(r'(?:as printed|changed|merged|' + QM + r'), (.*)', v))
+                                               and self.address(m.group(1)))
         if k == 'Item': return (a := self.address(v)) and not a['m']
         if k in ('Printed limit', 'Printed duration'):
             a = self.address(v)
@@ -753,13 +1021,7 @@ class Sheet:
         if bt == 'question' and k == 'About':
             return re.fullmatch(r'(?:Model|[A-Z]+\d+(?:\.[a-z])?|[A-Z]+)(?:, (?:Model|[A-Z]+\d+(?:\.[a-z])?|[A-Z]+))*', v)
         if bt == 'head' and k == 'Last numbers':
-            toks = v.split(' ')
-            codes = [re.fullmatch(r'([A-Z]+)(\d+)', t) for t in toks]
-            return all(codes) and [c.group(1) for c in codes] == CODES[self.kind]
-        if bt == 'level' and k == 'Limit' and re.fullmatch(LIMIT, v):
-            m = re.fullmatch(f'.* ({UNIT})', v)
-            qty = b.val('Quantity')
-            if m and qty in QUANTITY_UNITS and m.group(1) not in QUANTITY_UNITS[qty]: return False
+            return re.fullmatch(r'(?:[A-Z]+\d+)(?: [A-Z]+\d+)*', v)
         pat = g.get((bt, k))
         if pat is None: return True
         return re.fullmatch(pat, v)
@@ -767,57 +1029,95 @@ class Sheet:
     def check_4(self):
         for b in self.blocks:
             if b.btype not in T: continue
+            keys = {x[0] for x in T[b.btype]}
             for l in b.lines:
                 free = self.is_free(b, l)
                 if l.key == 'History': continue   # check 37
-                if not free and l.key in dict((x[0], 1) for x in T[b.btype]) and not self.grammar(b, l):
-                    self.fail(4, l.n, b, f'"{l.key}" does not have the grammar of its table: {l.value}')
-                if not free: self._quotes_and_qm(b, l)
+                bad = not free and self._quotes_and_qm(b, l)
+                if not free and not bad and l.key in keys and not self.grammar(b, l):
+                    self.fail(4, 'grammar', l.n, b, f'"{l.key}" does not have the grammar of its table: {l.value}')
+                self._special(b, l)
                 for s in l.subs:
                     if s.key in ('Origin', 'Quote'):
                         m = ORIGIN.fullmatch(s.value)
-                        if not m or (m.group('addr') is not None and not self.address(m.group('addr'))) \
-                                or (s.key == 'Quote' and m.group('prop')):
-                            self.fail(4, s.n, b, f'"{s.key}" is not an origin of the format: {s.value}')
+                        if not m or (m.group('addr') is not None and not self.address(m.group('addr'))):
+                            self.fail(4, 'origin-grammar', s.n, b, f'"{s.key}" is not an origin of the format: {s.value}')
+                        elif s.key == 'Quote' and m.group('prop'):
+                            self.fail(4, 'quote-proposed', s.n, b, 'a "Quote" sub-line is never PROPOSED')
+                        elif m.group('addr') is not None and self.address(m.group('addr'))['form'] == 'part':
+                            self.fail(4, 'part-only-citing', s.n, b, '"part" is written only on Source and Item lines')
                     elif s.key == 'Hardware' and not re.fullmatch(q(HARDWARE), s.value):
-                        self.fail(4, s.n, b, f'"Hardware" does not have its grammar: {s.value}')
+                        self.fail(4, 'hardware-sub', s.n, b, f'"Hardware" does not have its grammar: {s.value}')
                     self._quotes_and_qm(b, s)
+        h = self.head
+        if h and h.one('Last numbers') and re.fullmatch(r'(?:[A-Z]+\d+)(?: [A-Z]+\d+)*', h.val('Last numbers')):
+            codes = [re.fullmatch(r'([A-Z]+)\d+', t).group(1) for t in h.val('Last numbers').split(' ')]
+            if codes != CODES[self.kind]:
+                self.fail(4, 'last-numbers', h.one('Last numbers').n, h, f'"Last numbers" gives {" ".join(codes)}, not {" ".join(CODES[self.kind])}')
+
+    def _special(self, b, l):
+        v = l.value
+        if l.key in ('Printed limit',) and (a := self.address(v)) and a['form'] == 'part':
+            self.fail(4, 'part-only-citing', l.n, b, '"part" is written only on Source and Item lines')
+        for m in re.finditer(r'(?:more than|' + QM + r'|^\S+ when) ?(?:' + QM + r' )?(' + NUM + r') (' + UNIT + r') (?:or more )?from (' + NUM + r') (' + UNIT + r')', v):
+            if m.group(2) != m.group(4) and l.key in ('Limit', 'Limit V'):
+                self.fail(4, 'tolerance-units', l.n, b, 'the two numbers of a tolerance have the same unit')
+        if b.btype == 'level' and l.key == 'Limit':
+            qty = b.val('Quantity')
+            if (qty == 'linearity') != bool(re.fullmatch(r'WP\d+', v)) and not is_qm(v):
+                self.fail(4, 'level-linearity', l.n, b, 'a linearity level cites its part ("Limit: WP<n>"), and only it')
+            elif re.fullmatch(LIMIT, v) and qty in QUANTITY_UNITS:
+                for u in re.findall(r' (' + UNIT + r')(?= from|$)', v):
+                    if u not in QUANTITY_UNITS[qty]:
+                        self.fail(4, 'level-unit', l.n, b, f'{u} is not a unit of {qty}'); break
 
     def _quotes_and_qm(self, b, l):
+        """Check 4 on the quoted string and the question marks of a line. True when it failed."""
         v = l.value
-        if '"' in v and (v.count('"') < 2 or not v.endswith('"')):
-            self.fail(4, l.n, b, 'something follows the quoted string, or a double quote is alone')
-        if b.btype == 'validation' and l.key == 'His words': return
-        for m in re.finditer(r'\?', v):
-            if not re.match(r'\? \(Q\d+\)', v[m.start():]):
-                self.fail(4, l.n, b, '"?" not followed by " (Q<number>)"'); break
+        if '"' in v:
+            if v.count('"') < 2 or not v.endswith('"'):
+                self.fail(4, 'after-quote', l.n, b, 'something follows the quoted string, or a double quote is alone'); return True
+            inner = v[v.find('"') + 1:-1]
+            if inner == '':
+                self.fail(4, 'empty-quote', l.n, b, 'an empty quoted string'); return True
+            if inner in ELLIPSIS and l.key not in ('Origin', 'Quote'):
+                self.fail(4, 'ellipsis', l.n, b, 'a text not drafted yet is "? (Q<number>)", never an ellipsis'); return True
+        if b.btype == 'validation': return False
+        out = outside(v)
+        for m in re.finditer(r'\?', out):
+            if not re.match(QM, out[m.start():]):
+                self.fail(4, 'question-mark', l.n, b, '"?" outside a quoted string not followed by " (Q<number>)"'); return True
+        return False
 
     # -------------------------------------------------- 5
     def check_5(self):
         h = self.head
         if not h: return
         if h.val('Sheet') is not None and h.val('Sheet') != self.kind:
-            self.fail(5, h.one('Sheet').n, h, f'"Sheet" must be "{self.kind}" in {self.name}')
+            self.fail(5, 'sheet', h.one('Sheet').n, h, f'"Sheet" must be "{self.kind}" in {self.name}')
         if h.val('Format') is not None and h.val('Format') != '2':
-            self.fail(5, h.one('Format').n, h, '"Format" must be 2')
+            self.fail(5, 'format', h.one('Format').n, h, '"Format" must be 2')
+        if (self.kind == 'unit') == bool(h.get('Version')):
+            self.fail(5, 'version', h.n, h, '"Version" is in the head of a sheet without lists, and only there')
 
     # ================================================== Identifiers
     def check_6(self):
         seen = {}
         for b in self.blocks:
             if b.btype in BLOCK_CODE and b.ident:
-                if b.ident in seen: self.fail(6, b.n, b, f'{b.ident} heads two blocks')
+                if b.ident in seen: self.fail(6, 'block', b.n, b, f'{b.ident} heads two blocks')
                 seen[b.ident] = b
         vals = {}
         for r in self.rows():
             for l in r.get('Value V'):
-                if l.ident in vals or l.ident in seen: self.fail(6, l.n, r, f'{l.ident} heads two Value lines')
+                if l.ident in vals or l.ident in seen: self.fail(6, 'value', l.n, r, f'{l.ident} heads two Value lines')
                 vals[l.ident] = l
         keys = {}
         for b in self.by_type.get('source', []):
-            if b.ident in keys: self.fail(6, b.n, b, f'two Source blocks have the key {b.ident}')
+            if b.ident in keys: self.fail(6, 'source-key', b.n, b, f'two Source blocks have the key {b.ident}')
             keys[b.ident] = b
-            if not re.fullmatch(r'[A-Z]{3,}', b.ident): self.fail(6, b.n, b, f'source key {b.ident} is not three capital letters or more')
+            if not re.fullmatch(r'[A-Z]{3,}', b.ident) or b.ident == GENERAL:
+                self.fail(6, 'key-form', b.n, b, f'source key {b.ident} is not three capital letters or more, or is {GENERAL}')
 
     def check_7(self):
         h = self.head
@@ -847,43 +1147,47 @@ class Sheet:
                     if re.fullmatch(code + r'\d+', x)]
             r = removed.get(code, [])
             both = set(nums) & set(r)
-            if both: self.fail(7, line, h, f'{code}: used and removed: {sorted(both)}')
+            if both: self.fail(7, 'used-and-removed', line, h, f'{code}: used and removed: {sorted(both)}')
             want = set(range(1, last.get(code, 0) + 1))
             have = set(nums) | set(r)
             if have != want:
-                self.fail(7, line, h, f'{code}: the numbers used and removed are {sorted(have)}, '
-                                      f'not every number from 1 to {last.get(code, 0)}')
+                self.fail(7, 'not-every-number', line, h, f'{code}: the numbers used and removed are {sorted(have)}, '
+                                                         f'not every number from 1 to {last.get(code, 0)}')
         for v in set(options) | set(removed_letters):
             u, r = options.get(v, []), removed_letters.get(v, [])
-            if set(u) & set(r): self.fail(7, line, h, f'options of {v}: used and removed')
+            if set(u) & set(r): self.fail(7, 'option-used-and-removed', line, h, f'options of {v}: used and removed')
             have = sorted(set(u) | set(r))
             if have and have != [chr(ord('a') + i) for i in range(len(have))]:
-                self.fail(7, line, h, f'options of {v}: the letters are not every letter from a to the last one')
+                self.fail(7, 'option-letters', line, h, f'options of {v}: the letters are not every letter from a to the last one')
 
     def check_8(self):
-        """Existence of what no more specific check names (see "One failure, one number" above)."""
-        def need(ident, b, l, what):
+        def need(ident, b, l, part, what):
             if ident not in self.ids and ident not in self.values:
-                self.fail(8, l.n, b, f'{what} {ident} does not exist in the sheet')
+                self.fail(8, part, l.n, b, f'{what} {ident} does not exist in the sheet')
         for r in self.rows():
             for l in r.get('Value V'):
                 m = re.match(r'battery (B\d+)', l.value)
                 if m and (m.group(1) not in self.ids or self.ids[m.group(1)].btype != 'battery'):
-                    self.fail(8, l.n, r, f'battery {m.group(1)} does not exist in the sheet')
+                    self.fail(8, 'battery', l.n, r, f'battery {m.group(1)} does not exist in the sheet')
             for k in ('Label V', 'Limit V', 'Option V'):
                 for l in r.get(k):
                     if l.ident.split('.')[0] not in self.values:
-                        self.fail(8, l.n, r, f'value {l.ident.split(".")[0]} does not exist in the sheet')
+                        self.fail(8, 'value', l.n, r, f'value {l.ident.split(".")[0]} does not exist in the sheet')
         for b in self.by_type.get('quote', []):
             f = b.val('From')
-            if f and f not in self.sources: self.fail(8, b.one('From').n, b, f'source {f} does not exist in the sheet')
+            if f and f not in self.sources: self.fail(8, 'from', b.one('From').n, b, f'source {f} does not exist in the sheet')
         for b in self.by_type.get('level', []):
             c = b.val('Cell type')
-            if c and re.fullmatch(r'CT\d+', c): need(c, b, b.one('Cell type'), 'cell type')
+            if c and re.fullmatch(r'CT\d+', c): need(c, b, b.one('Cell type'), 'cell-type', 'cell type')
+            lim = b.val('Limit') or ''
+            if re.fullmatch(r'WP\d+', lim):
+                p = self.ids.get(lim)
+                if p is None or p.btype != 'part' or not [x for x in p.get('Limit') if re.fullmatch(LIMIT, x.value)]:
+                    self.fail(8, 'level-part', b.one('Limit').n, b, f'{lim} is not a part with a "Limit" line')
         for b in self.by_type.get('part', []) + self.by_type.get('column', []):
             l = b.one('Formula')
             if l:
-                for x in re.findall(r'\b(?:WP|C)\d+\b', l.value): need(x, b, l, 'identifier')
+                for x in re.findall(r'\b(?:WP|C)\d+\b', l.value): need(x, b, l, 'formula', 'identifier')
 
     def check_9(self):
         refs = []
@@ -901,28 +1205,31 @@ class Sheet:
             if other == self.name: continue
             s = self.sibling(other)
             if s is None: self.note(9, l.n, b, f'{other} does not exist yet: {ident}')
-            elif ident not in s.ids: self.fail(9, l.n, b, f'{ident} does not exist in {other}')
+            elif ident not in s.ids: self.fail(9, 'missing', l.n, b, f'{ident} does not exist in {other}')
 
     # ================================================== Sources and texts
     def check_10(self):
         for b in self.by_type.get('source', []):
             t = b.val('Transcription')
-            if t and not (self.root / t).is_file(): self.fail(10, b.one('Transcription').n, b, f'transcription {t} not found')
             f, a, s = b.one('File'), b.one('Address'), b.one('SHA-256')
+            if t is None and not (a and s and not f):
+                self.fail(10, 'transcription-missing', b.n, b, 'no "Transcription": only a source with "Address" and "SHA-256" may have none')
+            if t and not (self.root / t).is_file():
+                self.fail(10, 'transcription-file', b.one('Transcription').n, b, f'transcription {t} not found')
             if f:
-                if a or s: self.fail(10, b.n, b, '"File" and "Address" or "SHA-256" together')
-                if not (self.root / f.value).is_file(): self.fail(10, f.n, b, f'file {f.value} not found')
+                if a or s: self.fail(10, 'file-and-address', b.n, b, '"File" and "Address" or "SHA-256" together')
+                if not (self.root / f.value).is_file(): self.fail(10, 'file', f.n, b, f'file {f.value} not found')
             elif a and s:
-                if not re.fullmatch(r'[0-9a-f]{64}', s.value): self.fail(10, s.n, b, '"SHA-256" is not 64 hexadecimal digits')
+                if not re.fullmatch(r'[0-9a-f]{64}', s.value): self.fail(10, 'sha', s.n, b, '"SHA-256" is not 64 hexadecimal digits')
             else:
-                self.fail(10, b.n, b, 'neither "File" nor "Address" with "SHA-256"')
+                self.fail(10, 'no-file', b.n, b, 'neither "File" nor "Address" with "SHA-256"')
 
     def address_lines(self):
         """(block, line, parsed address) of the addresses of Source, Item, Printed limit and Printed duration lines."""
         for b in self.blocks:
             for l in b.lines:
                 if b.btype == 'row' and l.key == 'Source':
-                    m = re.fullmatch(r'(?:as printed|changed|merged), (.*)', l.value)
+                    m = re.fullmatch(r'(?:as printed|changed|merged|' + QM + r'), (.*)', l.value)
                     a = self.address(m.group(1)) if m else None
                 elif (b.btype == 'nblock' and l.key == 'Item') or l.key in ('Printed limit', 'Printed duration'):
                     a = self.address(l.value)
@@ -932,33 +1239,36 @@ class Sheet:
 
     def check_11(self):
         for b, l, a in self.address_lines():
+            if a['key'] and self.no_transcription(a['key']):
+                self.fail(11, 'no-transcription', l.n, b, f'{a["key"]} has no transcription: only its Quote blocks can be cited'); continue
             err = self.resolve(a)
-            if err: self.fail(11, l.n, b, f'the address does not resolve: {err}')
+            if err: self.fail(11, 'resolve', l.n, b, f'the address does not resolve: {err}')
 
     def check_12(self):
         for b in self.by_type.get('quote', []):
             text, ev = unquote(b.val('Text')), b.val('Evidence') or ''
-            if text is None: continue
+            if not text: continue
             l = b.one('Evidence')
             m = re.fullmatch(r'claims ([a-z0-9-]+)', ev)
             if m:
                 raw = self.rfile(CLAIMS_FILE)
                 entries = [e for e in json.loads(raw) if e.get('slug') == m.group(1)] if raw else []
                 hit = [c for e in entries for c in e.get('result', {}).get('claims', [])
-                       if c.get('quote_found') is True and text in (c.get('quote') or '')]
-                if not hit: self.fail(12, l.n, b, f'no verified claim of "{m.group(1)}" holds the text')
+                       if c.get('quote_found') is True and white(text) in white(c.get('quote') or '')]
+                if not hit: self.fail(12, 'claims', l.n, b, f'no verified claim of "{m.group(1)}" holds the text')
                 else: self.note(12, l.n, b, f'found in claims of {m.group(1)}: source_id {hit[0].get("source_id")}, '
                                             f'locator {hit[0].get("locator")}', kind='info')
             elif ev == 'transcription':
+                if b.val('From') not in self.sources: continue   # check 8
                 t = self.transcription(b.val('From'))
-                if t is None or text not in t.text: self.fail(12, l.n, b, 'the text is not in the transcription of the source')
+                if t is None or text not in t.text: self.fail(12, 'transcription', l.n, b, 'the text is not in the transcription of the source')
 
     @staticmethod
     def match_blanks(text, printed):
         """Check 13: each placeholder stands for one or more underscores, every other character for itself."""
         parts = re.split(r'\{(?:V|C)\d+(?:\.\d+)?\}', text)
         pat = '_+'.join(re.escape(p) for p in parts)
-        return re.fullmatch(pat, printed) is not None and len(parts) - 1 == len(re.findall(r'_+', printed))
+        return re.fullmatch(pat, printed) is not None, len(parts) - 1 == len(re.findall(r'_+', printed))
 
     def check_13(self):
         for r in self.rows():
@@ -968,8 +1278,10 @@ class Sheet:
             for l, st, a in self.source_lines(r):
                 if st != 'as printed' or not a or self.resolve(a): continue
                 at = self.address_text(a)
-                if at is not None and not self.match_blanks(joined, at):
-                    self.fail(13, l.n, r, f'the text of the row is not the text of the address: "{at}"')
+                if at is None: continue
+                same, count = self.match_blanks(joined, at)
+                if not same: self.fail(13, 'text', l.n, r, f'the text of the row is not the text of the address: "{at}"')
+                elif not count: self.fail(13, 'blanks', l.n, r, 'the placeholders are not as many as the runs of underscores')
 
     def check_14(self):
         for b in self.blocks:
@@ -978,44 +1290,52 @@ class Sheet:
             for l in b.lines:
                 if l.key in ('Source', 'Item'): prev = l; continue
                 if l.key != 'Printed': continue
-                m = re.fullmatch(r'([A-Z]+ S\d+\.\d+) "(.*)"', l.value)
+                m = re.fullmatch(r'([A-Z]+ S\d+\.\d+) "(.+)"', l.value)
                 if not m: continue
                 pa = None
                 if prev is not None:
-                    pm = re.fullmatch(r'(?:(?:as printed|changed|merged), )?(.*)', prev.value)
+                    pm = re.fullmatch(r'(?:(?:as printed|changed|merged|' + QM + r'), )?(.*)', prev.value)
                     pa = pm.group(1)
                 if pa != m.group(1):
-                    self.fail(14, l.n, b, f'"Printed" does not have the address of the line before it'); continue
+                    self.fail(14, 'address', l.n, b, '"Printed" does not have the address of the line before it'); continue
                 a = self.address(pa)
                 if a and not self.resolve(a) and self.address_text(a) != m.group(2):
-                    self.fail(14, l.n, b, f'"Printed" is not the text of {pa}: "{self.address_text(a)}"')
+                    self.fail(14, 'text', l.n, b, f'"Printed" is not the text of {pa}: "{self.address_text(a)}"')
 
     def check_15(self):
         for r in self.rows():
             sl = self.source_lines(r)
-            if not sl: continue
             sts = [s for _, s, _ in sl]
-            if 'new' in sts and len(sts) > 1: self.fail(15, sl[0][0].n, r, '"new" with another Source line')
-            if sts.count('as printed') > 1: self.fail(15, sl[0][0].n, r, 'more than one "as printed" line')
-            lines = r.lines
-            for l, st, a in sl:
-                if st in ('changed', 'merged') and a and a['item'] and a['text'] is None:
-                    i = lines.index(l)
-                    if i + 1 >= len(lines) or lines[i + 1].key != 'Printed':
-                        self.fail(15, l.n, r, f'a "{st}" line of a whole item is not followed by its "Printed" line')
+            if sl:
+                if 'new' in sts and len(sts) > 1: self.fail(15, 'new-alone', sl[0][0].n, r, '"new" with another Source line')
+                if sts.count('as printed') > 1: self.fail(15, 'as-printed-once', sl[0][0].n, r, 'more than one "as printed" line')
+                lines = r.lines
+                for l, st, a in sl:
+                    if st in ('changed', 'merged') and a and a['m']:
+                        self.fail(15, 'manual-status', l.n, r, f'a Quote block is cited "as printed" only; a row that rewrites it is "new"')
+                    if st in ('changed', 'merged', '?') and a and a['item'] and a['text'] is None:
+                        i = lines.index(l)
+                        if i + 1 >= len(lines) or lines[i + 1].key != 'Printed':
+                            self.fail(15, 'printed-follows', l.n, r, f'a "{st}" line of a whole item is not followed by its "Printed" line')
+            why = r.one('Why')
             if set(sts) & {'changed', 'merged', 'new'}:
-                why = r.one('Why')
                 if not why or not self.has_origin(why):
-                    self.fail(15, (why or r).n, r, 'a changed, merged or new row needs a "Why" with an origin')
+                    self.fail(15, 'why', (why or r).n, r, 'a changed, merged or new row needs a "Why" with an origin')
                 elif 'merged' in sts and not any(re.match(r'(REQ|ANSWER) ', o.value) for o in self.origins(why)):
-                    self.fail(15, why.n, r, 'a merged row needs a "Why" whose origin is a REQ or an ANSWER')
+                    self.fail(15, 'merged-origin', why.n, r, 'a merged row needs a "Why" whose origin is a REQ or an ANSWER')
+                continue
+            lst = self.row_list(r)
+            k = self.kind_of(r)
+            item = any(a and a['item'] and a['form'] != 'sub' for _, _, a in sl)
+            if (k == 'reminder' and lst is not None and lst.val('Kind') == 'checklist') or (k == 'note' and item):
+                if not why or not self.has_origin(why):
+                    self.fail(15, 'why-kind', (why or r).n, r, f'a {k} row of this kind needs a "Why" with an origin')
 
     def short_texts(self):
-        keys = {'Document', 'Revision', 'Name', 'Title', 'Label V', 'Option V', 'Label'}
         for b in self.blocks:
             for l in b.lines:
-                if (l.key in keys or (self.kind == 'application texts' and b.btype == 'text' and l.key == 'Text')) \
-                        and unquote(l.value) is not None:
+                if (l.key in TEXT_KEYS or (self.kind == 'application texts' and b.btype == 'text' and l.key == 'Text')) \
+                        and unquote(l.value):
                     yield b, l
 
     def check_16(self):
@@ -1023,10 +1343,11 @@ class Sheet:
             text = unquote(l.value)
             os_ = self.origins(l)
             if not os_:
-                self.fail(16, l.n, b, f'the quoted text of "{l.key}" has no origin'); continue
+                self.fail(16, 'no-origin', l.n, b, f'the quoted text of "{l.key}" has no origin'); continue
             parsed = [ORIGIN.fullmatch(o.value) for o in os_]
-            if any(m and m.group('prop') for m in parsed) or not all(parsed): continue
-            ok, unresolved = False, False
+            if not all(parsed): continue
+            proposed = any(m.group('prop') for m in parsed)
+            ok, unresolved, printed_texts = False, False, []
             for m in parsed:
                 if m.group('req') is not None:
                     ok |= text in m.group('req')
@@ -1036,22 +1357,34 @@ class Sheet:
                     else: ok |= unquote(q_.val('Text')) == text
                 elif m.group('addr') is not None:
                     a = self.address(m.group('addr'))
-                    if not a or self.resolve(a): unresolved = True; continue
+                    if not a or a['key'] and self.no_transcription(a['key']) or self.resolve(a): unresolved = True; continue
                     if a['kind'] == 'table':
                         t = self.transcription(a['key'])
-                        ok |= any(text == a['text'] or text in cells for _, cells in t.table(a['text']))
+                        hit = any(text == a['text'] or text in cells for _, cells in t.table(a['text']))
+                        printed_texts.append(hit); ok |= hit
                     else:
-                        ok |= self.address_text(a) == text
-            if not ok and not unresolved:
-                self.fail(16, l.n, b, f'"{text}" is not the text of a PRINTED or MANUAL origin, nor in a REQ quote')
+                        at = self.address_text(a)
+                        printed_texts.append(at == text); ok |= at == text
+                        t = self.transcription(a['key']) if a['key'] else None
+                        if at == text and t is not None and text in t.cells():
+                            self.fail(16, 'table-cell', o_line(os_, m).n, b, f'"{text}" is a cell of a table: cite it with its "table" address')
+            if unresolved: continue
+            if proposed:
+                if printed_texts and not any(printed_texts) and not any(m.group('req') is not None or
+                                                                        (m.group(0).startswith('ANSWER')) for m in parsed):
+                    self.fail(16, 'changed-reason', l.n, b, 'a changed printed text needs the REQ or ANSWER origin that asks for the change')
+                continue
+            if not ok:
+                self.fail(16, 'not-found', l.n, b, f'"{text}" is not the text of a PRINTED or MANUAL origin, nor in a REQ quote')
 
     def check_origin(self, b, s):
-        """None when the origin (or Quote) passes the check of its kind, else what is wrong."""
+        """None, or (part, what is wrong) when the origin (or Quote) fails the check of its kind."""
         m = ORIGIN.fullmatch(s.value)
         if not m: return None   # check 4
         if m.group('req') is not None:
+            if len(m.group('req')) < REQ_MIN: return 'req-short', f'a REQ origin quotes at least {REQ_MIN} characters, a whole clause'
             req = self.rfile(REQ_FILE) or ''
-            return None if any(m.group('req') in line for line in req.split('\n')) else 'the REQ text is not in one line of REQUIREMENTS.md'
+            return None if any(m.group('req') in line for line in req.split('\n')) else ('req', 'the REQ text is not in one line of REQUIREMENTS.md')
         if m.group('a'):
             plan = self.rfile(PLAN_FILE) or ''
             i = plan.find('\n## Answers from Arnaud')
@@ -1062,57 +1395,51 @@ class Sheet:
             else:
                 ok = any((x.startswith(f'- **A{n}.') and f'({letter})' in x) or x.startswith(f'- **A{n} ({letter}).**')
                          for x in lines)
-            return None if ok else f'no answer A{n}{" " + letter if letter else ""} in the plan'
+            return None if ok else ('answer-plan', f'no answer A{n}{" " + letter if letter else ""} in the plan')
         if m.group('p'):
             plan = self.rfile(PLAN_FILE) or ''
-            return None if any(x.startswith(f'| P{m.group("p")} |') for x in plan.split('\n')) else 'no such proposed default in the plan'
+            return None if any(x.startswith(f'| P{m.group("p")} |') for x in plan.split('\n')) else ('default-plan', 'no such proposed default in the plan')
         if m.group('q'):
             qb = self.ids.get('Q' + m.group('q'))
-            if qb is None or qb.btype != 'question': return f'no block Q{m.group("q")}'
-            return None if qb.val('Arnaud') else f'Q{m.group("q")} is not answered'
+            if qb is None or qb.btype != 'question': return 'answer-q', f'no block Q{m.group("q")}'
+            return None if answered(qb.val('Arnaud')) else ('answer-q', f'Q{m.group("q")} is not answered')
+        if m.group('gen'):
+            g = self.general()
+            if m.group('gen') not in g: return 'general', f'{m.group("gen")} is not a question of {QUESTIONS_FILE}'
+            return None if answered(g[m.group('gen')]) else ('general', f'{m.group("gen")} is not answered in {QUESTIONS_FILE}')
         if m.group('bid'):
             blk = self.ids.get(m.group('bid'))
-            if blk is None: return f'no block {m.group("bid")}'
+            if blk is None: return 'history', f'no block {m.group("bid")}'
             return None if any(h.value.startswith(m.group('bdate')) for h in blk.get('History')) \
-                else f'{m.group("bid")} has no History line of {m.group("bdate")}'
+                else ('history', f'{m.group("bid")} has no History line of {m.group("bdate")}')
         if m.group('akey'):
             t = self.transcription(m.group('akey'))
-            if t is None: return f'no transcription for {m.group("akey")}'
-            return None if m.group('atext') in t.answers else 'the text is not in the answers of the transcription'
+            if t is None: return 'answer-key', f'no transcription for {m.group("akey")}'
+            return None if m.group('atext') in t.answers else ('answer-key', 'the text is not in the answers of the transcription')
         if m.group('addr') is not None:
             a = self.address(m.group('addr'))
-            return self.resolve(a) if a else None
+            if not a: return None
+            if a['key'] and self.no_transcription(a['key']): return 'printed', f'{a["key"]} has no transcription'
+            err = self.resolve(a)
+            return ('printed', err) if err else None
         if m.group('man'):
-            return None if m.group('man') in self.ids else f'no Quote block {m.group("man")}'
+            return None if m.group('man') in self.ids else ('manual', f'no Quote block {m.group("man")}')
         return None
 
     def origin_needed(self, b, l, rule):
         """For check 17: is an origin required by the table, where no more specific check names it?"""
-        v = l.value
-        whole_qm = re.fullmatch(QM, v) is not None
+        if is_qm(l.value): return False
         if rule == 'yes':
-            if l.key in ('Document', 'Name', 'Label V', 'Option V', 'Text') and unquote(v) is not None: return False  # 16
-            if l.key == 'Why' and b.btype == 'row' and any(s in ('changed', 'merged', 'new') for _, s, _ in self.source_lines(b)):
-                return False  # 15
-            if l.key == 'Rule': return False  # 30
+            if l.key == 'Why' and b.btype == 'row': return False   # 15
+            if l.key in ('Rule', 'Role'): return False   # 30, 31
             return True
-        if rule == 'unless_qm': return not whole_qm and l.key != 'Role'   # Role: check 31
-        if rule == 'unless_whole_qm': return not whole_qm
-        if rule == 'not_qm': return not whole_qm
-        if rule == 'kept': return v == 'no'
-        if rule in ('none_printed', 'limit_v'):
-            if v == 'none' and b.get('Printed limit'):
-                return not self._all_none_no_origin(b, 'Limit')   # check 21 owns the case where every one is
-            return False   # the others: check 29
-        if rule == 'duration':
-            if v == 'none' and b.get('Printed duration'):
-                return not self._all_none_no_origin(b, 'Duration')
-            return False   # check 31
-        return False   # quoted: 16; moved: 34; optional: 31
-
-    def _all_none_no_origin(self, b, key):
-        ls = b.get(key) + (b.get('Limit V') if key == 'Limit' else [])
-        return bool(ls) and all(x.value == 'none' and not self.has_origin(x) for x in ls)
+        if rule == 'kept': return l.value == 'no'
+        if rule == 'limit':
+            if b.btype in ('row',): return False   # 21, 29
+            if l.value == 'none': return False      # 21
+            if b.btype == 'level' and re.fullmatch(r'WP\d+', l.value): return False
+            return True
+        return False   # text: 16; value: 23; moved: 34; optional, duration: 31
 
     def check_17(self):
         for b in self.blocks:
@@ -1122,38 +1449,40 @@ class Sheet:
                 for s in l.subs:
                     if s.key in ('Origin', 'Quote'):
                         err = self.check_origin(b, s)
-                        if err: self.fail(17, s.n, b, err)
+                        if err: self.fail(17, err[0], s.n, b, err[1])
+                if is_qm(l.value) and self.has_origin(l):
+                    self.fail(17, 'origin-on-qm', l.n, b, f'"{l.key}" is a whole "? (Qn)": nothing is decided, so it has no origin')
                 if l.key in table and not self.has_origin(l) and self.origin_needed(b, l, table[l.key]):
-                    self.fail(17, l.n, b, f'"{l.key}" needs an origin')
+                    self.fail(17, 'needed', l.n, b, f'"{l.key}" needs an origin')
                 if b.btype == 'nblock' and l.key == 'Kept' and l.value == 'no' and self.has_origin(l) and \
                         not any(re.match(r'(REQ|ANSWER) ', o.value) for o in self.origins(l)):
-                    self.fail(17, l.n, b, '"Kept: no" needs a REQ or an ANSWER origin')
+                    self.fail(17, 'kept-no', l.n, b, '"Kept: no" needs a REQ or an ANSWER origin')
 
     def check_18(self):
         for r in self.rows():
-            own = {l.ident: l for l in r.get('Value V')}
-            parent = None
-            if self.kind_of(r) == 'sub-step' and r.val('Parent'):
-                parent = self.ids.get(r.val('Parent'))
-            up = {l.ident: l for l in parent.get('Value V')} if parent and parent.btype == 'row' else {}
-            fills = r.val('Fills') or ''
-            cols = re.findall(r'C\d+', fills)
+            anc, _ = self.ancestors(r) if self.kind_of(r) == 'sub-step' else ([], True)
+            vals = {}
+            for x in [r] + anc:
+                for l in x.get('Value V'): vals.setdefault(l.ident, l)
+            cols = set()
+            for x in [r] + anc:
+                for f in x.get('Fills'): cols.update(re.findall(r'C\d+', f.value))
             for l in r.get('Text'):
-                for ph in PLACEHOLDER.findall(l.value):
+                for ph in PLACEHOLDER.findall(outside(l.value) if False else (unquote(l.value) or '')):
                     m = re.fullmatch(r'(V\d+|C\d+)(?:\.(\d+))?', ph)
-                    if not m: self.fail(18, l.n, r, f'placeholder {{{ph}}} is not a value or a column'); continue
+                    if not m: self.fail(18, 'form', l.n, r, f'placeholder {{{ph}}} is not a value or a column'); continue
                     i = m.group(1)
                     if i.startswith('V'):
-                        vl = own.get(i) or up.get(i)
-                        if vl is None: self.fail(18, l.n, r, f'placeholder {{{ph}}} names no value of the row'); continue
-                        if m.group(2) and not vl.value.endswith(', per cell'):
-                            self.fail(18, l.n, r, f'{{{ph}}}: {i} is not "per cell"')
+                        vl = vals.get(i)
+                        if vl is None: self.fail(18, 'value', l.n, r, f'placeholder {{{ph}}} names no value of the row or of the rows above it'); continue
+                        per_cell = vl.value.endswith(', per cell')
+                        if m.group(2) and not per_cell: self.fail(18, 'per-cell', l.n, r, f'{{{ph}}}: {i} is not "per cell"')
+                        if not m.group(2) and per_cell: self.fail(18, 'per-cell-index', l.n, r, f'{{{ph}}}: {i} is "per cell", write {{{i}.<cell>}}')
                     elif i not in cols:
-                        self.fail(18, l.n, r, f'placeholder {{{ph}}} names no column of the "Fills" line')
+                        self.fail(18, 'column', l.n, r, f'placeholder {{{ph}}} names no column of a "Fills" line')
 
     # ================================================== Nothing dropped
     def citing_lines(self):
-        """(block, line, parsed address) of the Source lines of rows and the Item lines of N blocks."""
         for b, l, a in self.address_lines():
             if l.key in ('Source', 'Item'): yield b, l, a
 
@@ -1171,9 +1500,9 @@ class Sheet:
             for item in t.order:
                 k = (key, item)
                 w, p = whole.get(k, []), parts.get(k, [])
-                if w and p: self.fail(19, w[0][1].n, w[0][0], f'{key} {item} is cited as a whole and by a piece')
-                elif len(w) > 1: self.fail(19, w[1][1].n, w[1][0], f'{key} {item} is cited as a whole more than once')
-                elif not w and not p: self.fail(19, line, self.sources[key], f'{key} {item} is cited nowhere')
+                if w and p: self.fail(19, 'whole-and-piece', w[0][1].n, w[0][0], f'{key} {item} is cited as a whole and by a piece')
+                elif len(w) > 1: self.fail(19, 'twice', w[1][1].n, w[1][0], f'{key} {item} is cited as a whole more than once')
+                elif not w and not p: self.fail(19, 'nowhere', line, self.sources[key], f'{key} {item} is cited nowhere')
                 elif p:
                     text = t.items[item]['text'] or ''
                     mask = list(text)
@@ -1183,7 +1512,7 @@ class Sheet:
                             for j in range(i, i + len(piece)): mask[j] = ' '
                     left = ''.join(mask)
                     if left.strip(' '):
-                        self.fail(19, line, self.sources[key], f'{key} {item}: left on no row and in no N block: "{left.strip()}"')
+                        self.fail(19, 'left', line, self.sources[key], f'{key} {item}: left on no row and in no N block: "{left.strip()}"')
 
     def check_20(self):
         headers, subs, cited = set(), set(), set()
@@ -1195,21 +1524,21 @@ class Sheet:
             t = self.transcription(key)
             if t is None: continue
             for lab in t.header_labels:
-                if (key, lab) not in headers: self.fail(20, b.n, b, f'header field "{lab}" of {key} is cited nowhere')
+                if (key, lab) not in headers: self.fail(20, 'header', b.n, b, f'header field "{lab}" of {key} is cited nowhere')
             for (k, item) in sorted(cited):
                 if k != key or item not in t.items: continue
                 for s in t.items[item]['sub']:
-                    if (key, item, s) not in subs: self.fail(20, b.n, b, f'sub-item "{s}" of {key} {item} is cited nowhere')
+                    if (key, item, s) not in subs: self.fail(20, 'sub', b.n, b, f'sub-item "{s}" of {key} {item} is cited nowhere')
 
-    def _printed(self, n, entry_key, printed_key, limit_key):
+    def _entries(self, n, entry_key, printed_key):
         cites = {}
         for r in self.rows():
             if self.kind_of(r) != 'step': continue
             for l, st, a in self.source_lines(r):
                 if a and a['item']: cites.setdefault((a['key'], a['item']), []).append((r, l))
         printed = []
-        for r in self.blocks:   # "a Printed limit line of the sheet": a row or a Column block
-            for l in (r.get(printed_key) if r.btype in T else []):
+        for b in self.blocks:
+            for l in (b.get(printed_key) if b.btype in T else []):
                 a = self.address(l.value)
                 if a and a['item']: printed.append((a['key'], a['item'], a['text']))
         for (key, item), rl in cites.items():
@@ -1217,18 +1546,25 @@ class Sheet:
             if t is None or item not in t.items: continue
             for e in t.items[item][entry_key]:
                 if not any(k == key and i == item and x is not None and x in e for k, i, x in printed):
-                    self.fail(n, rl[0][1].n, rl[0][0], f'no "{printed_key}" line of {key} {item} for: {e}')
-        if limit_key:
-            for r in self.rows():
-                if r.get(printed_key) and self._all_none_no_origin(r, limit_key):
-                    self.fail(n, r.get(printed_key)[0].n, r, f'"{printed_key}" with only "{limit_key}" lines that are none without an origin')
-        return cites
+                    self.fail(n, 'entry', rl[0][1].n, rl[0][0], f'no "{printed_key}" line of {key} {item} for: {e}')
 
     def check_21(self):
-        self._printed(21, 'limits', 'Printed limit', 'Limit')
+        self._entries(21, 'limits', 'Printed limit')
+        self._report_vp(21)
+        for b in self.blocks:
+            if b.btype not in ('row', 'column', 'worksheet'): continue
+            for p, run in self.value_part(b)[1]:
+                for x in run:
+                    if x.value == 'none' and not self.has_origin(x):
+                        self.fail(21, 'none-origin', x.n, b, f'the decision of a printed limit is "none" without an origin')
 
     def check_22(self):
-        self._printed(22, 'durations', 'Printed duration', 'Duration')
+        self._entries(22, 'durations', 'Printed duration')
+        for r in self.rows():
+            if not r.get('Printed duration'): continue
+            for l in r.get('Duration'):
+                if l.value == 'none' and not self.has_origin(l):
+                    self.fail(22, 'none-origin', l.n, r, '"Duration: none" on a row with a "Printed duration" needs an origin')
 
     def check_23(self):
         cites = {}
@@ -1241,51 +1577,54 @@ class Sheet:
             if t is None or item not in t.items or not t.items[item]['values']: continue
             ok = all(r.get('Value V') or r.get('Fills') for r in rows) or \
                 any(r.val('Value') == 'none' and self.has_origin(r.one('Value')) for r in rows)
-            if not ok: self.fail(23, rows[0].n, rows[0], f'{key} {item} has values to write and the row has no value')
+            if not ok: self.fail(23, 'no-value', rows[0].n, rows[0], f'{key} {item} has values to write and the row has no value')
 
     # ================================================== Rows
     def check_24(self):
         for r in self.rows():
             k = self.kind_of(r)
-            if k is None or not re.fullmatch('step|sub-step|note|reminder|header|worksheet', k): continue
+            if k is None or k not in ('step', 'sub-step', 'note', 'reminder', 'header', 'worksheet', '?'): continue
             lst = self.row_list(r)
-            if lst is not None and lst.val('Kind') == 'reminder' and k not in ('reminder', 'note', 'sub-step'):
-                self.fail(24, r.n, r, f'a "{k}" row in a reminder list')
+            reminder_list = lst is not None and lst.val('Kind') == 'reminder'
+            if reminder_list and k not in ('reminder', 'note', 'sub-step', '?'):
+                self.fail(24, 'reminder-list-kind', r.n, r, f'a "{k}" row in a reminder list')
             under_list = r.parent is not None and r.parent.btype == 'list'
-            if (k == 'header') != under_list:
-                self.fail(24, r.n, r, 'a header row must be under its list before its first section, and only a header row'
-                          if k == 'header' else 'a row that is not a header is not in a section')
-            elif under_list and any(c.btype == 'section' and c.n < r.n for c in r.parent.children):
-                self.fail(24, r.n, r, 'a header row after the first section of its list')
-            no_tick = k in ('reminder',) or (lst is not None and lst.val('Kind') == 'reminder')
+            if k == 'header' and not under_list:
+                self.fail(24, 'header-place', r.n, r, 'a header row must be under its list, before its first section')
+            elif k != 'header' and under_list:
+                self.fail(24, 'not-in-section', r.n, r, 'a row that is not a header is not in a section')
+            no_tick = k in ('reminder', 'note', '?') or reminder_list
             for l in r.lines:
                 allowed = ROW_KINDS_OF.get(l.key)
-                if allowed == 'not worksheet': ok = k != 'worksheet'
+                if l.key == 'Fills': ok = k in ('step', 'sub-step') and not reminder_list
+                elif allowed == 'not worksheet': ok = k != 'worksheet'
                 elif allowed == 'not header': ok = k != 'header'
                 elif allowed is not None: ok = k in allowed
-                elif l.key == 'Step': ok = k in ('step', 'sub-step') and not no_tick
+                elif l.key == 'Step': ok = k in ('step', 'sub-step') and not reminder_list
                 elif l.key in TICK_KEYS:
-                    if no_tick: ok = False
-                    elif k == 'header': ok = l.key in ('Value', 'Value V', 'Option V', 'Limit', 'Limit V', 'Rule', 'Duration', 'Label V')
+                    if k == 'header': ok = l.key in ('Value', 'Value V', 'Option V', 'Limit', 'Limit V', 'Rule', 'Duration', 'Label V')
+                    elif no_tick: ok = False
                     elif k == 'sub-step': ok = r.get('Step') != []   # check 27 for a sub-step without its own tick
                     else: ok = k == 'step'
                 else: ok = True
-                if not ok: self.fail(24, l.n, r, f'a "{k}" row has no "{l.key}"' + (' in a reminder list' if no_tick else ''))
-            for key, kinds in (('Text', 'not worksheet'), ('Source', 'not worksheet')):
-                if k != 'worksheet' and not r.get(key): self.fail(24, r.n, r, f'required key "{key}" is missing')
-            if k == 'header' and not r.get('Field'): self.fail(24, r.n, r, 'required key "Field" is missing')
-            if k == 'worksheet' and not r.get('Worksheet'): self.fail(24, r.n, r, 'required key "Worksheet" is missing')
+                if not ok: self.fail(24, 'key-kind', l.n, r, f'a "{k}" row has no "{l.key}"' + (' in a reminder list' if reminder_list else ''))
+            for key in ('Text', 'Source'):
+                if k != 'worksheet' and not r.get(key): self.fail(24, 'required', r.n, r, f'required key "{key}" is missing')
+            if k == 'header' and not r.get('Field'): self.fail(24, 'required', r.n, r, 'required key "Field" is missing')
+            if k == 'worksheet' and not r.get('Worksheet'): self.fail(24, 'required', r.n, r, 'required key "Worksheet" is missing')
+            if k not in ('sub-step', '?') and any(a and a['form'] == 'sub' for _, _, a in self.source_lines(r)):
+                self.fail(24, 'sub-address-kind', r.n, r, 'a row that cites a sub-item is a "sub-step"')
 
-    def _tick_required(self, n, r):
+    def _tick_required(self, n, part, r):
         for key in ('Step', 'Value', 'Limit', 'Duration', 'Hardware'):
             have = r.get(key) or (key == 'Value' and r.get('Value V')) or (key == 'Limit' and r.get('Limit V'))
-            if not have: self.fail(n, r.n, r, f'"{key}" is missing')
+            if not have: self.fail(n, part, r.n, r, f'"{key}" is missing')
 
     def check_25(self):
         for r in self.rows():
             lst = self.row_list(r)
-            if lst is not None and lst.val('Kind') == 'reminder': continue   # a step in a reminder list: check 24
-            if self.kind_of(r) == 'step': self._tick_required(25, r)
+            if lst is not None and lst.val('Kind') == 'reminder': continue   # check 24
+            if self.kind_of(r) == 'step': self._tick_required(25, 'missing', r)
 
     def check_26(self):
         rows = self.rows()
@@ -1294,129 +1633,124 @@ class Sheet:
             if p:
                 target = next((x for x in rows if x.ident == p), None)
                 if target is None or target.parent is not r.parent or target.n > r.n:
-                    self.fail(26, r.one('Parent').n, r, f'{p} is not a row of the same section that comes before')
+                    self.fail(26, 'parent', r.one('Parent').n, r, f'{p} is not a row of the same section that comes before')
             if self.kind_of(r) != 'sub-step': continue
-            if not p: self.fail(26, r.n, r, 'a sub-step without "Parent"'); continue
+            if not p: self.fail(26, 'no-parent', r.n, r, 'a sub-step without "Parent"'); continue
             top = self.top_parent(r)
             if top is None: continue
             if self.kind_of(top) == 'step' and not r.get('Step'):
-                self.fail(26, r.n, r, 'a sub-step under a step without "Step"')
+                self.fail(26, 'step-missing', r.n, r, 'a sub-step under a step without "Step"')
             if self.kind_of(top) != 'step' and r.get('Step'):
-                self.fail(26, r.one('Step').n, r, 'a sub-step that is not under a step has "Step"')
+                self.fail(26, 'step-extra', r.one('Step').n, r, 'a sub-step that is not under a step has "Step"')
 
     def check_27(self):
         for r in self.rows():
             if self.kind_of(r) != 'sub-step': continue
             s = r.val('Step')
             if s is None: continue
-            if s == 'none' or re.fullmatch(QM, s):
+            if s == 'none' or is_qm(s):
                 for l in r.lines:
-                    if l.key in TICK_KEYS: self.fail(27, l.n, r, f'a sub-step without its own tick has "{l.key}"')
+                    if l.key in TICK_KEYS: self.fail(27, 'tick-key', l.n, r, f'a sub-step without its own tick has "{l.key}"')
             elif s in ('mandatory', 'optional'):
-                self._tick_required(27, r)
+                self._tick_required(27, 'like-step', r)
 
     def check_28(self):
         for r in self.rows():
             k = self.kind_of(r)
             plain, ided = r.get('Value'), r.get('Value V')
-            if (plain and ided) or len(plain) > 1: self.fail(28, (plain or ided)[0].n, r, 'a mix of Value lines')
+            if (plain and ided) or len(plain) > 1: self.fail(28, 'mix', (plain or ided)[0].n, r, 'a mix of Value lines')
             labels = {}
             for l in r.get('Label V'): labels.setdefault(l.ident, []).append(l)
             for l in ided:
                 if k == 'header':
-                    if l.ident in labels: self.fail(28, labels[l.ident][0].n, r, 'a header row has no "Label"')
+                    if l.ident in labels: self.fail(28, 'header-label', labels[l.ident][0].n, r, 'a header row has no "Label"')
                 elif len(labels.get(l.ident, [])) != 1:
-                    self.fail(28, l.n, r, f'{l.ident} has {len(labels.get(l.ident, []))} "Label" lines, not one')
+                    self.fail(28, 'label-count', l.n, r, f'{l.ident} has {len(labels.get(l.ident, []))} "Label" lines, not one')
                 parts = l.value.split(', ')
                 typ = parts[0]
                 opts = [o for o in r.get('Option V') if o.ident.split('.')[0] == l.ident]
-                if typ == 'choice' and len(opts) < 2: self.fail(28, l.n, r, 'a choice with fewer than two options')
-                if typ != 'choice' and not re.fullmatch(QM, typ) and opts: self.fail(28, opts[0].n, r, 'options on a value that is not a choice')
-                if len(parts) >= 2 and not re.fullmatch(QM, typ) and not re.fullmatch(QM, parts[1]):
+                if typ == 'choice' and len(opts) < 2: self.fail(28, 'choice-options', l.n, r, 'a choice with fewer than two options')
+                if typ != 'choice' and not is_qm(typ) and opts: self.fail(28, 'options-not-choice', opts[0].n, r, 'options on a value that is not a choice')
+                if len(parts) >= 2 and not is_qm(typ) and not is_qm(parts[1]):
                     base = 'battery' if typ.startswith('battery') else typ
                     if base in TYPE_UNITS and parts[1] not in TYPE_UNITS[base]:
-                        self.fail(28, l.n, r, f'unit {parts[1]} is not allowed for {typ}')
+                        self.fail(28, 'unit', l.n, r, f'unit {parts[1]} is not allowed for {typ}')
                 per_cell = l.value.endswith(', per cell')
-                if typ.startswith('cell millivolts') and not per_cell: self.fail(28, l.n, r, 'a millivolt value that is not "per cell"')
+                if typ.startswith('cell millivolts') and not per_cell: self.fail(28, 'mv-per-cell', l.n, r, 'a millivolt value that is not "per cell"')
                 if (typ in ('choice', 'text') or typ.startswith('battery')) and per_cell:
-                    self.fail(28, l.n, r, f'{typ} is never "per cell"')
+                    self.fail(28, 'never-per-cell', l.n, r, f'{typ} is never "per cell"')
             for ident, ls in labels.items():
                 if ident not in {l.ident for l in ided} and ident in self.values:
-                    self.fail(28, ls[0].n, r, f'"Label {ident}" on a row that does not hold {ident}')
+                    self.fail(28, 'label-other-row', ls[0].n, r, f'"Label {ident}" on a row that does not hold {ident}')
             if k == 'header':
-                if (plain or ided) and r.val('Field') != 'other': self.fail(28, (plain or ided)[0].n, r, 'a header row has a Value line only with "Field: other"')
-                if r.val('Field') == 'other' and len(plain) + len(ided) != 1: self.fail(28, r.n, r, 'a header row with "Field: other" has exactly one Value line')
+                if (plain or ided) and r.val('Field') != 'other': self.fail(28, 'header-value', (plain or ided)[0].n, r, 'a header row has a Value line only with "Field: other"')
+                if r.val('Field') == 'other' and len(plain) + len(ided) != 1: self.fail(28, 'header-one-value', r.n, r, 'a header row with "Field: other" has exactly one Value line')
 
     def check_29(self):
         for r in self.rows():
             k = self.kind_of(r)
             if k == 'header':
                 for l in r.lines:
-                    if l.key in ('Limit', 'Limit V', 'Rule', 'Duration'): self.fail(29, l.n, r, f'a header row has no "{l.key}"')
+                    if l.key in ('Limit', 'Limit V', 'Rule', 'Duration'): self.fail(29, 'header', l.n, r, f'a header row has no "{l.key}"')
                 continue
-            plain, ided = r.val('Value'), r.get('Value V')
-            lim, limv = r.get('Limit'), r.get('Limit V')
-            if not lim and not limv: pass   # checks 25 and 27
-            elif plain is not None:
-                if len(lim) != 1 or limv or not re.fullmatch(f'none|{QM}', lim[0].value):
-                    self.fail(29, (lim or limv or [r])[0].n, r, 'a row with "Value: none" or "? (Qn)" has one "Limit: none" or "Limit: ? (Qn)"')
-            elif ided:
-                for v in ided:
-                    if not any(l.ident == v.ident for l in limv): self.fail(29, v.n, r, f'{v.ident} has no "Limit {v.ident}" line')
-                for l in lim: self.fail(29, l.n, r, '"Limit" without a value identifier on a row that has values')
+            ided, limv = r.get('Value V'), r.get('Limit V')
+            for c, part, line, msg in self.value_part(r)[0]:
+                if c == 29: self.fail(c, part, line, r, msg)
+            for v in ided:
+                if not any(l.ident == v.ident for l in limv): self.fail(29, 'value-limit', v.n, r, f'{v.ident} has no "Limit {v.ident}" line')
             for l in limv:
-                if l.value != 'none' and not re.fullmatch(QM, l.value) and not self.has_origin(l):
-                    self.fail(29, l.n, r, f'"Limit {l.ident}" needs an origin')
-            pl = r.get('Printed limit')
-            if pl and any(l.n < pl[-1].n for l in lim + limv):
-                self.fail(29, pl[-1].n, r, '"Printed limit" after a "Limit" line')
+                if l.value != 'none' and not is_qm(l.value) and not self.has_origin(l):
+                    self.fail(29, 'limit-origin', l.n, r, f'"Limit {l.ident}" needs an origin')
 
     def check_30(self):
         for b in self.rows() + self.by_type.get('worksheet', []):
             for l in b.get('Rule'):
                 ids = re.findall(r'\b([VC]\d+)\b', l.value)
-                if not self.has_origin(l): self.fail(30, l.n, b, 'a rule without an origin')
+                if not self.has_origin(l) and not is_qm(l.value): self.fail(30, 'origin', l.n, b, 'a rule without an origin')
                 if len(ids) != 2: continue
                 if b.btype == 'row':
-                    if not all(i in self.values for i in ids): self.fail(30, l.n, b, 'both identifiers of a rule must be values')
-                    elif self.values[ids[0]][0] is not b: self.fail(30, l.n, b, f'a rule on values is on the row of {ids[0]}')
+                    if not all(i in self.values for i in ids): self.fail(30, 'values', l.n, b, 'both identifiers of a rule must be values')
+                    elif self.values[ids[0]][0] is not b: self.fail(30, 'first-row', l.n, b, f'a rule on values is on the row of {ids[0]}')
                 else:
                     cols = {c.ident for c in b.children}
-                    if not all(i in cols for i in ids): self.fail(30, l.n, b, 'both identifiers must be columns of this worksheet')
+                    if not all(i in cols for i in ids): self.fail(30, 'columns', l.n, b, 'both identifiers must be columns of this worksheet')
 
     def check_31(self):
         ct = None
         for r in self.rows():
             roles = [l.value for l in r.get('Role')]
             for l in r.get('Role'):
-                if not re.fullmatch(QM, l.value) and not self.has_origin(l): self.fail(31, l.n, r, '"Role" needs an origin')
+                if not is_qm(l.value) and not self.has_origin(l): self.fail(31, 'role-origin', l.n, r, '"Role" needs an origin')
             st = r.one('Step')
-            if st and st.value == 'optional' and not self.has_origin(st): self.fail(31, st.n, r, '"Step: optional" needs an origin')
+            if st and st.value == 'optional' and not self.has_origin(st): self.fail(31, 'optional-origin', st.n, r, '"Step: optional" needs an origin')
+            if 'pre-breathe' in roles and st is not None and st.value == 'mandatory':
+                self.fail(31, 'pre-breathe', st.n, r, 'a pre-breathe step "can stay unticked": its "Step" is "optional"')
             durs = r.get('Duration')
             for l in durs:
                 v = l.value
-                if 'maximum, keep going yes' in v: self.fail(31, l.n, r, 'a maximum never offers "keep going"')
-                if v != 'none' and not re.fullmatch(QM, v) and not self.has_origin(l):
-                    self.fail(31, l.n, r, '"Duration" needs an origin')
-                m = re.match(r'default, (.+?), keep going', v)
+                if re.search(r'maximum, keep going yes', v): self.fail(31, 'max-keep-going', l.n, r, 'a maximum never offers "keep going"')
+                if v != 'none' and not is_qm(v) and not self.has_origin(l):
+                    self.fail(31, 'duration-origin', l.n, r, '"Duration" needs an origin')
+                m = re.match(r'default, keep going (yes|no|' + QM + r')', v)
                 if m:
                     fr = re.search(f', for ({ROLE})$', v)
                     want = [fr.group(1)] if fr else [x for x in roles if x in ('negative check', 'positive check')]
                     if not want or (fr and fr.group(1) not in ('negative check', 'positive check')):
-                        self.fail(31, l.n, r, '"default" needs a Role "negative check" or "positive check"'); continue
+                        self.fail(31, 'default-role', l.n, r, '"default" needs a Role "negative check" or "positive check"'); continue
                     if self.name == 'cell-types.md': continue
                     ct = ct or self.sibling('cell-types.md')
                     if ct is None: self.note(31, l.n, r, 'cell-types.md does not exist yet: "default" not checked'); continue
                     for role in want:
                         g = [b for b in ct.by_type.get('grule', []) if b.val('Default for') == role]
-                        if len(g) != 1: self.fail(31, l.n, r, f'cell-types.md has {len(g)} General rule blocks for {role}, not one')
-                        elif g[0].val('Kind') != m.group(1): self.fail(31, l.n, r, f'the kind is not that of {g[0].ident} of cell-types.md')
+                        if len(g) != 1: self.fail(31, 'default-rule', l.n, r, f'cell-types.md has {len(g)} General rule blocks for {role}, not one')
+                        elif g[0].val('Kind') == 'maximum' and m.group(1) == 'yes':
+                            self.fail(31, 'default-keep-going', l.n, r, f'{g[0].ident} of cell-types.md is a maximum: no "keep going"')
             if self.own_tick(r) and len(durs) > 1:
                 fors = [re.search(f', for ({ROLE})$', l.value) for l in durs]
                 if not all(fors) or len({f.group(1) for f in fors}) != len(fors) or not all(f.group(1) in roles for f in fors):
-                    self.fail(31, durs[1].n, r, 'several "Duration" lines must each end with ", for <role>", one per Role')
+                    self.fail(31, 'for-role', durs[1].n, r, 'several "Duration" lines must each end with ", for <role>", one per Role')
             elif self.own_tick(r) and len(durs) == 1 and re.search(', for ', durs[0].value):
-                self.fail(31, durs[0].n, r, 'one "Duration" line does not end with ", for <role>"')
+                self.fail(31, 'single-for', durs[0].n, r, 'one "Duration" line does not end with ", for <role>"')
 
     def check_32(self):
         options = {b.ident for b in self.by_type.get('option', [])}
@@ -1424,39 +1758,49 @@ class Sheet:
             for l in self.all_lines(b):
                 if l.key != 'Hardware': continue
                 m = re.fullmatch(r'(?:not )?(O\d+)', l.value)
-                if m and m.group(1) not in options: self.fail(32, l.n, b, f'{m.group(1)} is not an option of the Model part')
+                if m and m.group(1) not in options: self.fail(32, 'option', l.n, b, f'{m.group(1)} is not an option of the Model part')
 
     def check_33(self):
         ws = {b.ident: b for b in self.by_type.get('worksheet', [])}
         filled = set()
         for r in self.rows():
-            f = r.one('Fills')
-            if f:
+            seen = set()
+            for f in r.get('Fills'):
                 m = re.fullmatch(r'(W\d+) (C\d+(?:, C\d+)*)', f.value)
                 if not m: continue
                 w = ws.get(m.group(1))
-                if w is None: self.fail(33, f.n, r, f'{m.group(1)} is not a worksheet'); continue
+                if w is None: self.fail(33, 'fills-worksheet', f.n, r, f'{m.group(1)} is not a worksheet'); continue
+                if m.group(1) in seen: self.fail(33, 'fills-twice', f.n, r, f'two "Fills" lines of this row name {m.group(1)}')
+                seen.add(m.group(1))
                 cols = {c.ident for c in w.children}
                 for c in m.group(2).split(', '):
-                    if c not in cols: self.fail(33, f.n, r, f'{c} is not a column of {m.group(1)}')
+                    if c not in cols: self.fail(33, 'fills-column', f.n, r, f'{c} is not a column of {m.group(1)}')
                     filled.add(c)
             w = r.one('Worksheet')
-            if w and w.value not in ws: self.fail(33, w.n, r, f'{w.value} is not a worksheet')
+            if w and w.value not in ws: self.fail(33, 'worksheet-row', w.n, r, f'{w.value} is not a worksheet')
+            if r.get('Fills') and r.val('Value') == 'none' and r.get('Printed limit'):
+                self.fail(33, 'fills-printed-limit', r.get('Printed limit')[0].n, r,
+                          'the printed limit of a worksheet line is written in its Column or Worksheet block')
         for w in ws.values():
             printed_table = w.val('Definition') == 'printed table'
             with_def = re.fullmatch(r'WD\d+', w.val('Definition') or '') is not None
             for c in w.children:
                 if c.ident not in filled and c.val('Filled') != 'printed':
-                    self.fail(33, c.n, c, f'{c.ident} is filled at no step')
+                    self.fail(33, 'unfilled', c.n, c, f'{c.ident} is filled at no step')
                 has_part, has_fh = bool(c.get('Part')), bool(c.get('Filled') and (c.get('Holds') or c.val('Filled') == 'printed'))
-                own = [k for k in ('Filled', 'Holds', 'Formula', 'Shown', 'Printed limit', 'Limit') if c.get(k)]
-                if has_part and own: self.fail(33, c.n, c, 'a column has "Part" or its own keys, never both')
-                elif with_def and not has_part: self.fail(33, c.n, c, 'a column of a worksheet with a definition has "Part"')
-                elif printed_table and not has_fh: self.fail(33, c.n, c, 'a column of a printed table has "Filled" and "Holds"')
+                own = [k for k in ('Filled', 'Content', 'Holds', 'Formula', 'Shown', 'Printed limit', 'Limit') if c.get(k)]
+                if has_part and own: self.fail(33, 'part-and-own', c.n, c, 'a column has "Part" or its own keys, never both')
+                elif with_def and not has_part: self.fail(33, 'part-missing', c.n, c, 'a column of a worksheet with a definition has "Part"')
+                elif printed_table and not has_fh: self.fail(33, 'own-missing', c.n, c, 'a column of a printed table has "Filled" and "Holds"')
         for b in self.by_type.get('part', []) + self.by_type.get('column', []):
+            if not b.get('Filled'): continue
             app = b.val('Filled') == 'by the application'
-            if app != bool(b.get('Formula')) and (b.get('Filled') or b.get('Formula')):
-                self.fail(33, b.n, b, 'a part filled by the application has a "Formula", and no other part has one')
+            if app != bool(b.get('Formula')):
+                self.fail(33, 'formula', b.n, b, 'a part filled by the application has a "Formula", and no other part has one')
+            if (b.val('Filled') == 'printed') != bool(b.get('Content')):
+                self.fail(33, 'content', b.n, b, 'a part printed already filled has "Content", and no other part has one')
+            if app and not b.get('Shown'):
+                self.fail(33, 'shown', b.n, b, 'a part filled by the application has "Shown"')
 
     def check_34(self):
         for lst in self.by_type.get('list', []):
@@ -1470,42 +1814,45 @@ class Sheet:
                                   if st in ('as printed', 'changed') and a and a['key'] == key and a['item']), None)
                     if first is None or first['item'] not in t.order: continue
                     i = t.order.index(first['item'])
-                    if i < last: self.fail(34, r.n, r, f'{key} {first["item"]} comes back in the order of {key}')
+                    if i < last: self.fail(34, 'order', r.n, r, f'{key} {first["item"]} comes back in the order of {key}')
                     last = max(last, i)
         for r in self.rows():
             p = r.one('Place')
-            if p and p.value == 'moved' and not self.has_origin(p): self.fail(34, p.n, r, '"Place: moved" needs an origin')
+            if p and p.value == 'moved' and not self.has_origin(p): self.fail(34, 'moved-origin', p.n, r, '"Place: moved" needs an origin')
 
     def check_35(self):
         lists = {b.ident: b for b in self.by_type.get('list', [])}
         for lst in lists.values():
             secs = [c for c in lst.children if c.btype == 'section']
-            if not secs: self.fail(35, lst.n, lst, 'a list without a section')
+            if not secs: self.fail(35, 'no-section', lst.n, lst, 'a list without a section')
             for s in secs:
-                if not any(c.btype == 'row' for c in s.children): self.fail(35, s.n, s, 'a section without a row')
+                if not any(c.btype == 'row' for c in s.children): self.fail(35, 'empty-section', s.n, s, 'a section without a row')
+            if len(secs) == 1 and unquote(secs[0].val('Title')) and secs[0].val('Title') == lst.val('Title'):
+                self.fail(35, 'one-section-title', secs[0].n, secs[0], 'the one section of a list has "Title: none": the title is on the list')
             mf = lst.one('Made from')
             names = mf.value.split(', ') if mf else []
             for x in names:
-                if x not in self.sources: self.fail(35, mf.n, lst, f'{x} is not a Source block')
+                if x not in self.sources: self.fail(35, 'made-from-source', mf.n, lst, f'{x} is not a Source block')
             cited = set()
             for r in self.rows():
                 if self.row_list(r) is not lst: continue
                 for l, st, a in self.source_lines(r):
                     if a and a['key']: cited.add(a['key'])
-                    elif a and a['m'] and a['m'] in self.ids: cited.add(self.ids[a['m']].val('From'))
+                    elif a and a['m'] and a['m'] in self.ids and self.ids[a['m']].val('From') in self.sources:
+                        cited.add(self.ids[a['m']].val('From'))
             for x in sorted(c for c in cited if c):
-                if mf and x not in names: self.fail(35, mf.n, lst, f'{x} is cited by a row and not in "Made from"')
+                if mf and x not in names: self.fail(35, 'made-from-cited', mf.n, lst, f'{x} is cited by a row and not in "Made from"')
             sa = lst.one('Shown after')
             if sa:
-                if lst.val('Kind') != 'reminder': self.fail(35, sa.n, lst, '"Shown after" on a list that is not a reminder')
-                elif not re.fullmatch(QM, sa.value):
+                if lst.val('Kind') != 'reminder': self.fail(35, 'shown-after-kind', sa.n, lst, '"Shown after" on a list that is not a reminder')
+                elif not is_qm(sa.value):
                     for x in sa.value.split(', '):
-                        if x not in lists or lists[x].val('Kind') != 'checklist': self.fail(35, sa.n, lst, f'{x} is not a checklist list')
+                        if x not in lists or lists[x].val('Kind') != 'checklist': self.fail(35, 'shown-after-list', sa.n, lst, f'{x} is not a checklist list')
         m = self.model
         if m:
             a, d = m.val('Cells allowed'), m.val('Cells by default')
             if a and d and re.fullmatch(r'\d+(?:, \d+)*', a) and re.fullmatch(r'\d+', d) and d not in a.split(', '):
-                self.fail(35, m.one('Cells by default').n, m, '"Cells by default" is not one of "Cells allowed"')
+                self.fail(35, 'cells-default', m.one('Cells by default').n, m, '"Cells by default" is not one of "Cells allowed"')
 
     # ================================================== Questions and answers
     def block_names(self, b):
@@ -1514,61 +1861,69 @@ class Sheet:
         return names
 
     def check_36(self):
-        qs = {b.ident: b for b in self.by_type.get('question', [])}
+        qs = {}
+        for b in self.by_type.get('question', []): qs.setdefault(b.ident, b)
         about = {i: set((b.val('About') or '').split(', ')) for i, b in qs.items()}
         for b in self.blocks:
             if b.btype not in T or b.btype in ('question', 'head', 'validation'): continue
-            for l in self.all_lines(b):
-                if self.is_free(b, l) or l.key == 'History': continue
-                for n in QM_ANY.findall(l.value):
-                    qid = 'Q' + n
-                    if qid not in qs: self.fail(36, l.n, b, f'{qid} does not exist')
-                    elif not (self.block_names(b) & about[qid]): self.fail(36, l.n, b, f'the "About" of {qid} does not name {b.name}')
+            shown = set()
+            for l, n in self.markers(b):
+                qid = 'Q' + n
+                shown.add(qid)
+                if qid not in qs: self.fail(36, 'missing-q', l.n, b, f'{qid} does not exist')
+                elif not (self.block_names(b) & about[qid]): self.fail(36, 'about', l.n, b, f'the "About" of {qid} does not name {b.name}')
             ql = b.one('Questions')
             if ql:
                 for qid in ql.value.split(', '):
-                    if qid not in qs: self.fail(36, ql.n, b, f'{qid} does not exist')
-                    elif not (self.block_names(b) & about[qid]): self.fail(36, ql.n, b, f'the "About" of {qid} does not name {b.name}')
+                    if qid not in qs: self.fail(36, 'missing-q', ql.n, b, f'{qid} does not exist')
+                    elif not (self.block_names(b) & about[qid]): self.fail(36, 'about', ql.n, b, f'the "About" of {qid} does not name {b.name}')
+                    if qid in shown: self.fail(36, 'questions-and-marker', ql.n, b, f'{qid} is already shown by a "? ({qid})" of the block')
         for qid, b in qs.items():
             for x in about[qid]:
                 if x and x != 'Model' and x not in self.ids and x not in self.values and x not in self.sources:
-                    self.fail(36, b.one('About').n, b, f'{x} in "About" does not exist')
+                    self.fail(36, 'about-exists', b.one('About').n, b, f'{x} in "About" does not exist')
+            w = b.one('Waits for')
+            if w and w.value not in self.general():
+                self.fail(36, 'waits-for', w.n, b, f'{w.value} is not a question of {QUESTIONS_FILE}')
 
     def check_37(self):
         for b in self.blocks:
             if b.btype not in WITH_ARNAUD: continue
             a = b.one('Arnaud')
-            qm = any(QM_ANY.search(l.value) for l in self.all_lines(b) if not self.is_free(b, l) and l.key != 'History')
-            if a and b.btype != 'question' and qm and re.fullmatch(r'ok \((?:chat, )?' + DATE + r'\)', a.value):
-                self.fail(37, a.n, b, 'a block that holds a "? (Qn)" cannot be accepted')
+            if a and b.btype != 'question' and a.value.startswith('ok (') and not self.accepted(a):
+                self.fail(37, 'ok-date', a.n, b, 'an "ok" is "ok (<date>)" or "ok (chat, <date>)" with a real date')
+            if a and b.btype != 'question' and any(True for _ in self.markers(b)) and self.accepted(a):
+                self.fail(37, 'ok-with-marker', a.n, b, 'a block that holds a "? (Qn)" cannot be accepted')
             for h in b.get('History'):
                 m = re.fullmatch(r'(' + DATE + r'), ([^"]*), Arnaud: "(.*)"', h.value)
-                if not m or not valid_date(m.group(1)): self.fail(37, h.n, b, 'a History line does not have its form')
-                if a is None or h.n > a.n: self.fail(37, h.n, b, 'a History line after the Arnaud line')
+                if not m or not valid_date(m.group(1)): self.fail(37, 'history-form', h.n, b, 'a History line does not have its form')
+                if a is None or h.n > a.n: self.fail(37, 'history-after', h.n, b, 'a History line after the Arnaud line')
 
     # ================================================== The seal
     def accepted(self, a):
         m = re.fullmatch(r'ok \((?:chat, )?(' + DATE + r')\)', a.value or '')
         return m is not None and valid_date(m.group(1))
 
+    def question_answered(self, b):
+        if answered(b.val('Arnaud')): return True
+        w = b.val('Waits for')
+        return bool(w) and answered(self.general().get(w))
+
     def seal_refusals(self):
-        """What seal refuses (check 42), also asked by check 38 on a sealed sheet."""
+        """What seal refuses (check 42), also asked by check 38 on a sealed sheet: (part, line, block, message)."""
         out = []
         for b in self.blocks:
-            if b.btype not in T or b.btype in ('validation',): continue
-            for l in self.all_lines(b):
-                if self.is_free(b, l): continue
-                v = l.value
-                if l.key == 'History':
-                    m = re.fullmatch(r'(.*?), Arnaud: ".*"', v)
-                    v = m.group(1) if m else v
-                if '?' in v: out.append((l.n, b, 'the sheet holds a "?"'))
+            if b.btype not in T or b.btype == 'validation': continue
+            for l, n in self.markers(b, seal=True):
+                out.append(('marker', l.n, b, f'the sheet holds "? (Q{n})"'))
             a = b.one('Arnaud')
             if a is None: continue
             if b.btype == 'question':
-                if not a.value: out.append((a.n, b, 'a question whose Arnaud line is empty'))
+                if not self.question_answered(b):
+                    w = b.val('Waits for')
+                    out.append(('unanswered', a.n, b, f'a question that is not answered' + (f' (it waits for {w})' if w else '')))
             elif not self.accepted(a):
-                out.append((a.n, b, 'an Arnaud line that is not an "ok" with its date'))
+                out.append(('not-ok', a.n, b, 'an Arnaud line that is not an "ok" with its date'))
         return out
 
     def prefix(self):
@@ -1580,43 +1935,59 @@ class Sheet:
         if not v: return
         keys = [l.key for l in v.lines]
         if keys != ['Validated by Arnaud on', 'His words', 'Fingerprint']:
-            self.fail(38, v.n, v, 'the part does not have its three keys, in order')
-        tail_ok = bool(v.lines) and v is self.blocks[-1] and not any(l.subs for l in v.lines) and \
-            self.data.endswith(('\n' + v.lines[-1].raw + '\n').encode('utf-8'))
-        if not tail_ok:
-            self.fail(38, v.n, v, 'something follows the three keys of the part')
+            self.fail(38, 'keys', v.n, v, 'the part does not have its three keys, in order'); return
+        i = self.data.find(b'\n## Validation\n')
+        want = validation_part(v.val('Validated by Arnaud on'), v.val('His words')[1:-1] if len(v.val('His words')) > 1 else '',
+                               v.val('Fingerprint'))
+        if i < 0 or self.data[i + 1:] != want.encode('utf-8'):
+            self.fail(38, 'part-bytes', v.n, v, 'the part is not exactly what seal writes')
         fp = v.val('Fingerprint')
         pre = self.prefix()
         if fp and pre is not None and fp != 'sha256:' + hashlib.sha256(pre).hexdigest():
-            self.fail(38, v.one('Fingerprint').n, v, 'the fingerprint is not that of the bytes before "## Validation"')
-        for n, b, msg in self.seal_refusals():
-            self.fail(38, n, b, f'sealed, but {msg}')
+            self.fail(38, 'fingerprint', v.one('Fingerprint').n, v, 'the fingerprint is not that of the bytes before "## Validation"')
+        for part, n, b, msg in self.seal_refusals():
+            self.fail(38, 'refusal', n, b, f'sealed, but {msg}')
 
     def versions(self):
         ls = self.by_type.get('list', [])
-        return ' '.join(f'{b.ident}={b.val("Version")}' for b in ls) if ls else '-'
+        if ls: return ' '.join(f'{b.ident}={b.val("Version")}' for b in ls)
+        return f'sheet={self.head.val("Version") if self.head else None}'
 
     def validation_lines(self):
         p = self.path.parent / VALIDATIONS
         if not p.is_file(): return []
         out = []
         for l in p.read_text(encoding='utf-8').split('\n'):
-            m = re.fullmatch(r'- (\S+), (' + DATE + r'), (sha256:[0-9a-f]{64}), (-|\S+(?: \S+)*), "(.*)"', l)
-            if l.startswith(f'- {self.name}, '): out.append((l, m))
+            if l.startswith(f'- {self.name}, '): out.append((l, VLINE.fullmatch(l)))
         return out
 
     def check_39(self):
         v = self.validation
-        if not v: return
+        if not v or [l.key for l in v.lines] != ['Validated by Arnaud on', 'His words', 'Fingerprint']: return   # 38
         ls = self.validation_lines()
-        if not ls: self.fail(39, v.n, v, f'{VALIDATIONS} has no line for {self.name}'); return
+        if not ls: self.fail(39, 'no-line', v.n, v, f'{VALIDATIONS} has no line for {self.name}'); return
         line, m = ls[-1]
-        if not m: self.fail(39, v.n, v, f'the last line of {self.name} in {VALIDATIONS} does not have its form'); return
+        if not m: self.fail(39, 'line-form', v.n, v, f'the last line of {self.name} in {VALIDATIONS} does not have its form'); return
         for what, mine, theirs in (('date', v.val('Validated by Arnaud on'), m.group(2)),
-                                   ('words', unquote(v.val('His words')), m.group(5)),
+                                   ('words', (v.val('His words') or '')[1:-1], m.group(5)),
                                    ('fingerprint', v.val('Fingerprint'), m.group(3)),
-                                   ('list versions', self.versions(), m.group(4))):
-            if mine != theirs: self.fail(39, v.n, v, f'the {what} differ from the last line of {VALIDATIONS}')
+                                   ('versions', self.versions(), m.group(4))):
+            if mine != theirs: self.fail(39, 'differs', v.n, v, f'the {what} differ from the last line of {VALIDATIONS}')
+
+    def infos(self):
+        """Lines that fail nothing: a general question that is answered, a sheet sealed before and a draft again."""
+        g = self.general() if self.by_type.get('question') else {}
+        for b in self.by_type.get('question', []):
+            w = b.val('Waits for')
+            if w and answered(g.get(w)):
+                self.note(36, b.one('Waits for').n, b, f'{w} is answered: write its answer in place of "? ({b.ident})" '
+                                                       f'with the origin "ANSWER GENERAL {w}"', kind='info')
+        if not self.validation and self.validation_lines():
+            self.note(39, 1, None, f'{VALIDATIONS} holds a seal of {self.name}: the sheet is a draft again until it is sealed', kind='info')
+
+
+def validation_part(date, words, fp):
+    return f'## Validation\n\n- Validated by Arnaud on: {date}\n- His words: "{words}"\n- Fingerprint: {fp}\n'
 
 
 def HEADINGS_PARENT(kind, btype):
@@ -1625,47 +1996,272 @@ def HEADINGS_PARENT(kind, btype):
     return None
 
 
-# ------------------------------------------------------------------ seal (checks 40 to 44)
-def seal(path, date, words, root='.', out=sys.stdout):
+def o_line(lines, m):
+    for l in lines:
+        if ORIGIN.fullmatch(l.value) is m or l.value == m.group(0): return l
+    return lines[0]
+
+
+# ------------------------------------------------------------------ seal (checks 40 to 44), unseal
+def seal(path, date, words, root='.', out=sys.stdout, questions=None, today=None):
     path = pathlib.Path(path)
     data = path.read_bytes()
-    refuse = []
     if b'\n## Validation\n' in data or data.startswith(b'## Validation\n'):
-        print(f'{path}: check 40: refused: the sheet already has a part "## Validation"', file=out); return 1
-    s = Sheet(path, root).check(upto=37)
+        print(f'{path}: check 40.sealed: refused: the sheet already has a part "## Validation"', file=out); return 1
+    s = Sheet(path, root, questions).check(upto=37)
     if s.failures or any(k == 'not checked' for k, *_ in s.notes):
         s.report(out)
-        print(f'{path}: check 41: refused: a check fails or printed "not checked"', file=out); return 1
-    for n, b, msg in s.seal_refusals():
-        refuse.append(f'{path}:{n}: check 42 [{b.name}]: refused: {msg}')
-    if not valid_date(date): refuse.append(f'{path}: refused: --date {date!r} is not a date YYYY-MM-DD')
-    if not words or '\n' in words: refuse.append(f'{path}: refused: --words must be his words, on one line')
+        print(f'{path}: check 41.checks: refused: a check fails or printed "not checked"', file=out); return 1
+    refuse = [f'{path}:{n}: check 42.{part} [{b.name}]: refused: {msg}' for part, n, b, msg in s.seal_refusals()]
+    today = today or datetime.date.today().isoformat()
+    oks = [re.search(DATE, a.value).group(0) for b in s.blocks for a in b.get('Arnaud') if b.btype != 'question' and s.accepted(a)]
+    if not valid_date(date) or date > today or (oks and date < max(oks)):
+        refuse.append(f'{path}: check 44.date: refused: --date {date!r} is not a date YYYY-MM-DD, not after the last "ok" of the sheet, not after today')
+    if not words or not words.strip() or '\n' in words:
+        refuse.append(f'{path}: check 44.words: refused: --words must be his words, on one line')
     body = data + b'\n'
     fp = 'sha256:' + hashlib.sha256(body).hexdigest()
     prev = s.validation_lines()
     if prev:
         line, m = prev[-1]
-        if not m: refuse.append(f'{path}: check 43: refused: the last line of {path.name} in {VALIDATIONS} does not have its form')
+        if not m: refuse.append(f'{path}: check 43.line-form: refused: the last line of {path.name} in {VALIDATIONS} does not have its form')
         else:
-            old = dict(x.split('=') for x in m.group(4).split(' ')) if m.group(4) != '-' else {}
+            old = dict(x.split('=') for x in m.group(4).split(' '))
+            new = dict(x.split('=') for x in s.versions().split(' '))
             higher = False
-            for b in s.by_type.get('list', []):
-                o, n = old.get(b.ident), int(b.val('Version'))
-                if o is not None and n < int(o): refuse.append(f'{path}:{b.n}: check 43 [{b.ident}]: refused: the version went down from {o}')
-                if o is not None and n > int(o): higher = True
+            for k, n in new.items():
+                o = old.get(k)
+                if o is not None and int(n) < int(o): refuse.append(f'{path}: check 43.down: refused: the version of {k} went down from {o}')
+                if o is not None and int(n) > int(o): higher = True
             if fp != m.group(3) and not higher:
-                refuse.append(f'{path}: check 43: refused: the sheet changed since its last validation and no list has a higher version')
+                refuse.append(f'{path}: check 43.unchanged-version: refused: the sheet changed since its last validation and no version is higher')
     if refuse:
         print('\n'.join(refuse), file=out); return 1
-    # 44
     vline = f'- {path.name}, {date}, {fp}, {s.versions()}, "{words}"\n'
-    part = f'## Validation\n\n- Validated by Arnaud on: {date}\n- His words: "{words}"\n- Fingerprint: {fp}\n'
     vpath = path.parent / VALIDATIONS
-    old = vpath.read_bytes() if vpath.is_file() else b''
-    if old and not old.endswith(b'\n'): old += b'\n'
-    path.write_bytes(body + part.encode('utf-8'))
-    vpath.write_bytes(old + vline.encode('utf-8'))
+    existed = vpath.is_file()
+    old = vpath.read_bytes() if existed else b''
+    sep = b'\n' if old and not old.endswith(b'\n') else b''
+    path.write_bytes(body + validation_part(date, words, fp).encode('utf-8'))
+    vpath.write_bytes(old + sep + vline.encode('utf-8'))
+    after = Sheet(path, root, questions).check()
+    if after.failures:
+        path.write_bytes(data)
+        if existed: vpath.write_bytes(old)
+        else: vpath.unlink()
+        after.report(out)
+        print(f'{path}: check 44.recheck: refused: the sealed sheet would fail check; both files are restored', file=out)
+        return 1
     print(f'{path}: sealed, {fp}', file=out)
+    return 0
+
+
+def unseal(path, out=sys.stdout):
+    path = pathlib.Path(path)
+    data = path.read_bytes()
+    i = data.find(b'\n## Validation\n')
+    if i < 0:
+        print(f'{path}: refused: the sheet has no part "## Validation"', file=out); return 1
+    path.write_bytes(data[:i])
+    print(f'{path}: unsealed; its line of {VALIDATIONS} stays', file=out)
+    return 0
+
+
+# ------------------------------------------------------------------ view
+def cell(s):
+    return (s or '').replace('|', '\\|')
+
+
+def plain_duration(v):
+    if v == 'none': return 'no timer'
+    if is_qm(v): return f'timer {v}'
+    m = re.fullmatch(r'(.+?), (\S+(?: \(Q\d+\))?), keep going (\S+(?: \(Q\d+\))?)((?:, for .*)?)', v)
+    if m:
+        keep = {'yes': 'the diver may keep going', 'no': 'the diver cannot keep going'}.get(m.group(3), f'keep going {m.group(3)}')
+        return f'timer {m.group(1)}, {m.group(2)}, {keep}{m.group(4)}'
+    m = re.fullmatch(r'default, keep going (\S+(?: \(Q\d+\))?)((?:, for .*)?)', v)
+    if m:
+        keep = {'yes': 'the diver may keep going', 'no': 'the diver cannot keep going'}.get(m.group(1), f'keep going {m.group(1)}')
+        return f'timer: the default duration{m.group(2)}, {keep}'
+    return f'timer {v}'
+
+
+def view(path, out_path, root='.'):
+    path, out_path = pathlib.Path(path), pathlib.Path(out_path)
+    parts = out_path.resolve().parts
+    if any(parts[i:i + 2] == ('docs', 'content') for i in range(len(parts) - 1)):
+        print(f'{out_path}: refused: a view is never written inside docs/content/', file=sys.stderr); return 1
+    if out_path.resolve() == path.resolve():
+        print(f'{out_path}: refused: the view would replace the sheet', file=sys.stderr); return 1
+    s = Sheet(path, root)
+    if not s.load():
+        s.report(sys.stderr); return 1
+    lines = [f'Generated from {path.name} by tools/content/sheet.py view. A reading copy: the sheet is the source, '
+             f'nothing reads this file back, and it holds nothing that is not in the sheet.', '']
+    head = s.head
+    lines += [head.raw if head else f'# {path.name}', '']
+
+    def qs(b):
+        found = []
+        for _, n in s.markers(b):
+            if 'Q' + n not in found: found.append('Q' + n)
+        for x in (b.val('Questions') or '').split(', '):
+            if x and x not in found: found.append(x)
+        return ', '.join(found)
+
+    def arn(b):
+        a = b.val('Arnaud') or ''
+        h = len(b.get('History'))
+        return a + (f' (History: {h})' if h else '')
+
+    def txt(b, key='Text'):
+        return ' \\| '.join(l.value for l in b.get(key))
+
+    def origin_words(l):
+        return '; '.join(o.value for o in s.origins(l))
+
+    if s.kind == 'unit':
+        src = s.by_type.get('source', [])
+        if src:
+            lines += ['## Sources', '', '| Key | Document | Revision | Transcription | Questions | Arnaud |', '|---|---|---|---|---|---|']
+            for b in src:
+                lines.append(f'| {b.ident} | {cell(b.val("Document"))} | {cell(b.val("Revision"))} | {cell(b.val("Transcription") or "none")} '
+                             f'| {qs(b)} | {cell(arn(b))} |')
+            for b in s.by_type.get('quote', []):
+                lines.append(f'\n{b.ident}, from {b.val("From")}, {cell(b.val("Page"))}: {b.val("Text")}')
+            lines.append('')
+        if s.model:
+            m = s.model
+            lines += ['## Model', '', f'- {m.val("Name")}, id {m.val("Id")}; cells allowed {m.val("Cells allowed")}, by default '
+                      f'{m.val("Cells by default")}. Questions: {qs(m) or "none"}. Arnaud: {arn(m)}']
+            for b in s.by_type.get('option', []) + s.by_type.get('battery', []):
+                lines.append(f'- {b.ident}: {b.val("Name")}. Questions: {qs(b) or "none"}. Arnaud: {arn(b)}')
+            lines.append('')
+        for w in s.by_type.get('worksheet', []):
+            cols = w.children
+            lines += [f'## Worksheet {w.ident}: {w.val("Title")} ({w.val("Definition")})', '']
+            for p, run in s.value_part(w)[1]:
+                lines.append(f'- printed {p.value} → ' + '; '.join(r.value for r in run))
+            for r in w.get('Rule'):
+                if not any(r in run for _, run in s.value_part(w)[1]): lines.append(f'- rule: {r.value}')
+            lines.append(f'- Questions: {qs(w) or "none"}. Arnaud: {arn(w)}')
+            lines.append('')
+            lines.append('| | ' + ' | '.join(f'{c.ident} {cell(c.val("Label"))}' for c in cols) + ' |')
+            lines.append('|---|' + '---|' * len(cols))
+            for key in ('Part', 'Filled', 'Content', 'Holds', 'Formula', 'Shown'):
+                if any(c.get(key) for c in cols):
+                    lines.append(f'| {key} | ' + ' | '.join(cell(c.val(key) or '') for c in cols) + ' |')
+            if any(c.get('Limit') or c.get('Printed limit') for c in cols):
+                def lims(c):
+                    out = []
+                    for l in c.lines:
+                        if l.key == 'Printed limit': out.append(f'printed {l.value} →')
+                        elif l.key == 'Limit': out.append(l.value)
+                    return cell(' '.join(out))
+                lines.append('| Limits | ' + ' | '.join(lims(c) for c in cols) + ' |')
+            lines.append('| Questions | ' + ' | '.join(qs(c) for c in cols) + ' |')
+            lines.append('| Arnaud | ' + ' | '.join(cell(arn(c)) for c in cols) + ' |')
+            lines.append('')
+        for lst in s.by_type.get('list', []):
+            extra = f', shown after {lst.val("Shown after")}' if lst.get('Shown after') else ''
+            lines += [f'## List {lst.ident}: {lst.val("Title")} ({lst.val("Kind")}, version {lst.val("Version")}, made from {lst.val("Made from")}{extra})',
+                      '', f'Questions: {qs(lst) or "none"}. Arnaud: {arn(lst)}', '',
+                      '| Row | Kind | Text | Typed | Limits and durations | Questions | Arnaud |', '|---|---|---|---|---|---|---|']
+            rows = [r for r in s.rows() if s.row_list(r) is lst]
+            for r in rows:
+                if r.parent is not lst and r.parent is not None and r.parent.btype == 'section' and r is r.parent.children[0] \
+                        if r.parent.children else False:
+                    pass
+                sec = r.parent if r.parent is not None and r.parent.btype == 'section' else None
+                if sec is not None and r is next(c for c in sec.children if c.btype == 'row'):
+                    lines.append(f'| {sec.ident} | section | {cell(sec.val("Title"))} | | | {qs(sec)} | {cell(arn(sec))} |')
+                anc, _ = s.ancestors(r)
+                ident = '↳' * len(anc) + (' ' if anc else '') + r.ident
+                k = r.val('Kind') or ''
+                if r.get('Step'): k += f', tick {r.val("Step")}'
+                for l in r.get('Role'): k += f', {l.value}'
+                if r.get('Field'): k += f', field {r.val("Field")}'
+                if r.get('Place'): k += f', place {r.val("Place")}'
+                if r.get('Hardware') and r.val('Hardware') != 'always': k += f', hardware {r.val("Hardware")}'
+                text = txt(r) if r.get('Text') else f'worksheet {r.val("Worksheet")}'
+                srcs = []
+                for l in r.lines:
+                    if l.key == 'Source': srcs.append(l.value)
+                    elif l.key == 'Printed': srcs.append(f'printed {l.value.split(" ", 2)[2]}')
+                    elif l.key == 'Why': srcs.append(f'why: {l.value}')
+                text = f'{text}<br>({"; ".join(srcs)})' if srcs else text
+                typed, limits = [], []
+                for l in r.lines:
+                    if l.key == 'Value' and l.value == 'none' and not r.get('Fills'): typed.append('nothing typed')
+                    elif l.key == 'Value': typed.append(l.value)
+                    elif l.key == 'Value V':
+                        hw = ''.join(f' (hardware {x.value})' for x in l.subs if x.key == 'Hardware')
+                        typed.append(f'{l.ident}: {l.value}{hw}')
+                    elif l.key == 'Label V': typed.append(f'label {l.value}')
+                    elif l.key == 'Option V': typed.append(f'{l.ident} {l.value}')
+                    elif l.key == 'Fills': typed.append(f'fills {l.value}')
+                    elif l.key == 'Printed limit': limits.append(f'printed {l.value.split(" ", 2)[-1] if l.value.count(" ") >= 2 else l.value} →')
+                    elif l.key == 'Limit V': limits.append(f'{l.ident}: {l.value}' + ''.join(f' (hardware {x.value})' for x in l.subs if x.key == 'Hardware'))
+                    elif l.key == 'Limit' and not (l.value == 'none' and not r.get('Printed limit')): limits.append(l.value)
+                    elif l.key == 'Rule': limits.append(f'rule: {l.value}')
+                    elif l.key == 'Printed duration': limits.append(f'printed {l.value.split(" ", 2)[-1]}')
+                    elif l.key == 'Duration': limits.append(plain_duration(l.value))
+                if r.get('Shows'): typed.append(f'shows {r.val("Shows")}')
+                lines.append(f'| {ident} | {cell(k)} | {cell(text).replace(chr(92) + "|", chr(92) + "|")} | {cell("<br>".join(typed))} '
+                             f'| {cell("<br>".join(limits))} | {qs(r)} | {cell(arn(r))} |')
+            lines.append('')
+        ns = s.by_type.get('nblock', [])
+        lines += ['## Source items that are not a row', '']
+        if ns:
+            lines += ['| Id | Item | Kept | Questions | Arnaud |', '|---|---|---|---|---|']
+            for b in ns:
+                item = b.val('Item') + (f'<br>printed {b.val("Printed").split(" ", 2)[2]}' if b.get('Printed') else '')
+                lines.append(f'| {b.ident} | {cell(item)} | {cell(b.val("Kept"))} | {qs(b)} | {cell(arn(b))} |')
+        else:
+            lines.append('None.')
+        lines.append('')
+    elif s.kind == 'cell types':
+        lines += ['## Cell types', '', '| Id | Name | Kind | Questions | Arnaud |', '|---|---|---|---|---|']
+        for b in s.by_type.get('celltype', []):
+            lines.append(f'| {b.ident} | {cell(b.val("Name"))} | {cell(b.val("Kind"))} | {qs(b)} | {cell(arn(b))} |')
+        lines += ['', '## Levels', '', '| Id | Cell type | Quantity | Limit | Questions | Arnaud |', '|---|---|---|---|---|---|']
+        for b in s.by_type.get('level', []):
+            lines.append(f'| {b.ident} | {b.val("Cell type")} | {b.val("Quantity")} | {cell(b.val("Limit"))} | {qs(b)} | {cell(arn(b))} |')
+        for w in s.by_type.get('wd', []):
+            ps = w.children
+            lines += ['', f'## Worksheet definition {w.ident}: {w.val("What")}' + (f', shows {w.val("Shows")}' if w.get('Shows') else ''), '',
+                      '| | ' + ' | '.join(p.ident for p in ps) + ' |', '|---|' + '---|' * len(ps)]
+            for key in ('Filled', 'Content', 'Holds', 'Formula', 'Shown'):
+                if any(p.get(key) for p in ps): lines.append(f'| {key} | ' + ' | '.join(cell(p.val(key) or '') for p in ps) + ' |')
+            lines.append('| Limits | ' + ' | '.join(cell('; '.join(l.value for l in p.get('Limit'))) for p in ps) + ' |')
+            lines.append('| Questions | ' + ' | '.join(qs(p) for p in ps) + ' |')
+            lines.append('| Arnaud | ' + ' | '.join(cell(arn(p)) for p in ps) + ' |')
+        lines += ['', '## General rules', '', '| Id | What | Value | Kind | Default for | Questions | Arnaud |', '|---|---|---|---|---|---|---|']
+        for b in s.by_type.get('grule', []):
+            lines.append(f'| {b.ident} | {cell(b.val("What"))} | {cell(b.val("Value"))} | {cell(b.val("Kind") or "")} '
+                         f'| {cell(b.val("Default for") or "")} | {qs(b)} | {cell(arn(b))} |')
+        lines.append('')
+    else:
+        lines += ['## Texts', '', '| Id | Text | Shown | Questions | Arnaud |', '|---|---|---|---|---|']
+        for b in s.by_type.get('text', []):
+            t = b.val('Text') + ''.join(f'<br>{{{p.ident[1:-1]}}}: {p.value}' for p in b.get('Placeholder'))
+            lines.append(f'| {b.ident} | {cell(t)} | {cell(b.val("Shown"))} | {qs(b)} | {cell(arn(b))} |')
+        lines.append('')
+    lines += ['## Questions for Arnaud', '']
+    for b in s.by_type.get('question', []):
+        lines.append(f'### {b.ident} (about {b.val("About")})')
+        lines.append('')
+        lines.append(b.val('Question') or '')
+        for l in b.get('Question'):
+            for x in l.subs: lines.append(f'- {x.value}')
+        if b.get('Waits for'): lines.append(f'- Waits for {b.val("Waits for")}')
+        lines.append(f'- Arnaud: {arn(b)}')
+        lines.append('')
+    if s.validation:
+        v = s.validation
+        lines += ['## Validation', '', f'Validated by Arnaud on {v.val("Validated by Arnaud on")}: {v.val("His words")}', '']
+    out_path.write_text('\n'.join(lines).rstrip('\n') + '\n', encoding='utf-8')
+    print(f'{out_path}: written', file=sys.stdout)
     return 0
 
 
@@ -1678,6 +2274,10 @@ def main(argv):
         return 1 if s.failures else 0
     if len(argv) == 7 and argv[1] == 'seal' and argv[3] == '--date' and argv[5] == '--words':
         return seal(argv[2], argv[4], argv[6])
+    if len(argv) == 3 and argv[1] == 'unseal':
+        return unseal(argv[2])
+    if len(argv) == 4 and argv[1] == 'view':
+        return view(argv[2], argv[3])
     raise SystemExit(__doc__)
 
 

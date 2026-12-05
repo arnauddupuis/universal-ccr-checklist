@@ -56,7 +56,6 @@
 
 ### Option O2
 - Name: ? (Q10)
-  - Origin: PROPOSED
 - Arnaud:
 
 ### Battery B1
@@ -81,7 +80,6 @@
 ### Column C2
 - Label: none
 - Part: ? (Q9)
-  - Origin: PROPOSED
 - Arnaud:
 
 ## Worksheet W2
@@ -119,6 +117,8 @@
 - Label: none
 - Filled: printed
   - Origin: PROPOSED
+- Content: "Alpha"
+  - Origin: PRINTED SAMPLE table "Sample Grid"
 - Arnaud:
 
 ## Worksheet W3
@@ -205,9 +205,17 @@
   - Origin: ANSWER A26 b
 - Label V2: "Sample label"
   - Origin: PROPOSED
+- Printed limit: SAMPLE S1.2 "(sample bound 7)"
+- Limit V2: warning when above 7 bar
+  - Hardware: not O1
+  - Origin: PRINTED SAMPLE S1.2 "(sample bound 7)"
+- Limit V2: ? (Q2) when ? (Q2) 7 ? (Q2)
+  - Origin: PROPOSED
 - Value V3: battery B1, V, optional
   - Origin: PROPOSED
 - Label V3: none
+- Limit V3: none
+  - Origin: PROPOSED
 - Value V4: choice, none, ? (Q2)
   - Origin: PROPOSED
 - Label V4: ? (Q2)
@@ -215,15 +223,6 @@
   - Origin: PROPOSED
   - Origin: ANSWER SAMPLE "Sample answer words"
 - Option V4.b: ? (Q2)
-  - Origin: PROPOSED
-- Printed limit: SAMPLE S1.2 "(sample bound 7)"
-- Limit V2: warning when above 7 bar
-  - Hardware: not O1
-  - Origin: PRINTED SAMPLE S1.2 "(sample bound 7)"
-- Limit V2: ? (Q2) when ? (Q2) 7 ? (Q2)
-  - Origin: PROPOSED
-- Limit V3: none
-  - Origin: PROPOSED
 - Limit V4: ? (Q2)
 - Rule: info when V2 below V3
   - Origin: PROPOSED
@@ -259,7 +258,7 @@
   - Origin: PROPOSED
 - Limit V5: info when at or below 23 mV
   - Origin: PROPOSED
-- Duration: default, minimum, keep going no, for negative check
+- Duration: default, keep going no, for negative check
   - Origin: PROPOSED
 - Duration: ? (Q3) s, maximum, keep going no, for positive check
   - Origin: PROPOSED
@@ -305,17 +304,17 @@
 - Step: mandatory
 - Role: ? (Q4)
 - Value V6: date, none, required, per cell
-  - Origin: PRINTED SAMPLE S1.4 part "Sample piece one."
+  - Origin: PRINTED SAMPLE S1.4 "Sample piece one."
 - Label V6: "Sample date"
   - Origin: PROPOSED
+- Limit V6: none
 - Value V7: cell millivolts in oxygen, mV, required, per cell
   - Origin: PRINTED SAMPLE S1.1
 - Label V7: none
-- Value V8: ? (Q4)
-- Label V8: ? (Q4)
-- Limit V6: none
 - Limit V7: critical when below 41 mV
   - Origin: PROPOSED
+- Value V8: ? (Q4)
+- Label V8: ? (Q4)
 - Limit V8: ? (Q4)
 - Duration: none
 - Hardware: ? (Q4)
@@ -373,6 +372,8 @@
 - Value: none
   - Origin: PROPOSED
 - Printed limit: OTHER S1.2 "Sample A"
+- Limit: none
+  - Origin: PROPOSED
 - Printed limit: OTHER S1.2 "Sample B"
 - Limit: none
   - Origin: PROPOSED

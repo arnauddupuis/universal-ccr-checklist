@@ -2,6 +2,7 @@
 
 - Sheet: cell types
 - Format: 2
+- Version: 1
 - Last numbers: CT3 LV5 WD1 WP5 GR6 Q2
 - Removed: none
 
@@ -16,7 +17,6 @@
 
 ### Cell type CT2
 - Name: ? (Q1)
-  - Origin: PROPOSED
 - Kind: solid state
   - Origin: PROPOSED
 - Arnaud:
@@ -59,8 +59,7 @@
 ### Level LV5
 - Cell type: all
 - Quantity: linearity
-- Limit: critical when at or below 41 %
-  - Origin: PROPOSED
+- Limit: WP4
 - Questions: Q1
 - Arnaud:
 
@@ -108,6 +107,7 @@
   - Origin: PROPOSED
 - Holds: ? (Q2)
 - Formula: ? (Q2)
+- Shown: ? (Q2)
 - Arnaud:
 
 ## General rules
@@ -116,7 +116,7 @@
 - What: a sample default duration, invented for the tests
 - Value: 17 min
   - Origin: PROPOSED
-- Kind: minimum
+- Kind: maximum
   - Origin: PROPOSED
 - Default for: negative check
 - Arnaud:
@@ -125,7 +125,7 @@
 - What: a second sample default duration, invented for the tests
 - Value: 23 s
   - Origin: PROPOSED
-- Kind: maximum
+- Kind: minimum
   - Origin: PROPOSED
 - Default for: positive check
 - Arnaud:
@@ -145,7 +145,6 @@
 ### General rule GR5
 - What: a sample open value, invented for the tests
 - Value: ? (Q2)
-- Kind: ? (Q2)
 - Arnaud:
 
 ### General rule GR6
