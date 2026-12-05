@@ -18,8 +18,11 @@ typedef LogClock = DateTime Function();
 /// bytes. An entry larger than [maxFileBytes] on its own is cut to fit.
 ///
 /// Writes are synchronous, so that an entry is on disk before a crash that
-/// follows it, and never throw: a failure is counted in [failedWrites], kept
-/// in [lastFailure] and, in debug, printed to the console. Nothing is ever
+/// follows it, and never throw: [log] returns false, the failure is counted
+/// in [failedWrites], kept in [lastFailure] and, in debug, printed to the
+/// console. A rotation that fails (an older file cannot be moved or deleted)
+/// does not stop the log: the current file is deleted and the log starts it
+/// again; such failures are counted in [failedRotations]. Nothing is ever
 /// sent anywhere. What may be logged is said in `app_log.dart`.
 class FileLog implements AppLog {
   /// Creates a log in [directory], which is created on the first write if it
@@ -35,9 +38,20 @@ class FileLog implements AppLog {
     this.backupFiles = 2,
     this.debugMode = kDebugMode,
     void Function(String message)? console,
-  }) : assert(maxFileBytes > _cutMarker.length),
-       assert(backupFiles >= 0),
-       _console = console ?? debugPrint;
+  }) : _console = console ?? debugPrint {
+    // Real checks, not asserts: asserts are removed from a release build, and
+    // a cap that cannot hold the cut marker would lose every long entry.
+    if (maxFileBytes <= _cutMarker.length) {
+      throw ArgumentError.value(
+        maxFileBytes,
+        'maxFileBytes',
+        'must be larger than ${_cutMarker.length}',
+      );
+    }
+    if (backupFiles < 0) {
+      throw ArgumentError.value(backupFiles, 'backupFiles', 'must be >= 0');
+    }
+  }
 
   /// The directory that holds the log files.
   final Directory directory;
@@ -60,6 +74,7 @@ class FileLog implements AppLog {
   final void Function(String message) _console;
 
   int _failedWrites = 0;
+  int _failedRotations = 0;
   Object? _lastFailure;
 
   static const String _cutMarker = ' [cut]\n';
@@ -67,7 +82,11 @@ class FileLog implements AppLog {
   /// How many entries could not be written since this log was created.
   int get failedWrites => _failedWrites;
 
-  /// The last error met while writing, or null if every write succeeded.
+  /// How many rotations failed since this log was created; after each one,
+  /// the current file was started again and the older entries it held lost.
+  int get failedRotations => _failedRotations;
+
+  /// The last error met while writing or rotating, or null if there was none.
   Object? get lastFailure => _lastFailure;
 
   /// The current file of the log.
@@ -79,18 +98,19 @@ class FileLog implements AppLog {
   );
 
   @override
-  void log(
+  bool log(
     LogLevel level,
     String message, {
     List<LogField> fields = const [],
     Object? error,
     StackTrace? stackTrace,
+    DateTime? time,
   }) {
     try {
       final bytes = _fit(
         utf8.encode(
           formatEntry(
-            clock(),
+            time ?? clock(),
             level,
             message,
             fields: fields,
@@ -102,17 +122,39 @@ class FileLog implements AppLog {
       final file = currentFile;
       final size = file.existsSync() ? file.lengthSync() : 0;
       if (size > 0 && size + bytes.length > maxFileBytes) {
-        _rotate();
+        _rotateOrStartAgain();
       }
       if (!directory.existsSync()) {
         directory.createSync(recursive: true);
       }
       currentFile.writeAsBytesSync(bytes, mode: FileMode.append, flush: true);
+      return true;
     } catch (failure) {
       _failedWrites++;
       _lastFailure = failure;
       if (debugMode) {
         _console('FileLog: could not write an entry: $failure');
+      }
+      return false;
+    }
+  }
+
+  void _rotateOrStartAgain() {
+    try {
+      _rotate();
+    } catch (failure) {
+      _failedRotations++;
+      _lastFailure = failure;
+      if (debugMode) {
+        _console(
+          'FileLog: could not rotate, starting the file again: $failure',
+        );
+      }
+      // If the current file cannot be deleted either, the write that follows
+      // fails and is counted in failedWrites.
+      final file = currentFile;
+      if (file.existsSync()) {
+        file.deleteSync();
       }
     }
   }
@@ -149,10 +191,12 @@ class FileLog implements AppLog {
 
   /// Returns the whole log as text, oldest entry first.
   ///
-  /// Missing files count as empty. A file that exists but cannot be read
-  /// throws a [FileSystemException]: an empty result always means that
-  /// nothing was written, never that reading failed. Whether writes failed is
-  /// told by [failedWrites].
+  /// Missing files count as empty, and so does a directory that is missing or
+  /// is not a directory: an empty or short result does not prove that nothing
+  /// else was logged, since the files may have been removed, or the writes
+  /// may have failed. A screen that shows the log must also show
+  /// [failedWrites] and [failedRotations]. A log file that exists but cannot
+  /// be read throws a [FileSystemException].
   String readAll() {
     final text = StringBuffer();
     for (var index = backupFiles; index >= 0; index--) {

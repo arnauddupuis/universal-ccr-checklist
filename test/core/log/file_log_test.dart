@@ -55,7 +55,7 @@ void main() {
       ],
     );
     now = now.add(const Duration(seconds: 1));
-    log.log(LogLevel.warning, 'Second');
+    expect(log.log(LogLevel.warning, 'Second'), isTrue);
 
     expect(
       log.currentFile.readAsStringSync(),
@@ -158,8 +158,8 @@ void main() {
     final blocker = File('${temp.path}/blocker')..writeAsStringSync('x');
     final log = makeLog(directory: Directory('${blocker.path}/logs'));
 
-    log.log(LogLevel.error, 'lost');
-    log.log(LogLevel.error, 'lost again');
+    expect(log.log(LogLevel.error, 'lost'), isFalse);
+    expect(log.log(LogLevel.error, 'lost again'), isFalse);
 
     expect(log.failedWrites, 2);
     expect(log.lastFailure, isA<FileSystemException>());
@@ -199,5 +199,73 @@ void main() {
     // A directory in place of the log file exists but cannot be read.
     Directory(log.currentFile.path).createSync(recursive: true);
     expect(log.readAll, throwsA(isA<FileSystemException>()));
+  });
+
+  test('an entry given a time is written with that time', () {
+    final log = makeLog()
+      ..log(LogLevel.info, 'm', time: DateTime.utc(2026, 1, 2, 3, 4, 5));
+    expect(log.readAll(), startsWith('2026-01-02T03:04:05.000Z INFO m'));
+  });
+
+  group('sizes that cannot work are refused, also in release', () {
+    test('a cap that cannot hold the cut marker', () {
+      expect(() => makeLog(maxFileBytes: 7), throwsArgumentError);
+      expect(() => makeLog(maxFileBytes: 0), throwsArgumentError);
+      expect(makeLog(maxFileBytes: 8).maxFileBytes, 8);
+    });
+
+    test('a negative number of older files', () {
+      expect(() => makeLog(backupFiles: -1), throwsArgumentError);
+    });
+  });
+
+  group('a rotation that fails does not stop the log', () {
+    test('an older file that cannot be replaced', () {
+      final log = makeLog(maxFileBytes: 100, backupFiles: 2);
+      // A directory where the oldest file goes cannot be deleted as a file.
+      Directory('${temp.path}/logs/app.log.2').createSync(recursive: true);
+      final entries = [
+        for (var i = 0; i < 6; i++) 'entry $i'.padRight(20, '.'),
+      ];
+      for (final entry in entries) {
+        expect(log.log(LogLevel.info, entry), isTrue);
+      }
+      // 51 bytes per entry: entries 1 to 5 each need a rotation. The first
+      // one only moves app.log to app.log.1; the four after it cannot move
+      // app.log.1 onto the directory app.log.2.
+      expect(log.failedWrites, 0);
+      expect(log.failedRotations, 4);
+      expect(log.lastFailure, isA<FileSystemException>());
+      expect(log.currentFile.lengthSync(), lessThanOrEqualTo(100));
+      expect(log.currentFile.readAsStringSync(), contains('entry 5'));
+      expect(console, everyElement(startsWith('FileLog: could not rotate')));
+
+      // A new log on the same directory writes too.
+      final again = makeLog(maxFileBytes: 100, backupFiles: 2);
+      expect(again.log(LogLevel.info, 'again'.padRight(20, '.')), isTrue);
+      expect(again.failedWrites, 0);
+      expect(again.currentFile.readAsStringSync(), contains('again'));
+    });
+
+    test('in release, a failed rotation is counted and not printed', () {
+      final log = makeLog(maxFileBytes: 60, backupFiles: 1, debugMode: false);
+      Directory('${temp.path}/logs/app.log.1').createSync(recursive: true);
+      log.log(LogLevel.info, 'first');
+      expect(log.log(LogLevel.info, 'second'.padRight(25, '.')), isTrue);
+      expect(log.failedRotations, 1);
+      expect(console, isEmpty);
+    });
+  });
+
+  test('an empty read does not prove that nothing was logged', () {
+    final dir = Directory('${temp.path}/logs');
+    final log = makeLog(directory: dir)..log(LogLevel.info, 'two');
+    // The directory is replaced by a regular file after a write.
+    dir.deleteSync(recursive: true);
+    File(dir.path).writeAsStringSync('x');
+
+    expect(log.log(LogLevel.info, 'three'), isFalse);
+    expect(log.readAll(), isEmpty);
+    expect(log.failedWrites, 1);
   });
 }

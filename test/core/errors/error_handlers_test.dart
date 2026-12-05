@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:ui';
 
 import 'package:flutter/widgets.dart';
@@ -6,6 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:universal_ccr_checklist/core/errors/broken_part.dart';
 import 'package:universal_ccr_checklist/core/errors/error_handlers.dart';
 import 'package:universal_ccr_checklist/core/log/app_log.dart';
+import 'package:universal_ccr_checklist/core/log/deferred_log.dart';
+import 'package:universal_ccr_checklist/core/log/file_log.dart';
 
 /// Test fixture: one entry received by [_RecordingLog].
 class _Entry {
@@ -17,18 +20,34 @@ class _Entry {
   final StackTrace? stackTrace;
 }
 
-/// Test fixture: a log that keeps its entries in memory.
+/// Test fixture: a log that keeps its entries in memory, and reports them
+/// written unless [fails] is set.
 class _RecordingLog implements AppLog {
   final List<_Entry> entries = [];
+  bool fails = false;
+  bool throws = false;
 
   @override
-  void log(
+  bool log(
     LogLevel level,
     String message, {
     List<LogField> fields = const [],
     Object? error,
     StackTrace? stackTrace,
-  }) => entries.add(_Entry(level, message, fields, error, stackTrace));
+    DateTime? time,
+  }) {
+    if (throws) {
+      throw StateError('fixture: the log broke');
+    }
+    entries.add(_Entry(level, message, fields, error, stackTrace));
+    return !fails;
+  }
+}
+
+/// Test fixture: an error whose text cannot be built.
+class _UnprintableError extends Error {
+  @override
+  String toString() => throw StateError('fixture: no text');
 }
 
 void main() {
@@ -46,14 +65,16 @@ void main() {
     required bool debugMode,
     void Function()? body,
     ErrorWidgetBuilder? releaseErrorWidget,
+    AppLog? into,
+    void Function(String message)? toConsole,
   }) {
     final handlers = runWithErrorHandlers(
-      log: log,
+      log: into ?? log,
       body: body ?? () {},
       debugMode: debugMode,
       releaseErrorWidget: releaseErrorWidget,
       presentFrameworkError: presented.add,
-      console: console.add,
+      console: toConsole ?? console.add,
     );
     addTearDown(handlers.restore);
     return handlers;
@@ -197,5 +218,235 @@ void main() {
       releaseErrorWidget: (_) => const BrokenPart(message: 'fixture'),
     );
     expect(ErrorWidget.builder, same(before));
+  });
+
+  group('an error the log did not write is not swallowed', () {
+    test('in release, a framework error goes to the console', () {
+      log.fails = true;
+      install(debugMode: false);
+      FlutterError.reportError(FlutterErrorDetails(exception: StateError('f')));
+      expect(log.entries, hasLength(1));
+      expect(
+        console.single,
+        startsWith('Framework error, not written to the log: StateError\n'),
+      );
+    });
+
+    test('in release, a platform error goes to the console and to the '
+        'engine', () {
+      log.fails = true;
+      install(debugMode: false);
+      final handled = PlatformDispatcher.instance.onError!(
+        StateError('p'),
+        StackTrace.current,
+      );
+      expect(handled, isFalse);
+      expect(
+        console.single,
+        startsWith('Platform dispatcher error, not written to the log: '),
+      );
+    });
+
+    test('in release, a zone error goes to the console', () {
+      log.fails = true;
+      install(debugMode: false, body: () => throw StateError('z'));
+      expect(
+        console.single,
+        startsWith('Zone error, not written to the log: StateError\n'),
+      );
+    });
+
+    test('in debug, the error is printed in full and the fallback added', () {
+      log.fails = true;
+      install(debugMode: true);
+      final handled = PlatformDispatcher.instance.onError!(
+        StateError('p'),
+        StackTrace.current,
+      );
+      expect(handled, isFalse);
+      expect(console, hasLength(2));
+      expect(console.first, startsWith('Platform dispatcher error: Bad state'));
+      expect(console.last, contains('not written to the log'));
+    });
+
+    test('with a FileLog that cannot write, in release', () {
+      final temp = Directory.systemTemp.createTempSync('error_handlers_test');
+      addTearDown(() => temp.deleteSync(recursive: true));
+      // A path below a regular file can never be created.
+      final blocker = File('${temp.path}/blocker')..writeAsStringSync('x');
+      final fileLog = FileLog(
+        directory: Directory('${blocker.path}/logs'),
+        // Test fixture: a fixed instant.
+        clock: () => DateTime.utc(2026, 12, 5),
+        debugMode: false,
+        console: (_) {},
+      );
+      install(debugMode: false, into: fileLog);
+
+      FlutterError.reportError(FlutterErrorDetails(exception: StateError('f')));
+      final handled = PlatformDispatcher.instance.onError!(
+        StateError('p'),
+        StackTrace.current,
+      );
+
+      expect(fileLog.failedWrites, 2);
+      expect(handled, isFalse);
+      expect(console, hasLength(2));
+      expect(console, everyElement(contains('not written to the log')));
+    });
+  });
+
+  group('a handler never throws', () {
+    test('when the log throws', () {
+      log.throws = true;
+      install(debugMode: false);
+      expect(
+        () => FlutterError.reportError(
+          FlutterErrorDetails(exception: StateError('f')),
+        ),
+        returnsNormally,
+      );
+      final handled = PlatformDispatcher.instance.onError!(
+        StateError('p'),
+        StackTrace.current,
+      );
+      expect(handled, isFalse);
+      expect(console, hasLength(2));
+      expect(console, everyElement(contains('not written to the log')));
+    });
+
+    test('when the log throws on a zone error', () {
+      log.throws = true;
+      expect(
+        () => install(debugMode: true, body: () => throw StateError('z')),
+        returnsNormally,
+      );
+      expect(console.last, startsWith('Zone error, not written to the log'));
+    });
+
+    test('when the text of an error cannot be built, in debug', () {
+      late ErrorHandlers handlers;
+      expect(() {
+        handlers = install(
+          debugMode: true,
+          body: () => throw _UnprintableError(),
+        );
+      }, returnsNormally);
+      expect(handlers, same(ErrorHandlers.installed));
+      expect(log.entries.single.error, isA<_UnprintableError>());
+      expect(
+        console.single,
+        startsWith('Zone error: _UnprintableError (its text could not be '),
+      );
+    });
+
+    test('when the console throws', () {
+      log.fails = true;
+      install(
+        debugMode: true,
+        toConsole: (_) => throw StateError('fixture: console broke'),
+      );
+      expect(
+        PlatformDispatcher.instance.onError!(
+          StateError('p'),
+          StackTrace.current,
+        ),
+        isFalse,
+      );
+    });
+
+    test('when presenting a framework error throws, in debug', () {
+      final handlers = runWithErrorHandlers(
+        log: log,
+        body: () {},
+        debugMode: true,
+        presentFrameworkError: (_) => throw StateError('fixture: broke'),
+        console: console.add,
+      );
+      addTearDown(handlers.restore);
+      expect(
+        () => FlutterError.reportError(
+          FlutterErrorDetails(exception: StateError('f')),
+        ),
+        returnsNormally,
+      );
+      expect(console.single, startsWith('Framework error: StateError\n'));
+    });
+  });
+
+  group('one install at a time', () {
+    test('a second install is refused and changes nothing', () {
+      final first = install(debugMode: true);
+      final frameworkHandler = FlutterError.onError;
+      final platformHandler = PlatformDispatcher.instance.onError;
+      var ran = false;
+
+      expect(
+        () => install(debugMode: true, body: () => ran = true),
+        throwsStateError,
+      );
+
+      expect(ran, isFalse);
+      expect(ErrorHandlers.installed, same(first));
+      expect(FlutterError.onError, same(frameworkHandler));
+      expect(PlatformDispatcher.instance.onError, same(platformHandler));
+    });
+
+    test('after restore, handlers can be installed again', () {
+      final before = FlutterError.onError;
+      final first = install(debugMode: true);
+      first.restore();
+      expect(ErrorHandlers.installed, isNull);
+      expect(FlutterError.onError, same(before));
+
+      final second = install(debugMode: true);
+      expect(ErrorHandlers.installed, same(second));
+      // Restoring the first again does nothing.
+      first.restore();
+      expect(ErrorHandlers.installed, same(second));
+      expect(FlutterError.onError, isNot(same(before)));
+    });
+  });
+
+  group('with a DeferredLog attached inside an asynchronous body', () {
+    test('an error raised before attach reaches the file after it', () async {
+      final temp = Directory.systemTemp.createTempSync('error_handlers_test');
+      addTearDown(() => temp.deleteSync(recursive: true));
+      // Test fixture: a fixed instant.
+      DateTime clock() => DateTime.utc(2026, 12, 5);
+      final deferred = DeferredLog(clock: clock);
+      final fileLog = FileLog(directory: temp, clock: clock);
+      final attached = Completer<void>();
+      bool? earlyHandled;
+      install(
+        debugMode: false,
+        into: deferred,
+        body: () async {
+          earlyHandled = PlatformDispatcher.instance.onError!(
+            StateError('early'),
+            StackTrace.current,
+          );
+          await Future<void>.delayed(Duration.zero);
+          deferred.attach(fileLog);
+          attached.complete();
+        },
+      );
+      await attached.future;
+      // Not written yet when it happened: the engine printed it too.
+      expect(earlyHandled, isFalse);
+
+      final handled = PlatformDispatcher.instance.onError!(
+        StateError('late'),
+        StackTrace.current,
+      );
+      expect(handled, isTrue);
+      final lines = fileLog
+          .readAll()
+          .split('\n')
+          .where((line) => line.contains('ERROR'))
+          .toList();
+      expect(lines, hasLength(2));
+      expect(console, hasLength(1));
+    });
   });
 }

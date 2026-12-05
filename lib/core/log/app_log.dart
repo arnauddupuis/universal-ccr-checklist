@@ -67,22 +67,31 @@ class LogField {
   String toString() => '$name=$text';
 }
 
-/// The application's log. Writing never throws to the caller.
+/// The application's log. Writing must never throw to the caller; a caller
+/// that cannot afford an exception (an error handler) still guards the call.
 ///
 /// See the library comment for what may and may not be logged.
 abstract interface class AppLog {
-  /// Writes one entry.
+  /// Writes one entry, and returns whether it was written to the log's
+  /// storage.
+  ///
+  /// A result of false means that the entry may be lost: a caller that logs
+  /// an error must then make it known another way (the error handlers print
+  /// it to the console, see `runWithErrorHandlers`).
   ///
   /// [message] is a constant sentence written by a developer; never build it
   /// from what the diver typed. Of [error], only its type is written, because
   /// the text of an error can contain what the diver typed (a parse error
   /// quotes its input). [stackTrace] is written in full: it holds only places
-  /// in the code.
-  void log(
+  /// in the code. [time] is when the entry happened, given by a log that
+  /// writes entries later (see `DeferredLog`); when it is null, the log takes
+  /// the time from its own clock.
+  bool log(
     LogLevel level,
     String message, {
     List<LogField> fields = const [],
     Object? error,
     StackTrace? stackTrace,
+    DateTime? time,
   });
 }
