@@ -615,7 +615,18 @@ class TestDecisions(unittest.TestCase):
         self.assertIn(17, got)
         s = self.ok(AT, ask, ('- Text: ? (Q1)\n', '- Text: "Sample text three"\n  - Origin: PROPOSED\n  - Origin: ANSWER Q1\n'),
                     (gone + '- Arnaud:\n', gone + '- Arnaud: "a sample answer" (chat, 2026-12-05)\n'))
-        self.assertTrue(any(n[0] == 'info' and n[1] == 17 and 'no longer in REQUIREMENTS.md' in n[4] for n in s.notes), s.notes)
+        self.assertTrue(any(n[0] == 'info' and n[1] == 17 and 'is not in REQUIREMENTS.md' in n[4] for n in s.notes), s.notes)
+        # Answered, and its "? (Q1)" is still written in the sheet: not answered yet for this rule.
+        got, _ = failed(AT, ask, (gone + '- Arnaud:\n', gone + '- Arnaud: "a sample answer" (chat, 2026-12-05)\n'))
+        self.assertIn(17, got)
+        # Answered through the general question it waits for, with no "? (Q1)" left.
+        waits = gone + '- Waits for: X1\n'
+        s = self.ok(AT, ask, ('- Text: ? (Q1)\n', '- Text: "Sample text three"\n  - Origin: PROPOSED\n  - Origin: ANSWER GENERAL X1\n'),
+                    (gone + '- Arnaud:\n', waits + '- Arnaud:\n'))
+        self.assertTrue(any(n[0] == 'info' and n[1] == 17 for n in s.notes), s.notes)
+        got, _ = failed(AT, ask, (gone + '- Arnaud:\n', gone + '- Waits for: X2\n- Arnaud:\n'),
+                        ('- Text: ? (Q1)\n', '- Text: "Sample text three"\n  - Origin: PROPOSED\n'))
+        self.assertIn(17, got)
 
     def test_O_a_bullet_without_Arnaud_line_exists_and_is_not_answered(self):
         self.ok(UNIT, ('- Question: Sample question three, invented for the tests?\n', '- Question: Sample question three, invented for the tests?\n- Waits for: X3\n'))

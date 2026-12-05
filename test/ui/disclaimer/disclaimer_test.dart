@@ -100,6 +100,34 @@ List<MethodCall> _recordPlatformCalls(WidgetTester tester) {
   return calls;
 }
 
+/// Sends the running application to the background and back, with the
+/// states that Flutter reports between `resumed` and `paused`.
+///
+/// Six hours pass on the clock of the test while it is away: timers and
+/// package:clock see them, `DateTime.now()` does not. The disclaimer keeps no
+/// clock today; code that counted the time away with `DateTime.now()` would
+/// need its own test.
+Future<void> _toTheBackgroundAndBack(WidgetTester tester) async {
+  for (final state in <AppLifecycleState>[
+    AppLifecycleState.inactive,
+    AppLifecycleState.hidden,
+    AppLifecycleState.paused,
+  ]) {
+    tester.binding.handleAppLifecycleStateChanged(state);
+    await tester.pump();
+  }
+  await tester.pump(const Duration(hours: 6));
+  for (final state in <AppLifecycleState>[
+    AppLifecycleState.hidden,
+    AppLifecycleState.inactive,
+    AppLifecycleState.resumed,
+  ]) {
+    tester.binding.handleAppLifecycleStateChanged(state);
+    await tester.pump();
+  }
+  await tester.pumpAndSettle();
+}
+
 /// Test fixture: texts of the pushed routes. Never shown to a diver.
 const String _pageText = 'fixture: a page pushed directly';
 const String _dialogText = 'fixture: a dialog';
@@ -186,43 +214,39 @@ void main() {
     // INT-13. REQUIREMENTS.md, line 11: "It is not shown again when the
     // application loses focus and comes back from the background, even hours
     // later."
+    //
+    // This proves the sentence for an application that is still running when
+    // it comes back. When Android has stopped it in the background, coming
+    // back is a new start for the code: whether the sentence covers that
+    // case is question U13 of docs/step-7/questions-for-arnaud.md.
     testWidgets('after "Accept" it is not shown again when the application '
-        'comes back from the background, hours later', (tester) async {
+        'comes back from the background, hours later, still running', (
+      tester,
+    ) async {
       // The box is left unticked: only this run of the application knows
       // that the disclaimer was accepted.
       await startApp(tester, InMemorySettingsStore());
       await tapAccept(tester);
       expect(_home, findsOneWidget);
-      addTearDown(
-        () => tester.binding.handleAppLifecycleStateChanged(
-          AppLifecycleState.resumed,
-        ),
-      );
 
-      // The application goes to the background, as Android reports it.
-      for (final state in <AppLifecycleState>[
-        AppLifecycleState.inactive,
-        AppLifecycleState.hidden,
-        AppLifecycleState.paused,
-      ]) {
-        tester.binding.handleAppLifecycleStateChanged(state);
-        await tester.pump();
-      }
-      // Hours pass on the clock of the test while it is away.
-      await tester.pump(const Duration(hours: 6));
-      // It comes back, still running.
-      for (final state in <AppLifecycleState>[
-        AppLifecycleState.hidden,
-        AppLifecycleState.inactive,
-        AppLifecycleState.resumed,
-      ]) {
-        tester.binding.handleAppLifecycleStateChanged(state);
-        await tester.pump();
-      }
-      await tester.pumpAndSettle();
+      await _toTheBackgroundAndBack(tester);
 
       expect(_disclaimer, findsNothing);
       expect(_home, findsOneWidget);
+    });
+
+    // INT-12, the same sentence, for a diver who leaves the application
+    // before "Accept" and comes back: the disclaimer is still there.
+    testWidgets('before "Accept" it is still shown when the application '
+        'comes back from the background, still running', (tester) async {
+      final store = InMemorySettingsStore();
+      await startApp(tester, store);
+      await tapDoNotShow(tester);
+
+      await _toTheBackgroundAndBack(tester);
+
+      _expectDisclaimerShown();
+      expect(store.values, isEmpty);
     });
 
     testWidgets('"Accept" with the box unticked: the application opens, '

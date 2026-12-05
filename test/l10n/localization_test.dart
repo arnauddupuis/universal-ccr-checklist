@@ -154,18 +154,16 @@ void main() {
     });
   }
 
-  testWidgets('a device in an unsupported language gets English', (
-    tester,
-  ) async {
+  testWidgets('present behaviour, not decided (D13, U12): a device in an '
+      'unsupported language gets English', (tester) async {
     tester.platformDispatcher.localesTestValue = <Locale>[_unsupported];
     addTearDown(tester.platformDispatcher.clearLocalesTestValue);
     await startApp(tester, InMemorySettingsStore());
     await _expectLanguage(tester, _languages['en']!);
   });
 
-  testWidgets('an unsupported chosen language falls back to English', (
-    tester,
-  ) async {
+  testWidgets('present behaviour, not decided (D13, U12): an unsupported '
+      'chosen language falls back to English', (tester) async {
     await startApp(tester, InMemorySettingsStore(), locale: _unsupported);
     await _expectLanguage(tester, _languages['en']!);
   });

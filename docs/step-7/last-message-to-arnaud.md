@@ -42,3 +42,13 @@ Every text of the sheet, TX1 to TX19, waits for your `ok` in [docs/step-7/views/
 **How it was done**
 
 Two agents applied (one for the reading of REQUIREMENTS.md, one for the sheet), three others checked (the sheet against its sources, your words against what was written, the reading against REQUIREMENTS.md), and each applier corrected once. The checkers' findings gave Q22 (b), Q24, Q25, W7 and U12. One more point is kept for the settings milestone, not asked now: whether a dismissed toast comes back when the language of the phone changes to another language that no diver checked. I wrote the three tests and the questions myself; a reviewer is reading the tests now, and I will tell you what it finds. The questions I wrote after the checks were not checked by an agent.
+
+---
+
+Sent after it, when the reviewer of the tests had reported:
+
+The reviewer checked my three tests by breaking the application on purpose: the test of "not shown again from the background" does fail when the disclaimer comes back. Its findings are applied. One of them is a question for you:
+
+- **U13:** the disclaimer is not shown again when the application comes back from the background, while it is still running. But when the application stays in the background for a long time, Android can stop it to free memory; coming back is then a new start, and the disclaimer is shown again if "Do not show anymore" was not ticked. (a) That is fine: a restart is a start. (b) It must not be shown again in that case either. a or b?
+
+Kept for the settings milestone, not asked now: whether the application changes language at once when the language of the phone is changed while it runs.

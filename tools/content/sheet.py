@@ -1454,6 +1454,8 @@ class Sheet:
         return False   # text: 16; value: 23; moved: 34; optional, duration: 31
 
     def check_17(self):
+        # The questions of which a "? (Qn)" is still written in the sheet, his own lines included: not answered yet.
+        marked = {'Q' + n for b in self.blocks for _, n in self.markers(b, seal=True)}
         for b in self.blocks:
             if b.btype not in T: continue
             table = {k: o for k, _, o, _ in T[b.btype]}
@@ -1461,11 +1463,13 @@ class Sheet:
                 for s in l.subs:
                     if s.key in ('Origin', 'Quote'):
                         err = self.check_origin(b, s)
-                        if err and err[0] == 'req' and s.key == 'Quote' and b.btype == 'question' and self.question_answered(b):
+                        if err and err[0] == 'req' and s.key == 'Quote' and b.btype == 'question' \
+                                and self.question_answered(b) and b.ident not in marked:
                             # The quote of an answered question is a record of what he was asked: REQUIREMENTS.md
-                            # may have been corrected since, often by that very answer.
-                            self.note(17, s.n, b, 'a sentence that this answered question quotes is no longer in REQUIREMENTS.md: '
-                                                  'it changed after his answer', kind='info')
+                            # may have been corrected since, often by that very answer. The script cannot tell
+                            # such a sentence from one that was never there: FORMAT.md leaves it to the checker.
+                            self.note(17, s.n, b, 'a sentence that this answered question quotes is not in REQUIREMENTS.md; '
+                                                  'the quote is kept as the record of what he was asked', kind='info')
                         elif err: self.fail(17, err[0], s.n, b, err[1])
                 if is_qm(l.value) and self.has_origin(l):
                     self.fail(17, 'origin-on-qm', l.n, b, f'"{l.key}" is a whole "? (Qn)": nothing is decided, so it has no origin')

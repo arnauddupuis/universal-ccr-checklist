@@ -675,7 +675,7 @@ Numbered once, never renumbered. An answered question stays in the sheet with it
 - Arnaud:
 ```
 
-`About` lists the blocks the question is about, by identifier (`Model` for the Model part, the key for a Source block), and may add values. `Quote` sub-lines give the sentences the question rests on; they are written and checked like origins, without `PROPOSED`. Once a question is answered, its quotes are a record of what Arnaud was asked and are never rewritten: when REQUIREMENTS.md is corrected afterwards, often by that very answer, a `REQ` quote of an answered question that is no longer found there is an `info` line of `check`, not a failure. A `REQ` quote of an open question, and every `REQ` origin, must still be found. `Waits for` names a question of `docs/step-7/questions-for-arnaud.md` (see "Questions that concern every unit").
+`About` lists the blocks the question is about, by identifier (`Model` for the Model part, the key for a Source block), and may add values. `Quote` sub-lines give the sentences the question rests on; they are written and checked like origins, without `PROPOSED`. Once a question is answered, its quotes are a record of what Arnaud was asked and are never rewritten: when REQUIREMENTS.md is corrected afterwards, often by that very answer, a `REQ` quote of an answered question that is not found there is an `info` line of `check`, not a failure. Answered has here the meaning of "The `Arnaud:` line and `History:`": his answer, or the answer of the general question it waits for, and no `? (Qn)` with its number left in the sheet. A `REQ` quote of an open question, and every `REQ` origin, must still be found. The script cannot tell a sentence that was corrected from one that was never in REQUIREMENTS.md: the `domain-checker` compares each such info line with the file as it was when the question was answered (`git log -p -- REQUIREMENTS.md`). `Waits for` names a question of `docs/step-7/questions-for-arnaud.md` (see "Questions that concern every unit").
 
 ## The cell types sheet
 
@@ -943,6 +943,7 @@ In every check, "the text of an address" is the string the address names (see "S
 - that a limit in two units was converted by a sentence of the files;
 - that printed text with no identifier of its own is on the sheet: the cells of a table, the notes and the other printed text of a transcription. The script checks only that what the sheet cites exists;
 - that every printed limit, duration and blank of an item is on the sheet when the transcription lists several on one line: checks 21 to 23 count lines;
+- that a `REQ` quote of an answered question which `check` reports as not found was in REQUIREMENTS.md when the question was asked;
 - that a block did not change after its `ok`. The script keeps no memory of a sheet. The main session commits a sheet after each round of answers, and the `domain-checker` compares the blocks that carry an `ok` with the commit in which the `ok` was given (`git log -p`).
 
 ## Tables of keys

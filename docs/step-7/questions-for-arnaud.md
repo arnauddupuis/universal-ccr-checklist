@@ -152,6 +152,10 @@ Where the labels come from: K = GitHub and tools; N = the sheets of 2026-12-04; 
 
 - Arnaud:
 
+**U13. The disclaimer when Android has stopped the application.** REQUIREMENTS.md now says that the disclaimer "is not shown again when the application loses focus and comes back from the background, even hours later." That holds while the application is still running. When it stays in the background for a long time, Android can stop it to free memory; when the diver comes back, the application then starts again from the beginning. If the box "Do not show anymore" was not ticked, the disclaimer is shown again in that case. (a) That is fine: a restart is a start. (b) It must not be shown again in that case either. a or b?
+
+- Arnaud:
+
 ## Part 2: needed soon (milestones M2 and M3)
 
 **R2. Cells created for a past checklist.** Your Sidewinder has cells installed on 2026-10-01 in the application. You type a paper checklist dated 2026-03-15. The application creates cells for that date. Which installation date do they get: the date of the checklist, no date, or a date you type?
@@ -217,6 +221,7 @@ These are listed so that nothing is lost. Each is asked when its sheet or its ga
 - **F15.** rEvo: "Negative test (start)" and, six lines lower, "Negative test ok?": which row carries the timer? On the rEvo sheet.
 - **After Q15 of the sheet of the application's texts** (the two closing lines are shown for "a scanned paper list" dated "the same day as the scan"): for a picture picked from the gallery, which day is the day of the scan; which date is compared, the one written on the paper or the date field after the review; and how a past checklist typed by hand is told from a run whose date was edited. At the milestone of the import (M7 and the import milestones of the plan).
 - **After Q21 of the sheet of the application's texts** ("a dismissed toast never comes back"): does that still hold when the language of the phone changes to another language that no diver checked, from Spanish to German for example? At the milestone of the settings (M4).
+- **After "The application follows the language of the phone."** (REQUIREMENTS.md, "Languages"): when the language of the phone is changed while the application runs, does the application change language at once, or at its next start? The test of today proves the language at start only. At the milestone of the settings (M4).
 - The 22 other points that the new reading sends to the content sheets are in [requirements-findings.md](requirements-findings.md), section 4.
 
 ## Not asked: decided by the main session
