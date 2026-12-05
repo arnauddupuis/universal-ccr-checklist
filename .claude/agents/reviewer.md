@@ -15,7 +15,7 @@ If your task does not give the commit to review, the checkout to read it in and 
 
 1. `REQUIREMENTS.md`, whole. It is the source of truth.
 2. `docs/step-5/plan.md`: "Technical choices", "Data model", the row of the milestone in "Milestones", "What still waits for an answer", "Three gates", "Upgrades", "How step 7 is run", "Proposed defaults", and "Open" under "Answers from Arnaud". A point the plan marks as open is not a decision.
-3. `docs/step-5/requirements-coverage.md`: which requirements the milestone must prove. Its rows give a number and the wording of 2026-12-02; REQUIREMENTS.md has no numbers. Find the current sentence in REQUIREMENTS.md and quote it. If you cannot tell which sentence a number means, list it under "Questions for Arnaud".
+3. `docs/step-5/requirements-coverage.md`: which requirements the milestone must prove. Its rows give a number, the requirement and its lines in REQUIREMENTS.md, from the reading of 2026-12-05 (`docs/step-7/requirements-reading.md`, which keeps the exact quotes behind each row). REQUIREMENTS.md has no numbers and wins over the reading: find the sentence in REQUIREMENTS.md and quote it. If a row and REQUIREMENTS.md disagree, or you cannot tell which sentence a number means, list it under "Questions for Arnaud".
 4. Section 4 of `docs/step-5/research/requirements-trace.md`: report each gap that touches the milestone and is not answered yet.
 5. The diff and its commits.
 

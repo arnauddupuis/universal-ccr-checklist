@@ -2,45 +2,57 @@
 
 State of the project for a session that starts with no memory of the previous ones. Read [CLAUDE.md](../CLAUDE.md) and [REQUIREMENTS.md](../REQUIREMENTS.md) first; this file only adds what they do not say.
 
-Last updated: 2026-12-05 (the clock of this machine, US Pacific time), at the end of step 6. The plan is validated. Step 7, the development, has not started.
+Last updated: 2026-12-05 (the clock of this machine, US Pacific time), during milestone M0 of step 7. The plan is validated; the development has started.
 
 ## Do this first
 
-Arnaud validated the plan on 2026-12-04. His words: "The defaults stand and I validate the plan." The same message ended with: "Update the handoff, I'll clear the context before we start phase 7." Step 7 follows the validated plan in REQUIREMENTS.md, and he named it as what starts next. **Step 7 is open. No application code exists yet.** (The lesson "'Before we start' was not one" under "How Arnaud works" is about an earlier message of the same day, before he had validated.)
+1. Run `git status`, `git log --oneline -12`, `git worktree list` and `git branch`. Arnaud sometimes edits or commits files himself between turns, and agents leave worktrees and branches (`worktree-agent-…`) behind.
+2. Read, whole: CLAUDE.md, REQUIREMENTS.md, and the plan, [step-5/plan.md](step-5/plan.md). The plan is longer than one read: read it in two parts, so that you do not miss its end, where "Validation" and "Open" are.
+3. Read "Milestone M0: where it stands" below, finish what it lists as in progress, then go on with "Next in M0".
+4. Tell Arnaud in a few lines what you start with and how many agents you launch. Do not ask again anything that is in "Answers from Arnaud" of the plan.
 
-1. Run `git status` and `git log --oneline -5`. Arnaud sometimes edits or commits files himself between turns.
-2. Read, whole: CLAUDE.md, REQUIREMENTS.md, and the plan, [step-5/plan.md](step-5/plan.md). The plan is longer than one read: read it in two parts, so that you do not miss its end, where "Validation" and "Open" are. The plan is what he validated: technical choices, data model, milestones M0 to M12 and the content stream MC, three gates, the defaults P1 to P31, and the record of his answers.
-3. Tell him in a few lines what you start with and how many agents you launch, then start milestone M0. Do not ask again anything that is in "Answers from Arnaud" of the plan.
-4. Do the "First actions of M0" below, in order, before any application code.
+### Milestone M0: where it stands
 
-### First actions of M0
+Done and committed on the local `main`:
 
-Each was agreed by Arnaud; the reference is to his answer in the plan.
+- **Personas probed.** All six run on `claude-opus-5-5` (read from the `agent-*.meta.json` records). Called through the Agent tool, the implementer gets its own worktree and branch, started from the local `main`. In a workflow, pass `isolation: 'worktree'` with `agentType: 'implementer'`.
+- **CLAUDE.md, the rule on commits:** "A sub-agent may commit only on the branch of its own git worktree. Only the main session commits on `main` and merges into it." (Arnaud, 2026-12-05: "do it".)
+- **`.claude/settings.json`:** `worktree.baseRef` "head"; the allow list of [step-5/research/build-test.md](step-5/research/build-test.md), 7.4 (Arnaud, 2026-12-05: "yes, add the list"); deny rules for `gh` and for edits under `input_data/`.
+- **`.gitignore`** (agent worktrees, then the rules of the Flutter template) and **`.genymotion.json`** (10 cloud devices).
+- **The new reading of REQUIREMENTS.md:** [step-7/requirements-reading.md](step-7/requirements-reading.md), generated from `step-7/requirements-reading.json` by `tools/requirements-reading/reading.py`. 350 requirements, each with the exact quotes of REQUIREMENTS.md behind it; the numbers of 2026-12-02 are kept (216 unchanged, 2 reworded, 3 changed, 129 new). Two agents read the file without seeing each other; the main session merged them. [step-5/requirements-coverage.md](step-5/requirements-coverage.md) is regenerated from it; the milestone of each new requirement is in `tools/step5-plan/generate.py` (the table `NEW`), chosen by the main session. **When REQUIREMENTS.md changes, `tools/check.sh` fails until the reading follows:** change the JSON file (new quotes, new rows), render, regenerate.
+- **The Flutter project** at the root of the repository: Android and Linux (Linux only as a test target), no `ios` folder; application ID and namespace `io.github.arnauddupuis.universalccrchecklist`, label "CCR Checklist", `minSdk` 34, `targetSdk` 36, `compileSdk` 37. The Dart package is `universal_ccr_checklist`. `lib/` is an empty shell with one test.
+- **`tools/check.sh`**, the only meaning of "it passes": application ID, the reading and the generated documents, packages, translations when `l10n.yaml` exists, format, analysis, tests, coverage at 85% (`tools/coverage.py`, exclusions in `tools/coverage-exclusions.txt`; a file of `lib/` that no test loads fails it), and the integration tests on the Linux target when `integration_test/` exists. It takes no option. It was seen to fail on an untested file, an unformatted file and a wrong application ID.
+- **Packages added for M0:** `flutter_localizations`, `intl`, `provider`, `path_provider`, `shared_preferences`, `integration_test`. `pubspec.yaml` belongs to the main session.
 
-1. **Probe the agent personas** (see "Agent personas" below): run `tools/workflows/agent-personas-probe.js` as a workflow. If the session may not start a workflow, call `device-tester` and `documenter` one by one through the Agent tool with a harmless read-only task. Only the implementer must wait: called before actions 3 and 4 it would get a worktree from the remote `main`. Check in the workflow records that `device-tester` and `documenter` now run on `claude-opus-5-5`.
-2. **CLAUDE.md, the rule on commits** (A37 c: he was shown the new sentence in the chat on 2026-12-04 and answered yes). Replace the sentence "Only the main session commits. Sub-agents run no git command that changes the repository: parallel commits in one working tree collide." by: "A sub-agent may commit only on the branch of its own git worktree. Only the main session commits on `main` and merges into it." Change nothing else in CLAUDE.md without asking him.
-3. **A project settings file** (agreed on 2026-12-04): agent worktrees start from the local `main`, which is far ahead of the remote (`{"worktree": {"baseRef": "head"}}`), and a list of commands agents may run without asking. The sketch is in [step-5/research/build-test.md](step-5/research/build-test.md), section 7.4. Check the current settings reference of Claude Code for the file and the keys before writing it; the research did not find which file holds `worktree.baseRef`.
-4. **`.gitignore`**: it is empty. Ignore `.claude/worktrees/` before the first implementer call, and add the ignore rules of the Flutter template when the project is created. From then on add files to a commit by path, never with `git add -A`.
-5. **`.genymotion.json`** allowing 10 cloud devices (A37 d). The skill stops at 5 without it.
-6. **One throwaway call of the implementer** through the Agent tool, to see whether it gets its own worktree and from which commit. From a workflow it did not (see below). Give it milestone M0, an empty set of files, and the task: run step 1 of "How to work" and report; change and commit nothing. Afterwards remove the worktree and the branch it left.
-7. **A new line by line reading of REQUIREMENTS.md**, which changed a lot since the reading of 2026-12-02, then the coverage table regenerated from it. Write the new reading as a new file and leave [step-5/research/requirements-trace.md](step-5/research/requirements-trace.md) as the record of 2026-12-02: the plan cites its sections, and `tools/step5-plan/generate.py` reads it and asserts 221 rows. Keep a requirement's number where the requirement did not change, since the plan names requirements by number. Then point the coverage part of the script at the new file, and update the sentences that say the coverage keeps the wording of 2026-12-02 (this file, and "Read first" in the implementer and reviewer personas).
-8. **Then the deliverables of M0** in the milestones table of the plan: the Flutter project, `tools/check.sh`, and the rest of that row.
+In progress when this was written (check each before relying on it):
 
-The application ID is `io.github.arnauddupuis.universalccrchecklist` (A35 a). `flutter create` builds the ID from `--org` and `--project-name`; whatever the Dart package is called, the `applicationId` and the `namespace` of the Android project must be exactly this string. It is permanent after the first upload to Play.
+- **`.claude/settings.json` has one change that is not committed:** an invalid `GH_TOKEN` in `env`, so that `gh` cannot log in inside this project. Arnaud asked for it on 2026-12-05 ("yes, add it and test"). The variable reaches the shell and the deny rule refuses `gh`; that `gh` itself fails with this token is not tested, because the deny rule stops every `gh` call and the automatic permission check refused to lift it. The same check refused the commit of this change: Arnaud commits the file himself, or says again to commit it.
+- **Verification of the reading:** a workflow of 8 agents (two `domain-checker` on the 350 rows; four skeptics on the 38 contradictions and ambiguities that two agents found in REQUIREMENTS.md and the plan; two on the status today of the 60 gaps and contradictions of 2026-12-02). Its inputs and results are in the scratch folder of the session, not in the repository. What it confirms becomes corrections of the reading and a list of questions for Arnaud; none had been shown to him yet.
+- **Wave 1 of the development:** five implementers, one worktree each, on parts that share no file: exact decimals and the parser of typed numbers (`lib/core/numbers`), dates and our date field (`lib/core/dates`, `lib/widgets/date_field`), the four themes and the colours of the warning levels (`lib/theme`), the local log and error handling (`lib/core/log`, `lib/core/errors`), the five languages (`l10n.yaml`, `lib/l10n`, `lib/app.dart`). Each commits on its branch. Then: one separate checkout per branch for a `reviewer` (`git worktree add --detach <path> <commit>`), the corrections, and the merges into `main` one at a time with `tools/check.sh` after each.
+- **The format of the content sheets:** [content/FORMAT.md](content/FORMAT.md), not committed. Version 1 was reviewed by three agents (39 findings); an agent is rewriting it as version 2 from decisions of the main session. `tools/content/sheet.py` (its `check` and `seal`) is not written. No sheet exists. Nothing of this has been shown to Arnaud.
+- **M1, the two photos of 2026-12-04:** two blind readings of each are running (upright tiles in the scratch folder). `PXL_20261205_014024532.jpg` needs no rotation; `PXL_20261205_014425943.jpg` is turned 90 degrees clockwise. Arnaud must confirm the values before they are reference data.
+
+### Next in M0
+
+1. Wave 2: navigation and an empty home screen, the settings store, the disclaimer shown at start with its "Accept" button and its "do not show anymore" box (A33), the parts of wave 1 wired into `lib/app.dart`, one integration test on the Linux target. The text of the disclaimer is a proposal that Arnaud validates (sheet of the application's own texts).
+2. A reviewer on the whole of M0, then the gate of M0: `tools/check.sh` exits 0, and the parser and decimal tests cover every case found by the research.
+3. Write `tools/content/sheet.py` from FORMAT.md, then have the `content-drafter` draft the Sidewinder sheet, a `domain-checker` check it, and give it to Arnaud.
+4. Write the exact commands of the gates of M7, M8 and M12 (plan, "Findings that stay open").
+
+The application ID is `io.github.arnauddupuis.universalccrchecklist` (A35 a). It is permanent after the first upload to Play; `tools/check.sh` checks it.
 
 ### What starts beside M0
 
-- **MC, the content sheets.** No path and no format exist for them yet: define both first, in M0. The first sheet is the Sidewinder: the merged checklist is drafted from Arnaud's rules (A25 to A27, A26 c, A30) with the `content-drafter` persona, every row traced to the Protec sheet or to the KISS checklist, and he validates it line by line. He does not fill [step-5/sidewinder-merge-worksheet.md](step-5/sidewinder-merge-worksheet.md): it is the starting point. His rules collide at one place at least: per part B4 of [step-5/research/sidewinder/side-by-side.md](step-5/research/sidewinder/side-by-side.md), the KISS order puts the positive test before the oxygen is opened, while the Protec step checks that the cells stay "above 1.00" after the oxygen flush. The draft marks such places as questions on the sheet and resolves none.
-- **M1, the measurement of the import.** Its first task: read the two photos he added on 2026-12-04 (`PXL_20261205_014024532.jpg`, a Sidewinder sheet with one box unticked; `PXL_20261205_014425943.jpg`, an O2ptima assembly sheet with unticked boxes and mixed decimal marks) with the step 2 method, two blind readings, and have him confirm the values. Until then they are not reference data. At the end of M1 a build is made that he tests on a real phone (A24 b). He sets the limits and the scope of the import after the measurement (gate 3).
+- **MC, the content sheets.** The first sheet is the Sidewinder: the merged checklist is drafted from Arnaud's rules (A25 to A27, A26 c, A30) with the `content-drafter` persona, every row traced to the Protec sheet or to the KISS checklist, and he validates it line by line. He does not fill [step-5/sidewinder-merge-worksheet.md](step-5/sidewinder-merge-worksheet.md): it is the starting point. His rules collide at one place at least: per part B4 of [step-5/research/sidewinder/side-by-side.md](step-5/research/sidewinder/side-by-side.md), the KISS order puts the positive test before the oxygen is opened, while the Protec step checks that the cells stay "above 1.00" after the oxygen flush. The draft marks such places as questions on the sheet and resolves none.
+- **M1, the measurement of the import.** After the two photos are confirmed: a throwaway harness on a device with the two candidate engines (gate 3). At the end of M1 a build is made that he tests on a real phone (A24 b). He sets the limits and the scope of the import after the measurement.
 
 ### What waits for Arnaud during step 7
 
-None of these blocks the start. One is needed sooner than it looks: the plan starts the Play tests as soon as a build with the disclaimer exists, which is the end of M0, so ask about the Play account early in M0.
-
+- **`gh` and pushes (asked on 2026-12-05, not answered yet).** His rule, in his words: "you cannot use `gh` for any writing operation (you can use it for reading or probing but not for commit, push, etc.), this is because it is authenticated on my professional account and this is a personal project." CLAUDE.md and the deny rule are stricter (no `gh` at all); he was asked whether to relax them to read only. Found the same day: his `~/.gitconfig` uses `gh` as the credential helper for github.com and the remote is HTTPS, so a plain `git push` logs in as his professional account, and with the invalid `GH_TOKEN` a push from a session should fail. He was asked which way pushes should go (he pushes himself, or another login such as an SSH key of his personal account). Until he answers: no push, no `gh`.
+- **The Play account.** Its recovery is still pending (his answer of 2026-12-05). The plan assumes it counts as a new one: 12 testers for 14 days before production (A32). Ask again when the first build with the disclaimer exists.
 - **Every content sheet,** line by line (gate 1). Nothing a diver reads is in the public release before he validated it. The rEvo sheet has the most questions, among them whether the v0.6 card changes the checklists: REQUIREMENTS.md still names two rEvo documents and there are three.
 - **The disclaimer:** he validates a proposal (A33).
-- **Signing: decided, to apply before the first upload to Play.** With his validation he amended default P19: he also wants a version signed with a private key of ours, for people who install without the Play Store. On 2026-12-05 he agreed that both versions have the same signature ("Yes for the signing key, same signature for both"): we generate our own app signing key and give a copy to Google when Play App Signing is configured ([step-5/research/build-test.md](step-5/research/build-test.md), 6.3). The key must never be in the repository nor given to an agent's worktree; where it is kept is his to say when it is generated.
-- **The Play account.** His account dates from 2017, was deactivated for inactivity and is being recovered. The plan assumes it counts as a new one: 12 testers for 14 days before production (A32).
+- **Signing: decided, to apply before the first upload to Play.** Both versions have the same signature ("Yes for the signing key, same signature for both", 2026-12-05): we generate our own app signing key and give a copy to Google when Play App Signing is configured ([step-5/research/build-test.md](step-5/research/build-test.md), 6.3). The key must never be in the repository nor given to an agent's worktree; where it is kept is his to say when it is generated.
 - **The limits and the scope of the import,** after M1 (gate 3).
 
 ## Where the project stands
@@ -55,17 +67,17 @@ The steps are the numbered ones in REQUIREMENTS.md.
 | 4. Arnaud validates the report | Done, validated on 2026-12-02 | "Answers from Arnaud" in the report |
 | 5. Plan | Done | [step-5/plan.md](step-5/plan.md), with its research in [step-5/research/](step-5/research/) |
 | 6. Arnaud validates the plan | Done, validated on 2026-12-04 | "Answers from Arnaud" in the plan; REQUIREMENTS.md updated |
-| 7. Development | **Open, not started** | |
+| 7. Development | **In progress: milestone M0** | See "Milestone M0: where it stands" above |
 | 8. First version reported | Not started | |
 
-Everything is committed locally. Nothing has been pushed by an agent, and Arnaud has not asked for a push. The local `main` is far ahead of `origin/main`.
+What is committed is listed under "Milestone M0: where it stands"; the rest of that section is in progress. Nothing has been pushed by an agent, and Arnaud has not asked for a push. The local `main` is far ahead of `origin/main`.
 
 ## Where decisions are recorded
 
 - **REQUIREMENTS.md** holds his decisions in his own voice, and wins over every other file.
 - **The plan,** section "Answers from Arnaud", holds each answer to its 37 questions and to the follow-ups, by number, with what he first said where he changed his mind. Its table "Proposed defaults" holds P1 to P31. He accepted them with the plan, P19 as amended above; P28 had been withdrawn, and P6 and P31 had already been decided by his answers A3 and A11 (c). The defaults are not copied into REQUIREMENTS.md; its section "Open points" points to them.
 - **The step 3 report,** section "Answers from Arnaud", holds the answers of step 4.
-- Working files of the plan, in `docs/step-5/`: `question-map.md`, `requirements-coverage.md` and `sidewinder-merge-worksheet.md` are generated by `python3 -I tools/step5-plan/generate.py`. Change the script, not the files. The coverage table keeps the wording of REQUIREMENTS.md as it was on 2026-12-02.
+- Working files of the plan, in `docs/step-5/`: `question-map.md`, `requirements-coverage.md` and `sidewinder-merge-worksheet.md` are generated by `python3 -I tools/step5-plan/generate.py`. Change the script, not the files. Since 2026-12-05 the coverage table is made from the reading of step 7 (`docs/step-7/requirements-reading.json`), which follows REQUIREMENTS.md as it stands; the reading of 2026-12-02 stays as the record the plan cites.
 
 ## Agent personas
 
