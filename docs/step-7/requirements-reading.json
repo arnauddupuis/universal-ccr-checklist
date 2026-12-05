@@ -506,12 +506,12 @@
   },
   {
    "id": "PLAT-35",
-   "text": "The application says in those languages that the translation was not checked by a human diver.",
+   "text": "In the other languages (Spanish, German and Polish), the application says that the translation was not checked by a human diver.",
    "quotes": [
     "and the application says in those languages that the translation was not checked by a human diver."
    ],
    "status": "new",
-   "note": "New: a notice in the languages that no human diver checked."
+   "note": "New: a notice in the languages that no human diver checked. Corrected on 2026-12-05 after a row by row check: the row said less than the file does."
   },
   {
    "id": "TOOL-01",
@@ -743,12 +743,12 @@
   },
   {
    "id": "FIELD-03",
-   "text": "Each field has a `mandatory` boolean; if a field is marked mandatory, a value is needed to move forward.",
+   "text": "Each field has a `mandatory` boolean; if a field is marked mandatory, a value is needed to move forward: a checklist cannot be completed while a mandatory value is missing.",
    "quotes": [
     "**Mandatory:** each field has a `mandatory` boolean. If a field is marked mandatory, a value is needed to move forward"
    ],
    "status": "reworded",
-   "note": "The sentence was extended after a colon (\"a checklist cannot be completed while a mandatory value is missing\"); the row says the same thing and the added clause is row FIELD-30."
+   "note": "The sentence was extended after a colon (\"a checklist cannot be completed while a mandatory value is missing\"); the row says the same thing and the added clause is row FIELD-30. Corrected on 2026-12-05 after a row by row check: the row said less than the file does."
   },
   {
    "id": "FIELD-04",
@@ -833,12 +833,12 @@
   },
   {
    "id": "FIELD-13",
-   "text": "The application does not describe the pre-breathe as a test of the scrubber.",
+   "text": "The application does not describe the pre-breathe as a test of the scrubber (a pre-breathe cannot reliably detect a missing or failed scrubber, `docs/step-3/report.md`, 4.11).",
    "quotes": [
     "The application does not describe the pre-breathe as a test of the scrubber: a pre-breathe cannot reliably detect a missing or failed scrubber (`docs/step-3/report.md`, 4.11)."
    ],
-   "status": "same",
-   "note": ""
+   "status": "corrected",
+   "note": "Corrected on 2026-12-05 after a row by row check: the row had lost the reason that the file gives."
   },
   {
    "id": "FIELD-14",
@@ -1077,12 +1077,12 @@
   },
   {
    "id": "FIELD-40",
-   "text": "If the manufacturer's manual says that diving is \"prohibited\" outside the limit, it is a critical warning (red).",
+   "text": "For printed limits that are not about cells: if the manufacturer's manual says that diving is \"prohibited\" outside the limit, it is a critical warning (red).",
    "quotes": [
     "If the manufacturer's manual says that diving is \"prohibited\" outside the limit, it is a critical warning (red)."
    ],
    "status": "new",
-   "note": "New: a limit that the manual ties to a prohibition raises a critical warning."
+   "note": "New: a limit that the manual ties to a prohibition raises a critical warning. Corrected on 2026-12-05 after a row by row check: the row said more than the file does; its scope or its exception is now written."
   },
   {
    "id": "FIELD-41",
@@ -1113,12 +1113,12 @@
   },
   {
    "id": "FIELD-44",
-   "text": "The phone also alerts when the application is in the background or the phone is locked.",
+   "text": "At the end of a timer, the phone also alerts when the application is in the background or the phone is locked.",
    "quotes": [
     "The phone also alerts when the application is in the background or the phone is locked."
    ],
    "status": "new",
-   "note": "New: the alert outside the application."
+   "note": "New: the alert outside the application. Corrected on 2026-12-05 after a row by row check: the row said less than the file does."
   },
   {
    "id": "FIELD-45",
@@ -1158,12 +1158,12 @@
   },
   {
    "id": "FIELD-49",
-   "text": "That step is a normal step, not a pre-breathe: it must be ticked like the others.",
+   "text": "Step 21 of the JJ (the quick dry test) is a normal step, not a pre-breathe: it must be ticked like the others.",
    "quotes": [
     "It is a normal step, not a pre-breathe: it must be ticked like the others."
    ],
    "status": "new",
-   "note": "New: the quick dry test of the scrubber is a step to tick."
+   "note": "New: the quick dry test of the scrubber is a step to tick. Corrected on 2026-12-05 after a row by row check: the row said less than the file does."
   },
   {
    "id": "FIELD-50",
@@ -1285,12 +1285,12 @@
   },
   {
    "id": "LIN-08",
-   "text": "The application presents the result as the linearity of the cell up to 1.0 bar at the surface, not as a proof that the cell will read a setpoint of 1.2 or 1.3 correctly.",
+   "text": "The application presents the result as the linearity of the cell up to 1.0 bar at the surface, not as a proof that the cell will read a setpoint of 1.2 or 1.3 correctly during the dive (current limiting cannot be checked before the dive, `docs/step-3/report.md`, 4.6).",
    "quotes": [
     "The application presents the result as the linearity of the cell up to 1.0 bar at the surface. It is not a proof that the cell will read a setpoint of 1.2 or 1.3 correctly during the dive: current limiting cannot be checked before the dive (`docs/step-3/report.md`, 4.6)."
    ],
-   "status": "same",
-   "note": ""
+   "status": "corrected",
+   "note": "Corrected on 2026-12-05 after a row by row check: the row had lost the reason that the file gives."
   },
   {
    "id": "LIN-09",
@@ -1456,21 +1456,21 @@
   },
   {
    "id": "CELL-05b",
-   "text": "The user chooses 3 or 4 cells when creating the unit.",
+   "text": "For the O2ptima CM, the user chooses 3 or 4 cells when creating the unit.",
    "quotes": [
     "The user chooses 3 or 4 cells when creating the unit"
    ],
-   "status": "same",
-   "note": ""
+   "status": "corrected",
+   "note": "Corrected on 2026-12-05 after a row by row check: the row said more than the file does; its scope or its exception is now written."
   },
   {
    "id": "CELL-05c",
-   "text": "With 4 cells the checklist shows a fourth millivolt blank.",
+   "text": "For the O2ptima CM, with 4 cells the checklist shows a fourth millivolt blank.",
    "quotes": [
     "and with 4 the checklist shows a fourth millivolt blank."
    ],
-   "status": "same",
-   "note": ""
+   "status": "corrected",
+   "note": "Corrected on 2026-12-05 after a row by row check: the row said more than the file does; its scope or its exception is now written."
   },
   {
    "id": "CELL-06",
@@ -1513,12 +1513,12 @@
   },
   {
    "id": "CELL-08",
-   "text": "When a checklist gives its own range for a value and the cell type has its own levels, the most conservative of the two applies (a cell at 8.8 mV on the FX CCR, which prints 8.5 to 13 mV, still raises the level of the cell type).",
+   "text": "When a checklist gives its own range for a value and the cell type has its own levels, the most conservative of the two applies (a cell at 8.8 mV on the FX CCR, which prints 8.5 to 13 mV in air, still raises the level of the cell type).",
    "quotes": [
     "When a checklist gives its own range for a value and the cell type has its own levels, the most conservative of the two applies. For example the FX CCR checklist prints 8.5 to 13 mV in air: a cell at 8.8 mV is inside that range, and it still raises the level of the cell type."
    ],
-   "status": "same",
-   "note": ""
+   "status": "corrected",
+   "note": "Corrected on 2026-12-05 after a row by row check: a condition of the file was missing from the row."
   },
   {
    "id": "CELL-09",
@@ -1531,13 +1531,13 @@
   },
   {
    "id": "CELL-10",
-   "text": "Galvanic cells: the date of installation drives the end of life; no rule is made out of what the sealed bag contains.",
+   "text": "Galvanic cells: the date of installation drives the end of life (most divers count from when the bag is opened); no rule is made out of what the sealed bag contains.",
    "quotes": [
     "Galvanic cells:",
     "The date of installation drives the end of life: most divers count from when the bag is opened. The chemical reactions inside the sealed bag are minimal, but they do happen, at a very slow rate. What the bag contains depends on the manufacturer, so we cannot make a rule out of it."
    ],
-   "status": "same",
-   "note": ""
+   "status": "corrected",
+   "note": "Corrected on 2026-12-05 after a row by row check: the row said less than the file does."
   },
   {
    "id": "CELL-11a",
@@ -1901,13 +1901,13 @@
   },
   {
    "id": "CHK-04",
-   "text": "\"Execute\" a checklist: the process can be started for any unit defined, and uses the default one by default.",
+   "text": "\"Execute\" a checklist: start a checklist process and help the user run the checklist; the process can be started for any unit defined, and uses the default one by default.",
    "quotes": [
     "\"Execute\" a checklist: start a checklist process (process can be started for any units defined, but uses the `default` one by default)",
     "and help the user run the checklist."
    ],
-   "status": "same",
-   "note": ""
+   "status": "corrected",
+   "note": "Corrected on 2026-12-05 after a row by row check: a statement quoted behind the row was missing from its text."
   },
   {
    "id": "CHK-05",
@@ -1992,12 +1992,12 @@
   },
   {
    "id": "CHK-14",
-   "text": "Once a checklist is marked completed it is immutable: it can be neither modified nor deleted (in the first version at least).",
+   "text": "Once a checklist is marked completed it is immutable: it can be neither modified nor deleted (in the first version at least). One exception is accepted: an import, which replaces everything (BAK-07).",
    "quotes": [
     "Once a checklist is marked completed it is immutable: it can be neither modified nor deleted (in the first version at least)."
    ],
-   "status": "same",
-   "note": ""
+   "status": "corrected",
+   "note": "Corrected on 2026-12-05 after a row by row check: the row said more than the file does; its scope or its exception is now written."
   },
   {
    "id": "CHK-15",
@@ -2037,12 +2037,12 @@
   },
   {
    "id": "CHK-19",
-   "text": "A warning is displayed when the galvanic cells are nearing their end of life, on the home screen, during the checklist and as a notification.",
+   "text": "A warning is displayed when the galvanic cells are nearing their end of life, on the home screen, during the checklist and as a notification (when it starts, its two levels and the three age limits it applies to: CHK-43 to CHK-46).",
    "quotes": [
     "We need to display a warning when the galvanic cells are nearing their end of life. The warning is shown on the home screen, during the checklist and as a notification."
    ],
-   "status": "same",
-   "note": ""
+   "status": "corrected",
+   "note": "Corrected on 2026-12-05 after a row by row check: the row said less than the file does."
   },
   {
    "id": "CHK-20",
@@ -2479,12 +2479,12 @@
   },
   {
    "id": "PRE-01a",
-   "text": "The application ships with checklists for the FX CCR, JJ, O2ptima CM, rEvo, Sidewinder and Symbios CM.",
+   "text": "The application ships with checklists for the FX CCR, JJ, O2ptima CM, rEvo, Sidewinder and Symbios CM (the first version may ship without a unit whose checklists are not validated in time: PLAT-19).",
    "quotes": [
     "The application ships with checklists for the FX CCR, JJ, O2ptima CM, rEvo, Sidewinder and Symbios CM."
    ],
-   "status": "same",
-   "note": ""
+   "status": "corrected",
+   "note": "Corrected on 2026-12-05 after a row by row check: the row said more than the file does; its scope or its exception is now written."
   },
   {
    "id": "PRE-01b",
@@ -2579,12 +2579,12 @@
   },
   {
    "id": "PRE-07d",
-   "text": "The value validation of the rEvo variations is taken from the 2 rEvo documents of `input_data`.",
+   "text": "The value validation of the rEvo variations is taken from the 2 rEvo documents of `input_data` (open: there are now three rEvo documents in `input_data`, see OPEN-07).",
    "quotes": [
     "and the value validation, taken from the 2 rEvo documents of `input_data`."
    ],
-   "status": "same",
-   "note": ""
+   "status": "corrected",
+   "note": "Corrected on 2026-12-05 after a row by row check: the row said less than the file does."
   },
   {
    "id": "PRE-08",
@@ -2687,12 +2687,12 @@
   },
   {
    "id": "PRE-14",
-   "text": "The FX CCR checklist adds three steps from the manufacturer's manual (iQsub, Edition 2025.1): both intermediate pressures within 9.5 ± 0.5 bar and stable, a bubble check before 3 m, and a PO2 check in the water.",
+   "text": "The FX CCR checklist adds three steps that the manufacturer's manual (iQsub, Edition 2025.1) has and that the SubGravity form lacks: both intermediate pressures within 9.5 ± 0.5 bar and stable (\"It is prohibited to dive the unit\" otherwise), a bubble check before 3 m, and a PO2 check in the water.",
    "quotes": [
     "The FX CCR checklist adds three steps that the manufacturer's manual (iQsub, Edition 2025.1) has and that the SubGravity form lacks: both intermediate pressures within 9.5 ± 0.5 bar and stable (\"It is prohibited to dive the unit\" otherwise), a bubble check before 3 m, and a PO2 check in the water."
    ],
-   "status": "same",
-   "note": ""
+   "status": "corrected",
+   "note": "Corrected on 2026-12-05 after a row by row check: the row said less than the file does."
   },
   {
    "id": "PRE-15",
