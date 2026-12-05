@@ -16,6 +16,7 @@ ExactDecimal d(String text) => ExactDecimal.parse(text);
 ExactDecimal typed(String text, {int maxDecimals = 3}) {
   final result = parseTypedDecimal(
     text,
+    maxIntegerDigits: testMaxIntegerDigits,
     maxDecimals: maxDecimals,
     allowNegative: false,
   );
@@ -68,6 +69,32 @@ void main() {
           expect(deviation, tolerance, reason: text);
           expect(deviation <= tolerance, isTrue, reason: text);
         }
+      }
+    });
+
+    test('with the expected value made by an exact division, 1.05 and 0.95 '
+        'are still inside', () {
+      // storage.md, section 8, observation 5: "With `decimal`:
+      // `|1.05 - 0.21/0.21| = 0.05`, within tolerance." The expected value is
+      // the quotient 0.21 / 0.21. divideCut cuts toward zero, but here the
+      // quotient is exactly 1, so the cut removes nothing: multiplied back by
+      // the divisor, it gives the dividend again.
+      final fraction = d(linearityAirFraction);
+      final tolerance = d(observation2TolerancePo2);
+      final expected = fraction.divideCut(fraction, tolerance.scale);
+      expect(expected * fraction, fraction);
+      expect(expected, d(observation2Expected));
+      for (final edge in observation2OnTheEdge) {
+        final deviation = (typed(edge) - expected).abs();
+        expect(deviation, tolerance, reason: edge);
+        expect(deviation <= tolerance, isTrue, reason: edge);
+        // The same judgement with no division at all:
+        // |typed x 0.21 - 0.21| <= tolerance x 0.21.
+        expect(
+          (typed(edge) * fraction - fraction).abs() <= tolerance * fraction,
+          isTrue,
+          reason: edge,
+        );
       }
     });
 
@@ -223,29 +250,31 @@ void main() {
     // The table of the research, with `intl`: "0,9" read as 9.0 in English,
     // "0.9" read as 9.0 in Spanish and German, null in French and Polish.
     // Here every language reads both as 0.9.
-    for (final language in decimalMarkByLanguage.keys) {
-      final mark = decimalMarkByLanguage[language]!;
-
+    for (final language in fiveLanguages) {
       test('$language: "0,9" and "0.9" are both 0.9', () {
         expect(typed('0,9'), d('0.9'));
         expect(typed('0.9'), d('0.9'));
       });
+    }
 
-      test(
-        '$language: 0.9 is shown as 0${mark}90, 1234.5 as 1234${mark}50',
-        () {
-          // The research shows 1234.5 with a thousands separator; the task of
-          // M0 forbids one, so none is written.
-          String show(String text) => formatDecimal(
-            d(text),
-            decimalMark: mark,
-            decimals: 2,
-            display: DecimalDisplay.exact,
-          );
-          expect(show('0.9'), '0${mark}90');
-          expect(show('1234.5'), '1234${mark}50');
-        },
-      );
+    for (final mark in regionDecimalMarks) {
+      test('with the region mark "$mark": 0.9 is shown as 0${mark}90, 1234.5 '
+          'as 1234${mark}50', () {
+        // The research shows 1234.5 with a thousands separator. None is
+        // written here: uiux.md, R3.12, "Grouping separators are neither
+        // shown nor expected in entry fields", and the main session decided
+        // that the echo of a typed value has none either, so that it can be
+        // read back. The display elsewhere is not decided.
+        String show(String text) => formatDecimal(
+          d(text),
+          decimalMark: mark,
+          decimals: 2,
+          display: DecimalDisplay.exact,
+        );
+        expect(show('0.9'), '0${mark}90');
+        expect(show('1234.5'), '1234${mark}50');
+        expect(typed(show('1234.5')), d('1234.5'));
+      });
     }
   });
 
@@ -261,6 +290,7 @@ void main() {
       for (final text in ['1.000,5', '1,000.5', '10 2']) {
         final result = parseTypedDecimal(
           text,
+          maxIntegerDigits: testMaxIntegerDigits,
           maxDecimals: 3,
           allowNegative: false,
         );
@@ -268,18 +298,22 @@ void main() {
       }
     });
 
-    test('the stored number is shown back with the mark of the language', () {
+    test('the stored number is shown back with the mark of the region', () {
+      // Plan, default P4: "Numbers are shown with the mark of the phone's
+      // region."
       final stored = typed('10.2').toScaledInt(2);
       final back = ExactDecimal.fromScaledInt(stored, 2);
-      expect(
-        formatDecimal(
-          back,
-          decimalMark: decimalMarkByLanguage['de']!,
-          decimals: 1,
-          display: DecimalDisplay.exact,
-        ),
-        '10,2',
-      );
+      for (final mark in regionDecimalMarks) {
+        expect(
+          formatDecimal(
+            back,
+            decimalMark: mark,
+            decimals: 1,
+            display: DecimalDisplay.exact,
+          ),
+          '10${mark}2',
+        );
+      }
     });
   });
 }

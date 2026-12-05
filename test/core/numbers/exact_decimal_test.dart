@@ -156,6 +156,8 @@ void main() {
       expect(d('-2').divideCut(d('3'), 2), d('-0.66'));
       expect(d('2').divideCut(d('-3'), 2), d('-0.66'));
       expect(d('-2').divideCut(d('-3'), 2), d('0.66'));
+      // REQUIREMENTS.md, "Linearity worksheet": "That value is cut, not
+      // rounded: 74.996 is shown as 74.99 and raises the critical warning."
       expect(d('74.996').cut(2), d('74.99'));
       expect(d('-1.239').cut(2), d('-1.23'));
       expect(d('1.5').cut(3).scale, 3);
@@ -261,6 +263,65 @@ void main() {
       expect(
         () => d('922337203685477580.8').toScaledInt(2),
         throwsArgumentError,
+      );
+    });
+
+    test('fitsScaledInt answers without throwing, at both 64-bit edges', () {
+      expect(d('9223372036854775807').fitsScaledInt(0), isTrue);
+      expect(d('9223372036854775808').fitsScaledInt(0), isFalse);
+      expect(d('-9223372036854775808').fitsScaledInt(0), isTrue);
+      expect(
+        d('-9223372036854775808').toScaledInt(0),
+        -9223372036854775807 - 1,
+      );
+      expect(d('-9223372036854775809').fitsScaledInt(0), isFalse);
+      expect(d('922337203685477580.7').fitsScaledInt(1), isTrue);
+      expect(d('922337203685477580.7').fitsScaledInt(2), isFalse);
+      expect(d('9' * 400).fitsScaledInt(0), isFalse);
+      expect(d('1.25').fitsScaledInt(1), isFalse);
+      expect(d('1.25').fitsScaledInt(2), isTrue);
+      expect(() => d('1').fitsScaledInt(-1), throwsArgumentError);
+    });
+
+    test(
+      'property: fitsScaledInt is true exactly when toScaledInt returns',
+      () {
+        final random = Random(9);
+        for (var i = 0; i < 2000; i++) {
+          final digits = 1 + random.nextInt(25);
+          final text = List.generate(digits, (_) => random.nextInt(10)).join();
+          final scale = random.nextInt(4);
+          final at = random.nextInt(4);
+          final value = ExactDecimal.fromBigInt(BigInt.parse(text), scale);
+          bool returns;
+          try {
+            value.toScaledInt(at);
+            returns = true;
+          } on ArgumentError {
+            returns = false;
+          }
+          expect(value.fitsScaledInt(at), returns, reason: '$value at $at');
+        }
+      },
+    );
+
+    test('the errors name the value, not "Instance of"', () {
+      Matcher names(String text) => throwsA(
+        isA<ArgumentError>().having(
+          (e) => e.toString(),
+          'message',
+          allOf(contains(text), isNot(contains('Instance of'))),
+        ),
+      );
+      expect(() => d('1.25').toScaledInt(1), names('1.25'));
+      expect(
+        () => d('9223372036854775808').toScaledInt(0),
+        names('9223372036854775808'),
+      );
+      expect(() => d('1').divideCut(d('0.00'), 2), names('0.00'));
+      expect(
+        () => ExactDecimal.compareRatio(d('1'), d('0.0'), d('1')),
+        names('0.0'),
       );
     });
 

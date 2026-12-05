@@ -3,6 +3,9 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:universal_ccr_checklist/core/numbers/decimal_formatter.dart';
 import 'package:universal_ccr_checklist/core/numbers/exact_decimal.dart';
+import 'package:universal_ccr_checklist/core/numbers/typed_decimal_parser.dart';
+
+import 'fixtures.dart';
 
 String show(
   String value, {
@@ -19,6 +22,8 @@ String show(
 void main() {
   group('cut', () {
     const cases = <(String, int, String)>[
+      // REQUIREMENTS.md, "Linearity worksheet": "That value is cut, not
+      // rounded: 74.996 is shown as 74.99 and raises the critical warning."
       ('74.996', 2, '74,99'),
       ('1.999', 2, '1,99'),
       ('1.999', 0, '1'),
@@ -46,20 +51,46 @@ void main() {
         throwsArgumentError,
       );
     });
+
+    test('the error names the value, not "Instance of"', () {
+      expect(
+        () => show('1.25', decimals: 1, display: DecimalDisplay.exact),
+        throwsA(
+          isA<ArgumentError>().having(
+            (e) => e.toString(),
+            'message',
+            allOf(contains('1.25'), isNot(contains('Instance of'))),
+          ),
+        ),
+      );
+    });
   });
 
   group('the decimal mark is the caller\'s', () {
-    test('any single non-digit character', () {
+    test('a comma or a point', () {
       expect(show('3.25', mark: '.', decimals: 2), '3.25');
-      expect(show('3.25', mark: '٫', decimals: 2), '3٫25');
+      expect(show('3.25', mark: ',', decimals: 2), '3,25');
     });
 
     test('no mark when there is no decimal', () {
       expect(show('3.25', mark: '.', decimals: 0), '3');
     });
 
-    test('a wrong mark is a programming error', () {
-      for (final mark in ['', '..', '5', '-']) {
+    test('any other mark is a programming error, since the parser could '
+        'not read it back', () {
+      for (final mark in [
+        '',
+        '..',
+        ',,',
+        '5',
+        '-',
+        ' ',
+        '+',
+        '\u0301',
+        '\u0663',
+        '\u066B',
+        '\u00A0',
+      ]) {
         expect(() => show('1', mark: mark, decimals: 1), throwsArgumentError);
       }
     });
@@ -67,6 +98,33 @@ void main() {
     test('negative decimals are a programming error', () {
       expect(() => show('1', decimals: -1), throwsArgumentError);
     });
+  });
+
+  test('property: everything written, with either region mark, is read '
+      'back by the parser', () {
+    final random = Random(8);
+    for (var i = 0; i < 5000; i++) {
+      final decimals = random.nextInt(4);
+      final value = ExactDecimal.fromScaledInt(
+        random.nextInt(1 << 30),
+        random.nextInt(5),
+      );
+      for (final mark in regionDecimalMarks) {
+        final text = formatDecimal(
+          value,
+          decimalMark: mark,
+          decimals: decimals,
+          display: DecimalDisplay.cut,
+        );
+        final read = parseTypedDecimal(
+          text,
+          maxIntegerDigits: 10,
+          maxDecimals: decimals,
+          allowNegative: false,
+        );
+        expect(read.value, value.cut(decimals), reason: text);
+      }
+    }
   });
 
   test('property: the cut display never shows more than the value', () {

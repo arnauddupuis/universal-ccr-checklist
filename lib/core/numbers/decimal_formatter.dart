@@ -1,7 +1,7 @@
 /// The display of exact decimal numbers.
 ///
 /// Plan, default P4: numbers are shown with the mark of the phone's region.
-/// The caller gives that mark; this file holds no table of languages.
+/// The caller gives that mark; this file holds no table of regions.
 library;
 
 import 'exact_decimal.dart';
@@ -17,30 +17,36 @@ enum DecimalDisplay {
 }
 
 /// Writes [value] with [decimals] decimals and the [decimalMark] given by the
-/// caller, with no thousands separator. A value with fewer decimals is padded
-/// with zeros. A value with more decimals is cut or refused, as [display]
-/// says; it is never rounded.
+/// caller. A value with fewer decimals is padded with zeros. A value with
+/// more decimals is cut or refused, as [display] says; it is never rounded.
 ///
-/// [decimalMark] must be one character that is not a digit and not `-`. A
-/// value cut to zero is shown without a sign: -0.004 cut at 2 decimals is
+/// [decimalMark] is a comma or a point, nothing else, so that everything
+/// this function writes is read back by `parseTypedDecimal`.
+///
+/// No thousands separator is written. That is a decision of the main
+/// session for entry fields and for the echo of a typed value:
+/// docs/step-5/research/uiux.md, R8.17, wants the field to show back the
+/// stored number, and what is shown there must be readable back by the
+/// parser, which refuses a grouping separator. How numbers are shown
+/// elsewhere, with or without grouping, is not decided.
+///
+/// A value cut to zero is shown without a sign: -0.004 cut at 2 decimals is
 /// "0.00", not "-0.00".
 ///
-/// Throws an [ArgumentError] for a wrong [decimalMark], a negative
-/// [decimals], or, with [DecimalDisplay.exact], a value that does not fit
-/// [decimals].
+/// Throws an [ArgumentError] for a [decimalMark] other than `,` or `.`, a
+/// negative [decimals], or, with [DecimalDisplay.exact], a value that does
+/// not fit [decimals].
 String formatDecimal(
   ExactDecimal value, {
   required String decimalMark,
   required int decimals,
   required DecimalDisplay display,
 }) {
-  if (decimalMark.length != 1 ||
-      decimalMark == '-' ||
-      ExactDecimal.isAsciiDigits(decimalMark)) {
+  if (decimalMark != ',' && decimalMark != '.') {
     throw ArgumentError.value(
       decimalMark,
       'decimalMark',
-      'must be one character, not a digit and not a sign',
+      'must be a comma or a point',
     );
   }
   if (decimals < 0) {
@@ -48,7 +54,7 @@ String formatDecimal(
   }
   if (display == DecimalDisplay.exact && !value.fitsScale(decimals)) {
     throw ArgumentError.value(
-      value,
+      '$value',
       'value',
       'does not fit $decimals decimals exactly',
     );

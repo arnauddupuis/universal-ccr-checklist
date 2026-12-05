@@ -2,18 +2,22 @@
 // imports this file, and no value here may be copied into lib/. Each value
 // says where it comes from.
 
-/// The decimal mark of each of the five languages, as listed by
-/// docs/step-5/research/uiux.md, finding F8.29 (`intl` 0.20.3,
-/// number_symbols_data.dart, DECIMAL_SEP). The languages are those of
-/// REQUIREMENTS.md, "Platform and distribution": "English by default, with
-/// translations for French, Spanish, German and Polish."
-const Map<String, String> decimalMarkByLanguage = {
-  'en': '.',
-  'fr': ',',
-  'es': ',',
-  'de': ',',
-  'pl': ',',
-};
+/// The five languages of REQUIREMENTS.md, "Platform and distribution":
+/// "English by default, with translations for French, Spanish, German and
+/// Polish." The parser takes no language: the loops over them show that
+/// nothing in it depends on one.
+const List<String> fiveLanguages = ['en', 'fr', 'es', 'de', 'pl'];
+
+/// The marks a region may give to the display. Plan, default P4: "Numbers
+/// are shown with the mark of the phone's region." The display accepts a
+/// comma or a point, nothing else (decision of the main session, so that
+/// what is shown can be typed back), so these are the two marks to test.
+/// No region-to-mark table is written: no file gives one.
+const List<String> regionDecimalMarks = [',', '.'];
+
+/// The largest number of integer digits given to the parser by the tests. A
+/// test input, not the limit of any field.
+const int testMaxIntegerDigits = 6;
 
 /// REQUIREMENTS.md, "Linearity worksheet", step 2: "Divide that number by
 /// 0.21. This gives the theoretical value in O2."

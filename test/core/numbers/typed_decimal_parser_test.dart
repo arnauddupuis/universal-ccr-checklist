@@ -5,12 +5,16 @@ import 'package:universal_ccr_checklist/core/numbers/decimal_formatter.dart';
 import 'package:universal_ccr_checklist/core/numbers/exact_decimal.dart';
 import 'package:universal_ccr_checklist/core/numbers/typed_decimal_parser.dart';
 
+import 'fixtures.dart';
+
 TypedDecimalResult parse(
   String text, {
+  int maxIntegerDigits = testMaxIntegerDigits,
   int maxDecimals = 3,
   bool allowNegative = false,
 }) => parseTypedDecimal(
   text,
+  maxIntegerDigits: maxIntegerDigits,
   maxDecimals: maxDecimals,
   allowNegative: allowNegative,
 );
@@ -85,6 +89,8 @@ void main() {
       '5.': TypedDecimalRefusal.digitMissing,
       '5,': TypedDecimalRefusal.digitMissing,
       '-': TypedDecimalRefusal.digitMissing,
+      '1234567': TypedDecimalRefusal.tooLarge,
+      '0000001': TypedDecimalRefusal.tooLarge,
       '1.2345': TypedDecimalRefusal.tooManyDecimals,
       '-5': TypedDecimalRefusal.negativeNotAllowed,
       '-0': TypedDecimalRefusal.negativeNotAllowed,
@@ -144,6 +150,94 @@ void main() {
     });
   });
 
+  group('the maximum number of integer digits is the caller\'s', () {
+    test('exactly the maximum is accepted, one more is refused', () {
+      for (var max = 1; max <= 20; max++) {
+        expect(parse('9' * max, maxIntegerDigits: max).isAccepted, isTrue);
+        expect(
+          parse('9' * (max + 1), maxIntegerDigits: max).refusal,
+          TypedDecimalRefusal.tooLarge,
+        );
+        expect(
+          parse(
+            '-${'9' * (max + 1)},5',
+            allowNegative: true,
+            maxIntegerDigits: max,
+          ).refusal,
+          TypedDecimalRefusal.tooLarge,
+        );
+      }
+    });
+
+    test('a key held down is refused, not accepted then thrown on save', () {
+      // The review of wave 1 found 400 nines accepted, and toScaledInt then
+      // threw.
+      expect(parse('9' * 400).refusal, TypedDecimalRefusal.tooLarge);
+    });
+
+    test('the order of the reasons when a text breaks several rules', () {
+      expect(parse('1234567,').refusal, TypedDecimalRefusal.digitMissing);
+      expect(parse('1234567,1234').refusal, TypedDecimalRefusal.tooLarge);
+      expect(
+        parse('-1234567', allowNegative: false).refusal,
+        TypedDecimalRefusal.tooLarge,
+      );
+      expect(
+        parse('-1,2345', allowNegative: false).refusal,
+        TypedDecimalRefusal.tooManyDecimals,
+      );
+    });
+
+    test('a maximum below 1 is a programming error', () {
+      expect(() => parse('1', maxIntegerDigits: 0), throwsArgumentError);
+    });
+
+    test('property: with a budget of digits that fits, every accepted value '
+        'can be stored without an error', () {
+      // The caller checks once that the largest accepted value fits its
+      // scale; then no accepted text can fail on the save path.
+      final random = Random(99);
+      for (var i = 0; i < 2000; i++) {
+        final maxIntegerDigits = 1 + random.nextInt(18);
+        final maxDecimals = random.nextInt(19 - maxIntegerDigits);
+        final largest = ExactDecimal.parse(
+          maxDecimals == 0
+              ? '9' * maxIntegerDigits
+              : '${'9' * maxIntegerDigits}.${'9' * maxDecimals}',
+        );
+        expect(largest.fitsScaledInt(maxDecimals), isTrue);
+        expect((-largest).fitsScaledInt(maxDecimals), isTrue);
+        final integer = List.generate(
+          1 + random.nextInt(maxIntegerDigits + 2),
+          (_) => random.nextInt(10),
+        ).join();
+        final fraction = List.generate(
+          random.nextInt(maxDecimals + 1),
+          (_) => random.nextInt(10),
+        ).join();
+        final text =
+            '${random.nextBool() ? '-' : ''}$integer'
+            '${fraction.isEmpty ? '' : ',$fraction'}';
+        final result = parse(
+          text,
+          maxIntegerDigits: maxIntegerDigits,
+          maxDecimals: maxDecimals,
+          allowNegative: true,
+        );
+        if (integer.length > maxIntegerDigits) {
+          expect(result.refusal, TypedDecimalRefusal.tooLarge, reason: text);
+        } else {
+          expect(
+            result.value!.fitsScaledInt(maxDecimals),
+            isTrue,
+            reason: text,
+          );
+          expect(() => result.value!.toScaledInt(maxDecimals), returnsNormally);
+        }
+      }
+    });
+  });
+
   group('negative values', () {
     test('are accepted when the caller allows them', () {
       expect(
@@ -174,6 +268,7 @@ void main() {
           );
           final result = parseTypedDecimal(
             text,
+            maxIntegerDigits: 10,
             maxDecimals: scale,
             allowNegative: true,
           );

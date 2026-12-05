@@ -16,7 +16,8 @@ enum TypedDecimalRefusal {
   empty,
 
   /// A character other than an ASCII digit, one decimal mark and, where
-  /// allowed, a leading `-`: a letter, a space, an exponent, a `+`, a
+  /// allowed, a leading `-`: a letter, a space (also at either end), a unit,
+  /// an exponent, a `+`, a
   /// thousands separator other than a comma or a point, a digit of another
   /// script.
   invalidCharacter,
@@ -26,7 +27,17 @@ enum TypedDecimalRefusal {
 
   /// A decimal mark with no digit before it or no digit after it, as in
   /// ".5", "5," or ".". A sign with no digit, "-", is refused this way too.
+  ///
+  /// A diver passes through "5," on the way to "5,2", and "-" on the way to
+  /// "-1". The field treats this reason as "incomplete", not as an error: it
+  /// shows no error, saves nothing, and keeps the last stored value.
   digitMissing,
+
+  /// More digits before the decimal mark than the caller allows
+  /// (`maxIntegerDigits` of [parseTypedDecimal]). Leading zeros count, as
+  /// typed: "007" has three. This keeps every accepted value small enough to
+  /// be stored; a key held down cannot reach an error on the save path.
+  tooLarge,
 
   /// More decimals than the caller allows.
   tooManyDecimals,
@@ -65,17 +76,43 @@ class TypedDecimalResult {
 ///
 /// Accepted: ASCII digits, with at most one decimal mark, which is a comma or
 /// a point whatever the language, with at least one digit on each side of
-/// it, and at most [maxDecimals] digits after it. A leading `-` is accepted
-/// only when [allowNegative] is true. The value keeps the decimals as typed:
-/// "1,50" gives 1.50, with a scale of 2.
+/// it, at most [maxIntegerDigits] digits before it (leading zeros count) and
+/// at most [maxDecimals] digits after it. A leading `-` is accepted only when
+/// [allowNegative] is true. The value keeps the decimals as typed: "1,50"
+/// gives 1.50, with a scale of 2.
 ///
-/// Everything else is refused, with its [TypedDecimalRefusal]: nothing is
-/// trimmed, nothing is guessed.
+/// Everything else is refused, with its [TypedDecimalRefusal]. When a text
+/// breaks several rules, the first reason in this order is given:
+/// [TypedDecimalRefusal.empty], [TypedDecimalRefusal.invalidCharacter],
+/// [TypedDecimalRefusal.moreThanOneMark], [TypedDecimalRefusal.digitMissing],
+/// [TypedDecimalRefusal.tooLarge], [TypedDecimalRefusal.tooManyDecimals],
+/// [TypedDecimalRefusal.negativeNotAllowed].
+///
+/// The parser is strict on purpose: nothing is trimmed and nothing is
+/// guessed. A space at either end, or a unit typed after the number ("52
+/// mV"), is an invalid character here. The caller decides what to trim
+/// before calling it.
+///
+/// [maxIntegerDigits] and [maxDecimals] are the caller's, never constants of
+/// this file. With them, the caller can check once, with
+/// `ExactDecimal.fitsScaledInt`, that the largest accepted value fits the
+/// scaled integer it stores.
+///
+/// Throws an [ArgumentError] when [maxIntegerDigits] is below 1 or
+/// [maxDecimals] is negative.
 TypedDecimalResult parseTypedDecimal(
   String text, {
+  required int maxIntegerDigits,
   required int maxDecimals,
   required bool allowNegative,
 }) {
+  if (maxIntegerDigits < 1) {
+    throw ArgumentError.value(
+      maxIntegerDigits,
+      'maxIntegerDigits',
+      'must be at least 1',
+    );
+  }
   if (maxDecimals < 0) {
     throw ArgumentError.value(
       maxDecimals,
@@ -113,6 +150,9 @@ TypedDecimalResult parseTypedDecimal(
   final fractionPart = markAt < 0 ? '' : text.substring(markAt + 1);
   if (integerPart.isEmpty || (markAt >= 0 && fractionPart.isEmpty)) {
     return const TypedDecimalResult.refused(TypedDecimalRefusal.digitMissing);
+  }
+  if (integerPart.length > maxIntegerDigits) {
+    return const TypedDecimalResult.refused(TypedDecimalRefusal.tooLarge);
   }
   if (fractionPart.length > maxDecimals) {
     return const TypedDecimalResult.refused(

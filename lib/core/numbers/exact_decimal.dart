@@ -4,17 +4,17 @@
 /// stored as scaled integers. A binary floating point number judges a value
 /// exactly on a limit as outside it (docs/step-5/research/storage.md,
 /// section 8), so no comparison in the application goes through `double`.
+///
+/// This file is pure Dart: it imports nothing from Flutter, so that a
+/// command-line tool can use it too.
 library;
-
-import 'package:flutter/foundation.dart';
 
 /// An immutable exact decimal number: an integer [unscaled] and a [scale],
 /// whose value is `unscaled / 10^scale`.
 ///
 /// It is never built from a `double`. Equality, [hashCode] and ordering are by
 /// value: 1.50 equals 1.5. The [scale] is kept as it was given, so that a
-/// value can be shown as it was typed.
-@immutable
+/// value can be shown as it was typed. Every field is final.
 class ExactDecimal implements Comparable<ExactDecimal> {
   const ExactDecimal._(this.unscaled, this.scale);
 
@@ -131,7 +131,7 @@ class ExactDecimal implements Comparable<ExactDecimal> {
       throw ArgumentError.value(decimals, 'decimals', 'must not be negative');
     }
     if (divisor.isZero) {
-      throw ArgumentError.value(divisor, 'divisor', 'must not be zero');
+      throw ArgumentError.value('$divisor', 'divisor', 'must not be zero');
     }
     // (a / 10^sa) / (b / 10^sb) * 10^d = a * 10^(sb + d) / (b * 10^sa).
     // BigInt's ~/ truncates toward zero.
@@ -155,22 +155,36 @@ class ExactDecimal implements Comparable<ExactDecimal> {
     return unscaled.remainder(_pow10(scale - decimals)) == BigInt.zero;
   }
 
+  /// Whether [toScaledInt] can store this value at [scale] decimals: the
+  /// value fits [scale] exactly and, multiplied by 10^[scale], fits a 64-bit
+  /// integer. It throws nothing for a value, so a caller asks it before
+  /// saving instead of catching an error.
+  ///
+  /// Throws an [ArgumentError] only when [scale] is negative.
+  bool fitsScaledInt(int scale) =>
+      fitsScale(scale) && _unscaledAt(scale).isValidInt;
+
   /// The integer that the database stores for this value at [scale]
   /// decimals: the value multiplied by 10^[scale].
   ///
   /// Throws an [ArgumentError] when the value does not fit [scale] exactly
   /// (1.25 at one decimal) or when the result does not fit a 64-bit integer.
+  /// Ask [fitsScaledInt] first to avoid it.
   int toScaledInt(int scale) {
     if (!fitsScale(scale)) {
       throw ArgumentError.value(
-        this,
+        '$this',
         'this',
         'does not fit $scale decimals exactly',
       );
     }
     final result = _unscaledAt(scale);
     if (!result.isValidInt) {
-      throw ArgumentError.value(this, 'this', 'does not fit a 64-bit integer');
+      throw ArgumentError.value(
+        '$this',
+        'this',
+        'does not fit a 64-bit integer',
+      );
     }
     return result.toInt();
   }
@@ -193,7 +207,11 @@ class ExactDecimal implements Comparable<ExactDecimal> {
     ExactDecimal bound,
   ) {
     if (denominator.isZero) {
-      throw ArgumentError.value(denominator, 'denominator', 'must not be zero');
+      throw ArgumentError.value(
+        '$denominator',
+        'denominator',
+        'must not be zero',
+      );
     }
     // n / d - b has the sign of (n - b * d) times the sign of d.
     final difference = (numerator - bound * denominator).unscaled.sign;
