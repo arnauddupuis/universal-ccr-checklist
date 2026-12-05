@@ -1,6 +1,8 @@
 // Every date, label, message and size in this file is a test fixture, not a
-// shipped value. The labels and messages are placeholders: the field takes all
-// its texts from its caller.
+// shipped value, except defaultDateFieldGap, the shipped default gap, which is
+// asserted against its source in its own test (research uiux.md, R1.4). The
+// labels and messages are placeholders: the field takes all its texts from
+// its caller.
 //
 // REQUIREMENTS.md, "Platform and distribution": "Dates: YYYY-MM-DD."
 // REQUIREMENTS.md, "Checklists": "The date needs to be changeable by hand (it
@@ -410,6 +412,55 @@ void main() {
     });
   });
 
+  group('two changes of the text in one frame', () {
+    testWidgets('a date adopted by the caller does not replace newer text', (
+      tester,
+    ) async {
+      final host = Host()..value = CalendarDate(2026, 3, 28);
+      await tester.pumpWidget(harness(host));
+      await tester.showKeyboard(textField);
+      // No frame between the two edits: the caller adopts 2026-02-28 and
+      // rebuilds only after the diver has typed on.
+      tester.testTextInput.enterText('2026-02-28');
+      tester.testTextInput.enterText('2026-02-2');
+      await tester.pump();
+      expect(fieldText(tester), '2026-02-2');
+      expect(host.value, CalendarDate(2026, 2, 28));
+      expect(host.results, [
+        accepted(CalendarDate(2026, 2, 28)),
+        refused(DateFieldError.wrongShape),
+      ]);
+      expectCallerKnows(tester, host);
+    });
+
+    testWidgets('a date refused by the caller is replaced by its own', (
+      tester,
+    ) async {
+      final host = Host()
+        ..value = CalendarDate(2026, 3, 28)
+        ..refuse = true;
+      await tester.pumpWidget(harness(host));
+      await tester.showKeyboard(textField);
+      tester.testTextInput.enterText('2026-02-28');
+      tester.testTextInput.enterText('2026-02-27');
+      await tester.pump();
+      expect(fieldText(tester), '2026-03-28');
+      expectCallerKnows(tester, host);
+    });
+
+    testWidgets('a new date of the caller replaces the text', (tester) async {
+      final host = Host()..value = CalendarDate(2026, 3, 28);
+      await tester.pumpWidget(harness(host));
+      await tester.showKeyboard(textField);
+      tester.testTextInput.enterText('2026-02-28');
+      tester.testTextInput.enterText('2026-02-2');
+      host.setState(() => host.value = CalendarDate(2025, 1, 1));
+      await tester.pump();
+      expect(fieldText(tester), '2025-01-01');
+      expect(shownError, findsNothing);
+    });
+  });
+
   group('may be empty', () {
     testWidgets('a cleared field reports no date, with no error', (
       tester,
@@ -449,14 +500,39 @@ void main() {
       expect(find.text('error-fixture-empty'), findsOneWidget);
     });
 
-    testWidgets('no date given is shown as an error and reported', (
+    testWidgets('no date given is reported, and shown when left', (
       tester,
     ) async {
       final host = Host();
       await tester.pumpWidget(harness(host));
-      expect(find.text('error-fixture-empty'), findsOneWidget);
       await tester.pump();
       expect(host.results, [refused(DateFieldError.empty)]);
+      // Not when the field is built (research uiux.md, R3.18).
+      expect(shownError, findsNothing);
+      await tester.showKeyboard(textField);
+      await leaveField(tester);
+      expect(find.text('error-fixture-empty'), findsOneWidget);
+    });
+
+    testWidgets('a caller that forbids the empty field gets it refused', (
+      tester,
+    ) async {
+      final host = Host();
+      var allowEmpty = true;
+      late StateSetter outer;
+      await tester.pumpWidget(
+        StatefulBuilder(
+          builder: (context, setState) {
+            outer = setState;
+            return harness(host, allowEmpty: allowEmpty);
+          },
+        ),
+      );
+      expect(host.results, isEmpty);
+      outer(() => allowEmpty = false);
+      await tester.pump();
+      expect(host.results, [refused(DateFieldError.empty)]);
+      expect(shownError, findsNothing);
     });
   });
 

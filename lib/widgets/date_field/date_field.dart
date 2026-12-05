@@ -68,9 +68,10 @@ const double defaultDateFieldGap = 8;
 ///   shows that date again. A caller must therefore rebuild with the date it
 ///   holds, in the same frame, and not later.
 /// - When the caller's own [value] is refused (outside the limits, or no date
-///   in a field that may not be empty), or when the
-///   caller narrows the limits so that the text is refused, the error is shown
-///   at once, and the refusal is reported after that frame.
+///   in a field that may not be empty), or when the caller narrows the limits
+///   so that the text is refused, the refusal is reported after that frame.
+///   The error is shown at once, except for an empty field, whose error waits
+///   for the diver to leave it or press the action key.
 ///
 /// The error of a typed text is shown, or updated, only when the field loses
 /// the focus or the keyboard's action key is pressed, not at each keystroke
@@ -180,6 +181,11 @@ class _CalendarDateFieldState extends State<CalendarDateField> {
   /// it, or the date it gave in [CalendarDateField.value].
   late DateFieldResult _known;
 
+  /// The last date the field reported, until the caller's next date arrives.
+  /// When that next date is this one, the caller adopted it: it is not a new
+  /// date given by the caller.
+  DateFieldResult? _lastAccepted;
+
   /// The error on screen, or null for none.
   DateFieldError? _shownError;
 
@@ -213,6 +219,12 @@ class _CalendarDateFieldState extends State<CalendarDateField> {
         widget.earliest != oldWidget.earliest ||
         widget.latest != oldWidget.latest ||
         widget.allowEmpty != oldWidget.allowEmpty;
+    // A date the field reported, now held by the caller, while the diver has
+    // typed on since then in the same frame: not a new date of the caller.
+    final newFromCaller =
+        value != oldWidget.value &&
+        _lastAccepted != Parsed<CalendarDate?, DateFieldError>(value);
+    if (value != oldWidget.value) _lastAccepted = null;
     if (textIsAccepted && textResult.value == value) {
       if (limitsChanged) {
         // The caller's own date, refused before, is accepted again.
@@ -223,14 +235,14 @@ class _CalendarDateFieldState extends State<CalendarDateField> {
         // reported: the error on screen waits for the end of the typing.
         _known = textResult;
       }
-    } else if (value != oldWidget.value || textIsAccepted) {
+    } else if (newFromCaller || textIsAccepted) {
       // The caller gives a new date, or keeps its own date instead of the one
       // of the text: the text shows the caller's date.
       final text = value?.format() ?? '';
       if (_controller.text != text) _controller.text = text;
       _takeCallerValue();
     } else if (limitsChanged) {
-      _shownError = _refusal(textResult);
+      _shownError = _shownAtOnce(_refusal(textResult));
       _reportAfterFrame();
     }
   }
@@ -244,11 +256,19 @@ class _CalendarDateFieldState extends State<CalendarDateField> {
 
   /// Records that the text now shows the caller's date, shows its error if
   /// the field refuses it, and reports that refusal after the frame.
+  ///
+  /// An empty field shows its error only when the diver leaves it or presses
+  /// the action key (research uiux.md, R3.18), not when it is built.
   void _takeCallerValue() {
     _known = Parsed(widget.value);
-    _shownError = _refusal(_evaluate(_controller.text));
+    _lastAccepted = null;
+    _shownError = _shownAtOnce(_refusal(_evaluate(_controller.text)));
     _reportAfterFrame();
   }
+
+  /// The error to show for a refusal the diver did not type: all but empty.
+  static DateFieldError? _shownAtOnce(DateFieldError? refusal) =>
+      refusal == DateFieldError.empty ? null : refusal;
 
   /// Reports what the text stands for, after the current frame, if the caller
   /// does not know it yet. The caller may not be called while it builds.
@@ -264,6 +284,7 @@ class _CalendarDateFieldState extends State<CalendarDateField> {
     final result = _evaluate(_controller.text);
     if (result == _known) return;
     _known = result;
+    if (result is Parsed<CalendarDate?, DateFieldError>) _lastAccepted = result;
     widget.onChanged(result);
   }
 
