@@ -123,5 +123,5 @@ Things learned over the sessions that are not written elsewhere.
 
 - Flutter 3.50.1 and Dart 3.14.0 are in `/home/arnaud/Local_Installs/flutter/bin/`, not on PATH. Android platforms 35, 36 and 37 are installed in `/home/arnaud/Android/Sdk`.
 - `gmsaas` now uses the same Android SDK as Flutter, `/home/arnaud/Android/Sdk` (A37 a). Arnaud says his Genymotion Desktop licence is permanent (A37 b); `gmtool license info` still printed an expiry date two days ahead on 2026-12-04, which a licence server renews. Check it before using the local device.
-- Research builds of 2026-12-02 installed things in that SDK: CMake 3.22.1, platform android-35 and an NDK folder. Arnaud was told about CMake that day, and about the two others on 2026-12-04.
+- Research builds of 2026-12-02 installed things in that SDK: CMake 3.22.1, platform android-35 and NDK 28.2.13676358. Arnaud was told about CMake that day, and about the two others on 2026-12-04.
 - More in [step-5/research/build-test.md](step-5/research/build-test.md), section 0, written on 2026-12-02: where it differs from this list, this list is newer.
