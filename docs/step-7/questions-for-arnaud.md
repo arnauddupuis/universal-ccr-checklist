@@ -140,7 +140,8 @@ Where the labels come from: K = GitHub and tools; N = the sheets of 2026-12-04; 
 
 (a) Yes to the five, or which one changes? (b) To Q4 you also wrote "you should correct all the grammar and spelling mistakes I made". Where: (1) only in the texts that a diver reads; (2) also in the rest of REQUIREMENTS.md? With (2), every sentence of REQUIREMENTS.md that another document quotes must be changed there too.
 
-- Arnaud:
+- Arnaud: "a) Yes to the five. b) only what divers can read." (chat, 2026-12-05)
+- Note of the main session, not his words: he wrote this line under the label "Q22". It is read as his answer to W6: W6 asks "(a) Yes to the five, or which one changes?" and (b) where the grammar and spelling are corrected, and Q22 of the sheet is one yes or no question. He was told so in the chat. The question of point 5 (a phone set to a language that we do not have) is not answered.
 
 ## Part 2: needed soon (milestones M2 and M3)
 
@@ -168,7 +169,7 @@ Where the labels come from: K = GitHub and tools; N = the sheets of 2026-12-04; 
 
 - Arnaud (chat, 2026-12-05), to "you answered on TX7 to TX13 one by one. Do you validate these texts on this sheet, line by line? Yes or no.": "No, I just started answering before reading the whole document."
 - Note of the main session, not his words: not read as an answer to F7; asked again as Q5 of the sheet, with two choices.
-- Arnaud:
+- Arnaud: "Answer a, give them to me and I'll validate them." (chat, 2026-12-05, given as his answer to Q5 of `docs/content/app-texts.md`, which asks F7 with two choices: (a) he validates each of these texts on the sheet, like the five; (b) he does not)
 
 **F8. A test build before the cell types are validated.** The "draft" notice exists for a unit you have not validated. What must a test build show while the cell types sheet (the levels of 10, 9.5, 9 and 35 mV, the 75%) or the texts sheet is not validated yet?
 

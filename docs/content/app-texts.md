@@ -32,7 +32,8 @@
 - Text: "Accept"
   - Origin: REQ "It is shown when the application starts, with a "do not show anymore" checkbox, and an "Accept" button blocks the application until it is accepted."
 - Shown: the button of the disclaimer (TX1); it "blocks the application until it is accepted" (REQUIREMENTS.md, line 11)
-- Arnaud: ok (2026-12-05)
+- History: 2026-12-05, the quote of its origin follows line 11 of REQUIREMENTS.md corrected at his request (W6) and the text did not change; his word in the file was validated and was written as an ok under F20, Arnaud: "ok (2026-12-05)"
+- Arnaud:
 
 ### Text TX4
 - Text: "Are you certain that you correctly checked everything (need I remind you that your life depends on it)?"
@@ -42,6 +43,7 @@
 - Shown: the final question, before the checklist is marked as completed (REQUIREMENTS.md: "When the diver is done, before marking the checklist as complete, we need to have a big button that forces the question"); the plan is kept as it was (answer to Q16: "Sorry it's my misunderstanding: keep the original plan."): plan, default P11: "The big button shows the question of CHK-10; a second touch completes. No press-and-hold, no delay."; plan, default P12: "The confirmation lists, above the question, the recorded warnings, the failed steps and the skipped steps, which include the optional steps left unanswered (A2). Its buttons are named after the outcome ("Mark as completed", "Aborted / Do not dive")." (CHK-10 is this question)
 - Questions: Q19
 - History: 2026-12-05, the Shown line was rewritten with his answer to Q12 and Q16 was added to the Questions line, Arnaud: "Text validated (although I wonder if the correct spelling is not "depends" in that case?), written above the buttons of the final confirmation."
+- History: 2026-12-05, he confirmed the text in the chat and the Shown line was then rewritten with his answer to Q19, Arnaud: "TX4. Yes it's ok for me."
 - Arnaud:
 
 ### Text TX5
@@ -76,7 +78,8 @@
   - Origin: REQ "On a unit that I have not validated yet, the application shows a visible notice, for example "Draft, not validated: do not use it for a dive"."
 - Shown: a visible notice on a unit that Arnaud has not validated yet, in the builds for the testers (plan, A32 (c): "on a unit he has not validated yet, a test build shows a visible notice that it is a draft and must not be used for a dive"); on which screens is ? (Q7)
 - Questions: Q5
-- Arnaud: I'm not sure
+- History: 2026-12-05, the Shown line was rewritten with his answers to Q7 and the Questions line was removed, Arnaud: "I'm not sure"
+- Arnaud:
 
 ### Text TX9
 - Text: "This translation was not checked by a human diver."
@@ -207,7 +210,7 @@
 - Question: Gate 1 of the plan names five texts that you validate line by line: the disclaimer, the warning on the linearity worksheet, the warning on re-used absorbent, the final question, the two closing lines. This sheet has others: TX7, TX8, TX9, TX13 and the six texts of the abort control (TX14 to TX19), a second text on the linearity worksheet (TX10 and TX11 are two), and later ones such as the cell age warnings. To "you answered on TX7 to TX13 one by one. Do you validate these texts on this sheet, line by line? Yes or no." you answered: "No, I just started answering before reading the whole document." To Q9 (b) you answered "both", which includes "you validate this text here" for TX11. For these other texts: (a) you validate each one on this sheet, like the five; (b) you do not, and you say who or what checks them. a or b? This is question F7 of the general list.
 - Waits for: F7
 - History: 2026-12-05, he answered in the chat and the question was asked again with two choices, Arnaud: "No, I just started answering before reading the whole document."
-- Arnaud:
+- Arnaud: "Answer a, give them to me and I'll validate them." (chat, 2026-12-05)
 
 ### Q6
 - About: TX7
@@ -222,7 +225,7 @@
   - Quote: REQ "On a unit that I have not validated yet, the application shows a visible notice, for example "Draft, not validated: do not use it for a dive"."
 - History: 2026-12-05, he asked in the chat for the wording and it was added to the question, Arnaud: "Can you give me the wording again please (I don't have access to my computer right now, I'm on my mobile phone)"
 - History: 2026-12-05, he answered in the chat with a question back on point a and the question was asked again with the meaning of the notice, Arnaud: "Q7. My doubt is about position. I'll leave the decision to you and will circle back when I can try the application. a) the screen of the unit (you mean: on the screen of the unit until a checklist is completed, correct?). b) no. c) yes. d) yes."
-- Arnaud:
+- Arnaud: "a) yes. For the others same." (chat, 2026-12-05)
 
 ### Q8
 - About: TX9
@@ -312,20 +315,20 @@
   - Quote: REQ "we need to have a big button that forces the question"
   - Quote: ANSWER P11
   - Quote: ANSWER P12
-- Arnaud:
+- Arnaud: "a)" (chat, 2026-12-05)
 
 ### Q20
 - About: TX10, TX11
 - Question: By your answers to Q9, TX10 and TX11 are also shown with the two tables of the FX CCR. These tables compare expected and measured values with a tolerance, not a percentage (line 127). (a) TX10 says "The linearity worksheet assumes a correct calibration of the O2 sensors.": do these words stay with the FX CCR tables, or do they need other words there? (b) TX11 starts with "This result is the linearity of the cell up to 1.0 bar at the surface.": the same question. (c) Is TX11 shown like TX10, as a small line below the table and in blue?
   - Quote: REQ "Two checklists of `input_data` contain a calculation: the Sidewinder, with this linearity worksheet, and the FX CCR, with two tables that compare expected and measured values"
   - Quote: REQ "The FX CCR tables add a PO2 table, a tolerance (+/- 2 mV, +/- 0.05) instead of a percentage, and a row after calibration."
-- Arnaud:
+- Arnaud: "a) yes. b) yes. c) yes." (chat, 2026-12-05)
 
 ### Q21
 - About: TX9
 - Question: (a) To "Once the diver has dismissed the toast, is it shown again at the next start of the application, or never again?" you answered: "a) no." Does it mean that a dismissed toast never comes back? Yes or no. (b) Your "colored as information level" was about the line of text under the choice of the language. Is the toast in that colour too?
   - Quote: REQ "there are three levels, info (in blue for example), warning (in orange) and critical warning (in red)."
-- Arnaud:
+- Arnaud: "a) yes. b) yes" (chat, 2026-12-05)
 
 ### Q22
 - About: TX7

@@ -52,6 +52,20 @@ Q7. My doubt is about position. I'll leave the decision to you and will circle b
 Q6. a) that's perfect.
 ```
 
+## His third chat message
+
+It answered the message kept in git as `docs/step-7/last-message-to-arnaud.md` at commit `200d110`: the text of TX4 to confirm, Q5, Q7, Q19 to Q22, W6, and Q23, which was sent last. He wrote the answer to W6 under the label "Q22"; Q22 and Q23 of the sheet are not answered.
+
+```
+TX4. Yes it's ok for me.
+Q5. Answer a, give them to me and I'll validate them.
+Q7. a) yes. For the others same.
+Q19. a)
+Q20. a) yes. b) yes. c) yes.
+Q21. a) yes. b) yes
+Q22. a) Yes to the five. b) only what divers can read.
+```
+
 ## How "Q6. a) that's perfect." is read
 
 As his acceptance of the six texts sent under "Q6 (a)": that label held all six, and he was shown no other letters. On the sheet these texts are (a) to (f) of question Q18, which was written after the message above, and they are the blocks TX14 to TX19. The field and the two buttons belong to the second confirmation because the message lists them under "Its second confirmation". Each block still waits for his `ok`.
