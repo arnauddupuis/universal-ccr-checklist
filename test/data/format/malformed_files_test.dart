@@ -1874,6 +1874,7 @@ void main() {
     test('a string, a key or an identifier of a million characters is cut '
         'in the message and in the path', () {
       final long = 'x' * 1000000;
+      final digits = '1' * 1000000;
       for (final json in [
         mutate(fullModelJson(), r'$.kind', long),
         mutate(fullModelJson(), '\$.model.name.$long', 'Invented'),
@@ -1885,12 +1886,76 @@ void main() {
         ),
         mutate(fullModelJson(), r'$.model.options[0].id', long),
         mutate(fullModelJson(), '$_v2.limits[0].number', long),
+        mutate(
+          mutate(fullModelJson(), r'$.worksheets[1].id', 'trial.W$digits'),
+          '$_w2.rules[0].second',
+          'trial.C99',
+        ),
+        mutate(
+          mutate(fullModelJson(), r'$.worksheets[0].id', 'trial.W$digits'),
+          '$_row13.fills[0].columns[1]',
+          'trial.C99',
+        ),
+        mutate(
+          mutate(fullModelJson(), r'$.worksheets[1].id', 'trial.W$digits'),
+          '$_w2.columns[2].formula.divisor',
+          'trial.C99',
+        ),
       ]) {
         final errors = model(json);
         expect(errors, isNotEmpty);
         for (final e in errors) {
           expect(e.message.length, lessThan(400), reason: e.message);
           expect(e.path.length, lessThan(200), reason: e.path);
+        }
+      }
+    });
+
+    test('a long identifier of another file, or a long placeholder name, is '
+        'cut in the message', () {
+      final digits = '1' * 1000000;
+      final definitions = decodeCellTypesFile(
+        mutate(
+          cellTypesJson(),
+          r'$.worksheetDefinitions[0].id',
+          'cell-types.WD$digits',
+        ),
+      ).file!;
+      final across = checkModelReferences(
+        decodeModelFileAlone(
+          mutate(
+            mutate(
+              fullModelJson(),
+              r'$.worksheets[0].definition',
+              'cell-types.WD$digits',
+            ),
+            r'$.worksheets[0].columns[0].part',
+            'cell-types.WP99',
+          ),
+          origin: ChecklistOrigin.shipped,
+        ).file!.file,
+        cellTypes: definitions,
+        appTexts: appTextsFile(),
+      );
+      final name = 'p${'a' * 1000000}';
+      final placeholders = texts(
+        mutate(appTextsJson(), r'$.texts[0].placeholders', {name: 'x'}),
+      );
+      final formula = cells(
+        mutate(
+          mutate(
+            cellTypesJson(),
+            r'$.worksheetDefinitions[0].id',
+            'cell-types.WD$digits',
+          ),
+          '$_parts[3].formula.divisor',
+          'cell-types.WP99',
+        ),
+      );
+      for (final errors in [across, placeholders, formula]) {
+        expect(errors, isNotEmpty);
+        for (final e in errors) {
+          expect(e.message.length, lessThan(400), reason: e.message);
         }
       }
     });

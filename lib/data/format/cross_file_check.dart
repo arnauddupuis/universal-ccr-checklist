@@ -65,7 +65,7 @@ List<FormatError> checkModelReferences(
         missing(
           '$path.columns[$j].part',
           FormatMessage.partMissingAcross,
-          'part of $id',
+          'part of ${cutText(id)}',
           part,
         );
       }

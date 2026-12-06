@@ -725,6 +725,113 @@ void main() {
     });
   });
 
+  // Each case below is accepted because no check of FORMAT.md and no line of
+  // tools/content/sheet.py refuses it on a sheet (checklist-format.md,
+  // "Accepted today, to decide"). Refusing one changes this test and that
+  // table together.
+  group('accepted today, to decide', () {
+    const row15 = r'$.lists[0].sections[0].rows[9]';
+    const v2 = r'$.lists[0].sections[0].rows[0].values[0]';
+    final huge = 9223372036854775807;
+    final cases = <String, Map<String, Object?>>{
+      'a rule of a row whose second is its first': mutate(
+        fullModelJson(),
+        '$row15.rules[0].second',
+        'trial.V5',
+      ),
+      'a rule of a row whose second is a value of another list': mutate(
+        mutate(fullModelJson(), r'$.lists[3].sections[0].rows[0].values', [
+          {
+            'id': 'trial.V11',
+            'type': 'number',
+            'unit': 'bar',
+            'required': true,
+            'label': null,
+          },
+        ]),
+        '$row15.rules[0].second',
+        'trial.V11',
+      ),
+      'a rule of a row whose second is the value of a header': mutate(
+        fullModelJson(),
+        '$row15.rules[0].second',
+        'trial.V1',
+      ),
+      'a formula whose dividend is its own column': mutate(
+        fullModelJson(),
+        r'$.worksheets[1].columns[2].formula.dividend',
+        'trial.C7',
+      ),
+      'a formula of a column printed as text': mutate(
+        fullModelJson(),
+        r'$.worksheets[1].columns[2].formula.dividend',
+        'trial.C5',
+      ),
+      'a column named twice in one fill': mutate(
+        fullModelJson(),
+        r'$.lists[0].sections[0].rows[7].fills[0].columns',
+        ['trial.C1', 'trial.C1', 'trial.C2'],
+      ),
+      'a key twice in madeFrom': mutate(
+        fullModelJson(),
+        r'$.lists[0].madeFrom',
+        ['KEYA', 'KEYA', 'KEYB', 'KEYC'],
+      ),
+      'a list twice in shownAfter': mutate(
+        fullModelJson(),
+        r'$.lists[1].shownAfter',
+        ['trial.L1', 'trial.L1'],
+      ),
+      'two columns of one worksheet on one part': mutate(
+        fullModelJson(),
+        r'$.worksheets[0].columns[1].part',
+        'cell-types.WP1',
+      ),
+      'hardware on the value of a header row': mutate(
+        fullModelJson(),
+        r'$.lists[0].headers[4].values[0].hardware',
+        'always',
+      ),
+      'whole numbers without an upper bound': mutate(
+        mutate(
+          mutate(fullModelJson(), r'$.lists[0].version', huge),
+          '$v2.maxDecimals',
+          huge,
+        ),
+        r'$.worksheets[1].columns[2].shown.decimals',
+        huge,
+      ),
+      'a low bound above a high bound of the same level': mutate(
+        fullModelJson(),
+        '$v2.limits[2]',
+        {
+          'level': 'warning',
+          'side': 'high',
+          'numberRaises': false,
+          'number': '1',
+          'unit': 'V',
+          'sources': src(),
+        },
+      ),
+      'two identical limits': mutate(
+        fullModelJson(),
+        '$v2.limits[2]',
+        (fullModelJson()['lists']! as List)
+            .cast<Map<String, Object?>>()
+            .first
+            .let((l) => at(l, r'$.sections[0].rows[0].values[0].limits[0]')),
+      ),
+      'a brace that opens no placeholder': mutate(
+        fullModelJson(),
+        r'$.lists[0].sections[0].rows[0].text',
+        {'en': 'Check invented battery: {trial.V2} (>1.5V) {'},
+      ),
+    };
+    for (final MapEntry(:key, :value) in cases.entries) {
+      test(key, () => expect(decodeWithFiles(value).errors, isEmpty));
+    }
+  });
+
   group('the values of the format', () {
     test('compare by value', () {
       expect(LocalizedText({'en': 'a'}), LocalizedText.english('a'));
@@ -770,4 +877,8 @@ void main() {
       }
     });
   });
+}
+
+extension<T> on T {
+  R let<R>(R Function(T) f) => f(this);
 }

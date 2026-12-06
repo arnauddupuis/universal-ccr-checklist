@@ -82,8 +82,11 @@ A sheet also leaves open what no value of the file holds: whether a row exists a
 ```
 
 - On the `model`, a list, a section and a row; at least one question, none twice. Allowed **in a draft only**, like the marker.
-- **What the generator puts there:** for each of these blocks of the sheet, the questions of its `Questions` line; for a row, also the `Qn` of each `? (Qn)` of its `Source` lines and of its `Place` line; each question once, in the order of their numbers. A question that a marker of the block already names is never in its `Questions` line (FORMAT.md, check 36, `questions-and-marker`).
-- **Not carried:** the `Questions` lines of a Source, Option, Battery, Worksheet, Column or Quote block, and the N blocks with their `Kept: ? (Qn)` (a source item that is not a row is not shown). They are listed in "What a sheet can say and the format cannot yet".
+- **What the generator puts there,** each question once, in the order of their numbers:
+  - on a row: the questions of its `Questions` line, and the `Qn` of each `? (Qn)` of its `Source` lines and of its `Place` line;
+  - on a list and on a section: the questions of its `Questions` line;
+  - on the model: the questions of the `Questions` line of the Model block, and those of the blocks that are outside every list: the `Questions` lines of the Source, Option, Battery, Worksheet and Column blocks, and, for each source item that is not a row (N block), the questions of its `Questions` line and the `Qn` of its `Kept: ? (Qn)`. Whether such an item becomes a row of a list is not decided, so the model as a whole is not.
+- A question that a marker of the block already names is never in its `Questions` line (FORMAT.md, check 36, `questions-and-marker`); a question that a marker in the file names may still be in `questions`, which only adds that the block is open.
 
 ### The sheet behind a file: sealed, draft or none
 
@@ -194,7 +197,7 @@ The format has **no key that says where a checklist comes from**. The plan: "A c
 | `formatVersion` | yes | `1`; any other is refused |
 | `kind` | yes | `"model"` |
 | `defaultLanguage` | yes | a language |
-| `sheet` | no | see "The sheet behind a file" |
+| `sheet` | yes in a file read as shipped; read and not kept in a file created or imported | see "The sheet behind a file" |
 | `model` | yes | the model |
 | `sources` | yes | the source documents, possibly `[]` |
 | `worksheets` | yes | the worksheets, possibly `[]` |
@@ -296,7 +299,7 @@ A reminder list is text only: its rows are reminders, notes or sub-steps without
 | `options` | on a `choice`, two or more, and only there | `{"id": "<m>.V<n>.<letter>", "text": text or undecided}` |
 | `maxDecimals` | no; only on a number, a millivolt or a battery value | the largest number of decimals typed, 0 or more (D21) |
 | `hardware` | no | as on a row |
-| `limits` | no | the limits of this checklist on the value; on a `choice`, `text` or `date` only `none` or undecided |
+| `limits` | no; never on the value of a header row (FORMAT.md, check 29, `header`: "A `header` row never has a `Limit`, `Rule` or `Duration` line") | the limits of this checklist on the value; on a `choice`, `text` or `date` only `none` or undecided |
 
 `required` is about the value, `tick` about the step: two flags (plan, "Data model", Step).
 
@@ -340,7 +343,8 @@ Each may have `for` (a role of the row, on a row with several durations) and `so
 
 | Key | Required | Value |
 |---|---|---|
-| `format`, `formatVersion`, `kind` (`"cellTypes"`), `defaultLanguage`, `sheet` | as a model file | |
+| `format`, `formatVersion`, `kind` (`"cellTypes"`), `defaultLanguage` | as a model file | |
+| `sheet` | yes: the file is always shipped | see "The sheet behind a file" |
 | `version` | yes | the `Version` of the sheet |
 | `cellTypes` | yes | `{"id": "cell-types.CT<n>", "name": text or undecided, "kind": "galvanic" | "solidState" | undecided}` |
 | `levels` | yes | see below |
@@ -366,7 +370,8 @@ Each may have `for` (a role of the row, on a row with several durations) and `so
 
 | Key | Required | Value |
 |---|---|---|
-| `format`, `formatVersion`, `kind` (`"appTexts"`), `defaultLanguage`, `sheet` | as a model file | |
+| `format`, `formatVersion`, `kind` (`"appTexts"`), `defaultLanguage` | as a model file | |
+| `sheet` | yes: the file is always shipped | see "The sheet behind a file" |
 | `version` | yes | the `Version` of the sheet |
 | `texts` | yes | `{"id": "app-texts.TX<n>", "text": text or undecided, "placeholders": {"<name>": "<what the application puts there>"}}` |
 
@@ -554,7 +559,7 @@ Every key of the tables of keys of FORMAT.md ("Tables of keys"), table by table.
 | `Document` | `sources[].document` |
 | `Revision` | `sources[].revision`; `none printed` → `"nonePrinted"` |
 | `File`, `Address`, `SHA-256`, `Transcription` | not carried |
-| `Questions` (Source block) | not carried |
+| `Questions` (Source block) | `model.questions` |
 | `History`, `Arnaud` (in every block) | not carried |
 | Quote: `From`, `Page`, `Text`, `Evidence` | not carried as such: a sentence shown is a `note` row; a `MANUAL` origin becomes a source of kind `manual` |
 
@@ -567,7 +572,7 @@ Every key of the tables of keys of FORMAT.md ("Tables of keys"), table by table.
 | `Cells allowed` | `model.cellsAllowed` |
 | `Cells by default` | `model.cellsByDefault` |
 | `Questions` (Model) | `model.questions` |
-| `Questions` (Option, Battery, Worksheet, Column) | not carried |
+| `Questions` (Option, Battery, Worksheet, Column) | `model.questions` |
 | `### Option O<n>`, its `Name` | `model.options[]`: `id` `<m>.O<n>`, `name` |
 | `### Battery B<n>`, its `Name` | `model.batteries[]`: `id` `<m>.B<n>`, `name` |
 
@@ -633,7 +638,8 @@ Every key of the tables of keys of FORMAT.md ("Tables of keys"), table by table.
 
 | Sheet key | In the file |
 |---|---|
-| `Item`, `Printed`, `Kept` (N blocks) | not carried: an item not kept is not shown |
+| `Item`, `Printed` (N blocks) | not carried: an item not kept is not shown |
+| `Kept: ? (Qn)`, `Questions` (N blocks) | `model.questions` |
 | `About`, `Question`, `Waits for`, `History`, `Arnaud` (Q blocks) | not carried; a question is named by the undecided markers that wait for it, `<m>.Q<n>` |
 | `Validated by Arnaud on` | `sheet.validatedOn` |
 | `His words` | not carried |
@@ -660,6 +666,7 @@ Every key of the tables of keys of FORMAT.md ("Tables of keys"), table by table.
 | `Value` (General rule) | `value`: `<number> <unit>` → `{"number", "unit"}`; `<number>` → `{"number"}`; a level → `{"level"}` |
 | `Kind` (General rule) | `kind` |
 | `Default for` | `defaultFor` |
+| `Questions` (every block of the cell types sheet and of the application texts sheet) | not carried: these two files have no `questions` |
 
 ### Text of the application
 
@@ -673,7 +680,7 @@ Every key of the tables of keys of FORMAT.md ("Tables of keys"), table by table.
 
 1. **The origin of anything but a limit, a rule, a duration, a formula and a general rule.** The origins of texts, labels, options, names, roles, ticks, cell counts and kinds stay on the sheet.
 2. **How a row stands for its source:** `Source` with its status (`as printed`, `changed`, `merged`, `new`, `? (Qn)`), `Printed`, `Why`, and `Place` (`moved` or `? (Qn)`). The file keeps the order only.
-3. **The source items that are not a row** (N blocks), with their `Kept`.
+3. **The source items that are not a row** (N blocks), with their `Kept`; only the questions of their `Kept: ? (Qn)` are carried, on the model.
 4. **The Quote blocks** of manuals, and the file, address, SHA-256 and transcription of each source.
 5. **The questions themselves:** their text, quotes, `About`, `Waits for` and Arnaud's answers. A marker names a question only.
 6. **The address of a printed limit or duration:** only its printed words are kept (`printed`, `printedDurations`).
@@ -685,7 +692,7 @@ Every key of the tables of keys of FORMAT.md ("Tables of keys"), table by table.
 12. **No key of a sheet feeds `maxDecimals`.** FORMAT.md has no key for the number of decimals a diver may type, so the generator never writes `maxDecimals`, and every shipped value falls back on the rule of decision D21 (two decimals). Either FORMAT.md gets a key, or the key stays for the files of the user.
 13. **A number of cells that depends on an option** (the rEvo: "3 minimum for a mCCR, 4 minimum for a hCCR", REQUIREMENTS.md, "Pre-configured checklists"): `cellsAllowed` is not tied to an option, in FORMAT.md or in the format.
 14. **A hardware condition on two options at once:** `Hardware` names one option, or its absence; neither FORMAT.md nor the format can say "O1 and O2" or "O1 or O2". Whether the rEvo needs it is decided on the rEvo sheet.
-15. **The questions of the blocks that are not a model, a list, a section or a row** (Source, Option, Battery, Worksheet, Column), and the N blocks with their `Kept: ? (Qn)`.
+15. **Which block outside the lists a question is about.** The questions of a Source, Option, Battery, Worksheet, Column or N block (with its `Kept: ? (Qn)`) are carried as questions of the model only; those of the cell types sheet and of the application texts sheet are not carried.
 
 ## What version 1 leaves open
 
@@ -700,13 +707,20 @@ Every key of the tables of keys of FORMAT.md ("Tables of keys"), table by table.
 
 ## Refused by the decoder and by no check of the sheets
 
-A shipped file is generated from a sheet that `python3 -I -B tools/content/sheet.py check` accepted, so the format refuses nothing that such a sheet can say, with these exceptions, which the review of M2, wave 1 asked for (decoder review, M5) and which the generator must therefore refuse with a clear message:
+A shipped file is generated from a sheet that `python3 -I -B tools/content/sheet.py check` accepted, so a refusal of the decoder that no check of the sheets makes is a sheet that produces a file the application refuses. The generator must refuse these cases with a clear message. This list is not proven complete: it names the refusals that the correction of the review of M2, wave 1 added, and the ones known before it.
+
+Added by the correction (decoder review, M5): FORMAT.md, check 30 (`columns`), asks only that both identifiers of a rule of a worksheet are columns of it.
 
 - a rule of a worksheet between two columns of different units, or whose tolerance is in another unit than its columns;
 - a rule of a worksheet that compares a column with itself;
 - a rule of a worksheet that names a column printed already filled.
 
-FORMAT.md, check 30 (`columns`), asks only that both identifiers of such a rule are columns of the worksheet. The same refusals on a rule of a row are not made (see the next part), except the units, which the decoder refused before this review.
+Known before it: `tools/content/sheet.py` checks a unit against its type (check 28, `unit`), the two units of a tolerance (check 4, `tolerance-units`) and the unit of a level (check 4, `level-unit`), and never a unit against the value it judges. So these are refused by the decoder only:
+
+- a limit of a value, of a part or of a column in another unit than what it judges;
+- a rule of a row between two values of different units, or whose tolerance is in another unit than its values.
+
+The same refusals on a rule of a row as on a rule of a worksheet (a value compared with itself) are not made: see the next part.
 
 ## Accepted today, to decide
 

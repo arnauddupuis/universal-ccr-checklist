@@ -133,7 +133,7 @@ AppText? _appText(FormatReader r, Object? value, String path) => r.clean(() {
             '${o.at('text')}.$key',
             FormatMessage.appTextPlaceholders,
             'The placeholders of the text must be those of "placeholders": '
-                '${(declared.toList()..sort()).map((n) => '{$n}').join(', ')}.',
+                '${(declared.toList()..sort()).map((n) => '{${cutText(n)}}').join(', ')}.',
           );
         }
       }
@@ -297,7 +297,7 @@ final class _CellTypesReader {
           r.fail(
             '$fp.$key',
             FormatMessage.formulaPartMissing,
-            '${showValue(ref)} is not a part of ${id.$1}.',
+            '${showValue(ref)} is not a part of ${cutText(id.$1)}.',
           );
         }
       }

@@ -1282,7 +1282,7 @@ final class _ModelChecks {
           _missing(
             '$fp.dividend',
             FormatMessage.formulaColumnMissing,
-            'column of ${w.id}',
+            'column of ${cutText(w.id)}',
             formula.dividend,
           );
         }
@@ -1291,7 +1291,7 @@ final class _ModelChecks {
           _missing(
             '$fp.divisor',
             FormatMessage.formulaColumnMissing,
-            'column of ${w.id}',
+            'column of ${cutText(w.id)}',
             divisor,
           );
         }
@@ -1323,7 +1323,7 @@ final class _ModelChecks {
         _missing(
           '$path.$key',
           FormatMessage.ruleColumnMissing,
-          'column of ${w.id}',
+          'column of ${cutText(w.id)}',
           id,
         );
         ok = false;
@@ -1501,7 +1501,7 @@ final class _ModelChecks {
           _missing(
             '$fp.columns[$j]',
             FormatMessage.fillColumnMissing,
-            'column of ${w.id}',
+            'column of ${cutText(w.id)}',
             fill.columns[j],
           );
         }
