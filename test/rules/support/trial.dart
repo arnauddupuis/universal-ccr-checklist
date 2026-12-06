@@ -760,13 +760,6 @@ class RanRow {
 /// them with the document.
 final List<RanRow> ranRows = [];
 
-/// One test per row of a decision table.
-void runTable(String title, List<RuleRow> rows) => group(title, () {
-  for (final row in rows) {
-    test(rowTitle(row), () => runRow(row));
-  }
-});
-
 String _short(String key) => key.startsWith('trial.') ? key.substring(6) : key;
 
 String _place(RunPlace p) => [

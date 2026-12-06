@@ -1,6 +1,7 @@
 // R12 of docs/step-7/rules.md: a limit to confirm and a value to record.
 // Every number is an invented fixture (test/rules/support/trial.dart).
 
+import 'package:flutter_test/flutter_test.dart';
 import 'package:universal_ccr_checklist/rules/run_input.dart';
 
 import 'support/trial.dart';
@@ -85,3 +86,10 @@ void main() {
     ),
   ]);
 }
+
+/// One test per row of a decision table.
+void runTable(String title, List<RuleRow> rows) => group(title, () {
+  for (final row in rows) {
+    test(rowTitle(row), () => runRow(row));
+  }
+});
