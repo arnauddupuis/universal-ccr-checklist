@@ -229,6 +229,11 @@ enum ConstraintKind {
   /// says which rule: for example a cell of another unit).
   rule,
 
+  /// A trigger that refuses a new row on a shipped row that the installed
+  /// application no longer ships: a run on a retired list, a unit of a
+  /// retired model (docs/step-7/seeding.md).
+  retired,
+
   /// Another constraint of SQLite.
   other,
 }
@@ -251,12 +256,17 @@ enum DatabaseFileProblem {
   notADatabase,
 
   /// The file is a SQLite database that this application did not write: it
-  /// has no schema version and already holds tables.
+  /// is not empty and does not carry the identifier of this application.
   notThisApplication,
 
   /// The file was written by a version of the schema that this application
   /// does not know (a later version of the application).
   unknownSchemaVersion,
+
+  /// The file is of a version of the schema that this application knows,
+  /// but its tables, indexes, triggers or views are not those of that
+  /// version (another tool changed them).
+  schemaNotKept,
 }
 
 /// A database file was not opened, and nothing was written to it: it is
@@ -865,6 +875,11 @@ class NewRun with _ValueEquality {
   ];
 }
 
+/// A check of the run that [LocalDatabase.startRun] is about to keep, given
+/// the row as the database holds it, in the transaction that starts it: it
+/// throws to refuse the run, and nothing of it is then kept.
+typedef RunCheck = void Function(RunRow run);
+
 /// A stored run.
 @immutable
 class RunRow with _ValueEquality {
@@ -1193,7 +1208,11 @@ class AnswerValueRow with _ValueEquality {
 }
 
 /// The limit a recorded warning was judged with (plan, "Data model":
-/// Recorded warning).
+/// Recorded warning: "the limit applied"): a bound (its [side], its [value],
+/// whether that number itself raises the level) or a centre and a tolerance
+/// (the centre in [value], the [distance], whether a value exactly that far
+/// raises the level), never both: the database refuses a [distance] beside a
+/// [side] or [numberRaisesLevel], and a [distance] without its centre.
 @immutable
 class AppliedLimit with _ValueEquality {
   /// A limit; any part of it may be unknown.
@@ -1203,6 +1222,8 @@ class AppliedLimit with _ValueEquality {
     this.value,
     this.unit,
     this.numberRaisesLevel,
+    this.distance,
+    this.distanceRaisesLevel,
     this.source,
     this.editedByUser = false,
   });
@@ -1210,17 +1231,24 @@ class AppliedLimit with _ValueEquality {
   /// The identifier of the limit in the definition or the cell-type file.
   final String? limitKey;
 
-  /// Its side.
+  /// The side of a bound.
   final LimitSide? side;
 
-  /// Its number.
+  /// Its number: the bound, or the centre of a tolerance.
   final ExactDecimal? value;
 
-  /// The unit of [value], as the file format writes it.
+  /// The unit of [value] and [distance], as the file format writes it.
   final String? unit;
 
-  /// Whether a value equal to [value] raises the level.
+  /// Whether a value equal to the bound [value] raises the level.
   final bool? numberRaisesLevel;
+
+  /// The distance of a tolerance from its centre [value].
+  final ExactDecimal? distance;
+
+  /// Whether a value exactly [distance] away from the centre raises the
+  /// level.
+  final bool? distanceRaisesLevel;
 
   /// The kind of its source, as the file format writes it.
   final String? source;
@@ -1235,6 +1263,8 @@ class AppliedLimit with _ValueEquality {
     ..._decimal(value),
     unit,
     numberRaisesLevel,
+    ..._decimal(distance),
+    distanceRaisesLevel,
     source,
     editedByUser,
   ];
@@ -1668,9 +1698,11 @@ abstract interface class LocalDatabase {
   Future<List<ModelRow>> models();
 
   /// Adds a unit with its hardware options. Throws a
-  /// [ConstraintViolationException] ([ConstraintKind.foreignKey]) for a model
+  /// [ConstraintViolationException]: [ConstraintKind.foreignKey] for a model
   /// that does not exist, a number of cells that its model does not allow,
-  /// or an option that is not one of its model.
+  /// or an option that is not one of its model; [ConstraintKind.retired] for
+  /// a model that the installed application no longer ships;
+  /// [ConstraintKind.check] for an empty name.
   Future<int> addUnit(NewUnit unit);
 
   /// The unit [id], or null.
@@ -1682,7 +1714,9 @@ abstract interface class LocalDatabase {
   /// Adds a cell type with its levels, which apply to it alone (their
   /// [CellTypeLevel.scope] and [CellTypeLevel.cellTypeId] are not read).
   /// Throws a [ConstraintViolationException] for a key used twice
-  /// ([ConstraintKind.unique]).
+  /// ([ConstraintKind.unique]; [ConstraintKind.rule] when a cell or a value
+  /// points to the type of that key), and for an empty unit of a level
+  /// ([ConstraintKind.check]).
   Future<int> addCellType({
     required String typeKey,
     required CellTechnology? technology,
@@ -1695,14 +1729,26 @@ abstract interface class LocalDatabase {
   /// The levels that apply to the cell type [cellTypeId] alone.
   Future<List<CellTypeLevel>> levelsOf(int cellTypeId);
 
-  /// Every level of the cell types, whatever it applies to, by identifier.
+  /// Every level of the cell types, whatever it applies to, by identifier,
+  /// those that are retired included.
   Future<List<CellTypeLevel>> levels();
+
+  /// The levels of the cell types that the installed application ships now,
+  /// by identifier: [levels] without the retired ones. A level that the user
+  /// edited holds the edit, which applies to a run only while it is valid
+  /// for the level as shipped (docs/step-7/seeding.md, "Which read judges a
+  /// value").
+  Future<List<CellTypeLevel>> currentLevels();
 
   /// Gives the level [levelId] the limit [limit], a bound or a tolerance,
   /// marked as edited by the user: the seeding keeps it (the plan,
   /// "Upgrades": "The user's edits of levels are kept, as edits"). Throws a
-  /// [StateError] when there is no such level, an [ArgumentError] for a
-  /// limit that is not a bound or a tolerance.
+  /// [StateError] when there is no such level; an [ArgumentError], before
+  /// anything is written, for a limit that is not a bound or a tolerance, a
+  /// level whose limit is that of a part of a worksheet definition, a level
+  /// of a quantity that the file format does not know, and a unit that is
+  /// not one of the quantity of the level (docs/step-7/checklist-format.md,
+  /// "The cell types file").
   Future<void> editLevel(int levelId, LevelLimit limit);
 
   /// Adds a cell. Throws a [ConstraintViolationException]: for a unit or a
@@ -1737,14 +1783,24 @@ abstract interface class LocalDatabase {
   /// Starts a run, in progress, with the copies of what it shows of its
   /// definition (its body, the altered mark, the origin) and of its unit (the
   /// number of cells, the hardware options), taken here from those rows,
-  /// never from the caller; the copy of the cell-type levels is the
-  /// caller's ([NewRun.cellTypesJson]). Throws a [RunAlreadyInProgressException] when another
-  /// run is in progress; a [StateError] when the definition or the unit does
-  /// not exist; a [ConstraintViolationException] ([ConstraintKind.rule]) for
-  /// a definition that is a reminder or of another model than the unit's,
-  /// and when rows that a run deleted behind the triggers left are under the
-  /// key the new run would take (it never takes them over).
-  Future<int> startRun(NewRun run);
+  /// never from the caller; the copies of the cell types file and of the
+  /// application texts file are the caller's ([NewRun.cellTypesJson],
+  /// [NewRun.appTextsJson]). [check], when given, is run on the row as the
+  /// database holds it, before the transaction that starts the run ends:
+  /// what it throws refuses the run, and nothing of it is kept. The
+  /// application starts a run only through `RunStarter`
+  /// (lib/data/repositories), which builds the copies and checks that the
+  /// row decodes (docs/step-7/seeding.md, "What a run freezes").
+  ///
+  /// Throws a [RunAlreadyInProgressException] when another run is in
+  /// progress; a [StateError] when the definition or the unit does not
+  /// exist; a [ConstraintViolationException]: [ConstraintKind.retired] for a
+  /// definition that the installed application no longer ships,
+  /// [ConstraintKind.rule] for a definition that is a reminder or of another
+  /// model than the unit's, and when rows that a run deleted behind the
+  /// triggers left are under the key the new run would take (it never takes
+  /// them over).
+  Future<int> startRun(NewRun run, {RunCheck? check});
 
   /// The run [id], or null.
   Future<RunRow?> run(int id);

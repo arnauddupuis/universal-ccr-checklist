@@ -56,8 +56,8 @@
   "@dataFailureTitle": {
     "description": "Draft, not validated by Arnaud: new wording. The title of the screen shown in place of the home screen when the database cannot be opened, upgraded or seeded."
   },
-  "dataFailureText": "The application could not open its data. Nothing was deleted or changed.",
+  "dataFailureText": "The application could not open its data. Nothing was deleted.",
   "@dataFailureText": {
-    "description": "Draft, not validated by Arnaud: new wording. The text of that screen. It is true by construction: the application never deletes, renames or creates again a database it cannot open (docs/step-7/seeding.md)."
+    "description": "Draft, not validated by Arnaud: new wording. The text of that screen. It is true by construction: the application never deletes, renames or creates again a database it cannot open (docs/step-7/seeding.md). It does not say \"or changed\": the screen is also shown when the data opened and was seeded but its lists could not be read, and when a first start created the file before its seeding failed."
   }
 }

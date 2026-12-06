@@ -17,7 +17,7 @@ import '../data/seeding/support.dart';
 import '../support/app_fixtures.dart';
 import 'application_data_test.dart' show TemporaryDatabaseLocation;
 
-Directory _temporaryFolder() {
+Directory temporaryFolder() {
   final dir = Directory.systemTemp.createTempSync('start_up_data_test');
   addTearDown(() => dir.deleteSync(recursive: true));
   return dir;
@@ -29,7 +29,7 @@ Directory _temporaryFolder() {
 /// application on it, the disclaimer skipped. (That `startApplication`
 /// builds the application with this data is the integration test of the
 /// Linux target, integration_test/durable_saving_test.dart.)
-Future<DatabaseApplicationData> _start(
+Future<DatabaseApplicationData> startOnData(
   WidgetTester tester,
   TemporaryDatabaseLocation location,
   List<ShippedFile> files,
@@ -69,8 +69,8 @@ Future<DatabaseApplicationData> _start(
 void main() {
   testWidgets('the home screen lists what the shipped files hold, read from '
       'the database the application opened', (tester) async {
-    final location = TemporaryDatabaseLocation(_temporaryFolder());
-    final data = await _start(tester, location, inventedFiles());
+    final location = TemporaryDatabaseLocation(temporaryFolder());
+    final data = await startOnData(tester, location, inventedFiles());
     try {
       expect(find.byType(HomeScreen), findsOneWidget);
       expect(find.text('Invented rebreather'), findsOneWidget);
@@ -129,10 +129,10 @@ void main() {
       ]) {
     testWidgets('$name: the failure screen in place of the home screen, the '
         'file byte for byte as it was, nothing beside it', (tester) async {
-      final location = TemporaryDatabaseLocation(_temporaryFolder());
+      final location = TemporaryDatabaseLocation(temporaryFolder());
       await tester.runAsync(() => prepare(location));
       final before = location.file.readAsBytesSync();
-      final data = await _start(tester, location, files());
+      final data = await startOnData(tester, location, files());
       try {
         expect(find.byType(DataFailureView), findsOneWidget);
         expect(location.file.readAsBytesSync(), before);

@@ -96,9 +96,9 @@ class _ModelSection extends StatelessWidget {
               ),
             ),
           ),
-          // Only a sealed sheet was validated by Arnaud (decision D24): a
-          // draft, and anything else, carries the notice.
-          if (model.sheet != SheetStatus.sealed) const _DraftNotice(),
+          // Computed by the repository: unless the model, the cell types and
+          // the application texts files are all sealed.
+          if (model.showsDraftNotice) const _DraftNotice(),
           for (final list in model.lists)
             _ListRow(list: list, defaultLanguage: model.defaultLanguage),
         ],

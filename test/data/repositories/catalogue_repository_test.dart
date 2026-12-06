@@ -43,9 +43,13 @@ void main() {
       expect(models.map((m) => m.modelKey), ['mini', 'trial']);
       final mini = models.first;
       expect(mini.sheet, SheetStatus.sealed);
+      // A sealed model over a draft cell types file and a draft texts file:
+      // not validated (review of part b, start-up 1).
+      expect(mini.showsDraftNotice, isTrue);
       expect(mini.defaultLanguage, 'en');
       final trial = models.last;
       expect(trial.sheet, SheetStatus.draft);
+      expect(trial.showsDraftNotice, isTrue);
       expect(
         trial.name,
         Known(

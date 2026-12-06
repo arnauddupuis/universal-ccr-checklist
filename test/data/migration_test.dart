@@ -117,24 +117,63 @@ Directory keptFileOfVersion(int version) {
   return dir;
 }
 
+/// The words that version 1 stores in the closed runs, by column: every one
+/// of them must stand in the closed runs of the kept file, so that a later
+/// version that reads one of them otherwise (a word renamed and not mapped
+/// back in `_hashedRun`) fails the check of the hashes of the kept file
+/// (docs/step-7/database.md, "The words of version 1"; review of part b,
+/// database, M1).
+const Map<String, Set<String>> wordsOfVersion1 = {
+  'runs.status': {'completed', 'aborted'},
+  'runs.origin': {'app', 'typed', 'scanned'},
+  'runs.definition_origin': {'shipped', 'created', 'imported'},
+  'answers.state': {'not_answered', 'passed', 'failed', 'skipped'},
+  'answer_values.cell_technology': {'galvanic', 'solidState'},
+  'recorded_warnings.level': {'info', 'warning', 'critical'},
+  'recorded_warnings.limit_side': {'low', 'high'},
+};
+
+/// The columns of version 1 that store 0 or 1: both stand in the closed runs
+/// of the kept file, so that a reader that reads one as the other fails the
+/// check of the hashes.
+const List<String> bitsOfVersion1 = [
+  'runs.altered',
+  'recorded_warnings.limit_number_raises_level',
+  'recorded_warnings.limit_distance_raises_level',
+  'recorded_warnings.limit_edited_by_user',
+];
+
 /// Expects every hashed field (the columns of the table "Fields of version
 /// 1" of database.md) to hold a value in at least one row of each completed
 /// and aborted run of [file], but the reason of an abort in a completed run,
 /// which a CHECK keeps empty: a migration that loses any field of a closed
 /// run then changes its hash. Not every row: a value is about a cell or a
-/// battery, never both. Expects one completed and one aborted run.
+/// battery, never both. Expects [statuses], the statuses of the closed runs
+/// in the order of their identifiers.
 ///
-/// Also expects each closed run to hold, where a default could stand, a
-/// value that no default gives (review of the corrections, N3): a migration
-/// that writes the default of such a field then changes the hash too.
-void expectEveryHashedFieldHolds(File file) {
+/// Also expects the closed runs of a created definition to hold, where a
+/// default could stand, a value that no default gives (review of the
+/// corrections, N3): a migration that writes the default of such a field
+/// then changes the hash too. And every word of [wordsOfVersion1] to stand
+/// in the closed runs, beside a warning whose limit is a tolerance (review of
+/// part b, database, M1 and S5).
+void expectEveryHashedFieldHolds(
+  File file, {
+  List<String> statuses = const [
+    'completed',
+    'aborted',
+    'completed',
+    'aborted',
+  ],
+}) {
   final db = raw.sqlite3.open(file.path);
   try {
     final closed = db.select(
       "SELECT id, status FROM runs WHERE status IN ('completed', 'aborted') "
       'ORDER BY id',
     );
-    expect(closed.map((r) => r['status']), ['completed', 'aborted']);
+    expect(closed.map((r) => r['status']), statuses);
+    final ids = closed.map((r) => r['id'] as int).join(', ');
     for (final run in closed) {
       final r = db.select(
         'SELECT altered, definition_origin, origin, cell_types_json, '
@@ -147,9 +186,6 @@ void expectEveryHashedFieldHolds(File file) {
         [run['id']],
       ).single;
       final what = 'the ${run['status']} run ${run['id']}';
-      expect(r['altered'], 1, reason: '$what: altered');
-      expect(r['definition_origin'], isNot('shipped'), reason: what);
-      expect(r['origin'], isNot('app'), reason: what);
       expect(r['cell_types_json'], isNot('[]'), reason: what);
       expect(
         r['last_changed_at'],
@@ -158,7 +194,58 @@ void expectEveryHashedFieldHolds(File file) {
       );
       expect(r['levels'], greaterThan(1), reason: '$what: levels');
       expect(r['sides'], 2, reason: '$what: sides');
+      if (r['definition_origin'] == 'created') {
+        expect(r['altered'], 1, reason: '$what: altered');
+        expect(r['origin'], isNot('app'), reason: what);
+      }
     }
+    expect(
+      db
+          .select(
+            "SELECT count(*) AS n FROM runs WHERE definition_origin = 'created' "
+            "AND altered = 1 AND origin <> 'app' AND id IN ($ids)",
+          )
+          .single['n'],
+      2,
+      reason: 'a completed and an aborted run hold no default (N3)',
+    );
+    for (final MapEntry(key: column, value: words) in wordsOfVersion1.entries) {
+      final [table, name] = column.split('.');
+      final key = table == 'runs' ? 'id' : 'run_id';
+      final stored = {
+        for (final row in db.select(
+          'SELECT DISTINCT "$name" AS w FROM "$table" '
+          'WHERE $key IN ($ids) AND "$name" IS NOT NULL',
+        ))
+          row['w'] as String,
+      };
+      expect(stored, words, reason: column);
+    }
+    for (final column in bitsOfVersion1) {
+      final [table, name] = column.split('.');
+      final key = table == 'runs' ? 'id' : 'run_id';
+      expect(
+        {
+          for (final row in db.select(
+            'SELECT DISTINCT "$name" AS b FROM "$table" '
+            'WHERE $key IN ($ids) AND "$name" IS NOT NULL',
+          ))
+            row['b'] as int,
+        },
+        {0, 1},
+        reason: column,
+      );
+    }
+    expect(
+      db
+          .select(
+            'SELECT count(*) AS n FROM recorded_warnings '
+            'WHERE limit_distance_unscaled IS NOT NULL AND run_id IN ($ids)',
+          )
+          .single['n'],
+      greaterThan(0),
+      reason: 'a warning whose limit is a tolerance',
+    );
     final columns = readByTheDocument();
     expect(columns, isNotEmpty);
     for (final run in closed) {
@@ -253,11 +340,11 @@ void main() {
       await db.close();
     });
 
-    test('CHK-37 the kept file of version $version, holding a completed and '
-        'an aborted run whose hashes the code of version $version stored, '
+    test('CHK-37 the kept file of version $version, holding completed and '
+        'aborted runs whose hashes the code of version $version stored, '
         'upgrades to the current schema: every hashed field still holds a '
-        'value, and the hash of every closed run, never computed again, still '
-        'matches', () async {
+        'value, every word of version 1 stands in them, and the hash of every '
+        'closed run, never computed again, still matches', () async {
       final dir = keptFileOfVersion(version);
       final file = databaseFile(dir);
       final before = raw.sqlite3.open(file.path);
@@ -266,8 +353,8 @@ void main() {
       // Opening the file runs the migration from its version. The hash is
       // the check of the content: the columns may differ between versions.
       final db = await openIn(dir);
-      await expectEveryHashMatches(db, 2);
-      await expectEveryClosedRunDecodes(db, 2);
+      await expectEveryHashMatches(db, 4);
+      await expectEveryClosedRunDecodes(db, 4);
       await db.close();
       expectEveryHashedFieldHolds(file);
       final drift = AppDriftDatabase(
@@ -321,7 +408,7 @@ void main() {
     final file = databaseFile(f.dir);
     expectEveryHashedFieldHolds(file);
     final before = snapshot(file);
-    expect(before['runs'], hasLength(3));
+    expect(before['runs'], hasLength(5));
     expect(before['answer_values'], isNotEmpty);
     expect(before['recorded_warnings'], isNotEmpty);
     expect(
@@ -366,7 +453,7 @@ void main() {
     // Every closed run still matches its hash, read through the layer on
     // the rebuilt table.
     final layer = DriftLocalDatabase(upgraded);
-    await expectEveryHashMatches(layer, 2);
+    await expectEveryHashMatches(layer, 4);
     await layer.close();
     expectEveryHashedFieldHolds(file);
 
@@ -397,7 +484,7 @@ void main() {
     final f = await makeFixture();
     final file = databaseFile(f.dir);
     final before = snapshot(file);
-    expect(before['cell_types'], isNotEmpty);
+    expect(before['model_cell_counts'], isNotEmpty);
     expect(brokenForeignKeys(file), 0);
     final db = AppDriftDatabase(
       NativeDatabase(file, setup: configureConnection),
@@ -406,10 +493,10 @@ void main() {
       upgradeSchema(db, () async {
         await rebuildTable(db.createMigrator(), db.runs);
         await recreateTriggersAndViews(db.createMigrator());
-        // The type of a cell that values of closed runs point to. (Not the
-        // unit, the definition or the cell itself: their triggers refuse it
-        // before the foreign key check could see it.)
-        await db.customStatement('DELETE FROM cell_types');
+        // The numbers of cells that the unit of the closed runs points to.
+        // (Not the unit, the definition, the cell or its type: their
+        // triggers refuse it before the foreign key check could see it.)
+        await db.customStatement('DELETE FROM model_cell_counts');
       }),
       throwsA(
         isA<StateError>().having(

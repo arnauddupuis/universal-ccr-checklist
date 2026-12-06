@@ -43,6 +43,7 @@ class CatalogueModel {
     required this.name,
     required this.defaultLanguage,
     required this.sheet,
+    required this.showsDraftNotice,
     required List<CatalogueList> lists,
   }) : lists = List.unmodifiable(lists);
 
@@ -60,6 +61,15 @@ class CatalogueModel {
   /// The state of the sheet behind its file: only [SheetStatus.sealed] is
   /// validated by Arnaud.
   final SheetStatus sheet;
+
+  /// Whether the model carries the notice of a unit that Arnaud has not
+  /// validated yet (REQUIREMENTS.md, "Platform and distribution": "On a unit
+  /// that I have not validated yet, the application shows a visible
+  /// notice"): unless its model file, the cell types file and the
+  /// application texts file are all sealed. Its checklists show levels of
+  /// the second and texts of the third, so a sealed model over a draft
+  /// cell types or texts file is not validated either.
+  final bool showsDraftNotice;
 
   /// Its lists, in the order of its file.
   final List<CatalogueList> lists;
@@ -145,12 +155,22 @@ class DatabaseCatalogueRepository implements CatalogueRepository {
           name: file.model.name,
           defaultLanguage: file.defaultLanguage,
           sheet: file.sheetStatus,
+          showsDraftNotice: !_allSealed(file),
           lists: [for (final (_, l) in lists) l],
         ),
       );
     }
     return result;
   }
+
+  /// Whether [model], the shipped cell types file and the shipped
+  /// application texts file are all sealed: only [SheetStatus.sealed] counts
+  /// as validated by Arnaud (decision D24).
+  bool _allSealed(ModelFile model) => [
+    model.sheetStatus,
+    cellTypes.sheetStatus,
+    appTexts.sheetStatus,
+  ].every((status) => status == SheetStatus.sealed);
 
   ModelFile? _decode(DefinitionRow d) => decodeModelFileText(
     d.bodyJson,

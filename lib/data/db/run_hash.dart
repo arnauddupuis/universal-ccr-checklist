@@ -76,6 +76,9 @@ const List<String> runHashFieldsV1 = [
   'warning.limitScale',
   'warning.limitUnit',
   'warning.limitNumberRaisesLevel',
+  'warning.limitDistanceUnscaled',
+  'warning.limitDistanceScale',
+  'warning.limitDistanceRaisesLevel',
   'warning.limitSource',
   'warning.limitEditedByUser',
 ];
@@ -177,6 +180,9 @@ class HashedWarning {
     required this.limitScale,
     required this.limitUnit,
     required this.limitNumberRaisesLevel,
+    required this.limitDistanceUnscaled,
+    required this.limitDistanceScale,
+    required this.limitDistanceRaisesLevel,
     required this.limitSource,
     required this.limitEditedByUser,
   });
@@ -210,6 +216,15 @@ class HashedWarning {
 
   /// Whether the number itself raises the level: 0 or 1, as stored.
   final int? limitNumberRaisesLevel;
+
+  /// The distance of a tolerance from its centre: the scaled integer...
+  final int? limitDistanceUnscaled;
+
+  /// ...and its scale.
+  final int? limitDistanceScale;
+
+  /// Whether a value exactly that far raises the level: 0 or 1, as stored.
+  final int? limitDistanceRaisesLevel;
 
   /// The kind of its source.
   final String? limitSource;
@@ -398,6 +413,9 @@ Uint8List canonicalRunFormV1(HashedRun run) {
         w.limitScale,
         w.limitUnit,
         w.limitNumberRaisesLevel,
+        w.limitDistanceUnscaled,
+        w.limitDistanceScale,
+        w.limitDistanceRaisesLevel,
         w.limitSource,
         w.limitEditedByUser,
       ],

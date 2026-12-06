@@ -15,7 +15,7 @@ export 'package:universal_ccr_checklist/data/settings/settings_store.dart'
 /// Test fixture: one entry received by [RecordingLog].
 class RecordedEntry {
   /// Creates an entry.
-  RecordedEntry(this.level, this.message, this.error);
+  RecordedEntry(this.level, this.message, this.error, {this.fields = const []});
 
   /// Its level.
   final LogLevel level;
@@ -25,6 +25,9 @@ class RecordedEntry {
 
   /// Its error, if any.
   final Object? error;
+
+  /// Its fields.
+  final List<LogField> fields;
 
   @override
   String toString() => '$level $message ${error.runtimeType}';
@@ -48,7 +51,7 @@ class RecordingLog implements AppLog {
     StackTrace? stackTrace,
     DateTime? time,
   }) {
-    entries.add(RecordedEntry(level, message, error));
+    entries.add(RecordedEntry(level, message, error, fields: fields));
     return true;
   }
 }
@@ -115,6 +118,7 @@ List<CatalogueModel> inventedCatalogue() => [
     name: Known(LocalizedText({'en': 'Invented draft rebreather'})),
     defaultLanguage: 'en',
     sheet: SheetStatus.draft,
+    showsDraftNotice: true,
     lists: [
       CatalogueList(
         definitionId: 1,
@@ -143,6 +147,7 @@ List<CatalogueModel> inventedCatalogue() => [
     name: const Undecided('invented-sealed.Q1'),
     defaultLanguage: 'en',
     sheet: SheetStatus.sealed,
+    showsDraftNotice: false,
     lists: [
       CatalogueList(
         definitionId: 4,

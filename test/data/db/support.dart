@@ -58,14 +58,16 @@ const String inventedCellTypesJson = '[]';
 /// format that the application reads (this layer never reads it).
 const String inventedAppTextsJson = '{"invented": "application texts"}';
 
-/// An invented level of a cell type: a bound, invented.
+/// An invented level of a cell type: a bound, invented. Its quantity is a
+/// word of the file format (the database refuses an edit in a unit that the
+/// quantity of the level does not allow); its number is invented.
 CellTypeLevel inventedLevel({
   String levelKey = 'invented-level',
   String value = '7.25',
 }) => CellTypeLevel(
   levelKey: levelKey,
   scope: LevelScope.type,
-  quantity: 'invented-quantity',
+  quantity: 'millivoltsInAir',
   limit: BoundLevel(
     level: WarningLevel.warning,
     side: LimitSide.low,
@@ -173,12 +175,15 @@ const String inventedClosedAppTextsJson =
 
 /// A run of [s] that holds a value in every field of the canonical form of
 /// its hash (docs/step-7/database.md, "Fields of version 1"): its texts, a
-/// timer and the time held, a value about a cell, a value about a battery
-/// with a number and a text, a warning about the answer and the value with a
-/// whole limit edited by the user and a warning of another level on the
-/// other side; then completed ([aborted] false) or aborted, with a reason.
-/// So that a migration that loses any field of a closed run changes its
-/// hash.
+/// timer and the time held, steps passed, failed, skipped and not answered,
+/// a value about a cell, a value about a battery with a number and a text, a
+/// warning about the answer and the value with a whole bound edited by the
+/// user, a warning of another level on the other side, and a warning of a
+/// third level whose limit is a centre and a tolerance; then completed
+/// ([aborted] false) or aborted, with a reason. So that a migration that
+/// loses any field of a closed run, or reads one of its words otherwise,
+/// changes its hash. [solidStateCellId], when given, is a cell of a solid
+/// state type, which the run holds a value about too.
 ///
 /// Where a field has a value that a default would also give, the run holds
 /// another one (review of the corrections, N3): it is typed from paper, its
@@ -195,6 +200,8 @@ Future<int> closedRun(
   int? definitionId,
   String cellTypesJson = inventedLevelsJson,
   String appTextsJson = inventedClosedAppTextsJson,
+  RunOrigin origin = RunOrigin.typed,
+  int? solidStateCellId,
 }) async {
   final runId = await db.startRun(
     NewRun(
@@ -202,7 +209,7 @@ Future<int> closedRun(
       definitionId: definitionId ?? s.definitionId,
       date: CalendarDate(2026, 1, 2),
       time: ClockTime(3, 4),
-      origin: RunOrigin.typed,
+      origin: origin,
       diverName: 'Invented diver',
       cellTypesJson: cellTypesJson,
       appTextsJson: appTextsJson,
@@ -212,6 +219,8 @@ Future<int> closedRun(
   await db.saveRunText(runId, RunTextField.location, 'Invented location');
   await db.saveRunText(runId, RunTextField.buddy, 'Invented buddy');
   await db.saveStepState(runId, 'invented.R1', StepState.passed);
+  await db.saveStepState(runId, 'invented.R3', StepState.failed);
+  await db.saveStepState(runId, 'invented.R4', StepState.skipped);
   await db.saveStepTimer(
     runId,
     'invented.R1',
@@ -233,6 +242,15 @@ Future<int> closedRun(
     number: ExactDecimal.parse('3.4'),
     text: 'Invented text',
   );
+  if (solidStateCellId != null) {
+    await db.saveValue(
+      runId,
+      'invented.R1',
+      'mv-air',
+      subject: CellSubject(solidStateCellId),
+      number: ExactDecimal.parse('8.75'),
+    );
+  }
   final answers = await db.answersOf(runId);
   await db.recordWarning(
     NewWarning(
@@ -266,6 +284,22 @@ Future<int> closedRun(
         numberRaisesLevel: false,
         source: 'printed',
         editedByUser: false,
+      ),
+    ),
+  );
+  await db.recordWarning(
+    NewWarning(
+      runId: runId,
+      level: WarningLevel.warning,
+      cause: 'invented-tolerance-cause',
+      answerValueId: valueId,
+      limit: AppliedLimit(
+        limitKey: 'invented-tolerance',
+        value: ExactDecimal.parse('10.00'),
+        unit: 'mV',
+        distance: ExactDecimal.parse('0.5'),
+        distanceRaisesLevel: aborted,
+        source: 'printed',
       ),
     ),
   );

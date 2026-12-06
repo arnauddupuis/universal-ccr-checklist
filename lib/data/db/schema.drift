@@ -26,7 +26,7 @@
 CREATE TABLE models (
   id INTEGER NOT NULL PRIMARY KEY,
   model_key TEXT NOT NULL UNIQUE CHECK (length(model_key) > 0),
-  name TEXT CHECK (name IS NOT NULL OR origin = 'shipped'),
+  name TEXT CHECK ((name IS NOT NULL OR origin = 'shipped') AND (name IS NULL OR length(name) > 0)),
   origin TEXT NOT NULL CHECK (origin IN ('shipped', 'created', 'imported')),
   retired INTEGER NOT NULL DEFAULT 0 CHECK (retired IN (0, 1) AND (retired = 0 OR origin = 'shipped'))
 ) STRICT AS ModelRecord;
@@ -50,7 +50,7 @@ CREATE TABLE model_hardware_options (
 CREATE TABLE units (
   id INTEGER NOT NULL PRIMARY KEY,
   model_id INTEGER NOT NULL REFERENCES models (id),
-  name TEXT NOT NULL,
+  name TEXT NOT NULL CHECK (length(name) > 0),
   cell_count INTEGER NOT NULL,
   UNIQUE (id, model_id),
   FOREIGN KEY (model_id, cell_count) REFERENCES model_cell_counts (model_id, cell_count)
@@ -70,6 +70,10 @@ CREATE TABLE unit_hardware_options (
 -- the content sheet leaves it undecided: no value about a cell of such a type can be written
 -- (answer_values holds the kind of the cell of each value). Every cell type is shipped; one that
 -- the installed application no longer ships is kept, with retired = 1: cells may point to it.
+-- A type that a cell or a value points to cannot be deleted, given another identifier, or
+-- replaced
+-- (triggers below, on any connection), and deleting a type never deletes its levels: no level
+-- is deleted in cascade, since a level may hold an edit of the user.
 CREATE TABLE cell_types (
   id INTEGER NOT NULL PRIMARY KEY,
   type_key TEXT NOT NULL UNIQUE CHECK (length(type_key) > 0),
@@ -94,7 +98,7 @@ CREATE TABLE cell_type_levels (
   id INTEGER NOT NULL PRIMARY KEY,
   level_key TEXT NOT NULL UNIQUE CHECK (length(level_key) > 0),
   applies_to TEXT NOT NULL CHECK (applies_to IN ('type', 'all', 'undecided')),
-  cell_type_id INTEGER REFERENCES cell_types (id) ON DELETE CASCADE,
+  cell_type_id INTEGER REFERENCES cell_types (id),
   quantity TEXT NOT NULL CHECK (length(quantity) > 0),
   form TEXT NOT NULL CHECK (form IN ('bound', 'tolerance', 'part', 'undecided')),
   level TEXT CHECK (level IS NULL OR level IN ('info', 'warning', 'critical')),
@@ -107,7 +111,7 @@ CREATE TABLE cell_type_levels (
   distance_raises_level INTEGER CHECK (
     distance_raises_level IS NULL OR distance_raises_level IN (0, 1)
   ),
-  unit TEXT,
+  unit TEXT CHECK (unit IS NULL OR length(unit) > 0),
   part_key TEXT CHECK (part_key IS NULL OR length(part_key) > 0),
   edited INTEGER NOT NULL CHECK (edited IN (0, 1)),
   retired INTEGER NOT NULL DEFAULT 0 CHECK (retired IN (0, 1)),
@@ -208,11 +212,11 @@ CREATE TABLE runs (
         AND run_time < '24:00'
         AND time(run_time || ':00') IS run_time || ':00')
   ),
-  diver_name TEXT,
+  diver_name TEXT CHECK (diver_name IS NULL OR length(diver_name) > 0),
   origin TEXT NOT NULL CHECK (origin IN ('app', 'typed', 'scanned')),
   notes TEXT,
-  location TEXT,
-  buddy TEXT,
+  location TEXT CHECK (location IS NULL OR length(location) > 0),
+  buddy TEXT CHECK (buddy IS NULL OR length(buddy) > 0),
   definition_json TEXT NOT NULL CHECK (json_valid(definition_json)),
   cell_types_json TEXT NOT NULL CHECK (json_valid(cell_types_json)),
   app_texts_json TEXT NOT NULL CHECK (json_valid(app_texts_json)),
@@ -289,7 +293,11 @@ CREATE INDEX answer_values_of_a_cell ON answer_values (cell_id);
 CREATE INDEX answer_values_of_a_run ON answer_values (run_id);
 
 -- A warning recorded in a run: its level, the cause, and the limit applied with where it came
--- from (plan, "Data model": Recorded warning; "A run says which limits judged it").
+-- from (plan, "Data model": Recorded warning; "A run says which limits judged it"). The limit
+-- is a bound (its side, its number in limit_unscaled and limit_scale, whether that number itself
+-- raises the level) or a centre and a tolerance (the centre in limit_unscaled and limit_scale,
+-- the distance, whether a value exactly that far raises the level), never both; any part of it
+-- may be unknown, and no part of a tolerance stands without its centre.
 CREATE TABLE recorded_warnings (
   id INTEGER NOT NULL PRIMARY KEY,
   run_id INTEGER NOT NULL REFERENCES runs (id),
@@ -297,17 +305,27 @@ CREATE TABLE recorded_warnings (
   answer_value_id INTEGER,
   level TEXT NOT NULL CHECK (level IN ('info', 'warning', 'critical')),
   cause TEXT NOT NULL CHECK (length(cause) > 0),
-  limit_key TEXT,
+  limit_key TEXT CHECK (limit_key IS NULL OR length(limit_key) > 0),
   limit_side TEXT CHECK (limit_side IS NULL OR limit_side IN ('low', 'high')),
   limit_unscaled INTEGER,
   limit_scale INTEGER CHECK (limit_scale IS NULL OR limit_scale >= 0),
-  limit_unit TEXT,
+  limit_unit TEXT CHECK (limit_unit IS NULL OR length(limit_unit) > 0),
   limit_number_raises_level INTEGER CHECK (
     limit_number_raises_level IS NULL OR limit_number_raises_level IN (0, 1)
   ),
-  limit_source TEXT,
+  limit_distance_unscaled INTEGER,
+  limit_distance_scale INTEGER CHECK (limit_distance_scale IS NULL OR limit_distance_scale >= 0),
+  limit_distance_raises_level INTEGER CHECK (
+    limit_distance_raises_level IS NULL OR limit_distance_raises_level IN (0, 1)
+  ),
+  limit_source TEXT CHECK (limit_source IS NULL OR length(limit_source) > 0),
   limit_edited_by_user INTEGER NOT NULL CHECK (limit_edited_by_user IN (0, 1)),
   CHECK ((limit_unscaled IS NULL) = (limit_scale IS NULL)),
+  CHECK ((limit_distance_unscaled IS NULL) = (limit_distance_scale IS NULL)),
+  CHECK (limit_distance_unscaled IS NOT NULL OR limit_distance_raises_level IS NULL),
+  CHECK (limit_distance_unscaled IS NULL
+         OR (limit_side IS NULL AND limit_number_raises_level IS NULL
+             AND limit_unscaled IS NOT NULL)),
   FOREIGN KEY (answer_id, run_id) REFERENCES answers (id, run_id),
   FOREIGN KEY (answer_value_id, run_id) REFERENCES answer_values (id, run_id)
 ) STRICT AS RecordedWarningRecord;
@@ -370,6 +388,31 @@ CREATE TRIGGER runs_start_on_a_checklist_of_its_model BEFORE INSERT ON runs
                  AND (d.kind IS NOT 'checklist' OR d.model_id <> u.model_id))
 BEGIN
   SELECT RAISE(ABORT, 'run of a definition that is not a checklist of the model of its unit');
+END;
+
+-- A new run never starts on a list that the installed application no longer ships (retired: an
+-- older version of a list, a list or a model it dropped); a run in progress on a list retired
+-- meanwhile is completed, aborted or cancelled as usual (docs/step-7/seeding.md). Each message
+-- starts with "retired row".
+CREATE TRIGGER runs_start_on_a_current_list BEFORE INSERT ON runs
+  WHEN EXISTS (SELECT 1 FROM checklist_definitions d
+               WHERE d.id = NEW.definition_id AND d.retired <> 0)
+BEGIN
+  SELECT RAISE(ABORT, 'retired row: a run starts on a list that is shipped now');
+END;
+
+-- No unit is added to a model that the installed application no longer ships, nor moved to one.
+CREATE TRIGGER units_of_a_current_model_on_insert BEFORE INSERT ON units
+  WHEN EXISTS (SELECT 1 FROM models m WHERE m.id = NEW.model_id AND m.retired <> 0)
+BEGIN
+  SELECT RAISE(ABORT, 'retired row: a unit is of a model that is shipped now');
+END;
+
+CREATE TRIGGER units_of_a_current_model_on_update BEFORE UPDATE OF model_id ON units
+  WHEN NEW.model_id IS NOT OLD.model_id
+    AND EXISTS (SELECT 1 FROM models m WHERE m.id = NEW.model_id AND m.retired <> 0)
+BEGIN
+  SELECT RAISE(ABORT, 'retired row: a unit is of a model that is shipped now');
 END;
 
 CREATE TRIGGER runs_start_with_the_altered_mark BEFORE INSERT ON runs
@@ -574,6 +617,41 @@ CREATE TRIGGER checklist_definitions_pointed_no_update BEFORE UPDATE ON checklis
                  AND d.definition_key = NEW.definition_key AND d.version = NEW.version)
 BEGIN
   SELECT RAISE(ABORT, 'row that a run points to: checklist_definitions');
+END;
+
+-- A cell type that a cell points to, or whose key a value about a cell holds: not deleted, not
+-- given another identifier, not written again under its keys. Its type_key stays open (a value
+-- holds its own copy of the key and of the kind of its type).
+CREATE TRIGGER cell_types_pointed_no_delete BEFORE DELETE ON cell_types
+  WHEN EXISTS (SELECT 1 FROM cells c WHERE c.cell_type_id = OLD.id)
+    OR EXISTS (SELECT 1 FROM answer_values v WHERE v.cell_type_key = OLD.type_key)
+BEGIN
+  SELECT RAISE(ABORT, 'row that a run points to: cell_types');
+END;
+
+CREATE TRIGGER cell_types_pointed_no_insert BEFORE INSERT ON cell_types
+  WHEN EXISTS (SELECT 1 FROM cell_types t
+               WHERE (t.id = NEW.id OR t.type_key = NEW.type_key)
+                 AND (EXISTS (SELECT 1 FROM cells c WHERE c.cell_type_id = t.id)
+                      OR EXISTS (SELECT 1 FROM answer_values v
+                                 WHERE v.cell_type_key = t.type_key)))
+BEGIN
+  SELECT RAISE(ABORT, 'row that a run points to: cell_types');
+END;
+
+CREATE TRIGGER cell_types_pointed_no_update BEFORE UPDATE ON cell_types
+  WHEN (NEW.id IS NOT OLD.id
+        AND (EXISTS (SELECT 1 FROM cells c WHERE c.cell_type_id IN (OLD.id, NEW.id))
+             OR EXISTS (SELECT 1 FROM cell_types t JOIN answer_values v
+                          ON v.cell_type_key = t.type_key
+                        WHERE t.id IN (OLD.id, NEW.id))))
+    OR EXISTS (SELECT 1 FROM cell_types t
+               WHERE t.id <> OLD.id AND t.type_key = NEW.type_key
+                 AND (EXISTS (SELECT 1 FROM cells c WHERE c.cell_type_id = t.id)
+                      OR EXISTS (SELECT 1 FROM answer_values v
+                                 WHERE v.cell_type_key = t.type_key)))
+BEGIN
+  SELECT RAISE(ABORT, 'row that a run points to: cell_types');
 END;
 
 CREATE TRIGGER models_pointed_no_delete BEFORE DELETE ON models

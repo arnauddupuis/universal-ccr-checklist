@@ -19,7 +19,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:universal_ccr_checklist/data/db/run_hash.dart';
 
 /// An invented closed run: two answers, a value about a cell, a value about a
-/// battery, a warning on an answer and a warning on a value.
+/// battery, a warning on an answer, a warning on a value with a bound and a
+/// warning on that value with a tolerance.
 HashedRun inventedRun({
   int unitId = 1,
   int definitionId = 2,
@@ -130,6 +131,9 @@ List<HashedWarning> inventedWarnings() => const [
     limitScale: null,
     limitUnit: null,
     limitNumberRaisesLevel: null,
+    limitDistanceUnscaled: null,
+    limitDistanceScale: null,
+    limitDistanceRaisesLevel: null,
     limitSource: null,
     limitEditedByUser: 0,
   ),
@@ -144,6 +148,26 @@ List<HashedWarning> inventedWarnings() => const [
     limitScale: 2,
     limitUnit: 'mV',
     limitNumberRaisesLevel: 1,
+    limitDistanceUnscaled: null,
+    limitDistanceScale: null,
+    limitDistanceRaisesLevel: null,
+    limitSource: 'printed',
+    limitEditedByUser: 0,
+  ),
+  HashedWarning(
+    answerId: null,
+    answerValueId: 20,
+    level: 'warning',
+    cause: 'invented-tolerance-cause',
+    limitKey: 'invented-tolerance',
+    limitSide: null,
+    limitUnscaled: 1000,
+    limitScale: 2,
+    limitUnit: 'mV',
+    limitNumberRaisesLevel: null,
+    limitDistanceUnscaled: 5,
+    limitDistanceScale: 1,
+    limitDistanceRaisesLevel: 0,
     limitSource: 'printed',
     limitEditedByUser: 0,
   ),
@@ -206,6 +230,9 @@ HashedWarning warningWith(
   int? limitScale,
   String? limitUnit,
   int? limitNumberRaisesLevel,
+  int? limitDistanceUnscaled,
+  int? limitDistanceScale,
+  int? limitDistanceRaisesLevel,
   String? limitSource,
   int? limitEditedByUser,
 }) => HashedWarning(
@@ -219,6 +246,10 @@ HashedWarning warningWith(
   limitScale: limitScale ?? w.limitScale,
   limitUnit: limitUnit ?? w.limitUnit,
   limitNumberRaisesLevel: limitNumberRaisesLevel ?? w.limitNumberRaisesLevel,
+  limitDistanceUnscaled: limitDistanceUnscaled ?? w.limitDistanceUnscaled,
+  limitDistanceScale: limitDistanceScale ?? w.limitDistanceScale,
+  limitDistanceRaisesLevel:
+      limitDistanceRaisesLevel ?? w.limitDistanceRaisesLevel,
   limitSource: limitSource ?? w.limitSource,
   limitEditedByUser: limitEditedByUser ?? w.limitEditedByUser,
 );
@@ -304,6 +335,15 @@ final Map<String, HashedRun Function()> changeOfEachField = {
       withWarning(1, (w) => warningWith(w, limitUnit: 'V')),
   'warning.limitNumberRaisesLevel': () =>
       withWarning(1, (w) => warningWith(w, limitNumberRaisesLevel: 0)),
+  'warning.limitDistanceUnscaled': () =>
+      withWarning(2, (w) => warningWith(w, limitDistanceUnscaled: 6)),
+  // 0.5 written 0.50: the same distance, another scale.
+  'warning.limitDistanceScale': () => withWarning(
+    2,
+    (w) => warningWith(w, limitDistanceUnscaled: 50, limitDistanceScale: 2),
+  ),
+  'warning.limitDistanceRaisesLevel': () =>
+      withWarning(2, (w) => warningWith(w, limitDistanceRaisesLevel: 1)),
   'warning.limitSource': () =>
       withWarning(1, (w) => warningWith(w, limitSource: 'user')),
   'warning.limitEditedByUser': () =>
@@ -397,6 +437,9 @@ void main() {
             limitScale: w.limitScale,
             limitUnit: w.limitUnit,
             limitNumberRaisesLevel: w.limitNumberRaisesLevel,
+            limitDistanceUnscaled: w.limitDistanceUnscaled,
+            limitDistanceScale: w.limitDistanceScale,
+            limitDistanceRaisesLevel: w.limitDistanceRaisesLevel,
             limitSource: w.limitSource,
             limitEditedByUser: w.limitEditedByUser,
           ),
@@ -487,18 +530,23 @@ void main() {
       '["invented.R2","voltage",null,null,null,null,"invented battery",34,1,'
       '"invented text"]],'
       '[[["invented.R1"],null,"info","invented-cause",null,null,null,null,'
-      'null,null,null,0],'
+      'null,null,null,null,null,null,0],'
       '[null,["invented.R1","mv-air",5,null],"critical",'
-      '"invented-other-cause","invented-limit","low",725,2,"mV",1,"printed",'
-      '0]]]',
+      '"invented-other-cause","invented-limit","low",725,2,"mV",1,null,null,'
+      'null,"printed",0],'
+      '[null,["invented.R1","mv-air",5,null],"warning",'
+      '"invented-tolerance-cause","invented-tolerance",null,1000,2,"mV",null,'
+      '5,1,0,"printed",0]]]',
     );
     // The SHA-256 of the text above, computed outside this code base, by
-    // Python's hashlib on 2026-12-06, when version 1, not yet closed, took
-    // the key of the list and the copy of the application texts file
-    // (docs/step-7/seeding.md, "What a run freezes").
+    // Python's hashlib on 2026-12-06, when version 1, in the last change
+    // before it was closed, took the distance of a tolerance as the limit
+    // applied of a warning (review of part b of the second wave, database,
+    // S5). Before that, the same day: the key of the list and the copy of the
+    // application texts file (docs/step-7/seeding.md, "What a run freezes").
     expect(
       runContentHash(inventedRun()),
-      '8d5c67a903e40016e7a2443c8b084a4220d22cf2a36ea8ae6cfa4b72ccf55114',
+      'e61d01dfb02fd607350b58ab61195369b5ece734d87bad179e0419602fe4f914',
     );
   });
 

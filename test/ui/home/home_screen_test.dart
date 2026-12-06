@@ -156,12 +156,14 @@ void main() {
     );
   });
 
-  testWidgets('only a sealed sheet has no notice: a draft, and a file with '
-      'no sheet, carry it', (tester) async {
-    for (final (sheet, notices) in [
-      (SheetStatus.sealed, 0),
-      (SheetStatus.draft, 1),
-      (SheetStatus.none, 1),
+  testWidgets('the screen shows the notice exactly where the repository '
+      'says that a model needs it, whatever the state of its own sheet: the '
+      'screen computes nothing', (tester) async {
+    for (final (sheet, needed) in [
+      (SheetStatus.sealed, true),
+      (SheetStatus.sealed, false),
+      (SheetStatus.draft, true),
+      (SheetStatus.none, true),
     ]) {
       final model = inventedCatalogue().last;
       await _startOnHome(
@@ -173,12 +175,17 @@ void main() {
               name: model.name,
               defaultLanguage: model.defaultLanguage,
               sheet: sheet,
+              showsDraftNotice: needed,
               lists: model.lists,
             ),
           ]),
         ),
       );
-      expect(_notice, findsNWidgets(notices), reason: sheet.name);
+      expect(
+        _notice,
+        findsNWidgets(needed ? 1 : 0),
+        reason: '${sheet.name} $needed',
+      );
     }
   });
 

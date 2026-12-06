@@ -532,7 +532,7 @@ void main() {
         );
       final layer = await openIn(f.dir);
       final report = await layer.verifyClosedRunHashes();
-      expect(report.checkedRuns, 2);
+      expect(report.checkedRuns, f.closed.length);
       expect(report.mismatches, isEmpty);
       await layer.completeRun(f.open);
       expect(await layer.verifyRunHash(f.open), isNull);
@@ -649,7 +649,7 @@ void main() {
       );
     final layer = await openIn(f.dir);
     final report = await layer.verifyClosedRunHashes();
-    expect(report.checkedRuns, 2);
+    expect(report.checkedRuns, f.closed.length);
     expect(report.mismatches, isEmpty);
     await layer.close();
   });
@@ -701,13 +701,15 @@ void main() {
     const tables = ['cells', 'units', 'checklist_definitions', 'models'];
     int count(String t) =>
         db.select('SELECT count(*) AS n FROM "$t"').single['n'] as int;
-    // The rows of the fixture, which runs point to: the shipped definition
-    // and the created one copied from it, one of each of the others.
+    // The rows of the fixture, which runs point to: the shipped definition,
+    // the created one copied from it, the imported one and an older shipped
+    // one; the galvanic cell and the solid state cell; one unit and one
+    // model.
     final before = {for (final t in tables) t: count(t)};
     expect(before, {
-      'cells': 1,
+      'cells': 2,
       'units': 1,
-      'checklist_definitions': 2,
+      'checklist_definitions': 4,
       'models': 1,
     });
     final o = addOthers(db, f);

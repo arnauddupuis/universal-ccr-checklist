@@ -146,12 +146,15 @@ void main() {
   });
 
   group('when the data cannot be opened, the file is left as it was', () {
+    // Each case shows the failure screen, whose text says "Nothing was
+    // deleted": every file under the folders is still there, byte for byte.
     Future<void> expectFailure(
       TemporaryDatabaseLocation location,
       List<ShippedFile> files,
       DataStage stage,
-      String causeType,
-    ) async {
+      String causeType, {
+      DatabaseFileProblem? problem,
+    }) async {
       final before = _filesUnder(location.root);
       final log = RecordingLog();
       final data = _data(location, files, log);
@@ -160,7 +163,8 @@ void main() {
         throwsA(
           isA<ApplicationDataException>()
               .having((e) => e.stage, 'stage', stage)
-              .having((e) => e.causeType, 'cause', causeType),
+              .having((e) => e.causeType, 'cause', causeType)
+              .having((e) => e.problem, 'problem', problem),
         ),
       );
       // The same failure at the next ask: it opens once.
@@ -168,10 +172,13 @@ void main() {
       await data.close();
       expect(_filesUnder(location.root), before);
       expect(log.errors, hasLength(1));
-      expect(
-        log.errors.single.message,
-        'The data of the application could not be opened',
-      );
+      final entry = log.errors.single;
+      expect(entry.message, 'The data of the application could not be opened');
+      // The kind of the refusal, as the word of an enum (decision D7).
+      expect(entry.fields.map((f) => '${f.name}=${f.text}'), [
+        'stage=${stage.name}',
+        if (problem != null) 'problem=${problem.name}',
+      ]);
     }
 
     test('a file that is not a database', () async {
@@ -185,6 +192,7 @@ void main() {
         inventedFiles(),
         DataStage.database,
         'DatabaseFileRefusedException',
+        problem: DatabaseFileProblem.notADatabase,
       );
     });
 
@@ -203,6 +211,7 @@ void main() {
           inventedFiles(),
           DataStage.database,
           'DatabaseFileRefusedException',
+          problem: DatabaseFileProblem.unknownSchemaVersion,
         );
       },
     );
@@ -262,6 +271,71 @@ void main() {
         'StateError',
       );
     });
+
+    test(
+      'a SQLite file of another application at schema version 1, in '
+      'rollback journal mode: refused, and the log says why with a word, '
+      'never a text (review of part b, database S4 and start-up 2)',
+      () async {
+        final location = TemporaryDatabaseLocation(_temporaryFolder());
+        location.data.createSync(recursive: true);
+        raw.sqlite3.open(location.file.path)
+          ..execute('PRAGMA journal_mode = DELETE')
+          ..execute('CREATE TABLE t (x)')
+          ..execute("INSERT INTO t VALUES ('invented text of another file')")
+          ..execute('PRAGMA user_version = 1')
+          ..close();
+        await expectFailure(
+          location,
+          inventedFiles(),
+          DataStage.database,
+          'DatabaseFileRefusedException',
+          problem: DatabaseFileProblem.notThisApplication,
+        );
+      },
+    );
+
+    test('the schema of this application with one table dropped by another '
+        'tool: refused before anything is written', () async {
+      final location = TemporaryDatabaseLocation(_temporaryFolder());
+      final first = _data(location, inventedFiles(), RecordingLog());
+      await first.open();
+      await first.close();
+      raw.sqlite3.open(location.file.path)
+        ..execute('PRAGMA journal_mode = DELETE')
+        ..execute('DROP TABLE answer_values')
+        ..close();
+      await expectFailure(
+        location,
+        inventedFiles(),
+        DataStage.database,
+        'DatabaseFileRefusedException',
+        problem: DatabaseFileProblem.schemaNotKept,
+      );
+    });
+
+    test(
+      'a database that another connection holds locked is a failure of '
+      'the database, not a refused file (review of part b, start-up 3)',
+      () async {
+        final location = TemporaryDatabaseLocation(_temporaryFolder());
+        final first = _data(location, inventedFiles(), RecordingLog());
+        await first.open();
+        await first.close();
+        final holder = raw.sqlite3.open(location.file.path)
+          ..execute('PRAGMA journal_mode = DELETE')
+          ..execute('BEGIN EXCLUSIVE')
+          ..execute("UPDATE models SET name = 'Invented held'");
+        addTearDown(holder.close);
+        await expectFailure(
+          location,
+          inventedFiles(),
+          DataStage.database,
+          'DatabaseFailureException',
+        );
+        holder.execute('ROLLBACK');
+      },
+    );
 
     test('folders that the platform cannot give', () async {
       final log = RecordingLog();

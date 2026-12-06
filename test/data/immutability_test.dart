@@ -25,7 +25,8 @@ import 'package:universal_ccr_checklist/data/seeding/frozen_copies.dart';
 import 'package:universal_ccr_checklist/data/seeding/shipped_content.dart';
 
 import 'db/support.dart';
-import 'seeding/support.dart' show fileText, inventedFiles, userModelJson;
+import 'seeding/support.dart'
+    show fileText, inventedFiles, sealedModelJson, userModelJson;
 
 const _closed = ['completed', 'aborted'];
 const _marker = 'closed run is immutable';
@@ -222,12 +223,24 @@ class RunsFixture {
     this.completed,
     this.aborted,
     this.open,
-    this.closedRunsDefinitionId,
-  );
+    this.closedRunsDefinitionId, {
+    required this.scanned,
+    required this.app,
+  });
   final Directory dir;
   final Seeded s;
   final int completed;
   final int aborted;
+
+  /// A completed run scanned from paper, of an imported definition, with a
+  /// value about a cell of a solid state type.
+  final int scanned;
+
+  /// An aborted run made in the application, of a shipped definition.
+  final int app;
+
+  /// Every closed run.
+  List<int> get closed => [completed, aborted, scanned, app];
 
   /// The run in progress, of the shipped definition `s.definitionId`.
   final int open;
@@ -237,16 +250,24 @@ class RunsFixture {
   final int closedRunsDefinitionId;
 }
 
-/// A database file with a completed run, an aborted run and a run in
-/// progress, each with an answer, values and a warning. Closed afterwards.
-/// The kept file of the schema is this file (db/kept/kept_file_test.dart).
+/// A database file with four closed runs and a run in progress, each with
+/// answers, values and warnings. Closed afterwards. The kept file of the
+/// schema is this file (db/kept/kept_file_test.dart).
 ///
-/// The closed runs hold no default value where a default could stand
-/// (review of the corrections, N3): they run a created definition that the
-/// user altered from the shipped one, they are typed from paper with a copy
-/// of the levels that is not empty (`closedRun`), and the clock of the
-/// database moves one invented second at each reading, so that each run
-/// closes after it started.
+/// The completed and the aborted runs hold no default value where a default
+/// could stand (review of the corrections, N3): they run a created
+/// definition that the user altered from the shipped one, they are typed
+/// from paper with a copy of the levels that is not empty (`closedRun`), and
+/// the clock of the database moves one invented second at each reading, so
+/// that each run closes after it started.
+///
+/// Together the closed runs hold every word that version 1 stores (review of
+/// part b, database, M1): the states of an answer, the levels of a warning
+/// and its two sides, a warning whose limit is a tolerance, the three
+/// origins of a run (typed, scanned, app) and of a definition (created,
+/// imported, shipped), the kinds of a cell (a value about a galvanic cell
+/// and one about a solid state cell). Every closed run reads from its own
+/// row.
 Future<RunsFixture> makeFixture() async {
   final dir = testFolder();
   var seconds = 0;
@@ -255,6 +276,14 @@ Future<RunsFixture> makeFixture() async {
     () => fixedNow().add(Duration(seconds: seconds++)),
   );
   final s = await seed(db);
+  final solidType = await db.addCellType(
+    typeKey: 'invented-solid-type',
+    technology: CellTechnology.solidState,
+    levels: const [],
+  );
+  final solidCell = await db.addCell(
+    NewCell(unitId: s.unitId, cellTypeId: solidType, position: 2),
+  );
   // The closed runs can be read from their own rows (docs/step-7/seeding.md,
   // "What a run freezes"): a created model file of a user as the body of
   // their definition, and the invented cell types and texts files as they
@@ -289,16 +318,58 @@ Future<RunsFixture> makeFixture() async {
       ),
     ],
   );
-  Future<int> closed({required bool aborted}) => closedRun(
+  // The same model file of the user, imported; and a shipped model file, as
+  // an older version of a shipped list (version 0: the invented shipped
+  // files ship the version 1 of it, so that seeding them over this file
+  // retires it and writes nothing over it).
+  final imported = await db.addDefinition(
+    NewDefinition(
+      modelId: s.modelId,
+      definitionKey: 'mini.L1',
+      version: '1',
+      kind: DefinitionKind.checklist,
+      origin: Origin.imported,
+      bodyJson: fileText(userModelJson()),
+    ),
+  );
+  final shipped = await db.addDefinition(
+    NewDefinition(
+      modelId: s.modelId,
+      definitionKey: 'mini.L1',
+      version: '0',
+      kind: DefinitionKind.checklist,
+      origin: Origin.shipped,
+      bodyJson: fileText(sealedModelJson()),
+    ),
+  );
+  Future<int> closed({
+    required bool aborted,
+    required int definitionId,
+    RunOrigin origin = RunOrigin.typed,
+    int? solidStateCellId,
+  }) => closedRun(
     db,
     s,
     aborted: aborted,
-    definitionId: created,
+    definitionId: definitionId,
     cellTypesJson: copies.cellTypesJson,
     appTextsJson: copies.appTextsJson,
+    origin: origin,
+    solidStateCellId: solidStateCellId,
   );
-  final completed = await closed(aborted: false);
-  final aborted = await closed(aborted: true);
+  final completed = await closed(aborted: false, definitionId: created);
+  final aborted = await closed(aborted: true, definitionId: created);
+  final scanned = await closed(
+    aborted: false,
+    definitionId: imported,
+    origin: RunOrigin.scanned,
+    solidStateCellId: solidCell,
+  );
+  final app = await closed(
+    aborted: true,
+    definitionId: shipped,
+    origin: RunOrigin.app,
+  );
   final open = await startInventedRun(db, s);
   await db.saveStepState(open, 'invented.R1', StepState.passed);
   final v = await db.saveValue(
@@ -317,7 +388,16 @@ Future<RunsFixture> makeFixture() async {
     ),
   );
   await db.close();
-  return RunsFixture(dir, s, completed, aborted, open, created);
+  return RunsFixture(
+    dir,
+    s,
+    completed,
+    aborted,
+    open,
+    created,
+    scanned: scanned,
+    app: app,
+  );
 }
 
 raw.Database rawOpen(Directory dir) {
@@ -589,7 +669,10 @@ void main() {
         [status, f.completed],
       );
     }
-    expect(db.select('SELECT count(*) AS n FROM runs').single['n'], 3);
+    expect(
+      db.select('SELECT count(*) AS n FROM runs').single['n'],
+      f.closed.length + 1,
+    );
   });
 
   test('CHK-14 CHK-37 a run is not closed without the frozen copy of its '
@@ -704,7 +787,10 @@ void main() {
     ]) {
       expect(() => db.execute(sql), throwsA(isA<raw.SqliteException>()));
     }
-    expect(db.select('SELECT count(*) AS n FROM runs').single['n'], 3);
+    expect(
+      db.select('SELECT count(*) AS n FROM runs').single['n'],
+      f.closed.length + 1,
+    );
   });
 
   test(
@@ -813,6 +899,7 @@ void main() {
       'cellTypes',
       'levelsOf',
       'levels',
+      'currentLevels',
       'editLevel',
       'addCell',
       'setCellRemovalDate',
@@ -1055,14 +1142,20 @@ List<String> bypassFindings(Map<String, String> sources) {
       "execute('PRAGMA foreign_keys = ON;')",
       "execute('PRAGMA recursive_triggers = ON;')",
       r"select('PRAGMA $pragma;')",
-      // The check of the file, which reads and writes nothing.
+      // The check of the file, which reads and writes nothing: its version,
+      // the identifier of the application, its schema and its fingerprint.
       "select('PRAGMA user_version;')",
+      "select('PRAGMA application_id;')",
       "select('SELECT count(*) FROM sqlite_master;')",
+      'select("SELECT type, name, tbl_name, sql FROM sqlite_master '
+          "WHERE substr(name, 1, 7) <> 'sqlite_' ORDER BY type, name;\",)",
     ],
     'lib/data/db/drift_local_database.dart': [r"customSelect('PRAGMA $name')"],
-    // The version written in the transaction that creates a new file.
+    // The version and the identifier of the application, written in the
+    // transaction that creates a new file.
     'lib/data/db/app_database.dart': [
       r"customStatement('PRAGMA user_version = $currentSchemaVersion;')",
+      r"customStatement('PRAGMA application_id = $applicationId;')",
     ],
     'lib/data/db/schema_upgrade.dart': [
       "customStatement('PRAGMA foreign_keys = OFF;')",

@@ -13,6 +13,7 @@ import '../../core/dates/calendar_date.dart';
 import '../../core/dates/clock_time.dart';
 import '../../core/dates/parse_result.dart';
 import '../../core/numbers/exact_decimal.dart';
+import '../format/format_model.dart' show Quantity;
 import 'app_database.dart' hide BatteryValue;
 import 'local_database.dart';
 import 'manufacture_date.dart';
@@ -20,6 +21,10 @@ import 'run_hash.dart';
 
 /// The text that starts the error of every trigger of immutability.
 const String closedRunMarker = 'closed run is immutable';
+
+/// The text that starts the error of every trigger that refuses a new row on
+/// a shipped row that the installed application no longer ships.
+const String retiredRowMarker = 'retired row';
 
 /// The message of SQLite when the unique index `runs_one_in_progress` refuses
 /// a second run in progress.
@@ -62,6 +67,8 @@ LocalDatabaseException mapDatabaseError(Object error, StackTrace stack) {
       _constraintCheck => ConstraintKind.check,
       _constraintUnique || _constraintPrimaryKey => ConstraintKind.unique,
       _constraintNotNull => ConstraintKind.notNull,
+      _constraintTrigger when message.startsWith(retiredRowMarker) =>
+        ConstraintKind.retired,
       _constraintTrigger => ConstraintKind.rule,
       _ => ConstraintKind.other,
     }, message);
@@ -325,6 +332,16 @@ class DriftLocalDatabase implements LocalDatabase {
     return [for (final r in rows) _levelRow(r)];
   });
 
+  @override
+  Future<List<CellTypeLevel>> currentLevels() => _read(() async {
+    final rows =
+        await (_db.select(_db.cellTypeLevels)
+              ..where((l) => l.retired.equals(0))
+              ..orderBy([(l) => OrderingTerm.asc(l.id)]))
+            .get();
+    return [for (final r in rows) _levelRow(r)];
+  });
+
   CellTypeLevel _levelRow(CellTypeLevelRecord r) => CellTypeLevel(
     id: r.id,
     levelKey: r.levelKey,
@@ -346,11 +363,42 @@ class DriftLocalDatabase implements LocalDatabase {
       );
     }
     _storableLevel('level', 'quantity', limit);
-    final n =
-        await (_db.update(_db.cellTypeLevels)
-              ..where((l) => l.id.equals(levelId)))
-            .write(_levelColumns(limit).copyWith(edited: const Value(1)));
-    if (n != 1) throw StateError('no level $levelId');
+    final row = await (_db.select(
+      _db.cellTypeLevels,
+    )..where((l) => l.id.equals(levelId))).getSingleOrNull();
+    if (row == null) throw StateError('no level $levelId');
+    // The limit of a part lives in the worksheet definition: the level holds
+    // no number to edit, and a bound written over it would leave the part.
+    if (row.form == 'part') {
+      throw ArgumentError.value(
+        levelId,
+        'levelId',
+        'the limit of this level is that of a part of a worksheet '
+            'definition: it is not edited as a level',
+      );
+    }
+    // The unit of the edit is one that the quantity of the level allows
+    // (docs/step-7/checklist-format.md, "The cell types file"), so that the
+    // cell types file with the edit decodes.
+    final quantity =
+        Quantity.values.where((q) => q.wire == row.quantity).firstOrNull ??
+        (throw ArgumentError.value(
+          levelId,
+          'levelId',
+          'the quantity of this level is not one of the file format',
+        ));
+    final unit = switch (limit) {
+      BoundLevel(:final unit) || ToleranceLevel(:final unit) => unit,
+      PartLevel() || UndecidedLevel() => null,
+    };
+    if (!quantity.units.any((u) => u.wire == unit)) {
+      throw ArgumentError(
+        'the unit is not one of the quantity ${quantity.wire} of the level',
+        'limit',
+      );
+    }
+    await (_db.update(_db.cellTypeLevels)..where((l) => l.id.equals(levelId)))
+        .write(_levelColumns(limit).copyWith(edited: const Value(1)));
   });
 
   @override
@@ -460,7 +508,37 @@ class DriftLocalDatabase implements LocalDatabase {
   );
 
   @override
-  Future<int> startRun(NewRun run) => _write(() async {
+  Future<int> startRun(NewRun run, {RunCheck? check}) async {
+    // What [check] throws refuses the run as it is, not as a failure of the
+    // database: it is kept here, the transaction is rolled back, and it is
+    // thrown again.
+    Object? refusal;
+    StackTrace? refusalStack;
+    try {
+      return await _write(() async {
+        final id = await _insertRun(run);
+        if (check != null) {
+          final row = await (_db.select(
+            _db.runs,
+          )..where((x) => x.id.equals(id))).getSingle();
+          try {
+            check(_runRow(row));
+          } catch (e, s) {
+            refusal = e;
+            refusalStack = s;
+            rethrow;
+          }
+        }
+        return id;
+      });
+    } catch (_) {
+      final refused = refusal;
+      if (refused != null) Error.throwWithStackTrace(refused, refusalStack!);
+      rethrow;
+    }
+  }
+
+  Future<int> _insertRun(NewRun run) async {
     _storable(run.diverName, 'diverName');
     _storable(run.cellTypesJson, 'cellTypesJson');
     _storable(run.appTextsJson, 'appTextsJson');
@@ -512,7 +590,7 @@ class DriftLocalDatabase implements LocalDatabase {
             lastChangedAt: now,
           ),
         );
-  });
+  }
 
   @override
   Future<RunRow?> run(int id) => _read(() async {
@@ -690,11 +768,13 @@ class DriftLocalDatabase implements LocalDatabase {
   Future<int> recordWarning(NewWarning warning) => _write(() async {
     final limit = warning.limit;
     final value = limit.value;
+    final distance = limit.distance;
     _storable(warning.cause, 'cause');
     _storable(limit.limitKey, 'limitKey');
     _storable(limit.unit, 'unit');
     _storable(limit.source, 'source');
     final unscaled = value == null ? null : _scaled(value);
+    final distanceUnscaled = distance == null ? null : _scaled(distance);
     await _touch(warning.runId);
     return _db
         .into(_db.recordedWarnings)
@@ -714,6 +794,13 @@ class DriftLocalDatabase implements LocalDatabase {
               limit.numberRaisesLevel == null
                   ? null
                   : _bit(limit.numberRaisesLevel!),
+            ),
+            limitDistanceUnscaled: Value(distanceUnscaled),
+            limitDistanceScale: Value(distance?.scale),
+            limitDistanceRaisesLevel: Value(
+              limit.distanceRaisesLevel == null
+                  ? null
+                  : _bit(limit.distanceRaisesLevel!),
             ),
             limitSource: Value(limit.source),
             limitEditedByUser: _bit(limit.editedByUser),
@@ -876,6 +963,9 @@ class DriftLocalDatabase implements LocalDatabase {
             limitScale: row.integer(w.limitScale),
             limitUnit: row.text(w.limitUnit),
             limitNumberRaisesLevel: row.integer(w.limitNumberRaisesLevel),
+            limitDistanceUnscaled: row.integer(w.limitDistanceUnscaled),
+            limitDistanceScale: row.integer(w.limitDistanceScale),
+            limitDistanceRaisesLevel: row.integer(w.limitDistanceRaisesLevel),
             limitSource: row.text(w.limitSource),
             limitEditedByUser: row.integer(w.limitEditedByUser)!,
           ),
@@ -1117,6 +1207,15 @@ class DriftLocalDatabase implements LocalDatabase {
             numberRaisesLevel: r.limitNumberRaisesLevel == null
                 ? null
                 : r.limitNumberRaisesLevel == 1,
+            distance: r.limitDistanceUnscaled == null
+                ? null
+                : ExactDecimal.fromScaledInt(
+                    r.limitDistanceUnscaled!,
+                    r.limitDistanceScale!,
+                  ),
+            distanceRaisesLevel: r.limitDistanceRaisesLevel == null
+                ? null
+                : r.limitDistanceRaisesLevel == 1,
             source: r.limitSource,
             editedByUser: r.limitEditedByUser == 1,
           ),

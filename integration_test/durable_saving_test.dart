@@ -45,6 +45,7 @@ import 'package:universal_ccr_checklist/data/db/local_database.dart';
 import 'package:universal_ccr_checklist/data/db/open_local_database.dart';
 import 'package:universal_ccr_checklist/data/format/format_model.dart'
     as format;
+import 'package:universal_ccr_checklist/data/repositories/run_starter.dart';
 import 'package:universal_ccr_checklist/data/seeding/frozen_copies.dart';
 import 'package:universal_ccr_checklist/data/settings/settings_store.dart';
 import 'package:universal_ccr_checklist/startup/application_data.dart';
@@ -283,16 +284,14 @@ void main() {
             NewCell(unitId: unit, cellTypeId: type.id, position: position),
           ),
       ];
-      final copies = frozenCopiesOf(opened.content, await db.levels());
-      Future<int> start() => db.startRun(
-        NewRun(
-          unitId: unit,
-          definitionId: definition.id,
-          date: CalendarDate(2026, 1, 2),
-          origin: RunOrigin.app,
-          cellTypesJson: copies.cellTypesJson,
-          appTextsJson: copies.appTextsJson,
-        ),
+      // The one way the application starts a run: the copies of the real
+      // shipped files, and a row that decodes.
+      final starter = RunStarter(database: db, content: opened.content);
+      Future<int> start() => starter.start(
+        unitId: unit,
+        definitionId: definition.id,
+        date: CalendarDate(2026, 1, 2),
+        origin: RunOrigin.app,
       );
 
       // A history of closed runs, written through the layer.
@@ -307,6 +306,10 @@ void main() {
         }
       }
       history.stop();
+      // Every closed run is read from its own row (decision D30).
+      for (final run in await db.runsOf(unit)) {
+        expect(decodeFrozenRun(run).list.id, list.id);
+      }
 
       // The timed run: one transaction per field change.
       final runId = await start();

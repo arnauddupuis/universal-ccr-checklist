@@ -524,7 +524,7 @@ void main() {
       final shipped = (await db.levelsOf(s.cellTypeId)).single;
       expect(shipped.edited, isFalse);
       expect(shipped.levelKey, 'invented-level');
-      expect(shipped.quantity, 'invented-quantity');
+      expect(shipped.quantity, 'millivoltsInAir');
       expect(shipped.scope, LevelScope.type);
       expect(shipped.cellTypeId, s.cellTypeId);
       expect(shipped.limit, inventedLevel().limit);
@@ -561,6 +561,65 @@ void main() {
       );
       await db.close();
     });
+
+    test(
+      'an edit is refused, before anything is written, in a unit that the '
+      'quantity of the level does not allow, on a level whose limit is that '
+      'of a part of a worksheet definition, and on a level of a quantity '
+      'the file format does not know (review of part b, seeding, S1)',
+      () async {
+        final db = await openIn(testFolder());
+        final s = await seed(db);
+        final part = await db.addCellType(
+          typeKey: 'invented-part-type',
+          technology: CellTechnology.galvanic,
+          levels: const [
+            CellTypeLevel(
+              levelKey: 'invented-part-level',
+              scope: LevelScope.type,
+              quantity: 'linearity',
+              limit: PartLevel('invented.WP4'),
+            ),
+            CellTypeLevel(
+              levelKey: 'invented-unknown-quantity',
+              scope: LevelScope.type,
+              quantity: 'invented-quantity',
+              limit: UndecidedLevel(),
+            ),
+          ],
+        );
+        final shipped = (await db.levelsOf(s.cellTypeId)).single;
+        final [partLevel, unknown] = await db.levelsOf(part);
+        BoundLevel inUnit(String unit) => BoundLevel(
+          level: WarningLevel.warning,
+          side: LimitSide.low,
+          numberRaisesLevel: false,
+          value: ExactDecimal.parse('7.5'),
+          unit: unit,
+        );
+        final before = await db.levels();
+        // The quantity of the invented level is millivolts in air: in mV only.
+        for (final unit in ['years', 'V', '%', 'invented-unit']) {
+          await expectLater(
+            db.editLevel(shipped.id!, inUnit(unit)),
+            throwsArgumentError,
+            reason: unit,
+          );
+        }
+        await expectLater(
+          db.editLevel(partLevel.id!, inUnit('%')),
+          throwsArgumentError,
+        );
+        await expectLater(
+          db.editLevel(unknown.id!, inUnit('mV')),
+          throwsArgumentError,
+        );
+        expect(await db.levels(), before);
+        await db.editLevel(shipped.id!, inUnit('mV'));
+        expect((await db.levelsOf(s.cellTypeId)).single.edited, isTrue);
+        await db.close();
+      },
+    );
 
     test('the cell types, each with its levels, and the kind of a cell as the '
         'file format writes it', () async {

@@ -36,8 +36,8 @@ void main() {
 
   testWidgets('the shipped files decode, seed, and the home screen lists '
       'every model and list of them: an undecided name or title as not '
-      'decided, and the notice of a draft on every model whose sheet is not '
-      'sealed', (tester) async {
+      'decided, and the notice of a draft on every model whose model, cell '
+      'types and application texts files are not all sealed', (tester) async {
     final models = await tester.runAsync(() async {
       final content = decodeShippedFiles(
         await AssetShippedFiles(rootBundle).read(),
@@ -63,6 +63,14 @@ void main() {
             m.loaded.file.lists.map((l) => l.id),
           );
           expect(model.sheet, m.loaded.sheetStatus);
+          expect(
+            model.showsDraftNotice,
+            [
+              m.loaded.sheetStatus,
+              content.cellTypes.sheetStatus,
+              content.appTexts.sheetStatus,
+            ].any((s) => s != SheetStatus.sealed),
+          );
         }
         return listed;
       } finally {
@@ -75,7 +83,7 @@ void main() {
       data: FixedApplicationData(catalogue: FixedCatalogue(models!)),
     );
     final en = lookupAppLocalizations(const Locale('en'));
-    final drafts = models.where((m) => m.sheet != SheetStatus.sealed).length;
+    final drafts = models.where((m) => m.showsDraftNotice).length;
     expect(find.text(en.homeDraftNotice), findsNWidgets(drafts));
     for (final model in models) {
       final name = model.name.valueOrNull?.entries['en'];

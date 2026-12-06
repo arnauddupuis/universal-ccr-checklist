@@ -13,6 +13,7 @@ import 'package:universal_ccr_checklist/data/format/format_model.dart'
     as format;
 import 'package:universal_ccr_checklist/data/format/format_values.dart';
 import 'package:universal_ccr_checklist/data/format/shared_decoders.dart';
+import 'package:universal_ccr_checklist/data/repositories/run_starter.dart';
 import 'package:universal_ccr_checklist/data/seeding/frozen_copies.dart';
 import 'package:universal_ccr_checklist/data/seeding/seeding.dart';
 import 'package:universal_ccr_checklist/data/seeding/shipped_content.dart';
@@ -674,19 +675,18 @@ void main() {
       db,
       'trial',
     ))[('trial.L1', '2')]!;
-    final copies = frozenCopiesOf(content, await db.levels());
+    final copies = frozenCopiesOf(content, await db.currentLevels());
+    final starter = RunStarter(database: db, content: content);
     final runIds = <int>[];
     for (final aborted in [false, true]) {
-      final runId = await db.startRun(
-        NewRun(
-          unitId: unit,
-          definitionId: definition.id,
-          date: CalendarDate(2026, 1, 2),
-          origin: RunOrigin.app,
-          cellTypesJson: copies.cellTypesJson,
-          appTextsJson: copies.appTextsJson,
-        ),
+      // The one way the application starts a run.
+      final runId = await starter.start(
+        unitId: unit,
+        definitionId: definition.id,
+        date: CalendarDate(2026, 1, 2),
+        origin: RunOrigin.app,
       );
+      expect((await db.run(runId))!.cellTypesJson, copies.cellTypesJson);
       await db.saveStepState(runId, 'trial.R6', StepState.passed);
       await db.saveValue(
         runId,
@@ -755,6 +755,46 @@ void main() {
         models: {'trial.json': model, 'mini.json': sealedModelJson()},
       ),
     );
+    // Then the list of the runs is no longer shipped (with the reminder
+    // shown after it and the worksheets its rows fill), then their model,
+    // then the worksheet definition changes (review of part b, seeding, R1).
+    final withoutTheList = mutate(
+      mutate(model, r'$.lists', (model['lists']! as List).skip(2).toList()),
+      r'$.worksheets',
+      <Object?>[],
+    );
+    await seedFiles(
+      db,
+      inventedFiles(
+        cellTypes: cellTypes,
+        appTexts: appTexts,
+        models: {'trial.json': withoutTheList, 'mini.json': sealedModelJson()},
+      ),
+    );
+    expect((await db.definition(definition.id))!.retired, isTrue);
+    await seedFiles(
+      db,
+      inventedFiles(
+        cellTypes: cellTypes,
+        appTexts: appTexts,
+        models: {'mini.json': sealedModelJson()},
+      ),
+    );
+    expect((await modelOf(db, 'trial')).retired, isTrue);
+    cellTypes = mutate(
+      cellTypes,
+      r'$.worksheetDefinitions[0].parts[1].shown.decimals',
+      2,
+    );
+    final (latest, _) = await seedFiles(
+      db,
+      inventedFiles(
+        cellTypes: cellTypes,
+        appTexts: appTexts,
+        models: {'mini.json': sealedModelJson()},
+      ),
+    );
+    expect(latest.cellTypes.definitions, isNot(content.cellTypes.definitions));
     // And the user edits another level.
     final lv5 = await levelOf(db, 'cell-types.LV5');
     await db.editLevel(
@@ -861,12 +901,12 @@ void main() {
         .copySync('${dir.path}/universal_ccr_checklist.sqlite');
     final db = await openIn(dir);
     final before = await db.verifyClosedRunHashes();
-    expect(before.checkedRuns, 2);
+    expect(before.checkedRuns, 4);
     expect(before.mismatches, isEmpty);
     final oldModels = await db.models();
     await seedFiles(db, inventedFiles());
     final after = await db.verifyClosedRunHashes();
-    expect(after.checkedRuns, 2);
+    expect(after.checkedRuns, 4);
     expect(after.mismatches, isEmpty);
     // The shipped model of the kept file is not shipped by these files: it
     // is kept, retired, with its definition that the run in progress runs.

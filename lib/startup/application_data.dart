@@ -28,8 +28,9 @@ enum DataStage {
 /// renamed or created again in its place: the database file is as it was
 /// (docs/step-7/seeding.md, "When the data cannot be opened").
 final class ApplicationDataException implements Exception {
-  /// A failure at [stage], whose cause had the type [causeType].
-  const ApplicationDataException(this.stage, this.causeType);
+  /// A failure at [stage], whose cause had the type [causeType]; [problem]
+  /// says why the database file was refused, when it was.
+  const ApplicationDataException(this.stage, this.causeType, {this.problem});
 
   /// Where it failed.
   final DataStage stage;
@@ -38,8 +39,14 @@ final class ApplicationDataException implements Exception {
   /// a diver typed (decision D7).
   final String causeType;
 
+  /// Why the database file was refused, for a
+  /// [DatabaseFileRefusedException]; null otherwise.
+  final DatabaseFileProblem? problem;
+
   @override
-  String toString() => 'ApplicationDataException(${stage.name}, $causeType)';
+  String toString() =>
+      'ApplicationDataException(${stage.name}, $causeType'
+      '${problem == null ? '' : ', ${problem!.name}'})';
 }
 
 /// The data of the application as the screens reach it.
@@ -164,10 +171,19 @@ class DatabaseApplicationData implements ApplicationData {
         seeding: seeding,
       );
     } catch (error, stackTrace) {
+      // Why a file was refused is a word of an enum, never a text (decision
+      // D7): a file that is locked or cannot be written is a failure of the
+      // database, not a refused file.
+      final problem = error is DatabaseFileRefusedException
+          ? error.problem
+          : null;
       log.log(
         LogLevel.error,
         'The data of the application could not be opened',
-        fields: [LogField.kind('stage', stage)],
+        fields: [
+          LogField.kind('stage', stage),
+          if (problem != null) LogField.kind('problem', problem),
+        ],
         error: error,
         stackTrace: stackTrace,
       );
@@ -178,7 +194,11 @@ class DatabaseApplicationData implements ApplicationData {
           // Closing is best effort: the failure above is what is reported.
         }
       }
-      throw ApplicationDataException(stage, '${error.runtimeType}');
+      throw ApplicationDataException(
+        stage,
+        '${error.runtimeType}',
+        problem: problem,
+      );
     }
   }
 }

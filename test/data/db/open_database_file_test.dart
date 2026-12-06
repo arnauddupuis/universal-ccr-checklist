@@ -3,6 +3,7 @@
 // renamed or created again (docs/step-7/database.md, "The file and its
 // connection"). Every file here is an invented TEST FIXTURE.
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -36,6 +37,18 @@ Future<void> expectRefusedAsIs(File file, DatabaseFileProblem problem) async {
   expect(filesOf(file.parent), before);
 }
 
+/// Opens [file] and expects a failure of the database, not a refusal of the
+/// file: [DatabaseFailureException], with the folder of the file exactly as
+/// it was.
+Future<void> expectFailureAsIs(File file) async {
+  final before = filesOf(file.parent);
+  await expectLater(
+    openLocalDatabase(file),
+    throwsA(isA<DatabaseFailureException>()),
+  );
+  expect(filesOf(file.parent), before);
+}
+
 /// A database of the layer in [dir], closed, whose schema version is then
 /// set to [version] by another tool, in the journal mode [journal].
 Future<File> databaseOfVersion(
@@ -54,12 +67,76 @@ Future<File> databaseOfVersion(
   return file;
 }
 
+/// The fingerprint of the schema of the file [file], read by a raw
+/// connection.
+String fingerprintOf(File file) {
+  final db = raw.sqlite3.open(file.path);
+  try {
+    return schemaFingerprint(db);
+  } finally {
+    db.close();
+  }
+}
+
+/// A closed database file of the layer in [dir], with invented rows.
+Future<File> databaseOfTheLayer(Directory dir) async {
+  final db = await openIn(dir);
+  await seed(db);
+  await db.close();
+  return databaseFile(dir);
+}
+
 void main() {
   test('the version that the check of the file knows is the version of the '
       'schema', () async {
     final db = AppDriftDatabase(NativeDatabase.memory());
     addTearDown(db.close);
     expect(currentSchemaVersion, db.schemaVersion);
+  });
+
+  test('the kept fingerprint of the current version is that of a file the '
+      'schema creates; every version up to it has one', () async {
+    final file = await databaseOfTheLayer(testFolder());
+    expect(
+      keptSchemaFingerprints[currentSchemaVersion],
+      contains(fingerprintOf(file)),
+      reason:
+          'a new version keeps its fingerprint (docs/step-7/database.md, '
+          '"Adding a schema version")',
+    );
+    expect(keptSchemaFingerprints.keys.toList()..sort(), [
+      for (var v = 1; v <= currentSchemaVersion; v++) v,
+    ]);
+  });
+
+  test('the kept file of each version carries the identifier of this '
+      'application and the kept fingerprint of its version', () {
+    for (final version in keptSchemaFingerprints.keys) {
+      final kept = File('test/data/db/kept/closed_runs_v$version.sqlite');
+      expect(kept.existsSync(), isTrue, reason: kept.path);
+      // A copy: the kept file itself is never opened.
+      final copy = kept.copySync(databaseFile(testFolder()).path);
+      final db = raw.sqlite3.open(copy.path);
+      addTearDown(db.close);
+      expect(db.userVersion, version);
+      expect(
+        db.select('PRAGMA application_id').single.values.single,
+        applicationId,
+      );
+      expect(keptSchemaFingerprints[version], contains(schemaFingerprint(db)));
+    }
+  });
+
+  test('a new file carries the identifier of this application, written with '
+      'its schema version', () async {
+    final file = await databaseOfTheLayer(testFolder());
+    final db = raw.sqlite3.open(file.path);
+    addTearDown(db.close);
+    expect(
+      db.select('PRAGMA application_id').single.values.single,
+      applicationId,
+    );
+    expect(db.userVersion, currentSchemaVersion);
   });
 
   test('a file that is not a SQLite database', () async {
@@ -94,6 +171,103 @@ void main() {
     expect('$error', contains('unknownSchemaVersion'));
     expect('$error', contains('99'));
     expect('$error', isNot(contains('Invented')));
+  });
+
+  group('a file of a known version is ours only if it says so and has our '
+      'schema (review of part b, database S4 and start-up 2)', () {
+    test('a SQLite file of another application at schema version 1, in '
+        'rollback journal mode', () async {
+      final file = databaseFile(testFolder());
+      raw.sqlite3.open(file.path)
+        ..execute('PRAGMA journal_mode = DELETE')
+        ..execute('CREATE TABLE t (x)')
+        ..execute('INSERT INTO t VALUES (7)')
+        ..execute('PRAGMA user_version = 1')
+        ..close();
+      await expectRefusedAsIs(file, DatabaseFileProblem.notThisApplication);
+    });
+
+    test('a file of this schema at version 1 that does not carry the '
+        'identifier of this application, and an empty database that carries '
+        'the identifier of another one', () async {
+      final file = await databaseOfTheLayer(testFolder());
+      raw.sqlite3.open(file.path)
+        ..execute('PRAGMA application_id = 0')
+        ..close();
+      await expectRefusedAsIs(file, DatabaseFileProblem.notThisApplication);
+      final other = databaseFile(testFolder());
+      raw.sqlite3.open(other.path)
+        ..execute('PRAGMA application_id = 7')
+        ..close();
+      await expectRefusedAsIs(other, DatabaseFileProblem.notThisApplication);
+    });
+
+    for (final journal in ['WAL', 'DELETE']) {
+      test(
+        'the schema of this application with one table dropped, or one '
+        'trigger changed, by another tool, in journal mode $journal',
+        () async {
+          for (final change in [
+            'DROP TABLE answer_values',
+            'DROP TRIGGER runs_closed_no_update',
+            'DROP TRIGGER runs_closed_no_update; '
+                'CREATE TRIGGER runs_closed_no_update BEFORE UPDATE ON runs '
+                "WHEN 0 BEGIN SELECT RAISE(ABORT, 'x'); END",
+            'CREATE TABLE invented_more (x)',
+          ]) {
+            final file = await databaseOfTheLayer(testFolder());
+            raw.sqlite3.open(file.path)
+              ..execute('PRAGMA journal_mode = $journal')
+              ..execute(change)
+              ..close();
+            await expectRefusedAsIs(file, DatabaseFileProblem.schemaNotKept);
+          }
+        },
+      );
+    }
+  });
+
+  group('only what SQLite reads as no database or a damaged one is "not a '
+      'database"; a locked file and a folder that cannot be written are a '
+      'failure of the database (review of part b, start-up 3)', () {
+    test('a file whose schema SQLite reads as damaged', () async {
+      final file = await databaseOfTheLayer(testFolder());
+      final bytes = file.readAsBytesSync();
+      // The first page after its header of 100 bytes: the schema.
+      for (var i = 100; i < 4096; i++) {
+        bytes[i] = (i * 31) % 256;
+      }
+      file.writeAsBytesSync(bytes);
+      await expectRefusedAsIs(file, DatabaseFileProblem.notADatabase);
+    });
+
+    test('a file that another connection holds locked: a failure, the file '
+        'as it was, and it opens once the lock is released', () async {
+      final file = await databaseOfTheLayer(testFolder());
+      final holder = raw.sqlite3.open(file.path)
+        ..execute('PRAGMA journal_mode = DELETE')
+        ..execute('BEGIN EXCLUSIVE')
+        ..execute("UPDATE models SET name = 'Invented held'");
+      await expectFailureAsIs(file);
+      holder
+        ..execute('ROLLBACK')
+        ..close();
+      final db = await openLocalDatabase(file);
+      expect(await db.models(), hasLength(1));
+      await db.close();
+    });
+
+    test('a file in a folder that cannot be written', () async {
+      final dir = testFolder();
+      final file = await databaseOfTheLayer(dir);
+      final bytes = Uint8List.fromList(file.readAsBytesSync());
+      expect(bytes, isNotEmpty);
+      final chmod = await Process.run('chmod', ['555', dir.path]);
+      expect(chmod.exitCode, 0);
+      addTearDown(() => Process.runSync('chmod', ['755', dir.path]));
+      await expectFailureAsIs(file);
+      expect(file.readAsBytesSync(), bytes);
+    });
   });
 
   test('a new file and an empty file are created as usual, and a file of '
