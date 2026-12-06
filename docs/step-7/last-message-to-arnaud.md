@@ -1,54 +1,36 @@
-# The last message to Arnaud on the sheet of the application's texts (2026-12-05, fourth round)
+# The last message to Arnaud (2026-12-05, after his fifth message and "continue")
 
-Kept so that a session that starts without memory can show it again. It was sent after his third chat message was recorded and applied, and after REQUIREMENTS.md was changed with his yes to W6. He was on his phone, so it does not rely on any file.
+Kept so that a session that starts without memory can show it again. He was on his phone, so it does not rely on any file.
 
 ---
 
-Your answers are applied, and REQUIREMENTS.md now holds the five sentences you approved. Six short questions are left.
+Your last answers are applied and committed, and I continue. Four short questions are left.
 
 **Decided by your answers**
 
-- **TX4:** "Are you certain that you correctly checked everything (need I remind you that your life depends on it)?"
-- **Q5 / F7:** you validate every text the application writes, not only the five of the plan.
-- **Q7, the draft notice:** shown on the screen of the unit, on its reminders and on its past checklists; not at the top of a running checklist. So a diver who is running a checklist of a unit you have not validated sees no notice on that screen. I choose the position on each screen until you try the application.
-- **Q19:** the question is written on the big button, and a second touch on the same button completes.
-- **Q21:** a dismissed toast never comes back; the toast is blue too.
-- **Q20 (c):** TX11 is a small blue line below the table, like TX10.
+- **Q22:** "Aborted / Do not dive" and the draft notice are also shown when one past checklist is opened.
+- **Q23:** the button "Aborted / Do not dive" of the final confirmation also opens "Abort this checklist?" with its reason field.
+- **Q24:** the first touch on the big button opens the final confirmation; the second completes; no button named "Mark as completed".
+- **Q25:** the words of TX10 and TX11 stay as they are with the FX CCR tables.
+- **W7:** the sentence on capital letters stays where it is.
+- **U12:** English when the phone is in a language we do not have. This was a decision of mine until now; it is yours now.
 
-**REQUIREMENTS.md**
+**The device run**
 
-The five sentences are in, with two things to tell you:
+One Android 16 cloud device, ten steps, no crash. The disclaimer stays when you leave the application before "Accept". After "Accept" it does not come back: Home and back, the screen locked, another application on top. It comes back when Android has stopped the application, as you answered in U13. The device is stopped.
 
-- Your line labelled "Q22" was your answer to W6; I recorded it there.
-- The sentence on capital letters is not a new line. I put it on the existing line "Wording: the spelling mistakes of the paper forms are corrected.", so that no line number of the file moves (many documents cite its lines by number). That is question W7 below.
+**Still open (4)**
 
-Seven requirements are new. Three of them concern what is already built, and each has a test: the disclaimer stays until "Accept", it does not come back from the background, and the application follows the language of the phone.
+- **U14:** one case was new on the device. Android can close only the screen of the application and keep the application in memory (a developer setting does it every time). Coming back, the application starts again from its first screen and shows the disclaimer again if "Do not show anymore" was not ticked. Is that fine too, as in U13? Yes or no.
+- **Q26:** when "Aborted / Do not dive" of the final confirmation opens "Abort this checklist?", is it the same screen as during the checklist, whole: its line "It is recorded as "Aborted / Do not dive" and can no longer be changed." and its two buttons "Abort / Do not dive" and "Back to the checklist"? Yes or no.
+- **W8:** line 171 of REQUIREMENTS.md still says of the big button "When the user clicks it, we mark the checklist as completed." Your yes to Q24 gives two touches. I propose, in place of that sentence: "A first touch on it opens the final confirmation; a second touch marks the checklist as completed." Yes, or your words?
+- **F12:** may I record an "ok" that you give in the chat for a text you name, or does only an `ok` typed in the file count?
 
-**Still open (6)**
+Kept for the history milestone, not asked now: whether a past checklist that was run on a draft unit keeps its notice once you have validated the unit; whether the diver can leave the final confirmation to correct a step; and a few texts of the final confirmation that are still to write.
 
-- **Q22:** (a) is "Aborted / Do not dive" also shown when one aborted checklist is opened? (b) Is the draft notice also shown when one past checklist of a draft unit is opened? Yes or no for each.
-- **Q23:** at the end, the final confirmation has a button "Aborted / Do not dive". Does touching it abort at once, or does it also open "Abort this checklist?" with its reason field?
-- **Q24:** with the question on the big button, here is how I would put the plan together. (1) At the end of the checklist: the big button, with your question on it. (2) First touch: the final confirmation opens, with the list of warnings, failed steps and skipped steps; under it the same big button, and a button "Aborted / Do not dive", which comes first when there is a critical warning. (3) Second touch on the big button: completed. No button named "Mark as completed". Yes, or what changes?
-- **Q25:** to "do these words stay with the FX CCR tables, or other words?" you answered "yes" for TX10 and TX11. I read: the words stay as they are. Yes or no?
-- **W7:** the capital-letter sentence on the "Wording" line, as said above: ok, or do you want it as its own line under "Languages"?
-- **U12:** on a phone set to a language we do not have (Italian, for example), is the application in English? Today it is.
+**What I am doing now (7 agents)**
 
-The rest of Part 1 of your general list has not changed (R1, U2 to U9, U11, F1, F2, F6, F10 to F12, F16 to F18, N2.12). One of them matters next: **F12**, may I record an "ok" that you give in the chat for a text you name, or does only an `ok` typed in the file count? It decides whether you can accept TX1 to TX19 from your phone.
+- The "Shown" column of the texts sheet had become too long to read: up to 2250 characters of quotations for one text. One agent rewrites the 19 lines as short plain sentences; two others check that no decision is added or lost. Your words stay in the file and in git. When it is done I will ask you for your `ok` on TX1 to TX19.
+- The first draft of the Sidewinder sheet has started: the merged Protec and KISS checklist, every row traced to its source, every open choice as a question for you. One agent drafts, one checks, one correction. It will take a while; you get its reading copy when it passes its checks.
 
-**For when you are at your computer**
-
-Every text of the sheet, TX1 to TX19, waits for your `ok` in [docs/step-7/views/app-texts.view.md](docs/step-7/views/app-texts.view.md). TX3 lost its `ok` because the sentence of REQUIREMENTS.md it quotes changed; its text, "Accept", did not. You can read the change of REQUIREMENTS.md with `git show 973e00d -- REQUIREMENTS.md`.
-
-**How it was done**
-
-Two agents applied (one for the reading of REQUIREMENTS.md, one for the sheet), three others checked (the sheet against its sources, your words against what was written, the reading against REQUIREMENTS.md), and each applier corrected once. The checkers' findings gave Q22 (b), Q24, Q25, W7 and U12. One more point is kept for the settings milestone, not asked now: whether a dismissed toast comes back when the language of the phone changes to another language that no diver checked. I wrote the three tests and the questions myself; a reviewer is reading the tests now, and I will tell you what it finds. The questions I wrote after the checks were not checked by an agent.
-
----
-
-Sent after it, when the reviewer of the tests had reported:
-
-The reviewer checked my three tests by breaking the application on purpose: the test of "not shown again from the background" does fail when the disclaimer comes back. Its findings are applied. One of them is a question for you:
-
-- **U13:** the disclaimer is not shown again when the application comes back from the background, while it is still running. But when the application stays in the background for a long time, Android can stop it to free memory; coming back is then a new start, and the disclaimer is shown again if "Do not show anymore" was not ticked. (a) That is fine: a restart is a start. (b) It must not be shown again in that case either. a or b?
-
-Kept for the settings milestone, not asked now: whether the application changes language at once when the language of the phone is changed while it runs.
+After that: the measurement of the paper import (M1), then the data layer (M2).
