@@ -227,6 +227,11 @@ DurationResolution _resolve(
           Because(NotJudgedReason.generalRuleMissing),
         );
       }
+      // As for the time held ([timeToReachAs]): a pre-breathe has no
+      // default (rule 1 of R11), so the one `default` of a row with a check
+      // and a pre-breathe is the check's, and a timer and the record of
+      // the same row never disagree.
+      if (!_rolesWithDefault.contains(forRole)) return const NoDuration();
       return _fromGeneralRule(forRole, cellTypes, keepGoing);
   }
 }

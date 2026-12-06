@@ -1056,6 +1056,38 @@ void main() {
       ],
       line: r'''| R7.67 | M4 | as R7.26 (cell 1 froze CT21 and CT22); cell 1 with no manufacture date | warning / cellManufactureDateMissing / `cell-types.GR7`, and not judged, reason `cellTypesDiffer`: for every cell (rule 6) | `warning/cellManufactureDateMissing/cell-types.GR7 @R1.V1 c1`; `nj -/cellTypesDiffer @R1.V1 c1` |''',
     ),
+    row(
+      'R7.68',
+      'CELL-33',
+      cell33,
+      (t, r) {
+        r.typeOfCell[1] = 'cell-types.CT99';
+        r.value('R2', 'V2', '58.3', cell: 1);
+        r.dates(1, noInstallation: true, noManufacture: true);
+      },
+      [
+        'critical/cellInstallationDateMissing/cell-types.GR12 @R1.V1 c1',
+        'warning/cellManufactureDateMissing/cell-types.GR7 @R1.V1 c1',
+        'nj -/cellTypeUnknown @R1.V1 c1',
+        'nj -/cellTypeUnknown @R2.V2 c1',
+      ],
+      line: r'''| R7.68 | CELL-33 | V1 = 45 and V2 = 58.3 about cell 1 froze `cell-types.CT99`; cell 1 with no installation date and no manufacture date | critical / cellInstallationDateMissing / `cell-types.GR12` and warning / cellManufactureDateMissing / `cell-types.GR7`, each once for the cell, about its first value, though two values are about it (rules 6 and 7); and not judged, reason `cellTypeUnknown`, at each value, whose levels cannot be chosen (R4) | `critical/cellInstallationDateMissing/cell-types.GR12 @R1.V1 c1`; `warning/cellManufactureDateMissing/cell-types.GR7 @R1.V1 c1`; `nj -/cellTypeUnknown @R1.V1 c1`; `nj -/cellTypeUnknown @R2.V2 c1` |''',
+    ),
+    row(
+      'R7.69',
+      'CELL-33',
+      cell33,
+      (t, r) {
+        r.value('R2', 'V2', '58.3', cell: 1, typeKey: 'cell-types.CT22');
+        r.dates(1, noInstallation: true, noManufacture: true);
+      },
+      [
+        'critical/cellInstallationDateMissing/cell-types.GR12 @R1.V1 c1',
+        'warning/cellManufactureDateMissing/cell-types.GR7 @R1.V1 c1',
+        'nj -/cellTypesDiffer @R1.V1 c1',
+      ],
+      line: r'''| R7.69 | CELL-33 | as R7.26 (V1 about cell 1 froze CT21, V2 about cell 1 froze CT22); cell 1 with no installation date and no manufacture date | critical / cellInstallationDateMissing / `cell-types.GR12` and warning / cellManufactureDateMissing / `cell-types.GR7`, each once for the cell, about its first value, though two values are about it (rules 6 and 7); and not judged, reason `cellTypesDiffer`, once | `critical/cellInstallationDateMissing/cell-types.GR12 @R1.V1 c1`; `warning/cellManufactureDateMissing/cell-types.GR7 @R1.V1 c1`; `nj -/cellTypesDiffer @R1.V1 c1` |''',
+    ),
   ]);
 
   group('the calendar of decision E', () {
