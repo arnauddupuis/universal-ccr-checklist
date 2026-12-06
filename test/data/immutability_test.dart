@@ -824,24 +824,37 @@ void main() {
       'open_local_database.dart',
       'manufacture_date.dart',
     };
-    final directive = RegExp(
-      r'''^\s*(?:import|export)\s+['"]([^'"]+)['"]''',
-      multiLine: true,
-    );
-    final offenders = <String>[];
-    final files = Directory('lib').listSync(recursive: true).whereType<File>();
-    for (final f in files) {
-      if (!f.path.endsWith('.dart') || f.path.startsWith('lib/data/db/')) {
-        continue;
-      }
-      for (final m in directive.allMatches(f.readAsStringSync())) {
-        final uri = m[1]!;
-        if (!uri.contains('data/db/')) continue;
-        final name = uri.substring(uri.lastIndexOf('/') + 1);
-        if (!allowed.contains(name)) offenders.add('${f.path}: $uri');
-      }
+    final files = {
+      for (final f in Directory(
+        'lib',
+      ).listSync(recursive: true).whereType<File>())
+        if (f.path.endsWith('.dart')) f.path: f.readAsStringSync(),
+    };
+    expect(databaseImportsOutside(files, allowed), isEmpty);
+    // A relative import, a package import and an export are all seen.
+    for (final (path, directive) in [
+      ('lib/data/settings/x.dart', "import '../db/app_database.dart';"),
+      ('lib/data/repositories/x.dart', "import '../db/schema_upgrade.dart';"),
+      ('lib/app.dart', "import 'data/db/drift_local_database.dart';"),
+      (
+        'lib/ui/x.dart',
+        "import 'package:universal_ccr_checklist/data/db/app_database.dart';",
+      ),
+      ('lib/ui/y.dart', "export '../data/db/app_database.dart' show X;"),
+    ]) {
+      expect(
+        databaseImportsOutside({path: directive}, allowed),
+        hasLength(1),
+        reason: directive,
+      );
     }
-    expect(offenders, isEmpty);
+    expect(
+      databaseImportsOutside({
+        'lib/data/repositories/x.dart': "import '../db/local_database.dart';",
+        'lib/data/db/x.dart': "import 'app_database.dart';",
+      }, allowed),
+      isEmpty,
+    );
     // Inside lib/data/db, the migration file is imported by the drift
     // database only, when a version 2 needs it.
     final importers = [
@@ -853,6 +866,37 @@ void main() {
       isEmpty,
     );
   });
+}
+
+/// Each import or export, in [files] (path to source) outside lib/data/db,
+/// of a file of lib/data/db whose name is not in [allowed]. A relative URI is
+/// resolved against the folder of its file, a package URI against lib/.
+List<String> databaseImportsOutside(
+  Map<String, String> files,
+  Set<String> allowed,
+) {
+  final directive = RegExp(
+    r'''^\s*(?:import|export)\s+['"]([^'"]+)['"]''',
+    multiLine: true,
+  );
+  const package = 'package:universal_ccr_checklist/';
+  final offenders = <String>[];
+  for (final MapEntry(key: path, value: source) in files.entries) {
+    if (path.startsWith('lib/data/db/')) continue;
+    for (final m in directive.allMatches(source)) {
+      final uri = m[1]!;
+      if (uri.startsWith('dart:')) continue;
+      if (uri.startsWith('package:') && !uri.startsWith(package)) continue;
+      final target = uri.startsWith(package)
+          ? Uri.parse('lib/${uri.substring(package.length)}')
+          : Uri.parse(path).resolve(uri);
+      final resolved = target.path;
+      if (!resolved.startsWith('lib/data/db/')) continue;
+      final name = resolved.substring(resolved.lastIndexOf('/') + 1);
+      if (!allowed.contains(name)) offenders.add('$path: $uri');
+    }
+  }
+  return offenders;
 }
 
 /// The statements that the sources of lib/data/db run outside drift's query

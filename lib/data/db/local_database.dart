@@ -1272,9 +1272,12 @@ abstract interface class LocalDatabase {
     String? text,
   });
 
-  /// Records a warning in a run in progress. Throws as [saveRunText]; also a
-  /// [ConstraintViolationException] ([ConstraintKind.foreignKey]) for an
-  /// answer or a value that is not one of its run; nothing is then written.
+  /// Records a warning in a run in progress. Throws as [saveRunText]. A
+  /// warning that points to an answer or a value of a completed or aborted
+  /// run is refused by immutability: a [ClosedRunException], although the
+  /// run written to is in progress. A [ConstraintViolationException]
+  /// ([ConstraintKind.foreignKey]) for an answer or a value that does not
+  /// exist. Nothing is then written.
   Future<int> recordWarning(NewWarning warning);
 
   /// Marks the run as completed, with the hash of its content. Throws as

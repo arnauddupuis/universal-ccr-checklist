@@ -7,6 +7,8 @@ import 'package:sqlite3/sqlite3.dart' as raw;
 import 'package:universal_ccr_checklist/core/dates/calendar_date.dart';
 import 'package:universal_ccr_checklist/core/dates/clock_time.dart';
 import 'package:universal_ccr_checklist/core/numbers/exact_decimal.dart';
+import 'package:universal_ccr_checklist/data/db/drift_local_database.dart'
+    show mapDatabaseError;
 import 'package:universal_ccr_checklist/data/db/local_database.dart';
 import 'package:universal_ccr_checklist/data/db/manufacture_date.dart';
 import 'package:universal_ccr_checklist/data/db/open_local_database.dart';
@@ -1162,6 +1164,66 @@ void main() {
       );
     });
 
+    test('every kind of refusal of SQLite has its kind, and anything else is '
+        'a failure that keeps the type and the text of its cause', () {
+      final stack = StackTrace.current;
+      LocalDatabaseException map(int code, String message) => mapDatabaseError(
+        raw.SqliteException(extendedResultCode: code, message: message),
+        stack,
+      );
+      final kinds = {
+        raw.SqlExtendedError.SQLITE_CONSTRAINT_FOREIGNKEY:
+            ConstraintKind.foreignKey,
+        raw.SqlExtendedError.SQLITE_CONSTRAINT_CHECK: ConstraintKind.check,
+        raw.SqlExtendedError.SQLITE_CONSTRAINT_UNIQUE: ConstraintKind.unique,
+        raw.SqlExtendedError.SQLITE_CONSTRAINT_PRIMARYKEY:
+            ConstraintKind.unique,
+        raw.SqlExtendedError.SQLITE_CONSTRAINT_NOTNULL: ConstraintKind.notNull,
+        raw.SqlExtendedError.SQLITE_CONSTRAINT_TRIGGER: ConstraintKind.rule,
+        raw.SqlExtendedError.SQLITE_CONSTRAINT_ROWID: ConstraintKind.other,
+      };
+      for (final MapEntry(key: code, value: kind) in kinds.entries) {
+        expect(
+          map(code, 'm'),
+          isA<ConstraintViolationException>()
+              .having((e) => e.kind, 'kind', kind)
+              .having((e) => e.message, 'message', 'm'),
+          reason: '$code',
+        );
+      }
+      // The words of immutability anywhere but at the start: not a closed run.
+      expect(
+        map(
+          raw.SqlExtendedError.SQLITE_CONSTRAINT_TRIGGER,
+          'value of a cell: closed run is immutable',
+        ),
+        isA<ConstraintViolationException>(),
+      );
+      expect(
+        map(
+          raw.SqlExtendedError.SQLITE_CONSTRAINT_CHECK,
+          'closed run is immutable',
+        ),
+        isA<ConstraintViolationException>(),
+      );
+      final failure = map(raw.SqlError.SQLITE_FULL, 'database or disk is full');
+      expect(
+        failure,
+        isA<DatabaseFailureException>()
+            .having((e) => e.causeType, 'causeType', 'SqliteException')
+            .having((e) => e.message, 'message', 'database or disk is full')
+            .having((e) => e.causeStackTrace, 'stack', stack),
+      );
+      expect(
+        mapDatabaseError(StateError('s'), stack),
+        isA<DatabaseFailureException>().having(
+          (e) => e.causeType,
+          'causeType',
+          'StateError',
+        ),
+      );
+    });
+
     test('a value the database should never hold is reported', () {
       expect(
         () => fromStorageName(StepState.values, (v) => v.storageName, 'bad'),
@@ -1252,7 +1314,7 @@ void main() {
       await db.close();
     });
 
-    test('a write that fails in the middle leaves nothing behind: one '
+    test('a value that fails in the middle leaves nothing behind: one '
         'transaction per field change', () async {
       var now = fixedNow();
       final db = await openLocalDatabaseAt(testFolder(), () => now);
@@ -1273,6 +1335,16 @@ void main() {
       );
       expect(await db.answersOf(runId), isEmpty);
       expect((await db.run(runId))!.lastChangedAt, fixedNow());
+      await db.close();
+    });
+
+    test('a warning that fails in the middle leaves nothing behind: one '
+        'transaction per field change', () async {
+      var now = fixedNow();
+      final db = await openLocalDatabaseAt(testFolder(), () => now);
+      final s = await seed(db);
+      final runId = await startInventedRun(db, s);
+      now = now.add(const Duration(hours: 1));
       // The time of the run is written before the warning, which points to
       // an answer that does not exist.
       await expectLater(

@@ -4,7 +4,8 @@ library;
 
 import 'package:drift/drift.dart';
 import 'package:drift/isolate.dart' show DriftRemoteException;
-import 'package:sqlite3/sqlite3.dart' show SqliteException;
+import 'package:sqlite3/sqlite3.dart'
+    show SqlError, SqlExtendedError, SqliteException;
 
 import '../../core/dates/calendar_date.dart';
 import '../../core/dates/clock_time.dart';
@@ -21,14 +22,15 @@ const String closedRunMarker = 'closed run is immutable';
 /// a second run in progress.
 const String _secondRunInProgress = 'UNIQUE constraint failed: runs.status';
 
-// Extended result codes of SQLite (https://sqlite.org/rescode.html).
-const int _constraint = 19;
-const int _constraintCheck = 275;
-const int _constraintForeignKey = 787;
-const int _constraintNotNull = 1299;
-const int _constraintPrimaryKey = 1555;
-const int _constraintTrigger = 1811;
-const int _constraintUnique = 2067;
+// Result codes of SQLite (https://sqlite.org/rescode.html), as package:sqlite3
+// names them.
+const int _constraint = SqlError.SQLITE_CONSTRAINT;
+const int _constraintCheck = SqlExtendedError.SQLITE_CONSTRAINT_CHECK;
+const int _constraintForeignKey = SqlExtendedError.SQLITE_CONSTRAINT_FOREIGNKEY;
+const int _constraintNotNull = SqlExtendedError.SQLITE_CONSTRAINT_NOTNULL;
+const int _constraintPrimaryKey = SqlExtendedError.SQLITE_CONSTRAINT_PRIMARYKEY;
+const int _constraintTrigger = SqlExtendedError.SQLITE_CONSTRAINT_TRIGGER;
+const int _constraintUnique = SqlExtendedError.SQLITE_CONSTRAINT_UNIQUE;
 
 /// [error], thrown at [stack] by drift or SQLite, as the exception of
 /// local_database.dart that it means. It reads the SQLite error itself (its

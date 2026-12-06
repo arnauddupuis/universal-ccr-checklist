@@ -17,8 +17,8 @@ const String databaseFileName = 'universal_ccr_checklist.sqlite';
 /// that ships with the application (package:sqlite3), in a background
 /// isolate.
 ///
-/// Every connection is set up by [configureConnection]; a connection that
-/// cannot get the durable write mode fails here, with a
+/// Every connection is set up by [configureConnection], which throws when a
+/// setting does not take. A file that cannot be opened fails here, with a
 /// [DatabaseFailureException].
 ///
 /// [temporaryDirectory], when given, is set as `sqlite3.tempDirectory`: the
