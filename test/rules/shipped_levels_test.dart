@@ -12,7 +12,7 @@
 //        sentence reads them out of it at test time. No pattern holds a
 //        digit, and no expected number is typed in this file or read from
 //        the content sheet;
-//   (iii) a source that the file gives for the value names the same
+//   (iii) a source that the file gives for the value holds the same
 //        sentence.
 // A level that the draft sheet leaves undecided is asserted as undecided,
 // with its question. A test of a requirement of another milestone quotes
@@ -94,16 +94,15 @@ const _below = (side: LimitSide.low, raises: false);
 Matcher _sameNumber(ExactDecimal n) =>
     predicate<ExactDecimal>((v) => v.compareTo(n) == 0, 'the number $n');
 
-/// Whether a `requirements` source of [sources] names [sentence]: the
-/// reference holds the quote, or the quote holds the reference.
+/// Whether a `requirements` source of [sources] names [sentence]: its
+/// reference holds the whole quote.
 void _sourced(List<SourceRef> sources, String sentence, {String? what}) {
   final quote = _quote(sentence);
   expect(
     sources.any(
       (s) =>
           s.kind == SourceKind.requirements &&
-          s.reference != null &&
-          (s.reference!.contains(quote) || quote.contains(s.reference!)),
+          (s.reference?.contains(quote) ?? false),
     ),
     isTrue,
     reason: '${what ?? 'the value'} gives no source naming $sentence',

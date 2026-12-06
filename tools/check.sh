@@ -85,10 +85,10 @@ step "checklist files (gate 1): generated from every sheet of docs/content, neve
 python3 -I -B tools/content/generate.py folder docs/content assets/checklists
 
 step "gate 2: no numeric literal in the folder that holds the rules (docs/step-7/rules.md, 2.7)"
-# The tests of the lint first, then the lint itself; its exceptions are written in the script, each with
-# its reason. A command that fails stops this script: neither is negated.
-python3 -I -B -m unittest discover -s tools/lint/tests
+# The lint itself, then its tests; its exceptions are written in the script, each with its reason. A
+# command that fails stops this script: neither is negated.
 python3 -I -B tools/lint/no_numeric_literals.py lib/rules
+python3 -I -B -m unittest discover -s tools/lint/tests
 
 step "the gates already met still hold: every requirement of those milestones has its proof"
 test -f tools/gates-done.txt
