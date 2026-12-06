@@ -1,7 +1,10 @@
 // The catalogue of what the application ships, read from the database
 // (docs/step-7/seeding.md, "What the home screen reads"). Every file is an
 // invented TEST FIXTURE (test/data/format/fixtures.dart).
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sqlite3/sqlite3.dart' as raw;
 import 'package:universal_ccr_checklist/data/db/local_database.dart';
 import 'package:universal_ccr_checklist/data/format/format_model.dart';
 import 'package:universal_ccr_checklist/data/format/format_values.dart';
@@ -13,9 +16,10 @@ import '../db/support.dart' hide seed;
 import '../seeding/support.dart';
 
 Future<(LocalDatabase, CatalogueRepository)> _seeded(
-  List<ShippedFile> files,
-) async {
-  final db = await openIn(testFolder());
+  List<ShippedFile> files, {
+  Directory? folder,
+}) async {
+  final db = await openIn(folder ?? testFolder());
   final content = decodeShippedFiles(files);
   await seedShippedContent(db, content);
   return (
@@ -109,6 +113,21 @@ void main() {
     expect(lists.last.definitionId, l4.id);
     await db.close();
   });
+
+  test(
+    'a model marked retired is not listed, whatever its lists say',
+    () async {
+      final dir = testFolder();
+      final (db, catalogue) = await _seeded(inventedFiles(), folder: dir);
+      final tool = raw.sqlite3.open(databaseFile(dir).path);
+      addTearDown(tool.close);
+      tool.execute("UPDATE models SET retired = 1 WHERE model_key = 'mini'");
+      expect((await catalogue.shippedModels()).map((m) => m.modelKey), [
+        'trial',
+      ]);
+      await db.close();
+    },
+  );
 
   test('a stored list that cannot be read back, or that its body does not '
       'hold, is a failure, never a list shown otherwise', () async {
