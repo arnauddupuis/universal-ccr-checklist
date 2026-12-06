@@ -754,7 +754,7 @@ A definition has one Part block per thing noted or computed for each sensor (REQ
 
 ### General rules
 
-One block per value that the application needs and that belongs to no unit and to no cell type. REQUIREMENTS.md gives them, for example: the default durations of the negative and positive checks, the delay before the offer to redo the positive check, the month before a cell limit, the day used when a manufacture date has no day, the level of a failed step.
+One block per value that the application needs and that belongs to no unit and to no cell type. One kind of general rule may name a kind of cell: the level of a warning whose event is not a number against a bound (a reading of exactly zero, a missing date), since a level block always judges a number against a bound (decision D39 of `docs/step-7/decisions.md`). REQUIREMENTS.md gives them, for example: the default durations of the negative and positive checks, the delay before the offer to redo the positive check, the month before a cell limit, the day used when a manufacture date has no day, the level of a failed step.
 
 ```
 ## General rules
