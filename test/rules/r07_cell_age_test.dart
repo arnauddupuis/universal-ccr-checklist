@@ -48,6 +48,21 @@ BoundLimit edgeUndecided() => BoundLimit(
   sources: src(SourceKind.requirements),
 );
 
+/// LV21 (critical when at or above 7 months), with the parts given in
+/// place of its own: each may be left undecided.
+BoundLimit lv21Limit({
+  Decided<WarningLevel> level = const Known(WarningLevel.critical),
+  Decided<LimitSide> side = const Known(LimitSide.high),
+  Decided<bool> numberRaises = const Known(true),
+}) => BoundLimit(
+  level: level,
+  side: side,
+  numberRaises: numberRaises,
+  number: Known(n('7')),
+  unit: const Known(FormatUnit.months),
+  sources: src(SourceKind.requirements),
+);
+
 /// LV21 with its hardware condition left undecided by the invented
 /// question cell-types.Q55.
 BoundLimit hardwareUndecided() => BoundLimit(
@@ -597,8 +612,14 @@ void main() {
         r71(t, r);
         r.date = d('2024-02-29');
       },
-      ['nj cell-types.LV21/cell-types.Q53 $lv21'],
-      line: r'''| R7.38 | CELL-11a | the same; run 2024-02-29 | not judged `cell-types.LV21`, question `cell-types.Q53`: on the limit date the answers differ | `nj cell-types.LV21/cell-types.Q53 @R1.V1 c1` |''',
+      [
+        'warning/cellAgeNearing/cell-types.LV21 @R1.V1 c1',
+        'nj cell-types.LV21/cell-types.Q53 raise @R1.V1 c1',
+      ],
+      check: (j, t, r) {
+        expect(j.warnings.single.limit.numberRaises, isNull);
+      },
+      line: r'''| R7.38 | CELL-11a | the same; run 2024-02-29 | warning / cellAgeNearing / `cell-types.LV21`, numberRaises null: on the limit date one answer reaches the level (critical) and the other gives the time before (GR5, a warning), and the lower is recorded (decision D37 (c)); and not judged `cell-types.LV21`, question `cell-types.Q53`, wouldRaise true: the limit may be reached | `warning/cellAgeNearing/cell-types.LV21 @R1.V1 c1`; `nj cell-types.LV21/cell-types.Q53 raise @R1.V1 c1` |''',
     ),
     row(
       'R7.39',
@@ -658,6 +679,168 @@ void main() {
       },
       [],
       line: r'''| R7.43 | CELL-12 | LV28 removed (CT22 has no level of the age from manufacture); cell 2 manufactured 2023-02-31 | none: no level would read that date | none |''',
+    ),
+    row(
+      'R7.44',
+      'CELL-11a',
+      cell11a,
+      (t, r) {
+        t.levelLimit(
+          'LV21',
+          lv21Limit(
+            level: const Known(WarningLevel.warning),
+            numberRaises: const Undecided('cell-types.Q53'),
+          ),
+        );
+        r71(t, r);
+        r.date = d('2024-02-29');
+      },
+      [
+        'warning/cellAgeNearing/cell-types.LV21 @R1.V1 c1',
+        'nj cell-types.LV21/cell-types.Q53 raise @R1.V1 c1',
+      ],
+      line: r'''| R7.44 | CELL-11a | LV21 made a warning, its `numberRaises` undecided (`cell-types.Q53`); cell 1 installed 2023-07-31; run 2024-02-29 | warning / cellAgeNearing / `cell-types.LV21`: the level reached and the time before are both warnings, and at equal levels the time before, the weaker claim, is recorded (decision D37 (c)); and not judged `cell-types.LV21`, question `cell-types.Q53`, wouldRaise true | `warning/cellAgeNearing/cell-types.LV21 @R1.V1 c1`; `nj cell-types.LV21/cell-types.Q53 raise @R1.V1 c1` |''',
+    ),
+    row(
+      'R7.45',
+      'CELL-11a',
+      cell11a,
+      (t, r) {
+        t.levelLimit(
+          'LV21',
+          lv21Limit(
+            level: const Known(WarningLevel.info),
+            numberRaises: const Undecided('cell-types.Q53'),
+          ),
+        );
+        r71(t, r);
+        r.date = d('2024-02-29');
+      },
+      [
+        'info/cellAge/cell-types.LV21 @R1.V1 c1',
+        'nj cell-types.LV21/cell-types.Q53 raise @R1.V1 c1',
+      ],
+      check: (j, t, r) {
+        expect(j.warnings.single.limit.numberRaises, isNull);
+      },
+      line: r'''| R7.45 | CELL-11a | LV21 made an info, its `numberRaises` undecided (`cell-types.Q53`); cell 1 installed 2023-07-31; run 2024-02-29 | info / cellAge / `cell-types.LV21`, numberRaises null: the level reached is lower than the time before (a warning), so it is recorded with its own cause (decision D37 (c)); and not judged `cell-types.LV21`, question `cell-types.Q53`, wouldRaise true | `info/cellAge/cell-types.LV21 @R1.V1 c1`; `nj cell-types.LV21/cell-types.Q53 raise @R1.V1 c1` |''',
+    ),
+    row(
+      'R7.46',
+      'M4',
+      nearing,
+      (t, r) {
+        t.levelLimit(
+          'LV21',
+          lv21Limit(level: const Undecided('cell-types.Q63')),
+        );
+        r71(t, r);
+        r.date = d('2024-02-28');
+      },
+      ['warning/cellAgeNearing/cell-types.LV21 @R1.V1 c1'],
+      line: r'''| R7.46 | M4 | LV21's `level` undecided (`cell-types.Q63`); cell 1 installed 2023-07-31; run 2024-02-28 | warning / cellAgeNearing / `cell-types.LV21`, and nothing not judged: the time before has the level of GR5 whatever the level of LV21 (decision D37 (b)) | `warning/cellAgeNearing/cell-types.LV21 @R1.V1 c1` |''',
+    ),
+    row(
+      'R7.47',
+      'CELL-11a',
+      cell11a,
+      (t, r) {
+        t.levelLimit(
+          'LV21',
+          lv21Limit(level: const Undecided('cell-types.Q63')),
+        );
+        r71(t, r);
+        r.date = d('2024-03-01');
+      },
+      [
+        'info/cellAge/cell-types.LV21 @R1.V1 c1',
+        'nj cell-types.LV21/cell-types.Q63 raise @R1.V1 c1',
+      ],
+      line: r'''| R7.47 | CELL-11a | the same; run 2024-03-01 | info / cellAge / `cell-types.LV21`: reached under every answer, and info is the lowest level (decision D37 (c)); and not judged `cell-types.LV21`, question `cell-types.Q63`, wouldRaise true | `info/cellAge/cell-types.LV21 @R1.V1 c1`; `nj cell-types.LV21/cell-types.Q63 raise @R1.V1 c1` |''',
+    ),
+    row(
+      'R7.48',
+      'CELL-11a',
+      cell11a,
+      (t, r) {
+        t.levelLimit(
+          'LV21',
+          lv21Limit(side: const Undecided('cell-types.Q66')),
+        );
+        r71(t, r);
+        r.date = d('2024-02-29');
+      },
+      ['critical/cellAge/cell-types.LV21 @R1.V1 c1'],
+      check: (j, t, r) {
+        expect(j.warnings.single.limit.side, isNull);
+      },
+      line: r'''| R7.48 | CELL-11a | LV21's `side` undecided (`cell-types.Q66`), `numberRaises` true; cell 1 installed 2023-07-31; run 2024-02-29 | critical / cellAge / `cell-types.LV21`, side null: on the limit date both sides raise it (decision D37 (b)) | `critical/cellAge/cell-types.LV21 @R1.V1 c1` |''',
+    ),
+    row(
+      'R7.49',
+      'M4',
+      nearing,
+      (t, r) {
+        t.levelLimit(
+          'LV21',
+          lv21Limit(side: const Undecided('cell-types.Q66')),
+        );
+        r71(t, r);
+        r.date = d('2024-02-28');
+      },
+      [
+        'warning/cellAgeNearing/cell-types.LV21 @R1.V1 c1',
+        'nj cell-types.LV21/cell-types.Q66 raise @R1.V1 c1',
+      ],
+      line: r'''| R7.49 | M4 | the same; run 2024-02-28 | warning / cellAgeNearing / `cell-types.LV21`: a high side gives the time before, a low side reaches the level, and the lower is recorded (decision D37 (c)); and not judged `cell-types.LV21`, question `cell-types.Q66`, wouldRaise true | `warning/cellAgeNearing/cell-types.LV21 @R1.V1 c1`; `nj cell-types.LV21/cell-types.Q66 raise @R1.V1 c1` |''',
+    ),
+    row(
+      'R7.50',
+      'CELL-11a',
+      cell11a,
+      (t, r) {
+        t.kinds.remove('cell-types.CT22');
+        r.typeOfCell[2] = 'cell-types.CT21';
+        t.levelType('LV21', const Undecided('cell-types.Q54'));
+        r71(t, r);
+        r.date = d('2024-02-29');
+      },
+      ['critical/cellAge/cell-types.LV21 @R1.V1 c1'],
+      line: r'''| R7.50 | CELL-11a | the file with one cell type, CT21, and cell 2 of that type; LV21's `cellType` undecided (`cell-types.Q54`); cell 1 installed 2023-07-31; run 2024-02-29 | critical / cellAge / `cell-types.LV21`, as a decided level: every answer of its cell type applies to cell 1 (decision D37 (b)); cell 2, installed after the run, gets nothing | `critical/cellAge/cell-types.LV21 @R1.V1 c1` |''',
+    ),
+    row(
+      'R7.51',
+      'CELL-10',
+      cell10,
+      (t, r) {
+        t.kinds.remove('cell-types.CT22');
+        r.typeOfCell[2] = 'cell-types.CT21';
+        t.levelType('LV21', const Undecided('cell-types.Q54'));
+        r.dates(1, noInstallation: true);
+      },
+      ['nj cell-types.LV21/noInstallationDate @R1.V1 c1'],
+      line: r'''| R7.51 | CELL-10 | the same file; cell 1 with no installation date | not judged `cell-types.LV21`, reason `noInstallationDate`, as for a decided level (R7.9): the cell type is not what is missing | `nj cell-types.LV21/noInstallationDate @R1.V1 c1` |''',
+    ),
+    row(
+      'R7.52',
+      'M4',
+      nearing,
+      (t, r) {
+        t.levelLimit(
+          'LV21',
+          lv21Limit(
+            level: const Known(WarningLevel.warning),
+            side: const Undecided('cell-types.Q66'),
+          ),
+        );
+        r71(t, r);
+        r.date = d('2024-02-28');
+      },
+      [
+        'warning/cellAgeNearing/cell-types.LV21 @R1.V1 c1',
+        'nj cell-types.LV21/cell-types.Q66 raise @R1.V1 c1',
+      ],
+      line: r'''| R7.52 | M4 | LV21 made a warning, its `side` undecided (`cell-types.Q66`); cell 1 installed 2023-07-31; run 2024-02-28 | warning / cellAgeNearing / `cell-types.LV21`: a low side reaches the level (a warning, the first answer worked out), a high side gives the time before (a warning); at equal levels the time before is recorded, whatever the order of the answers (decision D37 (c)); and not judged `cell-types.LV21`, question `cell-types.Q66`, wouldRaise true | `warning/cellAgeNearing/cell-types.LV21 @R1.V1 c1`; `nj cell-types.LV21/cell-types.Q66 raise @R1.V1 c1` |''',
     ),
   ]);
 

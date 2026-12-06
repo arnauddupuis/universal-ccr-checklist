@@ -129,6 +129,48 @@ void main() {
       ['nj trial.V4#limits[0]/trial.Q56 @R4.V4'],
       line: r'''| R6.8 | FIELD-04 | V4's tolerance with hardware undecided (`trial.Q56`); V4 = 8.7 | not judged `trial.V4#limits[0]`, question `trial.Q56`: raised where it applies, nothing where it does not | `nj trial.V4#limits[0]/trial.Q56 @R4.V4` |''',
     ),
+    RuleRow(
+      'R6.9',
+      'FIELD-04',
+      field04,
+      (t, r) {
+        t.v3Limits = [
+          BoundLimit(
+            level: const Undecided('trial.Q25'),
+            side: const Known(LimitSide.low),
+            numberRaises: const Known(false),
+            number: Known(n('6.35')),
+            unit: const Known(FormatUnit.volts),
+            hardware: const Undecided('trial.Q32'),
+            sources: src(SourceKind.printed),
+          ),
+        ];
+        r.value('R3', 'V3', '6.0', battery: true);
+      },
+      ['nj trial.V3#limits[0]/trial.Q32 @R3.V3 B1'],
+      line: r'''| R6.9 | FIELD-04 | V3's limit with `level` (`trial.Q25`) and hardware (`trial.Q32`) undecided; V3 = 6.0 | not judged, question `trial.Q32`: where the limit does not apply nothing is raised, and the open level only changes which level (decision D37 (d)) | `nj trial.V3#limits[0]/trial.Q32 @R3.V3 B1` |''',
+    ),
+    RuleRow(
+      'R6.10',
+      'FIELD-04',
+      field04,
+      (t, r) {
+        t.v3Limits = [
+          BoundLimit(
+            level: const Undecided('trial.Q25'),
+            side: const Known(LimitSide.low),
+            numberRaises: const Known(false),
+            number: Known(n('6.35')),
+            unit: const Known(FormatUnit.volts),
+            hardware: const Undecided('trial.Q32'),
+            sources: src(SourceKind.printed),
+          ),
+        ];
+        r.value('R3', 'V3', '6.4', battery: true);
+      },
+      [],
+      line: r'''| R6.10 | FIELD-04 | the same; V3 = 6.4 | none: no answer raises anything (decision D37 (a)) | none |''',
+    ),
   ]);
 }
 

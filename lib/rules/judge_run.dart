@@ -212,14 +212,22 @@ final class _RunJudge {
         order(cause),
       );
     }
+    // What is not judged: a limit whose answers differ, and the rest of a
+    // limit recorded at the lowest level that every answer raises (whether
+    // it is higher, decision D37 (c)).
     for (final (key, check) in checks) {
-      if (check is LimitUnjudged) {
+      final why = switch (check) {
+        LimitUnjudged(:final why) => why,
+        LimitRaised(:final mayBeHigher) => mayBeHigher,
+        _ => null,
+      };
+      if (why != null) {
         _unjudged(
           NotJudged(
             place: place,
             what: key,
-            why: check.why,
-            wouldRaise: check.wouldRaise,
+            why: why,
+            wouldRaise: check is LimitRaised,
           ),
           order(cause),
         );
@@ -453,41 +461,26 @@ final class _RunJudge {
   }
 
   /// The check of one level for a cell of type [typeKey], or null when the
-  /// level names another type.
+  /// level names another type. A level whose cell type is open is judged
+  /// under every answer of it (decision D37; rules.md, R4 and R5).
   List<_Check>? _levelCheck(
     CellLevel level,
     String typeKey,
     ExactDecimal number,
     Decided<FormatUnit?> unit,
   ) {
-    final applies = levelApplies(level, typeKey);
-    if (applies == false) return null;
-    final check = judgeLimit(
-      level.limit,
-      number,
-      key: level.id,
-      valueUnit: unit,
-      options: input.hardwareOptions,
-    );
-    if (applies == true) return [(level.id, check)];
-    // The cell type of the level is undecided: judged where every answer
-    // gives the same result (decision D36 (1); rules.md, R4 and R5). A
-    // level not raised gives nothing whatever type it names.
-    // A level raised is not judged: a recorded warning holds no undecided
-    // part but the edge of its limit.
-    if (check is LimitNotRaised || check is LimitNotApplicable) return null;
-    final everyAnswerApplies = input.cellTypes.cellTypes.every(
-      (t) => t.id == typeKey,
-    );
+    final type = levelTypePart(level, typeKey, input.cellTypes);
+    if (!type.answers.contains(true)) return null;
     return [
       (
         level.id,
-        LimitUnjudged(
-          WaitsFor((level.cellType as Undecided<String?>).question),
-          wouldRaise:
-              everyAnswerApplies &&
-              (check is LimitRaised ||
-                  (check is LimitUnjudged && check.wouldRaise)),
+        judgeLimit(
+          level.limit,
+          number,
+          key: level.id,
+          valueUnit: unit,
+          options: input.hardwareOptions,
+          cellType: type,
         ),
       ),
     ];
@@ -739,24 +732,21 @@ final class _RunJudge {
 
   /// The limits of a computed body for a cell of [typeKey]: its own, and
   /// those of every linearity level that applies.
-  List<(String, Limit, String? undecidedType)> _computedLimits(
+  List<(String, Limit, OpenPart? type)> _computedLimits(
     String bodyId,
     PartBody body,
     Map<String, PartBody> bodies,
     String? typeKey,
   ) {
-    final out = <(String, Limit, String?)>[
+    final out = <(String, Limit, OpenPart?)>[
       for (final (i, limit) in body.limits.indexed)
         ('$bodyId#limits[$i]', limit, null),
     ];
     if (!_mayHoldLinearity(body) || !_typeKnown(typeKey)) return out;
     for (final level in input.cellTypes.levels) {
       if (level.quantity != Quantity.linearity) continue;
-      final applies = levelApplies(level, typeKey!);
-      if (applies == false) continue;
-      final undecided = applies == null
-          ? (level.cellType as Undecided<String?>).question
-          : null;
+      final type = levelTypePart(level, typeKey!, input.cellTypes);
+      if (!type.answers.contains(true)) continue;
       final limit = level.limit;
       if (limit is PartLimit) {
         // A level that names this part brings nothing more: the part's own
@@ -764,10 +754,10 @@ final class _RunJudge {
         // names.
         if (limit.part == bodyId) continue;
         for (final (i, l) in (bodies[limit.part]?.limits ?? const []).indexed) {
-          out.add(('${limit.part}#limits[$i]', l, undecided));
+          out.add(('${limit.part}#limits[$i]', l, type));
         }
       } else {
-        out.add((level.id, limit, undecided));
+        out.add((level.id, limit, type));
       }
     }
     return out;
@@ -795,28 +785,23 @@ final class _RunJudge {
         ? shownForLimits(computation, body)
         : computation;
     final checks = <_Check>[];
-    for (final (key, limit, undecidedType) in limits) {
+    for (final (key, limit, type) in limits) {
       if (shown is ComputationNotDone) {
         checks.add((key, LimitUnjudged(shown.why)));
         continue;
       }
       final value = (shown as ShownNumber).value;
-      final check = judgeLimit(
-        limit,
-        value,
-        key: key,
-        valueUnit: _unitOf(body),
-        options: input.hardwareOptions,
-      );
-      // A level whose cell type is undecided: nothing when it is not
-      // raised, whatever type it names; otherwise its question.
-      final judged =
-          undecidedType == null ||
-              check is LimitNotRaised ||
-              check is LimitNotApplicable
-          ? check
-          : LimitUnjudged(WaitsFor(undecidedType));
-      checks.add((key, judged));
+      checks.add((
+        key,
+        judgeLimit(
+          limit,
+          value,
+          key: key,
+          valueUnit: _unitOf(body),
+          options: input.hardwareOptions,
+          cellType: type,
+        ),
+      ));
     }
     _emit(checks, WarningCause.computedLimit, place, order);
   }

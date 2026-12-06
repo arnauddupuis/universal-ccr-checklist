@@ -31,8 +31,11 @@ BoundLimit v3Limit({
   sources: src(SourceKind.printed),
 );
 
-ToleranceLimit v4Limit(Decided<bool> distanceRaises) => ToleranceLimit(
-  level: const Known(WarningLevel.critical),
+ToleranceLimit v4Limit(
+  Decided<bool> distanceRaises, {
+  Decided<WarningLevel> level = const Known(WarningLevel.critical),
+}) => ToleranceLimit(
+  level: level,
   centre: Known(n('8.15')),
   distance: Known(n('0.45')),
   distanceRaises: distanceRaises,
@@ -130,8 +133,17 @@ void main() {
         t.v3Limits = [v3Limit(level: const Undecided('trial.Q25'))];
         v3(r, '6.0');
       },
-      ['nj trial.V3#limits[0]/trial.Q25 raise @R3.V3 B1'],
-      line: r'''| R5.7 | FIELD-04 | V3's limit with `level` undecided (`trial.Q25`); V3 = 6.0 | not judged, question `trial.Q25`, wouldRaise true | `nj trial.V3#limits[0]/trial.Q25 raise @R3.V3 B1` |''',
+      [
+        'info/valueLimit/trial.V3#limits[0] @R3.V3 B1',
+        'nj trial.V3#limits[0]/trial.Q25 raise @R3.V3 B1',
+      ],
+      check: (j, t, r) {
+        final w = j.warnings.single;
+        expect(w.level, WarningLevel.info);
+        expect(w.limit.side, LimitSide.low);
+        expect(w.limit.number, n('6.35'));
+      },
+      line: r'''| R5.7 | FIELD-04 | V3's limit with `level` undecided (`trial.Q25`); V3 = 6.0 | info / valueLimit / `trial.V3#limits[0]`, bound low 6.35 V: every answer raises a level, and info is the lowest (decision D37 (c)); and not judged, question `trial.Q25`, wouldRaise true: whether it is higher | `info/valueLimit/trial.V3#limits[0] @R3.V3 B1`; `nj trial.V3#limits[0]/trial.Q25 raise @R3.V3 B1` |''',
     ),
     RuleRow(
       'R5.8',
@@ -141,8 +153,8 @@ void main() {
         t.v3Limits = [v3Limit(level: const Undecided('trial.Q25'))];
         v3(r, '6.4');
       },
-      ['nj trial.V3#limits[0]/trial.Q25 @R3.V3 B1'],
-      line: r'''| R5.8 | FIELD-04 | the same; V3 = 6.4 | not judged, question `trial.Q25`, wouldRaise false | `nj trial.V3#limits[0]/trial.Q25 @R3.V3 B1` |''',
+      [],
+      line: r'''| R5.8 | FIELD-04 | the same; V3 = 6.4 | none: no answer raises anything at 6.4 (decision D37 (a)) | none |''',
     ),
     RuleRow(
       'R5.9',
@@ -286,7 +298,137 @@ void main() {
         v3(r, '6.35');
       },
       ['nj trial.V3#limits[0]/trial.Q23 @R3.V3 B1'],
-      line: r'''| R5.19 | FIELD-04 | V3's limit with `side` and `numberRaises` undecided (`trial.Q23`); V3 = 6.35 | not judged `trial.V3#limits[0]`, question `trial.Q23`: a side that is not decided is never judged | `nj trial.V3#limits[0]/trial.Q23 @R3.V3 B1` |''',
+      line: r'''| R5.19 | FIELD-04 | V3's limit with `side` and `numberRaises` undecided (`trial.Q23`); V3 = 6.35 | not judged `trial.V3#limits[0]`, question `trial.Q23`: the side and the edge are open together, so the answers differ also exactly on the number, where the edge decides (decision D37 (d)) | `nj trial.V3#limits[0]/trial.Q23 @R3.V3 B1` |''',
+    ),
+    RuleRow(
+      'R5.20',
+      'FIELD-04',
+      field04,
+      (t, r) {
+        t.v3Limits = [
+          v3Limit(
+            side: const Undecided('trial.Q62'),
+            numberRaises: const Known(true),
+          ),
+        ];
+        v3(r, '6.35');
+      },
+      ['warning/valueLimit/trial.V3#limits[0] @R3.V3 B1'],
+      check: (j, t, r) {
+        final limit = j.warnings.single.limit;
+        expect(limit.side, isNull, reason: 'the side is not decided');
+        expect(limit.number, n('6.35'));
+        expect(limit.numberRaises, isTrue);
+      },
+      line: r'''| R5.20 | FIELD-04 | V3's limit with `side` alone undecided (`trial.Q62`), `numberRaises` true; V3 = 6.35 | warning / valueLimit / `trial.V3#limits[0]`, side null, number 6.35, numberRaises true: exactly on the number, both sides raise it (decision D37 (b)) | `warning/valueLimit/trial.V3#limits[0] @R3.V3 B1` |''',
+    ),
+    RuleRow(
+      'R5.21',
+      'FIELD-04',
+      field04,
+      (t, r) {
+        t.v3Limits = [
+          v3Limit(
+            side: const Undecided('trial.Q62'),
+            numberRaises: const Known(true),
+          ),
+        ];
+        v3(r, '6.0');
+      },
+      ['nj trial.V3#limits[0]/trial.Q62 @R3.V3 B1'],
+      line: r'''| R5.21 | FIELD-04 | the same; V3 = 6.0 | not judged, question `trial.Q62`, wouldRaise false: a low side raises it, a high side does not (decision D37 (d)) | `nj trial.V3#limits[0]/trial.Q62 @R3.V3 B1` |''',
+    ),
+    RuleRow(
+      'R5.22',
+      'FIELD-04',
+      field04,
+      (t, r) {
+        t.v3Limits = [
+          v3Limit(
+            level: const Undecided('trial.Q25'),
+            numberRaises: const Undecided('trial.Q24'),
+          ),
+        ];
+        v3(r, '6.35');
+      },
+      ['nj trial.V3#limits[0]/trial.Q24 @R3.V3 B1'],
+      line: r'''| R5.22 | FIELD-04 | V3's limit with `level` (`trial.Q25`) and `numberRaises` (`trial.Q24`) undecided; V3 = 6.35 | not judged, question `trial.Q24`: the part that decides whether anything is raised is named, not the level, which only changes which (decision D37 (d)) | `nj trial.V3#limits[0]/trial.Q24 @R3.V3 B1` |''',
+    ),
+    RuleRow(
+      'R5.23',
+      'FIELD-04',
+      field04,
+      (t, r) {
+        t.v3Limits = [
+          v3Limit(
+            level: const Undecided('trial.Q25'),
+            numberRaises: const Undecided('trial.Q24'),
+          ),
+        ];
+        v3(r, '6.0');
+      },
+      [
+        'info/valueLimit/trial.V3#limits[0] @R3.V3 B1',
+        'nj trial.V3#limits[0]/trial.Q25 raise @R3.V3 B1',
+      ],
+      check: (j, t, r) {
+        expect(j.warnings.single.limit.numberRaises, isNull);
+      },
+      line: r'''| R5.23 | FIELD-04 | the same; V3 = 6.0 | info / valueLimit / `trial.V3#limits[0]`, numberRaises null: strictly below, every answer raises a level, and info is the lowest; and not judged, question `trial.Q25`, wouldRaise true (decision D37 (c)) | `info/valueLimit/trial.V3#limits[0] @R3.V3 B1`; `nj trial.V3#limits[0]/trial.Q25 raise @R3.V3 B1` |''',
+    ),
+    RuleRow(
+      'R5.24',
+      'FIELD-04',
+      field04,
+      (t, r) {
+        t.v4Limits = [
+          v4Limit(const Known(false), level: const Undecided('trial.Q64')),
+        ];
+        r.value('R4', 'V4', '8.61');
+      },
+      [
+        'info/valueLimit/trial.V4#limits[0] @R4.V4',
+        'nj trial.V4#limits[0]/trial.Q64 raise @R4.V4',
+      ],
+      check: (j, t, r) {
+        final limit = j.warnings.single.limit;
+        expect(limit.number, n('8.15'));
+        expect(limit.distance, n('0.45'));
+        expect(limit.distanceRaises, isFalse);
+      },
+      line: r'''| R5.24 | FIELD-04 | V4's tolerance with `level` undecided (`trial.Q64`); V4 = 8.61 | info / valueLimit / `trial.V4#limits[0]`, tolerance centre 8.15, distance 0.45, distanceRaises false; and not judged, question `trial.Q64`, wouldRaise true (decision D37 (c)) | `info/valueLimit/trial.V4#limits[0] @R4.V4`; `nj trial.V4#limits[0]/trial.Q64 raise @R4.V4` |''',
+    ),
+    RuleRow(
+      'R5.25',
+      'FIELD-04',
+      field04,
+      (t, r) {
+        t.v3Limits = [
+          v3Limit(
+            level: const Undecided('trial.Q25'),
+            number: const Undecided('trial.Q26'),
+          ),
+        ];
+        v3(r, '6.0');
+      },
+      ['nj trial.V3#limits[0]/trial.Q25 @R3.V3 B1'],
+      line: r'''| R5.25 | FIELD-04 | V3's limit with `level` (`trial.Q25`) and `number` (`trial.Q26`) undecided; V3 = 6.0 | not judged, question `trial.Q25` (the first question of the limit), wouldRaise false: an open number has no list of answers, so the limit is not judged whatever the value | `nj trial.V3#limits[0]/trial.Q25 @R3.V3 B1` |''',
+    ),
+    RuleRow(
+      'R5.26',
+      'FIELD-04',
+      field04,
+      (t, r) {
+        t.v3Limits = [
+          v3Limit(
+            level: const Undecided('trial.Q25'),
+            unit: const Known(FormatUnit.millivolts),
+          ),
+        ];
+        v3(r, '6.0');
+      },
+      ['nj trial.V3#limits[0]/unitsDiffer @R3.V3 B1'],
+      line: r'''| R5.26 | FIELD-04 | V3's limit with `level` undecided (`trial.Q25`) and its unit made mV, not the unit of V3; V3 = 6.0 | not judged, reason `unitsDiffer`: no answer of the level can judge a value in another unit, so the units are compared first (decision 9.39) | `nj trial.V3#limits[0]/unitsDiffer @R3.V3 B1` |''',
     ),
   ]);
 }

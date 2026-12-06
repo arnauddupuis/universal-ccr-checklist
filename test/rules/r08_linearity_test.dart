@@ -563,6 +563,44 @@ void main() {
       ],
       line: r'''| R8.32 | LIN-10 | WP24's `holds` made undecided (`cell-types.Q44`), and a level LV31 added for all types: `linearity`, warning when below 61.51 %; 20.66, 34.34, cell 2 | not judged `cell-types.WP24#limits[0]` and not judged `cell-types.LV31`, both question `cell-types.Q44`: a part that may hold the linearity brings the linearity levels | `nj cell-types.WP24#limits[0]/cell-types.Q44 @R9.C3 c2`; `nj cell-types.LV31/cell-types.Q44 @R9.C3 c2` |''',
     ),
+    RuleRow(
+      'R8.33',
+      'LIN-10',
+      lin10,
+      (t, r) {
+        t.kinds.remove('cell-types.CT21');
+        t.levels['cell-types.LV31'] = lv31(const Undecided('cell-types.Q57'));
+        readings(r, '20.66', '34.34', 2);
+      },
+      ['critical/computedLimit/cell-types.WP24#limits[0] @R9.C3 c2'],
+      line: r'''| R8.33 | LIN-10 | the file with one cell type, CT22; a level LV31 added as in R8.29, its `cellType` undecided (`cell-types.Q57`); 20.66, 34.34, cell 2 | critical / computedLimit / `cell-types.WP24#limits[0]`, and nothing not judged: LV31 applies under every answer of its cell type and raises a warning, below the critical limit of the part (decision D37 (b)) | `critical/computedLimit/cell-types.WP24#limits[0] @R9.C3 c2` |''',
+    ),
+    RuleRow(
+      'R8.34',
+      'LIN-10',
+      lin10,
+      (t, r) {
+        t.levels['cell-types.LV31'] = CellLevel(
+          id: 'cell-types.LV31',
+          cellType: const Known(null),
+          quantity: Quantity.linearity,
+          limit: BoundLimit(
+            level: const Undecided('cell-types.Q67'),
+            side: const Known(LimitSide.low),
+            numberRaises: const Known(false),
+            number: Known(n('61.51')),
+            unit: const Known(FormatUnit.percent),
+            sources: src(SourceKind.requirements),
+          ),
+        );
+        readings(r, '20.66', '34.34', 2);
+      },
+      [
+        'critical/computedLimit/cell-types.WP24#limits[0] @R9.C3 c2',
+        'nj cell-types.LV31/cell-types.Q67 raise @R9.C3 c2',
+      ],
+      line: r'''| R8.34 | LIN-10 | a level LV31 added for all types: `linearity`, below 61.51 %, its `level` undecided (`cell-types.Q67`); 20.66, 34.34, cell 2 | critical / computedLimit / `cell-types.WP24#limits[0]`, and not judged `cell-types.LV31`, question `cell-types.Q67`, wouldRaise true: 61.499 raises LV31 at info at least (decision D37 (c)), below the critical limit of the part | `critical/computedLimit/cell-types.WP24#limits[0] @R9.C3 c2`; `nj cell-types.LV31/cell-types.Q67 raise @R9.C3 c2` |''',
+    ),
   ]);
 
   group('the exact fraction of a computation', () {

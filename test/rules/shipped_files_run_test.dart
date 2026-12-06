@@ -1,9 +1,13 @@
 // judgeRun on the REAL generated files of assets/checklists/, decoded as
-// shipped. This test asserts no real value: only that the function runs on
-// them, never throws, and returns "not judged" for exactly the limits and
-// levels that the draft sheets leave undecided (decision C of milestone
-// M3). The numbers typed and the dates are invented fixtures.
+// shipped, and on invented variants of them decided in part. This test
+// asserts no real value: only that the function runs on them, never throws,
+// and returns "not judged" for exactly the limits and levels whose open
+// parts the answers of the sheet do not settle (decision C of milestone M3,
+// decisions D36 (1) and D37 of the main session), as an oracle written in
+// this file finds them. The numbers typed, the dates and the variants are
+// invented fixtures.
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +16,8 @@ import 'package:universal_ccr_checklist/data/format/format_values.dart';
 import 'package:universal_ccr_checklist/data/format/model_decoder.dart';
 import 'package:universal_ccr_checklist/data/format/shared_decoders.dart';
 import 'package:universal_ccr_checklist/core/numbers/exact_decimal.dart';
+import 'package:universal_ccr_checklist/core/dates/calendar_date.dart';
+import 'package:universal_ccr_checklist/rules/computed.dart';
 import 'package:universal_ccr_checklist/rules/durations.dart';
 import 'package:universal_ccr_checklist/rules/general_rules.dart';
 import 'package:universal_ccr_checklist/rules/judge_run.dart';
@@ -260,65 +266,244 @@ void main() {
     expect(other, isPositive);
   });
 
+  /// The whole runs of [list] of [model] with [file], on three dates and
+  /// two states of the steps, each compared with the oracle [undecidedMet];
+  /// [shipped] for the files as generated, which leave limits undecided
+  /// today, and an age level of the solid state type.
+  void wholeRuns(
+    ModelFile model,
+    ChecklistList list,
+    CellTypesFile file, {
+    required bool shipped,
+    Map<String, String> fixed = const {},
+  }) {
+    for (final date in ['2024-06-15', '2030-01-31', '2000-02-29']) {
+      for (final state in [AnswerState.failed, AnswerState.passed]) {
+        test('runs on $date with every step ${state.name}, and is not '
+            'judged exactly where the answers of what the sheets leave '
+            'open differ (decision D37)', () {
+          final input = wholeRun(
+            model: model,
+            list: list,
+            cellTypes: file,
+            date: d(date),
+            numbers: const ['12.3', '4.56', '78.9', '0'],
+            fixed: fixed,
+            cells: cells,
+            state: state,
+            held: const Duration(seconds: 1),
+          );
+          final judged = judgeRun(input);
+          expect(judgeRun(input), judged);
+          final asked = {...questionsIn(model), ...questionsIn(file)};
+          for (final n in judged.notJudged) {
+            if (n.question != null) expect(asked, contains(n.question));
+          }
+          final found = <String, Set<String>>{};
+          for (final n in judged.notJudged) {
+            if (n.question != null && _isLimitKey(n.what, file)) {
+              (found[n.what!] ??= {}).add(n.question!);
+            }
+          }
+          final expected = undecidedMet(model, list, file, cells, input);
+          printOnFailure('expected $expected, found $found');
+          expect(found.keys.toSet(), expected.keys.toSet());
+          for (final MapEntry(:key, value: questions) in found.entries) {
+            expect(expected[key], containsAll(questions), reason: key);
+          }
+          if (!shipped) return;
+          // Not an empty comparison: the drafts leave limits undecided, and
+          // after the dates of the cells, an age level of the solid state
+          // type.
+          expect(expected, isNotEmpty);
+          if (date != '2000-02-29') {
+            final ageLevels = {
+              for (final l in file.levels)
+                if (l.quantity == Quantity.ageFromInstallation ||
+                    l.quantity == Quantity.ageFromManufacture)
+                  l.id,
+            };
+            expect(expected.keys.where(ageLevels.contains), isNotEmpty);
+          }
+        });
+      }
+    }
+  }
+
   for (final model in models) {
     for (final list in model.lists) {
       group('${list.id} of ${model.model.id}', () {
-        for (final date in ['2024-06-15', '2030-01-31', '2000-02-29']) {
-          for (final state in [AnswerState.failed, AnswerState.passed]) {
-            test('runs on $date with every step ${state.name}, and is not '
-                'judged exactly where the sheets are undecided', () {
-              final input = wholeRun(
-                model: model,
-                list: list,
-                cellTypes: cellTypes,
-                date: d(date),
-                numbers: const ['12.3', '4.56', '78.9', '0'],
-                cells: cells,
-                state: state,
-                held: const Duration(seconds: 1),
-              );
-              final judged = judgeRun(input);
-              expect(judgeRun(input), judged);
-              final asked = {...questionsIn(model), ...questionsIn(cellTypes)};
-              for (final n in judged.notJudged) {
-                if (n.question != null) expect(asked, contains(n.question));
-              }
-              final found = {
-                for (final n in judged.notJudged)
-                  if (n.question != null && _isLimitKey(n.what, cellTypes))
-                    (n.what!, n.question!),
-              };
-              final expected = undecidedMet(
-                model,
-                list,
-                cellTypes,
-                cells,
-                date,
-              );
-              printOnFailure('$expected');
-              expect(found, expected);
-              // Not an empty comparison: the drafts leave limits undecided,
-              // and after the dates of the cells, an age level of the solid
-              // state type.
-              expect(expected, isNotEmpty);
-              if (date != '2000-02-29') {
-                final ageLevels = {
-                  for (final l in cellTypes.levels)
-                    if (l.quantity == Quantity.ageFromInstallation ||
-                        l.quantity == Quantity.ageFromManufacture)
-                      l.id,
-                };
-                expect(
-                  expected.where((e) => ageLevels.contains(e.$1)),
-                  isNotEmpty,
-                );
-              }
-            });
-          }
-        }
+        wholeRuns(model, list, cellTypes, shipped: true);
       });
     }
   }
+
+  // The oracle stays right when a sheet decides in part what it leaves
+  // open today: invented variants of the generated files, made in memory
+  // (TEST FIXTURES; no file is written). Each limit of a value of a battery
+  // is given its side alone, or its level open; each level of the cell
+  // types file its level, its side or its edge open, or its cell type; and
+  // each run is made once with the cycled numbers and once with every such
+  // value typed exactly on the number of its first limit.
+  group('variants decided in part', () {
+    const open = {'undecided': 'cell-types.Q99'};
+    final variants = <String, (String, String)>{};
+    final modelTexts = {
+      for (final f in Directory(folder).listSync().whereType<File>())
+        if (f.path.endsWith('.json') &&
+            !f.path.endsWith('/cell-types.json') &&
+            !f.path.endsWith('/app-texts.json'))
+          f.path: f.readAsStringSync(),
+    };
+    final cellTypesText = File('$folder/cell-types.json').readAsStringSync();
+    void eachBoundOfABattery(
+      Object? json,
+      void Function(Map<String, Object?> limit) change,
+    ) {
+      switch (json) {
+        case {'battery': final Object _, 'limits': final List<Object?> ls}:
+          for (final l in ls) {
+            if (l case final Map<String, Object?> m when m['number'] != null) {
+              change(m);
+            }
+          }
+        case final Map<String, Object?> m:
+          for (final v in m.values) {
+            eachBoundOfABattery(v, change);
+          }
+        case final List<Object?> l:
+          for (final v in l) {
+            eachBoundOfABattery(v, change);
+          }
+      }
+    }
+
+    for (final MapEntry(key: path, value: text) in modelTexts.entries) {
+      for (final (name, change) in [
+        (
+          'the side alone decided, low, its edge open',
+          (Map<String, Object?> l, Object asked) => l
+            ..['side'] = 'low'
+            ..['numberRaises'] = asked,
+        ),
+        (
+          'its level open, its side low and its edge decided',
+          (Map<String, Object?> l, Object asked) => l
+            ..['level'] = asked
+            ..['side'] = 'low'
+            ..['numberRaises'] = false,
+        ),
+      ]) {
+        final json = jsonDecode(text);
+        var changed = 0;
+        eachBoundOfABattery(json, (l) {
+          // The question of the variant is one that the limit already asks:
+          // its open side.
+          final asked = l['side'];
+          if (asked is! Map) return;
+          change(l, asked);
+          changed++;
+        });
+        if (changed > 0) {
+          variants['$path, $name'] = (jsonEncode(json), cellTypesText);
+        }
+      }
+    }
+    final ct = jsonDecode(cellTypesText) as Map<String, Object?>;
+    for (final level in ct['levels']! as List<Object?>) {
+      final id = (level! as Map<String, Object?>)['id'];
+      for (final (part, value) in [
+        ('level', open),
+        ('side', open),
+        ('numberRaises', open),
+        ('cellType', open),
+      ]) {
+        final copy = jsonDecode(cellTypesText) as Map<String, Object?>;
+        final l = (copy['levels']! as List<Object?>)
+            .cast<Map<String, Object?>>()
+            .singleWhere((x) => x['id'] == id);
+        final limit = l['limit'];
+        if (part == 'cellType') {
+          l['cellType'] = value;
+        } else if (limit is Map<String, Object?> &&
+            limit.containsKey(part) &&
+            limit[part] is! Map) {
+          limit[part] = value;
+        } else {
+          continue;
+        }
+        variants['$id, its $part open'] = (
+          modelTexts.values.first,
+          jsonEncode(copy),
+        );
+      }
+    }
+    for (final definition
+        in (ct['worksheetDefinitions']! as List<Object?>)
+            .cast<Map<String, Object?>>()) {
+      for (final part
+          in (definition['parts']! as List<Object?>)
+              .cast<Map<String, Object?>>()) {
+        final limits = part['limits'] as List<Object?>? ?? const [];
+        for (final (i, limit) in limits.indexed) {
+          if (limit is! Map<String, Object?> || limit['level'] is Map) continue;
+          final copy = jsonDecode(cellTypesText) as Map<String, Object?>;
+          final copied =
+              ((copy['worksheetDefinitions']! as List<Object?>)
+                          .cast<Map<String, Object?>>()
+                          .singleWhere(
+                            (d) => d['id'] == definition['id'],
+                          )['parts']!
+                      as List<Object?>)
+                  .cast<Map<String, Object?>>()
+                  .singleWhere((x) => x['id'] == part['id']);
+          (copied['limits']! as List<Object?>)[i] = {...limit, 'level': open};
+          variants['${part['id']}#limits[$i], its level open'] = (
+            modelTexts.values.first,
+            jsonEncode(copy),
+          );
+        }
+      }
+    }
+    // Every variant decodes: a variant is a file that a draft sheet could
+    // give.
+    test('the variants decode, and there are some of each kind', () {
+      expect(variants.keys.where((k) => k.contains('side alone')), isNotEmpty);
+      expect(variants.keys.where((k) => k.contains('cellType')), isNotEmpty);
+    });
+    for (final MapEntry(key: name, value: (modelText, typesText))
+        in variants.entries) {
+      final file = decodeCellTypesFileText(typesText).file!;
+      final texts = name.startsWith('cell-types.')
+          ? modelTexts.values.toList()
+          : [modelText];
+      for (final text in texts) {
+        final model = decodeModelFileText(
+          text,
+          origin: ChecklistOrigin.shipped,
+          cellTypes: file,
+          appTexts: appTexts,
+        ).file!.file;
+        // Every value of a battery on the number of its first limit.
+        final onTheNumber = <String, String>{
+          for (final l in model.lists)
+            for (final r in rowsOf(l))
+              for (final v in r.values?.valueOrNull ?? const <RowValue>[])
+                if (v.limits.firstOrNull case BoundLimit(:final number)
+                    when number.isKnown && v.battery != null)
+                  v.id: '${number.valueOrNull}',
+        };
+        for (final list in model.lists) {
+          group('$name: ${list.id}', () {
+            wholeRuns(model, list, file, shipped: false);
+          });
+          group('$name: ${list.id}, on the number', () {
+            wholeRuns(model, list, file, shipped: false, fixed: onTheNumber);
+          });
+        }
+      }
+    }
+  });
 }
 
 bool _isLimitKey(String? key, CellTypesFile cellTypes) =>
@@ -335,21 +520,121 @@ bool? _applies(Decided<Hardware>? hardware) => switch (hardware) {
   _ => null,
 };
 
-/// The limits and levels with an undecided part that the run of [list]
-/// meets, each with its question, found by walking the decoded files: the
-/// limits of every value typed, the levels of the cell quantities of the
-/// cells of the run, and the printed limits of the rows. A limit that is
-/// decided but judges a value whose unit is undecided waits for the
-/// question of that unit.
-Set<(String, String)> undecidedMet(
+/// The answers of a part: its own when decided, [all] when open.
+List<T> _answers<T>(Decided<T> part, List<T> all) =>
+    part is Known<T> ? [part.value] : all;
+
+/// The answers of whether a level of cell type [type] applies to a cell of
+/// type [typeKey], as decision D37 lists them: decided, its one answer;
+/// open, the cell types of [file] and all.
+List<bool> _typeAnswers(
+  Decided<String?> type,
+  String typeKey,
+  CellTypesFile file,
+) {
+  if (type is Undecided<String?>) {
+    return [true, if (file.cellTypes.any((t) => t.id != typeKey)) false];
+  }
+  final named = type.valueOrNull;
+  return [named == null || named == typeKey];
+}
+
+/// What the answers of the open parts of [limit] give to [value] (D37):
+/// null when a part with no list of answers is open (a number, a unit, a
+/// centre, a distance, the whole limit, or the unit of the value), so that
+/// the limit is not judged whatever the value; otherwise the set of what
+/// each answer gives ('-' for nothing, the level otherwise). Written here,
+/// apart from lib/rules: only the comparisons of numbers are shared.
+Set<String>? _outcomes(
+  Limit limit,
+  ExactDecimal value,
+  Decided<FormatUnit?> valueUnit,
+  List<bool> typeAnswers,
+) {
+  final hardware = _applies(limit.hardware);
+  if (hardware == false) return {'-'};
+  final gates = [
+    for (final h in hardware == null ? [true, false] : [true])
+      for (final t in typeAnswers) h && t,
+  ];
+  switch (limit) {
+    case NoLimit() || PartLimit():
+      return {'-'};
+    case UndecidedLimit():
+      return null;
+    case BoundLimit():
+      if (!limit.number.isKnown || !limit.unit.isKnown) return null;
+      if (!valueUnit.isKnown) return null;
+      if (valueUnit.valueOrNull != limit.unit.valueOrNull) return {'-'};
+      final number = limit.number.valueOrNull!;
+      return {
+        for (final level in _answers(limit.level, WarningLevel.values))
+          for (final side in _answers(limit.side, LimitSide.values))
+            for (final edge in _answers(limit.numberRaises, [false, true]))
+              for (final gate in gates)
+                gate &&
+                        (side == LimitSide.low
+                            ? value < number || (edge && value == number)
+                            : value > number || (edge && value == number))
+                    ? level.wire
+                    : '-',
+      };
+    case ToleranceLimit():
+      if (!limit.centre.isKnown ||
+          !limit.distance.isKnown ||
+          !limit.unit.isKnown) {
+        return null;
+      }
+      if (!valueUnit.isKnown) return null;
+      if (valueUnit.valueOrNull != limit.unit.valueOrNull) return {'-'};
+      final away = (value - limit.centre.valueOrNull!).abs();
+      final distance = limit.distance.valueOrNull!;
+      return {
+        for (final level in _answers(limit.level, WarningLevel.values))
+          for (final edge in _answers(limit.distanceRaises, [false, true]))
+            for (final gate in gates)
+              gate && (away > distance || (edge && away == distance))
+                  ? level.wire
+                  : '-',
+      };
+  }
+}
+
+/// [date] plus [count] months (or years), on the calendar, the last day of
+/// the month when the day does not exist (decision E), written here.
+CalendarDate _addMonths(CalendarDate date, int months) {
+  final total = date.year * 12 + date.month - 1 + months;
+  final year = total ~/ 12;
+  final month = total % 12 + 1;
+  final last = CalendarDate.daysInMonth(year, month);
+  return CalendarDate(year, month, date.day < last ? date.day : last);
+}
+
+/// The general rule [id] of [file], or null.
+Object? _rule(CellTypesFile file, String id) =>
+    file.generalRules.where((g) => g.id == id).firstOrNull?.value.valueOrNull;
+
+/// The keys of the limits and levels that the run [input] of [list] does
+/// not judge with a question of the sheets, each with the questions that
+/// may be named, found by walking the decoded files apart from lib/rules,
+/// under decision D37: a limit is expected when a part with no list of
+/// answers is open, or when, for one number it judges, the answers of its
+/// open parts do not all give the same (cases (c) and (d)). The limits of
+/// every value typed, the levels of the cell quantities of its cells, the
+/// limits and levels of the worksheets, the age levels of the cells, the
+/// printed limits of the rows. The value of a computed part is the one of
+/// computePart and shownForLimits (their arithmetic has its own test, R8);
+/// the judgement of what is open is written here.
+Map<String, Set<String>> undecidedMet(
   ModelFile model,
   ChecklistList list,
   CellTypesFile cellTypes,
   Map<int, CellSpec> cells,
-  String date,
+  RunJudgementInput input,
 ) {
-  final out = <(String, String)>{};
-  final types = {for (final c in cells.values) c.typeKey};
+  final out = <String, Set<String>>{};
+  void met(String key, Iterable<Object?> sources) =>
+      (out[key] ??= {}).addAll(questionsIn(sources));
   final rows = {for (final r in rowsOf(list)) r.id: r};
   bool rowApplies(ChecklistRow row) {
     final own = row.hardware;
@@ -358,28 +643,57 @@ Set<(String, String)> undecidedMet(
     return parent == null || rowApplies(parent);
   }
 
-  Iterable<CellLevel> levelsOf(Quantity q) =>
-      cellTypes.levels.where((l) => l.quantity == q);
-  void level(CellLevel l, String? unitQuestion) {
-    final type = l.cellType;
-    final applies =
-        type is Undecided ||
-        types.contains(type.valueOrNull) ||
-        type.valueOrNull == null;
-    if (!applies) return;
-    final q = firstQuestionIn(type) ?? firstQuestionIn(l.limit);
-    if (q != null) {
-      out.add((l.id, q));
-    } else if (unitQuestion != null && l.limit is! NoLimit) {
-      out.add((l.id, unitQuestion));
+  List<RunValue> valuesAt(String step, String key) => [
+    for (final v in input.values)
+      if (v.stepKey == step && v.valueKey == key && v.number != null) v,
+  ];
+
+  /// [limit] named [key] against the numbers [judged], each with the
+  /// answers of the cell type of its level.
+  void judge(
+    String key,
+    Limit limit,
+    Iterable<(ExactDecimal, List<bool>)> judged,
+    Decided<FormatUnit?> unit, [
+    Decided<String?>? type,
+  ]) {
+    for (final (value, types) in judged) {
+      final outcomes = _outcomes(limit, value, unit, types);
+      if (outcomes == null || outcomes.length > 1) {
+        met(key, [limit, unit, type]);
+      }
     }
   }
 
-  void limits(String owner, List<Limit> list, String? unitQuestion) {
-    for (final (i, limit) in list.indexed) {
-      if (_applies(limit.hardware) == false || limit is NoLimit) continue;
-      final q = firstQuestionIn(limit) ?? unitQuestion;
-      if (q != null) out.add(('$owner#limits[$i]', q));
+  /// The numbers of [values] about cells, with the answers of [type] for
+  /// the type of each cell; a value of a type the file does not have is
+  /// not judged by a level (cellTypeUnknown).
+  Iterable<(ExactDecimal, List<bool>)> byCell(
+    Iterable<RunValue> values,
+    Decided<String?> type,
+  ) sync* {
+    for (final v in values) {
+      final typeKey = v.cellTypeKey;
+      if (v.subject is! AboutCell ||
+          typeKey == null ||
+          !cellTypes.cellTypes.any((t) => t.id == typeKey)) {
+        continue;
+      }
+      final answers = _typeAnswers(type, typeKey, cellTypes);
+      if (answers.contains(true)) yield (v.number!, answers);
+    }
+  }
+
+  Iterable<CellLevel> levelsOf(Quantity q) =>
+      cellTypes.levels.where((l) => l.quantity == q);
+  void levels(
+    Quantity? quantity,
+    List<RunValue> values,
+    Decided<FormatUnit?> unit,
+  ) {
+    if (quantity == null) return;
+    for (final l in levelsOf(quantity)) {
+      judge(l.id, l.limit, byCell(values, l.cellType), unit, l.cellType);
     }
   }
 
@@ -387,68 +701,236 @@ Set<(String, String)> undecidedMet(
     if (!rowApplies(row)) continue;
     for (final (i, limit) in row.limitsWithoutValue.indexed) {
       if (_applies(limit.hardware) == false) continue;
-      final q = firstQuestionIn(limit);
-      if (q != null) out.add(('${row.id}#limitsWithoutValue[$i]', q));
+      if (questionsIn(limit).isNotEmpty) {
+        met('${row.id}#limitsWithoutValue[$i]', [limit]);
+      }
     }
     for (final value in row.values?.valueOrNull ?? const <RowValue>[]) {
       if (_applies(value.hardware) == false) continue;
       final type = value.type.valueOrNull;
       if (type != null && !type.isNumeric) continue;
-      final unitQuestion = firstQuestionIn(value.unit);
-      limits(value.id, value.limits, unitQuestion);
-      final quantity = switch (type) {
-        ValueType.cellMillivoltsInAir => Quantity.millivoltsInAir,
-        ValueType.cellMillivoltsInOxygen => Quantity.millivoltsInOxygen,
-        _ => null,
-      };
-      if (quantity != null) {
-        for (final l in levelsOf(quantity)) {
-          level(l, unitQuestion);
+      final values = valuesAt(row.id, value.id);
+      for (final (i, limit) in value.limits.indexed) {
+        judge('${value.id}#limits[$i]', limit, [
+          for (final v in values) (v.number!, const [true]),
+        ], value.unit);
+      }
+      levels(
+        switch (type) {
+          ValueType.cellMillivoltsInAir => Quantity.millivoltsInAir,
+          ValueType.cellMillivoltsInOxygen => Quantity.millivoltsInOxygen,
+          _ => null,
+        },
+        values,
+        value.unit,
+      );
+    }
+  }
+
+  // The worksheets: the limits of the parts that the diver fills and the
+  // levels of their quantity, the limits of the computed parts and the
+  // linearity levels, for each cell with readings.
+  final filled = {
+    for (final r in rowsOf(list))
+      if (rowApplies(r))
+        for (final f in r.fills) ...{for (final c in f.columns) c: r.id},
+  };
+  for (final w in model.worksheets) {
+    final def = cellTypes.definitions
+        .where((x) => x.id == w.definition.valueOrNull)
+        .firstOrNull;
+    if (def == null) continue;
+    final bodies = {for (final p in def.parts) p.id: p.body};
+    final typed = <int, Map<String, RunValue>>{};
+    for (final c in w.columns) {
+      final part = c.part?.valueOrNull;
+      final step = filled[c.id];
+      if (part == null || step == null || !bodies.containsKey(part)) continue;
+      for (final v in valuesAt(step, c.id)) {
+        if (v.subject case AboutCell(:final cellId)) {
+          (typed[cellId] ??= {})[part] = v;
+        }
+      }
+    }
+    if (typed.isEmpty) continue;
+    for (final p in def.parts) {
+      final body = p.body;
+      final unit = body.holds?.valueOrNull?.unit ?? const Known(null);
+      if (body.filled.valueOrNull == FilledBy.diver) {
+        final values = [
+          for (final t in typed.values)
+            if (t[p.id] != null) t[p.id]!,
+        ];
+        for (final (i, limit) in body.limits.indexed) {
+          judge('${p.id}#limits[$i]', limit, [
+            for (final v in values) (v.number!, const [true]),
+          ], unit);
+        }
+        levels(
+          switch (body.holds?.valueOrNull?.type.valueOrNull) {
+            PartType.cellMillivoltsInAir => Quantity.millivoltsInAir,
+            PartType.cellMillivoltsInOxygen => Quantity.millivoltsInOxygen,
+            _ => null,
+          },
+          values,
+          unit,
+        );
+        continue;
+      }
+      // A computed part: its value as shown, for each cell, with the type
+      // of the cell; a value that cannot be shown for a question of the
+      // sheet leaves every limit of the part waiting for that question.
+      final linearity = holdsLinearity(body);
+      final partLevels = [
+        if (linearity)
+          for (final l in levelsOf(Quantity.linearity))
+            if (l.limit is! PartLimit) l,
+      ];
+      final shown = <(ExactDecimal, String?)>[];
+      for (final t in typed.values) {
+        final computation = computePart(p.id, bodies, t);
+        if (computation is! Computed) continue;
+        final s = shownForLimits(computation, body);
+        if (s is ShownNumber) {
+          shown.add((s.value, t.values.first.cellTypeKey));
+        } else if (s is ComputationNotDone && s.why.question != null) {
+          for (final (i, limit) in body.limits.indexed) {
+            met('${p.id}#limits[$i]', [limit, body]);
+          }
+          for (final l in partLevels) {
+            met(l.id, [l.limit, l.cellType, body]);
+          }
+        }
+      }
+      for (final (i, limit) in body.limits.indexed) {
+        judge('${p.id}#limits[$i]', limit, [
+          for (final (value, _) in shown) (value, const [true]),
+        ], unit);
+      }
+      for (final l in partLevels) {
+        judge(
+          l.id,
+          l.limit,
+          [
+            for (final (value, typeKey) in shown)
+              if (typeKey != null &&
+                  cellTypes.cellTypes.any((t) => t.id == typeKey))
+                if (_typeAnswers(l.cellType, typeKey, cellTypes)
+                    case final answers when answers.contains(true))
+                  (value, answers),
+          ],
+          unit,
+          l.cellType,
+        );
+      }
+    }
+  }
+
+  // The ages: every age level of the type of a cell of the run, from the
+  // start of the cell, judged on the date of the run under every answer.
+  final date = input.date;
+  final nearing = _rule(cellTypes, 'cell-types.GR4');
+  final nearingLevel = _rule(cellTypes, 'cell-types.GR5');
+  final day = _rule(cellTypes, 'cell-types.GR6');
+  final ageRules = [
+    for (final g in cellTypes.generalRules)
+      if (['cell-types.GR4', 'cell-types.GR5', 'cell-types.GR6'].contains(g.id))
+        g,
+  ];
+  for (final q in [Quantity.ageFromInstallation, Quantity.ageFromManufacture]) {
+    for (final l in levelsOf(q)) {
+      for (final c in cells.values) {
+        final types = _typeAnswers(l.cellType, c.typeKey, cellTypes);
+        if (!types.contains(true)) continue;
+        void expectAge() => met(l.id, [l.limit, l.cellType, ...ageRules]);
+        final CalendarDate start;
+        if (q == Quantity.ageFromInstallation) {
+          if (c.installed == null) {
+            if (types.contains(false)) expectAge();
+            continue;
+          }
+          start = c.installed!;
+        } else {
+          final m = c.manufacture;
+          if (m == null) continue;
+          final first = CalendarDate(m.year, m.month, 1);
+          if (date.isBefore(first)) continue;
+          if (m.day != null) {
+            start = CalendarDate(m.year, m.month, m.day!);
+          } else if (day is NumberRuleValue && day.unit == null) {
+            final last = CalendarDate.daysInMonth(m.year, m.month);
+            final wanted = day.number.unscaled.toInt();
+            start = CalendarDate(
+              m.year,
+              m.month,
+              wanted < last ? wanted : last,
+            );
+          } else {
+            expectAge();
+            continue;
+          }
+        }
+        if (date.isBefore(start)) continue;
+        final limit = l.limit;
+        if (_applies(limit.hardware) == false) continue;
+        if (limit is UndecidedLimit) {
+          expectAge();
+          continue;
+        }
+        if (limit is! BoundLimit) continue;
+        if (!limit.number.isKnown || !limit.unit.isKnown) {
+          expectAge();
+          continue;
+        }
+        final count = limit.number.valueOrNull!.unscaled.toInt();
+        final months = limit.unit.valueOrNull == FormatUnit.years
+            ? count * 12
+            : count;
+        final limitDate = _addMonths(start, months);
+        final outcomes = <String>{};
+        for (final level in _answers(limit.level, WarningLevel.values)) {
+          for (final side in _answers(limit.side, LimitSide.values)) {
+            for (final edge in _answers(limit.numberRaises, [false, true])) {
+              for (final h
+                  in _applies(limit.hardware) == null
+                      ? [true, false]
+                      : [true]) {
+                for (final t in types) {
+                  if (!h || !t) {
+                    outcomes.add('-');
+                    continue;
+                  }
+                  final reached = side == LimitSide.high
+                      ? date.isAfter(limitDate) || (edge && date == limitDate)
+                      : date.isBefore(limitDate) || (edge && date == limitDate);
+                  if (reached) {
+                    outcomes.add('age ${level.wire}');
+                  } else if (side == LimitSide.low) {
+                    outcomes.add('-');
+                  } else if (nearing is! NumberRuleValue) {
+                    outcomes.add('cannot tell');
+                  } else {
+                    final ahead =
+                        nearing.number.unscaled.toInt() *
+                        (nearing.unit == FormatUnit.years ? 12 : 1);
+                    outcomes.add(
+                      date.isBefore(_addMonths(limitDate, -ahead))
+                          ? '-'
+                          : nearingLevel is LevelRuleValue
+                          ? 'near ${nearingLevel.level.wire}'
+                          : 'cannot tell',
+                    );
+                  }
+                }
+              }
+            }
+          }
+        }
+        if (outcomes.length > 1 || outcomes.contains('cannot tell')) {
+          expectAge();
         }
       }
     }
   }
-  // The ages: every age level that names a type of the run, once the run is
-  // after the start of the cell, for the cells that have the date.
-  for (final q in [Quantity.ageFromInstallation, Quantity.ageFromManufacture]) {
-    for (final l in levelsOf(q)) {
-      final question = firstQuestionIn(l.limit) ?? firstQuestionIn(l.cellType);
-      if (question == null) continue;
-      for (final c in cells.values) {
-        final named = l.cellType.valueOrNull;
-        if (l.cellType.isKnown && named != null && named != c.typeKey) continue;
-        final m = c.manufacture;
-        final started = q == Quantity.ageFromInstallation
-            ? c.installed != null && !d(date).isBefore(c.installed!)
-            : m != null &&
-                  d(
-                    date,
-                  ).isAfter(d('${m.year}-${'${m.month}'.padLeft(2, '0')}-01'));
-        if (started) out.add((l.id, question));
-      }
-    }
-  }
-  // The worksheet parts and the linearity levels, when the run fills a
-  // worksheet: their undecided limits.
-  final filled = {
-    for (final r in rowsOf(list))
-      for (final f in r.fills) f.worksheet,
-  };
-  for (final w in model.worksheets) {
-    if (!filled.contains(w.id)) continue;
-    final def = cellTypes.definitions
-        .where((x) => x.id == w.definition.valueOrNull)
-        .firstOrNull;
-    for (final p in def?.parts ?? const <WorksheetPart>[]) {
-      limits(p.id, p.limits, null);
-    }
-    for (final l in levelsOf(Quantity.linearity)) {
-      if (l.limit is! PartLimit) level(l, null);
-    }
-  }
   return out;
-}
-
-extension on WorksheetPart {
-  List<Limit> get limits => body.limits;
 }

@@ -79,8 +79,11 @@ void main() {
         t.r7Tick = const Undecided('trial.Q34');
         r.answer('R7', AnswerState.failed);
       },
-      ['info/failedStep/cell-types.GR8 @R7', 'nj cell-types.GR9/trial.Q34 @R7'],
-      line: r'''| R10.6 | FIELD-35 | R7's tick undecided (`trial.Q34`), failed | info / failedStep / `cell-types.GR8` (the lower of GR8 and GR9: every answer gives at least that level), and not judged `cell-types.GR9`, question `trial.Q34` (whether it is the higher one) | `info/failedStep/cell-types.GR8 @R7`; `nj cell-types.GR9/trial.Q34 @R7` |''',
+      [
+        'info/failedStep/cell-types.GR8 @R7',
+        'nj cell-types.GR9/trial.Q34 raise @R7',
+      ],
+      line: r'''| R10.6 | FIELD-35 | R7's tick undecided (`trial.Q34`), failed | info / failedStep / `cell-types.GR8` (the lower of GR8 and GR9: every answer gives at least that level), and not judged `cell-types.GR9`, question `trial.Q34`, wouldRaise true (whether it is the higher one; decision D37 (c)) | `info/failedStep/cell-types.GR8 @R7`; `nj cell-types.GR9/trial.Q34 raise @R7` |''',
     ),
     RuleRow(
       'R10.7',
@@ -152,9 +155,9 @@ void main() {
       },
       [
         'warning/failedStep/cell-types.GR9 @R7',
-        'nj cell-types.GR8/trial.Q34 @R7',
+        'nj cell-types.GR8/trial.Q34 raise @R7',
       ],
-      line: r'''| R10.12 | FIELD-35 | R7's tick undecided (`trial.Q34`), GR8 made critical (above GR9, a warning); R7 failed | warning / failedStep / `cell-types.GR9`: the lower of the two levels, not the optional one; and not judged `cell-types.GR8`, question `trial.Q34` | `warning/failedStep/cell-types.GR9 @R7`; `nj cell-types.GR8/trial.Q34 @R7` |''',
+      line: r'''| R10.12 | FIELD-35 | R7's tick undecided (`trial.Q34`), GR8 made critical (above GR9, a warning); R7 failed | warning / failedStep / `cell-types.GR9`: the lower of the two levels, not the optional one; and not judged `cell-types.GR8`, question `trial.Q34`, wouldRaise true | `warning/failedStep/cell-types.GR9 @R7`; `nj cell-types.GR8/trial.Q34 raise @R7` |''',
     ),
     RuleRow(
       'R10.13',
@@ -167,6 +170,19 @@ void main() {
       },
       ['nj cell-types.GR8/trial.Q34 @R7'],
       line: r'''| R10.13 | FIELD-35 | R7's tick undecided (`trial.Q34`), GR9 undecided (`cell-types.Q28`); R7 failed | not judged `cell-types.GR8`, question `trial.Q34`: the lower level is not known | `nj cell-types.GR8/trial.Q34 @R7` |''',
+    ),
+    RuleRow(
+      'R10.14',
+      'FIELD-35',
+      field35,
+      (t, r) {
+        t.r7Tick = const Undecided('trial.Q34');
+        t.generalRules.remove('cell-types.GR8');
+        t.generalRules.remove('cell-types.GR9');
+        r.answer('R7', AnswerState.failed);
+      },
+      ['nj cell-types.GR8/generalRuleMissing @R7'],
+      line: r'''| R10.14 | FIELD-35 | R7's tick undecided (`trial.Q34`), GR8 and GR9 both absent; R7 failed | not judged `cell-types.GR8`, reason `generalRuleMissing`: under every answer of the tick the level cannot be read, for that one reason | `nj cell-types.GR8/generalRuleMissing @R7` |''',
     ),
   ]);
 }

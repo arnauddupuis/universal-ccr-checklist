@@ -21,12 +21,13 @@ const lin21 = 'L127: "a value exactly on the tolerance is inside it."';
 const drop = 'L216: "any drop is a warning."';
 
 ToleranceRule w2Rule({
+  Decided<WarningLevel> level = const Known(WarningLevel.warning),
   Decided<bool> distanceRaises = const Known(false),
   FormatUnit unit = FormatUnit.millivolts,
   String first = 'trial.C6',
   String second = 'trial.C5',
 }) => ToleranceRule(
-  level: const Known(WarningLevel.warning),
+  level: level,
   first: Known(first),
   second: Known(second),
   distance: Known(n('1.5')),
@@ -36,11 +37,12 @@ ToleranceRule w2Rule({
 );
 
 CompareRule r6Rule({
+  Decided<WarningLevel> level = const Known(WarningLevel.warning),
   Decided<LimitSide> side = const Known(LimitSide.low),
   Decided<bool> equalRaises = const Known(false),
   String second = 'trial.V5',
 }) => CompareRule(
-  level: const Known(WarningLevel.warning),
+  level: level,
   first: const Known('trial.V6'),
   side: side,
   equalRaises: equalRaises,
@@ -329,6 +331,67 @@ void main() {
       },
       ['nj $w2/trial.Q52 @R9.C6 c1'],
       line: r'''| R9.23 | LIN-21 | the same; C5 = 40.0, C6 = 41.5 | not judged `trial.W2#rules[0]`, question `trial.Q52`: exactly on the tolerance, the answers differ | `nj trial.W2#rules[0]/trial.Q52 @R9.C6 c1` |''',
+    ),
+    RuleRow(
+      'R9.24',
+      'MC',
+      drop,
+      (t, r) {
+        t.r6Rules = [
+          r6Rule(
+            side: const Undecided('trial.Q68'),
+            equalRaises: const Known(true),
+          ),
+        ];
+        leak(r, '184.0', '184');
+      },
+      ['warning/answersRule/trial.R6#rules[0] @R6.V6'],
+      check: (j, t, r) {
+        final limit = j.warnings.single.limit;
+        expect(limit.side, isNull);
+        expect(limit.number, n('184.0'));
+        expect(limit.numberRaises, isTrue);
+      },
+      line: r'''| R9.24 | MC | the rule's `side` undecided (`trial.Q68`), `equalRaises` true; V5 = 184.0, V6 = 184 | warning / answersRule / `trial.R6#rules[0]`, comparison, side null, number 184.0, numberRaises true: two equal answers raise it on both sides (decision D37 (b)) | `warning/answersRule/trial.R6#rules[0] @R6.V6` |''',
+    ),
+    RuleRow(
+      'R9.25',
+      'MC',
+      drop,
+      (t, r) {
+        t.r6Rules = [r6Rule(level: const Undecided('trial.Q69'))];
+        leak(r, '184.0', '183.5');
+      },
+      [
+        'info/answersRule/trial.R6#rules[0] @R6.V6',
+        'nj trial.R6#rules[0]/trial.Q69 raise @R6.V6',
+      ],
+      line: r'''| R9.25 | MC | the rule's `level` undecided (`trial.Q69`); V5 = 184.0, V6 = 183.5 | info / answersRule / `trial.R6#rules[0]`, and not judged, question `trial.Q69`, wouldRaise true (decision D37 (c)) | `info/answersRule/trial.R6#rules[0] @R6.V6`; `nj trial.R6#rules[0]/trial.Q69 raise @R6.V6` |''',
+    ),
+    RuleRow(
+      'R9.26',
+      'LIN-20',
+      lin20,
+      (t, r) {
+        t.w2Rules = [w2Rule(level: const Undecided('trial.Q70'))];
+        table(r, 1, '40.0', '41.51');
+      },
+      [
+        'info/answersRule/trial.W2#rules[0] @R9.C6 c1',
+        'nj trial.W2#rules[0]/trial.Q70 raise @R9.C6 c1',
+      ],
+      line: r'''| R9.26 | LIN-20 | W2's `level` undecided (`trial.Q70`); cell 1: C5 = 40.0, C6 = 41.51 | info / answersRule / `trial.W2#rules[0]`, and not judged, question `trial.Q70`, wouldRaise true (decision D37 (c)) | `info/answersRule/trial.W2#rules[0] @R9.C6 c1`; `nj trial.W2#rules[0]/trial.Q70 raise @R9.C6 c1` |''',
+    ),
+    RuleRow(
+      'R9.27',
+      'LIN-21',
+      lin21,
+      (t, r) {
+        t.w2Rules = [w2Rule(level: const Undecided('trial.Q70'))];
+        table(r, 1, '40.0', '41.5');
+      },
+      [],
+      line: r'''| R9.27 | LIN-21 | the same; C5 = 40.0, C6 = 41.5 | none: exactly on the tolerance, no answer raises it (decision D37 (a)) | none |''',
     ),
   ]);
 }

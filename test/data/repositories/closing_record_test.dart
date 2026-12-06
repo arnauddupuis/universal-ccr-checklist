@@ -262,4 +262,186 @@ void main() {
       expect('$copied', '41.3');
     },
   );
+
+  test('FIELD-04 $field04 A limit that the sheet decided only in part is '
+      'recorded as the rules give it (decision D37): an open level at the '
+      'lowest level that every answer raises, an open side as an empty side '
+      'beside its number, an age on its limit day with an open edge as the '
+      'time before with an empty edge; read again from the reopened file, '
+      'the record is the output of the rules and the hash matches', () async {
+    trial.expectQuoted(field04);
+    final files = trial.Trial()
+      // V1's low end with its side left open, its number raising.
+      ..v1Limits = [
+        BoundLimit(
+          level: const Known(WarningLevel.warning),
+          side: const Undecided('trial.Q71'),
+          numberRaises: const Known(true),
+          number: Known(trial.n('30.55')),
+          unit: const Known(FormatUnit.millivolts),
+          printed: '(30.55 to 52.6 mV)',
+          sources: trial.src(SourceKind.printed),
+        ),
+      ]
+      // V3's limit with its level left open.
+      ..v3Limits = [
+        BoundLimit(
+          level: const Undecided('trial.Q72'),
+          side: const Known(LimitSide.low),
+          numberRaises: const Known(false),
+          number: Known(trial.n('6.35')),
+          unit: const Known(FormatUnit.volts),
+          printed: '(>6.35V)',
+          sources: trial.src(SourceKind.printed),
+        ),
+      ]
+      // LV21 with its edge left open.
+      ..levelLimit(
+        'LV21',
+        BoundLimit(
+          level: const Known(WarningLevel.critical),
+          side: const Known(LimitSide.high),
+          numberRaises: const Undecided('cell-types.Q73'),
+          number: Known(trial.n('7')),
+          unit: const Known(FormatUnit.months),
+          sources: trial.src(SourceKind.requirements),
+        ),
+      );
+    final dir = testFolder();
+    var now = DateTime.utc(2026, 3, 4, 5, 6, 7);
+    DateTime clock() => now = now.add(const Duration(seconds: 1));
+    var store = await openLocalDatabaseAt(dir, clock);
+    addTearDown(() => store.close());
+    final content = decodeShippedFiles(trialFiles(files));
+    await seedShippedContent(store, content);
+    final model = (await store.models()).singleWhere(
+      (m) => m.modelKey == 'trial',
+    );
+    final unit = await store.addUnit(
+      db.NewUnit(modelId: model.id, name: 'Invented unit', cellCount: 2),
+    );
+    final list = (await store.definitionsOf(model.id))
+        .singleWhere((d) => d.definitionKey == 'trial.L1')
+        .id;
+    final types = {for (final t in await store.cellTypes()) t.typeKey: t.id};
+    // Cell 1 reaches its age from installation on the date of the run:
+    // installed 7 months before it. Cell 2 is new.
+    final c1 = await store.addCell(
+      db.NewCell(
+        unitId: unit,
+        cellTypeId: types['cell-types.CT21']!,
+        position: 1,
+        installationDate: CalendarDate(2023, 11, 15),
+        manufactureDate: ManufactureDate.day(CalendarDate(2023, 10, 5)),
+      ),
+    );
+    final c2 = await store.addCell(
+      db.NewCell(
+        unitId: unit,
+        cellTypeId: types['cell-types.CT22']!,
+        position: 2,
+        installationDate: CalendarDate(2024, 6, 1),
+        manufactureDate: ManufactureDate.day(CalendarDate(2024, 5, 10)),
+      ),
+    );
+    final run = await RunStarter(database: store, content: content).start(
+      unitId: unit,
+      definitionId: list,
+      date: CalendarDate(2024, 6, 15),
+      origin: db.RunOrigin.app,
+    );
+    Future<void> value(String row, String key, String number, int about) =>
+        store.saveValue(
+          run,
+          'trial.$row',
+          'trial.$key',
+          subject: db.CellSubject(about),
+          number: ExactDecimal.parse(number),
+        );
+    await value('R1', 'V1', '45', c1); // nothing; its cell is judged
+    await value('R1', 'V1', '30.55', c2); // on the number: the open side
+    await store.saveValue(
+      run,
+      'trial.R3',
+      'trial.V3',
+      subject: const db.BatterySubject('trial.B1'),
+      number: ExactDecimal.parse('6.0'), // below: the open level
+    );
+
+    final row = (await store.run(run))!;
+    final atClosing = db.RunAtClosing(
+      run: row,
+      answers: await store.answersOf(run),
+      values: await store.valuesOf(run),
+      cells: await store.cellsOf(row.unitId),
+    );
+    final frozen = decodeFrozenRun(row);
+    final judgement = judgeRun(judgementInputOf(atClosing, frozen));
+    final judged = judgement.warnings;
+
+    await RunCloser(database: store).complete(run);
+
+    Future<void> compare() async {
+      final recorded = await store.warningsOf(run);
+      expect(
+        [for (final r in recorded) _recordedRow(r)],
+        [for (final w in judged) _expectedRow(w)],
+      );
+      expect(await store.verifyRunHash(run), isNull);
+    }
+
+    await compare();
+    await store.close();
+    store = await openLocalDatabaseAt(dir, clock);
+    await compare();
+
+    // Each shape of D37 is in the record, as 2.4.4 of rules.md says.
+    String key(JudgedWarning w) => w.limit.key;
+    expect(
+      [for (final w in judged) key(w)],
+      ['cell-types.LV21', 'trial.V1#limits[0]', 'trial.V3#limits[0]'],
+    );
+    final recorded = {
+      for (final r in await store.warningsOf(run)) r.limit.limitKey: r,
+    };
+    // The age on its limit day, its edge open: the time before, recorded
+    // with an empty edge; "not judged" says that the limit may be reached.
+    final age = recorded['cell-types.LV21']!;
+    expect(age.cause, 'cellAgeNearing');
+    expect(age.limit.side, db.LimitSide.high);
+    expect(age.limit.numberRaisesLevel, isNull);
+    // The open side: an empty side beside its number.
+    final side = recorded['trial.V1#limits[0]']!;
+    expect(side.level, db.WarningLevel.warning);
+    expect(side.limit.side, isNull);
+    expect(side.limit.value, ExactDecimal.parse('30.55'));
+    expect(side.limit.numberRaisesLevel, isTrue);
+    expect(side.limit.distance, isNull);
+    // The open level: the lowest level, and the frozen copy shows it open.
+    final level = recorded['trial.V3#limits[0]']!;
+    expect(level.level, db.WarningLevel.info);
+    expect(level.limit.side, db.LimitSide.low);
+    final v3 = frozen.list.sections
+        .expand((s) => s.rows)
+        .singleWhere((r) => r.id == 'trial.R3')
+        .values!
+        .valueOrNull!
+        .single;
+    expect((v3.limits.single as BoundLimit).level, isA<Undecided<Object?>>());
+    final lv21 = frozen.cellTypes.levels.singleWhere(
+      (l) => l.id == 'cell-types.LV21',
+    );
+    expect((lv21.limit as BoundLimit).numberRaises, isA<Undecided<Object?>>());
+    // What is left of the two rows recorded at the lowest level.
+    expect(
+      {
+        for (final n in judgement.notJudged)
+          if (n.wouldRaise) (n.what, n.question),
+      },
+      {
+        ('cell-types.LV21', 'cell-types.Q73'),
+        ('trial.V3#limits[0]', 'trial.Q72'),
+      },
+    );
+  });
 }
