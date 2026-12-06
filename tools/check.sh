@@ -47,6 +47,11 @@ only "$MANIFEST" 'android:enableOnBackInvokedCallback=' 'android:enableOnBackInv
 grep -q "Apache License" LICENSE                                                             # PLAT-06
 grep -q "Copyright Arnaud Dupuis" README.md              # PLAT-29 (where the notice must appear: question U11)
 test ! -e ios                                             # PLAT-01: no ios folder until the port starts
+# PLAT-07, offline first ("Only the Google Drive backup needs a network", and the first version has no Drive
+# sign-in): the manifest of the release asks for no network permission. The debug and profile manifests
+# keep the one that the Flutter tools need. The merged manifest of a release build, with what the plugins
+# add, is read on a built package by the device run of each gate that has one (docs/step-7/gates.md).
+! grep -q 'android.permission.INTERNET' "$MANIFEST"                                          # PLAT-07
 
 step "the tools the plan names: Flutter 3.50.1 and Dart 3.14.0"
 "$F" --version --machine | python3 -I -c 'import json,sys; d=json.load(sys.stdin); v=(d["frameworkVersion"], d["dartSdkVersion"]); print(*v); sys.exit(0 if v==("3.50.1", "3.14.0") else 1)'   # PLAT-01
