@@ -238,11 +238,17 @@ class Generator:
         return {'questions': qs} if qs else {}
 
     def questions(self, values):
-        """The questions named by the lines of values, each once, in the order of their numbers."""
+        """The questions named by the lines of values, each once, in the order of their numbers. A question is
+        named as the sheet writes it, in a list as in a marker (und): "sheet.py check" reads "Q1" and "Q01" as two
+        questions, so they are two here too, and a repeat is found by the text of the identifier. The order is by
+        the number, then by the text, read without int() (the digits may be many)."""
         found = set()
         for v in values:
-            if v: found.update(int(n) for n in QN.findall(v))
-        return [f'{self.m}.Q{n}' for n in sorted(found)]
+            if v: found.update(QN.findall(v))
+        def order(n):
+            d = n.lstrip('0') or '0'
+            return len(d), d, n
+        return [f'{self.m}.Q{n}' for n in sorted(found, key=order)]
 
     def sources(self, *lines):
         """One source per Origin sub-line of the lines (checklist-format.md, "Sheet key, where it goes", Origin),

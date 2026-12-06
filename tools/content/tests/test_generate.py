@@ -1082,6 +1082,54 @@ class CorrectionReviewLeftovers(unittest.TestCase):
                 self.assertIn(f':{line}:', msg)
 
 
+class GeneratorLeftoversReview(unittest.TestCase):
+    """The review of the generator leftovers (docs/step-7/reviews/m2-wave-2b/review-generator-leftovers.md,
+    findings 1 and 2): where "sheet.py check" and the generator read the digits of one line differently."""
+
+    Q01 = ('### Q01\n- About: LV4, LV5\n- Question: Sample question zero one, invented for the tests?\n- Arnaud:\n\n')
+
+    def test_1_a_question_is_named_as_the_sheet_writes_it(self):
+        """"Q1" and "Q01" are two questions for "sheet.py check": the file names each as written, in a marker and
+        in a list of questions alike, and a repeat is removed by the text of the identifier."""
+        with Folder() as f:
+            f.replace('cell-types.md', '### Q2\n', self.Q01 + '### Q2\n')
+            f.replace('cell-types.md', '- Quantity: millivolts in oxygen\n- Limit: ? (Q1)\n',
+                      '- Quantity: millivolts in oxygen\n- Limit: ? (Q01)\n')
+            f.replace('cell-types.md', '- Limit: WP4\n- Questions: Q1\n', '- Limit: WP4\n- Questions: Q01, Q1, Q01\n')
+            s = sheet.Sheet(f.path / 'cell-types.md', ROOT, QUESTIONS).check()
+            self.assertEqual(s.failures, [])
+            self.assertEqual(sorted(b.ident for b in s.by_type['question']), ['Q01', 'Q1', 'Q2'])
+            data = f.json('cell-types.md')
+            levels = {l['id']: l for l in data['levels']}
+            self.assertEqual(levels['cell-types.LV3']['cellType'], und(1, 'cell-types'))
+            self.assertEqual(levels['cell-types.LV4']['limit'], und('01', 'cell-types'))
+            self.assertEqual(levels['cell-types.LV5']['questions'], ['cell-types.Q01', 'cell-types.Q1'])
+
+    def test_1_the_order_of_questions_is_by_number_then_text_without_int(self):
+        g = gen.Generator(FIX / 'cell-types.md', ROOT, QUESTIONS)
+        g.m = 'x'
+        many = '9' * 5000   # more digits than int() reads
+        self.assertEqual(g.questions(['Q10, Q2, Q02', None, f'Q{many}, Q1', 'Q2']),
+                         ['x.Q1', 'x.Q02', 'x.Q2', 'x.Q10', f'x.Q{many}'])
+
+    def test_2_check_35_compares_the_numbers_of_cells_as_written(self):
+        """checklist-format.md, "The generator": "007" is the number 7 for the generator, but check 35 of sheet.py
+        compares "Cells by default" with "Cells allowed" as written, so both cases of the review are refused by the
+        checker, and so by the generator, before a number is read."""
+        for allowed, default in (('007, 11', '7'), ('7, 11', '007')):
+            with self.subTest(allowed=allowed, default=default), Folder() as f:
+                f.replace('sample-unit.md', '- Cells allowed: 7, 11\n', f'- Cells allowed: {allowed}\n')
+                line = f.replace('sample-unit.md', '- Cells by default: 7\n', f'- Cells by default: {default}\n')
+                s = sheet.Sheet(f.path / 'sample-unit.md', ROOT, QUESTIONS).check()
+                out = io.StringIO()
+                s.report(out)
+                self.assertIn(f':{line}: check 35.cells-default ', out.getvalue())
+                with self.assertRaises(gen.Refused) as e:
+                    f.generate('sample-unit.md')
+                self.assertIn('"sheet.py check" refuses the sheet', e.exception.message())
+                self.assertIn('"Cells by default" is not one of "Cells allowed"', e.exception.message())
+
+
 @contextlib.contextmanager
 def mock_attr(owner, name, value):
     old = getattr(owner, name)
