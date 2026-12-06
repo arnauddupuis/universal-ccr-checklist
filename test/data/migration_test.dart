@@ -1,8 +1,9 @@
 // Migrations of the database (docs/step-7/database.md, "Adding a schema
 // version"). The plan, "Upgrades": "Every change of the schema is a migration
 // with a test that upgrades a database holding completed and aborted runs,
-// recreates the triggers and checks every hash." The hash of a run is written
-// by the next wave of M2, which adds its check here.
+// recreates the triggers and checks every hash." The hash of a closed run is
+// checked through the layer (verifyClosedRunHashes), which asserts how many
+// runs it checked.
 //
 // REQUIREMENTS.md, "Checklists":
 // CHK-14 "Once a checklist is marked completed it is immutable: it can be
@@ -22,6 +23,7 @@ import 'package:drift_dev/api/migrations_native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/sqlite3.dart' as raw;
 import 'package:universal_ccr_checklist/data/db/app_database.dart';
+import 'package:universal_ccr_checklist/data/db/drift_local_database.dart';
 import 'package:universal_ccr_checklist/data/db/local_database.dart';
 import 'package:universal_ccr_checklist/data/db/open_local_database.dart';
 import 'package:universal_ccr_checklist/data/db/schema_upgrade.dart';
@@ -29,7 +31,7 @@ import 'package:universal_ccr_checklist/data/db/schema_upgrade.dart';
 import 'db/generated/schema.dart';
 import 'db/support.dart';
 import 'immutability_test.dart'
-    show expectRefused, makeFixture, rawOpen, runTables;
+    show RunsFixture, expectRefused, makeFixture, rawOpen, runTables;
 
 /// The database of this version, seen as a next version whose migration
 /// rebuilds the table `runs` the way docs/step-7/database.md says: what a
@@ -81,6 +83,32 @@ Map<String, List<String>> snapshot(File file) {
   }
 }
 
+/// Expects every completed and aborted run of [db] to match its hash, and
+/// [closedRuns] of them to be checked.
+Future<void> expectEveryHashMatches(LocalDatabase db, int closedRuns) async {
+  final report = await db.verifyClosedRunHashes();
+  expect(report.checkedRuns, closedRuns);
+  expect(report.mismatches, isEmpty);
+}
+
+/// A file of version [version] holding a completed, an aborted and an open
+/// run, each with answers, values and warnings. Today only the current
+/// version can be written, by the layer itself; when version 2 comes, the
+/// file of version 1 must be written in the SQL of version 1 (with
+/// `verifier.schemaAt(1)`), and this function fails until it is.
+Future<RunsFixture> fixtureOfVersion(int version) async {
+  final current = AppDriftDatabase(NativeDatabase.memory());
+  final currentVersion = current.schemaVersion;
+  await current.close();
+  if (version != currentVersion) {
+    fail(
+      'no file of version $version with closed runs: write it in the SQL '
+      'of that version (docs/step-7/database.md, "Adding a schema version")',
+    );
+  }
+  return makeFixture();
+}
+
 /// The names of the entries of [type] in the schema of the file [file].
 List<String> schemaNames(File file, String type) {
   final db = raw.sqlite3.open(file.path);
@@ -125,6 +153,22 @@ void main() {
       await verifier.migrateAndValidate(db, db.schemaVersion);
       await db.close();
     });
+
+    test('CHK-37 a database of version $version holding a completed and an '
+        'aborted run upgrades to the current schema, and the hash of every '
+        'closed run still matches', () async {
+      final f = await fixtureOfVersion(version);
+      // Opening the file runs the migration from its version. The hash is
+      // the check of the content: the columns may differ between versions.
+      final db = await openIn(f.dir);
+      await expectEveryHashMatches(db, 2);
+      await db.close();
+      final drift = AppDriftDatabase(NativeDatabase.memory());
+      final rawFile = raw.sqlite3.open(databaseFile(f.dir).path);
+      expect(rawFile.userVersion, drift.schemaVersion);
+      rawFile.close();
+      await drift.close();
+    });
   }
 
   test('CHK-14 CHK-37 a version 1 database holding a completed and an aborted '
@@ -151,6 +195,7 @@ void main() {
     db = await openIn(dir);
     expect((await db.run(completed))!.status, RunStatus.completed);
     expect((await db.run(aborted))!.status, RunStatus.aborted);
+    await expectEveryHashMatches(db, 2);
     for (final id in [completed, aborted]) {
       await expectLater(db.cancelRun(id), throwsA(isA<ClosedRunException>()));
     }
@@ -207,7 +252,11 @@ void main() {
         .get();
     expect(leftovers, isEmpty);
     await upgraded.validateDatabaseSchema();
-    await upgraded.close();
+    // Every closed run still matches its hash, read through the layer on
+    // the rebuilt table.
+    final layer = DriftLocalDatabase(upgraded);
+    await expectEveryHashMatches(layer, 2);
+    await layer.close();
 
     // drift wrote the table again, under its own name.
     expect(rootPage(), isNot(runsBefore));
@@ -236,7 +285,7 @@ void main() {
     final f = await makeFixture();
     final file = databaseFile(f.dir);
     final before = snapshot(file);
-    expect(before['units'], isNotEmpty);
+    expect(before['cell_types'], isNotEmpty);
     expect(brokenForeignKeys(file), 0);
     final db = AppDriftDatabase(
       NativeDatabase(file, setup: configureConnection),
@@ -245,8 +294,10 @@ void main() {
       upgradeSchema(db, () async {
         await rebuildTable(db.createMigrator(), db.runs);
         await recreateTriggersAndViews(db.createMigrator());
-        // A unit that closed runs point to.
-        await db.customStatement('DELETE FROM units');
+        // The type of a cell that values of closed runs point to. (Not the
+        // unit, the definition or the cell itself: their triggers refuse it
+        // before the foreign key check could see it.)
+        await db.customStatement('DELETE FROM cell_types');
       }),
       throwsA(
         isA<StateError>().having(

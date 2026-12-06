@@ -320,7 +320,7 @@ void main() {
       // Its checklist history, and not that of the other unit.
       final mine = await closedRun(db, s, aborted: false);
       final theirs = await startInventedRun(db, o);
-      await db.completeRun(theirs, contentHash: 'h-o');
+      await db.completeRun(theirs);
       final open = await startInventedRun(db, s);
       expect((await db.runsOf(s.unitId)).map((r) => r.id), [mine, open]);
       expect((await db.runsOf(o.unitId)).map((r) => r.id), [theirs]);
@@ -377,7 +377,7 @@ void main() {
             cellTypesJson: inventedCellTypesJson,
           ),
         ),
-        throwsConstraint(ConstraintKind.foreignKey),
+        throwsStateError,
       );
       await expectLater(
         db.startRun(
@@ -676,7 +676,7 @@ void main() {
           cellTypesJson: inventedCellTypesJson,
         ),
       );
-      await db.abortRun(runId, reason: null, contentHash: 'h');
+      await db.abortRun(runId, reason: null);
       final run = (await db.run(runId))!;
       expect(run.status, RunStatus.aborted);
       expect(run.cellTypesJson, inventedCellTypesJson);
@@ -698,7 +698,7 @@ void main() {
         ),
       );
       expect((await db.run(other))!.cellTypesJson, inventedCellTypesJson);
-      await db.completeRun(other, contentHash: 'h');
+      await db.completeRun(other);
       await db.close();
     });
 
@@ -875,9 +875,9 @@ void main() {
             number: ExactDecimal.parse(volts),
           );
           if (abort) {
-            await db.abortRun(runId, reason: null, contentHash: 'h');
+            await db.abortRun(runId, reason: null);
           } else {
-            await db.completeRun(runId, contentHash: 'h');
+            await db.completeRun(runId);
           }
           return runId;
         }
@@ -1058,11 +1058,13 @@ void main() {
         final aborted = await closedRun(db, s, aborted: true);
         final c = (await db.run(completed))!;
         expect(c.status, RunStatus.completed);
-        expect(c.contentHash, 'h-c');
+        expect(c.contentHash, matches(RegExp(r'^[0-9a-f]{64}$')));
+        expect(c.contentHashForm, 1);
         expect(c.abortReason, isNull);
         final a = (await db.run(aborted))!;
         expect(a.status, RunStatus.aborted);
-        expect(a.contentHash, 'h-a');
+        expect(a.contentHash, matches(RegExp(r'^[0-9a-f]{64}$')));
+        expect(a.contentHashForm, 1);
         expect(a.abortReason, 'Invented reason');
         await db.close();
       },
@@ -1072,7 +1074,7 @@ void main() {
       final db = await openIn(testFolder());
       final s = await seed(db);
       final runId = await startInventedRun(db, s);
-      await db.abortRun(runId, reason: null, contentHash: 'h');
+      await db.abortRun(runId, reason: null);
       expect((await db.run(runId))!.abortReason, isNull);
       await db.close();
     });
@@ -1202,7 +1204,7 @@ void main() {
         ),
         throwsConstraint(ConstraintKind.foreignKey),
       );
-      await db.completeRun(runId, contentHash: 'h');
+      await db.completeRun(runId);
       await expectLater(
         db.saveStepState(runId, 'invented.R1', StepState.passed),
         throwsA(
@@ -1374,8 +1376,8 @@ void main() {
         'recordWarning': (r) => db.recordWarning(
           NewWarning(runId: r, level: WarningLevel.info, cause: 'c'),
         ),
-        'completeRun': (r) => db.completeRun(r, contentHash: 'h'),
-        'abortRun': (r) => db.abortRun(r, reason: null, contentHash: 'h'),
+        'completeRun': (r) => db.completeRun(r),
+        'abortRun': (r) => db.abortRun(r, reason: null),
       };
       var runId = await startInventedRun(db, s);
       for (final MapEntry(key: name, value: write) in writes.entries) {

@@ -695,7 +695,7 @@ class NewRun with _ValueEquality {
 @immutable
 class RunRow with _ValueEquality {
   /// Built by the database layer.
-  const RunRow({
+  RunRow({
     required this.id,
     required this.unitId,
     required this.definitionId,
@@ -711,10 +711,14 @@ class RunRow with _ValueEquality {
     required this.definitionJson,
     required this.cellTypesJson,
     required this.altered,
+    required this.definitionOrigin,
+    required this.unitCellCount,
+    required Set<String> unitHardwareOptions,
     required this.contentHash,
+    required this.contentHashForm,
     required this.startedAt,
     required this.lastChangedAt,
-  });
+  }) : unitHardwareOptions = Set.unmodifiable(unitHardwareOptions);
 
   /// Its identifier.
   final int id;
@@ -762,8 +766,26 @@ class RunRow with _ValueEquality {
   /// copied from the definition when the run started.
   final bool altered;
 
-  /// The hash of its content, given when it was completed or aborted.
+  /// Where its definition comes from (shipped, created, imported), copied
+  /// from the definition when the run started. A recorded warning of this
+  /// run says through it that its limit came from a created or an imported
+  /// checklist.
+  final Origin definitionOrigin;
+
+  /// The number of cells of its unit when it started: the millivolt blanks
+  /// of the run, whatever the unit has since.
+  final int unitCellCount;
+
+  /// The hardware options of its unit when it started: the steps that depend
+  /// on hardware, whatever the unit has since.
+  final Set<String> unitHardwareOptions;
+
+  /// The SHA-256 of its content, computed by the database when it was
+  /// completed or aborted (null while it is in progress).
   final String? contentHash;
+
+  /// The version of the canonical form [contentHash] was computed on.
+  final int? contentHashForm;
 
   /// When it was started, in UTC.
   final DateTime startedAt;
@@ -788,7 +810,11 @@ class RunRow with _ValueEquality {
     definitionJson,
     cellTypesJson,
     altered,
+    definitionOrigin,
+    unitCellCount,
+    unitHardwareOptions,
     contentHash,
+    contentHashForm,
     startedAt,
     lastChangedAt,
   ];
@@ -897,6 +923,31 @@ final class BatterySubject extends ValueSubject {
   String toString() => 'BatterySubject($name)';
 }
 
+/// What a value about a cell keeps of that cell, as it was when the value
+/// was written: the cell may be corrected later (milestone M4), and the past
+/// record must not change with it.
+@immutable
+class CellAtWriting with _ValueEquality {
+  /// Built by the database layer.
+  const CellAtWriting({
+    required this.position,
+    required this.typeKey,
+    required this.technology,
+  });
+
+  /// Its position, in the order of the dive computer.
+  final int position;
+
+  /// The key of its type, as in the frozen copy of the cell-type levels.
+  final String typeKey;
+
+  /// The kind of its type.
+  final CellTechnology technology;
+
+  @override
+  List<Object?> get _fields => [position, typeKey, technology];
+}
+
 /// One value of an answer.
 @immutable
 class AnswerValueRow with _ValueEquality {
@@ -910,6 +961,7 @@ class AnswerValueRow with _ValueEquality {
     required this.subject,
     required this.number,
     required this.text,
+    this.cellAtWriting,
   });
 
   /// Its identifier.
@@ -936,6 +988,10 @@ class AnswerValueRow with _ValueEquality {
   /// Its text (a choice, a date, a text answer, or the text being typed).
   final String? text;
 
+  /// For a value about a cell, that cell as it was when the value was last
+  /// written; null otherwise.
+  final CellAtWriting? cellAtWriting;
+
   @override
   List<Object?> get _fields => [
     id,
@@ -946,6 +1002,7 @@ class AnswerValueRow with _ValueEquality {
     subject,
     ..._decimal(number),
     text,
+    cellAtWriting,
   ];
 }
 
@@ -1107,6 +1164,54 @@ class BatteryValue with _ValueEquality {
   ];
 }
 
+/// A completed or aborted run whose stored hash does not match its content.
+@immutable
+class RunHashMismatch with _ValueEquality {
+  /// Built by the database layer.
+  const RunHashMismatch({
+    required this.runId,
+    required this.storedHash,
+    required this.storedForm,
+    required this.computedHash,
+  });
+
+  /// The run.
+  final int runId;
+
+  /// The hash it holds (null if it was removed behind the triggers).
+  final String? storedHash;
+
+  /// The version of the canonical form it holds.
+  final int? storedForm;
+
+  /// The hash of its content today, on the form [storedForm]; null when that
+  /// form is unknown to this version of the application or the content
+  /// cannot be read.
+  final String? computedHash;
+
+  @override
+  List<Object?> get _fields => [runId, storedHash, storedForm, computedHash];
+}
+
+/// What [LocalDatabase.verifyClosedRunHashes] found.
+@immutable
+class RunHashReport with _ValueEquality {
+  /// Built by the database layer. The list is copied.
+  RunHashReport({
+    required this.checkedRuns,
+    required List<RunHashMismatch> mismatches,
+  }) : mismatches = List.unmodifiable(mismatches);
+
+  /// How many completed and aborted runs were checked.
+  final int checkedRuns;
+
+  /// The runs whose hash does not match, by identifier.
+  final List<RunHashMismatch> mismatches;
+
+  @override
+  List<Object?> get _fields => [checkedRuns, mismatches];
+}
+
 /// The settings of the connection, read back from SQLite.
 @immutable
 class ConnectionSettings with _ValueEquality {
@@ -1219,12 +1324,13 @@ abstract interface class LocalDatabase {
   /// identifier.
   Future<List<DefinitionRow>> definitionsOf(int modelId);
 
-  /// Starts a run, in progress, with the altered mark of its definition.
-  /// Throws a [RunAlreadyInProgressException] when another run is in
-  /// progress; a [StateError] when the definition does not exist; a
-  /// [ConstraintViolationException] for a unit that does not exist
-  /// ([ConstraintKind.foreignKey]), or a definition that is a reminder or of
-  /// another model than the unit's ([ConstraintKind.rule]).
+  /// Starts a run, in progress, with the copies of what it shows of its
+  /// definition (the altered mark, the origin) and of its unit (the number
+  /// of cells, the hardware options), taken here from those rows, never
+  /// from the caller. Throws a [RunAlreadyInProgressException] when another
+  /// run is in progress; a [StateError] when the definition or the unit does
+  /// not exist; a [ConstraintViolationException] ([ConstraintKind.rule]) for
+  /// a definition that is a reminder or of another model than the unit's.
   Future<int> startRun(NewRun run);
 
   /// The run [id], or null.
@@ -1280,17 +1386,15 @@ abstract interface class LocalDatabase {
   /// exist. Nothing is then written.
   Future<int> recordWarning(NewWarning warning);
 
-  /// Marks the run as completed, with the hash of its content. Throws as
+  /// Marks the run as completed. The hash of its content is computed here,
+  /// in the transaction that closes it, never given by the caller
+  /// (docs/step-7/database.md, "The hash of a closed run"). Throws as
   /// [saveRunText].
-  Future<void> completeRun(int runId, {required String contentHash});
+  Future<void> completeRun(int runId);
 
-  /// Marks the run as aborted, with an optional reason and the hash of its
-  /// content. Throws as [completeRun].
-  Future<void> abortRun(
-    int runId, {
-    required String? reason,
-    required String contentHash,
-  });
+  /// Marks the run as aborted, with an optional reason; its hash is computed
+  /// as by [completeRun]. Throws as [completeRun].
+  Future<void> abortRun(int runId, {required String? reason});
 
   /// Cancels a run in progress: it is deleted with everything in it, in one
   /// transaction. Throws as [saveRunText].
@@ -1308,6 +1412,17 @@ abstract interface class LocalDatabase {
   /// The values recorded for the battery [name] of the unit [unitId] in its
   /// completed and aborted runs, oldest first.
   Future<List<BatteryValue>> batteryValues(int unitId, String name);
+
+  /// Checks the hash of the completed or aborted run [runId] against its
+  /// content: null when it matches, else what differs. Changes nothing.
+  /// Throws a [StateError] when there is no such run, or when it is in
+  /// progress (it has no hash yet).
+  Future<RunHashMismatch?> verifyRunHash(int runId);
+
+  /// Checks the hash of every completed and aborted run, as
+  /// [verifyRunHash]: how many were checked, and those that do not match.
+  /// Changes nothing.
+  Future<RunHashReport> verifyClosedRunHashes();
 
   /// The settings of the connection, read from SQLite.
   Future<ConnectionSettings> connectionSettings();

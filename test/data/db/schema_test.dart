@@ -226,19 +226,20 @@ void rules() {
       "'passed') RETURNING id",
       [open],
     ).single['id'];
+    // The copies of the cell are right, so that only the rule of the unit
+    // can refuse.
+    const insertValue =
+        'INSERT INTO answer_values (run_id, answer_id, value_key, cell_id, '
+        'cell_position, cell_type_key, cell_technology) '
+        "VALUES (?, ?, 'v', ?, 1, 'invented-type', 'galvanic')";
     expectRefusedWith(
       db,
-      'INSERT INTO answer_values (run_id, answer_id, value_key, cell_id) '
-          "VALUES (?, ?, 'v', ?)",
+      insertValue,
       [open, answer, otherCell],
       _trigger,
       'value of a cell of another unit',
     );
-    db.execute(
-      'INSERT INTO answer_values (run_id, answer_id, value_key, cell_id) '
-      "VALUES (?, ?, 'v', ?)",
-      [open, answer, s.cellId],
-    );
+    db.execute(insertValue, [open, answer, s.cellId]);
     expectRefusedWith(
       db,
       'UPDATE answer_values SET cell_id = ? WHERE run_id = ?',
@@ -273,11 +274,14 @@ void rules() {
       return db.lastInsertRowId;
     }
 
+    // The other copies are those of the unit and of the definitions above.
     const insert =
         'INSERT INTO runs (unit_id, definition_id, status, run_date, origin, '
-        'definition_json, cell_types_json, altered, started_at, '
+        'definition_json, cell_types_json, altered, definition_origin, '
+        'unit_cell_count, unit_hardware_options_json, started_at, '
         "last_changed_at) VALUES (?, ?, 'in_progress', '2026-01-02', 'app', "
-        "'{}', '[]', ?, 0, 0)";
+        "'{}', '[]', ?, (SELECT origin FROM checklist_definitions WHERE id = "
+        '?2), 3, \'["invented-option"]\', 0, 0)';
     final reminder = definition(s.modelId, 'reminder', 0);
     final ofOtherModel = definition(otherModel, 'checklist', 0);
     final altered = definition(s.modelId, 'checklist', 1);

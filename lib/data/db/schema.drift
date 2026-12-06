@@ -134,9 +134,14 @@ CREATE TABLE checklist_definitions (
 ) STRICT AS ChecklistDefinitionRecord;
 
 -- One use of a checklist on a unit (plan, "Data model": Run). A cancelled checklist is not kept,
--- so a run is in progress, completed or aborted. Every run carries, from its start, the frozen
--- copy of the cell-type levels it is judged with (an empty JSON array when its checklist has no
--- cell level, never NULL); a completed or aborted run also carries its hash.
+-- so a run is in progress, completed or aborted. Every run carries, from its start, what a past
+-- record must still show when the rows it points to change: the frozen copy of its definition,
+-- of the cell-type levels it is judged with (an empty JSON array when its checklist has no cell
+-- level, never NULL), the altered mark and the origin of its definition, the number of cells and
+-- the hardware options of its unit (a JSON array of option keys, sorted). A trigger holds each
+-- copy equal to its row when the run starts. A completed or aborted run, and only such a run,
+-- carries the SHA-256 of its content and the version of the canonical form it was computed on
+-- (docs/step-7/database.md, "The hash of a closed run").
 CREATE TABLE runs (
   id INTEGER NOT NULL PRIMARY KEY,
   unit_id INTEGER NOT NULL REFERENCES units (id),
@@ -162,10 +167,21 @@ CREATE TABLE runs (
   definition_json TEXT NOT NULL CHECK (json_valid(definition_json)),
   cell_types_json TEXT NOT NULL CHECK (json_valid(cell_types_json)),
   altered INTEGER NOT NULL CHECK (altered IN (0, 1)),
-  content_hash TEXT CHECK (content_hash IS NULL OR length(content_hash) > 0),
+  definition_origin TEXT NOT NULL CHECK (definition_origin IN ('shipped', 'created', 'imported')),
+  unit_cell_count INTEGER NOT NULL CHECK (unit_cell_count > 0),
+  unit_hardware_options_json TEXT NOT NULL CHECK (
+    json_valid(unit_hardware_options_json)
+    AND json_type(unit_hardware_options_json) = 'array'
+  ),
+  content_hash TEXT CHECK (
+    content_hash IS NULL
+    OR (length(content_hash) = 64 AND content_hash NOT GLOB '*[^0-9a-f]*')
+  ),
+  content_hash_form INTEGER CHECK (content_hash_form IS NULL OR content_hash_form >= 1),
   started_at INTEGER NOT NULL,
   last_changed_at INTEGER NOT NULL,
-  CHECK (status = 'in_progress' OR content_hash IS NOT NULL)
+  CHECK ((content_hash IS NULL) = (content_hash_form IS NULL)),
+  CHECK ((status = 'in_progress') = (content_hash IS NULL))
 ) STRICT AS RunRecord;
 
 -- Never more than one checklist in progress.
@@ -186,19 +202,27 @@ CREATE TABLE answers (
 
 -- One value of an answer: a step can hold several (one per cell, a choice and a number...). A
 -- number is an exact decimal: a scaled integer and its scale. A value is about a cell, about a
--- battery (a name of the unit, not an entity), or about neither.
+-- battery (a name of the unit, not an entity), or about neither. A value about a cell carries the
+-- position of that cell and the key and kind of its type as they were when the value was written:
+-- the cell may later be corrected (milestone M4), and the past record must not change with it.
 CREATE TABLE answer_values (
   id INTEGER NOT NULL PRIMARY KEY,
   run_id INTEGER NOT NULL REFERENCES runs (id),
   answer_id INTEGER NOT NULL,
   value_key TEXT NOT NULL CHECK (length(value_key) > 0),
   cell_id INTEGER REFERENCES cells (id),
+  cell_position INTEGER CHECK (cell_position IS NULL OR cell_position >= 1),
+  cell_type_key TEXT,
+  cell_technology TEXT CHECK (cell_technology IS NULL OR cell_technology IN ('galvanic', 'solidState')),
   battery_name TEXT CHECK (battery_name IS NULL OR length(battery_name) > 0),
   number_unscaled INTEGER,
   number_scale INTEGER CHECK (number_scale IS NULL OR number_scale >= 0),
   text_value TEXT,
   CHECK ((number_unscaled IS NULL) = (number_scale IS NULL)),
   CHECK (cell_id IS NULL OR battery_name IS NULL),
+  CHECK (cell_id IS NOT NULL OR cell_position IS NULL),
+  CHECK ((cell_position IS NULL) = (cell_type_key IS NULL)),
+  CHECK ((cell_position IS NULL) = (cell_technology IS NULL)),
   UNIQUE (id, run_id),
   FOREIGN KEY (answer_id, run_id) REFERENCES answers (id, run_id)
 ) STRICT AS AnswerValueRecord;
@@ -265,6 +289,13 @@ BEGIN
   SELECT RAISE(ABORT, 'unit has a cell beyond this number of cells');
 END;
 
+-- The same through REPLACE INTO units, which inserts the row again under the same id.
+CREATE TRIGGER units_cell_count_holds_its_cells_on_insert BEFORE INSERT ON units
+  WHEN NEW.cell_count < (SELECT max(position) FROM cells WHERE unit_id = NEW.id)
+BEGIN
+  SELECT RAISE(ABORT, 'unit has a cell beyond this number of cells');
+END;
+
 -- A run is of a checklist (never of a reminder: plan, "Data model", "A reminder is text only: it
 -- is never run and nothing is recorded for it") of the model of its unit ("Checklists are attached
 -- to a model"), and carries the altered mark of that definition (REQUIREMENTS.md: "its records are
@@ -285,11 +316,33 @@ BEGIN
   SELECT RAISE(ABORT, 'run without the altered mark of its definition');
 END;
 
--- What a run is of, and on which unit, never changes once it started.
-CREATE TRIGGER runs_keep_their_unit_and_definition BEFORE UPDATE OF unit_id, definition_id, altered
-  ON runs
+-- A run starts with the copies of what it shows of its definition and of its unit: the origin of
+-- the definition (shipped, created, imported), the number of cells of the unit and its hardware
+-- options, the same set of keys, each once. The steps that depend on hardware and the millivolt
+-- blanks of a past run are read from these copies, never from the unit, which may change.
+CREATE TRIGGER runs_start_with_the_copies_of_their_definition_and_unit BEFORE INSERT ON runs
+  WHEN EXISTS (SELECT 1 FROM checklist_definitions d
+               WHERE d.id = NEW.definition_id AND d.origin <> NEW.definition_origin)
+    OR EXISTS (SELECT 1 FROM units u
+               WHERE u.id = NEW.unit_id AND u.cell_count <> NEW.unit_cell_count)
+    OR json_array_length(NEW.unit_hardware_options_json)
+       <> (SELECT count(*) FROM unit_hardware_options WHERE unit_id = NEW.unit_id)
+    OR EXISTS (SELECT 1 FROM json_each(NEW.unit_hardware_options_json) j WHERE j.type <> 'text')
+    OR EXISTS (SELECT 1 FROM unit_hardware_options o
+               WHERE o.unit_id = NEW.unit_id
+                 AND NOT EXISTS (SELECT 1 FROM json_each(NEW.unit_hardware_options_json) j
+                                 WHERE j.value = o.option_key))
+BEGIN
+  SELECT RAISE(ABORT, 'run without the copies of its definition and of its unit');
+END;
+
+-- What a run is of, on which unit, and the copies it started with never change.
+CREATE TRIGGER runs_keep_their_unit_and_definition BEFORE UPDATE OF unit_id, definition_id, altered,
+  definition_origin, unit_cell_count, unit_hardware_options_json ON runs
   WHEN NEW.unit_id IS NOT OLD.unit_id OR NEW.definition_id IS NOT OLD.definition_id
-    OR NEW.altered IS NOT OLD.altered
+    OR NEW.altered IS NOT OLD.altered OR NEW.definition_origin IS NOT OLD.definition_origin
+    OR NEW.unit_cell_count IS NOT OLD.unit_cell_count
+    OR NEW.unit_hardware_options_json IS NOT OLD.unit_hardware_options_json
 BEGIN
   SELECT RAISE(ABORT, 'run keeps its unit, its definition and its altered mark');
 END;
@@ -309,6 +362,131 @@ CREATE TRIGGER answer_values_cell_of_its_unit_on_update BEFORE UPDATE OF cell_id
                WHERE c.id = NEW.cell_id AND r.id = NEW.run_id AND c.unit_id <> r.unit_id)
 BEGIN
   SELECT RAISE(ABORT, 'value of a cell of another unit');
+END;
+
+-- A value about a cell carries the position of the cell and the key and kind of its type as they
+-- are when the value is written. A cell that does not exist is left to the foreign key.
+CREATE TRIGGER answer_values_copy_of_its_cell_on_insert BEFORE INSERT ON answer_values
+  WHEN EXISTS (SELECT 1 FROM cells c WHERE c.id = NEW.cell_id)
+    AND NOT EXISTS (SELECT 1 FROM cells c JOIN cell_types t ON t.id = c.cell_type_id
+                    WHERE c.id = NEW.cell_id AND c.position IS NEW.cell_position
+                      AND t.type_key IS NEW.cell_type_key
+                      AND t.technology IS NEW.cell_technology)
+BEGIN
+  SELECT RAISE(ABORT, 'value without the position and the type of its cell');
+END;
+
+CREATE TRIGGER answer_values_copy_of_its_cell_on_update BEFORE UPDATE OF cell_id, cell_position,
+  cell_type_key, cell_technology ON answer_values
+  WHEN EXISTS (SELECT 1 FROM cells c WHERE c.id = NEW.cell_id)
+    AND NOT EXISTS (SELECT 1 FROM cells c JOIN cell_types t ON t.id = c.cell_type_id
+                    WHERE c.id = NEW.cell_id AND c.position IS NEW.cell_position
+                      AND t.type_key IS NEW.cell_type_key
+                      AND t.technology IS NEW.cell_technology)
+BEGIN
+  SELECT RAISE(ABORT, 'value without the position and the type of its cell');
+END;
+
+-- What a run points to stays: its unit, its definition, the cell of each of its values, and the
+-- model of its unit. These triggers hold on any connection, also one where foreign_keys is off
+-- (any SQLite tool): such a row cannot be deleted, given another key, or replaced (REPLACE,
+-- INSERT OR REPLACE, UPDATE OR REPLACE, on any of its unique keys); a cell that a value points to
+-- cannot move to another unit, a definition that a run points to cannot become a reminder or a
+-- definition of another model, a unit that a run points to cannot change model. What a diver must
+-- be able to correct in milestone M4 stays open: the name of a unit, the dates of a cell, its type
+-- and its position (the run keeps its own copies of what it showed). Each message starts with
+-- "row that a run points to".
+
+CREATE TRIGGER units_pointed_no_delete BEFORE DELETE ON units
+  WHEN EXISTS (SELECT 1 FROM runs r WHERE r.unit_id = OLD.id)
+BEGIN
+  SELECT RAISE(ABORT, 'row that a run points to: units');
+END;
+
+CREATE TRIGGER units_pointed_no_insert BEFORE INSERT ON units
+  WHEN EXISTS (SELECT 1 FROM runs r WHERE r.unit_id = NEW.id)
+BEGIN
+  SELECT RAISE(ABORT, 'row that a run points to: units');
+END;
+
+CREATE TRIGGER units_pointed_no_update BEFORE UPDATE ON units
+  WHEN (NEW.id IS NOT OLD.id AND EXISTS (SELECT 1 FROM runs r WHERE r.unit_id IN (OLD.id, NEW.id)))
+    OR (NEW.model_id IS NOT OLD.model_id AND EXISTS (SELECT 1 FROM runs r WHERE r.unit_id = OLD.id))
+BEGIN
+  SELECT RAISE(ABORT, 'row that a run points to: units');
+END;
+
+CREATE TRIGGER cells_pointed_no_delete BEFORE DELETE ON cells
+  WHEN EXISTS (SELECT 1 FROM answer_values v WHERE v.cell_id = OLD.id)
+BEGIN
+  SELECT RAISE(ABORT, 'row that a run points to: cells');
+END;
+
+CREATE TRIGGER cells_pointed_no_insert BEFORE INSERT ON cells
+  WHEN EXISTS (SELECT 1 FROM answer_values v WHERE v.cell_id = NEW.id)
+BEGIN
+  SELECT RAISE(ABORT, 'row that a run points to: cells');
+END;
+
+CREATE TRIGGER cells_pointed_no_update BEFORE UPDATE ON cells
+  WHEN (NEW.id IS NOT OLD.id
+        AND EXISTS (SELECT 1 FROM answer_values v WHERE v.cell_id IN (OLD.id, NEW.id)))
+    OR (NEW.unit_id IS NOT OLD.unit_id
+        AND EXISTS (SELECT 1 FROM answer_values v WHERE v.cell_id = OLD.id))
+BEGIN
+  SELECT RAISE(ABORT, 'row that a run points to: cells');
+END;
+
+CREATE TRIGGER checklist_definitions_pointed_no_delete BEFORE DELETE ON checklist_definitions
+  WHEN EXISTS (SELECT 1 FROM runs r WHERE r.definition_id = OLD.id)
+BEGIN
+  SELECT RAISE(ABORT, 'row that a run points to: checklist_definitions');
+END;
+
+CREATE TRIGGER checklist_definitions_pointed_no_insert BEFORE INSERT ON checklist_definitions
+  WHEN EXISTS (SELECT 1 FROM checklist_definitions d JOIN runs r ON r.definition_id = d.id
+               WHERE d.id = NEW.id
+                  OR (d.origin = NEW.origin AND d.definition_key = NEW.definition_key
+                      AND d.version = NEW.version))
+BEGIN
+  SELECT RAISE(ABORT, 'row that a run points to: checklist_definitions');
+END;
+
+CREATE TRIGGER checklist_definitions_pointed_no_update BEFORE UPDATE ON checklist_definitions
+  WHEN (NEW.id IS NOT OLD.id
+        AND EXISTS (SELECT 1 FROM runs r WHERE r.definition_id IN (OLD.id, NEW.id)))
+    OR ((NEW.kind IS NOT OLD.kind OR NEW.model_id IS NOT OLD.model_id)
+        AND EXISTS (SELECT 1 FROM runs r WHERE r.definition_id = OLD.id))
+    OR EXISTS (SELECT 1 FROM checklist_definitions d JOIN runs r ON r.definition_id = d.id
+               WHERE d.id <> OLD.id AND d.origin = NEW.origin
+                 AND d.definition_key = NEW.definition_key AND d.version = NEW.version)
+BEGIN
+  SELECT RAISE(ABORT, 'row that a run points to: checklist_definitions');
+END;
+
+CREATE TRIGGER models_pointed_no_delete BEFORE DELETE ON models
+  WHEN EXISTS (SELECT 1 FROM units u JOIN runs r ON r.unit_id = u.id WHERE u.model_id = OLD.id)
+BEGIN
+  SELECT RAISE(ABORT, 'row that a run points to: models');
+END;
+
+CREATE TRIGGER models_pointed_no_insert BEFORE INSERT ON models
+  WHEN EXISTS (SELECT 1 FROM models m JOIN units u ON u.model_id = m.id
+               JOIN runs r ON r.unit_id = u.id
+               WHERE m.id = NEW.id OR m.model_key = NEW.model_key)
+BEGIN
+  SELECT RAISE(ABORT, 'row that a run points to: models');
+END;
+
+CREATE TRIGGER models_pointed_no_update BEFORE UPDATE ON models
+  WHEN (NEW.id IS NOT OLD.id
+        AND EXISTS (SELECT 1 FROM units u JOIN runs r ON r.unit_id = u.id
+                    WHERE u.model_id IN (OLD.id, NEW.id)))
+    OR EXISTS (SELECT 1 FROM models m JOIN units u ON u.model_id = m.id
+               JOIN runs r ON r.unit_id = u.id
+               WHERE m.id <> OLD.id AND m.model_key = NEW.model_key)
+BEGIN
+  SELECT RAISE(ABORT, 'row that a run points to: models');
 END;
 
 -- Immutability. Each message starts with "closed run is immutable", which the Dart layer

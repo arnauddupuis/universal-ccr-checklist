@@ -182,9 +182,9 @@ Future<int> closedRun(
     ),
   );
   if (aborted) {
-    await db.abortRun(runId, reason: 'Invented reason', contentHash: 'h-a');
+    await db.abortRun(runId, reason: 'Invented reason');
   } else {
-    await db.completeRun(runId, contentHash: 'h-c');
+    await db.completeRun(runId);
   }
   return runId;
 }

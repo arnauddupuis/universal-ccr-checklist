@@ -1,8 +1,8 @@
 # Step 7: the local database
 
-Milestone M2, first wave. The database of the application: one plain SQLite file, through drift, on the SQLite library that `package:sqlite3` ships with the application (plan, "Technical choices", rows Database, Saving, Immutability; [storage research](../step-5/research/storage.md), sections 1 to 3).
+Milestone M2, first and second waves. The database of the application: one plain SQLite file, through drift, on the SQLite library that `package:sqlite3` ships with the application (plan, "Technical choices", rows Database, Saving, Immutability; [storage research](../step-5/research/storage.md), sections 1 to 3).
 
-Written by the implementer of the wave on 2026-12-05, corrected after the two reviews of `docs/step-7/reviews/m2-wave-1/`. Nothing here is a domain value: no limit, level, duration or text that a diver reads is in the schema or in the code (gate 2). Every identifier that a checklist file gives (a model, a step, a value, a limit, a hardware option, a level, a source) is stored as opaque text.
+Written by the implementer of the first wave on 2026-12-05, corrected after the two reviews of `docs/step-7/reviews/m2-wave-1/`; the second wave (same day) added what a closed run freezes, the protection of what a run points to on any connection, and the hash of a closed run. Nothing here is a domain value: no limit, level, duration or text that a diver reads is in the schema or in the code (gate 2). Every identifier that a checklist file gives (a model, a step, a value, a limit, a hardware option, a level, a source) is stored as opaque text.
 
 ## Where things are
 
@@ -13,6 +13,7 @@ Written by the implementer of the wave on 2026-12-05, corrected after the two re
 | `lib/data/db/drift_local_database.dart` | Its implementation on drift, and the mapping of the errors of SQLite to the exceptions of the interface. |
 | `lib/data/db/open_local_database.dart` | `openLocalDatabase(file)`: opens the file in a background isolate, with the settings of every connection (`configureConnection`). |
 | `lib/data/db/schema_upgrade.dart` | The one place where a migration turns the foreign keys off, rebuilds a table and recreates the triggers and views ("Adding a schema version"). Nothing calls it while version 1 is the last. |
+| `lib/data/db/run_hash.dart` | The canonical form of a closed run, version 1, and its SHA-256 ("The hash of a closed run"). |
 | `lib/data/db/manufacture_date.dart` | The manufacture date of a cell: a month, with or without a day. |
 | `lib/data/db/app_database.dart` | The drift class and the schema version. |
 | `build.yaml` | The options of the code generator (SQLite 3.54, JSON functions, where the kept schemas and the test helpers go). |
@@ -41,9 +42,9 @@ Only `lib/data/db` imports drift or sqlite3 (`test/data/db/schema_test.dart` fai
 | `cell_type_levels` | `id`, `cell_type_id`, `level_key`, `factor`, `side` (low, high), `level` (info, warning, critical), `value_unscaled`, `value_scale`, `unit`, `number_raises_level`, `edited` | Cell type: "Each level remembers whether it is the shipped value or was edited by the user" | CELL-07a, CELL-07c (M3 gives the levels) |
 | `cells` | `id`, `unit_id`, `cell_type_id`, `position` (from 1, at most the unit's number of cells: trigger), `manufacture_date` (`YYYY-MM` or `YYYY-MM-DD`, may be empty), `installation_date` (may be empty), `removal_date` (not before the installation) | Cell | MOD-02b, CELL-01 |
 | `checklist_definitions` | `id`, `model_id`, `definition_key`, `version`, `kind` (checklist, reminder), `origin`, `altered`, `copied_from_id`, `body_json` (the JSON text of the checklist file format, not read here) | Checklist definition | MOD-01b, MOD-03 |
-| `runs` | `id`, `unit_id`, `definition_id` (a checklist, never a reminder, of the model of its unit: trigger), `status` (in_progress, completed, aborted), `abort_reason` (only when aborted), `run_date`, `run_time` (may be empty), `diver_name`, `origin` (app, typed, scanned), `notes`, `location`, `buddy`, `definition_json` (the frozen copy), `cell_types_json` (the frozen levels, taken when the run starts: never null, an empty JSON array when the checklist has no cell level), `altered` (copied from the definition: trigger), `content_hash` (required once completed or aborted), `started_at`, `last_changed_at` | Run | MOD-02b, CHK-14, CHK-37 |
+| `runs` | `id`, `unit_id`, `definition_id` (a checklist, never a reminder, of the model of its unit: trigger), `status` (in_progress, completed, aborted), `abort_reason` (only when aborted), `run_date`, `run_time` (may be empty), `diver_name`, `origin` (app, typed, scanned), `notes`, `location`, `buddy`, `definition_json` (the frozen copy), `cell_types_json` (the frozen levels, taken when the run starts: never null, an empty JSON array when the checklist has no cell level), `altered` and `definition_origin` (copied from the definition: trigger), `unit_cell_count` and `unit_hardware_options_json` (copied from the unit: trigger), `content_hash` and `content_hash_form` (present exactly when completed or aborted), `started_at`, `last_changed_at` | Run | MOD-02b, CHK-14, CHK-37, FIELD-08 |
 | `answers` | `id`, `run_id`, `step_key`, `state` (not_answered, passed, failed, skipped), `timer_started_at`, `held_ms`; one per step of a run | Answer | FIELD-01 |
-| `answer_values` | `id`, `run_id`, `answer_id`, `value_key`, `cell_id` (a cell of the unit of the run: trigger) or `battery_name` (or neither), `number_unscaled`, `number_scale`, `text_value`; one per value, subject and answer | Answer: "a value, the cell or battery it is about" | FIELD-02, CELL-21, MOD-02b |
+| `answer_values` | `id`, `run_id`, `answer_id`, `value_key`, `cell_id` (a cell of the unit of the run: trigger, at insert and update of the value) with `cell_position`, `cell_type_key`, `cell_technology` (copied from the cell when the value is written: trigger), or `battery_name` (or neither), `number_unscaled`, `number_scale`, `text_value`; one per value, subject and answer | Answer: "a value, the cell or battery it is about" | FIELD-02, CELL-21, MOD-02b |
 | `recorded_warnings` | `id`, `run_id`, `answer_id`, `answer_value_id` (both may be empty), `level`, `cause`, `limit_key`, `limit_side`, `limit_unscaled`, `limit_scale`, `limit_unit`, `limit_number_raises_level`, `limit_source`, `limit_edited_by_user` | Recorded warning | FIELD-04 (M3 records them) |
 | view `battery_values` | `unit_id`, `battery_name`, `run_id`, `status`, `run_date`, `run_time`, `step_key`, `value_key`, `number_unscaled`, `number_scale` | Battery: "a name on the unit, and the series of values recorded for it" | CELL-21 |
 
@@ -51,9 +52,9 @@ The view `battery_values` reads completed and aborted runs only. A run in progre
 
 Indexes: `runs_one_in_progress`, a unique index on the status of the runs in progress, so that the database holds at most one ("One checklist at a time"); `answer_values_one_per_subject`, one value per answer, value and subject.
 
-Foreign keys: no foreign key deletes in cascade, or sets to null, towards a run table, nor between two run tables. So `DROP TABLE runs` (or `answers`, `answer_values`) fails loudly on a connection with foreign keys on, instead of deleting the rows of the closed runs that point to it; a test shows it. Cancelling a run in progress ("a cancelled checklist is not recorded") is the one legitimate deletion of a run: `cancelRun` deletes its warnings, values, answers and the run itself, in that order, in one transaction. What a run points to (its unit, its definition, the cell of a value) is protected by these foreign keys, so only on a connection that has set `foreign_keys = ON`, which the application's own connection always does; a plain SQLite tool leaves them off. What a closed run freezes on every connection is the second wave.
+Foreign keys: no foreign key deletes in cascade, or sets to null, towards a run table, nor between two run tables. So `DROP TABLE runs` (or `answers`, `answer_values`) fails loudly on a connection with foreign keys on, instead of deleting the rows of the closed runs that point to it; a test shows it. Cancelling a run in progress ("a cancelled checklist is not recorded") is the one legitimate deletion of a run: `cancelRun` deletes its warnings, values, answers and the run itself, in that order, in one transaction. What a run points to (its unit, its definition, the cell of a value, the model of its unit) is protected by triggers too, on any connection, also one that left `foreign_keys` off as a plain SQLite tool does ("What a run points to" below).
 
-Other rules of the schema, each a trigger with its own message: a cell sits at a position its unit has; a unit's number of cells does not go below a position that one of its cells holds; a run is of a checklist of the model of its unit, never of a reminder (plan, "Data model": "A reminder is text only: it is never run"); a run carries the altered mark of its definition (REQUIREMENTS.md: "its records are marked as modified from the original"), and `startRun` copies it, never from the caller; a run keeps its unit, its definition and that mark; a value is about a cell of the unit of its run (MOD-02b). A unit, a definition or a cell that does not exist is left to the foreign keys.
+Other rules of the schema, each a trigger with its own message: a cell sits at a position its unit has; a unit's number of cells does not go below a position that one of its cells holds, also when the unit is written again by `REPLACE INTO units`; a run is of a checklist of the model of its unit, never of a reminder (plan, "Data model": "A reminder is text only: it is never run"); a run carries the altered mark of its definition (REQUIREMENTS.md: "its records are marked as modified from the original"), and `startRun` copies it, never from the caller; a run carries the copies of "What a closed run freezes" below; a run keeps its unit, its definition, that mark and those copies; a value is about a cell of the unit of its run (MOD-02b), at its insert and at each update of its cell. A unit, a definition or a cell that does not exist is left to the foreign keys.
 
 ## One vocabulary with the file format
 
@@ -85,13 +86,132 @@ The run tables are `runs`, every table with a foreign key to one of them, and ev
 
 These hold on any connection, also one where `recursive_triggers` and `foreign_keys` are both off; the tests show it. The application's own connection has both on.
 
-For `runs`, the update trigger keys on the old status: the one update from in progress to completed or aborted passes, and the hash and the frozen copy of the cell-type levels must be there when it does (`completeRun` and `abortRun` take the hash, and a `CHECK` refuses a closed run without one; the copy of the levels is `NOT NULL` on every run, taken by `startRun`).
+For `runs`, the update trigger keys on the old status: the one update from in progress to completed or aborted passes, and the hash and the frozen copy of the cell-type levels must be there when it does (`completeRun` and `abortRun` compute the hash in the transaction that closes the run, and a `CHECK` refuses a closed run without one and a run in progress with one; the copy of the levels is `NOT NULL` on every run, taken by `startRun`).
 
 **There is no bypass.** REQUIREMENTS.md gives one exception: "An import replaces everything, completed checklists included: it is the one accepted exception to "neither modified nor deleted"." The plan settles how ("Upgrades", "How an import replaces everything"): "The whole database file is replaced, after it was checked; no row of a completed or aborted run is ever deleted by a statement, so the triggers need no bypass". So this layer has no flag, table, pragma or method that turns the triggers off, and no method that takes SQL. `test/data/immutability_test.dart` reads every statement of `lib/data/db` that runs outside drift's query builder, whatever its quotes (`execute`, `customStatement`, `customSelect`, `customUpdate`, `customInsert`, a raw `select`...), and every protection it could turn off (`DROP TRIGGER`, a pragma set off, a table dropped or rebuilt...), and fails on any that is not in its pinned list. The pinned list has the setup of each connection and its read-back, the reading of the settings, and one exemption: `lib/data/db/schema_upgrade.dart`, the migration file, with its four statements. The test also lists the methods of the interface, so that a new one is read in review. The import itself is milestone M11.
 
 What the triggers do not stop, as storage.md section 3 says: someone who edits the file with another tool, who can drop the triggers. A migration also drops and recreates them (below).
 
 Tests: `test/data/immutability_test.dart` finds the run tables from the schema, fails for a table without its three triggers or with a trigger whose `WHEN` another condition can switch off, then tries every kind of change on every row of a completed and of an aborted run, from a second connection, with recursive triggers off and on, and through every write of the layer, also after the file was closed and reopened; and checks that a run in progress can still be changed, completed, aborted and cancelled.
+
+## What a closed run freezes
+
+The plan, "Technical choices", Immutability: "each run stores a hash of its content and a frozen copy of the checklist and limits it was run with", because "A later edit of a checklist or of a cell-type level must not change what a past record shows." A past record must not depend on a row that can still change, so the run keeps its own copy of everything it shows that lives in such a row. Each copy is taken when it is known, by the layer, from the row itself, never from the caller; a trigger refuses a copy that differs from its row when it is written, and a run never changes its copies afterwards.
+
+| What | Where | When it is taken | Held by |
+|---|---|---|---|
+| The checklist it is run with | `runs.definition_json` | start of the run (`NewRun.definitionJson`) | the layer does not read the body; the caller gives the definition's own |
+| The cell-type levels it is judged with | `runs.cell_types_json` | start of the run (`NewRun.cellTypesJson`, decision D23) | as above |
+| Whether the user altered a shipped checklist to make it | `runs.altered` | start, copied by `startRun` | trigger `runs_start_with_the_altered_mark` |
+| Where its checklist comes from: `shipped`, `created`, `imported` | `runs.definition_origin` | start, copied by `startRun` | trigger `runs_start_with_the_copies_of_their_definition_and_unit` |
+| The number of cells of its unit: the millivolt blanks of the run | `runs.unit_cell_count` | start, copied by `startRun` | same trigger |
+| The hardware options of its unit: the steps that depend on hardware | `runs.unit_hardware_options_json`, a JSON array of the option keys, sorted by their bytes, each once | start, copied by `startRun` | same trigger: the same set of keys, each a text |
+| The position of the cell a value is about, and the key and kind of its type | `answer_values.cell_position`, `cell_type_key`, `cell_technology` | each time the value is written (`saveValue`) | triggers `answer_values_copy_of_its_cell_on_insert` and `..._on_update` |
+
+Not frozen, by decision (table "Decisions taken", 17): the name of the unit, and the dates of a cell. Both are corrections a diver must be able to make in milestone M4 (REQUIREMENTS.md: "the user need to be able to input an approximate date for the last change date"); a corrected date is the truth about the cell, so a past record shows it as corrected. What judged the run at that time is in its recorded warnings, which keep the limit applied and where it came from.
+
+**How a recorded warning says that its limit came from a created or an imported checklist.** A warning holds its `run_id`; its run holds `definition_origin` and `altered`, the origin and the altered mark of the checklist it was run with, frozen when it started. For a limit of the checklist, that origin is the origin of the limit; `limit_source` is the kind of source the checklist file gave for it, and `limit_edited_by_user` says whether the user had edited it. With any SQLite tool:
+
+```sql
+SELECT w.*, r.definition_origin, r.altered
+FROM recorded_warnings w JOIN runs r ON r.id = w.run_id;
+```
+
+Through the interface: `warningsOf(runId)` gives the warnings, `run(runId)` the `RunRow`, whose `definitionOrigin` and `altered` are those copies.
+
+## What a run points to
+
+A run points to its unit and to its definition, a value to its cell, and the unit to its model. The foreign keys protect them only on a connection that set `foreign_keys = ON` (schema review M2): the triggers below hold on any connection, whatever `foreign_keys` and `recursive_triggers` are. Each refuses with a message that starts with `row that a run points to` (`ConstraintKind.rule` in the layer), for a run in progress as for a closed one:
+
+| Table | Refused when a run (for a cell: a value) points to the row |
+|---|---|
+| `units` | a delete; a new key (`id`, also through `rowid`); a row written again under its key (`REPLACE`, `INSERT OR REPLACE`, `UPDATE OR REPLACE` onto it); another `model_id` |
+| `checklist_definitions` | a delete; a new key; a row written again under its key or under its unique `(origin, definition_key, version)`; another `kind` (it would become a reminder) or `model_id` |
+| `cells` | a delete; a new key; a row written again under its key; another `unit_id` (REQUIREMENTS.md: "A cell does not change position and does not move to another unit, not in the first version") |
+| `models` (pointed to by the unit of a run) | a delete; a new key; a row written again under its key or its unique `model_key` |
+
+Left open on purpose: what a diver must be able to correct in milestone M4 (the name of a unit, the dates of a cell, its type typed wrong), and the position of a cell, which M4 decides; the run's own copies keep the record right whatever M4 decides. A unit's number of cells and hardware options, and a definition's body, origin and altered mark, may change too: the run has its copies (a definition is meant never to be updated in place, schema review R4, milestone M8). `cell_types` and `cell_type_levels` are left to the foreign keys: no run row points to them, the run freezes the levels and each value the key and kind of its type (decision 18). A unit, a cell or a definition that no run points to can still be deleted or changed.
+
+`REPLACE INTO units` with fewer cells than one of its cells holds is refused by `units_cell_count_holds_its_cells_on_insert`, whether a run points to the unit or not (review of the corrections, L4).
+
+## The hash of a closed run
+
+`completeRun` and `abortRun` compute it, in the transaction that closes the run, from the content of the run as that one update leaves it (its new status, the reason of an abort, the instant of closing), and write it with the run's new status: no caller gives a hash, so none can give a wrong one. It is the SHA-256 of the canonical form below, written as 64 lowercase hexadecimal digits in `runs.content_hash`, beside `runs.content_hash_form`, the version of the canonical form, today 1. A `CHECK` holds both present exactly when the run is completed or aborted.
+
+**What it detects, and what it does not.** A hash is not a signature. It detects a record that changed after it was closed by any way that does not also write the hash: a migration that dropped, rewrote or reordered rows of a closed run, an import of a file whose runs were altered, a tool that changed a value behind the triggers. It does not detect someone who changes the file and writes the hash again: the function and the form are public, in this file and in `lib/data/db/run_hash.dart`, and nothing secret goes into the hash. It is the check that M11 runs after an import (plan, M11: "exports, wipes, imports and compares every run with its hash").
+
+**Checking.** `verifyRunHash(runId)` checks one completed or aborted run, `verifyClosedRunHashes()` every one of them; the first gives null or the `RunHashMismatch`, the second how many runs it checked and the list of mismatches. Neither writes anything (one read transaction). A run whose form this version does not know, or whose content cannot be read (a copy of the hardware options that is not a JSON array of texts), is a mismatch with no computed hash.
+
+**Version 1 of the canonical form** is defined by the list of fields below, in this order, over the plain values of `run_hash.dart` (`HashedRun`, `HashedAnswer`, `HashedValue`, `HashedWarning`), not by the columns as they stand. One private reader of `drift_local_database.dart` (`_hashedRun`) fills those values from today's columns, word for word as stored (a status or a date is the stored text, not a parsed value). A later schema that renames a column or rebuilds a table changes that reader, never the form, so every hash of version 1 can still be checked; a change of the form is a version 2 beside it, and version 1 is never changed (a test pins the hash of an invented run).
+
+The bytes are the UTF-8 of the JSON text `["universal-ccr-checklist closed run",1,[run],[answers],[values],[warnings]]`, written by `canonicalJson` of `run_hash.dart`: no space; `null`; an integer in decimal; a text between `"`, where `"` and `\` are escaped by `\`, and each character below U+0020 and each lone surrogate is `\u` and four lowercase hexadecimal digits, every other character being itself. `[run]` holds the fields `run.*` in their order. Each of `[answers]`, `[values]` and `[warnings]` holds one list per row, the fields in their order, and is sorted by the UTF-8 bytes of the JSON text of each list: the order of the rows, and their identifiers, change nothing. A pointer to another row of the run is written by what identifies that row in the run, not by its identifier: an answer by its step key, a value by its step key, value key, cell and battery (its unique subject); a pointer that finds no row is the text `"unresolved"`, which no closing writes.
+
+Fields of version 1:
+
+| Field | What | Read today from |
+|---|---|---|
+| `run.unitId` | the unit of the run | `runs.unit_id` |
+| `run.definitionId` | its definition | `runs.definition_id` |
+| `run.status` | `completed` or `aborted` | `runs.status` |
+| `run.abortReason` | the reason of an abort, or null | `runs.abort_reason` |
+| `run.date` | `YYYY-MM-DD` | `runs.run_date` |
+| `run.time` | `HH:MM`, or null | `runs.run_time` |
+| `run.diverName` | text or null | `runs.diver_name` |
+| `run.origin` | `app`, `typed`, `scanned` | `runs.origin` |
+| `run.notes` | text or null | `runs.notes` |
+| `run.location` | text or null | `runs.location` |
+| `run.buddy` | text or null | `runs.buddy` |
+| `run.definitionJson` | the frozen checklist, the exact text stored | `runs.definition_json` |
+| `run.cellTypesJson` | the frozen levels, the exact text stored | `runs.cell_types_json` |
+| `run.altered` | 0 or 1 | `runs.altered` |
+| `run.definitionOrigin` | `shipped`, `created`, `imported` | `runs.definition_origin` |
+| `run.unitCellCount` | the number of cells of the unit at the start | `runs.unit_cell_count` |
+| `run.unitHardwareOptions` | a list of the option keys, sorted by their UTF-8 bytes | `runs.unit_hardware_options_json` |
+| `run.startedAt` | milliseconds since 1970-01-01 UTC | `runs.started_at` |
+| `run.lastChangedAt` | the instant of closing, as above | `runs.last_changed_at` |
+| `answer.stepKey` | the step | `answers.step_key` |
+| `answer.state` | `not_answered`, `passed`, `failed`, `skipped` | `answers.state` |
+| `answer.timerStartedAt` | milliseconds, or null | `answers.timer_started_at` |
+| `answer.heldMs` | milliseconds, or null | `answers.held_ms` |
+| `value.answer` | the step key of its answer | `answer_values.answer_id` |
+| `value.valueKey` | the value in its step | `answer_values.value_key` |
+| `value.cellId` | the identity of its cell, or null | `answer_values.cell_id` |
+| `value.cellPosition` | the position of the cell when written, or null | `answer_values.cell_position` |
+| `value.cellTypeKey` | the key of its type when written, or null | `answer_values.cell_type_key` |
+| `value.cellTechnology` | `galvanic`, `solidState`, or null | `answer_values.cell_technology` |
+| `value.batteryName` | the battery, or null | `answer_values.battery_name` |
+| `value.numberUnscaled` | the number as a scaled integer, or null | `answer_values.number_unscaled` |
+| `value.numberScale` | its scale, or null (1.50 and 1.5 differ) | `answer_values.number_scale` |
+| `value.text` | text or null | `answer_values.text_value` |
+| `warning.answer` | null, or a list of the step key of its answer | `recorded_warnings.answer_id` |
+| `warning.value` | null, or the list (step key, value key, cell, battery) of its value | `recorded_warnings.answer_value_id` |
+| `warning.level` | `info`, `warning`, `critical` | `recorded_warnings.level` |
+| `warning.cause` | its cause | `recorded_warnings.cause` |
+| `warning.limitKey` | text or null | `recorded_warnings.limit_key` |
+| `warning.limitSide` | `low`, `high`, or null | `recorded_warnings.limit_side` |
+| `warning.limitUnscaled` | integer or null | `recorded_warnings.limit_unscaled` |
+| `warning.limitScale` | integer or null | `recorded_warnings.limit_scale` |
+| `warning.limitUnit` | text or null | `recorded_warnings.limit_unit` |
+| `warning.limitNumberRaisesLevel` | 0, 1 or null | `recorded_warnings.limit_number_raises_level` |
+| `warning.limitSource` | text or null | `recorded_warnings.limit_source` |
+| `warning.limitEditedByUser` | 0 or 1 | `recorded_warnings.limit_edited_by_user` |
+
+Which rows are the run's: `answers`, `answer_values` and `recorded_warnings` whose `run_id` is the run's. A row moved to another run changes both hashes.
+
+Left out, each for its reason:
+
+| Column | Why |
+|---|---|
+| `runs.id` | the key of the row, not its content: the hash is stored in the row it describes, and an import that numbered the runs again would otherwise break every hash |
+| `runs.content_hash` | the hash itself |
+| `runs.content_hash_form` | stored beside the hash: it chooses the form, and a different form gives different bytes anyway |
+| `answers.id` | a key: an answer is identified in its run by its step key, which is in the form; a value or a warning that points to another answer changes the form through `value.answer` and `warning.answer` |
+| `answer_values.id` | a key: a value is identified by its subject, which is in the form; a warning that points to another value changes `warning.value` |
+| `recorded_warnings.id` | a key: nothing points to a warning |
+
+The instant of the last change is kept in (`run.lastChangedAt`): for a closed run it is the instant it was closed, written in the same update as the hash.
+
+Tests: `test/data/db/run_hash_test.dart` holds this list equal to `runHashFieldsV1`, changes each field in turn and expects another hash, and pins the hash of an invented run; `test/data/db/run_hash_storage_test.dart` changes every column of every run table of a closed run, but those left out above, from a raw connection with the triggers dropped, and expects the verification to find the run; `test/data/migration_test.dart` checks every hash after the upgrade from each kept version and after the rebuild of `runs`.
 
 ## Errors
 
@@ -135,7 +255,7 @@ drift's own scaffold ([drift migrations](https://drift.simonbinder.eu/migrations
    - **The view `battery_values`.** On its usual path `alterTable` drops no view: it sets `pragma legacy_alter_table = 1` before renaming the copy (lines 259-266), so that SQLite does not check the views against the schema it is rebuilding, and sets it back after the rename (line 300); only when that pragma cannot be written does it drop every view and create it again (lines 267-291). Its step 8 recreates only what has the rebuilt table as `tbl_name` (line 184), which a view never has, so the view is kept as it was. The error of the schema review, M1 ("error in view battery_values: no such table: main.runs"), came from a rebuild in raw SQL without that pragma, not from drift. `rebuildTable` still drops every view first, so that the procedure does not rest on that pragma and on a helper whose doc says it "does not reliably handle views at the moment" (lines 156-157); with the SQLite of this project that drop changes nothing a test can see, and `recreateTriggersAndViews` creates the view again at the end.
    - **The triggers and the view, recreated.** The triggers of a run table read the other run tables; `alterTable` only recreates those whose `tbl_name` is the rebuilt table, from their old text. `recreateTriggersAndViews` drops and creates every trigger and view of the current schema, as drift's `recreateAllViews` does for views (lines 104-117), so the file ends with them exactly as the new version writes them.
    - **No other code may do this.** The source check of `test/data/immutability_test.dart` exempts `schema_upgrade.dart` and only it, with its four statements; nothing outside `lib/data/db` may import it.
-5. `test/data/migration_test.dart` upgrades from every kept version (the list comes from `drift_schemas/`). Add a case that fills a database of version N-1 with a completed and an aborted run (`verifier.schemaAt(N - 1)` and its raw database), migrates it, and compares every row of every run table, every trigger, the view and the indexes before and after, checks every hash, and that the triggers refuse a change again. The test "a migration that rebuilds the table runs" already does this for a rebuild of `runs` through drift's own upgrade path (a version N+1 of the current schema whose `onUpgrade` is the procedure above), and two others show that a migration that leaves a row pointing to nothing, or whose step throws after a table was rebuilt, is rolled back: every row of every table, the view and every trigger are as before, nothing points to nothing, and the foreign keys are on again. That test rebuilds `runs` into the same schema, and `alterTable` recreates the triggers of `runs` from their old text, so it cannot see a trigger that `recreateTriggersAndViews` fails to recreate: the migration test of the first real schema change must change the text of a trigger in the file of version N-1 before migrating, and check that the file ends with the text of version N.
+5. `test/data/migration_test.dart` upgrades from every kept version (the list comes from `drift_schemas/`), and for each one opens a file of that version holding a completed and an aborted run and checks every hash through `verifyClosedRunHashes` (two runs checked, no mismatch). Today the file of version 1 is written by the layer itself; `fixtureOfVersion` fails for any older version until its file is written in the SQL of that version. Add a case that fills a database of version N-1 with a completed and an aborted run (`verifier.schemaAt(N - 1)` and its raw database), migrates it, and compares every row of every run table, every trigger, the view and the indexes before and after, checks every hash, and that the triggers refuse a change again. The test "a migration that rebuilds the table runs" already does this for a rebuild of `runs` through drift's own upgrade path (a version N+1 of the current schema whose `onUpgrade` is the procedure above), and two others show that a migration that leaves a row pointing to nothing, or whose step throws after a table was rebuilt, is rolled back: every row of every table, the view and every trigger are as before, nothing points to nothing, and the foreign keys are on again. That test rebuilds `runs` into the same schema, and `alterTable` recreates the triggers of `runs` from their old text, so it cannot see a trigger that `recreateTriggersAndViews` fails to recreate: the migration test of the first real schema change must change the text of a trigger in the file of version N-1 before migrating, and check that the file ends with the text of version N.
 
 ## Decisions taken
 
@@ -147,7 +267,7 @@ drift's own scaffold ([drift migrations](https://drift.simonbinder.eu/migrations
 | 4 | A value may hold a number and a text at the same time. | What the run screen keeps while a number is being typed (for example "9.") is decided in M5; the column is there. |
 | 5 | Each child table of a run carries `run_id`, tied to its parent by a composite foreign key. | Every trigger reads the status of its run in one lookup, and a row cannot point to an answer of another run. |
 | 6 | The insert and update triggers also refuse to replace an existing row of a closed run, or to point a warning to an answer or value of one, beside `recursive_triggers = ON` and the foreign keys. | The protection of the run tables then holds on any connection, also one that set neither pragma. What a run points to (its unit, its definition, a cell) is protected by foreign keys, so only on a connection that set them, as the application's own always does. |
-| 7 | A completed or aborted run must have a hash, and every run the frozen copy of its cell-type levels: `completeRun` and `abortRun` take the hash; `startRun` takes the copy, which is `NOT NULL` from the start. | The copy of the levels is taken when the run starts, as the frozen copy of the definition is (the main session's decision, by analogy with default P26 of the plan: "a run in progress finishes on the version it started with"), so a run can always be completed or aborted (REQUIREMENTS.md: "The diver can abort at any moment."). The hash is written in the one update that closes the run, which the triggers allow. How the hash is computed is the next wave. |
+| 7 | A completed or aborted run must have a hash, and every run the frozen copy of its cell-type levels: `completeRun` and `abortRun` compute the hash (second wave: they no longer take it); `startRun` takes the copy, which is `NOT NULL` from the start. | The copy of the levels is taken when the run starts, as the frozen copy of the definition is (decision D23, by analogy with default P26 of the plan: "a run in progress finishes on the version it started with"), so a run can always be completed or aborted (REQUIREMENTS.md: "The diver can abort at any moment."). The hash is written in the one update that closes the run, which the triggers allow. |
 | 8 | At most one run in progress, by a unique partial index. | "One checklist at a time"; storage.md section 3 proposes it. |
 | 9 | A unit's number of cells, and its hardware options, are checked against its model by foreign keys; a cell's position by a trigger, and a unit's number of cells against its cells by another. | Safe side: a unit cannot hold a number of cells its model does not allow, nor a cell beyond its number of cells. |
 | 10 | Generated code is not committed; `tools/check.sh` regenerates it; the coverage leaves out `lib/data/db/*.g.dart` (the files of that folder only, as `.gitignore`). | The plan, "How step 7 is run"; default P18. |
@@ -158,3 +278,8 @@ drift's own scaffold ([drift migrations](https://drift.simonbinder.eu/migrations
 | 14 | The kinds of source and the units are free text; the other words of the file format have a `CHECK`. | See "One vocabulary with the file format". |
 | 15 | The errors are mapped in `drift_local_database.dart`, on the extended result code and the message of SQLite. | The text of a drift error holds the values of the statement, which a diver types. |
 | 16 | The value types copy their sets and lists into unmodifiable ones, and compare by value (a number with its scale). | They cross into the repositories of the next wave, which compare rows. |
+| 17 | Second wave. What a run freezes is kept in columns (`runs.definition_origin`, `unit_cell_count`; `answer_values.cell_position`, `cell_type_key`, `cell_technology`), and the unit's hardware options in one JSON text column (`runs.unit_hardware_options_json`). The name of a unit and the dates of a cell are not frozen. | Columns can be read by any SQLite tool (REQUIREMENTS.md: "I would like the data to be as open as possible") and queried by the statistics (the position of a value at its time), held by `CHECK`, and compared to their rows by a trigger. The options are a set read as a whole: a child table would be one more run table, with its three triggers and its rows in the hash, for nothing that a JSON array cannot hold. The name and the dates are corrections that M4 must allow; a past record then shows the corrected value, and its recorded warnings keep what judged it. |
+| 18 | Second wave. Triggers protect what a run points to on any connection: its unit, its definition, the cell of each value, and also the model of its unit (schema review M2 probed it too). `cell_types` and `cell_type_levels` are left to the foreign keys. | A model given another key on a connection without foreign keys leaves the unit and the definition of a closed run pointing to nothing. No run row points to a cell type: the run freezes the levels and each value the key and kind of its type. |
+| 19 | Second wave. `startRun` throws a `StateError` for a unit that does not exist, as it already did for a definition that does not exist (before: a foreign key error). | It must read the unit to copy its number of cells and options; it reads it first. |
+| 20 | Second wave. The canonical form is a JSON array written by a function of ours (`canonicalJson`), not by `jsonEncode`; children are sorted by their bytes and point to each other by their keys in the run, never by row identifiers; the instant of closing is in it. | A form that a library may write otherwise one day could not be checked again; identifiers may be numbered again by an import; the closing instant is part of the record and is written in the same update as the hash. |
+| 21 | Second wave. `verifyClosedRunHashes` returns how many runs it checked beside the mismatches. | An empty list of mismatches also comes from a check that read nothing: the tests assert the count. |

@@ -2,6 +2,8 @@
 /// drift (docs/step-7/database.md).
 library;
 
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 import 'package:drift/isolate.dart' show DriftRemoteException;
 import 'package:sqlite3/sqlite3.dart'
@@ -14,6 +16,7 @@ import '../../core/numbers/exact_decimal.dart';
 import 'app_database.dart' hide BatteryValue;
 import 'local_database.dart';
 import 'manufacture_date.dart';
+import 'run_hash.dart';
 
 /// The text that starts the error of every trigger of immutability.
 const String closedRunMarker = 'closed run is immutable';
@@ -427,15 +430,26 @@ class DriftLocalDatabase implements LocalDatabase {
   @override
   Future<int> startRun(NewRun run) => _write(() async {
     final now = _instant();
-    // The altered mark is the definition's own, never the caller's
-    // (REQUIREMENTS.md: "its records are marked as modified from the
-    // original"); a trigger refuses any other.
+    // What the run shows of its definition and of its unit is copied from
+    // them, never taken from the caller: the altered mark (REQUIREMENTS.md:
+    // "its records are marked as modified from the original"), the origin of
+    // the definition, the number of cells and the hardware options of the
+    // unit. A trigger refuses any other copy.
     final definition = await (_db.select(
       _db.checklistDefinitions,
     )..where((d) => d.id.equals(run.definitionId))).getSingleOrNull();
     if (definition == null) {
       throw StateError('no definition ${run.definitionId}');
     }
+    final unit = await (_db.select(
+      _db.units,
+    )..where((u) => u.id.equals(run.unitId))).getSingleOrNull();
+    if (unit == null) throw StateError('no unit ${run.unitId}');
+    final options =
+        await (_db.select(_db.unitHardwareOptions)
+              ..where((o) => o.unitId.equals(run.unitId))
+              ..orderBy([(o) => OrderingTerm.asc(o.optionKey)]))
+            .get();
     return _db
         .into(_db.runs)
         .insert(
@@ -450,6 +464,11 @@ class DriftLocalDatabase implements LocalDatabase {
             definitionJson: run.definitionJson,
             cellTypesJson: run.cellTypesJson,
             altered: definition.altered,
+            definitionOrigin: definition.origin,
+            unitCellCount: unit.cellCount,
+            unitHardwareOptionsJson: jsonEncode([
+              for (final o in options) o.optionKey,
+            ]),
             startedAt: now,
             lastChangedAt: now,
           ),
@@ -578,6 +597,11 @@ class DriftLocalDatabase implements LocalDatabase {
     final answerId = await _answerId(runId, stepKey);
     final cellId = subject is CellSubject ? subject.cellId : null;
     final battery = subject is BatterySubject ? subject.name : null;
+    // The cell as it is now: its position and its type are copied into the
+    // value, so that a later correction of the cell does not change what
+    // this record shows. A cell that does not exist is left to the foreign
+    // key, which refuses the value.
+    final cell = cellId == null ? null : await _cellNow(cellId);
     final query = _db.select(_db.answerValues)
       ..where(
         (v) =>
@@ -590,6 +614,9 @@ class DriftLocalDatabase implements LocalDatabase {
       );
     final existing = await query.getSingleOrNull();
     final values = AnswerValuesCompanion(
+      cellPosition: Value(cell?.position),
+      cellTypeKey: Value(cell?.typeKey),
+      cellTechnology: Value(cell?.technology.storageName),
       numberUnscaled: Value(unscaled),
       numberScale: Value(number?.scale),
       textValue: Value(text),
@@ -643,32 +670,206 @@ class DriftLocalDatabase implements LocalDatabase {
         );
   });
 
-  @override
-  Future<void> completeRun(int runId, {required String contentHash}) => _write(
-    () => _updateRun(
-      runId,
-      RunsCompanion(
-        status: Value(RunStatus.completed.storageName),
-        contentHash: Value(contentHash),
+  /// The cell [cellId] as it is now, or null when there is none.
+  Future<CellAtWriting?> _cellNow(int cellId) async {
+    final row = await (_db.select(_db.cells).join([
+      innerJoin(
+        _db.cellTypes,
+        _db.cellTypes.id.equalsExp(_db.cells.cellTypeId),
       ),
-    ),
-  );
+    ])..where(_db.cells.id.equals(cellId))).getSingleOrNull();
+    if (row == null) return null;
+    final type = row.readTable(_db.cellTypes);
+    return CellAtWriting(
+      position: row.readTable(_db.cells).position,
+      typeKey: type.typeKey,
+      technology: _enum(
+        CellTechnology.values,
+        (v) => v.storageName,
+        type.technology,
+      ),
+    );
+  }
 
   @override
-  Future<void> abortRun(
-    int runId, {
-    required String? reason,
-    required String contentHash,
-  }) => _write(
-    () => _updateRun(
+  Future<void> completeRun(int runId) =>
+      _write(() => _close(runId, RunStatus.completed, null));
+
+  @override
+  Future<void> abortRun(int runId, {required String? reason}) =>
+      _write(() => _close(runId, RunStatus.aborted, reason));
+
+  /// Closes the run [runId] with [status] and [reason], in the transaction
+  /// of the caller: its content is read as the update that closes it will
+  /// leave it (the status, the reason, the instant of closing), hashed, and
+  /// written with its hash in that one update, the one update of a run that
+  /// the triggers allow. No caller gives the hash, so none can give a wrong
+  /// one.
+  Future<void> _close(int runId, RunStatus status, String? reason) async {
+    final now = _instant();
+    final content = await _hashedRun(
       runId,
+      closing: (status: status.storageName, reason: reason, at: now),
+    );
+    if (content == null) throw StateError('no run $runId');
+    await (_db.update(_db.runs)..where((r) => r.id.equals(runId))).write(
       RunsCompanion(
-        status: Value(RunStatus.aborted.storageName),
+        status: Value(status.storageName),
         abortReason: Value(reason),
-        contentHash: Value(contentHash),
+        contentHash: Value(runContentHash(content)),
+        contentHashForm: const Value(currentRunHashForm),
+        lastChangedAt: Value(now),
       ),
-    ),
-  );
+    );
+  }
+
+  /// Everything the run [runId] holds and freezes, as the canonical form of
+  /// its hash reads it (run_hash.dart), or null when there is no such run.
+  /// [closing], when given, replaces the status, the reason of an abort and
+  /// the instant of the last change that are stored: the content as the
+  /// update that closes the run will leave it.
+  ///
+  /// This is the one reader of the hash: a later version of the schema
+  /// changes how it reads its columns, never the canonical form.
+  Future<HashedRun?> _hashedRun(
+    int runId, {
+    ({String status, String? reason, int at})? closing,
+  }) async {
+    final run = await (_db.select(
+      _db.runs,
+    )..where((r) => r.id.equals(runId))).getSingleOrNull();
+    if (run == null) return null;
+    final answers = await (_db.select(
+      _db.answers,
+    )..where((a) => a.runId.equals(runId))).get();
+    final values = await (_db.select(
+      _db.answerValues,
+    )..where((v) => v.runId.equals(runId))).get();
+    final warnings = await (_db.select(
+      _db.recordedWarnings,
+    )..where((w) => w.runId.equals(runId))).get();
+    return HashedRun(
+      unitId: run.unitId,
+      definitionId: run.definitionId,
+      status: closing?.status ?? run.status,
+      abortReason: closing == null ? run.abortReason : closing.reason,
+      date: run.runDate,
+      time: run.runTime,
+      diverName: run.diverName,
+      origin: run.origin,
+      notes: run.notes,
+      location: run.location,
+      buddy: run.buddy,
+      definitionJson: run.definitionJson,
+      cellTypesJson: run.cellTypesJson,
+      altered: run.altered,
+      definitionOrigin: run.definitionOrigin,
+      unitCellCount: run.unitCellCount,
+      unitHardwareOptions: _texts(run.unitHardwareOptionsJson),
+      startedAt: run.startedAt,
+      lastChangedAt: closing?.at ?? run.lastChangedAt,
+      answers: [
+        for (final a in answers)
+          HashedAnswer(
+            id: a.id,
+            stepKey: a.stepKey,
+            state: a.state,
+            timerStartedAt: a.timerStartedAt,
+            heldMs: a.heldMs,
+          ),
+      ],
+      values: [
+        for (final v in values)
+          HashedValue(
+            id: v.id,
+            answerId: v.answerId,
+            valueKey: v.valueKey,
+            cellId: v.cellId,
+            cellPosition: v.cellPosition,
+            cellTypeKey: v.cellTypeKey,
+            cellTechnology: v.cellTechnology,
+            batteryName: v.batteryName,
+            numberUnscaled: v.numberUnscaled,
+            numberScale: v.numberScale,
+            text: v.textValue,
+          ),
+      ],
+      warnings: [
+        for (final w in warnings)
+          HashedWarning(
+            answerId: w.answerId,
+            answerValueId: w.answerValueId,
+            level: w.level,
+            cause: w.cause,
+            limitKey: w.limitKey,
+            limitSide: w.limitSide,
+            limitUnscaled: w.limitUnscaled,
+            limitScale: w.limitScale,
+            limitUnit: w.limitUnit,
+            limitNumberRaisesLevel: w.limitNumberRaisesLevel,
+            limitSource: w.limitSource,
+            limitEditedByUser: w.limitEditedByUser,
+          ),
+      ],
+    );
+  }
+
+  @override
+  Future<RunHashMismatch?> verifyRunHash(int runId) =>
+      _readConsistently(() async {
+        final run = await (_db.select(
+          _db.runs,
+        )..where((r) => r.id.equals(runId))).getSingleOrNull();
+        if (run == null) throw StateError('no run $runId');
+        if (run.status == RunStatus.inProgress.storageName) {
+          throw StateError('run $runId is in progress: it has no hash yet');
+        }
+        return _verify(run);
+      });
+
+  @override
+  Future<RunHashReport> verifyClosedRunHashes() => _readConsistently(() async {
+    final runs =
+        await (_db.select(_db.runs)
+              ..where(
+                (r) => r.status.equals(RunStatus.inProgress.storageName).not(),
+              )
+              ..orderBy([(r) => OrderingTerm.asc(r.id)]))
+            .get();
+    final mismatches = <RunHashMismatch>[];
+    for (final run in runs) {
+      final mismatch = await _verify(run);
+      if (mismatch != null) mismatches.add(mismatch);
+    }
+    return RunHashReport(checkedRuns: runs.length, mismatches: mismatches);
+  });
+
+  /// Runs the reading [read] in one transaction, so that it sees one state
+  /// of the file. It writes nothing.
+  Future<T> _readConsistently<T>(Future<T> Function() read) =>
+      guardDatabase(() => _db.transaction(read));
+
+  /// The mismatch of the closed run [run], or null when its hash matches. A
+  /// form this version does not know, or a content that cannot be read (a
+  /// copy of the hardware options that is not a JSON array of texts), is a
+  /// mismatch with no computed hash.
+  Future<RunHashMismatch?> _verify(RunRecord run) async {
+    String? computed;
+    if (run.contentHashForm == currentRunHashForm) {
+      try {
+        computed = runContentHash((await _hashedRun(run.id))!);
+      } on FormatException {
+        computed = null;
+      }
+    }
+    if (computed != null && computed == run.contentHash) return null;
+    return RunHashMismatch(
+      runId: run.id,
+      storedHash: run.contentHash,
+      storedForm: run.contentHashForm,
+      computedHash: computed,
+    );
+  }
 
   /// The one deletion of a run and of its rows: a cancel ("a cancelled
   /// checklist is not recorded"). No foreign key deletes in cascade towards a
@@ -753,6 +954,17 @@ class DriftLocalDatabase implements LocalDatabase {
             ? null
             : ExactDecimal.fromScaledInt(r.numberUnscaled!, r.numberScale!),
         text: r.textValue,
+        cellAtWriting: r.cellPosition == null
+            ? null
+            : CellAtWriting(
+                position: r.cellPosition!,
+                typeKey: r.cellTypeKey!,
+                technology: _enum(
+                  CellTechnology.values,
+                  (v) => v.storageName,
+                  r.cellTechnology!,
+                ),
+              ),
       );
 
   @override
@@ -845,7 +1057,15 @@ class DriftLocalDatabase implements LocalDatabase {
     definitionJson: r.definitionJson,
     cellTypesJson: r.cellTypesJson,
     altered: r.altered == 1,
+    definitionOrigin: _enum(
+      Origin.values,
+      (v) => v.storageName,
+      r.definitionOrigin,
+    ),
+    unitCellCount: r.unitCellCount,
+    unitHardwareOptions: _texts(r.unitHardwareOptionsJson).toSet(),
     contentHash: r.contentHash,
+    contentHashForm: r.contentHashForm,
     startedAt: DateTime.fromMillisecondsSinceEpoch(r.startedAt, isUtc: true),
     lastChangedAt: DateTime.fromMillisecondsSinceEpoch(
       r.lastChangedAt,
@@ -861,6 +1081,16 @@ T _enum<T extends Enum>(
 ) => fromStorageName(values, name, stored);
 
 int _bit(bool value) => value ? 1 : 0;
+
+/// The texts of the JSON array [json]; a [FormatException] when it is not an
+/// array of texts.
+List<String> _texts(String json) {
+  final decoded = jsonDecode(json);
+  if (decoded is List && decoded.every((e) => e is String)) {
+    return decoded.cast<String>();
+  }
+  throw FormatException('not a JSON array of texts', json);
+}
 
 /// The scaled integer of [value] at its own scale; throws an
 /// [ArgumentError] before anything is written when it does not fit.
