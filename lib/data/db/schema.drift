@@ -230,6 +230,9 @@ BEGIN
 END;
 
 -- Immutability. Each message holds "closed run is immutable", which the Dart layer recognises.
+-- An insert or an update is also refused when it would replace a row of a closed run through a
+-- unique key (the id, or the subject of a value in answer_values), so that the protection does not
+-- depend on recursive_triggers being on.
 
 CREATE TRIGGER runs_closed_no_update BEFORE UPDATE ON runs
   WHEN OLD.status IN ('completed', 'aborted')
@@ -276,6 +279,8 @@ END;
 
 CREATE TRIGGER answer_values_closed_no_insert BEFORE INSERT ON answer_values
   WHEN (SELECT status FROM runs WHERE id = NEW.run_id) IN ('completed', 'aborted')
+    OR (SELECT r.status FROM answers a JOIN runs r ON r.id = a.run_id
+        WHERE a.id = NEW.answer_id) IN ('completed', 'aborted')
     OR EXISTS (SELECT 1 FROM answer_values x JOIN runs r ON r.id = x.run_id
                WHERE x.id = NEW.id AND r.status IN ('completed', 'aborted'))
 BEGIN
@@ -285,6 +290,8 @@ END;
 CREATE TRIGGER answer_values_closed_no_update BEFORE UPDATE ON answer_values
   WHEN (SELECT status FROM runs WHERE id = OLD.run_id) IN ('completed', 'aborted')
     OR (SELECT status FROM runs WHERE id = NEW.run_id) IN ('completed', 'aborted')
+    OR (SELECT r.status FROM answers a JOIN runs r ON r.id = a.run_id
+        WHERE a.id = NEW.answer_id) IN ('completed', 'aborted')
     OR EXISTS (SELECT 1 FROM answer_values x JOIN runs r ON r.id = x.run_id
                WHERE x.id = NEW.id AND x.id <> OLD.id AND r.status IN ('completed', 'aborted'))
 BEGIN

@@ -1700,34 +1700,38 @@
       "id": 24,
       "references": [
         12,
-        9
+        9,
+        11
       ],
       "type": "trigger",
       "data": {
         "on": 12,
         "references_in_body": [
           12,
-          9
+          9,
+          11
         ],
         "name": "answer_values_closed_no_insert",
-        "sql": "CREATE TRIGGER answer_values_closed_no_insert BEFORE INSERT ON answer_values\n  WHEN (SELECT status FROM runs WHERE id = NEW.run_id) IN ('completed', 'aborted')\n    OR EXISTS (SELECT 1 FROM answer_values x JOIN runs r ON r.id = x.run_id\n               WHERE x.id = NEW.id AND r.status IN ('completed', 'aborted'))\nBEGIN\n  SELECT RAISE(ABORT, 'closed run is immutable: answer_values');\nEND;"
+        "sql": "CREATE TRIGGER answer_values_closed_no_insert BEFORE INSERT ON answer_values\n  WHEN (SELECT status FROM runs WHERE id = NEW.run_id) IN ('completed', 'aborted')\n    OR (SELECT r.status FROM answers a JOIN runs r ON r.id = a.run_id\n        WHERE a.id = NEW.answer_id) IN ('completed', 'aborted')\n    OR EXISTS (SELECT 1 FROM answer_values x JOIN runs r ON r.id = x.run_id\n               WHERE x.id = NEW.id AND r.status IN ('completed', 'aborted'))\nBEGIN\n  SELECT RAISE(ABORT, 'closed run is immutable: answer_values');\nEND;"
       }
     },
     {
       "id": 25,
       "references": [
         12,
-        9
+        9,
+        11
       ],
       "type": "trigger",
       "data": {
         "on": 12,
         "references_in_body": [
           12,
-          9
+          9,
+          11
         ],
         "name": "answer_values_closed_no_update",
-        "sql": "CREATE TRIGGER answer_values_closed_no_update BEFORE UPDATE ON answer_values\n  WHEN (SELECT status FROM runs WHERE id = OLD.run_id) IN ('completed', 'aborted')\n    OR (SELECT status FROM runs WHERE id = NEW.run_id) IN ('completed', 'aborted')\n    OR EXISTS (SELECT 1 FROM answer_values x JOIN runs r ON r.id = x.run_id\n               WHERE x.id = NEW.id AND x.id <> OLD.id AND r.status IN ('completed', 'aborted'))\nBEGIN\n  SELECT RAISE(ABORT, 'closed run is immutable: answer_values');\nEND;"
+        "sql": "CREATE TRIGGER answer_values_closed_no_update BEFORE UPDATE ON answer_values\n  WHEN (SELECT status FROM runs WHERE id = OLD.run_id) IN ('completed', 'aborted')\n    OR (SELECT status FROM runs WHERE id = NEW.run_id) IN ('completed', 'aborted')\n    OR (SELECT r.status FROM answers a JOIN runs r ON r.id = a.run_id\n        WHERE a.id = NEW.answer_id) IN ('completed', 'aborted')\n    OR EXISTS (SELECT 1 FROM answer_values x JOIN runs r ON r.id = x.run_id\n               WHERE x.id = NEW.id AND x.id <> OLD.id AND r.status IN ('completed', 'aborted'))\nBEGIN\n  SELECT RAISE(ABORT, 'closed run is immutable: answer_values');\nEND;"
       }
     },
     {
@@ -2021,7 +2025,7 @@
       "sql": [
         {
           "dialect": "sqlite",
-          "sql": "CREATE TRIGGER answer_values_closed_no_insert BEFORE INSERT ON answer_values WHEN (SELECT status FROM runs WHERE id = NEW.run_id) IN ('completed', 'aborted') OR EXISTS (SELECT 1 FROM answer_values AS x JOIN runs AS r ON r.id = x.run_id WHERE x.id = NEW.id AND r.status IN ('completed', 'aborted')) BEGIN SELECT RAISE (ABORT, 'closed run is immutable: answer_values');END"
+          "sql": "CREATE TRIGGER answer_values_closed_no_insert BEFORE INSERT ON answer_values WHEN (SELECT status FROM runs WHERE id = NEW.run_id) IN ('completed', 'aborted') OR (SELECT r.status FROM answers AS a JOIN runs AS r ON r.id = a.run_id WHERE a.id = NEW.answer_id) IN ('completed', 'aborted') OR EXISTS (SELECT 1 FROM answer_values AS x JOIN runs AS r ON r.id = x.run_id WHERE x.id = NEW.id AND r.status IN ('completed', 'aborted')) BEGIN SELECT RAISE (ABORT, 'closed run is immutable: answer_values');END"
         }
       ]
     },
@@ -2030,7 +2034,7 @@
       "sql": [
         {
           "dialect": "sqlite",
-          "sql": "CREATE TRIGGER answer_values_closed_no_update BEFORE UPDATE ON answer_values WHEN (SELECT status FROM runs WHERE id = OLD.run_id) IN ('completed', 'aborted') OR (SELECT status FROM runs WHERE id = NEW.run_id) IN ('completed', 'aborted') OR EXISTS (SELECT 1 FROM answer_values AS x JOIN runs AS r ON r.id = x.run_id WHERE x.id = NEW.id AND x.id <> OLD.id AND r.status IN ('completed', 'aborted')) BEGIN SELECT RAISE (ABORT, 'closed run is immutable: answer_values');END"
+          "sql": "CREATE TRIGGER answer_values_closed_no_update BEFORE UPDATE ON answer_values WHEN (SELECT status FROM runs WHERE id = OLD.run_id) IN ('completed', 'aborted') OR (SELECT status FROM runs WHERE id = NEW.run_id) IN ('completed', 'aborted') OR (SELECT r.status FROM answers AS a JOIN runs AS r ON r.id = a.run_id WHERE a.id = NEW.answer_id) IN ('completed', 'aborted') OR EXISTS (SELECT 1 FROM answer_values AS x JOIN runs AS r ON r.id = x.run_id WHERE x.id = NEW.id AND x.id <> OLD.id AND r.status IN ('completed', 'aborted')) BEGIN SELECT RAISE (ABORT, 'closed run is immutable: answer_values');END"
         }
       ]
     },

@@ -57,7 +57,7 @@ REQUIREMENTS.md: "Once a checklist is marked completed it is immutable: it can b
 The run tables are `runs` and every table with a foreign key to one of them: today `answers`, `answer_values`, `recorded_warnings`. Each child table carries its own `run_id`, tied to its parent by a composite foreign key, so that every trigger reads the status of the run directly. For each of them, `schema.drift` has three triggers, `BEFORE INSERT`, `BEFORE UPDATE` and `BEFORE DELETE`, that raise `closed run is immutable: <table>` when:
 
 - the row belongs to a completed or aborted run (for an update: before or after the change);
-- an insert, or an update of the key, would replace a row of a completed or aborted run (`INSERT OR REPLACE`, `REPLACE`, `UPDATE OR REPLACE`). This holds even on a connection where `recursive_triggers` is off.
+- an insert, or an update of the key, would replace a row of a completed or aborted run (`INSERT OR REPLACE`, `REPLACE`, `UPDATE OR REPLACE`), through its `id` or, for `answer_values`, through the unique subject of a value (the answer it points to belongs to a closed run). The tests show this holding on a connection where `recursive_triggers` and `foreign_keys` are both off; the application's own connection has both on.
 
 For `runs`, the update trigger keys on the old status: the one update from in progress to completed or aborted passes, and the hash must be written in that same update (`completeRun` and `abortRun` take it; a `CHECK` refuses a closed run without one). The Dart layer turns the error into a `ClosedRunException`.
 
@@ -94,5 +94,6 @@ drift's own scaffold ([drift migrations](https://drift.simonbinder.eu/migrations
 | 8 | At most one run in progress, by a unique partial index. | "One checklist at a time"; storage.md section 3 proposes it. |
 | 9 | A unit's number of cells, and its hardware options, are checked against its model by foreign keys; a cell's position by a trigger. | Safe side: a unit cannot hold a number of cells its model does not allow. |
 | 10 | Generated code is not committed; `tools/check.sh` regenerates it; the coverage leaves out `lib/data/db/*.g.dart`. | The plan, "How step 7 is run"; default P18. |
+| 10b | The database step of `tools/check.sh` also dumps the current schema and compares it with the kept file of its version. | A change of the schema without a new version would otherwise pass, and the migration test would test nothing. It is a check beyond regenerating: the main session may keep or remove it. |
 | 11 | The manufacture date is stored as text `YYYY-MM` or `YYYY-MM-DD`; `ManufactureDate` lives in `lib/data/db`. | REQUIREMENTS.md: "the manufacture date is just a year and a month, with no day". It may move to `lib/core/dates` when another part needs it. |
 | 12 | Instants and durations are whole milliseconds, in UTC. | No floating point column; enough for a timer. |

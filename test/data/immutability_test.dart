@@ -59,6 +59,42 @@ List<String> columnsOf(raw.Database db, String table) => [
   for (final r in db.select('PRAGMA table_info("$table")')) r['name'] as String,
 ];
 
+/// Each run table and event that has no trigger refusing it on a completed
+/// or an aborted run, as `table BEFORE EVENT`.
+List<String> missingTriggers(raw.Database db) {
+  final missing = <String>[];
+  for (final t in runTables(db).toList()..sort()) {
+    final triggers = db
+        .select(
+          "SELECT sql FROM sqlite_master WHERE type = 'trigger' "
+          'AND tbl_name = ?',
+          [t],
+        )
+        .map((r) => (r['sql'] as String).replaceAll(RegExp(r'\s+'), ' '))
+        .where((sql) => sql.contains(_marker))
+        .toList();
+    for (final event in ['INSERT', 'UPDATE', 'DELETE']) {
+      final found = triggers.where(
+        (sql) =>
+            sql.contains('BEFORE $event ON $t ') &&
+            sql.contains("'completed', 'aborted'"),
+      );
+      if (found.length != 1) missing.add('$t BEFORE $event');
+    }
+  }
+  return missing;
+}
+
+/// Runs [statement] and ignores a refusal: what matters is that no row of a
+/// closed run changes.
+void attempt(raw.Database db, String statement, List<Object?> args) {
+  try {
+    db.execute(statement, args);
+  } on raw.SqliteException {
+    // Refused: fine.
+  }
+}
+
 /// Every row of every run table that belongs to a closed run, as text.
 String closedContent(raw.Database db, Set<String> tables) {
   final out = StringBuffer();
@@ -156,29 +192,27 @@ void main() {
     'update and delete on a completed or an aborted run',
     () async {
       final f = await makeFixture();
-      final db = rawOpen(f.dir);
-      for (final t in runTables(db)) {
-        final triggers = db
-            .select(
-              "SELECT sql FROM sqlite_master WHERE type = 'trigger' "
-              'AND tbl_name = ?',
-              [t],
-            )
-            .map((r) => (r['sql'] as String).replaceAll(RegExp(r'\s+'), ' '))
-            .where((sql) => sql.contains(_marker))
-            .toList();
-        for (final event in ['INSERT', 'UPDATE', 'DELETE']) {
-          expect(
-            triggers.where(
-              (sql) =>
-                  sql.contains('BEFORE $event ON $t ') &&
-                  sql.contains("'completed', 'aborted'"),
-            ),
-            hasLength(1),
-            reason: 'table $t has no trigger BEFORE $event for closed runs',
-          );
-        }
-      }
+      expect(missingTriggers(rawOpen(f.dir)), isEmpty);
+    },
+  );
+
+  test(
+    'the check of the triggers fails for a run table without its triggers',
+    () async {
+      final f = await makeFixture();
+      final db = rawOpen(f.dir)
+        ..execute(
+          'CREATE TABLE invented_child (id INTEGER PRIMARY KEY, '
+          'run_id INTEGER NOT NULL REFERENCES runs (id)) STRICT',
+        )
+        ..execute('DROP TRIGGER answers_closed_no_delete');
+      expect(runTables(db), contains('invented_child'));
+      expect(missingTriggers(db), [
+        'answers BEFORE DELETE',
+        'invented_child BEFORE INSERT',
+        'invented_child BEFORE UPDATE',
+        'invented_child BEFORE DELETE',
+      ]);
     },
   );
 
@@ -246,6 +280,25 @@ void main() {
                 'UPDATE OR REPLACE "$t" SET run_id = ? WHERE id = ?',
                 [runId, openId],
               );
+              // A copy of the closed row in the run in progress, inserted or
+              // written over a row of it: it collides on every unique key
+              // that does not hold run_id.
+              final copied = columns
+                  .where((c) => c != 'id')
+                  .map((c) => c == 'run_id' ? '?' : '"$c"')
+                  .join(', ');
+              attempt(
+                db,
+                'INSERT OR REPLACE INTO "$t" ($others) '
+                'SELECT $copied FROM "$t" WHERE id = ?',
+                [f.open, id],
+              );
+              attempt(
+                db,
+                'UPDATE OR REPLACE "$t" SET ($others) = '
+                '(SELECT $copied FROM "$t" WHERE id = ?) WHERE id = ?',
+                [f.open, id, openId],
+              );
             }
           }
         }
@@ -256,6 +309,45 @@ void main() {
       expect(closedContent(db, tables), before);
     });
   }
+
+  test('CHK-14 CHK-37 a value of the run in progress cannot replace a value of '
+      'a closed run through the unique subject of a value, with foreign keys '
+      'and recursive triggers off', () async {
+    final f = await makeFixture();
+    final db = rawOpen(f.dir)
+      ..execute('PRAGMA foreign_keys = OFF')
+      ..execute('PRAGMA recursive_triggers = OFF');
+    final before = closedContent(db, runTables(db));
+    for (final runId in [f.completed, f.aborted]) {
+      final closed = db.select(
+        'SELECT answer_id, value_key, cell_id FROM answer_values '
+        'WHERE run_id = ? AND cell_id IS NOT NULL',
+        [runId],
+      ).single;
+      expectRefused(
+        db,
+        'INSERT OR REPLACE INTO answer_values (run_id, answer_id, value_key, '
+        'cell_id, number_unscaled, number_scale) VALUES (?, ?, ?, ?, 1, 0)',
+        [f.open, closed['answer_id'], closed['value_key'], closed['cell_id']],
+      );
+      final openValue = db.select(
+        'SELECT id FROM answer_values WHERE run_id = ?',
+        [f.open],
+      ).first['id'];
+      expectRefused(
+        db,
+        'UPDATE OR REPLACE answer_values SET answer_id = ?, value_key = ?, '
+        'cell_id = ? WHERE id = ?',
+        [
+          closed['answer_id'],
+          closed['value_key'],
+          closed['cell_id'],
+          openValue,
+        ],
+      );
+    }
+    expect(closedContent(db, runTables(db)), before);
+  });
 
   test('CHK-14 CHK-37 the unit, the cells and the definition of a closed run '
       'cannot be deleted from under it', () async {
