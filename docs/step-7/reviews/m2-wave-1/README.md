@@ -52,7 +52,7 @@ One item, "what a closed run freezes", for the task of the hash and of the froze
 
 - The unit's number of cells and its hardware options, the position and the type of each cell a value points to, the origin of the definition and its altered mark are frozen in the run and covered by its hash (schema review S1; format review S6: a recorded warning must be able to say that its limit came from an imported or a created checklist).
 - What a closed run points to (its unit, its definition, the cell of a value) can be deleted or given another key by a connection that has not set `foreign_keys` (schema review M2). Decide there whether triggers refuse it on any connection. No trigger may freeze an attribute of a cell or of a unit that a diver must be able to correct in M4 (a date typed wrong).
-- When the frozen copy of the cell-type levels is taken (at the start of a run or when it closes), and what an edit of a level during a run does.
+- The frozen copy of the cell-type levels is taken when a run starts (decided since: decision D23). What an edit of a level does to a run in progress is decided with the screens (M4, M5).
 
 - From the review of the corrections of the database: the new rules of the schema can be undone from the other side (L3: a cell moved to another unit, a definition turned into a reminder or given to another model, once a run points to them); `REPLACE INTO units` gets past the trigger on the number of cells (L4).
 - From the review of the corrections of the format: a `user` source in a sealed shipped file is never "validated by Arnaud": the altered mark of the database decides (point 2).
