@@ -4,9 +4,19 @@
 // recreates the triggers and checks every hash." The hash of a run is written
 // by the next wave of M2, which adds its check here.
 //
+// REQUIREMENTS.md, "Checklists":
+// CHK-14 "Once a checklist is marked completed it is immutable: it can be
+// neither modified nor deleted (in the first version at least)."
+// CHK-37 "An aborted checklist is kept in the history and is immutable like a
+// completed one."
+// A migration must keep every row of a completed or aborted run as it was.
+//
 // The schema of each version is kept in drift_schemas/; tools/check.sh
 // generates test/data/db/generated/ from it. Every value is an invented TEST
 // FIXTURE (db/support.dart).
+import 'dart:io';
+
+import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:drift_dev/api/migrations_native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,9 +24,56 @@ import 'package:sqlite3/sqlite3.dart' as raw;
 import 'package:universal_ccr_checklist/data/db/app_database.dart';
 import 'package:universal_ccr_checklist/data/db/local_database.dart';
 import 'package:universal_ccr_checklist/data/db/open_local_database.dart';
+import 'package:universal_ccr_checklist/data/db/schema_upgrade.dart';
 
 import 'db/generated/schema.dart';
 import 'db/support.dart';
+import 'immutability_test.dart'
+    show expectRefused, makeFixture, rawOpen, runTables;
+
+/// The database of this version, seen as a next version whose migration
+/// rebuilds the table `runs` the way docs/step-7/database.md says: what a
+/// version 2 that changes a run table would do.
+class _RebuildingRuns extends AppDriftDatabase {
+  _RebuildingRuns(super.executor);
+
+  @override
+  int get schemaVersion => super.schemaVersion + 1;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (m, from, to) => upgradeSchema(this, () async {
+      await rebuildTable(m, runs);
+      await recreateTriggersAndViews(m);
+    }),
+  );
+}
+
+/// Every row of every run table of the file [file], and the text of every
+/// trigger, view and index, in a stable order.
+Map<String, List<String>> snapshot(File file) {
+  final db = raw.sqlite3.open(file.path);
+  try {
+    final tables = runTables(db).toList()..sort();
+    return {
+      for (final t in tables)
+        t: [
+          for (final r in db.select('SELECT * FROM "$t" ORDER BY rowid'))
+            '${r.values}',
+        ],
+      'schema': [
+        for (final r in db.select(
+          'SELECT type, name, sql FROM sqlite_master '
+          "WHERE type IN ('trigger', 'view', 'index') AND sql IS NOT NULL "
+          'ORDER BY type, name',
+        ))
+          '${r['type']} ${r['name']}: ${r['sql']}',
+      ],
+    };
+  } finally {
+    db.close();
+  }
+}
 
 void main() {
   final verifier = SchemaVerifier(GeneratedHelper());
@@ -45,13 +102,7 @@ void main() {
     final s = await seed(db);
     final completed = await closedRun(db, s, aborted: false);
     final aborted = await closedRun(db, s, aborted: true);
-    final before = [
-      for (final id in [completed, aborted]) ...[
-        (await db.run(id))!.contentHash,
-        (await db.valuesOf(id)).map((v) => '${v.subject} ${v.number}').join(),
-        (await db.warningsOf(id)).length,
-      ],
-    ];
+    final before = snapshot(databaseFile(dir));
     await db.close();
 
     final file = raw.sqlite3.open(databaseFile(dir).path);
@@ -66,18 +117,139 @@ void main() {
     await drift.close();
 
     db = await openIn(dir);
-    expect([
-      for (final id in [completed, aborted]) ...[
-        (await db.run(id))!.contentHash,
-        (await db.valuesOf(id)).map((v) => '${v.subject} ${v.number}').join(),
-        (await db.warningsOf(id)).length,
-      ],
-    ], before);
     expect((await db.run(completed))!.status, RunStatus.completed);
     expect((await db.run(aborted))!.status, RunStatus.aborted);
     for (final id in [completed, aborted]) {
       await expectLater(db.cancelRun(id), throwsA(isA<ClosedRunException>()));
     }
+    await db.close();
+    expect(snapshot(databaseFile(dir)), before);
+  });
+
+  test('CHK-14 CHK-37 a migration that rebuilds the table runs, through '
+      "drift's own upgrade, keeps every row of every run table, every "
+      'trigger, the view and the indexes, and sets the foreign keys on '
+      'again', () async {
+    final f = await makeFixture();
+    final file = databaseFile(f.dir);
+    final before = snapshot(file);
+    expect(before['runs'], hasLength(3));
+    expect(before['answer_values'], isNotEmpty);
+    expect(before['recorded_warnings'], isNotEmpty);
+    expect(
+      before['schema']!.where((s) => s.startsWith('view battery_values')),
+      hasLength(1),
+    );
+
+    // The first page of the table in the file: a table built again (created
+    // beside the old one, which is then dropped) starts on another page.
+    int rootPage() {
+      final db = raw.sqlite3.open(file.path);
+      try {
+        return db
+                .select(
+                  "SELECT rootpage FROM sqlite_master WHERE name = 'runs'",
+                )
+                .single['rootpage']
+            as int;
+      } finally {
+        db.close();
+      }
+    }
+
+    final runsBefore = rootPage();
+    final upgraded = _RebuildingRuns(
+      NativeDatabase(file, setup: configureConnection),
+    );
+    // Opening the file runs the migration from version 1.
+    final foreignKeys = await upgraded
+        .customSelect('PRAGMA foreign_keys')
+        .getSingle();
+    expect(foreignKeys.data.values.single, 1);
+    // The table was really built again: drift's copy is gone, its schema is
+    // the one drift expects.
+    final leftovers = await upgraded
+        .customSelect(
+          "SELECT name FROM sqlite_master WHERE name LIKE 'tmp_for_copy_%'",
+        )
+        .get();
+    expect(leftovers, isEmpty);
+    await upgraded.validateDatabaseSchema();
+    await upgraded.close();
+
+    // drift wrote the table again, under its own name.
+    expect(rootPage(), isNot(runsBefore));
+    final rawFile = raw.sqlite3.open(file.path);
+    expect(rawFile.userVersion, 2);
+    expect(rawFile.select('PRAGMA foreign_key_check'), isEmpty);
+    rawFile.close();
+    expect(snapshot(file), before);
+
+    // The triggers refuse a change again (the file is now of the next
+    // version, which the code of this version does not open).
+    final db = rawOpen(f.dir);
+    for (final id in [f.completed, f.aborted]) {
+      for (final t in runTables(db)) {
+        final key = t == 'runs' ? 'id' : 'run_id';
+        expectRefused(db, 'DELETE FROM "$t" WHERE $key = ?', [id]);
+      }
+      expectRefused(db, "UPDATE runs SET notes = 'changed' WHERE id = ?", [id]);
+    }
+    expect(snapshot(file), before);
+  });
+
+  test('a migration that leaves a row pointing to nothing is rolled back, '
+      'and the foreign keys are on again', () async {
+    final f = await makeFixture();
+    final file = databaseFile(f.dir);
+    final before = snapshot(file);
+    final db = AppDriftDatabase(
+      NativeDatabase(file, setup: configureConnection),
+    );
+    await expectLater(
+      upgradeSchema(db, () async {
+        await rebuildTable(db.createMigrator(), db.runs);
+        await recreateTriggersAndViews(db.createMigrator());
+        // A unit that closed runs point to.
+        await db.customStatement('DELETE FROM units');
+      }),
+      throwsA(
+        isA<StateError>().having(
+          (e) => e.message,
+          'message',
+          contains('point to nothing'),
+        ),
+      ),
+    );
+    final foreignKeys = await db
+        .customSelect('PRAGMA foreign_keys')
+        .getSingle();
+    expect(foreignKeys.data.values.single, 1);
+    await db.close();
+    expect(snapshot(file), before);
+  });
+
+  test('a migration cannot run inside a transaction, where the foreign keys '
+      'cannot be turned off', () async {
+    final f = await makeFixture();
+    final file = databaseFile(f.dir);
+    final db = AppDriftDatabase(
+      NativeDatabase(file, setup: configureConnection),
+    );
+    await expectLater(
+      db.transaction(() => upgradeSchema(db, () async {})),
+      throwsA(
+        isA<StateError>().having(
+          (e) => e.message,
+          'message',
+          contains('could not be turned off'),
+        ),
+      ),
+    );
+    final foreignKeys = await db
+        .customSelect('PRAGMA foreign_keys')
+        .getSingle();
+    expect(foreignKeys.data.values.single, 1);
     await db.close();
   });
 }

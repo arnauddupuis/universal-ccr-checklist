@@ -8,7 +8,7 @@ targets:
           databases:
             app_database: lib/data/db/app_database.dart
           schema_dir: drift_schemas/
-          test_dir: test/data/db/drift/
+          test_dir: test/data/db/generated/
           sql:
             dialect: sqlite
             options:

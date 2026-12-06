@@ -26,17 +26,29 @@ import 'db/support.dart';
 const _closed = ['completed', 'aborted'];
 const _marker = 'closed run is immutable';
 
-/// The tables whose rows belong to a run: `runs`, and every table that has a
-/// foreign key to one of them, found in the schema of [db].
+/// The columns that hold a key of a run table: a table that has one of them
+/// is a run table, whether the column is declared as a foreign key or not.
+const _runKeyColumns = {'run_id', 'answer_id', 'answer_value_id'};
+
+/// Every table of [db].
+List<String> tablesOf(raw.Database db) => [
+  for (final row in db.select(
+    "SELECT name FROM sqlite_master WHERE type = 'table' "
+    "AND name NOT LIKE 'sqlite_%'",
+  ))
+    row['name'] as String,
+];
+
+/// The tables whose rows belong to a run: `runs`, every table that has a
+/// foreign key to one of them, and every table that has a column holding the
+/// key of a run, an answer or a value, found in the schema of [db].
 Set<String> runTables(raw.Database db) {
-  final tables = [
-    for (final row in db.select(
-      "SELECT name FROM sqlite_master WHERE type = 'table' "
-      "AND name NOT LIKE 'sqlite_%'",
-    ))
-      row['name'] as String,
-  ];
-  final found = {'runs'};
+  final tables = tablesOf(db);
+  final found = {
+    'runs',
+    for (final t in tables)
+      if (columnsOf(db, t).any(_runKeyColumns.contains)) t,
+  };
   var grew = true;
   while (grew) {
     grew = false;
@@ -59,6 +71,82 @@ List<String> columnsOf(raw.Database db, String table) => [
   for (final r in db.select('PRAGMA table_info("$table")')) r['name'] as String,
 ];
 
+/// Each column `table.column` that holds the key of a run, an answer or a
+/// value but is not a foreign key, so that nothing ties its row to its run.
+List<String> undeclaredRunKeys(raw.Database db) => [
+  for (final t in tablesOf(db)..sort())
+    for (final c in columnsOf(db, t).where(_runKeyColumns.contains))
+      if (!db
+          .select('PRAGMA foreign_key_list("$t")')
+          .any((fk) => fk['from'] == c))
+        '$t.$c',
+];
+
+/// [sql] with its spaces collapsed, and written the way drift writes it
+/// back, so that two texts of the same trigger compare equal.
+String normalizedSql(String sql) => sql
+    .replaceAll(RegExp(r'\s+'), ' ')
+    .replaceAll(RegExp(r'RAISE\s*\(', caseSensitive: false), 'RAISE(')
+    .replaceAll(RegExp(r';\s*END$', caseSensitive: false), '; END')
+    .replaceAllMapped(
+      RegExp(r'\b(FROM|JOIN) (\w+) AS (\w+)\b'),
+      (m) => '${m[1]} ${m[2]} ${m[3]}',
+    )
+    .trim();
+
+/// [expression] split on [operator] (` OR ` or ` AND `) where it is not
+/// inside parentheses or quotes.
+List<String> splitTopLevel(String expression, String operator) {
+  final parts = <String>[];
+  var depth = 0;
+  var quoted = false;
+  var start = 0;
+  for (var i = 0; i < expression.length; i++) {
+    final c = expression[i];
+    if (c == "'") quoted = !quoted;
+    if (quoted) continue;
+    if (c == '(') depth++;
+    if (c == ')') depth--;
+    if (depth == 0 && expression.startsWith(operator, i)) {
+      parts.add(expression.substring(start, i).trim());
+      start = i + operator.length;
+    }
+  }
+  parts.add(expression.substring(start).trim());
+  return parts;
+}
+
+/// The condition that the trigger of [event] on [table] must hold first: the
+/// row belongs to a completed or an aborted run.
+String closedCondition(String table, String event) {
+  const closed = "IN ('completed', 'aborted')";
+  final row = event == 'INSERT' ? 'NEW' : 'OLD';
+  if (table != 'runs') {
+    return '(SELECT status FROM runs WHERE id = $row.run_id) $closed';
+  }
+  return event == 'INSERT'
+      ? 'EXISTS (SELECT 1 FROM runs x WHERE x.id = NEW.id AND x.status $closed)'
+      : 'OLD.status $closed';
+}
+
+/// Whether [sql] is a trigger that refuses every [event] on [table] for a
+/// row of a completed or an aborted run: `BEFORE event ON table`, for every
+/// row and every column; a WHEN whose first condition is [closedCondition],
+/// joined to the others by top-level OR only (so that nothing can make it
+/// false while the run is closed); and a body that only raises the marker.
+bool refusesClosed(String sql, String table, String event) {
+  final match = RegExp(
+    '^CREATE TRIGGER (\\w+) BEFORE $event ON "?$table"? '
+    r'(?:FOR EACH ROW )?WHEN (.*) BEGIN (.*) END$',
+  ).firstMatch(normalizedSql(sql));
+  if (match == null) return false;
+  final when = match[2]!;
+  final body = match[3]!;
+  return splitTopLevel(when, ' AND ').length == 1 &&
+      splitTopLevel(when, ' OR ').first == closedCondition(table, event) &&
+      body == "SELECT RAISE(ABORT, '$_marker: $table');";
+}
+
 /// Each run table and event that has no trigger refusing it on a completed
 /// or an aborted run, as `table BEFORE EVENT`.
 List<String> missingTriggers(raw.Database db) {
@@ -70,15 +158,11 @@ List<String> missingTriggers(raw.Database db) {
           'AND tbl_name = ?',
           [t],
         )
-        .map((r) => (r['sql'] as String).replaceAll(RegExp(r'\s+'), ' '))
+        .map((r) => r['sql'] as String)
         .where((sql) => sql.contains(_marker))
         .toList();
     for (final event in ['INSERT', 'UPDATE', 'DELETE']) {
-      final found = triggers.where(
-        (sql) =>
-            sql.contains('BEFORE $event ON $t ') &&
-            sql.contains("'completed', 'aborted'"),
-      );
+      final found = triggers.where((sql) => refusesClosed(sql, t, event));
       if (found.length != 1) missing.add('$t BEFORE $event');
     }
   }
@@ -172,20 +256,39 @@ raw.Database rawOpen(Directory dir) {
 }
 
 void main() {
-  test(
-    'the run tables are found from the schema, each with its run_id',
-    () async {
-      final f = await makeFixture();
-      final db = rawOpen(f.dir);
-      final tables = runTables(db);
-      // Not the list: a sanity check that the search follows the foreign keys.
-      expect(tables, containsAll(['runs', 'answers', 'answer_values']));
-      expect(tables.length, greaterThan(3));
-      for (final t in tables.where((t) => t != 'runs')) {
-        expect(columnsOf(db, t), contains('run_id'), reason: t);
-      }
-    },
-  );
+  test('the run tables are found from the schema, each with its run_id, and '
+      'every key of a run, an answer or a value is a foreign key', () async {
+    final f = await makeFixture();
+    final db = rawOpen(f.dir);
+    final tables = runTables(db);
+    // Not the list: a sanity check that the search follows the foreign keys.
+    expect(tables, containsAll(['runs', 'answers', 'answer_values']));
+    expect(tables.length, greaterThan(3));
+    for (final t in tables.where((t) => t != 'runs')) {
+      expect(columnsOf(db, t), contains('run_id'), reason: t);
+    }
+    expect(undeclaredRunKeys(db), isEmpty);
+  });
+
+  test('a table with a run_id that is not a foreign key is a run table, and '
+      'fails the checks', () async {
+    final f = await makeFixture();
+    final db = rawOpen(f.dir)
+      ..execute(
+        'CREATE TABLE invented_photos (id INTEGER PRIMARY KEY, '
+        'run_id INTEGER NOT NULL, data TEXT) STRICT',
+      )
+      ..execute(
+        'CREATE TABLE invented_notes (id INTEGER PRIMARY KEY, '
+        'answer_id INTEGER, data TEXT) STRICT',
+      );
+    expect(runTables(db), containsAll(['invented_photos', 'invented_notes']));
+    expect(undeclaredRunKeys(db), [
+      'invented_notes.answer_id',
+      'invented_photos.run_id',
+    ]);
+    expect(missingTriggers(db), contains('invented_photos BEFORE INSERT'));
+  });
 
   test(
     'CHK-14 CHK-37 every run table has a trigger that refuses each of insert, '
@@ -195,6 +298,56 @@ void main() {
       expect(missingTriggers(rawOpen(f.dir)), isEmpty);
     },
   );
+
+  test('the check of the triggers reads the WHEN clause: a trigger that a '
+      'condition joined by AND, or a narrower event, can keep from firing is '
+      'not one', () async {
+    final f = await makeFixture();
+    final db = rawOpen(f.dir)
+      ..execute('DROP TRIGGER runs_closed_no_update')
+      ..execute(
+        'CREATE TRIGGER runs_closed_no_update BEFORE UPDATE ON runs '
+        "WHEN 0 AND OLD.status IN ('completed', 'aborted') BEGIN "
+        "SELECT RAISE(ABORT, 'closed run is immutable: runs'); END",
+      )
+      ..execute('DROP TRIGGER answers_closed_no_update')
+      ..execute(
+        'CREATE TRIGGER answers_closed_no_update BEFORE UPDATE ON answers '
+        "WHEN NEW.state = 'x' AND (SELECT status FROM runs WHERE id = "
+        "OLD.run_id) IN ('completed', 'aborted') BEGIN "
+        "SELECT RAISE(ABORT, 'closed run is immutable: answers'); END",
+      )
+      ..execute('DROP TRIGGER answer_values_closed_no_delete')
+      ..execute(
+        'CREATE TRIGGER answer_values_closed_no_delete BEFORE DELETE ON '
+        "answer_values WHEN (SELECT status FROM runs WHERE id = OLD.run_id) "
+        "IN ('completed') BEGIN "
+        "SELECT RAISE(ABORT, 'closed run is immutable: answer_values'); END",
+      )
+      ..execute('DROP TRIGGER recorded_warnings_closed_no_update')
+      ..execute(
+        'CREATE TRIGGER recorded_warnings_closed_no_update BEFORE UPDATE OF '
+        'level ON recorded_warnings WHEN (SELECT status FROM runs WHERE id = '
+        "OLD.run_id) IN ('completed', 'aborted') BEGIN "
+        "SELECT RAISE(ABORT, 'closed run is immutable: recorded_warnings'); "
+        'END',
+      );
+    expect(missingTriggers(db), [
+      'answer_values BEFORE DELETE',
+      'answers BEFORE UPDATE',
+      'recorded_warnings BEFORE UPDATE',
+      'runs BEFORE UPDATE',
+    ]);
+    // The same text as the schema's, written by hand, passes.
+    db
+      ..execute('DROP TRIGGER runs_closed_no_update')
+      ..execute(
+        'CREATE TRIGGER runs_closed_no_update BEFORE UPDATE ON runs\n'
+        "  WHEN OLD.status IN ('completed', 'aborted') OR 0\n"
+        "BEGIN\n  SELECT RAISE(ABORT, 'closed run is immutable: runs');\nEND",
+      );
+    expect(missingTriggers(db), isNot(contains('runs BEFORE UPDATE')));
+  });
 
   test(
     'the check of the triggers fails for a run table without its triggers',
@@ -349,8 +502,125 @@ void main() {
     expect(closedContent(db, runTables(db)), before);
   });
 
-  test('CHK-14 CHK-37 the unit, the cells and the definition of a closed run '
-      'cannot be deleted from under it', () async {
+  test('CHK-14 CHK-37 a run is never inserted completed or aborted: it '
+      'starts in progress, and only an update closes it', () async {
+    final f = await makeFixture();
+    final db = rawOpen(f.dir);
+    for (final status in _closed) {
+      expectRefused(
+        db,
+        'INSERT INTO runs (unit_id, definition_id, status, run_date, origin, '
+        'definition_json, cell_types_json, altered, content_hash, started_at, '
+        "last_changed_at) SELECT unit_id, definition_id, ?, run_date, origin, "
+        'definition_json, cell_types_json, altered, content_hash, started_at, '
+        'last_changed_at FROM runs WHERE id = ?',
+        [status, f.completed],
+      );
+    }
+    expect(db.select('SELECT count(*) AS n FROM runs').single['n'], 3);
+  });
+
+  test('CHK-14 CHK-37 a run is not closed without the frozen copy of its '
+      'cell-type levels', () async {
+    final f = await makeFixture();
+    final db = rawOpen(f.dir);
+    for (final status in _closed) {
+      expect(
+        () => db.execute(
+          "UPDATE runs SET status = ?, content_hash = 'h', "
+          'cell_types_json = NULL WHERE id = ?',
+          [status, f.open],
+        ),
+        throwsA(
+          isA<raw.SqliteException>().having(
+            (e) => e.extendedResultCode,
+            'SQLITE_CONSTRAINT_CHECK',
+            275,
+          ),
+        ),
+      );
+    }
+    expect(
+      db
+          .select(
+            "SELECT count(*) AS n FROM runs WHERE status <> 'in_progress' "
+            'AND cell_types_json IS NULL',
+          )
+          .single['n'],
+      0,
+    );
+  });
+
+  test('CHK-14 CHK-37 a warning of the run in progress cannot point to an '
+      'answer or a value of a closed run, with foreign keys off', () async {
+    final f = await makeFixture();
+    final db = rawOpen(f.dir)..execute('PRAGMA foreign_keys = OFF');
+    final before = closedContent(db, runTables(db));
+    for (final runId in [f.completed, f.aborted]) {
+      final answer = db.select(
+        'SELECT id FROM answers WHERE run_id = ? LIMIT 1',
+        [runId],
+      ).single['id'];
+      final value = db.select(
+        'SELECT id FROM answer_values WHERE run_id = ? LIMIT 1',
+        [runId],
+      ).single['id'];
+      for (final column in ['answer_id', 'answer_value_id']) {
+        final target = column == 'answer_id' ? answer : value;
+        expectRefused(
+          db,
+          'INSERT INTO recorded_warnings (run_id, $column, level, cause, '
+          "limit_edited_by_user) VALUES (?, ?, 'info', 'c', 0)",
+          [f.open, target],
+        );
+        expectRefused(
+          db,
+          'UPDATE recorded_warnings SET $column = ? WHERE run_id = ?',
+          [target, f.open],
+        );
+      }
+    }
+    expect(closedContent(db, runTables(db)), before);
+    expect(db.select('PRAGMA foreign_key_check'), isEmpty);
+  });
+
+  test('no foreign key deletes in cascade towards a run table: with foreign '
+      'keys on, dropping a table that rows of a run point to fails loudly and '
+      'keeps every row', () async {
+    final f = await makeFixture();
+    final db = rawOpen(f.dir)..execute('PRAGMA foreign_keys = ON');
+    final tables = runTables(db);
+    String everything() => [
+      for (final t in tables.toList()..sort())
+        ...db.select('SELECT * FROM "$t" ORDER BY rowid').map((r) => '$t $r'),
+    ].join('\n');
+    final before = everything();
+    for (final t in tables) {
+      for (final fk in db.select('PRAGMA foreign_key_list("$t")')) {
+        if (tables.contains(fk['table'])) {
+          expect(fk['on_delete'], 'NO ACTION', reason: '$t -> ${fk['table']}');
+        }
+      }
+    }
+    for (final t in ['runs', 'answers', 'answer_values']) {
+      expect(
+        () => db.execute('DROP TABLE "$t"'),
+        throwsA(
+          isA<raw.SqliteException>().having(
+            (e) => e.extendedResultCode,
+            'SQLITE_CONSTRAINT_FOREIGNKEY',
+            787,
+          ),
+        ),
+        reason: t,
+      );
+    }
+    expect(everything(), before);
+  });
+
+  test('CHK-14 CHK-37 on a connection with foreign keys on, as the '
+      "application's own: the unit, the cells and the definition of a closed "
+      'run cannot be deleted from under it', () async {
     final f = await makeFixture();
     final db = rawOpen(f.dir)..execute('PRAGMA foreign_keys = ON');
     for (final sql in [
@@ -437,43 +707,19 @@ void main() {
 
   test('CHK-14 the layer has no bypass: no statement or method turns the '
       'triggers or the settings of the connection off', () {
-    final sources = Directory('lib/data/db')
-        .listSync(recursive: true)
-        .whereType<File>()
-        .where((f) => !f.path.endsWith('.g.dart'))
-        .toList();
+    final sources = {
+      for (final f
+          in Directory('lib/data/db')
+              .listSync(recursive: true)
+              .whereType<File>()
+              .where((f) => !f.path.endsWith('.g.dart')))
+        f.path: f.readAsStringSync(),
+    };
     expect(sources, isNotEmpty);
-    final forbidden = RegExp(
-      r'drop\s+trigger|recursive_triggers\s*=\s*(off|0|false)|'
-      r'foreign_keys\s*=\s*(off|0|false)|ignore_check_constraints|'
-      r'writable_schema|customStatement|\.execute\(',
-      caseSensitive: false,
-    );
-    for (final file in sources) {
-      final text = file.readAsStringSync();
-      final hits = forbidden
-          .allMatches(text)
-          .map((m) => m.group(0))
-          // The setup of each connection turns protections on, only.
-          .where((_) => !file.path.endsWith('open_local_database.dart'))
-          .toList();
-      expect(hits, isEmpty, reason: file.path);
-    }
-    final setup = File('lib/data/db/open_local_database.dart')
-        .readAsStringSync();
-    final executes = RegExp(r"execute\('([^']*)'\)")
-        .allMatches(setup)
-        .map((m) => m.group(1))
-        .toList();
-    expect(executes, [
-      'PRAGMA journal_mode = WAL;',
-      'PRAGMA synchronous = FULL;',
-      'PRAGMA foreign_keys = ON;',
-      'PRAGMA recursive_triggers = ON;',
-    ]);
+    expect(bypassFindings(sources), isEmpty);
     // The interface: its methods are these, and none of them takes SQL or
     // a switch. A new method is a change of this list, read in review.
-    final api = File('lib/data/db/local_database.dart').readAsStringSync();
+    final api = sources['lib/data/db/local_database.dart']!;
     final body = api
         .substring(api.indexOf('abstract interface class LocalDatabase'))
         .split('\n')
@@ -485,9 +731,13 @@ void main() {
     ).allMatches(body).map((m) => m.group(1)).toList();
     expect(methods, [
       'addModel',
+      'model',
+      'models',
       'addUnit',
       'unit',
+      'units',
       'addCellType',
+      'cellTypes',
       'levelsOf',
       'editLevel',
       'addCell',
@@ -495,8 +745,10 @@ void main() {
       'cellsOf',
       'addDefinition',
       'definition',
+      'definitionsOf',
       'startRun',
       'run',
+      'runsOf',
       'runInProgress',
       'saveRunText',
       'saveRunDateTime',
@@ -521,4 +773,188 @@ void main() {
       ),
     );
   });
+
+  test('the check of the sources finds a statement in any quotes, a custom '
+      'statement, and a protection turned off outside the migration file', () {
+    final setup = File('lib/data/db/open_local_database.dart')
+        .readAsStringSync();
+    final upgrade = File('lib/data/db/schema_upgrade.dart').readAsStringSync();
+    final withDoubleQuotes = setup.replaceFirst(
+      "..execute('PRAGMA recursive_triggers = ON;');",
+      "..execute('PRAGMA recursive_triggers = ON;')\n"
+          '    ..execute("PRAGMA foreign_keys = OFF;");',
+    );
+    expect(withDoubleQuotes, isNot(setup));
+    expect(
+      bypassFindings({
+        'lib/data/db/open_local_database.dart': withDoubleQuotes,
+      }),
+      isNotEmpty,
+    );
+    for (final added in [
+      "await db.customStatement('PRAGMA foreign_keys = OFF');",
+      "await db.customUpdate('DELETE FROM runs');",
+      'await m.drop(trigger);',
+      "final x = '''DROP TRIGGER t''';",
+    ]) {
+      expect(
+        bypassFindings({'lib/data/db/invented.dart': 'void f() {\n$added\n}'}),
+        isNotEmpty,
+        reason: added,
+      );
+    }
+    // The migration file itself, with one more statement.
+    final more = upgrade.replaceFirst(
+      'Future<bool> _foreignKeysOn',
+      'Future<void> more(GeneratedDatabase db) =>\n'
+          "    db.customStatement('PRAGMA recursive_triggers = OFF;');\n\n"
+          'Future<bool> _foreignKeysOn',
+    );
+    expect(more, isNot(upgrade));
+    expect(
+      bypassFindings({'lib/data/db/schema_upgrade.dart': more}),
+      isNotEmpty,
+    );
+  });
+
+  test('outside lib/data/db, only the interface, the opener and the value '
+      'types of the database are imported', () {
+    const allowed = {
+      'local_database.dart',
+      'open_local_database.dart',
+      'manufacture_date.dart',
+    };
+    final directive = RegExp(
+      r'''^\s*(?:import|export)\s+['"]([^'"]+)['"]''',
+      multiLine: true,
+    );
+    final offenders = <String>[];
+    final files = Directory('lib').listSync(recursive: true).whereType<File>();
+    for (final f in files) {
+      if (!f.path.endsWith('.dart') || f.path.startsWith('lib/data/db/')) {
+        continue;
+      }
+      for (final m in directive.allMatches(f.readAsStringSync())) {
+        final uri = m[1]!;
+        if (!uri.contains('data/db/')) continue;
+        final name = uri.substring(uri.lastIndexOf('/') + 1);
+        if (!allowed.contains(name)) offenders.add('${f.path}: $uri');
+      }
+    }
+    expect(offenders, isEmpty);
+    // Inside lib/data/db, the migration file is imported by the drift
+    // database only, when a version 2 needs it.
+    final importers = [
+      for (final f in Directory('lib/data/db').listSync().whereType<File>())
+        if (f.readAsStringSync().contains("'schema_upgrade.dart'")) f.path,
+    ];
+    expect(
+      importers.where((p) => p != 'lib/data/db/app_database.dart'),
+      isEmpty,
+    );
+  });
 }
+
+/// The statements that the sources of lib/data/db run outside drift's query
+/// builder, and the protections they could turn off. Empty when every one is
+/// in the pinned lists below: the setup of each connection and its
+/// read-back, the reading of the settings, and the migration file
+/// (lib/data/db/schema_upgrade.dart), the one place that may turn the
+/// foreign keys off and drop and recreate triggers and views.
+List<String> bypassFindings(Map<String, String> sources) {
+  const pinnedCalls = {
+    'lib/data/db/open_local_database.dart': [
+      "customSelect('SELECT 1')",
+      "execute('PRAGMA journal_mode = WAL;')",
+      "execute('PRAGMA synchronous = FULL;')",
+      "execute('PRAGMA foreign_keys = ON;')",
+      "execute('PRAGMA recursive_triggers = ON;')",
+      r"select('PRAGMA $pragma;')",
+    ],
+    'lib/data/db/drift_local_database.dart': [r"customSelect('PRAGMA $name')"],
+    'lib/data/db/schema_upgrade.dart': [
+      "customStatement('PRAGMA foreign_keys = OFF;')",
+      "customSelect('PRAGMA foreign_key_check;')",
+      "customStatement('PRAGMA foreign_keys = ON;')",
+      "customSelect('PRAGMA foreign_keys;')",
+    ],
+  };
+  const pinnedProtections = {
+    'lib/data/db/schema_upgrade.dart': [
+      'foreign_keys = OFF',
+      '.drop(',
+      'alterTable',
+      '.drop(',
+    ],
+  };
+  final protection = RegExp(
+    r'drop\s+(trigger|table|view|index)|'
+    r'recursive_triggers\s*=\s*(off|0|false|no)|'
+    r'foreign_keys\s*=\s*(off|0|false|no)|defer_foreign_keys|'
+    r'ignore_check_constraints|writable_schema|legacy_alter_table|'
+    r'\.drop\(|alterTable|deleteTable|recreateAllViews|dropColumn',
+    caseSensitive: false,
+  );
+  final call = RegExp(
+    r'\b(execute|customStatement|customSelect|customUpdate|customInsert|'
+    r'customWriteReturning|select|prepare|executeWith)\s*\(',
+  );
+  final findings = <String>[];
+  for (final MapEntry(key: path, value: source) in sources.entries) {
+    // Comments are not code.
+    final code = source
+        .split('\n')
+        .where((line) => !line.trimLeft().startsWith('//'))
+        .join('\n');
+    final calls = <String>[];
+    for (final m in call.allMatches(code)) {
+      final argument = _argumentAt(code, m.end);
+      // drift's query builder: select(table), never a text.
+      if (m[1] == 'select' && !RegExp(r'''^r?['"]''').hasMatch(argument)) {
+        continue;
+      }
+      calls.add('${m[1]}(${argument.replaceAll(RegExp(r'\s+'), ' ')})');
+    }
+    final expectedCalls = pinnedCalls[path] ?? const <String>[];
+    if (!_sameItems(calls, expectedCalls)) {
+      findings.add('$path runs $calls, not $expectedCalls');
+    }
+    final protections = [for (final m in protection.allMatches(code)) m[0]!];
+    final expectedProtections = pinnedProtections[path] ?? const <String>[];
+    if (!_sameItems(protections, expectedProtections)) {
+      findings.add('$path turns off $protections, not $expectedProtections');
+    }
+  }
+  return findings;
+}
+
+/// The text of the arguments of the call whose `(` ends at [start], up to
+/// its closing parenthesis, strings included whatever their quotes.
+String _argumentAt(String code, int start) {
+  var depth = 1;
+  String? quote;
+  for (var i = start; i < code.length; i++) {
+    if (quote != null) {
+      if (code.startsWith(quote, i)) {
+        i += quote.length - 1;
+        quote = null;
+      }
+      continue;
+    }
+    for (final q in ["'''", '"""', "'", '"']) {
+      if (code.startsWith(q, i)) {
+        quote = q;
+        i += q.length - 1;
+        break;
+      }
+    }
+    if (quote != null) continue;
+    if (code[i] == '(') depth++;
+    if (code[i] == ')' && --depth == 0) return code.substring(start, i).trim();
+  }
+  return code.substring(start).trim();
+}
+
+bool _sameItems(List<String> a, List<String> b) =>
+    a.length == b.length &&
+    (List.of(a)..sort()).join('\u0000') == (List.of(b)..sort()).join('\u0000');

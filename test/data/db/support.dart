@@ -50,6 +50,10 @@ Future<LocalDatabase> openLocalDatabaseWithTemp(Directory dir) {
 /// An invented definition body, a JSON text: this layer never reads it.
 const String inventedDefinitionJson = '{"invented": "fixture"}';
 
+/// An invented frozen copy of the cell-type levels: an empty JSON array, as
+/// for a checklist that has no cell level.
+const String inventedCellTypesJson = '[]';
+
 /// The identifiers of the invented data of [seed].
 class Seeded {
   Seeded({
@@ -72,7 +76,7 @@ class Seeded {
 /// position 1 and a checklist definition.
 Future<Seeded> seed(LocalDatabase db) async {
   final modelId = await db.addModel(
-    const NewModel(
+    NewModel(
       modelKey: 'invented-model',
       name: 'Invented model',
       origin: Origin.shipped,
@@ -140,6 +144,7 @@ Future<int> startInventedRun(LocalDatabase db, Seeded s) => db.startRun(
     origin: RunOrigin.app,
     diverName: 'Invented diver',
     definitionJson: inventedDefinitionJson,
+    cellTypesJson: inventedCellTypesJson,
   ),
 );
 

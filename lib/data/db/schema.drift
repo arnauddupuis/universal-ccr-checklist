@@ -9,6 +9,10 @@
 -- option, a level) is kept here as opaque text: this schema gives no meaning to any of them.
 -- No limit, level, duration or text that a diver reads is written in this file (gate 2).
 --
+-- A word that comes from a checklist file or from the cell types file (a level, a side, the kind of
+-- a list, the origin of a checklist, the kind of a cell) is stored as the word of the file format,
+-- exactly (docs/step-7/database.md, "One vocabulary with the file format").
+--
 -- A completed or aborted run, and every row that belongs to it, cannot be changed or deleted:
 -- the triggers at the end of this file refuse it (REQUIREMENTS.md: "Once a checklist is marked
 -- completed it is immutable: it can be neither modified nor deleted"; "An aborted checklist is
@@ -61,7 +65,7 @@ CREATE TABLE unit_hardware_options (
 CREATE TABLE cell_types (
   id INTEGER NOT NULL PRIMARY KEY,
   type_key TEXT NOT NULL UNIQUE CHECK (length(type_key) > 0),
-  technology TEXT NOT NULL CHECK (technology IN ('galvanic', 'solid_state'))
+  technology TEXT NOT NULL CHECK (technology IN ('galvanic', 'solidState'))
 ) STRICT AS CellTypeRecord;
 
 -- One level of a cell type: what it is about, its side, its warning level, its number and unit,
@@ -83,7 +87,8 @@ CREATE TABLE cell_type_levels (
 ) STRICT AS CellTypeLevelRecord;
 
 -- An O2 cell (plan, "Data model": Cell). The manufacture date is a month, with or without a day,
--- and may be empty; the installation date may be empty too.
+-- and may be empty; the installation date may be empty too. A date that does not exist (a 13th
+-- month, a 31st of February, a year 0) is refused: date() of SQLite gives another text for it.
 CREATE TABLE cells (
   id INTEGER NOT NULL PRIMARY KEY,
   unit_id INTEGER NOT NULL REFERENCES units (id),
@@ -91,14 +96,24 @@ CREATE TABLE cells (
   position INTEGER NOT NULL CHECK (position >= 1),
   manufacture_date TEXT CHECK (
     manufacture_date IS NULL
-    OR manufacture_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]'
-    OR manufacture_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'
+    OR (manufacture_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]'
+        AND manufacture_date >= '0001-01'
+        AND date(manufacture_date || '-01') IS manufacture_date || '-01')
+    OR (manufacture_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'
+        AND manufacture_date >= '0001-01-01'
+        AND date(manufacture_date) IS manufacture_date)
   ),
   installation_date TEXT CHECK (
-    installation_date IS NULL OR installation_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'
+    installation_date IS NULL
+    OR (installation_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'
+        AND installation_date >= '0001-01-01'
+        AND date(installation_date) IS installation_date)
   ),
   removal_date TEXT CHECK (
-    removal_date IS NULL OR removal_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'
+    removal_date IS NULL
+    OR (removal_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'
+        AND removal_date >= '0001-01-01'
+        AND date(removal_date) IS removal_date)
   ),
   CHECK (removal_date IS NULL OR installation_date IS NULL OR removal_date >= installation_date)
 ) STRICT AS CellRecord;
@@ -119,15 +134,26 @@ CREATE TABLE checklist_definitions (
 ) STRICT AS ChecklistDefinitionRecord;
 
 -- One use of a checklist on a unit (plan, "Data model": Run). A cancelled checklist is not kept,
--- so a run is in progress, completed or aborted. A completed or aborted run carries its hash.
+-- so a run is in progress, completed or aborted. A completed or aborted run carries its hash and
+-- the frozen copy of the cell-type levels it was judged with (an empty JSON array when its
+-- checklist has no cell level, never NULL).
 CREATE TABLE runs (
   id INTEGER NOT NULL PRIMARY KEY,
   unit_id INTEGER NOT NULL REFERENCES units (id),
   definition_id INTEGER NOT NULL REFERENCES checklist_definitions (id),
   status TEXT NOT NULL CHECK (status IN ('in_progress', 'completed', 'aborted')),
   abort_reason TEXT CHECK (abort_reason IS NULL OR status = 'aborted'),
-  run_date TEXT NOT NULL CHECK (run_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
-  run_time TEXT CHECK (run_time IS NULL OR run_time GLOB '[0-9][0-9]:[0-9][0-9]'),
+  run_date TEXT NOT NULL CHECK (
+    run_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'
+    AND run_date >= '0001-01-01'
+    AND date(run_date) IS run_date
+  ),
+  run_time TEXT CHECK (
+    run_time IS NULL
+    OR (run_time GLOB '[0-9][0-9]:[0-9][0-9]'
+        AND run_time < '24:00'
+        AND time(run_time || ':00') IS run_time || ':00')
+  ),
   diver_name TEXT,
   origin TEXT NOT NULL CHECK (origin IN ('app', 'typed', 'scanned')),
   notes TEXT,
@@ -139,7 +165,8 @@ CREATE TABLE runs (
   content_hash TEXT CHECK (content_hash IS NULL OR length(content_hash) > 0),
   started_at INTEGER NOT NULL,
   last_changed_at INTEGER NOT NULL,
-  CHECK (status = 'in_progress' OR content_hash IS NOT NULL)
+  CHECK (status = 'in_progress' OR content_hash IS NOT NULL),
+  CHECK (status = 'in_progress' OR cell_types_json IS NOT NULL)
 ) STRICT AS RunRecord;
 
 -- Never more than one checklist in progress.
@@ -149,7 +176,7 @@ CREATE UNIQUE INDEX runs_one_in_progress ON runs (status) WHERE status = 'in_pro
 -- started and the time the test was really held (plan, "Data model": Answer).
 CREATE TABLE answers (
   id INTEGER NOT NULL PRIMARY KEY,
-  run_id INTEGER NOT NULL REFERENCES runs (id) ON DELETE CASCADE,
+  run_id INTEGER NOT NULL REFERENCES runs (id),
   step_key TEXT NOT NULL CHECK (length(step_key) > 0),
   state TEXT NOT NULL CHECK (state IN ('not_answered', 'passed', 'failed', 'skipped')),
   timer_started_at INTEGER,
@@ -163,7 +190,7 @@ CREATE TABLE answers (
 -- battery (a name of the unit, not an entity), or about neither.
 CREATE TABLE answer_values (
   id INTEGER NOT NULL PRIMARY KEY,
-  run_id INTEGER NOT NULL REFERENCES runs (id) ON DELETE CASCADE,
+  run_id INTEGER NOT NULL REFERENCES runs (id),
   answer_id INTEGER NOT NULL,
   value_key TEXT NOT NULL CHECK (length(value_key) > 0),
   cell_id INTEGER REFERENCES cells (id),
@@ -174,7 +201,7 @@ CREATE TABLE answer_values (
   CHECK ((number_unscaled IS NULL) = (number_scale IS NULL)),
   CHECK (cell_id IS NULL OR battery_name IS NULL),
   UNIQUE (id, run_id),
-  FOREIGN KEY (answer_id, run_id) REFERENCES answers (id, run_id) ON DELETE CASCADE
+  FOREIGN KEY (answer_id, run_id) REFERENCES answers (id, run_id)
 ) STRICT AS AnswerValueRecord;
 
 CREATE UNIQUE INDEX answer_values_one_per_subject
@@ -184,7 +211,7 @@ CREATE UNIQUE INDEX answer_values_one_per_subject
 -- from (plan, "Data model": Recorded warning; "A run says which limits judged it").
 CREATE TABLE recorded_warnings (
   id INTEGER NOT NULL PRIMARY KEY,
-  run_id INTEGER NOT NULL REFERENCES runs (id) ON DELETE CASCADE,
+  run_id INTEGER NOT NULL REFERENCES runs (id),
   answer_id INTEGER,
   answer_value_id INTEGER,
   level TEXT NOT NULL CHECK (level IN ('info', 'warning', 'critical')),
@@ -200,12 +227,14 @@ CREATE TABLE recorded_warnings (
   limit_source TEXT,
   limit_edited_by_user INTEGER NOT NULL CHECK (limit_edited_by_user IN (0, 1)),
   CHECK ((limit_unscaled IS NULL) = (limit_scale IS NULL)),
-  FOREIGN KEY (answer_id, run_id) REFERENCES answers (id, run_id) ON DELETE CASCADE,
-  FOREIGN KEY (answer_value_id, run_id) REFERENCES answer_values (id, run_id) ON DELETE CASCADE
+  FOREIGN KEY (answer_id, run_id) REFERENCES answers (id, run_id),
+  FOREIGN KEY (answer_value_id, run_id) REFERENCES answer_values (id, run_id)
 ) STRICT AS RecordedWarningRecord;
 
 -- The series of values recorded for each battery of a unit, oldest first (plan, "Data model":
--- Battery). A view: any SQLite tool that opens the file can read it.
+-- Battery). A view: any SQLite tool that opens the file can read it. Only completed and aborted
+-- runs: a run in progress can still be cancelled, and REQUIREMENTS.md says "a cancelled checklist
+-- is not recorded, and so it is not in the statistics".
 CREATE VIEW battery_values AS
   SELECT r.unit_id AS unit_id, v.battery_name AS battery_name, r.id AS run_id,
          r.status AS status, r.run_date AS run_date, r.run_time AS run_time,
@@ -214,7 +243,8 @@ CREATE VIEW battery_values AS
   FROM answer_values v
   JOIN answers a ON a.id = v.answer_id
   JOIN runs r ON r.id = v.run_id
-  WHERE v.battery_name IS NOT NULL AND v.number_unscaled IS NOT NULL;
+  WHERE v.battery_name IS NOT NULL AND v.number_unscaled IS NOT NULL
+    AND r.status IN ('completed', 'aborted');
 
 -- A cell sits at a position that its unit has.
 CREATE TRIGGER cells_position_on_insert BEFORE INSERT ON cells
@@ -229,10 +259,66 @@ BEGIN
   SELECT RAISE(ABORT, 'cell position beyond the cells of its unit');
 END;
 
--- Immutability. Each message holds "closed run is immutable", which the Dart layer recognises.
--- An insert or an update is also refused when it would replace a row of a closed run through a
--- unique key (the id, or the subject of a value in answer_values), so that the protection does not
--- depend on recursive_triggers being on.
+-- The number of cells of a unit does not go below a position that one of its cells holds.
+CREATE TRIGGER units_cell_count_holds_its_cells BEFORE UPDATE OF cell_count ON units
+  WHEN NEW.cell_count < (SELECT max(position) FROM cells WHERE unit_id = NEW.id)
+BEGIN
+  SELECT RAISE(ABORT, 'unit has a cell beyond this number of cells');
+END;
+
+-- A run is of a checklist (never of a reminder: plan, "Data model", "A reminder is text only: it
+-- is never run and nothing is recorded for it") of the model of its unit ("Checklists are attached
+-- to a model"), and carries the altered mark of that definition (REQUIREMENTS.md: "its records are
+-- marked as modified from the original"). A missing unit or definition is left to the foreign
+-- keys.
+CREATE TRIGGER runs_start_on_a_checklist_of_its_model BEFORE INSERT ON runs
+  WHEN EXISTS (SELECT 1 FROM checklist_definitions d, units u
+               WHERE d.id = NEW.definition_id AND u.id = NEW.unit_id
+                 AND (d.kind <> 'checklist' OR d.model_id <> u.model_id))
+BEGIN
+  SELECT RAISE(ABORT, 'run of a definition that is not a checklist of the model of its unit');
+END;
+
+CREATE TRIGGER runs_start_with_the_altered_mark BEFORE INSERT ON runs
+  WHEN EXISTS (SELECT 1 FROM checklist_definitions d
+               WHERE d.id = NEW.definition_id AND d.altered <> NEW.altered)
+BEGIN
+  SELECT RAISE(ABORT, 'run without the altered mark of its definition');
+END;
+
+-- What a run is of, and on which unit, never changes once it started.
+CREATE TRIGGER runs_keep_their_unit_and_definition BEFORE UPDATE OF unit_id, definition_id, altered
+  ON runs
+  WHEN NEW.unit_id IS NOT OLD.unit_id OR NEW.definition_id IS NOT OLD.definition_id
+    OR NEW.altered IS NOT OLD.altered
+BEGIN
+  SELECT RAISE(ABORT, 'run keeps its unit, its definition and its altered mark');
+END;
+
+-- A value is about a cell of the unit of its run (MOD-02b: "Its O2 cells and its checklist history
+-- belong to it"). A cell that does not exist is left to the foreign key.
+CREATE TRIGGER answer_values_cell_of_its_unit_on_insert BEFORE INSERT ON answer_values
+  WHEN EXISTS (SELECT 1 FROM cells c, runs r
+               WHERE c.id = NEW.cell_id AND r.id = NEW.run_id AND c.unit_id <> r.unit_id)
+BEGIN
+  SELECT RAISE(ABORT, 'value of a cell of another unit');
+END;
+
+CREATE TRIGGER answer_values_cell_of_its_unit_on_update BEFORE UPDATE OF cell_id, run_id
+  ON answer_values
+  WHEN EXISTS (SELECT 1 FROM cells c, runs r
+               WHERE c.id = NEW.cell_id AND r.id = NEW.run_id AND c.unit_id <> r.unit_id)
+BEGIN
+  SELECT RAISE(ABORT, 'value of a cell of another unit');
+END;
+
+-- Immutability. Each message starts with "closed run is immutable", which the Dart layer
+-- recognises. The first condition of each WHEN is the status of the run of the row; the others
+-- are joined to it by OR only, and refuse an insert or an update that would replace a row of a
+-- closed run through a unique key (the id, or the subject of a value in answer_values) or point to
+-- an answer or a value of a closed run, so that the protection does not depend on
+-- recursive_triggers or foreign_keys being on. A run is never inserted closed: it starts in
+-- progress and is closed by an update.
 
 CREATE TRIGGER runs_closed_no_update BEFORE UPDATE ON runs
   WHEN OLD.status IN ('completed', 'aborted')
@@ -250,6 +336,7 @@ END;
 
 CREATE TRIGGER runs_closed_no_insert BEFORE INSERT ON runs
   WHEN EXISTS (SELECT 1 FROM runs x WHERE x.id = NEW.id AND x.status IN ('completed', 'aborted'))
+    OR NEW.status <> 'in_progress'
 BEGIN
   SELECT RAISE(ABORT, 'closed run is immutable: runs');
 END;
@@ -306,6 +393,10 @@ END;
 
 CREATE TRIGGER recorded_warnings_closed_no_insert BEFORE INSERT ON recorded_warnings
   WHEN (SELECT status FROM runs WHERE id = NEW.run_id) IN ('completed', 'aborted')
+    OR (SELECT r.status FROM answers a JOIN runs r ON r.id = a.run_id
+        WHERE a.id = NEW.answer_id) IN ('completed', 'aborted')
+    OR (SELECT r.status FROM answer_values v JOIN runs r ON r.id = v.run_id
+        WHERE v.id = NEW.answer_value_id) IN ('completed', 'aborted')
     OR EXISTS (SELECT 1 FROM recorded_warnings x JOIN runs r ON r.id = x.run_id
                WHERE x.id = NEW.id AND r.status IN ('completed', 'aborted'))
 BEGIN
@@ -315,6 +406,10 @@ END;
 CREATE TRIGGER recorded_warnings_closed_no_update BEFORE UPDATE ON recorded_warnings
   WHEN (SELECT status FROM runs WHERE id = OLD.run_id) IN ('completed', 'aborted')
     OR (SELECT status FROM runs WHERE id = NEW.run_id) IN ('completed', 'aborted')
+    OR (SELECT r.status FROM answers a JOIN runs r ON r.id = a.run_id
+        WHERE a.id = NEW.answer_id) IN ('completed', 'aborted')
+    OR (SELECT r.status FROM answer_values v JOIN runs r ON r.id = v.run_id
+        WHERE v.id = NEW.answer_value_id) IN ('completed', 'aborted')
     OR EXISTS (SELECT 1 FROM recorded_warnings x JOIN runs r ON r.id = x.run_id
                WHERE x.id = NEW.id AND x.id <> OLD.id AND r.status IN ('completed', 'aborted'))
 BEGIN

@@ -11,6 +11,9 @@
 /// warning of it, cannot be changed or deleted: the database itself refuses
 /// it, and a refused write throws a [ClosedRunException]. Nothing here can
 /// turn that protection off (docs/step-7/database.md, "Immutability").
+///
+/// Every value type here is immutable, its collections included, and has
+/// value equality.
 library;
 
 import 'package:flutter/foundation.dart';
@@ -58,7 +61,7 @@ enum CellTechnology {
   galvanic('galvanic'),
 
   /// A solid state sensor.
-  solidState('solid_state');
+  solidState('solidState');
 
   const CellTechnology(this.storageName);
 
@@ -180,29 +183,142 @@ T fromStorageName<T extends Enum>(
   orElse: () => throw StateError('unknown stored value: $storageName'),
 );
 
-/// A write was refused because the run is completed or aborted.
-class ClosedRunException implements Exception {
-  /// Wraps the [cause] reported by the database.
-  const ClosedRunException(this.cause);
+/// An error of the local database. Every method of [LocalDatabase] throws
+/// only these for a failure of the database itself; the type of the
+/// database package never leaves `lib/data/db`.
+sealed class LocalDatabaseException implements Exception {
+  const LocalDatabaseException(this.message);
 
-  /// The error of the database.
-  final Object cause;
+  /// What SQLite said, without the values of the statement.
+  final String message;
 
   @override
-  String toString() => 'ClosedRunException: $cause';
+  String toString() => '$runtimeType: $message';
 }
+
+/// A write was refused because the run is completed or aborted
+/// (REQUIREMENTS.md: "Once a checklist is marked completed it is immutable").
+final class ClosedRunException extends LocalDatabaseException {
+  /// The refusal of a trigger of immutability, with its [message].
+  const ClosedRunException(super.message);
+}
+
+/// A run could not start because another run is in progress ("One checklist
+/// at a time").
+final class RunAlreadyInProgressException extends LocalDatabaseException {
+  /// The refusal of the unique index of the runs in progress.
+  const RunAlreadyInProgressException(super.message);
+}
+
+/// The kind of rule of the schema that refused a write.
+enum ConstraintKind {
+  /// A foreign key: the row points to a row that does not exist, or a row
+  /// that another row points to would go.
+  foreignKey,
+
+  /// A `CHECK` of a column or of a table.
+  check,
+
+  /// A unique key or a primary key.
+  unique,
+
+  /// A `NOT NULL` column.
+  notNull,
+
+  /// A trigger of the schema, other than those of immutability (its message
+  /// says which rule: for example a cell of another unit).
+  rule,
+
+  /// Another constraint of SQLite.
+  other,
+}
+
+/// A write was refused by a rule of the schema.
+final class ConstraintViolationException extends LocalDatabaseException {
+  /// A refusal of [kind] with the [message] of SQLite.
+  const ConstraintViolationException(this.kind, super.message);
+
+  /// Which kind of rule refused it.
+  final ConstraintKind kind;
+
+  @override
+  String toString() => 'ConstraintViolationException(${kind.name}): $message';
+}
+
+/// Any other failure of the database (the file cannot be opened, the disk is
+/// full...). It keeps the type, the text and the stack of its cause as plain
+/// values.
+final class DatabaseFailureException extends LocalDatabaseException {
+  /// A failure whose cause had the type [causeType].
+  const DatabaseFailureException(
+    this.causeType,
+    super.message,
+    this.causeStackTrace,
+  );
+
+  /// The name of the type of the cause.
+  final String causeType;
+
+  /// Where the cause was thrown.
+  final StackTrace causeStackTrace;
+
+  @override
+  String toString() => 'DatabaseFailureException($causeType): $message';
+}
+
+/// Value equality over [_fields]: two values are equal when they have the
+/// same type and the same fields. A set is compared as a set, a list as a
+/// list.
+mixin _ValueEquality {
+  List<Object?> get _fields;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is _ValueEquality &&
+          other.runtimeType == runtimeType &&
+          _deepEquals(other._fields, _fields);
+
+  @override
+  int get hashCode => _deepHash(_fields);
+}
+
+bool _deepEquals(Object? a, Object? b) {
+  if (a is Set && b is Set) {
+    return a.length == b.length && a.every(b.contains);
+  }
+  if (a is List && b is List) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (!_deepEquals(a[i], b[i])) return false;
+    }
+    return true;
+  }
+  return a == b;
+}
+
+int _deepHash(Object? value) => switch (value) {
+  final Set<Object?> set => Object.hashAllUnordered(set),
+  final List<Object?> list => Object.hashAll(list.map(_deepHash)),
+  _ => value.hashCode,
+};
+
+/// The number of [value] and its scale, so that 1.50 and 1.5 differ.
+List<Object?> _decimal(ExactDecimal? value) => [value, value?.scale];
 
 /// A model to add.
 @immutable
-class NewModel {
+class NewModel with _ValueEquality {
   /// A model with its allowed numbers of cells and its hardware options.
-  const NewModel({
+  /// The sets are copied: the model never changes.
+  NewModel({
     required this.modelKey,
     required this.name,
     required this.origin,
-    required this.cellCounts,
-    this.hardwareOptions = const {},
-  });
+    required Set<int> cellCounts,
+    Set<String> hardwareOptions = const {},
+  }) : cellCounts = Set.unmodifiable(cellCounts),
+       hardwareOptions = Set.unmodifiable(hardwareOptions);
 
   /// The identifier of the model in its checklist file.
   final String modelKey;
@@ -218,18 +334,48 @@ class NewModel {
 
   /// The identifiers of the hardware options of the model.
   final Set<String> hardwareOptions;
+
+  @override
+  List<Object?> get _fields => [
+    modelKey,
+    name,
+    origin,
+    cellCounts,
+    hardwareOptions,
+  ];
+}
+
+/// A stored model (plan, "Data model": Model).
+@immutable
+class ModelRow extends NewModel {
+  /// Built by the database layer.
+  ModelRow({
+    required this.id,
+    required super.modelKey,
+    required super.name,
+    required super.origin,
+    required super.cellCounts,
+    required super.hardwareOptions,
+  });
+
+  /// Its identifier.
+  final int id;
+
+  @override
+  List<Object?> get _fields => [id, ...super._fields];
 }
 
 /// A unit to add.
 @immutable
-class NewUnit {
-  /// A unit of [modelId] with [cellCount] cells and [hardwareOptions].
-  const NewUnit({
+class NewUnit with _ValueEquality {
+  /// A unit of [modelId] with [cellCount] cells and [hardwareOptions]. The
+  /// set is copied.
+  NewUnit({
     required this.modelId,
     required this.name,
     required this.cellCount,
-    this.hardwareOptions = const {},
-  });
+    Set<String> hardwareOptions = const {},
+  }) : hardwareOptions = Set.unmodifiable(hardwareOptions);
 
   /// Its model.
   final int modelId;
@@ -242,39 +388,33 @@ class NewUnit {
 
   /// The hardware options it is equipped with: options of its model.
   final Set<String> hardwareOptions;
+
+  @override
+  List<Object?> get _fields => [modelId, name, cellCount, hardwareOptions];
 }
 
 /// A stored unit.
 @immutable
-class UnitRow {
+class UnitRow extends NewUnit {
   /// Built by the database layer.
-  const UnitRow({
+  UnitRow({
     required this.id,
-    required this.modelId,
-    required this.name,
-    required this.cellCount,
-    required this.hardwareOptions,
+    required super.modelId,
+    required super.name,
+    required super.cellCount,
+    required super.hardwareOptions,
   });
 
   /// Its identifier.
   final int id;
 
-  /// Its model.
-  final int modelId;
-
-  /// Its name.
-  final String name;
-
-  /// Its number of cells.
-  final int cellCount;
-
-  /// The hardware options it is equipped with.
-  final Set<String> hardwareOptions;
+  @override
+  List<Object?> get _fields => [id, ...super._fields];
 }
 
 /// One level of a cell type (plan, "Data model": Cell type).
 @immutable
-class CellTypeLevel {
+class CellTypeLevel with _ValueEquality {
   /// A level; [edited] tells whether the user changed it.
   const CellTypeLevel({
     required this.levelKey,
@@ -306,7 +446,7 @@ class CellTypeLevel {
   /// Its number.
   final ExactDecimal value;
 
-  /// The unit of [value].
+  /// The unit of [value], as the cell-type file writes it.
   final String unit;
 
   /// Whether a value equal to [value] raises the level.
@@ -316,36 +456,49 @@ class CellTypeLevel {
   final bool edited;
 
   @override
-  bool operator ==(Object other) =>
-      other is CellTypeLevel &&
-      other.id == id &&
-      other.levelKey == levelKey &&
-      other.factor == factor &&
-      other.side == side &&
-      other.level == level &&
-      other.value == value &&
-      other.value.scale == value.scale &&
-      other.unit == unit &&
-      other.numberRaisesLevel == numberRaisesLevel &&
-      other.edited == edited;
-
-  @override
-  int get hashCode => Object.hash(
+  List<Object?> get _fields => [
     id,
     levelKey,
     factor,
     side,
     level,
-    value,
+    ..._decimal(value),
     unit,
     numberRaisesLevel,
     edited,
-  );
+  ];
+}
+
+/// A stored cell type with its levels (plan, "Data model": Cell type).
+@immutable
+class CellTypeRow with _ValueEquality {
+  /// Built by the database layer. The list is copied.
+  CellTypeRow({
+    required this.id,
+    required this.typeKey,
+    required this.technology,
+    required List<CellTypeLevel> levels,
+  }) : levels = List.unmodifiable(levels);
+
+  /// Its identifier.
+  final int id;
+
+  /// The identifier of the type in the cell-type file.
+  final String typeKey;
+
+  /// Galvanic or solid state.
+  final CellTechnology technology;
+
+  /// Its levels, in the order they were added.
+  final List<CellTypeLevel> levels;
+
+  @override
+  List<Object?> get _fields => [id, typeKey, technology, levels];
 }
 
 /// A cell to add (plan, "Data model": Cell). Both dates may be empty.
 @immutable
-class NewCell {
+class NewCell with _ValueEquality {
   /// A cell of [unitId] at [position], in the order of the dive computer.
   const NewCell({
     required this.unitId,
@@ -369,47 +522,44 @@ class NewCell {
 
   /// Its installation date, or null when it has none.
   final CalendarDate? installationDate;
+
+  @override
+  List<Object?> get _fields => [
+    unitId,
+    cellTypeId,
+    position,
+    manufactureDate,
+    installationDate,
+  ];
 }
 
 /// A stored cell.
 @immutable
-class CellRow {
+class CellRow extends NewCell {
   /// Built by the database layer.
   const CellRow({
     required this.id,
-    required this.unitId,
-    required this.cellTypeId,
-    required this.position,
-    required this.manufactureDate,
-    required this.installationDate,
+    required super.unitId,
+    required super.cellTypeId,
+    required super.position,
+    required super.manufactureDate,
+    required super.installationDate,
     required this.removalDate,
   });
 
   /// Its identifier: the identity of the cell.
   final int id;
 
-  /// Its unit.
-  final int unitId;
-
-  /// Its type.
-  final int cellTypeId;
-
-  /// Its position.
-  final int position;
-
-  /// Its manufacture date, or null.
-  final ManufactureDate? manufactureDate;
-
-  /// Its installation date, or null.
-  final CalendarDate? installationDate;
-
   /// The date it was removed, or null while it is installed.
   final CalendarDate? removalDate;
+
+  @override
+  List<Object?> get _fields => [id, ...super._fields, removalDate];
 }
 
 /// A checklist definition to add (plan, "Data model": Checklist definition).
 @immutable
-class NewDefinition {
+class NewDefinition with _ValueEquality {
   /// A definition of [modelId]; [bodyJson] is the JSON text of the checklist
   /// file format, kept as it is given.
   const NewDefinition({
@@ -446,6 +596,18 @@ class NewDefinition {
 
   /// The definition, as JSON text.
   final String bodyJson;
+
+  @override
+  List<Object?> get _fields => [
+    modelId,
+    definitionKey,
+    version,
+    kind,
+    origin,
+    altered,
+    copiedFromId,
+    bodyJson,
+  ];
 }
 
 /// A stored checklist definition.
@@ -466,13 +628,18 @@ class DefinitionRow extends NewDefinition {
 
   /// Its identifier.
   final int id;
+
+  @override
+  List<Object?> get _fields => [id, ...super._fields];
 }
 
-/// A run to start (plan, "Data model": Run).
+/// A run to start (plan, "Data model": Run). Its altered mark is not given:
+/// it is copied from its definition.
 @immutable
-class NewRun {
+class NewRun with _ValueEquality {
   /// A run of [definitionId] on [unitId]; [definitionJson] is the frozen copy
-  /// of the definition, and [cellTypesJson] that of the cell types, if given.
+  /// of the definition, and [cellTypesJson] that of the cell-type levels, if
+  /// given now.
   const NewRun({
     required this.unitId,
     required this.definitionId,
@@ -482,13 +649,12 @@ class NewRun {
     this.time,
     this.diverName,
     this.cellTypesJson,
-    this.altered = false,
   });
 
   /// Its unit.
   final int unitId;
 
-  /// Its definition.
+  /// Its definition: a checklist of the model of the unit.
   final int definitionId;
 
   /// Its date.
@@ -506,16 +672,27 @@ class NewRun {
   /// The frozen copy of the definition it is run with.
   final String definitionJson;
 
-  /// The frozen copy of the cell-type levels it is judged with, if any.
+  /// The frozen copy of the cell-type levels it is judged with, as JSON text
+  /// (an empty array when its checklist has none). A run cannot be completed
+  /// or aborted without it.
   final String? cellTypesJson;
 
-  /// Whether its definition was altered by the user from a shipped one.
-  final bool altered;
+  @override
+  List<Object?> get _fields => [
+    unitId,
+    definitionId,
+    date,
+    time,
+    origin,
+    diverName,
+    definitionJson,
+    cellTypesJson,
+  ];
 }
 
 /// A stored run.
 @immutable
-class RunRow {
+class RunRow with _ValueEquality {
   /// Built by the database layer.
   const RunRow({
     required this.id,
@@ -577,10 +754,12 @@ class RunRow {
   /// The frozen copy of the definition.
   final String definitionJson;
 
-  /// The frozen copy of the cell-type levels, if any.
+  /// The frozen copy of the cell-type levels; never null once the run is
+  /// completed or aborted.
   final String? cellTypesJson;
 
-  /// Whether its definition was altered by the user from a shipped one.
+  /// Whether its definition was altered by the user from a shipped one,
+  /// copied from the definition when the run started.
   final bool altered;
 
   /// The hash of its content, given when it was completed or aborted.
@@ -591,11 +770,33 @@ class RunRow {
 
   /// When it was last changed, in UTC.
   final DateTime lastChangedAt;
+
+  @override
+  List<Object?> get _fields => [
+    id,
+    unitId,
+    definitionId,
+    status,
+    abortReason,
+    date,
+    time,
+    diverName,
+    origin,
+    notes,
+    location,
+    buddy,
+    definitionJson,
+    cellTypesJson,
+    altered,
+    contentHash,
+    startedAt,
+    lastChangedAt,
+  ];
 }
 
 /// The answer to one step of a run.
 @immutable
-class AnswerRow {
+class AnswerRow with _ValueEquality {
   /// Built by the database layer.
   const AnswerRow({
     required this.id,
@@ -623,6 +824,16 @@ class AnswerRow {
 
   /// The time the test was really held, if recorded.
   final Duration? held;
+
+  @override
+  List<Object?> get _fields => [
+    id,
+    runId,
+    stepKey,
+    state,
+    timerStartedAt,
+    held,
+  ];
 }
 
 /// What a value is about: a cell, a battery, or neither.
@@ -647,7 +858,7 @@ final class NoSubject extends ValueSubject {
 }
 
 /// A value about the cell [cellId] (plan, "Data model": "A value points to
-/// the cell, not to its position").
+/// the cell, not to its position"). The cell is one of the unit of the run.
 final class CellSubject extends ValueSubject {
   /// A value about [cellId].
   const CellSubject(this.cellId);
@@ -688,7 +899,7 @@ final class BatterySubject extends ValueSubject {
 
 /// One value of an answer.
 @immutable
-class AnswerValueRow {
+class AnswerValueRow with _ValueEquality {
   /// Built by the database layer.
   const AnswerValueRow({
     required this.id,
@@ -724,12 +935,24 @@ class AnswerValueRow {
 
   /// Its text (a choice, a date, a text answer, or the text being typed).
   final String? text;
+
+  @override
+  List<Object?> get _fields => [
+    id,
+    runId,
+    answerId,
+    stepKey,
+    valueKey,
+    subject,
+    ..._decimal(number),
+    text,
+  ];
 }
 
 /// The limit a recorded warning was judged with (plan, "Data model":
 /// Recorded warning).
 @immutable
-class AppliedLimit {
+class AppliedLimit with _ValueEquality {
   /// A limit; any part of it may be unknown.
   const AppliedLimit({
     this.limitKey,
@@ -750,22 +973,33 @@ class AppliedLimit {
   /// Its number.
   final ExactDecimal? value;
 
-  /// The unit of [value].
+  /// The unit of [value], as the file format writes it.
   final String? unit;
 
   /// Whether a value equal to [value] raises the level.
   final bool? numberRaisesLevel;
 
-  /// Where it came from, as the definition or the cell-type file names it.
+  /// The kind of its source, as the file format writes it.
   final String? source;
 
   /// Whether the user had edited it.
   final bool editedByUser;
+
+  @override
+  List<Object?> get _fields => [
+    limitKey,
+    side,
+    ..._decimal(value),
+    unit,
+    numberRaisesLevel,
+    source,
+    editedByUser,
+  ];
 }
 
 /// A warning to record.
 @immutable
-class NewWarning {
+class NewWarning with _ValueEquality {
   /// A warning of [level] in [runId], about a step, a value, or the run.
   const NewWarning({
     required this.runId,
@@ -779,10 +1013,10 @@ class NewWarning {
   /// Its run.
   final int runId;
 
-  /// The answer it is about, if any.
+  /// The answer it is about, if any: one of its run.
   final int? answerId;
 
-  /// The value it is about, if any.
+  /// The value it is about, if any: one of its run.
   final int? answerValueId;
 
   /// Its level.
@@ -793,6 +1027,16 @@ class NewWarning {
 
   /// The limit applied.
   final AppliedLimit limit;
+
+  @override
+  List<Object?> get _fields => [
+    runId,
+    answerId,
+    answerValueId,
+    level,
+    cause,
+    limit,
+  ];
 }
 
 /// A recorded warning.
@@ -811,11 +1055,14 @@ class WarningRow extends NewWarning {
 
   /// Its identifier.
   final int id;
+
+  @override
+  List<Object?> get _fields => [id, ...super._fields];
 }
 
 /// One value of the series of a battery.
 @immutable
-class BatteryValue {
+class BatteryValue with _ValueEquality {
   /// Built by the database layer.
   const BatteryValue({
     required this.runId,
@@ -830,7 +1077,7 @@ class BatteryValue {
   /// The run it was recorded in.
   final int runId;
 
-  /// The status of that run.
+  /// The status of that run: completed or aborted.
   final RunStatus status;
 
   /// The date of that run.
@@ -847,11 +1094,22 @@ class BatteryValue {
 
   /// The value.
   final ExactDecimal value;
+
+  @override
+  List<Object?> get _fields => [
+    runId,
+    status,
+    date,
+    time,
+    stepKey,
+    valueKey,
+    ..._decimal(value),
+  ];
 }
 
 /// The settings of the connection, read back from SQLite.
 @immutable
-class ConnectionSettings {
+class ConnectionSettings with _ValueEquality {
   /// Built by the database layer.
   const ConnectionSettings({
     required this.journalMode,
@@ -871,67 +1129,128 @@ class ConnectionSettings {
 
   /// `PRAGMA recursive_triggers`.
   final bool recursiveTriggers;
+
+  @override
+  List<Object?> get _fields => [
+    journalMode,
+    synchronous,
+    foreignKeys,
+    recursiveTriggers,
+  ];
 }
 
 /// The local database. See the library comment.
+///
+/// Every method throws a [LocalDatabaseException] when the database fails:
+/// [DatabaseFailureException] for a failure that no rule of the schema
+/// explains. What else each method throws is said on it. A method given the
+/// identifier of a row that does not exist throws a [StateError] where it
+/// says so; a number that does not fit the database is an [ArgumentError],
+/// thrown before anything is written.
 abstract interface class LocalDatabase {
-  /// Adds a model with its numbers of cells and hardware options.
+  /// Adds a model with its numbers of cells and hardware options. Throws a
+  /// [ConstraintViolationException] for a key that exists already
+  /// ([ConstraintKind.unique]) or a number of cells below 1
+  /// ([ConstraintKind.check]).
   Future<int> addModel(NewModel model);
 
-  /// Adds a unit with its hardware options.
+  /// The model [id], with its numbers of cells and options, or null.
+  Future<ModelRow?> model(int id);
+
+  /// Every model, by identifier.
+  Future<List<ModelRow>> models();
+
+  /// Adds a unit with its hardware options. Throws a
+  /// [ConstraintViolationException] ([ConstraintKind.foreignKey]) for a model
+  /// that does not exist, a number of cells that its model does not allow,
+  /// or an option that is not one of its model.
   Future<int> addUnit(NewUnit unit);
 
   /// The unit [id], or null.
   Future<UnitRow?> unit(int id);
 
-  /// Adds a cell type with its levels.
+  /// Every unit, by identifier.
+  Future<List<UnitRow>> units();
+
+  /// Adds a cell type with its levels. Throws a
+  /// [ConstraintViolationException] for a key used twice
+  /// ([ConstraintKind.unique]).
   Future<int> addCellType({
     required String typeKey,
     required CellTechnology technology,
     required List<CellTypeLevel> levels,
   });
 
+  /// Every cell type with its levels, by identifier.
+  Future<List<CellTypeRow>> cellTypes();
+
   /// The levels of the cell type [cellTypeId].
   Future<List<CellTypeLevel>> levelsOf(int cellTypeId);
 
-  /// Gives the level [levelId] the number [value], marked as edited.
+  /// Gives the level [levelId] the number [value], marked as edited. Throws
+  /// a [StateError] when there is no such level.
   Future<void> editLevel(int levelId, ExactDecimal value);
 
-  /// Adds a cell.
+  /// Adds a cell. Throws a [ConstraintViolationException]: for a unit or a
+  /// type that does not exist ([ConstraintKind.foreignKey]), a position the
+  /// unit does not have ([ConstraintKind.rule]), a date that does not exist
+  /// ([ConstraintKind.check]).
   Future<int> addCell(NewCell cell);
 
-  /// Records that the cell [cellId] was removed on [date].
+  /// Records that the cell [cellId] was removed on [date]. Throws a
+  /// [StateError] when there is no such cell, a
+  /// [ConstraintViolationException] ([ConstraintKind.check]) for a date
+  /// before its installation.
   Future<void> setCellRemovalDate(int cellId, CalendarDate date);
 
   /// The cells of the unit [unitId], by position, then oldest first.
   Future<List<CellRow>> cellsOf(int unitId);
 
-  /// Adds a checklist definition.
+  /// Adds a checklist definition. Throws a [ConstraintViolationException]:
+  /// for a model that does not exist ([ConstraintKind.foreignKey]), a body
+  /// that is not JSON ([ConstraintKind.check]), a key and version that exist
+  /// already for its origin ([ConstraintKind.unique]).
   Future<int> addDefinition(NewDefinition definition);
 
   /// The definition [id], or null.
   Future<DefinitionRow?> definition(int id);
 
-  /// Starts a run, in progress. Throws if another run is in progress.
+  /// The definitions of the model [modelId], checklists and reminders, by
+  /// identifier.
+  Future<List<DefinitionRow>> definitionsOf(int modelId);
+
+  /// Starts a run, in progress, with the altered mark of its definition.
+  /// Throws a [RunAlreadyInProgressException] when another run is in
+  /// progress; a [StateError] when the definition does not exist; a
+  /// [ConstraintViolationException] for a unit that does not exist
+  /// ([ConstraintKind.foreignKey]), or a definition that is a reminder or of
+  /// another model than the unit's ([ConstraintKind.rule]).
   Future<int> startRun(NewRun run);
 
   /// The run [id], or null.
   Future<RunRow?> run(int id);
 
+  /// The runs of the unit [unitId], whatever their status, oldest first (by
+  /// date, time, then identifier).
+  Future<List<RunRow>> runsOf(int unitId);
+
   /// The run in progress, or null.
   Future<RunRow?> runInProgress();
 
-  /// Saves one text field of a run in progress.
+  /// Saves one text field of a run in progress. Throws a
+  /// [ClosedRunException] for a completed or aborted run, a [StateError]
+  /// when there is no such run.
   Future<void> saveRunText(int runId, RunTextField field, String? text);
 
-  /// Saves the date and the time of a run in progress.
+  /// Saves the date and the time of a run in progress. Throws as
+  /// [saveRunText].
   Future<void> saveRunDateTime(int runId, CalendarDate date, ClockTime? time);
 
-  /// Saves the state of one step: one transaction.
+  /// Saves the state of one step: one transaction. Throws as [saveRunText].
   Future<void> saveStepState(int runId, String stepKey, StepState state);
 
   /// Saves the timer of one step: when it started and the time held. One
-  /// transaction.
+  /// transaction. Throws as [saveRunText].
   Future<void> saveStepTimer(
     int runId,
     String stepKey, {
@@ -941,6 +1260,9 @@ abstract interface class LocalDatabase {
 
   /// Saves one value of one step: one transaction. A step not answered yet
   /// gets its answer, not answered. Returns the identifier of the value.
+  /// Throws as [saveRunText]; also a [ConstraintViolationException] for a
+  /// cell that does not exist ([ConstraintKind.foreignKey]) or a cell of
+  /// another unit ([ConstraintKind.rule]); nothing is then written.
   Future<int> saveValue(
     int runId,
     String stepKey,
@@ -950,21 +1272,27 @@ abstract interface class LocalDatabase {
     String? text,
   });
 
-  /// Records a warning in a run in progress.
+  /// Records a warning in a run in progress. Throws as [saveRunText]; also a
+  /// [ConstraintViolationException] ([ConstraintKind.foreignKey]) for an
+  /// answer or a value that is not one of its run; nothing is then written.
   Future<int> recordWarning(NewWarning warning);
 
-  /// Marks the run as completed, with the hash of its content.
+  /// Marks the run as completed, with the hash of its content. Throws as
+  /// [saveRunText]; also a [ConstraintViolationException]
+  /// ([ConstraintKind.check]) when the run has no frozen copy of its
+  /// cell-type levels.
   Future<void> completeRun(int runId, {required String contentHash});
 
   /// Marks the run as aborted, with an optional reason and the hash of its
-  /// content.
+  /// content. Throws as [completeRun].
   Future<void> abortRun(
     int runId, {
     required String? reason,
     required String contentHash,
   });
 
-  /// Cancels a run in progress: it is deleted with everything in it.
+  /// Cancels a run in progress: it is deleted with everything in it, in one
+  /// transaction. Throws as [saveRunText].
   Future<void> cancelRun(int runId);
 
   /// The answers of a run.
@@ -976,8 +1304,8 @@ abstract interface class LocalDatabase {
   /// The warnings of a run.
   Future<List<WarningRow>> warningsOf(int runId);
 
-  /// The values recorded for the battery [name] of the unit [unitId], oldest
-  /// first.
+  /// The values recorded for the battery [name] of the unit [unitId] in its
+  /// completed and aborted runs, oldest first.
   Future<List<BatteryValue>> batteryValues(int unitId, String name);
 
   /// The settings of the connection, read from SQLite.

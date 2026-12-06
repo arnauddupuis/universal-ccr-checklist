@@ -3,6 +3,8 @@
 library;
 
 import 'package:drift/drift.dart';
+import 'package:drift/isolate.dart' show DriftRemoteException;
+import 'package:sqlite3/sqlite3.dart' show SqliteException;
 
 import '../../core/dates/calendar_date.dart';
 import '../../core/dates/clock_time.dart';
@@ -12,8 +14,74 @@ import 'app_database.dart' hide BatteryValue;
 import 'local_database.dart';
 import 'manufacture_date.dart';
 
-/// The text that every trigger of immutability puts in its error.
+/// The text that starts the error of every trigger of immutability.
 const String closedRunMarker = 'closed run is immutable';
+
+/// The message of SQLite when the unique index `runs_one_in_progress` refuses
+/// a second run in progress.
+const String _secondRunInProgress = 'UNIQUE constraint failed: runs.status';
+
+// Extended result codes of SQLite (https://sqlite.org/rescode.html).
+const int _constraint = 19;
+const int _constraintCheck = 275;
+const int _constraintForeignKey = 787;
+const int _constraintNotNull = 1299;
+const int _constraintPrimaryKey = 1555;
+const int _constraintTrigger = 1811;
+const int _constraintUnique = 2067;
+
+/// [error], thrown at [stack] by drift or SQLite, as the exception of
+/// local_database.dart that it means. It reads the SQLite error itself (its
+/// extended result code and its message), never the text of a drift error,
+/// which holds the values of the statement.
+LocalDatabaseException mapDatabaseError(Object error, StackTrace stack) {
+  var cause = error;
+  var causeStack = stack;
+  if (error is DriftRemoteException) {
+    cause = error.remoteCause;
+    causeStack = error.remoteStackTrace ?? stack;
+  }
+  if (cause is SqliteException && cause.resultCode == _constraint) {
+    final message = cause.message;
+    final code = cause.extendedResultCode;
+    if (code == _constraintTrigger && message.startsWith(closedRunMarker)) {
+      return ClosedRunException(message);
+    }
+    if (code == _constraintUnique && message == _secondRunInProgress) {
+      return RunAlreadyInProgressException(message);
+    }
+    return ConstraintViolationException(switch (code) {
+      _constraintForeignKey => ConstraintKind.foreignKey,
+      _constraintCheck => ConstraintKind.check,
+      _constraintUnique || _constraintPrimaryKey => ConstraintKind.unique,
+      _constraintNotNull => ConstraintKind.notNull,
+      _constraintTrigger => ConstraintKind.rule,
+      _ => ConstraintKind.other,
+    }, message);
+  }
+  return DatabaseFailureException(
+    '${cause.runtimeType}',
+    cause is SqliteException ? cause.message : '$cause',
+    causeStack,
+  );
+}
+
+/// Runs [action] and turns an error of drift or SQLite into the exception
+/// of local_database.dart that it means. The errors of this layer itself
+/// ([StateError], [ArgumentError]) and those already mapped pass unchanged.
+Future<T> guardDatabase<T>(Future<T> Function() action) async {
+  try {
+    return await action();
+  } on LocalDatabaseException {
+    rethrow;
+  } on StateError {
+    rethrow;
+  } on ArgumentError {
+    rethrow;
+  } catch (e, s) {
+    Error.throwWithStackTrace(mapDatabaseError(e, s), s);
+  }
+}
 
 /// [LocalDatabase] on an [AppDriftDatabase].
 class DriftLocalDatabase implements LocalDatabase {
@@ -26,16 +94,12 @@ class DriftLocalDatabase implements LocalDatabase {
 
   int _instant() => _now().toUtc().millisecondsSinceEpoch;
 
-  /// Runs [write] in one transaction, and turns a refusal of the triggers
-  /// into a [ClosedRunException].
-  Future<T> _write<T>(Future<T> Function() write) async {
-    try {
-      return await _db.transaction(write);
-    } catch (e) {
-      if ('$e'.contains(closedRunMarker)) throw ClosedRunException(e);
-      rethrow;
-    }
-  }
+  /// Runs [write] in one transaction: all of it is written, or nothing.
+  Future<T> _write<T>(Future<T> Function() write) =>
+      guardDatabase(() => _db.transaction(write));
+
+  /// Runs the reading [read].
+  Future<T> _read<T>(Future<T> Function() read) => guardDatabase(read);
 
   /// Marks the run as changed now. Refused by the database for a completed or
   /// aborted run.
@@ -102,14 +166,58 @@ class DriftLocalDatabase implements LocalDatabase {
   });
 
   @override
-  Future<UnitRow?> unit(int id) async {
+  Future<ModelRow?> model(int id) => _read(() async {
+    final row = await (_db.select(
+      _db.models,
+    )..where((m) => m.id.equals(id))).getSingleOrNull();
+    return row == null ? null : _modelRow(row);
+  });
+
+  @override
+  Future<List<ModelRow>> models() => _read(() async {
+    final rows = await (_db.select(
+      _db.models,
+    )..orderBy([(m) => OrderingTerm.asc(m.id)])).get();
+    return [for (final r in rows) await _modelRow(r)];
+  });
+
+  Future<ModelRow> _modelRow(ModelRecord row) async {
+    final counts = await (_db.select(
+      _db.modelCellCounts,
+    )..where((c) => c.modelId.equals(row.id))).get();
+    final options = await (_db.select(
+      _db.modelHardwareOptions,
+    )..where((o) => o.modelId.equals(row.id))).get();
+    return ModelRow(
+      id: row.id,
+      modelKey: row.modelKey,
+      name: row.name,
+      origin: _enum(Origin.values, (v) => v.storageName, row.origin),
+      cellCounts: {for (final c in counts) c.cellCount},
+      hardwareOptions: {for (final o in options) o.optionKey},
+    );
+  }
+
+  @override
+  Future<UnitRow?> unit(int id) => _read(() async {
     final row = await (_db.select(
       _db.units,
     )..where((u) => u.id.equals(id))).getSingleOrNull();
-    if (row == null) return null;
+    return row == null ? null : _unitRow(row);
+  });
+
+  @override
+  Future<List<UnitRow>> units() => _read(() async {
+    final rows = await (_db.select(
+      _db.units,
+    )..orderBy([(u) => OrderingTerm.asc(u.id)])).get();
+    return [for (final r in rows) await _unitRow(r)];
+  });
+
+  Future<UnitRow> _unitRow(UnitRecord row) async {
     final options = await (_db.select(
       _db.unitHardwareOptions,
-    )..where((o) => o.unitId.equals(id))).get();
+    )..where((o) => o.unitId.equals(row.id))).get();
     return UnitRow(
       id: row.id,
       modelId: row.modelId,
@@ -155,7 +263,30 @@ class DriftLocalDatabase implements LocalDatabase {
   });
 
   @override
-  Future<List<CellTypeLevel>> levelsOf(int cellTypeId) async {
+  Future<List<CellTypeRow>> cellTypes() => _read(() async {
+    final rows = await (_db.select(
+      _db.cellTypes,
+    )..orderBy([(t) => OrderingTerm.asc(t.id)])).get();
+    return [
+      for (final r in rows)
+        CellTypeRow(
+          id: r.id,
+          typeKey: r.typeKey,
+          technology: _enum(
+            CellTechnology.values,
+            (v) => v.storageName,
+            r.technology,
+          ),
+          levels: await _levelsOf(r.id),
+        ),
+    ];
+  });
+
+  @override
+  Future<List<CellTypeLevel>> levelsOf(int cellTypeId) =>
+      _read(() => _levelsOf(cellTypeId));
+
+  Future<List<CellTypeLevel>> _levelsOf(int cellTypeId) async {
     final rows =
         await (_db.select(_db.cellTypeLevels)
               ..where((l) => l.cellTypeId.equals(cellTypeId))
@@ -217,7 +348,7 @@ class DriftLocalDatabase implements LocalDatabase {
   );
 
   @override
-  Future<List<CellRow>> cellsOf(int unitId) async {
+  Future<List<CellRow>> cellsOf(int unitId) => _read(() async {
     final rows =
         await (_db.select(_db.cells)
               ..where((c) => c.unitId.equals(unitId))
@@ -241,7 +372,7 @@ class DriftLocalDatabase implements LocalDatabase {
           removalDate: _dateOrNull(r.removalDate),
         ),
     ];
-  }
+  });
 
   @override
   Future<int> addDefinition(NewDefinition definition) => _write(
@@ -262,27 +393,47 @@ class DriftLocalDatabase implements LocalDatabase {
   );
 
   @override
-  Future<DefinitionRow?> definition(int id) async {
+  Future<DefinitionRow?> definition(int id) => _read(() async {
     final r = await (_db.select(
       _db.checklistDefinitions,
     )..where((d) => d.id.equals(id))).getSingleOrNull();
-    if (r == null) return null;
-    return DefinitionRow(
-      id: r.id,
-      modelId: r.modelId,
-      definitionKey: r.definitionKey,
-      version: r.version,
-      kind: _enum(DefinitionKind.values, (v) => v.storageName, r.kind),
-      origin: _enum(Origin.values, (v) => v.storageName, r.origin),
-      bodyJson: r.bodyJson,
-      altered: r.altered == 1,
-      copiedFromId: r.copiedFromId,
-    );
-  }
+    return r == null ? null : _definitionRow(r);
+  });
 
   @override
-  Future<int> startRun(NewRun run) => _write(() {
+  Future<List<DefinitionRow>> definitionsOf(int modelId) => _read(() async {
+    final rows =
+        await (_db.select(_db.checklistDefinitions)
+              ..where((d) => d.modelId.equals(modelId))
+              ..orderBy([(d) => OrderingTerm.asc(d.id)]))
+            .get();
+    return [for (final r in rows) _definitionRow(r)];
+  });
+
+  DefinitionRow _definitionRow(ChecklistDefinitionRecord r) => DefinitionRow(
+    id: r.id,
+    modelId: r.modelId,
+    definitionKey: r.definitionKey,
+    version: r.version,
+    kind: _enum(DefinitionKind.values, (v) => v.storageName, r.kind),
+    origin: _enum(Origin.values, (v) => v.storageName, r.origin),
+    bodyJson: r.bodyJson,
+    altered: r.altered == 1,
+    copiedFromId: r.copiedFromId,
+  );
+
+  @override
+  Future<int> startRun(NewRun run) => _write(() async {
     final now = _instant();
+    // The altered mark is the definition's own, never the caller's
+    // (REQUIREMENTS.md: "its records are marked as modified from the
+    // original"); a trigger refuses any other.
+    final definition = await (_db.select(
+      _db.checklistDefinitions,
+    )..where((d) => d.id.equals(run.definitionId))).getSingleOrNull();
+    if (definition == null) {
+      throw StateError('no definition ${run.definitionId}');
+    }
     return _db
         .into(_db.runs)
         .insert(
@@ -296,7 +447,7 @@ class DriftLocalDatabase implements LocalDatabase {
             origin: run.origin.storageName,
             definitionJson: run.definitionJson,
             cellTypesJson: Value(run.cellTypesJson),
-            altered: _bit(run.altered),
+            altered: definition.altered,
             startedAt: now,
             lastChangedAt: now,
           ),
@@ -304,21 +455,35 @@ class DriftLocalDatabase implements LocalDatabase {
   });
 
   @override
-  Future<RunRow?> run(int id) async {
+  Future<RunRow?> run(int id) => _read(() async {
     final r = await (_db.select(
       _db.runs,
     )..where((x) => x.id.equals(id))).getSingleOrNull();
     return r == null ? null : _runRow(r);
-  }
+  });
 
   @override
-  Future<RunRow?> runInProgress() async {
+  Future<List<RunRow>> runsOf(int unitId) => _read(() async {
+    final rows =
+        await (_db.select(_db.runs)
+              ..where((x) => x.unitId.equals(unitId))
+              ..orderBy([
+                (x) => OrderingTerm.asc(x.runDate),
+                (x) => OrderingTerm.asc(x.runTime),
+                (x) => OrderingTerm.asc(x.id),
+              ]))
+            .get();
+    return [for (final r in rows) _runRow(r)];
+  });
+
+  @override
+  Future<RunRow?> runInProgress() => _read(() async {
     final r =
         await (_db.select(_db.runs)
               ..where((x) => x.status.equals(RunStatus.inProgress.storageName)))
             .getSingleOrNull();
     return r == null ? null : _runRow(r);
-  }
+  });
 
   @override
   Future<void> saveRunText(int runId, RunTextField field, String? text) =>
@@ -503,17 +668,29 @@ class DriftLocalDatabase implements LocalDatabase {
     ),
   );
 
+  /// The one deletion of a run and of its rows: a cancel ("a cancelled
+  /// checklist is not recorded"). No foreign key deletes in cascade towards a
+  /// run table, so that a mistake fails loudly (docs/step-7/database.md):
+  /// the rows are deleted here, children first, in one transaction. The
+  /// triggers refuse it for a completed or aborted run.
   @override
   Future<void> cancelRun(int runId) => _write(() async {
     final run = await (_db.select(
       _db.runs,
     )..where((r) => r.id.equals(runId))).getSingleOrNull();
     if (run == null) throw StateError('no run $runId');
+    await (_db.delete(
+      _db.recordedWarnings,
+    )..where((w) => w.runId.equals(runId))).go();
+    await (_db.delete(
+      _db.answerValues,
+    )..where((v) => v.runId.equals(runId))).go();
+    await (_db.delete(_db.answers)..where((a) => a.runId.equals(runId))).go();
     await (_db.delete(_db.runs)..where((r) => r.id.equals(runId))).go();
   });
 
   @override
-  Future<List<AnswerRow>> answersOf(int runId) async {
+  Future<List<AnswerRow>> answersOf(int runId) => _read(() async {
     final rows =
         await (_db.select(_db.answers)
               ..where((a) => a.runId.equals(runId))
@@ -535,10 +712,10 @@ class DriftLocalDatabase implements LocalDatabase {
           held: r.heldMs == null ? null : Duration(milliseconds: r.heldMs!),
         ),
     ];
-  }
+  });
 
   @override
-  Future<List<AnswerValueRow>> valuesOf(int runId) async {
+  Future<List<AnswerValueRow>> valuesOf(int runId) => _read(() async {
     final query =
         _db.select(_db.answerValues).join([
             innerJoin(
@@ -556,7 +733,7 @@ class DriftLocalDatabase implements LocalDatabase {
           row.readTable(_db.answers).stepKey,
         ),
     ];
-  }
+  });
 
   AnswerValueRow _valueRow(AnswerValueRecord r, String stepKey) =>
       AnswerValueRow(
@@ -577,7 +754,7 @@ class DriftLocalDatabase implements LocalDatabase {
       );
 
   @override
-  Future<List<WarningRow>> warningsOf(int runId) async {
+  Future<List<WarningRow>> warningsOf(int runId) => _read(() async {
     final rows =
         await (_db.select(_db.recordedWarnings)
               ..where((w) => w.runId.equals(runId))
@@ -609,27 +786,31 @@ class DriftLocalDatabase implements LocalDatabase {
           ),
         ),
     ];
-  }
+  });
 
   @override
-  Future<List<BatteryValue>> batteryValues(int unitId, String name) async {
-    final rows = await _db.batteryValuesOf(unitId, name).get();
-    return [
-      for (final r in rows)
-        BatteryValue(
-          runId: r.runId,
-          status: _enum(RunStatus.values, (v) => v.storageName, r.status),
-          date: _date(r.runDate),
-          time: r.runTime == null ? null : _time(r.runTime!),
-          stepKey: r.stepKey,
-          valueKey: r.valueKey,
-          value: ExactDecimal.fromScaledInt(r.numberUnscaled!, r.numberScale!),
-        ),
-    ];
-  }
+  Future<List<BatteryValue>> batteryValues(int unitId, String name) =>
+      _read(() async {
+        final rows = await _db.batteryValuesOf(unitId, name).get();
+        return [
+          for (final r in rows)
+            BatteryValue(
+              runId: r.runId,
+              status: _enum(RunStatus.values, (v) => v.storageName, r.status),
+              date: _date(r.runDate),
+              time: r.runTime == null ? null : _time(r.runTime!),
+              stepKey: r.stepKey,
+              valueKey: r.valueKey,
+              value: ExactDecimal.fromScaledInt(
+                r.numberUnscaled!,
+                r.numberScale!,
+              ),
+            ),
+        ];
+      });
 
   @override
-  Future<ConnectionSettings> connectionSettings() async {
+  Future<ConnectionSettings> connectionSettings() => _read(() async {
     Future<Object?> pragma(String name) async {
       final row = await _db.customSelect('PRAGMA $name').getSingle();
       return row.data.values.single;
@@ -641,10 +822,10 @@ class DriftLocalDatabase implements LocalDatabase {
       foreignKeys: (await pragma('foreign_keys')) == 1,
       recursiveTriggers: (await pragma('recursive_triggers')) == 1,
     );
-  }
+  });
 
   @override
-  Future<void> close() => _db.close();
+  Future<void> close() => guardDatabase(_db.close);
 
   RunRow _runRow(RunRecord r) => RunRow(
     id: r.id,

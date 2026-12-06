@@ -17,9 +17,18 @@ const String databaseFileName = 'universal_ccr_checklist.sqlite';
 /// that ships with the application (package:sqlite3), in a background
 /// isolate.
 ///
-/// Every connection is set up by [configureConnection]. [temporaryDirectory]
-/// is where SQLite writes its temporary files: on Android the system default
-/// is not reachable, so the caller gives the cache folder of the application.
+/// Every connection is set up by [configureConnection]; a connection that
+/// cannot get the durable write mode fails here, with a
+/// [DatabaseFailureException].
+///
+/// [temporaryDirectory], when given, is set as `sqlite3.tempDirectory`: the
+/// folder where SQLite writes a temporary file when it needs one. It is one
+/// global of the native library for the whole process (the last opener
+/// wins), not a setting of this connection. The library that package:sqlite3
+/// ships is built with `TEMP_STORE=2`, so its temporary tables and indexes
+/// stay in memory unless a connection asks for files; the folder is a safe
+/// place for the files that SQLite would still write. On Android the caller
+/// gives the cache folder of the application, as drift_flutter does.
 /// [now] gives the time of each change (tests give a fixed clock).
 Future<LocalDatabase> openLocalDatabase(
   File file, {
@@ -32,8 +41,13 @@ Future<LocalDatabase> openLocalDatabase(
   final db = AppDriftDatabase(
     NativeDatabase.createInBackground(file, setup: configureConnection),
   );
-  // Opens the file now, so that a file that cannot be opened fails here.
-  await db.customSelect('SELECT 1').get();
+  try {
+    // Opens the file now, so that a file that cannot be opened fails here.
+    await guardDatabase(() => db.customSelect('SELECT 1').get());
+  } on LocalDatabaseException {
+    await db.close();
+    rethrow;
+  }
   return DriftLocalDatabase(db, now: now);
 }
 
@@ -46,11 +60,36 @@ Future<LocalDatabase> openLocalDatabase(
 /// - recursive triggers, so that a row replaced by `INSERT OR REPLACE` fires
 ///   the triggers of immutability (storage.md, section 3).
 ///
-/// Nothing turns any of them off afterwards (docs/step-7/database.md).
+/// SQLite answers a refused journal mode with the mode it kept, not with an
+/// error, and ignores a pragma it does not know: each setting is read back,
+/// and a [StateError] is thrown when it did not take. Nothing turns any of
+/// them off afterwards (docs/step-7/database.md).
 void configureConnection(Database database) {
   database
     ..execute('PRAGMA journal_mode = WAL;')
     ..execute('PRAGMA synchronous = FULL;')
     ..execute('PRAGMA foreign_keys = ON;')
     ..execute('PRAGMA recursive_triggers = ON;');
+  Object? read(String pragma) =>
+      database.select('PRAGMA $pragma;').single.values.single;
+  final settings = {
+    'journal_mode': read('journal_mode'),
+    'synchronous': read('synchronous'),
+    'foreign_keys': read('foreign_keys'),
+    'recursive_triggers': read('recursive_triggers'),
+  };
+  const wanted = {
+    'journal_mode': 'wal',
+    'synchronous': 2,
+    'foreign_keys': 1,
+    'recursive_triggers': 1,
+  };
+  for (final entry in wanted.entries) {
+    if (settings[entry.key] != entry.value) {
+      throw StateError(
+        'the connection did not take ${entry.key} = ${entry.value}: '
+        '${settings[entry.key]}',
+      );
+    }
+  }
 }

@@ -2,30 +2,31 @@
 
 Milestone M2, first wave. The database of the application: one plain SQLite file, through drift, on the SQLite library that `package:sqlite3` ships with the application (plan, "Technical choices", rows Database, Saving, Immutability; [storage research](../step-5/research/storage.md), sections 1 to 3).
 
-Written by the implementer of the wave on 2026-12-05. Nothing here is a domain value: no limit, level, duration or text that a diver reads is in the schema or in the code (gate 2). Every identifier that a checklist file gives (a model, a step, a value, a limit, a hardware option, a level, a source) is stored as opaque text.
+Written by the implementer of the wave on 2026-12-05, corrected after the two reviews of `docs/step-7/reviews/m2-wave-1/`. Nothing here is a domain value: no limit, level, duration or text that a diver reads is in the schema or in the code (gate 2). Every identifier that a checklist file gives (a model, a step, a value, a limit, a hardware option, a level, a source) is stored as opaque text.
 
 ## Where things are
 
 | Path | What |
 |---|---|
 | `lib/data/db/schema.drift` | The schema: tables, indexes, the view, the triggers. The one place to read it. |
-| `lib/data/db/local_database.dart` | `LocalDatabase`, the interface the rest of the code uses, with its plain types. It imports no database package. |
-| `lib/data/db/drift_local_database.dart` | Its implementation on drift. |
+| `lib/data/db/local_database.dart` | `LocalDatabase`, the interface the rest of the code uses, with its plain types and its exceptions. It imports no database package. |
+| `lib/data/db/drift_local_database.dart` | Its implementation on drift, and the mapping of the errors of SQLite to the exceptions of the interface. |
 | `lib/data/db/open_local_database.dart` | `openLocalDatabase(file)`: opens the file in a background isolate, with the settings of every connection (`configureConnection`). |
+| `lib/data/db/schema_upgrade.dart` | The one place where a migration turns the foreign keys off, rebuilds a table and recreates the triggers and views ("Adding a schema version"). Nothing calls it while version 1 is the last. |
 | `lib/data/db/manufacture_date.dart` | The manufacture date of a cell: a month, with or without a day. |
 | `lib/data/db/app_database.dart` | The drift class and the schema version. |
-| `build.yaml` | The options of the code generator (SQLite 3.54, JSON functions, where the kept schemas go). |
+| `build.yaml` | The options of the code generator (SQLite 3.54, JSON functions, where the kept schemas and the test helpers go). |
 | `drift_schemas/app_database/drift_schema_vN.json` | The schema of each version, kept in the repository. |
 | Not committed | `lib/data/db/app_database.g.dart` and `test/data/db/generated/`: `tools/check.sh` generates them, before the analysis and the tests. |
 
-Only `lib/data/db` imports drift or sqlite3; `test/data/db/schema_test.dart` fails otherwise. The tests open real files of this machine, in a temporary folder, with no device.
+Only `lib/data/db` imports drift or sqlite3 (`test/data/db/schema_test.dart` fails otherwise), and outside `lib/data/db` only `local_database.dart`, `open_local_database.dart` and `manufacture_date.dart` may be imported (`test/data/immutability_test.dart` fails otherwise). The tests open real files of this machine, in a temporary folder, with no device.
 
 ## The file and its connection
 
 - The file is `universal_ccr_checklist.sqlite` (`databaseFileName`) in a folder that the caller gives. Which folder, and where the application opens it at start, is the next wave (the startup is not this task's file).
-- Every connection runs, before anything else: `journal_mode = WAL` and `synchronous = FULL`, the durable mode of storage.md section 2 ("WAL mode with `synchronous=FULL`"); `foreign_keys = ON`, which SQLite leaves off on each connection; `recursive_triggers = ON`, so that a row replaced by `INSERT OR REPLACE` fires the triggers (storage.md section 3). `LocalDatabase.connectionSettings()` reads them back; a test checks them after a reopen.
-- On Android the caller gives `temporaryDirectory` (the cache folder of the application), because SQLite cannot reach its default temporary folder there (drift_flutter does the same).
-- Every table is `STRICT`. No column is `REAL`: a number is a scaled integer `*_unscaled` with its `*_scale`, read back as an `ExactDecimal` with its scale (1.50 stays 1.50). Dates are `YYYY-MM-DD` texts, a time of day `HH:MM`, an instant a whole number of milliseconds since 1970-01-01 UTC, a duration a whole number of milliseconds.
+- Every connection runs, before anything else: `journal_mode = WAL` and `synchronous = FULL`, the durable mode of storage.md section 2 ("WAL mode with `synchronous=FULL`"); `foreign_keys = ON`, which SQLite leaves off on each connection; `recursive_triggers = ON`, so that a row replaced by `INSERT OR REPLACE` fires the triggers (storage.md section 3). `configureConnection` reads each of them back and throws when one did not take: SQLite answers a refused WAL with the mode it kept, not with an error. A file that cannot be opened in that mode fails at `openLocalDatabase`.
+- `temporaryDirectory`, when given, sets `sqlite3.tempDirectory`: one global of the native library for the whole process (the last opener wins), where SQLite writes a temporary file when it needs one. The library that ships is built with `TEMP_STORE=2` (a test reads it in `PRAGMA compile_options`), so its temporary tables stay in memory unless a connection asks for files. On Android the caller gives the cache folder of the application, as drift_flutter does.
+- Every table is `STRICT`. No column is `REAL`: a number is a scaled integer `*_unscaled` with its `*_scale`, read back as an `ExactDecimal` with its scale (1.50 stays 1.50). Dates are `YYYY-MM-DD` texts, a time of day `HH:MM`, an instant a whole number of milliseconds since 1970-01-01 UTC, a duration a whole number of milliseconds. A `CHECK` refuses a date or a time that does not exist (a 13th month, a 31st of February, a year 0, 24:00): `date()` and `time()` of SQLite give another text for it.
 
 ## Tables
 
@@ -34,42 +35,80 @@ Only `lib/data/db` imports drift or sqlite3; `test/data/db/schema_test.dart` fai
 | `models` | `id`, `model_key` (unique), `name`, `origin` (shipped, created, imported) | Model | MOD-01a |
 | `model_cell_counts` | `model_id`, `cell_count` | Model: "the numbers of cells it allows" | CELL-04, CELL-05a (M4 uses it) |
 | `model_hardware_options` | `model_id`, `option_key` | Model: "hardware options" | FIELD-08 |
-| `units` | `id`, `model_id`, `name`, `cell_count` (one that its model allows: foreign key to `model_cell_counts`) | Unit | MOD-02a |
+| `units` | `id`, `model_id`, `name`, `cell_count` (one that its model allows: foreign key to `model_cell_counts`; never below a position that one of its cells holds: trigger) | Unit | MOD-02a |
 | `unit_hardware_options` | `unit_id`, `model_id`, `option_key` (an option of the unit's own model: foreign keys) | Unit: "its hardware options" | FIELD-08 |
-| `cell_types` | `id`, `type_key` (unique), `technology` (galvanic, solid_state) | Cell type | CELL-07a |
+| `cell_types` | `id`, `type_key` (unique), `technology` (galvanic, solidState) | Cell type | CELL-07a |
 | `cell_type_levels` | `id`, `cell_type_id`, `level_key`, `factor`, `side` (low, high), `level` (info, warning, critical), `value_unscaled`, `value_scale`, `unit`, `number_raises_level`, `edited` | Cell type: "Each level remembers whether it is the shipped value or was edited by the user" | CELL-07a, CELL-07c (M3 gives the levels) |
 | `cells` | `id`, `unit_id`, `cell_type_id`, `position` (from 1, at most the unit's number of cells: trigger), `manufacture_date` (`YYYY-MM` or `YYYY-MM-DD`, may be empty), `installation_date` (may be empty), `removal_date` (not before the installation) | Cell | MOD-02b, CELL-01 |
 | `checklist_definitions` | `id`, `model_id`, `definition_key`, `version`, `kind` (checklist, reminder), `origin`, `altered`, `copied_from_id`, `body_json` (the JSON text of the checklist file format, not read here) | Checklist definition | MOD-01b, MOD-03 |
-| `runs` | `id`, `unit_id`, `definition_id`, `status` (in_progress, completed, aborted), `abort_reason` (only when aborted), `run_date`, `run_time` (may be empty), `diver_name`, `origin` (app, typed, scanned), `notes`, `location`, `buddy`, `definition_json` (the frozen copy), `cell_types_json` (the frozen levels, may be empty), `altered`, `content_hash` (required once completed or aborted), `started_at`, `last_changed_at` | Run | MOD-02b, CHK-14, CHK-37 |
+| `runs` | `id`, `unit_id`, `definition_id` (a checklist, never a reminder, of the model of its unit: trigger), `status` (in_progress, completed, aborted), `abort_reason` (only when aborted), `run_date`, `run_time` (may be empty), `diver_name`, `origin` (app, typed, scanned), `notes`, `location`, `buddy`, `definition_json` (the frozen copy), `cell_types_json` (the frozen levels: required once completed or aborted, an empty JSON array when the checklist has no cell level), `altered` (copied from the definition: trigger), `content_hash` (required once completed or aborted), `started_at`, `last_changed_at` | Run | MOD-02b, CHK-14, CHK-37 |
 | `answers` | `id`, `run_id`, `step_key`, `state` (not_answered, passed, failed, skipped), `timer_started_at`, `held_ms`; one per step of a run | Answer | FIELD-01 |
-| `answer_values` | `id`, `run_id`, `answer_id`, `value_key`, `cell_id` or `battery_name` (or neither), `number_unscaled`, `number_scale`, `text_value`; one per value, subject and answer | Answer: "a value, the cell or battery it is about" | FIELD-02, CELL-21 |
+| `answer_values` | `id`, `run_id`, `answer_id`, `value_key`, `cell_id` (a cell of the unit of the run: trigger) or `battery_name` (or neither), `number_unscaled`, `number_scale`, `text_value`; one per value, subject and answer | Answer: "a value, the cell or battery it is about" | FIELD-02, CELL-21, MOD-02b |
 | `recorded_warnings` | `id`, `run_id`, `answer_id`, `answer_value_id` (both may be empty), `level`, `cause`, `limit_key`, `limit_side`, `limit_unscaled`, `limit_scale`, `limit_unit`, `limit_number_raises_level`, `limit_source`, `limit_edited_by_user` | Recorded warning | FIELD-04 (M3 records them) |
 | view `battery_values` | `unit_id`, `battery_name`, `run_id`, `status`, `run_date`, `run_time`, `step_key`, `value_key`, `number_unscaled`, `number_scale` | Battery: "a name on the unit, and the series of values recorded for it" | CELL-21 |
 
+The view `battery_values` reads completed and aborted runs only. A run in progress can still be cancelled, and REQUIREMENTS.md says "a cancelled checklist is not recorded, and so it is not in the statistics"; for an aborted one it says "Its values count in the statistics".
+
 Indexes: `runs_one_in_progress`, a unique index on the status of the runs in progress, so that the database holds at most one ("One checklist at a time"); `answer_values_one_per_subject`, one value per answer, value and subject.
 
-Foreign keys: nothing that a run points to (its unit, its definition, a cell of a value) can be deleted while the run exists; no `ON DELETE CASCADE` or `SET NULL` reaches a run table from outside. Deleting a run in progress (a cancel) deletes its answers, values and warnings with it.
+Foreign keys: no foreign key deletes in cascade, or sets to null, towards a run table, nor between two run tables. So `DROP TABLE runs` (or `answers`, `answer_values`) fails loudly on a connection with foreign keys on, instead of deleting the rows of the closed runs that point to it; a test shows it. Cancelling a run in progress ("a cancelled checklist is not recorded") is the one legitimate deletion of a run: `cancelRun` deletes its warnings, values, answers and the run itself, in that order, in one transaction. What a run points to (its unit, its definition, the cell of a value) is protected by these foreign keys, so only on a connection that has set `foreign_keys = ON`, which the application's own connection always does; a plain SQLite tool leaves them off. What a closed run freezes on every connection is the second wave.
+
+Other rules of the schema, each a trigger with its own message: a cell sits at a position its unit has; a unit's number of cells does not go below a position that one of its cells holds; a run is of a checklist of the model of its unit, never of a reminder (plan, "Data model": "A reminder is text only: it is never run"); a run carries the altered mark of its definition (REQUIREMENTS.md: "its records are marked as modified from the original"), and `startRun` copies it, never from the caller; a run keeps its unit, its definition and that mark; a value is about a cell of the unit of its run (MOD-02b). A unit, a definition or a cell that does not exist is left to the foreign keys.
+
+## One vocabulary with the file format
+
+Where the database stores a word that comes from a checklist file or from the cell types file, it stores the word of the file format (`lib/data/format`, the other task of this wave), exactly:
+
+| What | Words | Column, and whether a `CHECK` holds the list |
+|---|---|---|
+| The level of a limit or of a warning | `info`, `warning`, `critical` | `cell_type_levels.level`, `recorded_warnings.level` (CHECK) |
+| The side of a limit | `low`, `high` | `cell_type_levels.side`, `recorded_warnings.limit_side` (CHECK) |
+| The kind of a list | `checklist`, `reminder` | `checklist_definitions.kind` (CHECK) |
+| The origin of a checklist (and of a model) | `shipped`, `created`, `imported` | `checklist_definitions.origin`, `models.origin` (CHECK) |
+| The kind of a cell | `galvanic`, `solidState` | `cell_types.technology` (CHECK) |
+| The kind of the source of a limit | `printed`, `manual`, `requirements`, `arnaud`, `proposed`, `user` | `recorded_warnings.limit_source` (free text) |
+| The unit of a number | `mV`, `V`, `bar`, `%`, `s`, `min`, `h`, `months`, `years` | `cell_type_levels.unit`, `recorded_warnings.limit_unit` (free text) |
+
+The kinds of source and the units stay free text in the schema: the file format of version 1 is not frozen, and a new word there would otherwise be a new schema version that rebuilds `recorded_warnings`, a run table. Which words are accepted is then the business of the code that reads a file (the decoder of the format), not of this schema. A test that pins the two vocabularies together is written by the main session after the merge.
+
+The words that are only the database's own stay as they are: the status of a run (`in_progress`, `completed`, `aborted`), the state of an answer (`not_answered`, `passed`, `failed`, `skipped`), the origin of a run (`app`, `typed`, `scanned`).
 
 ## Immutability
 
 REQUIREMENTS.md: "Once a checklist is marked completed it is immutable: it can be neither modified nor deleted (in the first version at least)." (CHK-14) and "An aborted checklist is kept in the history and is immutable like a completed one." (CHK-37).
 
-The run tables are `runs` and every table with a foreign key to one of them: today `answers`, `answer_values`, `recorded_warnings`. Each child table carries its own `run_id`, tied to its parent by a composite foreign key, so that every trigger reads the status of the run directly. For each of them, `schema.drift` has three triggers, `BEFORE INSERT`, `BEFORE UPDATE` and `BEFORE DELETE`, that raise `closed run is immutable: <table>` when:
+The run tables are `runs`, every table with a foreign key to one of them, and every table with a column `run_id`, `answer_id` or `answer_value_id`: today `answers`, `answer_values`, `recorded_warnings`. Each such column must be a foreign key. Each child table carries its own `run_id`, tied to its parent by a composite foreign key, so that every trigger reads the status of the run directly. For each run table, `schema.drift` has three triggers, `BEFORE INSERT`, `BEFORE UPDATE` and `BEFORE DELETE`, for every row and every column, that raise `closed run is immutable: <table>`. The first condition of each `WHEN` is that the row belongs to a completed or aborted run (for an update: before or after the change); the others are joined to it by `OR` only, and refuse:
 
-- the row belongs to a completed or aborted run (for an update: before or after the change);
-- an insert, or an update of the key, would replace a row of a completed or aborted run (`INSERT OR REPLACE`, `REPLACE`, `UPDATE OR REPLACE`), through its `id` or, for `answer_values`, through the unique subject of a value (the answer it points to belongs to a closed run). The tests show this holding on a connection where `recursive_triggers` and `foreign_keys` are both off; the application's own connection has both on.
+- an insert, or an update of the key, that would replace a row of a completed or aborted run (`INSERT OR REPLACE`, `REPLACE`, `UPDATE OR REPLACE`), through its `id` or, for `answer_values`, through the unique subject of a value (the answer it points to belongs to a closed run);
+- a warning that points to an answer or a value of a closed run;
+- a run inserted as completed or aborted: a run starts in progress, and only an update closes it.
 
-For `runs`, the update trigger keys on the old status: the one update from in progress to completed or aborted passes, and the hash must be written in that same update (`completeRun` and `abortRun` take it; a `CHECK` refuses a closed run without one). The Dart layer turns the error into a `ClosedRunException`.
+These hold on any connection, also one where `recursive_triggers` and `foreign_keys` are both off; the tests show it. The application's own connection has both on.
 
-**There is no bypass.** REQUIREMENTS.md gives one exception: "An import replaces everything, completed checklists included: it is the one accepted exception to "neither modified nor deleted"." The plan settles how ("Upgrades", "How an import replaces everything"): "The whole database file is replaced, after it was checked; no row of a completed or aborted run is ever deleted by a statement, so the triggers need no bypass". So this layer has no flag, table, pragma or method that turns the triggers off, and no method that takes SQL. `test/data/immutability_test.dart` checks the sources of `lib/data/db` for statements that would (`DROP TRIGGER`, a pragma set off, raw execution outside the setup of the connection) and lists the methods of the interface, so that a new one is read in review. The import itself is milestone M11.
+For `runs`, the update trigger keys on the old status: the one update from in progress to completed or aborted passes, and the hash and the frozen copy of the cell-type levels must be there when it does (`completeRun` and `abortRun` take the hash; two `CHECK`s refuse a closed run without one or the other).
 
-What the triggers do not stop, as storage.md section 3 says: someone who edits the file with another tool, who can drop the triggers. A migration may also drop and recreate them (below).
+**There is no bypass.** REQUIREMENTS.md gives one exception: "An import replaces everything, completed checklists included: it is the one accepted exception to "neither modified nor deleted"." The plan settles how ("Upgrades", "How an import replaces everything"): "The whole database file is replaced, after it was checked; no row of a completed or aborted run is ever deleted by a statement, so the triggers need no bypass". So this layer has no flag, table, pragma or method that turns the triggers off, and no method that takes SQL. `test/data/immutability_test.dart` reads every statement of `lib/data/db` that runs outside drift's query builder, whatever its quotes (`execute`, `customStatement`, `customSelect`, `customUpdate`, `customInsert`, a raw `select`...), and every protection it could turn off (`DROP TRIGGER`, a pragma set off, a table dropped or rebuilt...), and fails on any that is not in its pinned list. The pinned list has the setup of each connection and its read-back, the reading of the settings, and one exemption: `lib/data/db/schema_upgrade.dart`, the migration file, with its four statements. The test also lists the methods of the interface, so that a new one is read in review. The import itself is milestone M11.
 
-Tests: `test/data/immutability_test.dart` finds the run tables from the foreign keys of the file, fails for a table without its three triggers, then tries every kind of change on every row of a completed and of an aborted run, from a second connection, with recursive triggers off and on, and through every write of the layer, also after the file was closed and reopened; and checks that a run in progress can still be changed, completed, aborted and cancelled.
+What the triggers do not stop, as storage.md section 3 says: someone who edits the file with another tool, who can drop the triggers. A migration also drops and recreates them (below).
+
+Tests: `test/data/immutability_test.dart` finds the run tables from the schema, fails for a table without its three triggers or with a trigger whose `WHEN` another condition can switch off, then tries every kind of change on every row of a completed and of an aborted run, from a second connection, with recursive triggers off and on, and through every write of the layer, also after the file was closed and reopened; and checks that a run in progress can still be changed, completed, aborted and cancelled.
+
+## Errors
+
+No type of drift or sqlite3 leaves the interface. `LocalDatabase` throws the exceptions of `local_database.dart`, read from the SQLite error itself (its extended result code and the start of its message, never the text of a drift error, which holds the values of the statement):
+
+| Exception | When |
+|---|---|
+| `ClosedRunException` | A trigger of immutability refused the write (result code 1811, `SQLITE_CONSTRAINT_TRIGGER`, and a message that starts with `closed run is immutable`). |
+| `RunAlreadyInProgressException` | The unique index of the runs in progress refused a second one. |
+| `ConstraintViolationException` with its `ConstraintKind` | A foreign key, a `CHECK`, a unique key, a `NOT NULL`, or another trigger of the schema (`rule`, with its message). |
+| `DatabaseFailureException` | Anything else: the name of the type of its cause, its text and its stack, as plain values. |
+
+The layer's own errors stay what they are: a `StateError` for a row that does not exist, an `ArgumentError` for a number that does not fit, thrown before anything is written. Each method says what it throws.
 
 ## Saving
 
-One transaction per field change: each write method of `LocalDatabase` (`saveStepState`, `saveStepTimer`, `saveValue`, `saveRunText`, `saveRunDateTime`, `recordWarning`) is one transaction, which also writes `last_changed_at` of the run (default P29 counts the 6 hours from it). A test writes, closes the file, reopens it and finds the values. A number that cannot be stored is refused before anything is written. The timing of a durable write on a phone is the next wave (`integration_test/durable_saving_test.dart`, gate of M2).
+One transaction per field change: each write method of `LocalDatabase` (`saveStepState`, `saveStepTimer`, `saveValue`, `saveRunText`, `saveRunDateTime`, `recordWarning`, `completeRun`, `abortRun`) is one transaction, which also writes `last_changed_at` of the run (default P29 counts the 6 hours from it); a test checks every one of them. A write that fails in the middle leaves nothing behind (tested for `saveValue` and `recordWarning`). A test writes, reads the values from a second, independent connection before the first one is closed, closes the file, reopens it and finds them again. The timing of a durable write on a phone is the next wave (`integration_test/durable_saving_test.dart`, gate of M2).
 
 ## Adding a schema version
 
@@ -77,23 +116,45 @@ drift's own scaffold ([drift migrations](https://drift.simonbinder.eu/migrations
 
 1. Change `schema.drift`, and raise `schemaVersion` in `app_database.dart`.
 2. Keep the new schema: `dart run drift_dev schema dump lib/data/db/app_database.dart drift_schemas/app_database/`, and commit the new `drift_schema_vN.json`. Never edit a kept file. `tools/check.sh` fails while the current schema differs from the kept file of its version.
-3. Generate the step helpers, `dart run drift_dev schema steps drift_schemas/app_database/ lib/data/db/schema_versions.g.dart`, add that command to the database step of `tools/check.sh`, and write the step from N-1 to N in a `migration` getter of `AppDriftDatabase` (`stepByStep`). A step that rebuilds a run table drops its triggers first and recreates them at its end: a migration is the one place where that is allowed (storage.md section 3, point 4), and it must be written in the migration file, which the source check of the immutability test then has to name.
-4. `test/data/migration_test.dart` upgrades from every kept version (the list comes from `drift_schemas/`). Add a case that fills a database of version N-1 with a completed and an aborted run (`verifier.schemaAt(N - 1)` and its raw database), migrates it, and checks that every row and every hash is unchanged and that the triggers refuse a change again.
+3. Generate the step helpers, `dart run drift_dev schema steps drift_schemas/app_database/ lib/data/db/schema_versions.g.dart`, add that command to the database step of `tools/check.sh`, and write the step from N-1 to N in a `migration` getter of `AppDriftDatabase`, which imports `schema_upgrade.dart` (the only file of `lib/data/db` allowed to):
+
+   ```dart
+   @override
+   MigrationStrategy get migration => MigrationStrategy(
+     onUpgrade: (m, from, to) => upgradeSchema(this, () async {
+       await m.runMigrationSteps(from: from, to: to, steps: migrationSteps(/* from1To2: ... */));
+       await recreateTriggersAndViews(m);
+     }),
+   );
+   ```
+
+4. **A step that rebuilds a run table** (any change that SQLite's `ALTER TABLE` cannot make: a column's type or constraint, a `CHECK`, a foreign key) calls `rebuildTable(m, table)` inside `upgradeSchema`, and the migration ends with `recreateTriggersAndViews(m)`. What `schema_upgrade.dart` does, and the parts of drift 2.35.4 it rests on (`lib/src/runtime/query_builder/migration.dart` in the pub cache):
+   - **Foreign keys off, before the transaction.** With them on, `DROP TABLE` first deletes every row of the table: with the cascades of the first version, that wiped the answers, values and warnings of every closed run (schema review, M1); without them, it now fails. `upgradeSchema` sets `PRAGMA foreign_keys = OFF` before its transaction and reads it back, since the pragma does nothing inside a transaction (it throws when it did not take). drift does the same: `alterTable` reads `PRAGMA foreign_keys` and, "if (foreignKeysEnabled)", runs "PRAGMA foreign_keys = OFF;" before its own transaction (lines 161-171), and the doc comment of `runMigrationSteps` gives the pattern `customStatement('PRAGMA foreign_keys = OFF')`, then `transaction(() => m.runMigrationSteps(...))`, then `PRAGMA foreign_key_check`, then `customStatement('PRAGMA foreign_keys = ON;')` (lines 594-614).
+   - **No row points to nothing before they are set on again.** drift's doc comment only asserts `PRAGMA foreign_key_check` in debug mode (lines 608-611), and `alterTable` says "We don't currently check step 9 and 10" (line 308). `upgradeSchema` runs `PRAGMA foreign_key_check` inside its transaction, before the commit, and throws when it returns a row: nothing of the migration is then kept. It sets `foreign_keys = ON` again in a `finally`, and reads it back.
+   - **The rebuild.** `rebuildTable` uses drift's `alterTable(TableMigration(table))`, which "will run the 12 step procedure recommended by sqlite" (lines 139-160): it creates `tmp_for_copy_<table>` with the current definition, copies every row, drops the old table, renames the copy, and, "Step 8: Re-create associated indexes, triggers and views", recreates those of that table from their old text (lines 176-306). It keeps the `id` of every row, so every foreign key still points to the same row.
+   - **The view `battery_values`.** `alterTable` "does not reliably handle views at the moment" (lines 156-157), and renaming a table that a view reads fails ("error in view battery_values: no such table: main.runs", schema review, M1). `rebuildTable` drops every view first.
+   - **The triggers and the view, recreated.** The triggers of a run table read the other run tables; `alterTable` only recreates those whose `tbl_name` is the rebuilt table, from their old text. `recreateTriggersAndViews` drops and creates every trigger and view of the current schema, as drift's `recreateAllViews` does for views (lines 104-117), so the file ends with them exactly as the new version writes them.
+   - **No other code may do this.** The source check of `test/data/immutability_test.dart` exempts `schema_upgrade.dart` and only it, with its four statements; nothing outside `lib/data/db` may import it.
+5. `test/data/migration_test.dart` upgrades from every kept version (the list comes from `drift_schemas/`). Add a case that fills a database of version N-1 with a completed and an aborted run (`verifier.schemaAt(N - 1)` and its raw database), migrates it, and compares every row of every run table, every trigger, the view and the indexes before and after, checks every hash, and that the triggers refuse a change again. The test "a migration that rebuilds the table runs" already does this for a rebuild of `runs` through drift's own upgrade path (a version N+1 of the current schema whose `onUpgrade` is the procedure above), and another shows that a migration that leaves a row pointing to nothing is rolled back with the foreign keys on again.
 
 ## Decisions taken
 
 | # | Decision | Why |
 |---|---|---|
 | 1 | The schema is written in SQL, in a `.drift` file, not in Dart table classes. | Triggers, `STRICT`, `CHECK` and partial indexes live there, and the file is readable by anyone who opens the database. |
-| 2 | No `drift_flutter`: our own opener on `NativeDatabase.createInBackground`, which sets the temporary folder of SQLite itself. | One code path for the phone and the tests; the opener takes its file from the caller, so it needs no plugin. `drift_flutter` would also pull in `sqlite3_flutter_libs`, an empty package at end of life (storage.md section 1). |
+| 2 | No `drift_flutter`: our own opener on `NativeDatabase.createInBackground`. | `drift_flutter` 0.3.1 opens the database the same way: it sets `sqlite3.tempDirectory`, then calls `NativeDatabase.createBackgroundConnection` (its `lib/src/native.dart`, lines 56-70 and 130-136). What it adds is not used here: a default folder and a temporary folder found through `path_provider` (the caller gives both), one connection shared across isolates through `IsolateNameServer`, the web. It would bring `path_provider` and two packages that "no longer do anything" (`sqlite3_flutter_libs 0.6.0+eol`, `sqlcipher_flutter_libs 0.7.0+eol`, its `pubspec.yaml`, lines 27-31; storage.md section 1). storage.md section 1 recommended it: the main session records the change. |
 | 3 | An answer is split in two tables: `answers` (one per step: the state and the timer) and `answer_values` (one per value and subject). | A step can hold several values: one per cell, a choice and a number, a typed text. |
 | 4 | A value may hold a number and a text at the same time. | What the run screen keeps while a number is being typed (for example "9.") is decided in M5; the column is there. |
 | 5 | Each child table of a run carries `run_id`, tied to its parent by a composite foreign key. | Every trigger reads the status of its run in one lookup, and a row cannot point to an answer of another run. |
-| 6 | The insert triggers also refuse to replace an existing row of a closed run, beside `recursive_triggers = ON`. | The protection then holds on any connection, also one that did not set the pragma. |
-| 7 | A completed or aborted run must have a hash: `completeRun` and `abortRun` take it. | The hash is written in the one update that closes the run, which the triggers allow. How it is computed is the next wave. |
+| 6 | The insert and update triggers also refuse to replace an existing row of a closed run, or to point a warning to an answer or value of one, beside `recursive_triggers = ON` and the foreign keys. | The protection of the run tables then holds on any connection, also one that set neither pragma. What a run points to (its unit, its definition, a cell) is protected by foreign keys, so only on a connection that set them, as the application's own always does. |
+| 7 | A completed or aborted run must have a hash and the frozen copy of its cell-type levels: `completeRun` and `abortRun` take the hash, `startRun` takes the copy. | Both are written before or in the one update that closes the run, which the triggers allow. How the hash is computed, and when the copy of the levels is taken, are the next wave. |
 | 8 | At most one run in progress, by a unique partial index. | "One checklist at a time"; storage.md section 3 proposes it. |
-| 9 | A unit's number of cells, and its hardware options, are checked against its model by foreign keys; a cell's position by a trigger. | Safe side: a unit cannot hold a number of cells its model does not allow. |
-| 10 | Generated code is not committed; `tools/check.sh` regenerates it; the coverage leaves out `lib/data/db/*.g.dart`. | The plan, "How step 7 is run"; default P18. |
+| 9 | A unit's number of cells, and its hardware options, are checked against its model by foreign keys; a cell's position by a trigger, and a unit's number of cells against its cells by another. | Safe side: a unit cannot hold a number of cells its model does not allow, nor a cell beyond its number of cells. |
+| 10 | Generated code is not committed; `tools/check.sh` regenerates it; the coverage leaves out `lib/data/db/*.g.dart` (the files of that folder only, as `.gitignore`). | The plan, "How step 7 is run"; default P18. |
 | 10b | The database step of `tools/check.sh` also dumps the current schema and compares it with the kept file of its version. | A change of the schema without a new version would otherwise pass, and the migration test would test nothing. It is a check beyond regenerating: the main session may keep or remove it. |
 | 11 | The manufacture date is stored as text `YYYY-MM` or `YYYY-MM-DD`; `ManufactureDate` lives in `lib/data/db`. | REQUIREMENTS.md: "the manufacture date is just a year and a month, with no day". It may move to `lib/core/dates` when another part needs it. |
 | 12 | Instants and durations are whole milliseconds, in UTC. | No floating point column; enough for a timer. |
+| 13 | No `ON DELETE CASCADE` towards or between run tables; `cancelRun` deletes the rows of a run explicitly. | A rebuild with foreign keys on then fails loudly instead of wiping the closed runs. |
+| 14 | The kinds of source and the units are free text; the other words of the file format have a `CHECK`. | See "One vocabulary with the file format". |
+| 15 | The errors are mapped in `drift_local_database.dart`, on the extended result code and the message of SQLite. | The text of a drift error holds the values of the statement, which a diver types. |
+| 16 | The value types copy their sets and lists into unmodifiable ones, and compare by value (a number with its scale). | They cross into the repositories of the next wave, which compare rows. |
