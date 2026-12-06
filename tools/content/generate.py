@@ -18,7 +18,14 @@ sealed (a public release is built from sealed sheets only, plan, gate 1). --ques
 docs/step-7/questions-for-arnaud.md, for the invented sheets of the tests.
 
 A sheet is read with the parser of tools/content/sheet.py, and a sheet that "sheet.py check" refuses is
-refused. Nothing is written for a refused sheet: the message names the sheet, the line and the reason.
+refused. The forms of the lines that it reads part by part are the patterns of sheet.py itself (LIMIT, rule_re,
+DURATION, VALUE, HOLDS, SHOWN, GRULE_VALUE, formula_re, PLACEHOLDER, PLACEHOLDER_FORM), never a copy: this script
+has no grammar of its own. Beyond them it only cuts at ", " the lists that the grammar of sheet.py writes so, and
+takes the identifiers out of a value that sheet.py has checked (the codes of Shows, Questions and Fills,
+"not O<n>", "battery B<n>", the "WP<n>" of a level). Nothing is
+written for a refused sheet: the message names the sheet, the line and the reason. A fault of this script on
+one sheet is reported with the name of the sheet, never as a traceback, and in the folder mode every other sheet
+is still tried.
 
 The output is the canonical text of the format: the bytes that the Dart encoder (format_encoder.dart,
 formatJsonText) writes for the file it decodes to. test/data/format/draft_sheets_test.dart holds it.
