@@ -2,23 +2,28 @@
 
 State of the project for a session that starts with no memory of the previous ones. Read [CLAUDE.md](../CLAUDE.md) and [REQUIREMENTS.md](../REQUIREMENTS.md) first; this file only adds what they do not say.
 
-Last updated: 2026-12-05 (the clock of this machine, US Pacific time), in step 7: milestone M0 has met its gate and keeps it; Arnaud answered the sheet of the application's texts in five rounds and REQUIREMENTS.md follows his answers; the first draft of the Sidewinder sheet is in his hands with 38 questions, which made him ask when development starts; milestone M2 was started at once (decision D20).
+Last updated: 2026-12-05 (the clock of this machine, US Pacific time), in step 7: milestone M0 has met its gate and keeps it; Arnaud answered the sheet of the application's texts in five rounds and REQUIREMENTS.md follows his answers; the first draft of the Sidewinder sheet is in his hands with 38 questions, which made him ask when development starts; milestone M2 is the next thing to do (decision D20), and he then asked for the context to be cleared.
 
 ## Do this first
 
 **Arnaud is tired of questions (2026-12-05): "how many more thousand questions must you ask before we start developing a freaking checklist application???" Decision D20 is the rule now: develop; decide presentation and behaviour yourself and record it in `docs/step-7/decisions.md`; ask him only about diving content, in one batch per unit, when he wants it. Do not open a session with a list of questions, and do not show him the last message again unless he asks.**
 
-1. Run `git status`, `git diff`, `git log --oneline -15`, `git worktree list` and `git branch`. Arnaud edits `docs/content/*.md` and `docs/step-7/questions-for-arnaud.md` himself: read his changes with `git diff`, never overwrite them. **Milestone M2 was started: see "Pending" just below; worktrees and branches of implementers may exist.**
+1. Run `git status`, `git diff`, `git log --oneline -15`, `git worktree list` and `git branch`. Arnaud edits `docs/content/*.md` and `docs/step-7/questions-for-arnaud.md` himself: read his changes with `git diff`, never overwrite them. **Milestone M2 is the next thing to do: see just below.**
 2. Read, whole: CLAUDE.md, REQUIREMENTS.md, and the plan, [step-5/plan.md](step-5/plan.md), in two parts (its end holds "Validation", "Open" and "Corrections of 2026-12-05", which has a second paragraph).
 3. Read the rest of this file, then go on with "Next". Tell Arnaud in a few lines what you start with and how many agents you launch.
 
-### Pending when this was written: milestone M2, first wave
+### Milestone M2 is the next thing to do; nothing is running
 
-Two `implementer` agents were working, each in its own worktree and branch (`git worktree list`): one on the database (`lib/data/db`, the schema of the plan's data model, immutability triggers, migrations, the durable write; it owns `pubspec.yaml` in this wave and adds the code generation step to `tools/check.sh`), one on the checklist file format (`lib/data/format`, the validator, the JSON Schema, `docs/step-7/checklist-format.md`). Their briefs are the script `m2-data-layer-wave-1` of that session.
+Arnaud asked for the context to be cleared just after the first wave of M2 was launched. The two agents had written nothing, so the workflow was stopped; its worktrees and branches are gone, and `main` is clean. **Start it again:** the script is [tools/workflows/m2-data-layer-wave-1.js](../tools/workflows/m2-data-layer-wave-1.js) (run it with the Workflow tool, `scriptPath`; read it first: it is the brief of the two tasks). It starts two `implementer` agents, each in its own worktree:
 
-When they have reported: for each branch, give a `reviewer` a detached checkout of its last commit (and a `domain-checker` is not needed: no domain value is in this wave); correct through the same implementer in its worktree (merge `main` into the branch first); then merge one branch at a time into `main` and run `tools/check.sh` after each merge. Record the "Decisions taken" of each report in `docs/step-7/decisions.md`. Then the second wave: the generator from the content sheets to the checklist files (with `test/data/format_test.dart`, which encodes every draft sheet), the repositories and the seeding of shipped definitions, the hash and the frozen copy of a run with the hash checks of the migration test, and the device test that times a durable save. The gate of M2 is in [step-7/gates.md](step-7/gates.md).
+- **the database** (`lib/data/db`): the SQLite file through drift, the schema of the plan's data model, the triggers that make a completed or aborted run immutable, the migration scaffold, the durable write; it owns `pubspec.yaml` in this wave, adds the code generation step to `tools/check.sh`, and writes `docs/step-7/database.md`;
+- **the checklist file format** (`lib/data/format`): the versioned JSON format that can say everything a content sheet says, its strict validator, its JSON Schema, and the specification `docs/step-7/checklist-format.md`.
 
-Then M1 (the measurement of the paper import: first put the two sheets of 2026-12-04 into the reference data) and M3.
+When they have reported: for each branch, give a `reviewer` a detached checkout of its last commit (no `domain-checker`: this wave holds no domain value); correct through the same implementer in its worktree (merge `main` into the branch first); merge one branch at a time into `main` and run `tools/check.sh` after each merge. Record the "Decisions taken" of each report in `docs/step-7/decisions.md`. Then the second wave: the generator from the content sheets to the checklist files (with `test/data/format_test.dart`, which encodes every draft sheet), the repositories and the seeding of shipped definitions, the hash and the frozen copy of a run with the hash checks of the migration test, and the device test that times a durable save. The gate of M2 is in [step-7/gates.md](step-7/gates.md). Two points the findings left to M2: the decimals of the units that default P3 does not name (M-3 of `requirements-findings.md`: decide it, decision D20), and R2 of his list (the installation date of cells created for a past checklist: keep the column empty until he answers; do not ask now).
+
+Then M1 (the measurement of the paper import: first put the two sheets of 2026-12-04 into the reference data), M3, and the cell types sheet (decision D18 gives the identifiers of its worksheet parts).
+
+**State of the repository at the clear:** everything is committed on the local `main`; `tools/check.sh` exits 0; no worktree, no branch but `main`, no agent, no Genymotion Cloud instance. Nothing was pushed, and he has not asked for a push. He said he will look at the Sidewinder sheet later.
 
 ### The two sheets that are in his hands (they wait for him; they block no development)
 
