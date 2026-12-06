@@ -1017,6 +1017,178 @@ class CorrectionRound(unittest.TestCase):
         self.assertNotIn('questions', at['texts'][0])
 
 
+class CorrectionReviewLeftovers(unittest.TestCase):
+    """The review of the correction round (docs/step-7/reviews/m2-wave-2a/correction-review-generator.md, "Does not
+    block the merge", 1): a whole number written with zeros in front. Each key of a sheet that the generator reads
+    as a whole number is tried with 5000 zeros in front, more than the 4300 digits that int() reads."""
+    refused = Refusals.refused
+    ZEROS = '0' * 5000
+
+    def same_file(self, name, a, b, prepare=None):
+        """The sheet with a, then with b in its place, gives the same file."""
+        with Folder() as f:
+            if prepare: prepare(f)
+            f.replace(name, a, a)   # a is in the sheet once
+            before = f.generate(name)
+            f.replace(name, a, b)
+            self.assertEqual(f.generate(name), before)
+            return json.loads(before)
+
+    def test_1_the_decimals_of_shown_on_a_part(self):
+        data = self.same_file('cell-types.md', '- Shown: 1 decimals, rounded\n',
+                              f'- Shown: {self.ZEROS}1 decimals, rounded\n')
+        self.assertEqual(data['worksheetDefinitions'][0]['parts'][1]['shown'], {'decimals': 1, 'rounding': 'rounded'})
+
+    def test_1_the_decimals_of_shown_on_a_column(self):
+        def decided(f):
+            f.replace('sample-unit.md', '- Shown: ? (Q9) decimals, cut\n', '- Shown: 2 decimals, cut\n')
+        data = self.same_file('sample-unit.md', '- Shown: 2 decimals, cut\n', f'- Shown: {self.ZEROS}2 decimals, cut\n',
+                              decided)
+        self.assertEqual(find(data, f'{P}.C4')['shown'], {'decimals': 2, 'rounding': 'cut'})
+
+    def test_1_cells_allowed_and_cells_by_default(self):
+        # "Cells by default" is one of "Cells allowed" as written (check 35 of sheet.py): both get the same zeros.
+        data = self.same_file('sample-unit.md', '- Cells allowed: 7, 11\n  - Origin: PROPOSED\n- Cells by default: 7\n',
+                              f'- Cells allowed: {self.ZEROS}7, {self.ZEROS}11\n  - Origin: PROPOSED\n'
+                              f'- Cells by default: {self.ZEROS}7\n')
+        self.assertEqual((data['model']['cellsAllowed'], data['model']['cellsByDefault']), ([7, 11], 7))
+        with Folder() as f:
+            line = f.replace('sample-unit.md', '- Cells allowed: 7, 11', f'- Cells allowed: 7, {self.ZEROS}7')
+            self.refused(f, 'sample-unit.md', line, 'a number of cells given twice')
+        with Folder() as f:
+            line = f.replace('sample-unit.md', '- Cells allowed: 7, 11', f'- Cells allowed: 7, {self.ZEROS}0')
+            self.refused(f, 'sample-unit.md', line, 'a number of cells below 1')
+
+    def test_1_zeros_in_front_of_a_number_too_large(self):
+        for name, a, b, words in (
+                ('sample-unit.md', '- Cells allowed: 7, 11', f'- Cells allowed: 7, {self.ZEROS}99999999999999999999',
+                 'a number of cells: the whole number'),
+                ('cell-types.md', '- Shown: 1 decimals, rounded', f'- Shown: {self.ZEROS}99999999999999999999 decimals, '
+                 'rounded', 'the number of decimals: the whole number')):
+            with Folder() as f:
+                line = f.replace(name, a, b)
+                self.refused(f, name, line, words)
+
+    def test_1_a_version_with_zeros_in_front_is_refused_by_sheet_py(self):
+        """The grammar of "Version" is [1-9]\\d* (sheet.py): "sheet.py check" refuses the sheet, with the line."""
+        for name, a in (('sample-unit.md', '- Version: 2'), ('cell-types.md', '- Version: 1'),
+                        ('app-texts.md', '- Version: 1')):
+            with Folder() as f:
+                line = f.replace(name, a, a.replace(': ', ': ' + self.ZEROS))
+                with self.assertRaises(gen.Refused) as e:
+                    f.generate(name)
+                msg = e.exception.message()
+                self.assertIn('"sheet.py check" refuses the sheet', msg)
+                self.assertIn(f':{line}:', msg)
+
+
+def zeros(text, code):
+    """text with every identifier of the code written with a zero in front: "LV4" -> "LV04". An item of a source
+    ("SAMPLE S1.7") is not a section: an "S" followed by a point and a digit is left as it is."""
+    tail = r'(?!\d)' + (r'(?!\.\d)' if code == 'S' else '')
+    return re.sub(r'(?<![A-Za-z0-9])' + code + r'([1-9]\d*)' + tail, code + r'0\1', text)
+
+
+class GeneratorLeftoversReview(unittest.TestCase):
+    """The review of the generator leftovers (docs/step-7/reviews/m2-wave-2b/review-generator-leftovers.md,
+    findings 1 and 2): where "sheet.py check" and the generator read the digits of one line differently."""
+
+    Q01 = ('### Q01\n- About: LV4, LV5\n- Question: Sample question zero one, invented for the tests?\n- Arnaud:\n\n')
+
+    ZERO = 'with a zero in front: the format writes the number of an identifier from 1, without a zero in front'
+
+    def zero_refusals(self, f, name):
+        """The lines that the generator refuses for an identifier with a zero in front, after "sheet.py check"
+        accepted the sheet; and no other reason."""
+        self.assertEqual(sheet.Sheet(f.path / name, ROOT, QUESTIONS).check().failures, [], name)
+        with self.assertRaises(gen.Refused) as e:
+            f.generate(name)
+        msg = e.exception.message()
+        self.assertNotIn('"sheet.py check" refuses the sheet', msg)
+        lines = msg.split('\n')
+        self.assertTrue(all(self.ZERO in l for l in lines), msg)
+        return {int(l.split(f'{f.path / name}:', 1)[1].split(':', 1)[0]) for l in lines}, msg
+
+    def test_1_an_identifier_written_with_a_zero_in_front_is_refused(self):
+        """checklist-format.md, "What the generator refuses": the format has one spelling for an identifier, its
+        number without a zero in front, and the decoder refuses "cell-types.Q01" and "cell-types.LV04".
+        "sheet.py check" accepts both; the generator refuses each where the sheet writes it: the heading of a
+        block, a marker "? (Qn)", a Questions line, a list of identifiers (About)."""
+        with Folder() as f:
+            heading = f.replace('cell-types.md', '### Q2\n', self.Q01 + '### Q2\n')
+            marker = f.replace('cell-types.md', '- Quantity: millivolts in oxygen\n- Limit: ? (Q1)\n',
+                               '- Quantity: millivolts in oxygen\n- Limit: ? (Q01)\n') + 1
+            questions = f.replace('cell-types.md', '- Limit: WP4\n- Questions: Q1\n', '- Limit: WP4\n- Questions: Q01, Q1\n') + 1
+            lines, msg = self.zero_refusals(f, 'cell-types.md')
+            self.assertEqual(lines, {heading, marker, questions})
+            self.assertIn(f'{f.path / "cell-types.md"}:{heading}: refused: the heading writes the identifier Q01 {self.ZERO}', msg)
+            self.assertIn(f':{marker}: refused: "Limit" writes the identifier Q01 ', msg)
+            self.assertIn(f':{questions}: refused: "Questions" writes the identifier Q01 ', msg)
+        with Folder() as f:
+            f.edit('cell-types.md', lambda t: zeros(t, 'LV'))
+            lines, msg = self.zero_refusals(f, 'cell-types.md')
+            self.assertIn(f.line_of('cell-types.md', '### Level LV04\n'), lines)
+            self.assertIn(f.line_of('cell-types.md', '- About: CT2, CT3, LV03, LV04, LV05\n'), lines)
+            self.assertIn('the heading writes the identifier LV04 ', msg)
+            self.assertIn('"About" writes the identifier LV05 ', msg)
+
+    def test_1_no_kind_of_identifier_with_a_zero_in_front_reaches_a_file(self):
+        """Each kind of identifier rewritten with a zero in front in every invented sheet, one kind at a time
+        (references from another sheet included: a unit sheet names WD, WP and TX): "sheet.py check" accepts every
+        sheet so rewritten, and the generator refuses each one that the rewrite changed, at every line where an
+        identifier of the kind stands outside a quoted text, and at no other line. So no sheet that the
+        generator accepts gives an identifier that the decoder refuses for its spelling ([1-9][0-9]*,
+        lib/data/format/format_values.dart, isBlockId)."""
+        tried = set()
+        for code in gen.ZERO_CODES:
+            with self.subTest(code=code), Folder() as f:
+                texts = {}
+                for name in NAMES:   # every sheet first: a sheet names identifiers of another
+                    before = (f.path / name).read_text(encoding='utf-8')
+                    texts[name] = (before, zeros(before, code))
+                    (f.path / name).write_text(texts[name][1], encoding='utf-8')
+                for name, (before, after) in texts.items():
+                    if after == before: continue
+                    lines, msg = self.zero_refusals(f, name)
+                    pairs = list(enumerate(zip(before.split('\n'), after.split('\n')), 1))
+                    changed = {n for n, (a, b) in pairs if a != b}
+                    # Every line that writes the kind outside a quoted text, but the counter "Last numbers".
+                    named = {n for n, (a, b) in pairs if sheet.outside(a) != sheet.outside(b)
+                             and not a.startswith('- Last numbers: ')}
+                    self.assertTrue(named, (code, name))
+                    self.assertLessEqual(named, lines, (code, name))
+                    self.assertLessEqual(lines, changed, (code, name))
+                    if code == 'V' and name == 'sample-unit.md':
+                        self.assertIn('the placeholder {V05.2} writes the identifier V05 with a zero in front', msg)
+                    tried.add(code)
+        self.assertEqual(tried, set(gen.ZERO_CODES))
+        self.assertEqual(tried, {'Q', 'L', 'S', 'R', 'V', 'O', 'B', 'W', 'C', 'M', 'N', 'CT', 'LV', 'WD', 'WP', 'GR', 'TX'})
+
+    def test_1_the_order_of_questions_is_by_number_then_text_without_int(self):
+        g = gen.Generator(FIX / 'cell-types.md', ROOT, QUESTIONS)
+        g.m = 'x'
+        many = '9' * 5000   # more digits than int() reads
+        self.assertEqual(g.questions(['Q10, Q2, Q02', None, f'Q{many}, Q1', 'Q2']),
+                         ['x.Q1', 'x.Q02', 'x.Q2', 'x.Q10', f'x.Q{many}'])
+
+    def test_2_check_35_compares_the_numbers_of_cells_as_written(self):
+        """checklist-format.md, "The generator": "007" is the number 7 for the generator, but check 35 of sheet.py
+        compares "Cells by default" with "Cells allowed" as written, so both cases of the review are refused by the
+        checker, and so by the generator, before a number is read."""
+        for allowed, default in (('007, 11', '7'), ('7, 11', '007')):
+            with self.subTest(allowed=allowed, default=default), Folder() as f:
+                f.replace('sample-unit.md', '- Cells allowed: 7, 11\n', f'- Cells allowed: {allowed}\n')
+                line = f.replace('sample-unit.md', '- Cells by default: 7\n', f'- Cells by default: {default}\n')
+                s = sheet.Sheet(f.path / 'sample-unit.md', ROOT, QUESTIONS).check()
+                out = io.StringIO()
+                s.report(out)
+                self.assertIn(f':{line}: check 35.cells-default ', out.getvalue())
+                with self.assertRaises(gen.Refused) as e:
+                    f.generate('sample-unit.md')
+                self.assertIn('"sheet.py check" refuses the sheet', e.exception.message())
+                self.assertIn('"Cells by default" is not one of "Cells allowed"', e.exception.message())
+
+
 @contextlib.contextmanager
 def mock_attr(owner, name, value):
     old = getattr(owner, name)

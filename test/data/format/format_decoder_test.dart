@@ -852,6 +852,13 @@ void main() {
           parts: const [],
           questions: twice,
         ),
+        // The review of the correction round (generator, "Does not block the
+        // merge", 2): the part had no case.
+        'part': () => WorksheetPart(
+          id: 'cell-types.WP1',
+          body: PartBody(filled: const Undecided('cell-types.Q1')),
+          questions: twice,
+        ),
         'general rule': () => GeneralRule(
           id: 'cell-types.GR1',
           what: 'x',
