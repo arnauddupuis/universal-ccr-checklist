@@ -176,6 +176,7 @@ Fields of version 1:
 |---|---|---|
 | `run.unitId` | the unit of the run: its row identifier, which the triggers keep ("Identifiers in the form") | `runs.unit_id` |
 | `run.definitionId` | its definition: its row identifier, which the triggers keep | `runs.definition_id` |
+| `run.definitionKey` | the key of its list in the frozen copy of its definition | `runs.definition_key` |
 | `run.status` | `completed` or `aborted` | `runs.status` |
 | `run.abortReason` | the reason of an abort, or null | `runs.abort_reason` |
 | `run.date` | `YYYY-MM-DD` | `runs.run_date` |
@@ -186,7 +187,8 @@ Fields of version 1:
 | `run.location` | text or null | `runs.location` |
 | `run.buddy` | text or null | `runs.buddy` |
 | `run.definitionJson` | the frozen checklist, the exact text stored | `runs.definition_json` |
-| `run.cellTypesJson` | the frozen levels, the exact text stored | `runs.cell_types_json` |
+| `run.cellTypesJson` | the frozen cell types file, the exact text stored | `runs.cell_types_json` |
+| `run.appTextsJson` | the frozen application texts file, the exact text stored | `runs.app_texts_json` |
 | `run.altered` | 0 or 1 | `runs.altered` |
 | `run.definitionOrigin` | `shipped`, `created`, `imported` | `runs.definition_origin` |
 | `run.unitCellCount` | the number of cells of the unit at the start | `runs.unit_cell_count` |

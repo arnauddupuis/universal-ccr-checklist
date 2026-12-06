@@ -295,12 +295,14 @@ void rules() {
 
     // The other copies are those of the unit and of the definitions above.
     const insert =
-        'INSERT INTO runs (unit_id, definition_id, status, run_date, origin, '
-        'definition_json, cell_types_json, altered, definition_origin, '
-        'unit_cell_count, unit_hardware_options_json, started_at, '
-        "last_changed_at) VALUES (?, ?, 'in_progress', '2026-01-02', 'app', "
+        'INSERT INTO runs (unit_id, definition_id, definition_key, status, '
+        'run_date, origin, definition_json, cell_types_json, app_texts_json, '
+        'altered, definition_origin, unit_cell_count, '
+        'unit_hardware_options_json, started_at, last_changed_at) VALUES '
+        '(?, ?, (SELECT definition_key FROM checklist_definitions WHERE id = '
+        "?2), 'in_progress', '2026-01-02', 'app', "
         '(SELECT body_json FROM checklist_definitions WHERE id = ?2), '
-        "'[]', ?, (SELECT origin FROM checklist_definitions WHERE id = "
+        "'[]', '[]', ?, (SELECT origin FROM checklist_definitions WHERE id = "
         '?2), 3, \'["invented-option"]\', 0, 0)';
     final reminder = definition(s.modelId, 'reminder', 0);
     final ofOtherModel = definition(otherModel, 'checklist', 0);

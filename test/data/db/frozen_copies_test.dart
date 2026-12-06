@@ -100,6 +100,7 @@ void main() {
         date: CalendarDate(2026, 1, 2),
         origin: RunOrigin.app,
         cellTypesJson: inventedCellTypesJson,
+        appTextsJson: inventedAppTextsJson,
       ),
     );
     final run = (await db.run(runId))!;
@@ -131,6 +132,7 @@ void main() {
           date: CalendarDate(2026, 1, 2),
           origin: RunOrigin.app,
           cellTypesJson: inventedCellTypesJson,
+          appTextsJson: inventedAppTextsJson,
         ),
       );
       await db.recordWarning(
@@ -288,21 +290,25 @@ void main() {
       // Every copy right, but the one given.
       String insert({
         String body = "'$inventedDefinitionJson'",
+        String key = "'invented-model.predive'",
         String origin = "'shipped'",
         String count = '3',
         String options = '\'["invented-option"]\'',
       }) =>
-          'INSERT INTO runs (unit_id, definition_id, status, run_date, '
-          'origin, definition_json, cell_types_json, altered, '
-          'definition_origin, unit_cell_count, unit_hardware_options_json, '
-          "started_at, last_changed_at) VALUES (${s.unitId}, "
-          "${s.definitionId}, 'in_progress', '2026-01-02', 'app', $body, "
-          "'[]', 0, $origin, $count, $options, 0, 0)";
+          'INSERT INTO runs (unit_id, definition_id, definition_key, status, '
+          'run_date, origin, definition_json, cell_types_json, '
+          'app_texts_json, altered, definition_origin, unit_cell_count, '
+          'unit_hardware_options_json, started_at, last_changed_at) VALUES '
+          "(${s.unitId}, ${s.definitionId}, $key, 'in_progress', "
+          "'2026-01-02', 'app', $body, '[]', '[]', 0, $origin, $count, "
+          '$options, 0, 0)';
       for (final wrong in [
         // The body of the definition, exactly: not another body, not the
         // same JSON written otherwise.
         insert(body: "'{}'"),
         insert(body: '\'{"invented":"fixture"}\''),
+        // The key of its list in that body.
+        insert(key: "'invented-model.other'"),
         insert(origin: "'imported'"),
         insert(count: '4'),
         insert(options: "'[]'"),
@@ -317,6 +323,8 @@ void main() {
       final run = db.lastInsertRowId;
       for (final change in [
         "definition_json = '{}'",
+        "definition_key = 'invented-model.other'",
+        "app_texts_json = '{}'",
         "definition_origin = 'created'",
         'unit_cell_count = 4',
         "unit_hardware_options_json = '[]'",

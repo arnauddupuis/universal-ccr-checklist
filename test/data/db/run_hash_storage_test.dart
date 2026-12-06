@@ -57,6 +57,7 @@ HashedRun readRaw(raw.Database db, int runId) {
   return HashedRun(
     unitId: r['unit_id'] as int,
     definitionId: r['definition_id'] as int,
+    definitionKey: r['definition_key'] as String,
     status: r['status'] as String,
     abortReason: r['abort_reason'] as String?,
     date: r['run_date'] as String,
@@ -68,6 +69,7 @@ HashedRun readRaw(raw.Database db, int runId) {
     buddy: r['buddy'] as String?,
     definitionJson: r['definition_json'] as String,
     cellTypesJson: r['cell_types_json'] as String,
+    appTextsJson: r['app_texts_json'] as String,
     altered: r['altered'] as int,
     definitionOrigin: r['definition_origin'] as String,
     unitCellCount: r['unit_cell_count'] as int,

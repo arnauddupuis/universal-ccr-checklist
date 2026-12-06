@@ -50,9 +50,30 @@ Future<LocalDatabase> openLocalDatabaseWithTemp(Directory dir) {
 /// An invented definition body, a JSON text: this layer never reads it.
 const String inventedDefinitionJson = '{"invented": "fixture"}';
 
-/// An invented frozen copy of the cell-type levels: an empty JSON array, as
-/// for a checklist that has no cell level.
+/// An invented frozen copy of the cell types file: an empty JSON array (this
+/// layer never reads it).
 const String inventedCellTypesJson = '[]';
+
+/// An invented frozen copy of the application texts file, a JSON text in no
+/// format that the application reads (this layer never reads it).
+const String inventedAppTextsJson = '{"invented": "application texts"}';
+
+/// An invented level of a cell type: a bound, invented.
+CellTypeLevel inventedLevel({
+  String levelKey = 'invented-level',
+  String value = '7.25',
+}) => CellTypeLevel(
+  levelKey: levelKey,
+  scope: LevelScope.type,
+  quantity: 'invented-quantity',
+  limit: BoundLevel(
+    level: WarningLevel.warning,
+    side: LimitSide.low,
+    numberRaisesLevel: false,
+    value: ExactDecimal.parse(value),
+    unit: 'mV',
+  ),
+);
 
 /// The identifiers of the invented data of [seed].
 class Seeded {
@@ -95,17 +116,7 @@ Future<Seeded> seed(LocalDatabase db) async {
   final cellTypeId = await db.addCellType(
     typeKey: 'invented-type',
     technology: CellTechnology.galvanic,
-    levels: [
-      CellTypeLevel(
-        levelKey: 'invented-level',
-        factor: 'invented-factor',
-        side: LimitSide.low,
-        level: WarningLevel.warning,
-        value: ExactDecimal.parse('7.25'),
-        unit: 'mV',
-        numberRaisesLevel: false,
-      ),
-    ],
+    levels: [inventedLevel()],
   );
   final cellId = await db.addCell(
     NewCell(
@@ -144,15 +155,21 @@ Future<int> startInventedRun(LocalDatabase db, Seeded s) => db.startRun(
     origin: RunOrigin.app,
     diverName: 'Invented diver',
     cellTypesJson: inventedCellTypesJson,
+    appTextsJson: inventedAppTextsJson,
   ),
 );
 
-/// An invented frozen copy of the cell-type levels that is not empty, for
+/// An invented frozen copy of the cell types file that is not empty, for
 /// the closed runs of [closedRun]: invented keys and numbers, in no format
 /// that the application reads (this layer never reads it).
 const String inventedLevelsJson =
     '[{"invented-type":"invented-type","levels":'
     '[{"invented-level":"invented-level","value":"7.25"}]}]';
+
+/// An invented frozen copy of the application texts file for the closed runs
+/// of [closedRun], other than [inventedAppTextsJson].
+const String inventedClosedAppTextsJson =
+    '{"invented": "application texts of a closed run"}';
 
 /// A run of [s] that holds a value in every field of the canonical form of
 /// its hash (docs/step-7/database.md, "Fields of version 1"): its texts, a
@@ -184,6 +201,7 @@ Future<int> closedRun(
       origin: RunOrigin.typed,
       diverName: 'Invented diver',
       cellTypesJson: inventedLevelsJson,
+      appTextsJson: inventedClosedAppTextsJson,
     ),
   );
   await db.saveRunText(runId, RunTextField.notes, 'Invented notes');

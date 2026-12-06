@@ -551,11 +551,12 @@ void main() {
     for (final status in _closed) {
       expectRefused(
         db,
-        'INSERT INTO runs (unit_id, definition_id, status, run_date, origin, '
-        'definition_json, cell_types_json, altered, content_hash, started_at, '
-        "last_changed_at) SELECT unit_id, definition_id, ?, run_date, origin, "
-        'definition_json, cell_types_json, altered, content_hash, started_at, '
-        'last_changed_at FROM runs WHERE id = ?',
+        'INSERT INTO runs (unit_id, definition_id, definition_key, status, '
+        'run_date, origin, definition_json, cell_types_json, app_texts_json, '
+        'altered, content_hash, started_at, last_changed_at) SELECT unit_id, '
+        'definition_id, definition_key, ?, run_date, origin, '
+        'definition_json, cell_types_json, app_texts_json, altered, '
+        'content_hash, started_at, last_changed_at FROM runs WHERE id = ?',
         [status, f.completed],
       );
     }
@@ -782,6 +783,7 @@ void main() {
       'addCellType',
       'cellTypes',
       'levelsOf',
+      'levels',
       'editLevel',
       'addCell',
       'setCellRemovalDate',
@@ -808,6 +810,8 @@ void main() {
       'batteryValues',
       'verifyRunHash',
       'verifyClosedRunHashes',
+      'writeShippedContent',
+      'databaseEngine',
       'connectionSettings',
       'close',
     ]);

@@ -33,6 +33,7 @@ const String runHashFormName = 'universal-ccr-checklist closed run';
 const List<String> runHashFieldsV1 = [
   'run.unitId',
   'run.definitionId',
+  'run.definitionKey',
   'run.status',
   'run.abortReason',
   'run.date',
@@ -44,6 +45,7 @@ const List<String> runHashFieldsV1 = [
   'run.buddy',
   'run.definitionJson',
   'run.cellTypesJson',
+  'run.appTextsJson',
   'run.altered',
   'run.definitionOrigin',
   'run.unitCellCount',
@@ -225,6 +227,7 @@ class HashedRun {
   const HashedRun({
     required this.unitId,
     required this.definitionId,
+    required this.definitionKey,
     required this.status,
     required this.abortReason,
     required this.date,
@@ -236,6 +239,7 @@ class HashedRun {
     required this.buddy,
     required this.definitionJson,
     required this.cellTypesJson,
+    required this.appTextsJson,
     required this.altered,
     required this.definitionOrigin,
     required this.unitCellCount,
@@ -252,6 +256,9 @@ class HashedRun {
 
   /// Its definition.
   final int definitionId;
+
+  /// The key of its list in its frozen copy, as stored.
+  final String definitionKey;
 
   /// Its status, as stored.
   final String status;
@@ -283,8 +290,11 @@ class HashedRun {
   /// The frozen copy of its definition, the exact text stored.
   final String definitionJson;
 
-  /// The frozen copy of the cell-type levels, the exact text stored.
+  /// The frozen copy of the cell types file, the exact text stored.
   final String cellTypesJson;
+
+  /// The frozen copy of the application texts file, the exact text stored.
+  final String appTextsJson;
 
   /// The altered mark of its definition: 0 or 1, as stored.
   final int altered;
@@ -398,6 +408,7 @@ Uint8List canonicalRunFormV1(HashedRun run) {
     [
       run.unitId,
       run.definitionId,
+      run.definitionKey,
       run.status,
       run.abortReason,
       run.date,
@@ -409,6 +420,7 @@ Uint8List canonicalRunFormV1(HashedRun run) {
       run.buddy,
       run.definitionJson,
       run.cellTypesJson,
+      run.appTextsJson,
       run.altered,
       run.definitionOrigin,
       run.unitCellCount,

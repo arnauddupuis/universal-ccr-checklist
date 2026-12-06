@@ -23,6 +23,7 @@ import 'package:universal_ccr_checklist/data/db/run_hash.dart';
 HashedRun inventedRun({
   int unitId = 1,
   int definitionId = 2,
+  String definitionKey = 'invented.L1',
   String status = 'completed',
   String? abortReason,
   String date = '2026-01-02',
@@ -34,6 +35,7 @@ HashedRun inventedRun({
   String? buddy = 'Invented buddy',
   String definitionJson = '{"invented": "fixture"}',
   String cellTypesJson = '[]',
+  String appTextsJson = '{"invented": "texts"}',
   int altered = 0,
   String definitionOrigin = 'shipped',
   int unitCellCount = 3,
@@ -46,6 +48,7 @@ HashedRun inventedRun({
 }) => HashedRun(
   unitId: unitId,
   definitionId: definitionId,
+  definitionKey: definitionKey,
   status: status,
   abortReason: abortReason,
   date: date,
@@ -57,6 +60,7 @@ HashedRun inventedRun({
   buddy: buddy,
   definitionJson: definitionJson,
   cellTypesJson: cellTypesJson,
+  appTextsJson: appTextsJson,
   altered: altered,
   definitionOrigin: definitionOrigin,
   unitCellCount: unitCellCount,
@@ -237,6 +241,7 @@ HashedRun withWarning(int i, HashedWarning Function(HashedWarning) change) =>
 final Map<String, HashedRun Function()> changeOfEachField = {
   'run.unitId': () => inventedRun(unitId: 9),
   'run.definitionId': () => inventedRun(definitionId: 9),
+  'run.definitionKey': () => inventedRun(definitionKey: 'invented.L2'),
   'run.status': () => inventedRun(status: 'aborted'),
   'run.abortReason': () => inventedRun(abortReason: 'Invented reason'),
   'run.date': () => inventedRun(date: '2026-01-03'),
@@ -249,6 +254,8 @@ final Map<String, HashedRun Function()> changeOfEachField = {
   'run.definitionJson': () =>
       inventedRun(definitionJson: '{"invented": "other"}'),
   'run.cellTypesJson': () => inventedRun(cellTypesJson: '[{}]'),
+  'run.appTextsJson': () =>
+      inventedRun(appTextsJson: '{"invented": "other texts"}'),
   'run.altered': () => inventedRun(altered: 1),
   'run.definitionOrigin': () => inventedRun(definitionOrigin: 'imported'),
   'run.unitCellCount': () => inventedRun(unitCellCount: 4),
@@ -467,9 +474,11 @@ void main() {
     expect(
       utf8.decode(canonicalRunFormV1(inventedRun())),
       '["universal-ccr-checklist closed run",1,'
-      '[1,2,"completed",null,"2026-01-02","03:04","Invented diver","app",'
+      '[1,2,"invented.L1","completed",null,"2026-01-02","03:04",'
+      '"Invented diver","app",'
       '"Invented notes","Invented place","Invented buddy",'
-      r'"{\"invented\": \"fixture\"}","[]",0,"shipped",3,'
+      r'"{\"invented\": \"fixture\"}","[]",'
+      r'"{\"invented\": \"texts\"}",0,"shipped",3,'
       '["invented-a","invented-b"],1000,2000],'
       '[["invented.R1","passed",1500,60000],'
       '["invented.R2","failed",null,null]],'
@@ -484,10 +493,12 @@ void main() {
       '0]]]',
     );
     // The SHA-256 of the text above, computed outside this code base, by
-    // Python's hashlib on 2026-12-05.
+    // Python's hashlib on 2026-12-06, when version 1, not yet closed, took
+    // the key of the list and the copy of the application texts file
+    // (docs/step-7/seeding.md, "What a run freezes").
     expect(
       runContentHash(inventedRun()),
-      '51094a8509c4a6c61be78b86037952171eb0ac4b5ebb4ae3919b640e5fedfe6b',
+      '8d5c67a903e40016e7a2443c8b084a4220d22cf2a36ea8ae6cfa4b72ccf55114',
     );
   });
 

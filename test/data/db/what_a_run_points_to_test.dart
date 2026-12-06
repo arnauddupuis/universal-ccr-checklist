@@ -33,16 +33,18 @@ const _beyond = 'value about a cell beyond the cells of its run';
 
 /// The columns of a run, in the order of [runOf].
 const _runColumns =
-    'id, unit_id, definition_id, status, run_date, origin, definition_json, '
-    'cell_types_json, altered, definition_origin, unit_cell_count, '
-    'unit_hardware_options_json, started_at, last_changed_at';
+    'id, unit_id, definition_id, definition_key, status, run_date, origin, '
+    'definition_json, cell_types_json, app_texts_json, altered, '
+    'definition_origin, unit_cell_count, unit_hardware_options_json, '
+    'started_at, last_changed_at';
 
 /// A SELECT of the values of [_runColumns] for a run in progress of the
 /// definition [definition] on the unit [unit], whose copies are right, under
 /// the key [id] (null: the one SQLite chooses).
 String runOf(int unit, int definition, {Object? id}) =>
-    'SELECT ${id ?? 'NULL'}, u.id, d.id, \'in_progress\', \'2026-01-02\', '
-    "'app', d.body_json, '[]', d.altered, d.origin, u.cell_count, "
+    'SELECT ${id ?? 'NULL'}, u.id, d.id, d.definition_key, \'in_progress\', '
+    "'2026-01-02', 'app', d.body_json, '[]', '[]', d.altered, d.origin, "
+    'u.cell_count, '
     "(SELECT json_group_array(option_key) FROM (SELECT option_key FROM "
     'unit_hardware_options WHERE unit_id = u.id ORDER BY option_key)), 0, 0 '
     'FROM units u, checklist_definitions d '
@@ -359,6 +361,7 @@ void main() {
             date: CalendarDate(2026, 1, 2),
             origin: RunOrigin.app,
             cellTypesJson: inventedCellTypesJson,
+            appTextsJson: inventedAppTextsJson,
           ),
         ),
         throwsA(
@@ -461,9 +464,14 @@ void main() {
           "INSERT INTO cell_types (type_key, technology) VALUES ('invented-t2', "
           "'solidState')",
         )
+        // What the seeding writes on a model: its name, and whether the
+        // installed application still ships it.
+        ..execute(
+          "UPDATE models SET name = NULL, retired = 1 WHERE id = ${s.modelId}",
+        )
         ..execute(
           "UPDATE models SET name = 'Renamed', model_key = 'invented-renamed', "
-          "origin = 'imported' WHERE id = ${s.modelId}",
+          "origin = 'imported', retired = 0 WHERE id = ${s.modelId}",
         )
         ..execute(
           "UPDATE checklist_definitions SET body_json = '{\"invented\": 2}', "
@@ -477,15 +485,20 @@ void main() {
           'copied_from_id = ${o.definitionId} '
           'WHERE id = ${f.closedRunsDefinitionId}',
         )
+        // Shipped, then retired by the seeding.
+        ..execute(
+          "UPDATE checklist_definitions SET origin = 'shipped', retired = 1 "
+          'WHERE id = ${f.closedRunsDefinitionId}',
+        )
         ..execute(
           "UPDATE cell_types SET type_key = 'invented-renamed-type', "
-          "technology = 'solidState' WHERE id = ${s.cellTypeId}",
+          "technology = 'solidState', retired = 1 WHERE id = ${s.cellTypeId}",
         )
         ..execute(
           "UPDATE cell_type_levels SET level_key = 'invented-renamed-level', "
-          "factor = 'invented-other-factor', side = 'high', level = "
+          "quantity = 'invented-other-quantity', side = 'high', level = "
           "'critical', value_unscaled = 1, value_scale = 0, unit = 'V', "
-          'number_raises_level = 1, edited = 1 '
+          'number_raises_level = 1, edited = 1, retired = 1 '
           'WHERE cell_type_id = ${s.cellTypeId}',
         )
         ..execute(

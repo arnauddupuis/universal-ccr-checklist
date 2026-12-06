@@ -43,8 +43,8 @@
             "name": "name",
             "getter_name": "name",
             "moor_type": "string",
-            "nullable": false,
-            "customConstraints": "NOT NULL",
+            "nullable": true,
+            "customConstraints": "CHECK (name IS NOT NULL OR origin = 'shipped')",
             "default_dart": null,
             "default_client_dart": null,
             "dsl_features": []
@@ -56,6 +56,16 @@
             "nullable": false,
             "customConstraints": "NOT NULL CHECK (origin IN ('shipped', 'created', 'imported'))",
             "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "retired",
+            "getter_name": "retired",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": "NOT NULL DEFAULT 0 CHECK (retired IN (0, 1) AND(retired = 0 OR origin = 'shipped'))",
+            "default_dart": "const CustomExpression('0')",
             "default_client_dart": null,
             "dsl_features": []
           }
@@ -349,9 +359,19 @@
             "name": "technology",
             "getter_name": "technology",
             "moor_type": "string",
-            "nullable": false,
-            "customConstraints": "NOT NULL CHECK (technology IN ('galvanic', 'solidState'))",
+            "nullable": true,
+            "customConstraints": "CHECK (technology IS NULL OR technology IN ('galvanic', 'solidState'))",
             "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "retired",
+            "getter_name": "retired",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": "NOT NULL DEFAULT 0 CHECK (retired IN (0, 1))",
+            "default_dart": "const CustomExpression('0')",
             "default_client_dart": null,
             "dsl_features": []
           }
@@ -385,11 +405,33 @@
             ]
           },
           {
+            "name": "level_key",
+            "getter_name": "levelKey",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL UNIQUE CHECK (length(level_key) > 0)",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              "unique"
+            ]
+          },
+          {
+            "name": "applies_to",
+            "getter_name": "appliesTo",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL CHECK (applies_to IN ('type', 'all', 'undecided'))",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
             "name": "cell_type_id",
             "getter_name": "cellTypeId",
             "moor_type": "int",
-            "nullable": false,
-            "customConstraints": "NOT NULL REFERENCES cell_types(id)ON DELETE CASCADE",
+            "nullable": true,
+            "customConstraints": "REFERENCES cell_types(id)ON DELETE CASCADE",
             "default_dart": null,
             "default_client_dart": null,
             "dsl_features": [
@@ -407,31 +449,21 @@
             ]
           },
           {
-            "name": "level_key",
-            "getter_name": "levelKey",
+            "name": "quantity",
+            "getter_name": "quantity",
             "moor_type": "string",
             "nullable": false,
-            "customConstraints": "NOT NULL CHECK (length(level_key) > 0)",
+            "customConstraints": "NOT NULL CHECK (length(quantity) > 0)",
             "default_dart": null,
             "default_client_dart": null,
             "dsl_features": []
           },
           {
-            "name": "factor",
-            "getter_name": "factor",
+            "name": "form",
+            "getter_name": "form",
             "moor_type": "string",
             "nullable": false,
-            "customConstraints": "NOT NULL CHECK (length(factor) > 0)",
-            "default_dart": null,
-            "default_client_dart": null,
-            "dsl_features": []
-          },
-          {
-            "name": "side",
-            "getter_name": "side",
-            "moor_type": "string",
-            "nullable": false,
-            "customConstraints": "NOT NULL CHECK (side IN ('low', 'high'))",
+            "customConstraints": "NOT NULL CHECK (form IN ('bound', 'tolerance', 'part', 'undecided'))",
             "default_dart": null,
             "default_client_dart": null,
             "dsl_features": []
@@ -440,38 +472,18 @@
             "name": "level",
             "getter_name": "level",
             "moor_type": "string",
-            "nullable": false,
-            "customConstraints": "NOT NULL CHECK (level IN ('info', 'warning', 'critical'))",
+            "nullable": true,
+            "customConstraints": "CHECK (level IS NULL OR level IN ('info', 'warning', 'critical'))",
             "default_dart": null,
             "default_client_dart": null,
             "dsl_features": []
           },
           {
-            "name": "value_unscaled",
-            "getter_name": "valueUnscaled",
-            "moor_type": "int",
-            "nullable": false,
-            "customConstraints": "NOT NULL",
-            "default_dart": null,
-            "default_client_dart": null,
-            "dsl_features": []
-          },
-          {
-            "name": "value_scale",
-            "getter_name": "valueScale",
-            "moor_type": "int",
-            "nullable": false,
-            "customConstraints": "NOT NULL CHECK (value_scale >= 0)",
-            "default_dart": null,
-            "default_client_dart": null,
-            "dsl_features": []
-          },
-          {
-            "name": "unit",
-            "getter_name": "unit",
+            "name": "side",
+            "getter_name": "side",
             "moor_type": "string",
-            "nullable": false,
-            "customConstraints": "NOT NULL",
+            "nullable": true,
+            "customConstraints": "CHECK (side IS NULL OR side IN ('low', 'high'))",
             "default_dart": null,
             "default_client_dart": null,
             "dsl_features": []
@@ -480,8 +492,78 @@
             "name": "number_raises_level",
             "getter_name": "numberRaisesLevel",
             "moor_type": "int",
-            "nullable": false,
-            "customConstraints": "NOT NULL CHECK (number_raises_level IN (0, 1))",
+            "nullable": true,
+            "customConstraints": "CHECK (number_raises_level IS NULL OR number_raises_level IN (0, 1))",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "value_unscaled",
+            "getter_name": "valueUnscaled",
+            "moor_type": "int",
+            "nullable": true,
+            "customConstraints": "",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "value_scale",
+            "getter_name": "valueScale",
+            "moor_type": "int",
+            "nullable": true,
+            "customConstraints": "CHECK (value_scale IS NULL OR value_scale >= 0)",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "distance_unscaled",
+            "getter_name": "distanceUnscaled",
+            "moor_type": "int",
+            "nullable": true,
+            "customConstraints": "",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "distance_scale",
+            "getter_name": "distanceScale",
+            "moor_type": "int",
+            "nullable": true,
+            "customConstraints": "CHECK (distance_scale IS NULL OR distance_scale >= 0)",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "distance_raises_level",
+            "getter_name": "distanceRaisesLevel",
+            "moor_type": "int",
+            "nullable": true,
+            "customConstraints": "CHECK (distance_raises_level IS NULL OR distance_raises_level IN (0, 1))",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "unit",
+            "getter_name": "unit",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": "",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "part_key",
+            "getter_name": "partKey",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": "CHECK (part_key IS NULL OR length(part_key) > 0)",
             "default_dart": null,
             "default_client_dart": null,
             "dsl_features": []
@@ -495,20 +577,35 @@
             "default_dart": null,
             "default_client_dart": null,
             "dsl_features": []
+          },
+          {
+            "name": "retired",
+            "getter_name": "retired",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": "NOT NULL DEFAULT 0 CHECK (retired IN (0, 1))",
+            "default_dart": "const CustomExpression('0')",
+            "default_client_dart": null,
+            "dsl_features": []
           }
         ],
         "is_virtual": false,
         "without_rowid": false,
         "constraints": [
-          "UNIQUE(cell_type_id, level_key)"
+          "CHECK((applies_to = 'type')=(cell_type_id IS NOT NULL))",
+          "CHECK((form IN ('bound', 'tolerance'))=(level IS NOT NULL))",
+          "CHECK((form IN ('bound', 'tolerance'))=(value_unscaled IS NOT NULL))",
+          "CHECK((form IN ('bound', 'tolerance'))=(value_scale IS NOT NULL))",
+          "CHECK((form IN ('bound', 'tolerance'))=(unit IS NOT NULL))",
+          "CHECK((form = 'bound')=(side IS NOT NULL))",
+          "CHECK((form = 'bound')=(number_raises_level IS NOT NULL))",
+          "CHECK((form = 'tolerance')=(distance_unscaled IS NOT NULL))",
+          "CHECK((form = 'tolerance')=(distance_scale IS NOT NULL))",
+          "CHECK((form = 'tolerance')=(distance_raises_level IS NOT NULL))",
+          "CHECK((form = 'part')=(part_key IS NOT NULL))",
+          "CHECK(edited = 0 OR form IN ('bound', 'tolerance'))"
         ],
-        "strict": true,
-        "unique_keys": [
-          [
-            "cell_type_id",
-            "level_key"
-          ]
-        ]
+        "strict": true
       }
     },
     {
@@ -695,8 +792,8 @@
             "name": "kind",
             "getter_name": "kind",
             "moor_type": "string",
-            "nullable": false,
-            "customConstraints": "NOT NULL CHECK (kind IN ('checklist', 'reminder'))",
+            "nullable": true,
+            "customConstraints": "CHECK (kind IS NULL OR kind IN ('checklist', 'reminder'))",
             "default_dart": null,
             "default_client_dart": null,
             "dsl_features": []
@@ -750,6 +847,16 @@
             "nullable": false,
             "customConstraints": "NOT NULL CHECK (json_valid(body_json))",
             "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "retired",
+            "getter_name": "retired",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": "NOT NULL DEFAULT 0 CHECK (retired IN (0, 1) AND(retired = 0 OR origin = 'shipped'))",
+            "default_dart": "const CustomExpression('0')",
             "default_client_dart": null,
             "dsl_features": []
           }
@@ -835,6 +942,16 @@
                 }
               }
             ]
+          },
+          {
+            "name": "definition_key",
+            "getter_name": "definitionKey",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL CHECK (length(definition_key) > 0)",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
           },
           {
             "name": "status",
@@ -942,6 +1059,16 @@
             "moor_type": "string",
             "nullable": false,
             "customConstraints": "NOT NULL CHECK (json_valid(cell_types_json))",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "app_texts_json",
+            "getter_name": "appTextsJson",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL CHECK (json_valid(app_texts_json))",
             "default_dart": null,
             "default_client_dart": null,
             "dsl_features": []
@@ -1794,7 +1921,7 @@
           3
         ],
         "name": "runs_start_on_a_checklist_of_its_model",
-        "sql": "CREATE TRIGGER runs_start_on_a_checklist_of_its_model BEFORE INSERT ON runs\n  WHEN EXISTS (SELECT 1 FROM checklist_definitions d, units u\n               WHERE d.id = NEW.definition_id AND u.id = NEW.unit_id\n                 AND (d.kind <> 'checklist' OR d.model_id <> u.model_id))\nBEGIN\n  SELECT RAISE(ABORT, 'run of a definition that is not a checklist of the model of its unit');\nEND;"
+        "sql": "CREATE TRIGGER runs_start_on_a_checklist_of_its_model BEFORE INSERT ON runs\n  WHEN EXISTS (SELECT 1 FROM checklist_definitions d, units u\n               WHERE d.id = NEW.definition_id AND u.id = NEW.unit_id\n                 AND (d.kind IS NOT 'checklist' OR d.model_id <> u.model_id))\nBEGIN\n  SELECT RAISE(ABORT, 'run of a definition that is not a checklist of the model of its unit');\nEND;"
       }
     },
     {
@@ -1832,7 +1959,7 @@
           4
         ],
         "name": "runs_start_with_the_copies_of_their_definition_and_unit",
-        "sql": "CREATE TRIGGER runs_start_with_the_copies_of_their_definition_and_unit BEFORE INSERT ON runs\n  WHEN EXISTS (SELECT 1 FROM checklist_definitions d\n               WHERE d.id = NEW.definition_id\n                 AND (d.origin <> NEW.definition_origin OR d.body_json IS NOT NEW.definition_json))\n    OR EXISTS (SELECT 1 FROM units u\n               WHERE u.id = NEW.unit_id AND u.cell_count <> NEW.unit_cell_count)\n    OR json_array_length(NEW.unit_hardware_options_json)\n       <> (SELECT count(*) FROM unit_hardware_options WHERE unit_id = NEW.unit_id)\n    OR EXISTS (SELECT 1 FROM json_each(NEW.unit_hardware_options_json) j WHERE j.type <> 'text')\n    OR EXISTS (SELECT 1 FROM unit_hardware_options o\n               WHERE o.unit_id = NEW.unit_id\n                 AND NOT EXISTS (SELECT 1 FROM json_each(NEW.unit_hardware_options_json) j\n                                 WHERE j.value = o.option_key))\nBEGIN\n  SELECT RAISE(ABORT, 'run without the copies of its definition and of its unit');\nEND;"
+        "sql": "CREATE TRIGGER runs_start_with_the_copies_of_their_definition_and_unit BEFORE INSERT ON runs\n  WHEN EXISTS (SELECT 1 FROM checklist_definitions d\n               WHERE d.id = NEW.definition_id\n                 AND (d.origin <> NEW.definition_origin OR d.body_json IS NOT NEW.definition_json\n                    OR d.definition_key IS NOT NEW.definition_key))\n    OR EXISTS (SELECT 1 FROM units u\n               WHERE u.id = NEW.unit_id AND u.cell_count <> NEW.unit_cell_count)\n    OR json_array_length(NEW.unit_hardware_options_json)\n       <> (SELECT count(*) FROM unit_hardware_options WHERE unit_id = NEW.unit_id)\n    OR EXISTS (SELECT 1 FROM json_each(NEW.unit_hardware_options_json) j WHERE j.type <> 'text')\n    OR EXISTS (SELECT 1 FROM unit_hardware_options o\n               WHERE o.unit_id = NEW.unit_id\n                 AND NOT EXISTS (SELECT 1 FROM json_each(NEW.unit_hardware_options_json) j\n                                 WHERE j.value = o.option_key))\nBEGIN\n  SELECT RAISE(ABORT, 'run without the copies of its definition and of its unit');\nEND;"
       }
     },
     {
@@ -1847,7 +1974,7 @@
           9
         ],
         "name": "runs_keep_their_unit_and_definition",
-        "sql": "CREATE TRIGGER runs_keep_their_unit_and_definition BEFORE UPDATE ON runs\n  WHEN OLD.status = 'in_progress'\n    AND (NEW.id IS NOT OLD.id\n         OR NEW.unit_id IS NOT OLD.unit_id OR NEW.definition_id IS NOT OLD.definition_id\n         OR NEW.definition_json IS NOT OLD.definition_json\n         OR NEW.altered IS NOT OLD.altered OR NEW.definition_origin IS NOT OLD.definition_origin\n         OR NEW.unit_cell_count IS NOT OLD.unit_cell_count\n         OR NEW.unit_hardware_options_json IS NOT OLD.unit_hardware_options_json)\nBEGIN\n  SELECT RAISE(ABORT, 'run keeps its unit, its definition, its key and the copies it started with');\nEND;"
+        "sql": "CREATE TRIGGER runs_keep_their_unit_and_definition BEFORE UPDATE ON runs\n  WHEN OLD.status = 'in_progress'\n    AND (NEW.id IS NOT OLD.id\n         OR NEW.unit_id IS NOT OLD.unit_id OR NEW.definition_id IS NOT OLD.definition_id\n         OR NEW.definition_json IS NOT OLD.definition_json\n         OR NEW.definition_key IS NOT OLD.definition_key\n         OR NEW.app_texts_json IS NOT OLD.app_texts_json\n         OR NEW.altered IS NOT OLD.altered OR NEW.definition_origin IS NOT OLD.definition_origin\n         OR NEW.unit_cell_count IS NOT OLD.unit_cell_count\n         OR NEW.unit_hardware_options_json IS NOT OLD.unit_hardware_options_json)\nBEGIN\n  SELECT RAISE(ABORT, 'run keeps its unit, its definition, its key and the copies it started with');\nEND;"
       }
     },
     {
@@ -2423,7 +2550,7 @@
       "sql": [
         {
           "dialect": "sqlite",
-          "sql": "CREATE TABLE IF NOT EXISTS \"models\" (\"id\" INTEGER NOT NULL PRIMARY KEY, \"model_key\" TEXT NOT NULL UNIQUE CHECK (length(model_key) > 0), \"name\" TEXT NOT NULL, \"origin\" TEXT NOT NULL CHECK (origin IN ('shipped', 'created', 'imported'))) STRICT;"
+          "sql": "CREATE TABLE IF NOT EXISTS \"models\" (\"id\" INTEGER NOT NULL PRIMARY KEY, \"model_key\" TEXT NOT NULL UNIQUE CHECK (length(model_key) > 0), \"name\" TEXT CHECK (name IS NOT NULL OR origin = 'shipped'), \"origin\" TEXT NOT NULL CHECK (origin IN ('shipped', 'created', 'imported')), \"retired\" INTEGER NOT NULL DEFAULT 0 CHECK (retired IN (0, 1) AND(retired = 0 OR origin = 'shipped'))) STRICT;"
         }
       ]
     },
@@ -2468,7 +2595,7 @@
       "sql": [
         {
           "dialect": "sqlite",
-          "sql": "CREATE TABLE IF NOT EXISTS \"cell_types\" (\"id\" INTEGER NOT NULL PRIMARY KEY, \"type_key\" TEXT NOT NULL UNIQUE CHECK (length(type_key) > 0), \"technology\" TEXT NOT NULL CHECK (technology IN ('galvanic', 'solidState'))) STRICT;"
+          "sql": "CREATE TABLE IF NOT EXISTS \"cell_types\" (\"id\" INTEGER NOT NULL PRIMARY KEY, \"type_key\" TEXT NOT NULL UNIQUE CHECK (length(type_key) > 0), \"technology\" TEXT CHECK (technology IS NULL OR technology IN ('galvanic', 'solidState')), \"retired\" INTEGER NOT NULL DEFAULT 0 CHECK (retired IN (0, 1))) STRICT;"
         }
       ]
     },
@@ -2477,7 +2604,7 @@
       "sql": [
         {
           "dialect": "sqlite",
-          "sql": "CREATE TABLE IF NOT EXISTS \"cell_type_levels\" (\"id\" INTEGER NOT NULL PRIMARY KEY, \"cell_type_id\" INTEGER NOT NULL REFERENCES cell_types(id)ON DELETE CASCADE, \"level_key\" TEXT NOT NULL CHECK (length(level_key) > 0), \"factor\" TEXT NOT NULL CHECK (length(factor) > 0), \"side\" TEXT NOT NULL CHECK (side IN ('low', 'high')), \"level\" TEXT NOT NULL CHECK (level IN ('info', 'warning', 'critical')), \"value_unscaled\" INTEGER NOT NULL, \"value_scale\" INTEGER NOT NULL CHECK (value_scale >= 0), \"unit\" TEXT NOT NULL, \"number_raises_level\" INTEGER NOT NULL CHECK (number_raises_level IN (0, 1)), \"edited\" INTEGER NOT NULL CHECK (edited IN (0, 1)), UNIQUE(cell_type_id, level_key)) STRICT;"
+          "sql": "CREATE TABLE IF NOT EXISTS \"cell_type_levels\" (\"id\" INTEGER NOT NULL PRIMARY KEY, \"level_key\" TEXT NOT NULL UNIQUE CHECK (length(level_key) > 0), \"applies_to\" TEXT NOT NULL CHECK (applies_to IN ('type', 'all', 'undecided')), \"cell_type_id\" INTEGER REFERENCES cell_types(id)ON DELETE CASCADE, \"quantity\" TEXT NOT NULL CHECK (length(quantity) > 0), \"form\" TEXT NOT NULL CHECK (form IN ('bound', 'tolerance', 'part', 'undecided')), \"level\" TEXT CHECK (level IS NULL OR level IN ('info', 'warning', 'critical')), \"side\" TEXT CHECK (side IS NULL OR side IN ('low', 'high')), \"number_raises_level\" INTEGER CHECK (number_raises_level IS NULL OR number_raises_level IN (0, 1)), \"value_unscaled\" INTEGER, \"value_scale\" INTEGER CHECK (value_scale IS NULL OR value_scale >= 0), \"distance_unscaled\" INTEGER, \"distance_scale\" INTEGER CHECK (distance_scale IS NULL OR distance_scale >= 0), \"distance_raises_level\" INTEGER CHECK (distance_raises_level IS NULL OR distance_raises_level IN (0, 1)), \"unit\" TEXT, \"part_key\" TEXT CHECK (part_key IS NULL OR length(part_key) > 0), \"edited\" INTEGER NOT NULL CHECK (edited IN (0, 1)), \"retired\" INTEGER NOT NULL DEFAULT 0 CHECK (retired IN (0, 1)), CHECK((applies_to = 'type')=(cell_type_id IS NOT NULL)), CHECK((form IN ('bound', 'tolerance'))=(level IS NOT NULL)), CHECK((form IN ('bound', 'tolerance'))=(value_unscaled IS NOT NULL)), CHECK((form IN ('bound', 'tolerance'))=(value_scale IS NOT NULL)), CHECK((form IN ('bound', 'tolerance'))=(unit IS NOT NULL)), CHECK((form = 'bound')=(side IS NOT NULL)), CHECK((form = 'bound')=(number_raises_level IS NOT NULL)), CHECK((form = 'tolerance')=(distance_unscaled IS NOT NULL)), CHECK((form = 'tolerance')=(distance_scale IS NOT NULL)), CHECK((form = 'tolerance')=(distance_raises_level IS NOT NULL)), CHECK((form = 'part')=(part_key IS NOT NULL)), CHECK(edited = 0 OR form IN ('bound', 'tolerance'))) STRICT;"
         }
       ]
     },
@@ -2495,7 +2622,7 @@
       "sql": [
         {
           "dialect": "sqlite",
-          "sql": "CREATE TABLE IF NOT EXISTS \"checklist_definitions\" (\"id\" INTEGER NOT NULL PRIMARY KEY, \"model_id\" INTEGER NOT NULL REFERENCES models(id), \"definition_key\" TEXT NOT NULL CHECK (length(definition_key) > 0), \"version\" TEXT NOT NULL CHECK (length(version) > 0), \"kind\" TEXT NOT NULL CHECK (kind IN ('checklist', 'reminder')), \"origin\" TEXT NOT NULL CHECK (origin IN ('shipped', 'created', 'imported')), \"altered\" INTEGER NOT NULL CHECK (altered IN (0, 1)), \"copied_from_id\" INTEGER REFERENCES checklist_definitions(id), \"body_json\" TEXT NOT NULL CHECK (json_valid(body_json)), UNIQUE(origin, definition_key, version)) STRICT;"
+          "sql": "CREATE TABLE IF NOT EXISTS \"checklist_definitions\" (\"id\" INTEGER NOT NULL PRIMARY KEY, \"model_id\" INTEGER NOT NULL REFERENCES models(id), \"definition_key\" TEXT NOT NULL CHECK (length(definition_key) > 0), \"version\" TEXT NOT NULL CHECK (length(version) > 0), \"kind\" TEXT CHECK (kind IS NULL OR kind IN ('checklist', 'reminder')), \"origin\" TEXT NOT NULL CHECK (origin IN ('shipped', 'created', 'imported')), \"altered\" INTEGER NOT NULL CHECK (altered IN (0, 1)), \"copied_from_id\" INTEGER REFERENCES checklist_definitions(id), \"body_json\" TEXT NOT NULL CHECK (json_valid(body_json)), \"retired\" INTEGER NOT NULL DEFAULT 0 CHECK (retired IN (0, 1) AND(retired = 0 OR origin = 'shipped')), UNIQUE(origin, definition_key, version)) STRICT;"
         }
       ]
     },
@@ -2504,7 +2631,7 @@
       "sql": [
         {
           "dialect": "sqlite",
-          "sql": "CREATE TABLE IF NOT EXISTS \"runs\" (\"id\" INTEGER NOT NULL PRIMARY KEY, \"unit_id\" INTEGER NOT NULL REFERENCES units(id), \"definition_id\" INTEGER NOT NULL REFERENCES checklist_definitions(id), \"status\" TEXT NOT NULL CHECK (status IN ('in_progress', 'completed', 'aborted')), \"abort_reason\" TEXT CHECK (abort_reason IS NULL OR status = 'aborted'), \"run_date\" TEXT NOT NULL CHECK (run_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND run_date >= '0001-01-01' AND date(run_date) IS run_date), \"run_time\" TEXT CHECK (run_time IS NULL OR(run_time GLOB '[0-9][0-9]:[0-9][0-9]' AND run_time < '24:00' AND time(run_time || ':00') IS run_time || ':00')), \"diver_name\" TEXT, \"origin\" TEXT NOT NULL CHECK (origin IN ('app', 'typed', 'scanned')), \"notes\" TEXT, \"location\" TEXT, \"buddy\" TEXT, \"definition_json\" TEXT NOT NULL CHECK (json_valid(definition_json)), \"cell_types_json\" TEXT NOT NULL CHECK (json_valid(cell_types_json)), \"altered\" INTEGER NOT NULL CHECK (altered IN (0, 1)), \"definition_origin\" TEXT NOT NULL CHECK (definition_origin IN ('shipped', 'created', 'imported')), \"unit_cell_count\" INTEGER NOT NULL CHECK (unit_cell_count > 0), \"unit_hardware_options_json\" TEXT NOT NULL CHECK (json_valid(unit_hardware_options_json) AND json_type(unit_hardware_options_json) = 'array'), \"content_hash\" TEXT CHECK (content_hash IS NULL OR(length(content_hash) = 64 AND content_hash NOT GLOB '*[^0-9a-f]*')), \"content_hash_form\" INTEGER CHECK (content_hash_form IS NULL OR content_hash_form >= 1), \"started_at\" INTEGER NOT NULL, \"last_changed_at\" INTEGER NOT NULL, CHECK((content_hash IS NULL)=(content_hash_form IS NULL)), CHECK((status = 'in_progress')=(content_hash IS NULL))) STRICT;"
+          "sql": "CREATE TABLE IF NOT EXISTS \"runs\" (\"id\" INTEGER NOT NULL PRIMARY KEY, \"unit_id\" INTEGER NOT NULL REFERENCES units(id), \"definition_id\" INTEGER NOT NULL REFERENCES checklist_definitions(id), \"definition_key\" TEXT NOT NULL CHECK (length(definition_key) > 0), \"status\" TEXT NOT NULL CHECK (status IN ('in_progress', 'completed', 'aborted')), \"abort_reason\" TEXT CHECK (abort_reason IS NULL OR status = 'aborted'), \"run_date\" TEXT NOT NULL CHECK (run_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND run_date >= '0001-01-01' AND date(run_date) IS run_date), \"run_time\" TEXT CHECK (run_time IS NULL OR(run_time GLOB '[0-9][0-9]:[0-9][0-9]' AND run_time < '24:00' AND time(run_time || ':00') IS run_time || ':00')), \"diver_name\" TEXT, \"origin\" TEXT NOT NULL CHECK (origin IN ('app', 'typed', 'scanned')), \"notes\" TEXT, \"location\" TEXT, \"buddy\" TEXT, \"definition_json\" TEXT NOT NULL CHECK (json_valid(definition_json)), \"cell_types_json\" TEXT NOT NULL CHECK (json_valid(cell_types_json)), \"app_texts_json\" TEXT NOT NULL CHECK (json_valid(app_texts_json)), \"altered\" INTEGER NOT NULL CHECK (altered IN (0, 1)), \"definition_origin\" TEXT NOT NULL CHECK (definition_origin IN ('shipped', 'created', 'imported')), \"unit_cell_count\" INTEGER NOT NULL CHECK (unit_cell_count > 0), \"unit_hardware_options_json\" TEXT NOT NULL CHECK (json_valid(unit_hardware_options_json) AND json_type(unit_hardware_options_json) = 'array'), \"content_hash\" TEXT CHECK (content_hash IS NULL OR(length(content_hash) = 64 AND content_hash NOT GLOB '*[^0-9a-f]*')), \"content_hash_form\" INTEGER CHECK (content_hash_form IS NULL OR content_hash_form >= 1), \"started_at\" INTEGER NOT NULL, \"last_changed_at\" INTEGER NOT NULL, CHECK((content_hash IS NULL)=(content_hash_form IS NULL)), CHECK((status = 'in_progress')=(content_hash IS NULL))) STRICT;"
         }
       ]
     },
@@ -2648,7 +2775,7 @@
       "sql": [
         {
           "dialect": "sqlite",
-          "sql": "CREATE TRIGGER runs_start_on_a_checklist_of_its_model BEFORE INSERT ON runs WHEN EXISTS (SELECT 1 FROM checklist_definitions AS d,units AS u WHERE d.id = NEW.definition_id AND u.id = NEW.unit_id AND(d.kind <> 'checklist' OR d.model_id <> u.model_id)) BEGIN SELECT RAISE (ABORT, 'run of a definition that is not a checklist of the model of its unit');END"
+          "sql": "CREATE TRIGGER runs_start_on_a_checklist_of_its_model BEFORE INSERT ON runs WHEN EXISTS (SELECT 1 FROM checklist_definitions AS d,units AS u WHERE d.id = NEW.definition_id AND u.id = NEW.unit_id AND(d.kind IS NOT 'checklist' OR d.model_id <> u.model_id)) BEGIN SELECT RAISE (ABORT, 'run of a definition that is not a checklist of the model of its unit');END"
         }
       ]
     },
@@ -2666,7 +2793,7 @@
       "sql": [
         {
           "dialect": "sqlite",
-          "sql": "CREATE TRIGGER runs_start_with_the_copies_of_their_definition_and_unit BEFORE INSERT ON runs WHEN EXISTS (SELECT 1 FROM checklist_definitions AS d WHERE d.id = NEW.definition_id AND(d.origin <> NEW.definition_origin OR d.body_json IS NOT NEW.definition_json)) OR EXISTS (SELECT 1 FROM units AS u WHERE u.id = NEW.unit_id AND u.cell_count <> NEW.unit_cell_count) OR json_array_length(NEW.unit_hardware_options_json) <> (SELECT count(*) FROM unit_hardware_options WHERE unit_id = NEW.unit_id) OR EXISTS (SELECT 1 FROM json_each(NEW.unit_hardware_options_json)AS j WHERE j.type <> 'text') OR EXISTS (SELECT 1 FROM unit_hardware_options AS o WHERE o.unit_id = NEW.unit_id AND NOT EXISTS (SELECT 1 FROM json_each(NEW.unit_hardware_options_json)AS j WHERE j.value = o.option_key)) BEGIN SELECT RAISE (ABORT, 'run without the copies of its definition and of its unit');END"
+          "sql": "CREATE TRIGGER runs_start_with_the_copies_of_their_definition_and_unit BEFORE INSERT ON runs WHEN EXISTS (SELECT 1 FROM checklist_definitions AS d WHERE d.id = NEW.definition_id AND(d.origin <> NEW.definition_origin OR d.body_json IS NOT NEW.definition_json OR d.definition_key IS NOT NEW.definition_key)) OR EXISTS (SELECT 1 FROM units AS u WHERE u.id = NEW.unit_id AND u.cell_count <> NEW.unit_cell_count) OR json_array_length(NEW.unit_hardware_options_json) <> (SELECT count(*) FROM unit_hardware_options WHERE unit_id = NEW.unit_id) OR EXISTS (SELECT 1 FROM json_each(NEW.unit_hardware_options_json)AS j WHERE j.type <> 'text') OR EXISTS (SELECT 1 FROM unit_hardware_options AS o WHERE o.unit_id = NEW.unit_id AND NOT EXISTS (SELECT 1 FROM json_each(NEW.unit_hardware_options_json)AS j WHERE j.value = o.option_key)) BEGIN SELECT RAISE (ABORT, 'run without the copies of its definition and of its unit');END"
         }
       ]
     },
@@ -2675,7 +2802,7 @@
       "sql": [
         {
           "dialect": "sqlite",
-          "sql": "CREATE TRIGGER runs_keep_their_unit_and_definition BEFORE UPDATE ON runs WHEN OLD.status = 'in_progress' AND(NEW.id IS NOT OLD.id OR NEW.unit_id IS NOT OLD.unit_id OR NEW.definition_id IS NOT OLD.definition_id OR NEW.definition_json IS NOT OLD.definition_json OR NEW.altered IS NOT OLD.altered OR NEW.definition_origin IS NOT OLD.definition_origin OR NEW.unit_cell_count IS NOT OLD.unit_cell_count OR NEW.unit_hardware_options_json IS NOT OLD.unit_hardware_options_json)BEGIN SELECT RAISE (ABORT, 'run keeps its unit, its definition, its key and the copies it started with');END"
+          "sql": "CREATE TRIGGER runs_keep_their_unit_and_definition BEFORE UPDATE ON runs WHEN OLD.status = 'in_progress' AND(NEW.id IS NOT OLD.id OR NEW.unit_id IS NOT OLD.unit_id OR NEW.definition_id IS NOT OLD.definition_id OR NEW.definition_json IS NOT OLD.definition_json OR NEW.definition_key IS NOT OLD.definition_key OR NEW.app_texts_json IS NOT OLD.app_texts_json OR NEW.altered IS NOT OLD.altered OR NEW.definition_origin IS NOT OLD.definition_origin OR NEW.unit_cell_count IS NOT OLD.unit_cell_count OR NEW.unit_hardware_options_json IS NOT OLD.unit_hardware_options_json)BEGIN SELECT RAISE (ABORT, 'run keeps its unit, its definition, its key and the copies it started with');END"
         }
       ]
     },

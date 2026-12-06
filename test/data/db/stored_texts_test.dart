@@ -147,22 +147,37 @@ void main() {
           technology: CellTechnology.galvanic,
           levels: const [],
         ),
-        for (final field in ['levelKey', 'factor', 'unit'])
+        for (final field in ['levelKey', 'quantity', 'unit'])
           field: () => db.addCellType(
             typeKey: 'invented-t',
             technology: CellTechnology.galvanic,
             levels: [
               CellTypeLevel(
                 levelKey: field == 'levelKey' ? bad : 'l',
-                factor: field == 'factor' ? bad : 'f',
-                side: LimitSide.low,
-                level: WarningLevel.info,
-                value: ExactDecimal.parse('1'),
-                unit: field == 'unit' ? bad : 'mV',
-                numberRaisesLevel: false,
+                scope: LevelScope.type,
+                quantity: field == 'quantity' ? bad : 'q',
+                limit: BoundLevel(
+                  level: WarningLevel.info,
+                  side: LimitSide.low,
+                  numberRaisesLevel: false,
+                  value: ExactDecimal.parse('1'),
+                  unit: field == 'unit' ? bad : 'mV',
+                ),
               ),
             ],
           ),
+        'partKey': () => db.addCellType(
+          typeKey: 'invented-t',
+          technology: CellTechnology.galvanic,
+          levels: [
+            CellTypeLevel(
+              levelKey: 'l',
+              scope: LevelScope.type,
+              quantity: 'q',
+              limit: PartLevel(bad),
+            ),
+          ],
+        ),
         for (final field in ['definitionKey', 'version', 'bodyJson'])
           field: () => db.addDefinition(
             NewDefinition(
@@ -174,7 +189,7 @@ void main() {
               bodyJson: field == 'bodyJson' ? inJson(bad, '{"t": "%"}') : '{}',
             ),
           ),
-        for (final field in ['diverName', 'cellTypesJson'])
+        for (final field in ['diverName', 'cellTypesJson', 'appTextsJson'])
           'run $field': () => db.startRun(
             NewRun(
               unitId: s.unitId,
@@ -183,6 +198,9 @@ void main() {
               origin: RunOrigin.app,
               diverName: field == 'diverName' ? bad : null,
               cellTypesJson: field == 'cellTypesJson'
+                  ? inJson(bad, '["%"]')
+                  : '[]',
+              appTextsJson: field == 'appTextsJson'
                   ? inJson(bad, '["%"]')
                   : '[]',
             ),
@@ -230,6 +248,7 @@ void main() {
         'limit unit': 'unit',
         'run diverName': 'diverName',
         'run cellTypesJson': 'cellTypesJson',
+        'run appTextsJson': 'appTextsJson',
       };
       final before = everything(rawOpen(dir));
       final twins = writesOf(twinOf(bad));
