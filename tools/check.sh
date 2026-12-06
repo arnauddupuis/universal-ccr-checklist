@@ -72,6 +72,12 @@ for sheet in docs/content/*.md; do
 done
 test "$sheets_ok" = 0
 
+step "checklist files (gate 1): generated from every sheet of docs/content, never written by hand"
+# One file per sheet in assets/checklists/ (not committed: docs/step-7/checklist-format.md, "The generator"),
+# so a shipped file can never differ from its sheet. The folder is emptied first; every sheet is tried, and a
+# sheet that cannot be generated fails this step. test/data/format/draft_sheets_test.dart decodes the files.
+python3 -I -B tools/content/generate.py folder docs/content assets/checklists
+
 step "the gates already met still hold: every requirement of those milestones has its proof"
 test -f tools/gates-done.txt
 DONE="$({ grep -v '^#' tools/gates-done.txt || [ $? -eq 1 ]; } | tr '\n' ' ')"   # grep exits 1 when the list is empty

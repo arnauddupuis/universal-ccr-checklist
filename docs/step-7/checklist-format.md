@@ -116,14 +116,14 @@ A file generated from a sheet says so in `sheet`:
 - **A file read as shipped must carry `sheet`:** without one, it is refused (`sheetMissing`). The cell types file and the application texts file are always read as shipped, so they always carry it. A shipped file can therefore never load as "not a draft" without proving that it is sealed.
 - **Nothing in `lib/data/format` decides what the application shows** for each state. REQUIREMENTS.md: "On a unit that I have not validated yet, the application shows a visible notice"; its text is TX8 of `app-texts.md`. Only `sealed` may ever count as validated by Arnaud; what is shown for `draft` and for `none` is decided by the screens (question F8 of [questions-for-arnaud.md](questions-for-arnaud.md) for a test build).
 - **A draft file** comes from a sheet that is not sealed (FORMAT.md, "Drafts": "A sheet that is not sealed can only produce a file marked as a draft.").
-- **A sealed file** carries the fingerprint of the seal, written by the generator of the next wave. The application does not recompute it.
+- **A sealed file** carries the fingerprint of the seal, written by the generator (see "The generator"). The application does not recompute it.
 - **A public release** is built only from sealed files (plan, gate 1). A build for the testers may carry drafts.
 
-**Three checks that `tools/check.sh` must run once the generator exists, not built yet** (milestone M2, second wave):
+**Three checks on the shipped files** (milestone M2, second wave; see "The generator"):
 
-1. the fingerprint of each sealed file is that of the last line of its sheet in `docs/content/VALIDATIONS.md` (FORMAT.md, "Sealing"), and the file regenerated from its sheet is the same bytes as the file shipped;
-2. a public release is built from sealed files only: the build of a release fails when one shipped file has `"state": "draft"`;
-3. the `version` of each list of a sealed model file is the `L<n>=` version of that list in the same line of `VALIDATIONS.md` (`sheet=` for the cell types and the application texts files).
+1. the fingerprint of each sealed file is that of the last line of its sheet in `docs/content/VALIDATIONS.md` (FORMAT.md, "Sealing"), and the file regenerated from its sheet is the same bytes as the file shipped. **Built:** the generator refuses a sealed sheet whose bytes before `## Validation` do not give its fingerprint, or whose fingerprint or date is not that of the last line of its sheet in `VALIDATIONS.md` (`check_seal` of `tools/content/generate.py`). The shipped files are not committed: `tools/check.sh` writes them again from the sheets at every run, so a shipped file is always the file regenerated from its sheet;
+2. a public release is built from sealed files only: the build of a release fails when one shipped file has `"state": "draft"`. **Built, wired to nothing yet:** the option `--sealed-only` of the generator refuses a sheet that is not sealed; the build of a public release (milestone M12) runs the generator with it;
+3. the `version` of each list of a sealed model file is the `L<n>=` version of that list in the same line of `VALIDATIONS.md` (`sheet=` for the cell types and the application texts files). **Built:** the generator compares the versions of the file it is about to write with that line (`check_versions`), and refuses the sheet when they differ.
 
 ### Where a checklist comes from: given by the caller
 
@@ -166,7 +166,7 @@ The format has **no key that says where a checklist comes from**. The plan: "A c
 
 ### The encoder and the model classes
 
-- **Equal models are encoded to the same bytes.** The entries of a text are written in the order of `formatLanguages` (`en`, `fr`, `es`, `de`, `pl`), the placeholders of an application text sorted by name. Every list keeps its own order: the order of a list is part of the file (the order of the rows, of the lists, of the sources the "About" tab names), and two models whose lists differ in order are not equal. The hash of a run and the comparison of a regenerated file (next wave) rest on this.
+- **Equal models are encoded to the same bytes.** The entries of a text are written in the order of `formatLanguages` (`en`, `fr`, `es`, `de`, `pl`), the placeholders of an application text sorted by name. Every list keeps its own order: the order of a list is part of the file (the order of the rows, of the lists, of the sources the "About" tab names), and two models whose lists differ in order are not equal. The hash of a run and the comparison of a regenerated file rest on this.
 - **The model is deeply immutable:** every list and map of a model class is copied and unmodifiable, also inside a `Known` that a constructor receives.
 - **The classes refuse what the format cannot write** (an `ArgumentError`): a formula with no divisor or two; a number of the domain that is negative, longer than 40 characters or whose digits do not fit a 64-bit integer; a duration or a divisor of zero; a sheet with a fingerprint and a date when it is a draft, or without them when it is sealed; a column with both a part and keys of its own, or neither; a text with no entry, in a language that is not one of the five, or with an entry that shows nothing or holds a refused character; a file whose default language is not one of the five, or with a text that has no entry in it (the file walks all its texts when it is built); a question named twice in one list of questions; a `LoadedModelFile` that keeps a sheet when its origin is not `shipped`. So every model the classes allow is written by the encoder without loss. The decoder reads it back to an equal model when its identifiers, references and placeholders follow this specification, which the classes do not check.
 
@@ -184,6 +184,38 @@ The format has **no key that says where a checklist comes from**. The plan: "A c
 - the keys each kind of row, value, part and list allows or asks for (`missingKey`, `notAllowedHere`), the sources a shipped file must give (`missingSource`), the key `sheet` a shipped model file must have, an undecided marker or `questions` outside a draft;
 - an integer written with a point, such as `1000.0`: JSON Schema 2020-12 counts it as an integer, the decoder refuses it; no keyword of the schema can refuse it;
 - a text of spaces or of characters that show nothing, a lone surrogate, a zero (of a duration or a divisor), a decimal whose digits do not fit a 64-bit integer, a key written twice, a text that nests deeper than 64 levels: the schema does not say these, a pattern could say the first two only roughly.
+
+## The generator
+
+`tools/content/generate.py` (standard library only) writes the files of this format from the content sheets (plan, gate 1: "The shipped file is generated from the validated sheet by a script, never written by hand."). It reads a sheet with the parser of `tools/content/sheet.py`, never with a grammar of its own, and follows the table "Sheet key, where it goes" below.
+
+```
+python3 -I -B tools/content/generate.py folder docs/content assets/checklists [--sealed-only]
+python3 -I -B tools/content/generate.py sheet <sheet.md> <out.json> [--sealed-only] [--questions <file>]
+```
+
+- **Where the files go.** The step "checklist files" of `tools/check.sh`, before the analysis and the tests of the code, empties `assets/checklists/` of its `*.json` files and writes one file per sheet of `docs/content` (every `*.md` but `FORMAT.md` and `VALIDATIONS.md`), named like its sheet: `sidewinder.md` gives `sidewinder.json`, `cell-types.md` gives `cell-types.json`, `app-texts.md` gives `app-texts.json`. The name of the sheet is unique in its folder and is the `sheet.file` of the file, so a file is traced to its sheet by its name. The folder is ignored by git: no generated file is committed (plan, "How step 7 is run": "Generated files are not committed"), so a shipped file can never differ from its sheet. Every sheet is tried, also after one is refused, and the step fails when one is refused. A build of the application (`flutter build`) needs the folder: run `tools/check.sh`, or the first command above, before it.
+- **The text** is the canonical text of the format: the bytes that `formatJsonText(encode…(x))` writes for the file `x` it decodes to (two spaces of indent, the characters that are not ASCII written as they are, the keys in the order of the encoder). `test/data/format/draft_sheets_test.dart` decodes every file of `assets/checklists/` as shipped, through `decodeModelFile` with the generated cell types and texts files (or, while `cell-types.md` does not exist, through `decodeModelFileAlone` and the check of the application texts only, which it prints), finds the state of its sheet, and encodes it again to the same bytes. It also generates and decodes the invented sheets of `tools/content/tests/fixtures`.
+- **The state of the sheet.** A sheet without its part `## Validation` gives `"state": "draft"`, also when `VALIDATIONS.md` holds an earlier seal of it. A sealed sheet gives `"state": "sealed"` with the `Fingerprint` and the date of its part `## Validation`, after the first and third checks of "The sheet behind a file". `--sealed-only` refuses a draft.
+- **Choices of the generator where the sheet grammar is finer than the format** (none is in a real sheet today): a `Formula` of which one identifier is `? (Qn)` is a whole undecided formula, since the format has no marker for one part of a formula; a tolerance whose one unit is `? (Qn)` and the other decided has an undecided `unit`; a question named twice in a `Questions` line is written once. A `MANUAL Mn` origin has the reference `Mn, <Page of the Quote block>`. The `? (Qn)` that FORMAT.md reads in a free text line (`Why`, `Page`, `What`, `Placeholder`) is not carried: the list of "Questions that are not in a value" names only the `Questions`, `Source`, `Place` and `Kept` lines.
+
+**What the generator refuses.** Nothing is written for a refused sheet, and the message names the sheet, the line and the reason:
+
+- a sheet that `python3 -I -B tools/content/sheet.py check` refuses (its failures are printed); a "not checked" line is not a refusal;
+- with `--sealed-only`, a sheet that is not sealed; a sealed sheet that fails the first or the third check of "The sheet behind a file";
+- the two cases of "Refused by the decoder and by no check of the sheets" below: a limit of a value, a part or a column in another unit than what it judges (or with a unit, on something without one), and `Shown` on a part or a column filled by the diver;
+- and these, which the decoder refuses and no check of the sheets refuses, each found by a sheet that `sheet.py check` accepts and that the decoder refused (M2, second wave). They are the agenda of the main session with FORMAT.md, like the two lists at the end of this document:
+  - a duration of zero, a divisor of zero, a default duration (`Default for`) that is not a number above zero in `s` or `min`;
+  - a decimal longer than 40 characters, or whose digits do not fit a 64-bit integer; a whole number (`Cells allowed`, `Cells by default`, `Version`, the decimals of `Shown`) that does not fit a 64-bit integer;
+  - a number of cells below 1 or given twice in `Cells allowed`; a placeholder of cell 0, or of a cell beyond the largest number of `Cells allowed`;
+  - a model `Id` that is `cell-types` or `app-texts`; a sheet whose file name is not small letters, digits and hyphens, then `.md`;
+  - a string that the decoder refuses (see "Texts and languages"): a control character, a character that overrides the direction of the text, or only characters that show nothing, in a quoted text, a `What`, a `Placeholder` line, a printed limit or duration, the reference of an origin;
+  - a limit with a number on a value of type `choice`, `text` or `date`;
+  - a `Limit` without value identifier (one that judges no value) with a `Hardware` sub-line;
+  - `Holds` of a `choice` or a `battery B<n>` (item 10 of the next list); `required` or `optional` on a part filled by the application or printed; a part filled by the diver whose `Holds` does not say `required` or `optional`; `Holds`, `Formula` or `Shown` on a column the form prints;
+  - a worksheet without a Column block; a worksheet definition without a Part block; an application text placeholder whose name is not small letters, digits and `_`, starting with a letter.
+
+The tests of the generator are `tools/content/tests/test_generate.py` (one case per refusal, each also decoded by the Dart decoder while it was written, which refused it) and `test/data/format/draft_sheets_test.dart`.
 
 ## A model file, key by key
 
@@ -696,7 +728,7 @@ Every key of the tables of keys of FORMAT.md ("Tables of keys"), table by table.
 
 ## What version 1 leaves open
 
-- **The three checks of `tools/check.sh` on the shipped files** (see "The sheet behind a file"): the fingerprint against `VALIDATIONS.md`, a public release from sealed files only, the versions of the lists against the validation line. Not built yet: the generator of the second wave of M2 builds them.
+- **A public release from sealed files only** (see "The sheet behind a file", second check): the option `--sealed-only` of the generator exists; the build of the release (M12) uses it.
 - **An import that said "draft"** (M8): `LoadedModelFile.droppedSheet` keeps the state; M8 decides that such an import keeps a notice, and what an imported file may show of a manufacturer's document.
 - **Translations.** FORMAT.md: "Translations are not in these sheets. Their files are defined when the first translation is due." The format carries one entry per language; how a translation is marked as validated, or as not checked by a human diver (REQUIREMENTS.md, "Languages"), is not in version 1. Until then the generator writes only the languages that may be shown.
 - **What the application shows for an undecided value** (question F9), and what a test build shows while the cell types or texts sheet is a draft (question F8).
