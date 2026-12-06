@@ -1,0 +1,19 @@
+# Options of the code generator of the database (drift_dev). docs/step-7/database.md says how the
+# generated code is made, and why none of it is committed.
+targets:
+  $default:
+    builders:
+      drift_dev:
+        options:
+          databases:
+            app_database: lib/data/db/app_database.dart
+          schema_dir: drift_schemas/
+          test_dir: test/data/db/generated/
+          sql:
+            dialect: sqlite
+            options:
+              # The SQLite that package:sqlite3 3.9.2 ships with the application
+              # (docs/step-5/research/storage.md, section 1: 3.54.1 observed).
+              version: "3.54"
+              modules:
+                - json1
