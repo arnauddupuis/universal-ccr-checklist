@@ -269,10 +269,14 @@ enum DatabaseFileProblem {
   schemaNotKept,
 }
 
-/// A database file was not opened, and nothing was written to it: it is
-/// left byte for byte as it was, with its `-wal` (docs/step-7/database.md,
-/// "The file and its connection", which says what SQLite may write in a
-/// `-shm` that was already there). The file is never deleted, renamed or
+/// A database file was not opened, and nothing of this application was
+/// written to it: it is left byte for byte as it was, with its `-wal`,
+/// except a file left with a hot journal (a transaction that another tool
+/// left half written in rollback journal mode), which SQLite rolls back
+/// before the file is checked: its bytes change and its `-journal` goes,
+/// its committed rows and its schema stay the same (docs/step-7/database.md,
+/// "The file and its connection", which also says what SQLite may write in
+/// a `-shm` that was already there). The file is never deleted, renamed or
 /// created again.
 final class DatabaseFileRefusedException extends LocalDatabaseException {
   /// A file refused for [problem]; [message] says it without any content of
