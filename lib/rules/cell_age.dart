@@ -26,8 +26,9 @@ const List<Quantity> ageQuantities = [
 /// judged. Every entry is about the cell only; the caller says which value
 /// it is attached to.
 ///
-/// A [typeKey] that is not a cell type of [cellTypes] gives one entry not
-/// judged, `cellTypeUnknown`, and nothing else.
+/// A [typeKey] that is not a cell type of [cellTypes] gives the warnings of
+/// a missing date, which do not depend on the type ([judgeMissingDates]),
+/// and one entry not judged, `cellTypeUnknown`, for its ages.
 RunJudgement judgeCellAge(
   RunCell cell,
   String typeKey,
@@ -37,8 +38,11 @@ RunJudgement judgeCellAge(
 }) {
   final place = RunPlace(cellId: cell.cellId);
   if (!cellTypes.cellTypes.any((t) => t.id == typeKey)) {
+    final dates = judgeMissingDates(cell, cellTypes);
     return RunJudgement(
+      warnings: dates.warnings,
       notJudged: [
+        ...dates.notJudged,
         NotJudged(
           place: place,
           what: null,
@@ -63,33 +67,13 @@ RunJudgement judgeCellAge(
             (level, type),
     ];
     final manufacture = quantity == Quantity.ageFromManufacture;
-    final missing = manufacture
-        ? (cell.manufacture == null
-              ? (
-                  missingManufactureLevelRule,
-                  WarningCause.cellManufactureDateMissing,
-                )
-              : null)
-        : (cell.installationDate == null
-              ? (
-                  missingInstallationLevelRule,
-                  WarningCause.cellInstallationDateMissing,
-                )
-              : null);
+    final missing = _missingDate(cell, quantity, cellTypes);
     if (missing != null) {
       // A cell without the date of this age: the warning that says so,
       // whatever its type, and no level of this age has anything to judge
       // (decision D39 (4); rules.md, R7, rules 6 and 7).
-      final (rule, cause) = missing;
-      final said = judgeEvent(
-        place: place,
-        cause: cause,
-        cellTypes: cellTypes,
-        rules: [rule],
-        ruleOf: (_) => (rule: rule, why: null),
-      );
-      warnings.addAll(said.warnings);
-      notJudged.addAll(said.notJudged);
+      warnings.addAll(missing.warnings);
+      notJudged.addAll(missing.notJudged);
       continue;
     }
     final start = manufacture
@@ -136,6 +120,50 @@ RunJudgement judgeCellAge(
     }
   }
   return RunJudgement(warnings: warnings, notJudged: notJudged);
+}
+
+/// The warnings that [cell] has no installation date (`GR12`) and no
+/// manufacture date (`GR7`), in that order, with what of them is not
+/// judged: from the dates of the cell alone, **whatever its type**, also a
+/// type that the file does not have or two types frozen by its values
+/// (decision D39 (4): "A cell without an installation date gets its info
+/// whatever its type"; rules.md, R7, rules 6, 7, 10 and 11).
+RunJudgement judgeMissingDates(RunCell cell, CellTypesFile cellTypes) {
+  final warnings = <JudgedWarning>[];
+  final notJudged = <NotJudged>[];
+  for (final quantity in ageQuantities) {
+    final missing = _missingDate(cell, quantity, cellTypes);
+    if (missing == null) continue;
+    warnings.addAll(missing.warnings);
+    notJudged.addAll(missing.notJudged);
+  }
+  return RunJudgement(warnings: warnings, notJudged: notJudged);
+}
+
+/// The warning that [cell] has no date to count [quantity] from, or null
+/// when it has one.
+RunJudgement? _missingDate(
+  RunCell cell,
+  Quantity quantity,
+  CellTypesFile cellTypes,
+) {
+  final (rule, cause) = quantity == Quantity.ageFromManufacture
+      ? (missingManufactureLevelRule, WarningCause.cellManufactureDateMissing)
+      : (
+          missingInstallationLevelRule,
+          WarningCause.cellInstallationDateMissing,
+        );
+  final missing = quantity == Quantity.ageFromManufacture
+      ? cell.manufacture == null
+      : cell.installationDate == null;
+  if (!missing) return null;
+  return judgeEvent(
+    place: RunPlace(cellId: cell.cellId),
+    cause: cause,
+    cellTypes: cellTypes,
+    rules: [rule],
+    ruleOf: (_) => EventAnswer.raises(rule),
+  );
 }
 
 /// The start of an age: a date, or why it is not known.

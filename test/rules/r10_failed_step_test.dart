@@ -233,6 +233,23 @@ void main() {
       ['nj cell-types.GR8/trial.Q34 @R7'],
       line: r'''| R10.17 | FIELD-35 | R7's tick undecided (`trial.Q34`), GR9's value made a number; R7 failed | not judged `cell-types.GR8`, question `trial.Q34`: the optional answer gives GR8, the mandatory one cannot be read, so the answers differ (decision D37 (d)) | `nj cell-types.GR8/trial.Q34 @R7` |''',
     ),
+    RuleRow(
+      'R10.18',
+      'FIELD-35',
+      field35,
+      (t, r) {
+        t.r7Tick = const Undecided('trial.Q34');
+        t.ruleValue('GR8', const Undecided('cell-types.Q73'));
+        t.ruleValue('GR9', const Undecided('cell-types.Q73'));
+        r.answer('R7', AnswerState.failed);
+      },
+      [
+        'info/failedStep/cell-types.GR8 @R7',
+        'nj cell-types.GR9/trial.Q34 raise @R7',
+        'nj cell-types.GR8/cell-types.Q73 raise @R7',
+      ],
+      line: r'''| R10.18 | FIELD-35 | R7's tick undecided (`trial.Q34`), GR8 and GR9 undecided with one question (`cell-types.Q73`); R7 failed | info / failedStep / `cell-types.GR8`, as R10.16; and the question `cell-types.Q73` named once, by the first of the two rules, beside the question of the tick: one entry for one question (decision 9.40; before: the entry of `cell-types.Q73` twice) | `info/failedStep/cell-types.GR8 @R7`; `nj cell-types.GR9/trial.Q34 raise @R7`; `nj cell-types.GR8/cell-types.Q73 raise @R7` |''',
+    ),
   ]);
 }
 

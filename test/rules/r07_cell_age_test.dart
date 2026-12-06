@@ -1000,6 +1000,62 @@ void main() {
       ['critical/cellInstallationDateMissing/cell-types.GR12 @R1.V1 c1'],
       line: r'''| R7.63 | CELL-33 | LV21 removed (CT21 has no level of the age from installation); cell 1 with no installation date | critical / cellInstallationDateMissing / `cell-types.GR12`: the warning does not depend on a level of the age from installation ("whatever its type", decision D39 (4)) | `critical/cellInstallationDateMissing/cell-types.GR12 @R1.V1 c1` |''',
     ),
+    row(
+      'R7.64',
+      'CELL-33',
+      cell33,
+      (t, r) {
+        r.typeOfCell[1] = 'cell-types.CT99';
+        r.dates(1, noInstallation: true);
+      },
+      [
+        'critical/cellInstallationDateMissing/cell-types.GR12 @R1.V1 c1',
+        'nj -/cellTypeUnknown @R1.V1 c1',
+      ],
+      line: r'''| R7.64 | CELL-33 | V1 = 45 about cell 1 froze `cell-types.CT99`, a type the file does not have; cell 1 with no installation date | critical / cellInstallationDateMissing / `cell-types.GR12`, and not judged, reason `cellTypeUnknown`, once: the warning of a missing date is given from the dates of the cell alone, whatever its type (decision D39 (4); before this row, only the entry not judged) | `critical/cellInstallationDateMissing/cell-types.GR12 @R1.V1 c1`; `nj -/cellTypeUnknown @R1.V1 c1` |''',
+    ),
+    row(
+      'R7.65',
+      'CELL-33',
+      cell33,
+      (t, r) {
+        r.value('R2', 'V2', '58.3', cell: 1, typeKey: 'cell-types.CT22');
+        r.dates(1, noInstallation: true);
+      },
+      [
+        'critical/cellInstallationDateMissing/cell-types.GR12 @R1.V1 c1',
+        'nj -/cellTypesDiffer @R1.V1 c1',
+      ],
+      line: r'''| R7.65 | CELL-33 | as R7.26 (cell 1 froze CT21 and CT22); cell 1 with no installation date | critical / cellInstallationDateMissing / `cell-types.GR12`, and not judged, reason `cellTypesDiffer`: whatever its type (decision D39 (4); before this row, only the entry not judged) | `critical/cellInstallationDateMissing/cell-types.GR12 @R1.V1 c1`; `nj -/cellTypesDiffer @R1.V1 c1` |''',
+    ),
+    row(
+      'R7.66',
+      'M4',
+      missingDate,
+      (t, r) {
+        r.typeOfCell[1] = 'cell-types.CT99';
+        r.dates(1, noManufacture: true);
+      },
+      [
+        'warning/cellManufactureDateMissing/cell-types.GR7 @R1.V1 c1',
+        'nj -/cellTypeUnknown @R1.V1 c1',
+      ],
+      line: r'''| R7.66 | M4 | V1 = 45 about cell 1 froze `cell-types.CT99`; cell 1 with no manufacture date | warning / cellManufactureDateMissing / `cell-types.GR7`, and not judged, reason `cellTypeUnknown`, once: for every cell (rule 6) | `warning/cellManufactureDateMissing/cell-types.GR7 @R1.V1 c1`; `nj -/cellTypeUnknown @R1.V1 c1` |''',
+    ),
+    row(
+      'R7.67',
+      'M4',
+      missingDate,
+      (t, r) {
+        r.value('R2', 'V2', '58.3', cell: 1, typeKey: 'cell-types.CT22');
+        r.dates(1, noManufacture: true);
+      },
+      [
+        'warning/cellManufactureDateMissing/cell-types.GR7 @R1.V1 c1',
+        'nj -/cellTypesDiffer @R1.V1 c1',
+      ],
+      line: r'''| R7.67 | M4 | as R7.26 (cell 1 froze CT21 and CT22); cell 1 with no manufacture date | warning / cellManufactureDateMissing / `cell-types.GR7`, and not judged, reason `cellTypesDiffer`: for every cell (rule 6) | `warning/cellManufactureDateMissing/cell-types.GR7 @R1.V1 c1`; `nj -/cellTypesDiffer @R1.V1 c1` |''',
+    ),
   ]);
 
   group('the calendar of decision E', () {
@@ -1051,8 +1107,43 @@ void main() {
       expect(later.warnings.single.place, const RunPlace(cellId: 1));
     });
 
+    test('judgeCellAge with a type key that the file does not have gives '
+        'the warning of a missing date, whatever its type (CELL-33, $cell33; '
+        'decision D39 (4)), and says once that its ages are not judged '
+        '(rules.md, R7, rules 7 and 11)', () {
+      final judged = judgeCellAge(
+        Run.cell(1, 1, installed: null, manufacture: null),
+        'cell-types.CT99',
+        Trial().cellTypes(),
+        d('2024-06-15'),
+      );
+      expect(
+        [for (final w in judged.warnings) (w.level, w.cause, w.limit.key)],
+        [
+          (
+            WarningLevel.critical,
+            WarningCause.cellInstallationDateMissing,
+            'cell-types.GR12',
+          ),
+          (
+            WarningLevel.warning,
+            WarningCause.cellManufactureDateMissing,
+            'cell-types.GR7',
+          ),
+        ],
+      );
+      expect(judged.notJudged, [
+        const NotJudged(
+          place: RunPlace(cellId: 1),
+          what: null,
+          why: Because(NotJudgedReason.cellTypeUnknown),
+        ),
+      ]);
+    });
+
     test('judgeCellAge with a type key that the file does not have says so, '
-        'once, and judges nothing (rules.md, R7, rule 11)', () {
+        'once, and judges nothing else for a cell with both dates (rules.md, '
+        'R7, rule 11)', () {
       final judged = judgeCellAge(
         Run.cell(1, 1, installed: '2020-01-01'),
         'cell-types.CT99',

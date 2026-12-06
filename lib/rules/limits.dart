@@ -293,11 +293,16 @@ final class EveryAnswer<T> extends FormatValue {
 /// higher. (d) Some answers raise and others do not, or one of them cannot
 /// tell: not judged, with the question of the part whose answers differ,
 /// the first in the order of [parts].
+///
+/// [allowed], when given, keeps only the answers it accepts (an answer that
+/// the format refuses is no answer); when it accepts none, every answer is
+/// kept, so that there is always one.
 EveryAnswer<T> everyAnswer<T>({
   required List<OpenPart> parts,
   required AnswerOutcome<T> Function(List<Object?> answer) outcomeOf,
   required bool Function(T a, T b) same,
   required bool Function(T a, T b) lower,
+  bool Function(List<Object?> answer)? allowed,
 }) {
   var answers = <List<Object?>>[const []];
   for (final part in parts) {
@@ -306,6 +311,17 @@ EveryAnswer<T> everyAnswer<T>({
         for (final value in part.answers) [...answer, value],
     ];
   }
+  if (allowed != null) {
+    final kept = answers.where(allowed).toList();
+    if (kept.isNotEmpty) answers = kept;
+  }
+  // The question named when no single part changes the outcome by itself
+  // (answers kept by [allowed] may differ in two parts at once): the first
+  // open part.
+  final firstOpen = parts
+      .map((p) => p.question)
+      .whereType<String>()
+      .firstOrNull;
   final outcomes = [for (final answer in answers) outcomeOf(answer)];
   bool alike(AnswerOutcome<T> a, AnswerOutcome<T> b) => switch ((a, b)) {
     (Raises<T>(value: final x), Raises<T>(value: final y)) => same(x, y),
@@ -314,7 +330,9 @@ EveryAnswer<T> everyAnswer<T>({
   final first = outcomes.first;
   if (outcomes.every((o) => alike(o, first))) return EveryAnswer(first);
   if (outcomes.every((o) => o is Raises<T>)) {
-    final why = WaitsFor(_differingPart(parts, answers, outcomes, alike)!);
+    final why = WaitsFor(
+      _differingPart(parts, answers, outcomes, alike) ?? firstOpen!,
+    );
     final raised = [for (final o in outcomes) (o as Raises<T>).value];
     var lowest = raised.first;
     for (final r in raised) {
@@ -323,14 +341,15 @@ EveryAnswer<T> everyAnswer<T>({
     return EveryAnswer(
       Raises(lowest),
       mayBeHigher: why,
-      alsoHigher: [
+      // One entry for one question, also when two general rules share it.
+      alsoHigher: {
         for (final (k, part) in parts.indexed)
           if (part.ofGeneralRule &&
               part.question != null &&
               part.question != why.question &&
               _changes(k, answers, outcomes, alike))
             WaitsFor(part.question!),
-      ],
+      }.toList(),
       raised: raised,
     );
   }
@@ -343,7 +362,8 @@ EveryAnswer<T> everyAnswer<T>({
     CannotTell(
       WaitsFor(
         _differingPart(parts, answers, outcomes, sameKind) ??
-            _differingPart(parts, answers, outcomes, alike)!,
+            _differingPart(parts, answers, outcomes, alike) ??
+            firstOpen!,
       ),
     ),
   );

@@ -84,14 +84,7 @@ final class ResolvedDuration extends DurationResolution {
   /// Whether a test really held for [held] reached this duration: held at
   /// least as long, whatever its kind (decision D39 (1)). Exact: the time
   /// held, in microseconds, against the number of the file in its unit.
-  bool reachedBy(Duration held) {
-    final perUnit = switch (unit) {
-      DurationUnit.seconds => Duration.microsecondsPerSecond,
-      DurationUnit.minutes => Duration.microsecondsPerMinute,
-    };
-    return ExactDecimal.fromInt(held.inMicroseconds) >=
-        number * ExactDecimal.fromInt(perUnit);
-  }
+  bool reachedBy(Duration held) => _reached(held, number, unit);
 
   @override
   List<Object?> get props => [
@@ -102,6 +95,17 @@ final class ResolvedDuration extends DurationResolution {
     keepGoingQuestion,
     generalRule,
   ];
+}
+
+/// Whether [held] is at least [number] [unit]: exact, the time held in
+/// microseconds against the number of the file in its unit.
+bool _reached(Duration held, ExactDecimal number, DurationUnit unit) {
+  final perUnit = switch (unit) {
+    DurationUnit.seconds => Duration.microsecondsPerSecond,
+    DurationUnit.minutes => Duration.microsecondsPerMinute,
+  };
+  return ExactDecimal.fromInt(held.inMicroseconds) >=
+      number * ExactDecimal.fromInt(perUnit);
 }
 
 /// The duration is not decided, [why].
@@ -170,12 +174,18 @@ DurationResolution resolveDurationAs(
   CellTypesFile cellTypes,
 ) => _resolve(row, role, role != null, cellTypes);
 
-DurationResolution _resolve(
-  ChecklistRow row,
-  StepRole? role,
-  bool hasRole,
-  CellTypesFile cellTypes,
-) {
+/// The roles that a general rule can give a duration by default: the format
+/// gives `defaultFor` only these two (checklist-format.md, "General rules":
+/// "`defaultFor` (`negativeCheck` or `positiveCheck`, at most one rule
+/// each"); rules.md, R11, rule 1. A pre-breathe without a duration has none.
+const Set<StepRole> _rolesWithDefault = {
+  StepRole.negativeCheck,
+  StepRole.positiveCheck,
+};
+
+/// The duration of [row] that [role] takes: its one duration given without
+/// a role, or the one given for [role]; null when there is none.
+StepDuration? _chosen(ChecklistRow row, StepRole? role) {
   final durations = row.durations;
   StepDuration? chosen;
   final single = durations.singleOrNull;
@@ -186,13 +196,24 @@ DurationResolution _resolve(
       if (d.forRole == role) chosen = d;
     }
   }
+  return chosen;
+}
+
+DurationResolution _resolve(
+  ChecklistRow row,
+  StepRole? role,
+  bool hasRole,
+  CellTypesFile cellTypes,
+) {
+  final chosen = _chosen(row, role);
   switch (chosen) {
     case null:
       // A row with the role and no duration for it: the general rule of the
-      // role (REQUIREMENTS.md, "Timed steps": the default applies "When
-      // neither the checklist nor the manufacturer's manual gives a
-      // duration"); "keep going" is then not given.
-      return hasRole && role != null
+      // role, for the negative and the positive check only (REQUIREMENTS.md,
+      // "Timed steps": the default applies "When neither the checklist nor
+      // the manufacturer's manual gives a duration for the negative or the
+      // positive check"); "keep going" is then not given.
+      return hasRole && role != null && _rolesWithDefault.contains(role)
           ? _fromGeneralRule(role, cellTypes, null)
           : const NoDuration();
     case UndecidedDuration(:final question):
@@ -225,11 +246,15 @@ DurationResolution _timed(TimedDuration d) {
   );
 }
 
-DurationResolution _fromGeneralRule(
+/// The default duration of [role]: the general rule whose `defaultFor` is
+/// [role], its number and unit, and its kind as the file has it; or why it
+/// cannot be used. Its kind left open is the question, unless [anyKind]
+/// (a time held, decision D39 (1): "whatever the kind of that duration").
+Object _readDefault(
   StepRole role,
-  CellTypesFile cellTypes,
-  Decided<bool>? keepGoing,
-) {
+  CellTypesFile cellTypes, {
+  required bool anyKind,
+}) {
   GeneralRule? rule;
   for (final g in cellTypes.generalRules) {
     if (g.defaultFor == role) rule = rule ?? g;
@@ -246,7 +271,7 @@ DurationResolution _fromGeneralRule(
   }
   final kindPart = rule.kind;
   if (kindPart == null) return form;
-  if (kindPart is Undecided<DurationKind>) {
+  if (!anyKind && kindPart is Undecided<DurationKind>) {
     return DurationNotDecided(WaitsFor(kindPart.question));
   }
   final number = value.valueOrNull;
@@ -257,10 +282,29 @@ DurationResolution _fromGeneralRule(
     _ => null,
   };
   if (unit == null || number.number <= ExactDecimal.zero) return form;
-  final kind = kindPart.valueOrNull!;
+  return (rule: rule, number: number.number, unit: unit, kind: kindPart);
+}
+
+/// A default read by [_readDefault].
+typedef _Default = ({
+  GeneralRule rule,
+  ExactDecimal number,
+  DurationUnit unit,
+  Decided<DurationKind> kind,
+});
+
+DurationResolution _fromGeneralRule(
+  StepRole role,
+  CellTypesFile cellTypes,
+  Decided<bool>? keepGoing,
+) {
+  final read = _readDefault(role, cellTypes, anyKind: false);
+  if (read is! _Default) return read as DurationNotDecided;
+  final kind = read.kind.valueOrNull!;
+  final rule = read.rule;
   return ResolvedDuration(
-    number: number.number,
-    unit: unit,
+    number: read.number,
+    unit: read.unit,
     kind: kind,
     keepGoing: keepGoing == null
         ? (kind == DurationKind.maximum
@@ -298,4 +342,94 @@ StepRole? _singleRole(ChecklistRow row) {
       if (r is Known<StepRole>) r.value,
   ];
   return known.length == row.roles.length ? known.singleOrNull : null;
+}
+
+/// What a time held is compared with ([timeToReachAs]).
+sealed class TimeToReach extends FormatValue {
+  const TimeToReach();
+}
+
+/// The number and the unit of a duration, whatever its kind.
+final class ReachDuration extends TimeToReach {
+  /// [number] [unit].
+  const ReachDuration(this.number, this.unit);
+
+  /// The number, above zero.
+  final ExactDecimal number;
+
+  /// Its unit.
+  final DurationUnit unit;
+
+  /// Whether a test really held for [held] reached it: held at least as
+  /// long (decision D39 (1)), exactly.
+  bool reachedBy(Duration held) => _reached(held, number, unit);
+
+  @override
+  List<Object?> get props => [number, unit];
+}
+
+/// The duration is not decided, [why].
+final class ReachNotDecided extends TimeToReach {
+  /// Not decided.
+  const ReachNotDecided(this.why);
+
+  /// The question it waits for, or the reason.
+  final Why why;
+
+  @override
+  List<Object?> get props => [why];
+}
+
+/// The row has no duration for the role.
+final class NothingToReach extends TimeToReach {
+  /// None.
+  const NothingToReach();
+
+  @override
+  List<Object?> get props => const [];
+}
+
+/// What a time held on [row] is compared with, under one answer of its
+/// open roles ([role] taken as a role of the row, as [resolveDurationAs]):
+/// the number and the unit of its duration, the row's own or the default
+/// of a general rule (rules.md, R11, rules 1 to 4), **whatever its kind**
+/// (decision D39 (1): "that time is below the duration that the checklist
+/// gives the row, whatever the kind of that duration"): a kind left open is
+/// no question here, since a minimum and a maximum are compared the same
+/// way. "Keep going" is not read.
+TimeToReach timeToReachAs(
+  ChecklistRow row,
+  StepRole? role,
+  CellTypesFile cellTypes,
+) {
+  ReachNotDecided notDecided(Why why) => ReachNotDecided(why);
+  TimeToReach fromDefault(StepRole role) {
+    final read = _readDefault(role, cellTypes, anyKind: true);
+    return read is _Default
+        ? ReachDuration(read.number, read.unit)
+        : notDecided((read as DurationNotDecided).why);
+  }
+
+  final chosen = _chosen(row, role);
+  switch (chosen) {
+    case null:
+      return role != null && _rolesWithDefault.contains(role)
+          ? fromDefault(role)
+          : const NothingToReach();
+    case UndecidedDuration(:final question):
+      return notDecided(WaitsFor(question));
+    case TimedDuration():
+      final question = firstQuestion([chosen.number, chosen.unit]);
+      if (question != null) return notDecided(WaitsFor(question));
+      return ReachDuration(
+        chosen.number.valueOrNull!,
+        chosen.unit.valueOrNull!,
+      );
+    case DefaultDuration():
+      final forRole = chosen.forRole ?? role ?? _singleRole(row);
+      if (forRole == null) {
+        return notDecided(const Because(NotJudgedReason.generalRuleMissing));
+      }
+      return fromDefault(forRole);
+  }
 }

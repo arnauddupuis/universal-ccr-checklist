@@ -152,7 +152,7 @@ RunJudgement judgeFailedStep(
     ],
     ruleOf: (answer) {
       final [ticked as Tick] = answer;
-      return (rule: ruleOfTick[ticked], why: null);
+      return EventAnswer.raises(ruleOfTick[ticked]!);
     },
   );
 }

@@ -79,10 +79,50 @@ final class LevelRule extends FormatValue {
   List<Object?> get props => [id, rule, part, unusable];
 }
 
-/// What one answer of the open parts of an event gives: the general rule
-/// whose level it raises ([rule]), nothing (both null), or nothing that can
-/// be told ([why], with the rule it would have taken, if known).
-typedef EventAnswer = ({String? rule, Why? why});
+/// Beside a warning raised under one answer, a part of the event that the
+/// sheet left open and that would raise [rule] too ([why], its question):
+/// whether the warning is higher waits for it (decision D37 (c)).
+typedef EventOpen = ({String rule, Why why});
+
+/// What one answer of the open parts of an event gives: the general rules
+/// whose levels it raises ([rules]: the highest of them is the level of the
+/// warning, the first at equal levels), nothing (no rule, no [why]), or
+/// nothing that can be told ([why], with the rule it would have taken,
+/// [whyRule], if known).
+final class EventAnswer {
+  /// Nothing under this answer.
+  const EventAnswer.nothing()
+    : rules = const [],
+      open = const [],
+      why = null,
+      whyRule = null;
+
+  /// The level of the general rule [rule].
+  EventAnswer.raises(String rule) : this.highest([rule]);
+
+  /// The highest level among the general rules [rules] (one or more), with
+  /// [open], the parts left open beside them that may raise a higher one.
+  const EventAnswer.highest(this.rules, {this.open = const []})
+    : why = null,
+      whyRule = null;
+
+  /// Nothing can be told, [why]; [whyRule] the rule it would have taken.
+  const EventAnswer.cannotTell(this.whyRule, Why this.why)
+    : rules = const [],
+      open = const [];
+
+  /// The general rules raised, the first taken at equal levels.
+  final List<String> rules;
+
+  /// The parts left open beside [rules] that would raise a rule too.
+  final List<EventOpen> open;
+
+  /// Why nothing can be told, when [rules] is empty.
+  final Why? why;
+
+  /// The rule that [why] would have taken.
+  final String? whyRule;
+}
 
 /// The warning raised under one answer: its level and its general rule.
 typedef _Raised = ({WarningLevel level, GeneralRule rule});
@@ -96,38 +136,72 @@ typedef _Raised = ({WarningLevel level, GeneralRule rule});
 /// One warning at most, keyed by its general rule, of the form `none`: the
 /// level that every answer gives, or the lowest that every answer raises
 /// (at equal levels, the first in the order of the answers), with an entry
-/// not judged ("is it higher?") for the part named by decision 9.34 and for
-/// every open general rule whose answers may make it higher (9.40); or not
-/// judged, keyed by the general rule of the first answer that raises or
-/// cannot be told.
+/// not judged ("is it higher?") for the part named by decision 9.34, for
+/// every open part beside a raised rule that would raise a higher one
+/// ([EventAnswer.open]), and for every open general rule whose answers may
+/// make it higher (9.40), one entry for one question; or not judged, keyed
+/// by the general rule of the first answer that raises or cannot be told.
+///
+/// [allowed], when given, keeps only the answers of [parts] that the
+/// format allows (two open roles never name the same role); when it keeps
+/// none, every answer is judged.
 RunJudgement judgeEvent({
   required RunPlace place,
   required WarningCause cause,
   required CellTypesFile cellTypes,
   required List<String> rules,
   List<OpenPart> parts = const [],
+  bool Function(List<Object?> answer)? allowed,
   required EventAnswer Function(List<Object?> answer) ruleOf,
 }) {
   final levels = [for (final id in rules) LevelRule.of(cellTypes, id)];
   final own = parts.length;
-  final told = <EventAnswer>[];
+  // For each answer worked out that raises or cannot be told, the general
+  // rule it names, in the order of the answers.
+  final named = <String?>[];
+  // The open parts that would raise a higher rule, in the order found.
+  final higherOpen = <EventOpen>[];
   final every = everyAnswer<_Raised>(
     parts: [...parts, for (final l in levels) l.part],
+    allowed: allowed == null ? null : (a) => allowed(a.take(own).toList()),
     outcomeOf: (answer) {
       final said = ruleOf(answer.take(own).toList());
-      told.add(said);
-      final ruleId = said.rule;
       final why = said.why;
-      if (why != null) return CannotTell(why);
-      if (ruleId == null) return const RaisesNothing();
-      final k = rules.indexOf(ruleId);
-      final level = levels[k];
-      final unusable = level.unusable;
-      if (unusable != null) return CannotTell(unusable);
-      return Raises((
-        level: answer[own + k] as WarningLevel,
-        rule: level.rule!,
-      ));
+      if (said.rules.isEmpty) {
+        if (why == null) return const RaisesNothing();
+        named.add(said.whyRule);
+        return CannotTell(why);
+      }
+      WarningLevel? levelOf(String id) {
+        final k = rules.indexOf(id);
+        return levels[k].unusable == null
+            ? answer[own + k] as WarningLevel
+            : null;
+      }
+
+      // The highest level among the rules raised, the first at equal
+      // levels; a rule that cannot be read leaves it unknown.
+      _Raised? top;
+      for (final id in said.rules) {
+        final level = levelOf(id);
+        if (level == null) {
+          named.add(id);
+          return CannotTell(levels[rules.indexOf(id)].unusable!);
+        }
+        if (top == null || lowerLevel(top.level, level)) {
+          top = (level: level, rule: levels[rules.indexOf(id)].rule!);
+        }
+      }
+      named.add(top!.rule.id);
+      for (final o in said.open) {
+        final level = levelOf(o.rule);
+        if (level != null &&
+            lowerLevel(top.level, level) &&
+            !higherOpen.any((h) => h.why == o.why)) {
+          higherOpen.add(o);
+        }
+      }
+      return Raises(top);
     },
     same: (a, b) => a.level == b.level,
     lower: (a, b) => lowerLevel(a.level, b.level),
@@ -140,7 +214,7 @@ RunJudgement judgeEvent({
       return RunJudgement();
     case Raises<_Raised>(value: final lowest):
       final higher = every.mayBeHigher;
-      final named = higher?.question;
+      final question = higher?.question;
       return RunJudgement(
         warnings: [
           JudgedWarning(
@@ -156,13 +230,13 @@ RunJudgement judgeEvent({
           ),
         ],
         notJudged: [
-          if (higher != null && named != null)
+          if (higher != null && question != null)
             NotJudged(
               place: place,
               // The open general rule named, or, for an open part of the
               // event, the rule of an answer that may be higher.
-              what: levels.any((l) => l.part.question == named)
-                  ? ruleOfQuestion(named)
+              what: levels.any((l) => l.part.question == question)
+                  ? ruleOfQuestion(question)
                   : (every.raised
                             .where((r) => r.rule.id != lowest.rule.id)
                             .firstOrNull
@@ -172,6 +246,14 @@ RunJudgement judgeEvent({
               why: higher,
               wouldRaise: true,
             ),
+          for (final open in higherOpen)
+            if (open.why != higher)
+              NotJudged(
+                place: place,
+                what: open.rule,
+                why: open.why,
+                wouldRaise: true,
+              ),
           for (final also in every.alsoHigher)
             NotJudged(
               place: place,
@@ -182,12 +264,13 @@ RunJudgement judgeEvent({
         ],
       );
     case CannotTell<_Raised>(:final why):
-      final first = told
-          .where((t) => t.rule != null || t.why != null)
-          .firstOrNull;
       return RunJudgement(
         notJudged: [
-          NotJudged(place: place, what: first?.rule ?? rules.first, why: why),
+          NotJudged(
+            place: place,
+            what: named.firstOrNull ?? rules.first,
+            why: why,
+          ),
         ],
       );
   }
