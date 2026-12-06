@@ -146,6 +146,10 @@ step "integration tests on the Linux target"
 # ends, so that two checkouts running this script at the same time cannot touch each other's files,
 # nor the files of an application installed on this machine. A run that hangs is stopped.
 DATA_HOME="$(mktemp -d)"
-XDG_DATA_HOME="$DATA_HOME" timeout 900 xvfb-run -a "$F" test integration_test -d linux
+# The window of the application must open on the virtual display of xvfb-run and nowhere else. In a
+# Wayland session GTK connects to the compositor of the desktop first, whatever DISPLAY says, and the
+# window then appears on the screen of whoever is working: so the Wayland display is hidden from the
+# test and GTK is told to use X11.
+XDG_DATA_HOME="$DATA_HOME" timeout 900 env -u WAYLAND_DISPLAY GDK_BACKEND=x11 xvfb-run -a "$F" test integration_test -d linux
 
 echo PASS

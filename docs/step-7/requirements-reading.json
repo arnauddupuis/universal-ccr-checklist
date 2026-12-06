@@ -1256,6 +1256,24 @@
    "note": "New on 2026-12-05 (W6, point 2). W6 proposed it as a line of its own; it is written on the line of \"Wording\", after FIELD-29."
   },
   {
+   "id": "FIELD-57",
+   "text": "A timed test stopped before its duration is recorded and is a warning; this includes the pre-breathe.",
+   "quotes": [
+    "A timed test stopped before its duration is recorded and is a warning; this includes the pre-breathe."
+   ],
+   "status": "new",
+   "note": "New on 2026-12-06 (his answers to J1, J2 and J4 of docs/step-7/questions-for-arnaud.md; docs/step-7/chat-2026-12-06-m3-rules.md)."
+  },
+  {
+   "id": "FIELD-58",
+   "text": "For the positive and negative checks, a time defined by the checklist that is not reached is a critical warning.",
+   "quotes": [
+    "For the positive and negative checks, if the time defined by the checklist is not reached, it is a critical warning."
+   ],
+   "status": "new",
+   "note": "New on 2026-12-06 (his answers to J1, J2 and J4 of docs/step-7/questions-for-arnaud.md; docs/step-7/chat-2026-12-06-m3-rules.md)."
+  },
+  {
    "id": "LIN-01",
    "text": "The linearity worksheet is a specific field type, configured with the number of sensors (usually 3, but some units like the rEvo can have 5).",
    "quotes": [
@@ -1799,6 +1817,25 @@
    ],
    "status": "new",
    "note": "New: the limits that always apply to solid state sensors."
+  },
+  {
+   "id": "CELL-33",
+   "text": "A cell without an installation date gets a warning that says so, an info (blue).",
+   "quotes": [
+    "A cell without an installation date gets a warning that says so.",
+    "It is an info (blue): if the cell is too old, the linearity check will show it."
+   ],
+   "status": "new",
+   "note": "New on 2026-12-06 (his answers to J1, J2 and J4 of docs/step-7/questions-for-arnaud.md; docs/step-7/chat-2026-12-06-m3-rules.md)."
+  },
+  {
+   "id": "CELL-34",
+   "text": "A solid state sensor that reads 0 mV in air is a critical warning.",
+   "quotes": [
+    "When a solid state sensor reads 0 mV in air, it is a critical warning: the potential causes are multiple (lack of power, faulty wiring, sensor failure, reversed polarity, etc.) but are all life threatening."
+   ],
+   "status": "new",
+   "note": "New on 2026-12-06 (his answers to J1, J2 and J4 of docs/step-7/questions-for-arnaud.md; docs/step-7/chat-2026-12-06-m3-rules.md)."
   },
   {
    "id": "BAK-01",
@@ -3247,5 +3284,5 @@
    "reason": "It only introduces the list of the project steps, as on 2026-12-02."
   }
  ],
- "requirements_sha256": "fc2208884d28329f1c841fd9d0a83ac110a663fbaa8bdc50f9d2d90de067f2b1"
+ "requirements_sha256": "d40926366eb5bc08db2752208837407137b0fb487e9d2beb67483d0fa009e213"
 }

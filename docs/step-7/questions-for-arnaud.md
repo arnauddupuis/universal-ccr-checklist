@@ -235,19 +235,28 @@ Where the labels come from: K = GitHub and tools; N = the sheets of 2026-12-04; 
 
 ### The rules that judge a run (milestone M3)
 
-Raised by the rules of M3 on 2026-12-06 and not sent to you yet: they wait for one batch with the questions of the sheets (decision D20). Until you answer, the application records nothing for these cases; what it does meanwhile is in [rules.md](rules.md), "Open points" (O7, O10, O5).
+Raised by the rules of M3 on 2026-12-06. You answered J1, J2 and J4 in this file the same day (commit `482e12f`). J3 is in Part 3 and waits for the Symbios sheet. You then answered three cases of J1 and three proposed sentences in the chat; REQUIREMENTS.md follows. Until the rules follow too, the application records nothing for these cases; what it does meanwhile is in [rules.md](rules.md), "Open points" (O7, O10, O5).
 
 **J1. A timed test stopped early.** You wrote: "The time a test was really held is recorded." A timed test is stopped before the duration that its checklist gives, for example a positive check held for less than its 3 minutes. Is the time only recorded, or does it also raise a warning? If a warning: info, warning or critical?
 
-- Arnaud:
+- Arnaud: It is recorded and is a warning in general. For the specific case of the positive check, if it is not held for at least 3 minutes, it is critical.
+- Arnaud (chat, 2026-12-06), to "J1 (a). "At least 3 minutes" for the positive check: is it always 3 minutes, or the duration each checklist gives for its positive check?": "The question asked for 3 minutes so I answered with that use case in mind. The correct wording of my sentence is "For the specific case of the positive check, if it is not held for at least the time defined by the checklist, it is critical.""
+- Arnaud (chat, 2026-12-06), to "J1 (b). The Sidewinder negative check stops at 60 seconds, a maximum. If it is stopped at 40 seconds, is that a warning too?": "No, for positive and negative checks if the time defined by the checklist is not reached it's critical."
+- Arnaud (chat, 2026-12-06), to "J1 (c). A pre-breathe stopped at 3 minutes of its 5: a warning too?": "Yes warning for pre-breath (as I said many times, for the vast majority of CCR divers the pre-breath phase is done just before entering water and we don't have our phones at that time)."
+- Arnaud (chat, 2026-12-06), to the sentence S1 proposed for REQUIREMENTS.md: "Yes (adjusted with my answer to J1 a)". The sentences are in REQUIREMENTS.md, "Timed steps"; both messages are kept whole in [chat-2026-12-06-m3-rules.md](chat-2026-12-06-m3-rules.md).
+- Note of the main session, not his words: a test with no time recorded is not a test stopped early: the timer is offered, not imposed ("offers a button to run a timer if the user wants to"). "The time defined by the checklist" is read as the duration that the checklist of the application gives, the default included where no document gives one ("we default to 3 minutes").
 
 **J2. A solid state sensor that reads 0 mV in air.** You wrote: "the age limit and the 75% linearity limit always apply." When a solid state sensor reads 0 mV in air, its linearity cannot be computed (the reading in air is the divisor). What does the application do then: no warning, or a warning? If a warning: info, warning or critical?
 
-- Arnaud:
+- Arnaud: The potential causes are multiple (lack of power, faulty wiring, sensor failure, reversed polarity, etc.) but are all life threatening so a 0 mV reading is critical.
+- Arnaud (chat, 2026-12-06), to a sentence of the main session that widened his answer to every sensor, in air and in oxygen: "No, I answered your question only and my answer only applies to solid state sensor. I did not mention galvanic cells in my answer. You were asking about solid state sensors and I answered **that** question."
+- Note of the main session, not his words: so the answer is exactly the question: a solid state sensor that reads 0 mV in air is a critical warning. Nothing changes for a galvanic cell (its own levels already judge it), and nothing is added for a reading in oxygen. REQUIREMENTS.md got the question and his answer in one sentence, "O2 cells".
 
 **J4. A cell without an installation date.** You wrote: "When a cell has no manufacture date, the warning from the manufacture date cannot be shown: a warning tells the user that the cell is missing its manufacture date, and it stays as long as the date is empty. It is an info (blue)." Does a cell without an installation date get a warning? If so, at which level? (It goes with R2, above: the cells created for a past checklist.)
 
-- Arnaud:
+- Arnaud: It gets a warning at info level. The reason is that if the cell is too old we will see it in the linearity check.
+- Arnaud (chat, 2026-12-06), to the sentence S3 proposed for REQUIREMENTS.md ("A cell without an installation date gets a warning that says so. It is an info (blue): if the cell is too old, the linearity check will show it."): "Yes". It is in REQUIREMENTS.md, "O2 cells".
+- Note of the main session, not his words: R2 (which installation date a cell created for a past checklist gets) is still open; this answer says what such a cell shows while the date is empty.
 
 ## Part 3: asked later, on a content sheet or at a gate
 
@@ -259,7 +268,7 @@ These are listed so that nothing is lost. Each is asked when its sheet or its ga
 - **F5.** Symbios, "O₂ Sensors Manufacture Date": typed at each run, or shown from the cells of the unit? On the Symbios sheet.
 - **F13.** If a field with a depth, a weight or a pressure in psi is kept from the KISS checklist, which unit? On the Sidewinder sheet.
 - **F15.** rEvo: "Negative test (start)" and, six lines lower, "Negative test ok?": which row carries the timer? On the rEvo sheet.
-- **J3.** You wrote: "a millivolt range printed by the model's checklist or manual does" (apply to a solid state sensor). When a diver has edited such a printed millivolt limit of a checklist, does the edited limit still apply to a solid state sensor? On the Symbios sheet, the first model with solid state sensors. (A millivolt limit of a checklist that neither its form nor its manual prints is not asked: your sentences decide that it does not apply: "if it does not, we use the 75% threshold by default".)
+- **J3.** You wrote: "a millivolt range printed by the model's checklist or manual does" (apply to a solid state sensor). When a diver has edited such a printed millivolt limit of a checklist, does the edited limit still apply to a solid state sensor? On the Symbios sheet, the first model with solid state sensors. Note of the main session, not part of the question: a millivolt limit of a checklist that neither its form nor its manual prints is read as not applying to a solid state sensor (REQUIREMENTS.md: "if it does not, we use the 75% threshold by default"; the domain check of M3, N7); the code still applies it today (open point O3 of rules.md), to correct with the first sheet that has such a limit.
 - **After Q15 of the sheet of the application's texts** (the two closing lines are shown for "a scanned paper list" dated "the same day as the scan"): for a picture picked from the gallery, which day is the day of the scan; which date is compared, the one written on the paper or the date field after the review; and how a past checklist typed by hand is told from a run whose date was edited. At the milestone of the import (M7 and the import milestones of the plan).
 - **After Q21 of the sheet of the application's texts** ("a dismissed toast never comes back"): does that still hold when the language of the phone changes to another language that no diver checked, from Spanish to German for example? At the milestone of the settings (M4).
 - **After "The application follows the language of the phone."** (REQUIREMENTS.md, "Languages"): when the language of the phone is changed while the application runs, does the application change language at once, or at its next start? The test of today proves the language at start only. At the milestone of the settings (M4).
