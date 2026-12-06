@@ -271,6 +271,12 @@ Map<String, Object?> fullModelJson() => {
                       'printed': '(invented printed limit)',
                       'hardware': 'always',
                     },
+                    {
+                      'none': true,
+                      'printed': '(>1.5V)',
+                      'hardware': {'notOption': 'trial.O1'},
+                      'sources': src('printed'),
+                    },
                   ],
                 },
               ],
@@ -788,6 +794,7 @@ Map<String, Object?> cellTypesJson() => {
       'id': 'cell-types.CT2',
       'name': txt('Invented solid type'),
       'kind': 'solidState',
+      'questions': ['cell-types.Q5'],
     },
     {
       'id': 'cell-types.CT3',
@@ -821,6 +828,7 @@ Map<String, Object?> cellTypesJson() => {
         'unit': 'months',
         'sources': src('requirements'),
       },
+      'questions': ['cell-types.Q5'],
     },
     {
       'id': 'cell-types.LV3',
@@ -863,6 +871,7 @@ Map<String, Object?> cellTypesJson() => {
             'required': true,
             'maxDecimals': 1,
           },
+          'questions': ['cell-types.Q5', 'cell-types.Q6'],
         },
         {
           'id': 'cell-types.WP2',
@@ -912,6 +921,7 @@ Map<String, Object?> cellTypesJson() => {
           'shown': und('cell-types.Q3'),
         },
       ],
+      'questions': ['cell-types.Q6'],
     },
   ],
   'generalRules': [
@@ -936,6 +946,7 @@ Map<String, Object?> cellTypesJson() => {
       'what': 'an invented delay',
       'value': {'number': '5.5', 'unit': 'h'},
       'sources': src(),
+      'questions': ['cell-types.Q5'],
     },
     {
       'id': 'cell-types.GR4',
@@ -967,7 +978,11 @@ Map<String, Object?> appTextsJson() => {
       'text': txt('Invented warning at {limit}.', 'Alerte inventée à {limit}.'),
       'placeholders': {'limit': 'an invented number'},
     },
-    {'id': 'app-texts.TX2', 'text': txt('Invented notice.')},
+    {
+      'id': 'app-texts.TX2',
+      'text': txt('Invented notice.'),
+      'questions': ['app-texts.Q2'],
+    },
     {'id': 'app-texts.TX3', 'text': und('app-texts.Q1')},
   ],
 };

@@ -1286,6 +1286,9 @@
         "printed": {
           "$ref": "#/$defs/freeText"
         },
+        "hardware": {
+          "$ref": "#/$defs/hardware"
+        },
         "sources": {
           "type": "array",
           "items": {
@@ -1811,6 +1814,14 @@
               "$ref": "#/$defs/undecided"
             }
           ]
+        },
+        "questions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/question"
+          },
+          "description": "The open questions of the sheet that are not in a value; in a draft only, which the decoder checks."
         }
       },
       "required": [
@@ -1856,6 +1867,14 @@
         },
         "limit": {
           "$ref": "#/$defs/limit"
+        },
+        "questions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/question"
+          },
+          "description": "The open questions of the sheet that are not in a value; in a draft only, which the decoder checks."
         }
       },
       "required": [
@@ -1885,6 +1904,14 @@
             "$ref": "#/$defs/part"
           },
           "minItems": 1
+        },
+        "questions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/question"
+          },
+          "description": "The open questions of the sheet that are not in a value; in a draft only, which the decoder checks."
         }
       },
       "required": [
@@ -1960,6 +1987,14 @@
           "items": {
             "$ref": "#/$defs/limit"
           }
+        },
+        "questions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/question"
+          },
+          "description": "The open questions of the sheet that are not in a value; in a draft only, which the decoder checks."
         }
       },
       "required": [
@@ -2019,6 +2054,14 @@
           "items": {
             "$ref": "#/$defs/sourceRef"
           }
+        },
+        "questions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/question"
+          },
+          "description": "The open questions of the sheet that are not in a value; in a draft only, which the decoder checks."
         }
       },
       "required": [
@@ -2080,6 +2123,14 @@
           "additionalProperties": {
             "$ref": "#/$defs/freeText"
           }
+        },
+        "questions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/question"
+          },
+          "description": "The open questions of the sheet that are not in a value; in a draft only, which the decoder checks."
         }
       },
       "required": [

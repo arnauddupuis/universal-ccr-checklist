@@ -58,20 +58,34 @@ def q(x):
     return f'(?:{x}|{QM})'
 
 
-TOL = (f'(?:more than|{QM}) {q(NUM)} {q(UNIT)} from {q(NUM)} {q(UNIT)}'
-       f'|{q(NUM)} {q(UNIT)} or more from {q(NUM)} {q(UNIT)}')
-LIMIT = f'{q(LEVEL)} when (?:{q(WORD)} {q(NUM)} {q(UNIT)}|{TOL})'
-VALUE = f'{q(TYPE)}, {q(UNIT + "|none")}, {q("required|optional")}(?:, per cell)?'
-HOLDS = f'{q(TYPE + "|linearity")}, {q(UNIT + "|none")}(?:, {q("required|optional")})?'
-DURATION = (f'(?:{q(NUM)} {q("s|min")}, {q("minimum|maximum")}, keep going {q("yes|no")}'
-             f'|default, keep going {q("yes|no")})(?:, for {ROLE})?')
+def named(name, x):
+    """x as a named group: tools/content/generate.py reads the parts of a line through these names, so that
+    it reads a line with this grammar and no other. A name changes nothing of what a pattern matches."""
+    return f'(?P<{name}>{x})'
+
+
+TOL = (f'{named("tw", f"more than|{QM}")} {named("t1", q(NUM))} {named("t1u", q(UNIT))} from {named("c1", q(NUM))} {named("c1u", q(UNIT))}'
+       f'|{named("t2", q(NUM))} {named("t2u", q(UNIT))} or more from {named("c2", q(NUM))} {named("c2u", q(UNIT))}')
+LIMIT = f'{named("level", q(LEVEL))} when (?:{named("word", q(WORD))} {named("num", q(NUM))} {named("unit", q(UNIT))}|{TOL})'
+VALUE = (f'{named("type", q(TYPE))}, {named("unit", q(UNIT + "|none"))}, {named("req", q("required|optional"))}'
+         f'{named("pc", ", per cell")}?')
+HOLDS = f'{named("type", q(TYPE + "|linearity"))}, {named("unit", q(UNIT + "|none"))}(?:, {named("req", q("required|optional"))})?'
+DURATION = (f'(?:{named("n", q(NUM))} {named("u", q("s|min"))}, {named("k", q("minimum|maximum"))}, keep going {named("kg", q("yes|no"))}'
+             f'|default, keep going {named("dkg", q("yes|no"))})(?:, for {named("role", ROLE)})?')
 HARDWARE = r'(?:always|O\d+|not O\d+)'
+SHOWN = f'{QM}|{named("d", q(r"\d+"))} decimals, {named("r", q("cut|rounded"))}'
+GRULE_VALUE = q(f'{named("num", NUM)}(?: {named("unit", UNIT)})?|{named("level", LEVEL)}')
 
 
 def rule_re(ident):
     i = q(ident)
-    return (f'{q(LEVEL)} when (?:{i} {q(WORD)} {i}|{i} (?:more than|{QM}) {q(NUM)} {q(UNIT)} from {i}'
-            f'|{i} {q(NUM)} {q(UNIT)} or more from {i})')
+    return (f'{named("level", q(LEVEL))} when (?:{named("a", i)} {named("word", q(WORD))} {named("b", i)}'
+            f'|{named("a1", i)} {named("tw", f"more than|{QM}")} {named("t1", q(NUM))} {named("t1u", q(UNIT))} from {named("b1", i)}'
+            f'|{named("a2", i)} {named("t2", q(NUM))} {named("t2u", q(UNIT))} or more from {named("b2", i)})')
+
+
+def formula_re(ident):
+    return f'{named("dividend", q(ident))} divided by {named("divisor", f"{q(ident)}|{NUM}")}'
 
 
 ADDRESS = re.compile(r'(?P<key>[A-Z]+) (?:(?P<item>S\d+\.\d+)(?: (?P<form>part|sub) "(?P<t1>.+)"| "(?P<t2>.+)")?'
@@ -81,6 +95,8 @@ ORIGIN = re.compile(r'REQ "(?P<req>.+)"|ANSWER A(?P<a>\d+)(?: (?P<al>[a-z]))?|AN
                     r'|ANSWER (?P<bid>[A-Z]+\d+(?:\.[a-z])?) (?P<bdate>' + DATE + r')|ANSWER (?P<akey>[A-Z]+) "(?P<atext>.+)"'
                     r'|PRINTED (?P<addr>.+)|MANUAL (?P<man>M\d+)|(?P<prop>PROPOSED)')
 PLACEHOLDER = re.compile(r'\{([^{}]*)\}')
+# What a placeholder of the Text of a row holds (check 18); generate.py reads it through these names.
+PLACEHOLDER_FORM = re.compile(r'(?P<ident>V\d+|C\d+)(?:\.(?P<cell>\d+))?')
 QM_ANY = re.compile(r'\? \(Q(\d+)\)')
 ELLIPSIS = ('…', '...')
 VERSIONS = r'(?:L\d+=\d+(?: L\d+=\d+)*|sheet=\d+)'
@@ -1004,7 +1020,7 @@ class Sheet:
             ('celltype', 'Name'): qt, ('celltype', 'Kind'): q('galvanic|solid state'),
             ('level', 'Cell type'): q(r'CT\d+|all'),
             ('level', 'Quantity'): '|'.join(QUANTITY_UNITS), ('level', 'Limit'): q(LIMIT + r'|WP\d+'),
-            ('grule', 'Value'): q(f'{NUM} {UNIT}|{NUM}|{LEVEL}'), ('grule', 'Kind'): q('minimum|maximum'),
+            ('grule', 'Value'): GRULE_VALUE, ('grule', 'Kind'): q('minimum|maximum'),
             ('grule', 'Default for'): 'negative check|positive check', ('text', 'Text'): qt,
         }
         for part_bt in ('part', 'column'):
@@ -1012,8 +1028,8 @@ class Sheet:
             g[(part_bt, 'Filled')] = q('by the diver|by the application|printed')
             g[(part_bt, 'Content')] = qt
             g[(part_bt, 'Holds')] = q(HOLDS)
-            g[(part_bt, 'Formula')] = q(f'{q(ident)} divided by (?:{q(ident)}|{NUM})')
-            g[(part_bt, 'Shown')] = f'{QM}|{q(r"\d+")} decimals, {q("cut|rounded")}'
+            g[(part_bt, 'Formula')] = q(formula_re(ident))
+            g[(part_bt, 'Shown')] = SHOWN
             g[(part_bt, 'Limit')] = q(LIMIT + '|none')
         if k == 'Questions': return re.fullmatch(r'Q\d+(?:, Q\d+)*', v)
         if k == 'Shows': return re.fullmatch(r'TX\d+(?:, TX\d+)*', v)
@@ -1490,7 +1506,7 @@ class Sheet:
                 for f in x.get('Fills'): cols.update(re.findall(r'C\d+', f.value))
             for l in r.get('Text'):
                 for ph in PLACEHOLDER.findall(outside(l.value) if False else (unquote(l.value) or '')):
-                    m = re.fullmatch(r'(V\d+|C\d+)(?:\.(\d+))?', ph)
+                    m = PLACEHOLDER_FORM.fullmatch(ph)
                     if not m: self.fail(18, 'form', l.n, r, f'placeholder {{{ph}}} is not a value or a column'); continue
                     i = m.group(1)
                     if i.startswith('V'):

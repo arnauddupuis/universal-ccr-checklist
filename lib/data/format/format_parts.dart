@@ -235,8 +235,12 @@ SheetLink? readSheet(FormatReader r, FormatObject o, {required bool required}) {
 bool isRealDate(String text) {
   final year = int.parse(text.substring(0, 4));
   final month = int.parse(text.substring(5, 7));
-  final day = int.parse(text.substring(8, 10));
-  if (year < 1 || month < 1 || month > 12 || day < 1) return false;
+  final day = int.parse(text.substring(8));
+  // The number of months of the calendar is Dart's constant, not a number
+  // written here (test/data/format/pure_dart_test.dart).
+  if (year < 1 || month < 1 || month > DateTime.monthsPerYear || day < 1) {
+    return false;
+  }
   final d = DateTime.utc(year, month, day);
   return d.month == month && d.day == day;
 }
@@ -292,6 +296,37 @@ final class LimitPlace {
 
   /// A bound or a tolerance is allowed.
   final bool numbers;
+}
+
+/// The open questions named on [o] (`"questions"`), allowed in a draft
+/// only: `[]` when there is none, null after an error.
+List<String>? readQuestions(FormatReader r, FormatObject o) {
+  if (!o.has('questions')) return const [];
+  if (!r.isDraft) {
+    r.fail(
+      o.at('questions'),
+      FormatMessage.questionsOutsideDraft,
+      'Open questions are named only in a draft file: a file generated '
+      'from a sealed sheet, or made outside a sheet, has none.',
+    );
+    return null;
+  }
+  final questions = r.list(
+    o['questions'],
+    o.at('questions'),
+    (v, p) => r.id(v, p, const ['Q'])?.$1,
+    minimum: 1,
+  );
+  if (questions == null) return null;
+  if (questions.toSet().length != questions.length) {
+    r.fail(
+      o.at('questions'),
+      FormatMessage.questionTwice,
+      'A question is named twice.',
+    );
+    return null;
+  }
+  return questions;
 }
 
 /// Reads a limit.
@@ -357,8 +392,9 @@ Limit? readLimit(
       r.fail(o.at('none'), FormatMessage.noneNotTrue, 'Must be true.');
     }
     final p = printed(o);
+    final h = hardware(o);
     final s = r.sources(o);
-    return p == null ? null : NoLimit(printed: p, sources: s);
+    return p == null ? null : NoLimit(printed: p, hardware: h, sources: s);
   }
   if (value.containsKey('part')) {
     final o = r.object(value, path, 'partLimit', required: {'part'});

@@ -19,14 +19,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:universal_ccr_checklist/core/numbers/exact_decimal.dart';
 import 'package:universal_ccr_checklist/data/format/cross_file_check.dart';
 import 'package:universal_ccr_checklist/data/format/format_encoder.dart';
-import 'package:universal_ccr_checklist/data/format/format_error.dart';
 import 'package:universal_ccr_checklist/data/format/format_model.dart';
-import 'package:universal_ccr_checklist/data/format/format_parts.dart';
 import 'package:universal_ccr_checklist/data/format/format_values.dart';
 import 'package:universal_ccr_checklist/data/format/model_decoder.dart';
 import 'package:universal_ccr_checklist/data/format/shared_decoders.dart';
-
-import 'fixtures.dart';
 
 const sheetsFolder = 'docs/content';
 const filesFolder = 'assets/checklists';
@@ -56,27 +52,6 @@ SheetStatus statusOfSheet(String path) =>
     ? SheetStatus.sealed
     : SheetStatus.draft;
 
-/// A cell types file that holds nothing: used only to run
-/// [checkModelReferences] while the cell types sheet does not exist, keeping
-/// its errors on the application texts alone.
-final noCellTypes = CellTypesFile(
-  defaultLanguage: 'en',
-  version: 1,
-  cellTypes: const [],
-  levels: const [],
-  definitions: const [],
-  generalRules: const [],
-);
-
-/// The errors of what [model] names in [appTexts]: the part of
-/// [checkModelReferences] that does not need the cell types file.
-List<FormatError> textReferenceErrors(ModelFile model, AppTextsFile appTexts) =>
-    checkModelReferences(
-      model,
-      cellTypes: noCellTypes,
-      appTexts: appTexts,
-    ).where((e) => e.id == FormatMessage.textMissingAcross).toList();
-
 AppTextsFile decodeAppTexts(String text) {
   final r = decodeAppTextsFileText(text);
   expect(r.errors, isEmpty, reason: 'the application texts file');
@@ -91,46 +66,62 @@ CellTypesFile decodeCellTypes(String text) {
   return r.file!;
 }
 
-/// A model file decoded as shipped through the one entry point, or, when
-/// [cellTypes] is null, alone and checked against [appTexts] only.
+/// A model file decoded as shipped through the one entry point, with the
+/// generated cell types and application texts files.
 ModelFile decodeModel(
   String name,
   String text,
   AppTextsFile appTexts,
-  CellTypesFile? cellTypes,
+  CellTypesFile cellTypes,
 ) {
-  final List<FormatError> errors;
-  final LoadedModelFile? loaded;
-  if (cellTypes != null) {
-    final r = decodeModelFileText(
-      text,
-      origin: ChecklistOrigin.shipped,
-      cellTypes: cellTypes,
-      appTexts: appTexts,
-    );
-    errors = r.errors;
-    loaded = r.file;
-  } else {
-    // ignore: avoid_print
-    print(
-      '$name: there is no cell types file yet: decoded without the checks of '
-      'what it names in the cell types file (decodeModelFileAlone), and with '
-      'the checks of what it names in the application texts file.',
-    );
-    final parseErrors = <FormatError>[];
-    final json = parseFormatText(text, parseErrors);
-    expect(parseErrors, isEmpty, reason: name);
-    final r = decodeModelFileAlone(json, origin: ChecklistOrigin.shipped);
-    loaded = r.file;
-    errors = [
-      ...r.errors,
-      if (loaded != null) ...textReferenceErrors(loaded.file, appTexts),
-    ];
-  }
-  expect(errors, isEmpty, reason: name);
-  expect(loaded!.origin, ChecklistOrigin.shipped);
+  final r = decodeModelFileText(
+    text,
+    origin: ChecklistOrigin.shipped,
+    cellTypes: cellTypes,
+    appTexts: appTexts,
+  );
+  expect(r.errors, isEmpty, reason: name);
+  final loaded = r.file!;
+  expect(loaded.origin, ChecklistOrigin.shipped);
   expect(formatJsonText(encodeModelFile(loaded.file)), text, reason: name);
   return loaded.file;
+}
+
+/// "cell millivolts in air" -> "cellMillivoltsInAir": a word of a sheet
+/// written as the word of the format (docs/step-7/checklist-format.md,
+/// "Sheet key, where it goes", `Value V<n>` and `Holds`).
+String camel(String words) {
+  final w = words.split(' ');
+  return [
+    w.first,
+    for (final x in w.skip(1)) '${x[0].toUpperCase()}${x.substring(1)}',
+  ].join();
+}
+
+/// The type and the unit of a `Value V<n>` or `Holds` line of a sheet, as
+/// the sheet writes them: "TYPE, UNIT[, …]".
+(String, String) typeAndUnit(String line) {
+  final parts = line.split(', ');
+  return (parts[0], parts[1]);
+}
+
+/// What a decided type or unit of a sheet line must be in the file: the word
+/// of the format, null for "none", or the marker of the question.
+void expectWord<T extends WireEnum>(
+  Decided<T?> got,
+  String sheetWord,
+  String file,
+  String reason, {
+  String Function(String) word = camel,
+}) {
+  final q = RegExp(r'^\? \(Q(\d+)\)$').firstMatch(sheetWord);
+  if (q != null) {
+    expect(got, Undecided<T?>('$file.Q${q[1]}'), reason: reason);
+  } else if (sheetWord == 'none') {
+    expect(got, Known<T?>(null), reason: reason);
+  } else {
+    expect(got.valueOrNull?.wire, word(sheetWord), reason: reason);
+  }
 }
 
 /// Runs the generator on [sheet]; returns its exit code and what it printed.
@@ -158,11 +149,14 @@ void main() {
           ]
         : <String>[];
 
-    test('one file for each sheet, and no other', () {
+    test('one file for each sheet, and no other; the cell types and the '
+        'application texts sheets are among them', () {
       expect(
         sheets,
-        isNotEmpty,
-        reason: 'docs/content holds the sheets of gate 1',
+        containsAll(['cell-types.md', 'app-texts.md']),
+        reason:
+            'docs/content holds the sheets of gate 1: every model file is '
+            'decoded through the one entry point, with both',
       );
       expect(
         files..sort(),
@@ -181,21 +175,17 @@ void main() {
       test('$sheet: decoded as shipped, no error, the state of its sheet, '
           'the same bytes once encoded again', () {
         final appTexts = decodeAppTexts(read('app-texts.md'));
-        final cellTypes = sheets.contains('cell-types.md')
-            ? decodeCellTypes(read('cell-types.md'))
-            : null;
+        final cellTypes = decodeCellTypes(read('cell-types.md'));
         final text = read(sheet);
         final FormatFile file = switch (sheet) {
           'app-texts.md' => appTexts,
-          'cell-types.md' => cellTypes!,
+          'cell-types.md' => cellTypes,
           _ => decodeModel(sheet, text, appTexts, cellTypes),
         };
-        if (cellTypes != null) {
-          expect(
-            checkCellTypesReferences(cellTypes, appTexts: appTexts),
-            isEmpty,
-          );
-        }
+        expect(
+          checkCellTypesReferences(cellTypes, appTexts: appTexts),
+          isEmpty,
+        );
         expect(file.sheet!.file, sheet);
         final status = statusOfSheet('$sheetsFolder/$sheet');
         // ignore: avoid_print
@@ -207,16 +197,18 @@ void main() {
     // DATA-04: "The data in `input_data` and the `scanned_checklists` need to
     // be used to determine the type of the data for each field (PO2 is in bar
     // and bar is a floating number in that case, milliVolts and Volts are
-    // floats, etc.)" (REQUIREMENTS.md, "Data"). What the Sidewinder draft
-    // decides today: the type of each value it decides, its unit, and the
-    // numbers of its limits, read as exact decimals. What it leaves open is
-    // printed, never asserted.
-    test('DATA-04: each value of the Sidewinder draft carries its type and '
-        'its unit, and every number of a limit is read exactly', () {
+    // floats, etc.)" (REQUIREMENTS.md, "Data"). The sheets record the type
+    // and the unit each field was given from those documents; this test
+    // asserts that the shipped file carries exactly those of the Sidewinder
+    // draft: the type and the unit of every value whose line the draft
+    // decides (a unit "none" included), and of every part of the cell types
+    // sheet that a column of its worksheet cites; and that every number of a
+    // limit is read exactly. What the draft leaves open is printed.
+    test('DATA-04: the type and the unit of each value that the Sidewinder '
+        'draft decides, and of each part that its worksheet cites, are those '
+        'of the sheets; every number of a limit is read exactly', () {
       final appTexts = decodeAppTexts(read('app-texts.md'));
-      final cellTypes = sheets.contains('cell-types.md')
-          ? decodeCellTypes(read('cell-types.md'))
-          : null;
+      final cellTypes = decodeCellTypes(read('cell-types.md'));
       final text = read('sidewinder.md');
       final model = decodeModel('sidewinder.md', text, appTexts, cellTypes);
       final json = jsonDecode(text) as Map<String, Object?>;
@@ -233,6 +225,26 @@ void main() {
       }
 
       walk(json);
+      // The lines of the sheets, as they are written.
+      final valueLines = {
+        for (final m in RegExp(
+          r'^- Value (V\d+): (.+)$',
+          multiLine: true,
+        ).allMatches(File('$sheetsFolder/sidewinder.md').readAsStringSync()))
+          'sidewinder.${m[1]}': m[2]!,
+      };
+      final holdsLines = <String, String>{};
+      String? part;
+      for (final line in File(
+        '$sheetsFolder/cell-types.md',
+      ).readAsLinesSync()) {
+        final heading = RegExp(r'^### Part (WP\d+)$').firstMatch(line);
+        if (heading != null) part = 'cell-types.${heading[1]}';
+        if (line.startsWith('#') && heading == null) part = null;
+        if (part != null && line.startsWith('- Holds: ')) {
+          holdsLines[part] = line.substring('- Holds: '.length);
+        }
+      }
       final rows = [
         for (final l in model.lists) ...[
           ...l.headers,
@@ -240,18 +252,7 @@ void main() {
         ],
       ];
       final open = <String>[];
-      // The millivolts of the linearity worksheet are its columns, typed by
-      // the parts of the worksheet definition of the cell types sheet.
-      for (final w in model.worksheets) {
-        final parts = [for (final c in w.columns) c.part?.valueOrNull];
-        if (cellTypes == null) {
-          open.add(
-            '${w.id}: the types of its columns (${parts.join(', ')}), in the '
-            'cell types sheet, which does not exist yet',
-          );
-        }
-      }
-      var decided = 0, exact = 0;
+      var decidedValues = 0, decidedParts = 0, exact = 0;
       for (final row in rows) {
         final values = row.values;
         if (values == null) continue;
@@ -260,33 +261,50 @@ void main() {
           continue;
         }
         for (final v in values.valueOrNull!) {
-          final type = v.type.valueOrNull;
-          if (type == null) {
-            open.add('${v.id}: its type (${(v.type as Undecided).question})');
+          final line = valueLines[v.id];
+          expect(line, isNotNull, reason: '${v.id}: its line of the sheet');
+          if (RegExp(r'^\? \(Q\d+\)$').hasMatch(line!)) {
+            expect(v.type, isA<Undecided<ValueType>>(), reason: v.id);
+            open.add('${v.id}: its type and unit ($line)');
             continue;
           }
-          decided++;
-          // A number, a battery and the millivolts of a cell are typed
-          // numbers, read as exact decimals; each has a unit, or the question
-          // that decides it.
-          if (type.isNumeric && !v.unit.isKnown) {
-            open.add('${v.id}: its unit (${(v.unit as Undecided).question})');
+          final (type, unit) = typeAndUnit(line);
+          expectWord<ValueType>(
+            v.type,
+            type,
+            'sidewinder',
+            '${v.id} type',
+            word: (w) => w.startsWith('battery ') ? 'battery' : camel(w),
+          );
+          expectWord<FormatUnit>(
+            v.unit,
+            unit,
+            'sidewinder',
+            '${v.id} unit',
+            word: (w) => w,
+          );
+          if (!v.type.isKnown) {
+            open.add('${v.id}: its type ($type)');
           }
-          if (type == ValueType.battery) {
+          if (!v.unit.isKnown) open.add('${v.id}: its unit ($unit)');
+          if (!v.type.isKnown) continue;
+          decidedValues++;
+          final t = v.type.valueOrNull!;
+          if (t == ValueType.battery) {
             // "Volts are floats": the battery value of the Sidewinder is a
             // voltage (REQUIREMENTS.md: "The Sidewinder checklist gets a real
-            // field for the computer battery voltage").
+            // field for the computer battery voltage"): a typed number.
             expect(v.unit.valueOrNull, FormatUnit.volts, reason: v.id);
-            expect(v.battery, isNotNull, reason: v.id);
+            expect(t.isNumeric, isTrue, reason: v.id);
           }
           if (v.unit.valueOrNull == FormatUnit.bar) {
             // "PO2 is in bar and bar is a floating number": a value in bar is
             // a typed number (REQUIREMENTS.md: "every pressure is typed and
             // shown in bar").
-            expect(type, ValueType.number, reason: v.id);
+            expect(t, ValueType.number, reason: v.id);
           }
-          if (!type.isNumeric) {
-            expect(v.unit.valueOrNull, isNull, reason: v.id);
+          if (!t.isNumeric) {
+            expect(v.unit, const Known<FormatUnit?>(null), reason: v.id);
           }
           for (var i = 0; i < v.limits.length; i++) {
             final limit = v.limits[i];
@@ -304,12 +322,51 @@ void main() {
           }
         }
       }
+      // The millivolts of the linearity worksheet are its columns: the parts
+      // of the worksheet definition of the cell types sheet type them.
+      final parts = {
+        for (final d in cellTypes.definitions)
+          for (final p in d.parts) p.id: p,
+      };
+      for (final w in model.worksheets) {
+        for (final c in w.columns) {
+          final id = c.part?.valueOrNull;
+          if (id == null) continue;
+          final line = holdsLines[id];
+          expect(line, isNotNull, reason: '$id: its Holds line');
+          final holds = parts[id]!.body.holds!;
+          if (RegExp(r'^\? \(Q\d+\)$').hasMatch(line!)) {
+            open.add('$id: what it holds ($line)');
+            continue;
+          }
+          final (type, unit) = typeAndUnit(line);
+          final h = holds.valueOrNull!;
+          expectWord<PartType>(h.type, type, 'cell-types', '$id type');
+          expectWord<FormatUnit>(
+            h.unit,
+            unit,
+            'cell-types',
+            '$id unit',
+            word: (w) => w,
+          );
+          final t = h.type.valueOrNull;
+          if (t == PartType.cellMillivoltsInAir ||
+              t == PartType.cellMillivoltsInOxygen) {
+            // "milliVolts ... are floats": the millivolts of a cell, in air
+            // and in oxygen, are typed in mV.
+            expect(h.unit.valueOrNull, FormatUnit.millivolts, reason: id);
+          }
+          decidedParts++;
+        }
+      }
       // ignore: avoid_print
       print(
-        'sidewinder.md: $decided values with a decided type, $exact numbers '
-        'of limits read exactly; left open by the draft: ${open.join('; ')}',
+        'sidewinder.md: $decidedValues values with a decided type, '
+        '$decidedParts parts cited by its worksheet, $exact numbers of '
+        'limits read exactly; left open by the drafts: ${open.join('; ')}',
       );
-      expect(decided, greaterThan(0));
+      expect(decidedValues, greaterThan(0));
+      expect(decidedParts, greaterThan(0));
       expect(exact, greaterThan(0));
     });
   });
@@ -461,7 +518,8 @@ void main() {
             '- Limit V2: critical when 7 bar or more from 11 bar\n'
             '  - Origin: PROPOSED\n'
             '- Limit V2: info when more than 0.1234567890123456789 bar from '
-            '7 bar\n  - Origin: PROPOSED\n',
+            '7 bar\n  - Origin: PROPOSED\n'
+            '- Limit V2: none\n  - Hardware: not O1\n  - Origin: PROPOSED\n',
       );
       t = once(
         t,
@@ -512,31 +570,13 @@ void main() {
         '0.1234567890123456789',
       );
       expect(appTexts.texts[1].placeholders.keys, ['alpha', 'limit']);
+      // Generator review M2: "Limit V2: none" after a printed limit keeps its
+      // Hardware sub-line.
+      final none = v2.limits.whereType<NoLimit>().single;
+      expect(
+        none.hardware,
+        const Known<Hardware>(OptionHardware('sample-unit.O1', present: false)),
+      );
     });
-  });
-
-  test('the check of the texts alone keeps the errors on the application '
-      'texts, and only them', () {
-    // INVENTED files of fixtures.dart.
-    final model = decodeModelFileAlone(
-      fullModelJson(),
-      origin: ChecklistOrigin.shipped,
-    ).file!.file;
-    expect(textReferenceErrors(model, appTextsFile()), isEmpty);
-    final all = checkModelReferences(
-      model,
-      cellTypes: noCellTypes,
-      appTexts: appTextsFile(),
-    );
-    expect(
-      all.map((e) => e.id),
-      contains(FormatMessage.definitionMissingAcross),
-    );
-    final json = appTextsJson();
-    (json['texts'] as List).removeAt(1); // app-texts.TX2
-    final withoutTx2 = decodeAppTextsFile(json).file!;
-    final errors = textReferenceErrors(model, withoutTx2);
-    expect(errors, isNotEmpty);
-    expect(errors.map((e) => e.id).toSet(), {FormatMessage.textMissingAcross});
   });
 }

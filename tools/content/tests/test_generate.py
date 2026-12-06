@@ -8,7 +8,8 @@ the column C3, filled by the diver, is taken out, and the worksheet W3 gets one 
 R14 (as it stands, the sample is refused by the generator for both, tests below); and three forms that no
 other sheet has are added: a tolerance "or more" and a tolerance whose number has more digits than a binary
 floating point number holds (V2), a worksheet "Printed limit" with its "Rule" (W2), a column "Limit: none"
-after a printed limit (C3), and a "MANUAL" origin on a duration (R7). test/data/format/draft_sheets_test.dart makes the same edits.
+after a printed limit (C3), a "Limit V2: none" after a printed limit with a "Hardware" sub-line (V2), and a
+"MANUAL" origin on a duration (R7). test/data/format/draft_sheets_test.dart makes the same edits.
 
 The real sheets of docs/content are generated too, and only properties that no answer of Arnaud changes are
 asserted on them: they are generated, their state is the state of the sheet, no "? (Qn)" is written as a
@@ -16,7 +17,7 @@ value, and every question that a carried line of the sheet leaves open is named 
 
 test/data/format/draft_sheets_test.dart decodes what this script writes, with the decoder of the application.
 """
-import hashlib, importlib.util, io, json, os, pathlib, re, shutil, subprocess, sys, tempfile, unittest
+import contextlib, hashlib, importlib.util, inspect, io, json, os, pathlib, re, shutil, subprocess, sys, tempfile, unittest
 
 sys.dont_write_bytecode = True
 HERE = pathlib.Path(__file__).resolve().parent
@@ -61,7 +62,8 @@ def added_forms(text):
     text = once(text, '- Limit V2: ? (Q2) when ? (Q2) 7 ? (Q2)\n  - Origin: PROPOSED\n',
                 '- Limit V2: ? (Q2) when ? (Q2) 7 ? (Q2)\n  - Origin: PROPOSED\n'
                 '- Limit V2: critical when 7 bar or more from 11 bar\n  - Origin: PROPOSED\n'
-                '- Limit V2: info when more than 0.1234567890123456789 bar from 7 bar\n  - Origin: PROPOSED\n')
+                '- Limit V2: info when more than 0.1234567890123456789 bar from 7 bar\n  - Origin: PROPOSED\n'
+                '- Limit V2: none\n  - Hardware: not O1\n  - Origin: PROPOSED\n')
     text = once(text, '- Definition: printed table\n- Rule: warning when C3 at or above C4\n',
                 '- Definition: printed table\n- Printed limit: SAMPLE S1.2 "(sample bound 7)"\n'
                 '- Rule: info when C3 more than 7 mV from C4\n  - Origin: PROPOSED\n'
@@ -236,7 +238,10 @@ class UnitSheet(unittest.TestCase):
                        {'level': 'critical', 'centre': '11', 'distance': '7', 'distanceRaises': True, 'unit': 'bar',
                         'printed': '(sample bound 7)', 'sources': SRC},
                        {'level': 'info', 'centre': '7', 'distance': '0.1234567890123456789', 'distanceRaises': False,
-                        'unit': 'bar', 'printed': '(sample bound 7)', 'sources': SRC}]})
+                        'unit': 'bar', 'printed': '(sample bound 7)', 'sources': SRC},
+                       # Generator review M2: "Limit V2: none" after a printed limit, with a Hardware sub-line.
+                       {'none': True, 'printed': '(sample bound 7)', 'hardware': {'notOption': f'{P}.O1'},
+                        'sources': SRC}]})
         # Limit V3: none, after no printed limit: no entry.
         self.assertEqual(v3, {'id': f'{P}.V3', 'type': 'battery', 'battery': f'{P}.B1', 'unit': 'V', 'required': False,
                               'label': None})
@@ -350,9 +355,11 @@ class CellTypesAndTexts(unittest.TestCase):
              'limit': {'level': und(1, C), 'side': 'high', 'numberRaises': False, 'number': '17', 'unit': 'years',
                        'sources': SRC}},
             {'id': f'{C}.LV4', 'cellType': f'{C}.CT2', 'quantity': 'millivoltsInOxygen', 'limit': und(1, C)},
-            {'id': f'{C}.LV5', 'cellType': 'all', 'quantity': 'linearity', 'limit': {'part': f'{C}.WP4'}}])
-        # The cell types file has no "questions" (checklist-format.md, "Questions" of every block of the sheet).
-        self.assertNotIn('questions', json.dumps(d))
+            {'id': f'{C}.LV5', 'cellType': 'all', 'quantity': 'linearity', 'limit': {'part': f'{C}.WP4'},
+             # Check of the generated files, finding 2: the Questions line of a level is carried.
+             'questions': [f'{C}.Q1']}])
+        # LV5 is the only block of the sample with a Questions line.
+        self.assertEqual(json.dumps(d).count('"questions"'), 1)
 
     def test_worksheet_definition(self):
         C = 'cell-types'
@@ -412,30 +419,60 @@ class RealSheets(unittest.TestCase):
         self.assertTrue(sheets)
         for p in sheets:
             with self.subTest(sheet=p.name):
-                data = json.loads(gen.generate(p, ROOT))
+                text = gen.generate(p, ROOT)
+                data = json.loads(text)
+                # The bytes written are the canonical text of what they hold.
+                self.assertEqual(text, gen.canonical_text(data))
                 sealed = '\n## Validation\n' in p.read_text(encoding='utf-8')
                 self.assertEqual(data['sheet']['state'], 'sealed' if sealed else 'draft')
                 self.assertEqual(data['sheet']['file'], p.name)
                 # An undecided value is the marker of the format, never a value.
                 self.assertFalse([s for s in strings(data) if re.search(r'\? \(Q\d+\)', s)])
-                if data['kind'] != 'model': continue
                 s = sheet.Sheet(p, ROOT).check()
                 named = named_questions(data)
-                m = data['model']['id']
+                m = data['model']['id'] if data['kind'] == 'model' else {'cellTypes': 'cell-types',
+                                                                         'appTexts': 'app-texts'}[data['kind']]
                 self.assertTrue(named <= {f'{m}.{b.ident}' for b in s.by_type.get('question', [])})
+                # Check of the generated files, finding 2: in the three files, every question that a carried line
+                # leaves open is named.
                 self.assertEqual(open_questions(s, m) - named, set())
+
+    def test_the_origins_of_a_general_rule(self):
+        """Check of the generated files, finding 1: every origin of the Value and of the Kind of a general rule
+        of the real cell types sheet is a source of the rule ("minimum" of GR2 has only ANSWER P30)."""
+        p = ROOT / 'docs/content/cell-types.md'
+        s = sheet.Sheet(p, ROOT).check()
+        rules = {r['id']: r for r in json.loads(gen.generate(p, ROOT))['generalRules']}
+        seen = 0
+        for b in s.by_type.get('grule', []):
+            got = rules[f'cell-types.{b.ident}'].get('sources', [])
+            for key in ('Value', 'Kind'):
+                for o in s.origins(b.one(key)) if b.one(key) else []:
+                    want = ({'kind': 'requirements', 'reference': o.value[len('REQ "'):-1]} if o.value.startswith('REQ ')
+                            else {'kind': 'arnaud', 'reference': o.value[len('ANSWER '):]} if o.value.startswith('ANSWER ')
+                            else {'kind': 'proposed'} if o.value == 'PROPOSED' else None)
+                    self.assertIsNotNone(want, o.value)
+                    self.assertIn(want, got, f'{b.ident} {key}: {o.value}')
+                    seen += 1
+        self.assertGreater(seen, 0)
+        self.assertIn({'kind': 'arnaud', 'reference': 'P30'}, rules['cell-types.GR2']['sources'])
+
+
+# The blocks of each kind of sheet whose lines a file carries (checklist-format.md, "Sheet key, where it goes").
+CARRIED_BLOCKS = ('source', 'model', 'option', 'battery', 'worksheet', 'column', 'list', 'section', 'row', 'nblock',
+                  'celltype', 'level', 'wd', 'part', 'grule', 'text')
 
 
 def open_questions(s, m):
-    """The questions that a line of a unit sheet carried in a file leaves open: a "? (Qn)" outside the quoted
-    strings of a line that is not free text, and a Questions line."""
+    """The questions that a line of a sheet carried in a file leaves open: a "? (Qn)" outside the quoted strings
+    of a line that is not free text, and a Questions line."""
     out = set()
     for b in s.blocks:
-        if b.btype not in ('source', 'model', 'option', 'battery', 'worksheet', 'column', 'list', 'section', 'row',
-                           'nblock'):
+        if b.btype not in CARRIED_BLOCKS:
             continue
         for l in s.all_lines(b):
             if l.key in sheet.FREE or l.key in ('History', 'Printed'): continue
+            if b.btype == 'text' and l.key == 'Shown': continue   # free text in a Text block
             out.update(f'{m}.Q{n}' for n in re.findall(r'\? \(Q(\d+)\)', sheet.outside(l.value)))
             if l.key == 'Questions': out.update(f'{m}.{x}' for x in re.findall(r'Q\d+', l.value))
     return out
@@ -730,6 +767,232 @@ class FolderMode(unittest.TestCase):
             r = subprocess.run([sys.executable, '-I', '-B', str(GENERATOR), 'folder', str(f.path)],
                                cwd=ROOT, capture_output=True, text=True)
             self.assertNotEqual(r.returncode, 0)
+
+
+class CorrectionRound(unittest.TestCase):
+    """The findings of the reviews of M2, second wave, part a (docs/step-7/reviews/m2-wave-2a): the generator
+    review (M1 to M4, S1, S3) and the check of the generated files (1, 2). Each case was first run against the
+    generator as reviewed, and failed there."""
+    refused, case = Refusals.refused, Refusals.case
+
+    # ---------------------------------------------------------------- M1
+    def test_m1_a_cell_written_with_a_leading_zero(self):
+        self.case('sample-unit.md', '{V5.2}', '{V5.02}', 'writes its cell with a leading zero')
+
+    def test_m1_a_cell_too_long_to_be_read(self):
+        self.case('sample-unit.md', '{V5.2}', '{V5.' + '9' * 5000 + '}', 'the cells are counted from 1, and their number')
+
+    # ---------------------------------------------------------------- M2
+    def test_m2_a_plain_limit_none_with_hardware_gives_no_entry(self):
+        """checklist-format.md, "What a sheet can say and the format cannot yet": a "Limit V<n>: none" that
+        decides no printed limit gives no entry, and its hardware condition is not carried."""
+        with Folder() as f:
+            f.replace('sample-unit.md', '- Limit V3: none\n  - Origin: PROPOSED\n',
+                      '- Limit V3: none\n  - Hardware: O1\n  - Origin: PROPOSED\n')
+            self.assertNotIn('limits', find(f.json('sample-unit.md'), f'{P}.V3'))
+
+    # ---------------------------------------------------------------- M3
+    def test_m3_whole_numbers_of_any_length(self):
+        self.case('sample-unit.md', '- Version: 2', '- Version: 1' + '0' * 5000, 'the version: the whole number 1000')
+        self.case('sample-unit.md', '- Cells allowed: 7, 11', '- Cells allowed: 7, 1' + '0' * 5000,
+                  'a number of cells: the whole number')
+        self.case('cell-types.md', '- Version: 1', '- Version: 1' + '0' * 5000, 'the version: the whole number')
+
+    def test_m3_the_command_line_never_ends_with_a_traceback(self):
+        with Folder() as f:
+            f.replace('cell-types.md', '- Version: 1', '- Version: 1' + '0' * 5000)
+            for args in (['sheet', str(f.path / 'cell-types.md'), str(f.path / 'ct.json')],
+                         ['folder', str(f.path), str(f.path / 'o')]):
+                r = subprocess.run([sys.executable, '-I', '-B', str(GENERATOR), *args, '--questions', str(QUESTIONS)],
+                                   cwd=ROOT, capture_output=True, text=True)
+                self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+                self.assertNotIn('Traceback', r.stderr)
+                self.assertIn('cell-types.md:5: refused: the version: the whole number', r.stdout)
+            self.assertEqual(sorted(x.name for x in (f.path / 'o').iterdir()),
+                             ['app-texts.json', 'sample-sealable.json', 'sample-unit.json'])
+
+    def test_m3_a_fault_of_the_generator_on_one_sheet(self):
+        """Any error on one sheet: the sheet is named, every other sheet is still tried, the exit code says it."""
+        def fault(self): raise RuntimeError('a fault planted by the test')
+        with Folder() as f, mock_attr(gen.Generator, 'cell_types_file', fault):
+            printed = io.StringIO()
+            self.assertEqual(gen.generate_folder(f.path, f.path / 'out', ROOT, QUESTIONS, out=printed), 1)
+            self.assertIn(f'{f.path / "cell-types.md"}: refused: the generator failed on this sheet (RuntimeError: '
+                          'a fault planted by the test)', printed.getvalue())
+            self.assertEqual(sorted(x.name for x in (f.path / 'out').iterdir()),
+                             ['app-texts.json', 'sample-sealable.json', 'sample-unit.json'])
+            printed = io.StringIO()
+            with contextlib.redirect_stdout(printed):
+                code = gen.main(['generate.py', 'sheet', str(f.path / 'cell-types.md'), str(f.path / 'ct.json'),
+                                 '--questions', str(QUESTIONS)])
+            self.assertEqual(code, 1)
+            self.assertIn('refused: the generator failed on this sheet (RuntimeError', printed.getvalue())
+            self.assertFalse((f.path / 'ct.json').exists())
+
+    # ---------------------------------------------------------------- M4
+    def test_m4_the_patterns_are_those_of_sheet_py(self):
+        for mine, theirs in ((gen.LIMIT_RE, sheet.LIMIT), (gen.ROW_RULE_RE, sheet.rule_re(r'V\d+')),
+                             (gen.COLUMN_RULE_RE, sheet.rule_re(r'C\d+')), (gen.DURATION_RE, sheet.DURATION),
+                             (gen.VALUE_RE, sheet.VALUE), (gen.HOLDS_RE, sheet.HOLDS), (gen.SHOWN_RE, sheet.SHOWN),
+                             (gen.GRULE_RE, sheet.GRULE_VALUE), (gen.FORMULA_RE['WP'], sheet.formula_re(r'WP\d+')),
+                             (gen.FORMULA_RE['C'], sheet.formula_re(r'C\d+'))):
+            self.assertEqual(mine.pattern, theirs)
+        self.assertIs(gen.PLACEHOLDER_RE, sheet.PLACEHOLDER)
+        self.assertIs(gen.PLACEHOLDER_FORM, sheet.PLACEHOLDER_FORM)
+        # The other names of generate.py that could hold a grammar of their own: none is left.
+        for name in ('NUM', 'UNIT', 'LEVEL', 'WORD', 'ROLE', 'TYPE', 'QM'):
+            self.assertFalse(hasattr(gen, name), name)
+
+    def test_m4_sheet_py_checks_a_line_with_the_same_patterns(self):
+        grammar = inspect.getsource(sheet.Sheet.grammar)
+        for used in ("q(LIMIT + '|none')", "q(LIMIT + r'|WP\\d+')", 'q(VALUE)', 'q(HOLDS)', '{DURATION}',
+                     "q(rule_re(r'V\\d+'))", "q(rule_re(r'C\\d+'))", 'GRULE_VALUE', '= SHOWN',
+                     'q(formula_re(ident))'):
+            self.assertIn(used, grammar)
+        self.assertIn('PLACEHOLDER_FORM.fullmatch(ph)', inspect.getsource(sheet.Sheet.check_18))
+
+    def test_m4_every_line_of_every_sheet_is_read_by_the_pattern_of_its_key(self):
+        patterns = {('row', 'Limit V'): gen.LIMIT_RE, ('column', 'Limit'): gen.LIMIT_RE, ('part', 'Limit'): gen.LIMIT_RE,
+                    ('level', 'Limit'): gen.LIMIT_RE, ('row', 'Rule'): gen.ROW_RULE_RE,
+                    ('worksheet', 'Rule'): gen.COLUMN_RULE_RE, ('row', 'Duration'): gen.DURATION_RE,
+                    ('row', 'Value V'): gen.VALUE_RE, ('part', 'Holds'): gen.HOLDS_RE, ('column', 'Holds'): gen.HOLDS_RE,
+                    ('part', 'Shown'): gen.SHOWN_RE, ('column', 'Shown'): gen.SHOWN_RE, ('grule', 'Value'): gen.GRULE_RE,
+                    ('part', 'Formula'): gen.FORMULA_RE['WP'], ('column', 'Formula'): gen.FORMULA_RE['C']}
+        read = 0
+        sheets = [FIX / n for n in NAMES] + gen.sheets_of(ROOT / 'docs/content')
+        for p in sheets:
+            s = sheet.Sheet(p, ROOT, QUESTIONS).check()
+            for b in s.blocks:
+                for l in b.lines:
+                    rx = patterns.get((b.btype, l.key))
+                    if rx is None or l.value == 'none' or sheet.is_qm(l.value) or re.fullmatch(r'WP\d+', l.value):
+                        continue
+                    self.assertIsNotNone(rx.fullmatch(l.value), f'{p.name}:{l.n}: {l.value}')
+                    read += 1
+        self.assertGreater(read, 50)
+
+    def test_m4_a_line_the_pattern_does_not_read_is_refused_never_a_crash(self):
+        with Folder() as f:
+            g = gen.Generator(f.path / 'sample-unit.md', ROOT, QUESTIONS)
+            line = g.s.check().by_type['row'][0].one('Kind')
+            self.assertIsNone(g.match(gen.LIMIT_RE, line))
+            self.assertEqual(g.problems, [(line.n, '"Kind" does not have the grammar of tools/content/sheet.py: the '
+                                                  'generator cannot read it')])
+
+    # ---------------------------------------------------------------- S1
+    def test_s1_two_questions_in_one_formula(self):
+        with Folder() as f:
+            f.replace('cell-types.md', '- About: CT2, CT3, LV3, LV4, LV5\n', '- About: CT2, CT3, LV3, LV4, LV5, WP4\n')
+            line = f.replace('cell-types.md', 'Formula: WP2 divided by WP1', 'Formula: ? (Q1) divided by ? (Q2)')
+            self.refused(f, 'cell-types.md', line, 'the formula waits for two different questions (? (Q1) and ? (Q2))')
+
+    def test_s1_two_questions_in_the_unit_of_one_tolerance(self):
+        with Folder() as f:
+            about = (f.path / 'sample-unit.md').read_text(encoding='utf-8').split('### Q5\n- About: ', 1)[1].split('\n', 1)[0]
+            f.replace('sample-unit.md', f'### Q5\n- About: {about}\n', f'### Q5\n- About: {about}, R7\n')
+            line = f.replace('sample-unit.md', 'Limit V2: warning when above 7 bar',
+                             'Limit V2: warning when more than 7 ? (Q2) from 9 ? (Q5)')
+            self.refused(f, 'sample-unit.md', line,
+                         'the two units of the tolerance wait for two different questions (? (Q2) and ? (Q5))')
+
+    def test_s1_one_question_twice_is_one_question(self):
+        with Folder() as f:
+            f.replace('cell-types.md', 'Formula: WP2 divided by WP1', 'Formula: ? (Q2) divided by ? (Q2)')
+            self.assertEqual(f.json('cell-types.md')['worksheetDefinitions'][0]['parts'][3]['formula'], und(2, 'cell-types'))
+            f.replace('sample-unit.md', 'Limit V2: warning when above 7 bar', 'Limit V2: warning when more than 7 ? (Q2) from 9 ? (Q2)')
+            self.assertEqual(find(f.json('sample-unit.md'), f'{P}.V2')['limits'][0]['unit'], und(2))
+
+    # ---------------------------------------------------------------- S3
+    def test_s3_shown_on_a_printed_column(self):
+        with Folder() as f:
+            line = f.replace('sample-unit.md', '- Content: "Alpha"\n  - Origin: PRINTED SAMPLE table "Sample Grid"\n',
+                             '- Content: "Alpha"\n  - Origin: PRINTED SAMPLE table "Sample Grid"\n'
+                             '- Shown: 1 decimals, cut\n  - Origin: PROPOSED\n')
+            self.refused(f, 'sample-unit.md', line + 2, '"Shown" on a part that the form prints')
+
+    def test_s3_a_number_of_cells_beyond_a_64_bit_integer(self):
+        self.case('sample-unit.md', '- Cells allowed: 7, 11', '- Cells allowed: 7, 99999999999999999999',
+                  'a number of cells: the whole number 99999999999999999999 does not fit a 64-bit integer')
+
+    def test_s3_the_model_identifier_of_the_texts_file(self):
+        self.case('sample-unit.md', '- Id: sample-unit', '- Id: app-texts', 'the identifier of another file')
+
+    def test_s3_a_column_limit_in_another_unit(self):
+        self.case('sample-unit.md', '- Limit: info when below 7 mV\n  - Origin: PROPOSED\n- Printed limit',
+                  '- Limit: info when below 7 bar\n  - Origin: PROPOSED\n- Printed limit', 'a limit in bar of something in mV')
+
+    def test_s3_strings_of_printed_words_and_of_references(self):
+        """Printed words resolve in the transcription of their source, which a test cannot change: the address
+        that the generator reads is given a refused character here. The page of a Quote block is free text,
+        and becomes the reference of a MANUAL origin."""
+        with Folder() as f:
+            f.replace('sample-unit.md', '- Page: sample page two, invented for the tests', '- Page: sample page two, \u202e invented')
+            self.refused(f, 'sample-unit.md', f.line_of('sample-unit.md', '  - Origin: MANUAL M2'),
+                         'the reference of an origin: it holds a character that overrides the direction')
+        for kind, words in (('Printed limit', 'the printed words'), ('Printed duration', 'the printed duration')):
+            with Folder() as f:
+                g = gen.Generator(f.path / 'sample-unit.md', ROOT, QUESTIONS)
+                address, check = g.s.address, g.s.check
+
+                def checked_then_changed():
+                    # The sheet is checked as it is; then the words the generator reads get a refused character.
+                    result = check()
+                    g.s.address = lambda v: {**address(v), 'text': address(v)['text'] + '\u202e'} \
+                        if address(v) and address(v)['text'] else address(v)
+                    return result
+                g.s.check = checked_then_changed
+                with self.assertRaises(gen.Refused) as e:
+                    g.generate()
+                self.assertIn(f'{words}: it holds a character that overrides the direction', e.exception.message(), kind)
+
+    # ---------------------------------------------------------------- the generated files, 1 and 2
+    def test_files_1_the_origins_of_the_kind_of_a_general_rule(self):
+        with Folder() as f:
+            f.replace('cell-types.md', '- Kind: minimum\n  - Origin: PROPOSED\n', '- Kind: minimum\n  - Origin: ANSWER P30\n')
+            rules = f.json('cell-types.md')['generalRules']
+            self.assertEqual(rules[1]['sources'], [{'kind': 'proposed'}, {'kind': 'arnaud', 'reference': 'P30'}])
+            # GR1: the Value and the Kind both say PROPOSED: one source.
+            self.assertEqual(rules[0]['sources'], SRC)
+
+    def test_files_1_a_decided_kind_of_an_undecided_value(self):
+        with Folder() as f:
+            f.replace('cell-types.md', '- Value: 17 min\n  - Origin: PROPOSED\n', '- Value: ? (Q2)\n')
+            f.replace('cell-types.md', '- About: WP3, WP4, WP5, GR5\n', '- About: WP3, WP4, WP5, GR5, GR1\n')
+            rule = f.json('cell-types.md')['generalRules'][0]
+            self.assertEqual((rule['value'], rule['kind'], rule['sources']), (und(2, 'cell-types'), 'maximum', SRC))
+
+    def test_files_2_the_questions_of_every_block_of_the_cell_types_and_texts_sheets(self):
+        C, A = 'cell-types', 'app-texts'
+        with Folder() as f:
+            for block, end in (('### Cell type CT3', '- Kind: ? (Q1)\n'), ('## Worksheet definition WD1', '- Shows: TX1\n'),
+                               ('### Part WP1', '- Holds: number, mV, required\n'),
+                               ('### General rule GR3', '- Value: warning\n  - Origin: PROPOSED\n')):
+                f.edit('cell-types.md', lambda t, b=block, e=end: t.replace(b + t.split(b, 1)[1].split(e, 1)[0] + e,
+                                                                          b + t.split(b, 1)[1].split(e, 1)[0] + e + '- Questions: Q2\n', 1))
+            f.replace('cell-types.md', '- About: WP3, WP4, WP5, GR5\n', '- About: WP3, WP4, WP5, GR5, CT3, WD1, WP1, GR3\n')
+            f.replace('app-texts.md', '- Placeholder {limit}: a sample value, invented for the tests\n',
+                      '- Placeholder {limit}: a sample value, invented for the tests\n- Questions: Q1\n')
+            f.replace('app-texts.md', '- About: TX3\n', '- About: TX3, TX2\n')
+            ct, at = f.json('cell-types.md'), f.json('app-texts.md')
+        q2 = [f'{C}.Q2']
+        self.assertEqual(ct['cellTypes'][2]['questions'], q2)
+        self.assertEqual(list(ct['cellTypes'][2])[-1], 'questions')
+        wd = ct['worksheetDefinitions'][0]
+        self.assertEqual((wd['questions'], list(wd)[-1]), (q2, 'questions'))
+        self.assertEqual((wd['parts'][0]['questions'], list(wd['parts'][0])[-1]), (q2, 'questions'))
+        self.assertEqual((ct['generalRules'][2]['questions'], list(ct['generalRules'][2])[-1]), (q2, 'questions'))
+        self.assertEqual((at['texts'][1]['questions'], list(at['texts'][1])[-1]), ([f'{A}.Q1'], 'questions'))
+        self.assertNotIn('questions', at['texts'][0])
+
+
+@contextlib.contextmanager
+def mock_attr(owner, name, value):
+    old = getattr(owner, name)
+    setattr(owner, name, value)
+    try:
+        yield
+    finally:
+        setattr(owner, name, old)
 
 
 class SmallFunctions(unittest.TestCase):

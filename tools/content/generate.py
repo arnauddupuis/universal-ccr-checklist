@@ -40,41 +40,19 @@ LANGUAGE = 'en'   # the sheets hold English only (FORMAT.md, "Translations are n
 MAX_DECIMAL_CHARACTERS = 40
 MAX_SCALED_INT = 2 ** 63 - 1
 
-QM, NUM, UNIT, LEVEL, WORD, ROLE, TYPE = sheet.QM, sheet.NUM, sheet.UNIT, sheet.LEVEL, sheet.WORD, sheet.ROLE, sheet.TYPE
-q = sheet.q
 
-
-def g(name, pattern):
-    return f'(?P<{name}>{pattern})'
-
-
-LIMIT_RE = re.compile(
-    g('level', q(LEVEL)) + ' when (?:'
-    + g('word', q(WORD)) + ' ' + g('num', q(NUM)) + ' ' + g('unit', q(UNIT))
-    + '|' + g('tw', f'more than|{QM}') + ' ' + g('t1', q(NUM)) + ' ' + g('t1u', q(UNIT)) + ' from ' + g('c1', q(NUM)) + ' ' + g('c1u', q(UNIT))
-    + '|' + g('t2', q(NUM)) + ' ' + g('t2u', q(UNIT)) + ' or more from ' + g('c2', q(NUM)) + ' ' + g('c2u', q(UNIT)) + ')')
-
-
-def rule_re(ident):
-    i = q(ident)
-    return re.compile(
-        g('level', q(LEVEL)) + ' when (?:'
-        + g('a', i) + ' ' + g('word', q(WORD)) + ' ' + g('b', i)
-        + '|' + g('a1', i) + ' ' + g('tw', f'more than|{QM}') + ' ' + g('t1', q(NUM)) + ' ' + g('t1u', q(UNIT)) + ' from ' + g('b1', i)
-        + '|' + g('a2', i) + ' ' + g('t2', q(NUM)) + ' ' + g('t2u', q(UNIT)) + ' or more from ' + g('b2', i) + ')')
-
-
-ROW_RULE_RE, COLUMN_RULE_RE = rule_re(r'V\d+'), rule_re(r'C\d+')
-DURATION_RE = re.compile(
-    '(?:' + g('n', q(NUM)) + ' ' + g('u', q('s|min')) + ', ' + g('k', q('minimum|maximum')) + ', keep going ' + g('kg', q('yes|no'))
-    + '|default, keep going ' + g('dkg', q('yes|no')) + ')' + f'(?:, for {g("role", ROLE)})?')
-VALUE_RE = re.compile(g('type', q(TYPE)) + ', ' + g('unit', q(UNIT + '|none')) + ', ' + g('req', q('required|optional'))
-                      + g('pc', ', per cell') + '?')
-HOLDS_RE = re.compile(g('type', q(TYPE + '|linearity')) + ', ' + g('unit', q(UNIT + '|none'))
-                      + '(?:, ' + g('req', q('required|optional')) + ')?')
-SHOWN_RE = re.compile(g('d', q(r'\d+')) + ' decimals, ' + g('r', q('cut|rounded')))
-GRULE_RE = re.compile(g('num', NUM) + '(?: ' + g('unit', UNIT) + ')?|' + g('level', LEVEL))
-PLACEHOLDER_RE = re.compile(r'\{([VC]\d+)(?:\.(\d+))?\}')
+# The forms of the lines, with the names of their parts: the patterns of the grammar of tools/content/sheet.py
+# itself (its table of grammars uses the same strings), never a copy. A line that "sheet.py check" accepts
+# matches its pattern here.
+LIMIT_RE = re.compile(sheet.LIMIT)
+ROW_RULE_RE, COLUMN_RULE_RE = re.compile(sheet.rule_re(r'V\d+')), re.compile(sheet.rule_re(r'C\d+'))
+DURATION_RE = re.compile(sheet.DURATION)
+VALUE_RE = re.compile(sheet.VALUE)
+HOLDS_RE = re.compile(sheet.HOLDS)
+SHOWN_RE = re.compile(sheet.SHOWN)
+GRULE_RE = re.compile(sheet.GRULE_VALUE)
+FORMULA_RE = {'WP': re.compile(sheet.formula_re(r'WP\d+')), 'C': re.compile(sheet.formula_re(r'C\d+'))}
+PLACEHOLDER_RE, PLACEHOLDER_FORM = sheet.PLACEHOLDER, sheet.PLACEHOLDER_FORM
 QN = re.compile(r'Q(\d+)')
 
 WORDS = {'below': ('low', False), 'at or below': ('low', True), 'above': ('high', False), 'at or above': ('high', True)}
@@ -113,6 +91,13 @@ def string_problem(text):
         if 0x202A <= c <= 0x202E or 0x2066 <= c <= 0x2069: return f'it holds a character that overrides the direction of the text (U+{c:04X})'
     if all(_blank(ord(ch)) for ch in text): return 'it shows nothing (only spaces or characters that show nothing)'
     return None
+
+
+def fits_whole(text):
+    """Whether a whole number of the sheet fits the 64-bit integer of the format, read without int() on a long
+    text (Python refuses to read more than 4300 digits)."""
+    digits = text.lstrip('0') or '0'
+    return len(digits) <= len(str(MAX_SCALED_INT)) and int(digits) <= MAX_SCALED_INT
 
 
 def decimal_problem(text):
@@ -196,10 +181,22 @@ class Generator:
         return text
 
     def whole(self, text, line, what):
-        """A whole number of the sheet: a count, a version, a number of decimals."""
-        if int(text) > MAX_SCALED_INT:
-            self.refuse(line, f'{what}: the whole number {text[:40]} does not fit a 64-bit integer')
+        """A whole number of the sheet: a count, a version, a number of decimals. Its digits are counted
+        before it is read, so that a number of any length is refused, never a crash."""
+        if not fits_whole(text):
+            self.refuse(line, f'{what}: the whole number {text[:40]}{"…" if len(text) > 40 else ""} does not fit a '
+                              '64-bit integer')
+            return None   # refused: the file is not written
         return int(text)
+
+    def match(self, rx, line, value=None):
+        """The parts of a line read with a pattern of sheet.py. A line that "sheet.py check" accepted always
+        matches; if one does not, the sheet is refused with its line, never a crash."""
+        m = rx.fullmatch(line.value if value is None else value)
+        if m is None:
+            self.refuse(line, f'"{line.key}" does not have the grammar of tools/content/sheet.py: the generator cannot '
+                              'read it')
+        return m
 
     def decimal(self, text, line, what, zero=False):
         p = decimal_problem(text)
@@ -225,6 +222,12 @@ class Generator:
     def idents(self, v, code_re=r'[A-Z]+\d+'):
         return re.findall(code_re, v)
 
+    def block_questions(self, b):
+        """{"questions": [...]} of a block of the cell types or application texts sheet: its Questions line
+        (checklist-format.md, "Questions that are not in a value"), or nothing."""
+        qs = self.questions([b.val('Questions')])
+        return {'questions': qs} if qs else {}
+
     def questions(self, values):
         """The questions named by the lines of values, each once, in the order of their numbers."""
         found = set()
@@ -232,10 +235,11 @@ class Generator:
             if v: found.update(int(n) for n in QN.findall(v))
         return [f'{self.m}.Q{n}' for n in sorted(found)]
 
-    def sources(self, line):
-        """One source per Origin sub-line (checklist-format.md, "Sheet key, where it goes", Origin)."""
+    def sources(self, *lines):
+        """One source per Origin sub-line of the lines (checklist-format.md, "Sheet key, where it goes", Origin),
+        in their order; a source that two lines give alike is written once."""
         out = []
-        for o in self.s.origins(line):
+        for o in (o for line in lines if line is not None for o in self.s.origins(line)):
             m = sheet.ORIGIN.fullmatch(o.value)
             if m is None: continue   # check 4 refused it already
             if m.group('req') is not None: s = {'kind': 'requirements', 'reference': m.group('req')}
@@ -247,7 +251,7 @@ class Generator:
             elif m.group('prop') is not None: s = {'kind': 'proposed'}
             else: s = {'kind': 'arnaud', 'reference': o.value[len('ANSWER '):]}
             if 'reference' in s: self.string(s['reference'], o, 'the reference of an origin')
-            out.append(s)
+            if s not in out: out.append(s)
         return {'sources': out} if out else {}
 
     def hardware(self, v):
@@ -262,16 +266,26 @@ class Generator:
         return {'hardware': self.hardware(h[0].value)} if h else {}
 
     def placeholders(self, text, line):
-        """{V7} -> {<m>.V7}, {V7.2} -> {<m>.V7.2}, {C1} -> {<m>.C1} (checklist-format.md, Row, Text)."""
-        def one(m):
-            cell = m.group(2)
+        """{V7} -> {<m>.V7}, {V7.2} -> {<m>.V7.2}, {C1} -> {<m>.C1} (checklist-format.md, Row, Text). The
+        placeholders are found and read as check 18 of sheet.py finds and reads them (PLACEHOLDER,
+        PLACEHOLDER_FORM)."""
+        def one(found):
+            m = PLACEHOLDER_FORM.fullmatch(found.group(1))
+            if m is None:   # check 18 (form) refused it already
+                self.refuse(line, f'the placeholder {found.group(0)} is not a value or a column')
+                return found.group(0)
+            cell, allowed = m.group('cell'), self.cells_allowed
             if cell is not None:
-                n, allowed = int(cell), self.cells_allowed
-                if n < 1: self.refuse(line, f'the placeholder {m.group(0)} names cell {cell}: the cells are counted from 1')
-                elif allowed and n > max(allowed):
-                    self.refuse(line, f'the placeholder {m.group(0)} names cell {n}, beyond the largest number of cells '
-                                      f'allowed ({max(allowed)})')
-            return '{' + f'{self.m}.{m.group(1)}' + (f'.{cell}' if cell is not None else '') + '}'
+                if len(cell) > 1 and cell.startswith('0'):
+                    self.refuse(line, f'the placeholder {found.group(0)} writes its cell with a leading zero: the format '
+                                      'writes a cell number without one ("{V7.2}", never "{V7.02}")')
+                elif not fits_whole(cell) or int(cell) < 1:
+                    self.refuse(line, f'the placeholder {found.group(0)} names cell {cell[:40]}: the cells are counted '
+                                      'from 1, and their number fits a 64-bit integer')
+                elif allowed and int(cell) > max(allowed):
+                    self.refuse(line, f'the placeholder {found.group(0)} names cell {cell}, beyond the largest number of '
+                                      f'cells allowed ({max(allowed)})')
+            return '{' + f'{self.m}.{m.group("ident")}' + (f'.{cell}' if cell is not None else '') + '}'
         return PLACEHOLDER_RE.sub(one, text)
 
     def row_text(self, line):
@@ -292,7 +306,8 @@ class Generator:
             return {'none': True, **extra, **self.sources(line)}
         if sheet.is_qm(v):
             return {**self.und(v), **extra}
-        m = LIMIT_RE.fullmatch(v)
+        m = self.match(LIMIT_RE, line)
+        if m is None: return None
         level = self.dec(m.group('level'), lambda x: x)
         if m.group('word') is not None:
             unit = m.group('unit')
@@ -306,7 +321,11 @@ class Generator:
                 else (m.group('t2'), m.group('t2u'), m.group('c2'), m.group('c2u'))
             raises = self.dec(m.group('tw'), lambda x: False) if m.group('t1') is not None else True
             # The two units of a tolerance are one unit of the format: check 4 (tolerance-units) asks that they are
-            # the same. Where one of them is still "? (Qn)", the unit is not decided.
+            # the same. Where one of them is still "? (Qn)", the unit is not decided. The format names one question
+            # per undecided unit: two different questions are refused, never one of them dropped.
+            if sheet.is_qm(tu) and sheet.is_qm(cu) and tu != cu:
+                self.refuse(line, f'the two units of the tolerance wait for two different questions ({tu} and {cu}): '
+                                  'the format names one question for the one unit of a tolerance')
             unit = tu if sheet.is_qm(tu) else cu
             out = {'level': level,
                    'centre': self.dec(c, lambda x: self.decimal(x, line, 'the centre of the tolerance')),
@@ -323,7 +342,8 @@ class Generator:
         v = line.value
         extra = {'printed': self.string(printed, line, 'the printed words')} if printed is not None else {}
         if sheet.is_qm(v): return {**self.und(v), **extra}
-        m = (ROW_RULE_RE if code == 'V' else COLUMN_RULE_RE).fullmatch(v)
+        m = self.match(ROW_RULE_RE if code == 'V' else COLUMN_RULE_RE, line)
+        if m is None: return {}
         ident = lambda x: self.dec(x, lambda y: f'{self.m}.{y}')
         level = self.dec(m.group('level'), lambda x: x)
         if m.group('a') is not None:
@@ -344,7 +364,8 @@ class Generator:
         v = line.value
         if v == 'none': return None
         if sheet.is_qm(v): return self.und(v)
-        m = DURATION_RE.fullmatch(v)
+        m = self.match(DURATION_RE, line)
+        if m is None: return None
         role = {'for': ROLES[m.group('role')]} if m.group('role') else {}
         yes = lambda x: x == 'yes'
         if m.group('dkg') is not None:
@@ -366,8 +387,7 @@ class Generator:
             hl = b.one('Holds')
             if sheet.is_qm(hl.value):
                 out['holds'] = self.und(hl.value)
-            else:
-                m = HOLDS_RE.fullmatch(hl.value)
+            elif (m := self.match(HOLDS_RE, hl)) is not None:
                 t = m.group('type')
                 if not sheet.is_qm(t) and t not in HOLDS_TYPES:
                     # checklist-format.md, "What a sheet can say and the format cannot yet", item 10.
@@ -384,22 +404,27 @@ class Generator:
                     self.refuse(hl, f'"{req}" on a part filled {filled}: the format says it only of a part the diver fills')
                 out['holds'] = h
         if filled == 'printed':
-            for k in ('Holds', 'Formula', 'Shown'):
+            # "Formula" on a printed part is refused by check 33 (formula) of sheet.py already.
+            for k in ('Holds', 'Shown'):
                 if b.one(k): self.refuse(b.one(k), f'"{k}" on a part that the form prints: the format refuses it')
         if b.one('Formula'):
             fl = b.one('Formula')
             v = fl.value
             if sheet.is_qm(v):
                 out['formula'] = self.und(v)
-            else:
-                dividend, divisor = v.split(' divided by ')
-                part = sheet.QM_ANY.search(v)
-                if part:
+            elif (m := self.match(FORMULA_RE[code], fl)) is not None:
+                dividend, divisor = m.group('dividend'), m.group('divisor')
+                asked = sorted({x for x in (dividend, divisor) if sheet.is_qm(x)})
+                if len(asked) > 1:
+                    # The format names one question for an undecided formula: two are refused, never one dropped.
+                    self.refuse(fl, f'the formula waits for two different questions ({asked[0]} and {asked[1]}): the '
+                                    'format names one question for an undecided formula')
+                elif asked:
                     # One identifier of the formula is undecided: the format has no marker for a part of a formula,
                     # so the whole formula is undecided.
-                    out['formula'] = self.und(part.group(0))
+                    out['formula'] = self.und(asked[0])
                 else:
-                    if re.fullmatch(NUM, divisor):
+                    if re.fullmatch(sheet.NUM, divisor):
                         d = {'number': self.decimal(divisor, fl, 'the divisor of the formula', zero=True)}
                     else:
                         d = self.ref(divisor, code)
@@ -412,9 +437,10 @@ class Generator:
             if sheet.is_qm(sl.value):
                 out['shown'] = self.und(sl.value)
             else:
-                m = SHOWN_RE.fullmatch(sl.value)
-                out['shown'] = {'decimals': self.dec(m.group('d'), lambda x: self.whole(x, sl, 'the number of decimals')),
-                                'rounding': self.dec(m.group('r'), lambda x: x)}
+                m = self.match(SHOWN_RE, sl)
+                if m is not None:
+                    out['shown'] = {'decimals': self.dec(m.group('d'), lambda x: self.whole(x, sl, 'the number of decimals')),
+                                    'rounding': self.dec(m.group('r'), lambda x: x)}
         limits, printed = [], None
         for l in b.lines:
             if l.key == 'Printed limit':
@@ -445,9 +471,9 @@ class Generator:
             cells = self.und(cl.value)
         else:
             cells = [self.whole(x, cl, 'a number of cells') for x in cl.value.split(', ')]
-            if any(x < 1 for x in cells): self.refuse(cl, 'a number of cells below 1')
+            if any(x is not None and x < 1 for x in cells): self.refuse(cl, 'a number of cells below 1')
             if len(set(cells)) != len(cells): self.refuse(cl, 'a number of cells given twice')
-            self.cells_allowed = cells
+            self.cells_allowed = [x for x in cells if x is not None]
         model = {'id': self.m, 'name': self.text(mb.val('Name'), mb.one('Name'), 'the name'),
                  'cellsAllowed': cells,
                  'cellsByDefault': self.dec(mb.val('Cells by default'), lambda x: self.whole(x, mb.one('Cells by default'), 'the number of cells by default'))}
@@ -580,7 +606,8 @@ class Generator:
             out.update({'type': u, 'unit': u, 'required': u})
             unit, vtype = v, v
         else:
-            m = VALUE_RE.fullmatch(v)
+            m = self.match(VALUE_RE, l)
+            if m is None: return out
             vtype, unit = m.group('type'), m.group('unit')
             if vtype.startswith('battery '):
                 out['type'] = 'battery'
@@ -613,7 +640,8 @@ class Generator:
     def cell_types_file(self):
         s, self.m = self.s, CELL_TYPES_ID
         cell_types = [{'id': f'{self.m}.{b.ident}', 'name': self.text(b.val('Name'), b.one('Name'), 'the name'),
-                       'kind': self.dec(b.val('Kind'), lambda x: CELL_KINDS[x])} for b in s.by_type.get('celltype', [])]
+                       'kind': self.dec(b.val('Kind'), lambda x: CELL_KINDS[x]), **self.block_questions(b)}
+                      for b in s.by_type.get('celltype', [])]
         levels = []
         for b in s.by_type.get('level', []):
             ll = b.one('Limit')
@@ -622,21 +650,23 @@ class Generator:
                 limit = self.limit(ll, hardware=False)   # check 3 (sub-line) refuses Hardware under it
             levels.append({'id': f'{self.m}.{b.ident}',
                            'cellType': self.dec(b.val('Cell type'), lambda x: 'all' if x == 'all' else f'{self.m}.{x}'),
-                           'quantity': QUANTITIES[b.val('Quantity')], 'limit': limit})
+                           'quantity': QUANTITIES[b.val('Quantity')], 'limit': limit, **self.block_questions(b)})
         definitions = []
         for b in s.by_type.get('wd', []):
             d = {'id': f'{self.m}.{b.ident}', 'what': self.string(b.val('What'), b.one('What'), 'What')}
             if b.val('Shows'): d['shows'] = [f'{APP_TEXTS_ID}.{x}' for x in self.idents(b.val('Shows'))]
-            d['parts'] = [{'id': f'{self.m}.{p.ident}', **self.body(p, 'WP')} for p in b.children]
+            d['parts'] = [{'id': f'{self.m}.{p.ident}', **self.body(p, 'WP'), **self.block_questions(p)} for p in b.children]
             if not d['parts']: self.refuse(b, f'the worksheet definition {b.ident} has no part: the format needs one or more')
+            d.update(self.block_questions(b))
             definitions.append(d)
         rules = []
         for b in s.by_type.get('grule', []):
             vl = b.one('Value')
             if sheet.is_qm(vl.value): value = self.und(vl.value)
             else:
-                m = GRULE_RE.fullmatch(vl.value)
-                if m.group('level'): value = {'level': m.group('level')}
+                m = self.match(GRULE_RE, vl)
+                if m is None: value = {}
+                elif m.group('level'): value = {'level': m.group('level')}
                 else:
                     value = {'number': self.decimal(m.group('num'), vl, 'the value')}
                     if m.group('unit'): value['unit'] = m.group('unit')
@@ -646,7 +676,9 @@ class Generator:
                 rule['defaultFor'] = ROLES[b.val('Default for')]
                 if 'undecided' not in value and (value.get('unit') not in ('s', 'min') or value.get('number') == '0'):
                     self.refuse(vl, 'a default duration is a number above zero in s or min in the format')
-            rule.update(self.sources(vl))
+            # The origins of the Value and of the Kind: "minimum" or "maximum" of a default has its own.
+            rule.update(self.sources(vl, b.one('Kind')))
+            rule.update(self.block_questions(b))
             rules.append(rule)
         return {**self.head('cellTypes'), 'version': self.whole(s.head.val('Version'), s.head.one('Version'), 'the version'), 'cellTypes': cell_types,
                 'levels': levels, 'worksheetDefinitions': definitions, 'generalRules': rules}
@@ -665,6 +697,7 @@ class Generator:
                                    'a letter, in the format')
                 ph[name] = self.string(l.value, l, 'what the application puts in the placeholder')
             if ph: t['placeholders'] = {k: ph[k] for k in sorted(ph)}
+            t.update(self.block_questions(b))
             texts.append(t)
         return {**self.head('appTexts'), 'version': self.whole(s.head.val('Version'), s.head.one('Version'), 'the version'), 'texts': texts}
 
@@ -716,6 +749,12 @@ def sheets_of(folder):
     return sorted(p for p in pathlib.Path(folder).glob('*.md') if p.name not in sheet.NOT_SHEETS)
 
 
+def failure(path, e):
+    """The message for a sheet on which the generator itself failed (not a refusal): the sheet and the error,
+    never a traceback."""
+    return f'{path}: refused: the generator failed on this sheet ({type(e).__name__}: {str(e)[:200]})'
+
+
 def generate_folder(folder, out_dir, root='.', questions=None, sealed_only=False, out=sys.stdout):
     out_dir = pathlib.Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -726,6 +765,8 @@ def generate_folder(folder, out_dir, root='.', questions=None, sealed_only=False
             text = generate(p, root, questions, sealed_only)
         except Refused as e:
             print(e.message(), file=out); failed = 1; continue
+        except Exception as e:   # a fault of the generator: the sheet is named, every other sheet is still tried
+            print(failure(p, e), file=out); failed = 1; continue
         (out_dir / (p.stem + '.json')).write_text(text, encoding='utf-8')
         print(f'{out_dir / (p.stem + ".json")}: written from {p}', file=out)
     return failed
@@ -746,6 +787,8 @@ def main(argv):
             text = generate(args[1], '.', questions, sealed_only)
         except Refused as e:
             print(e.message()); return 1
+        except Exception as e:
+            print(failure(args[1], e)); return 1
         pathlib.Path(args[2]).write_text(text, encoding='utf-8')
         print(f'{args[2]}: written from {args[1]}')
         return 0

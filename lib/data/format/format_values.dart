@@ -331,7 +331,7 @@ const String appTextsFileId = 'app-texts';
 final RegExp modelIdPattern = RegExp(r'^[a-z][a-z0-9-]*$');
 
 /// Whether [text] is the identifier `<file>.<code><number>` of a block of the
-/// file [fileId], for one of [codes] (for example `sidewinder.R12`).
+/// file [fileId], for one of [codes] (for example `sidewinder.R7`).
 bool isBlockId(String text, String fileId, List<String> codes) {
   final prefix = '$fileId.';
   if (!text.startsWith(prefix)) return false;
@@ -476,7 +476,7 @@ const Map<String, Set<String>> formatObjectKeys = {
     'hardware',
     'sources',
   },
-  'noLimit': {'none', 'printed', 'sources'},
+  'noLimit': {'none', 'printed', 'hardware', 'sources'},
   'undecidedLimit': {'undecided', 'printed', 'hardware'},
   'partLimit': {'part'},
   'compareRule': {
@@ -506,14 +506,31 @@ const Map<String, Set<String>> formatObjectKeys = {
   'formula': {'dividend', 'divisor', 'sources'},
   'divisorNumber': {'number'},
   'shown': {'decimals', 'rounding'},
-  'cellType': {'id', 'name', 'kind'},
-  'level': {'id', 'cellType', 'quantity', 'limit'},
-  'worksheetDefinition': {'id', 'what', 'shows', 'parts'},
-  'part': {'id', 'filled', 'content', 'holds', 'formula', 'shown', 'limits'},
-  'generalRule': {'id', 'what', 'value', 'kind', 'defaultFor', 'sources'},
+  'cellType': {'id', 'name', 'kind', 'questions'},
+  'level': {'id', 'cellType', 'quantity', 'limit', 'questions'},
+  'worksheetDefinition': {'id', 'what', 'shows', 'parts', 'questions'},
+  'part': {
+    'id',
+    'filled',
+    'content',
+    'holds',
+    'formula',
+    'shown',
+    'limits',
+    'questions',
+  },
+  'generalRule': {
+    'id',
+    'what',
+    'value',
+    'kind',
+    'defaultFor',
+    'sources',
+    'questions',
+  },
   'numberRuleValue': {'number', 'unit'},
   'levelRuleValue': {'level'},
-  'appText': {'id', 'text', 'placeholders'},
+  'appText': {'id', 'text', 'placeholders', 'questions'},
 };
 
 /// The value of the key `format` of every file.

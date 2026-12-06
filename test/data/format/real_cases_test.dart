@@ -16,9 +16,14 @@
 // levels LV3 to LV5, general rules GR1 and GR2), itself a sample invented
 // for the tests of the sheet script: who fills each part, what it holds,
 // what is undecided, the formulas, the levels and the kinds of the default
-// durations. CHANGED: every number and text. The `Questions` line of LV5 is
-// not carried: questions are carried on a model, a list, a section and a
-// row only.
+// durations, and the `Questions` line of LV5 (carried since the correction
+// round of M2, second wave, part a). CHANGED: every number and text.
+//
+// KEPT from the same sample (row R7 of sample-unit.md, as the tests of the
+// generator change it): a `Limit V2: none` after a printed limit, with a
+// `Hardware` sub-line (generator review M2), and a general rule whose value
+// is undecided and whose kind keeps its origins (check of the generated
+// files, finding 1).
 //
 // Also a model built in Dart, which never went through the decoder.
 
@@ -335,6 +340,7 @@ Map<String, Object?> cellCasesJson() => {
       'cellType': 'all',
       'quantity': 'linearity',
       'limit': {'part': 'cell-types.WP4'},
+      'questions': ['cell-types.Q1'],
     },
   ],
   'worksheetDefinitions': [
@@ -598,6 +604,12 @@ Map<String, Object?> sampleUnitRulesJson() => {
                       'unit': und('sample-unit.Q2'),
                       'sources': src(),
                     },
+                    {
+                      'none': true,
+                      'printed': '(sample bound 7)',
+                      'hardware': {'notOption': 'sample-unit.O1'},
+                      'sources': src(),
+                    },
                   ],
                 },
                 {
@@ -733,6 +745,52 @@ void main() {
     // R40 writes no rule, as the sheet.
     expect(rows['cases.R40']!.rules, isEmpty);
     expect(rows['cases.R40']!.questions, ['cases.Q9', 'cases.Q38']);
+  });
+
+  test('a limit "none" of a value keeps its hardware condition (generator '
+      'review M2)', () {
+    final result = decodeWithFiles(sampleUnitRulesJson());
+    expect(result.errors, isEmpty);
+    final v2 = result
+        .file!
+        .file
+        .lists
+        .single
+        .sections
+        .single
+        .rows
+        .first
+        .values!
+        .valueOrNull!
+        .first;
+    final none = v2.limits.last as NoLimit;
+    expect(none.printed, '(sample bound 7)');
+    expect(
+      none.hardware,
+      const Known<Hardware>(OptionHardware('sample-unit.O1', present: false)),
+    );
+    expect(
+      deepEquals(
+        copy(encodeModelFile(result.file!.file)),
+        sampleUnitRulesJson(),
+      ),
+      isTrue,
+    );
+  });
+
+  test('a general rule whose value is undecided keeps the sources of its '
+      'kind, and a level its questions (check of the generated files, '
+      'findings 1 and 2)', () {
+    final json = cellCasesJson();
+    final rule = (json['generalRules'] as List).first as Map<String, Object?>;
+    rule['value'] = und('cell-types.Q2');
+    final result = decodeCellTypesFile(json);
+    expect(result.errors, isEmpty);
+    final file = result.file!;
+    expect(file.generalRules.first.value.isKnown, isFalse);
+    expect(file.generalRules.first.sources, isNotEmpty);
+    expect(file.levels.last.questions, ['cell-types.Q1']);
+    expect(deepEquals(copy(encodeCellTypesFile(file)), json), isTrue);
   });
 
   test('the hard blocks of the cell types sheet can be written', () {
