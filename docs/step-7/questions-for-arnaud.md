@@ -154,7 +154,7 @@ Where the labels come from: K = GitHub and tools; N = the sheets of 2026-12-04; 
 
 **U13. The disclaimer when Android has stopped the application.** REQUIREMENTS.md now says that the disclaimer "is not shown again when the application loses focus and comes back from the background, even hours later." That holds while the application is still running. When it stays in the background for a long time, Android can stop it to free memory; when the diver comes back, the application then starts again from the beginning. If the box "Do not show anymore" was not ticked, the disclaimer is shown again in that case. (a) That is fine: a restart is a start. (b) It must not be shown again in that case either. a or b?
 
-- Arnaud:
+- Arnaud: "a" (chat, 2026-12-05)
 
 ## Part 2: needed soon (milestones M2 and M3)
 

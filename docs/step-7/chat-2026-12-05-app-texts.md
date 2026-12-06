@@ -70,6 +70,14 @@ Q22. a) Yes to the five. b) only what divers can read.
 
 > Thank you. One note before I record: your last line is labelled "Q22", but "Yes to the five" and "only what divers can read" answer W6 (the words for REQUIREMENTS.md), so I record it under W6. Q22 and Q23 stay open; I repeat them at the end.
 
+## His fourth chat message
+
+It answered U13, which was sent to him after the review of the tests (the words are at the end of `docs/step-7/last-message-to-arnaud.md` at commit `ac756ff`). Q22 to Q25, W7, U12 and F12 were open in the same message and are not answered.
+
+```
+U13. a
+```
+
 ## How "Q6. a) that's perfect." is read
 
 As his acceptance of the six texts sent under "Q6 (a)": that label held all six, and he was shown no other letters. On the sheet these texts are (a) to (f) of question Q18, which was written after the message above, and they are the blocks TX14 to TX19. The field and the two buttons belong to the second confirmation because the message lists them under "Its second confirmation". Each block still waits for his `ok`.

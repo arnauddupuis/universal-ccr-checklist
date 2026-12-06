@@ -217,8 +217,10 @@ void main() {
     //
     // This proves the sentence for an application that is still running when
     // it comes back. When Android has stopped it in the background, coming
-    // back is a new start for the code: whether the sentence covers that
-    // case is question U13 of docs/step-7/questions-for-arnaud.md.
+    // back is a new start, and the disclaimer is shown again if the box was
+    // not ticked: Arnaud's answer to U13 of
+    // docs/step-7/questions-for-arnaud.md, "a" ("That is fine: a restart is
+    // a start."), 2026-12-05.
     testWidgets('after "Accept" it is not shown again when the application '
         'comes back from the background, hours later, still running', (
       tester,
