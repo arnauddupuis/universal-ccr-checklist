@@ -108,7 +108,7 @@ void main() {
         r.value('R1', 'V1', '37.69', cell: 1);
       },
       ['warning/valueLimit/cell-types.LV24 @R1.V1 c1'],
-      line: r'''| R4.7 | CELL-07a | CT21's kind made `solidState` (LV23 to LV26 still name CT21); V1 = 37.69 about cell 1 | warning / valueLimit / `cell-types.LV24`: the kind is not read | `warning/valueLimit/cell-types.LV24 @R1.V1 c1` |''',
+      line: r'''| R4.7 | CELL-07a | CT21's kind made `solidState` (LV23 to LV26 still name CT21); V1 = 37.69 about cell 1 | warning / valueLimit / `cell-types.LV24`: the kind does not choose the levels (it is read only for a reading of zero in air, R4.28) | `warning/valueLimit/cell-types.LV24 @R1.V1 c1` |''',
     ),
     RuleRow(
       'R4.8',

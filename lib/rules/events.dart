@@ -1,7 +1,7 @@
 /// The warnings that the level of a general rule gives to an event of a
 /// run: a failed step (docs/step-7/rules.md, R10), a cell without a
 /// manufacture or an installation date (R7), a timed test stopped before
-/// its duration (R11), a solid state sensor that reads zero in air (R13).
+/// its duration (R11), a solid state sensor that reads zero in air (R4, rule 7).
 ///
 /// The event is defined by the rules (what a failed step is, what a zero
 /// reading is: decision D39 (5) of the main session); its level is the

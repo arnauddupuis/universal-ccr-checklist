@@ -476,7 +476,7 @@ final class _RunJudge {
   }
 
   /// A solid state sensor that reads zero in air (decision D39 (3);
-  /// rules.md, R13): only a cell whose type is of the kind solid state, only
+  /// rules.md, R4, rule 7): only a cell whose type is of the kind solid state, only
   /// the reading in air, only a value that is zero. Its own thing judged, as
   /// a failed step and its values are two (decision D39 (5)): the limits and
   /// levels of the value judge it beside. A kind that the sheet left open is
