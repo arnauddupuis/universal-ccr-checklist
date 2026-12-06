@@ -151,11 +151,15 @@ class _Unit {
   }
 }
 
-Future<_Unit> _unit({CalendarDate? installed, bool installCell2 = true}) async {
+Future<_Unit> _unit({
+  CalendarDate? installed,
+  bool installCell2 = true,
+  trial.Trial? files,
+}) async {
   final dir = testFolder();
   final clock = _Clock();
   final db = await openLocalDatabaseAt(dir, clock.now);
-  final content = decodeShippedFiles(trialFiles());
+  final content = decodeShippedFiles(trialFiles(files));
   await seedShippedContent(db, content);
   final model = (await db.models()).singleWhere((m) => m.modelKey == 'trial');
   final unit = await db.addUnit(
@@ -223,9 +227,31 @@ const field06 =
 const field04 =
     'L87: "**Out of range or failed item:** warn and record. The application '
     'does not block"';
+const abortAnyMoment = 'L173: "The diver can abort at any moment."';
 const abortedCount =
     'L173: "An aborted checklist is kept in the history and is immutable like '
     'a completed one. Its values count in the statistics"';
+
+/// The one warning of a run that could not be judged when it was aborted,
+/// as this test reads decision D36 (2).
+NewWarning _notJudged(int run) => NewWarning(
+  runId: run,
+  level: WarningLevel.warning,
+  cause: 'notJudgedAtClosing',
+);
+
+/// A run started without RunStarter, with copies in no format: only the
+/// tests of the layer can do this.
+Future<int> _undecodable(_Unit u) => u.db.startRun(
+  NewRun(
+    unitId: u.unit,
+    definitionId: u.list,
+    date: CalendarDate(2024, 6, 15),
+    origin: RunOrigin.app,
+    cellTypesJson: '{}',
+    appTextsJson: '{}',
+  ),
+);
 
 void main() {
   test('FIELD-06 $field06 A run with critical warnings is completed through '
@@ -432,28 +458,76 @@ void main() {
     },
   );
 
-  test('what the judgement throws stops the closing and is thrown as it was: '
-      'a run whose copies do not decode stays in progress', () async {
+  test('a run whose copies do not decode is not completed: the completion '
+      'throws, and the run stays in progress with nothing written', () async {
     final u = await _unit();
-    // A run started without RunStarter, with copies in no format: only the
-    // tests of the layer can do this.
-    final run = await u.db.startRun(
-      NewRun(
-        unitId: u.unit,
-        definitionId: u.list,
-        date: CalendarDate(2024, 6, 15),
-        origin: RunOrigin.app,
-        cellTypesJson: '{}',
-        appTextsJson: '{}',
-      ),
-    );
+    final run = await _undecodable(u);
     final before = (await u.db.run(run))!;
     await expectLater(
       u.closer.complete(run),
       throwsA(isA<FrozenRunException>()),
     );
-    await expectLater(u.closer.abort(run), throwsA(isA<FrozenRunException>()));
     expect(await u.db.run(run), before);
+    expect(await u.db.warningsOf(run), isEmpty);
+  });
+
+  test(
+    '$abortAnyMoment A run whose copies do not decode is still aborted, '
+    'with the one warning that says it was not judged (decision D36 (2))',
+    () async {
+      trial.expectQuoted(abortAnyMoment);
+      final u = await _unit();
+      final run = await _undecodable(u);
+      await u.closer.abort(run, reason: 'Invented reason');
+      expect((await u.db.run(run))!.status, RunStatus.aborted);
+      expect(_asNew(await u.db.warningsOf(run)), [_notJudged(run)]);
+      expect(await u.db.verifyRunHash(run), isNull);
+    },
+  );
+
+  test('$abortAnyMoment When the rules throw, an abort is still recorded, '
+      'with one warning "notJudgedAtClosing" at the level warning and no '
+      'limit, and its hash verifies; a completion is refused and leaves the '
+      'run in progress with nothing written (decision D36 (2))', () async {
+    trial.expectQuoted(abortAnyMoment);
+    final u = await _unit();
+    final run = await u.start(CalendarDate(2024, 6, 15));
+    await u.fill(run);
+    final failing = RunCloser(
+      database: u.db,
+      judge: (_) => throw StateError('an invented fault of the rules'),
+    );
+    final before = (await u.db.run(run))!;
+    await expectLater(failing.complete(run), throwsStateError);
+    expect(await u.db.run(run), before);
+    expect(await u.db.warningsOf(run), isEmpty);
+
+    await failing.abort(run);
+    expect((await u.db.run(run))!.status, RunStatus.aborted);
+    final rows = await u.db.warningsOf(run);
+    expect(_asNew(rows), [_notJudged(run)]);
+    expect(rows.single.cause, 'notJudgedAtClosing');
+    expect(rows.single.level, WarningLevel.warning);
+    expect(rows.single.limit, const AppliedLimit());
+    expect(await u.db.verifyRunHash(run), isNull);
+    await u.db.close();
+    u.db = await openLocalDatabaseAt(u.dir, u.clock.now);
+    expect(_asNew(await u.db.warningsOf(run)), [_notJudged(run)]);
+    expect(await u.db.verifyRunHash(run), isNull);
+  });
+
+  test('an abort that the database itself fails on still fails: nothing is '
+      'written', () async {
+    final u = await _unit();
+    final run = await u.start(CalendarDate(2024, 6, 15));
+    await u.fill(run);
+    final before = (await u.db.run(run))!;
+    // The closing reads the clock twice; the second reading fails.
+    u.clock.failAfter(2);
+    await expectLater(u.closer.abort(run), throwsStateError);
+    u.clock.failAt = null;
+    expect(await u.db.run(run), before);
+    expect(await u.db.warningsOf(run), isEmpty);
   });
 
   test('closing twice records nothing twice: a closed run is refused, '
@@ -541,15 +615,39 @@ void main() {
   test('no code of the application closes a run or records a warning but '
       'RunCloser: every closing records the warnings of the rules', () {
     final names = RegExp(r'\b(completeRun|abortRun|recordWarning)\b');
+    // Only the two files that declare the methods, and the generated code,
+    // are left out: a wrapper anywhere else, in lib/data/db too, is a
+    // caller.
+    const declaring = {
+      'lib/data/db/local_database.dart',
+      'lib/data/db/drift_local_database.dart',
+    };
+    for (final f in declaring) {
+      expect(names.hasMatch(File(f).readAsStringSync()), isTrue, reason: f);
+    }
     final callers = [
       for (final f in Directory('lib').listSync(recursive: true))
         if (f is File &&
             f.path.endsWith('.dart') &&
-            !f.path.startsWith('lib/data/db/') &&
+            !f.path.endsWith('.g.dart') &&
+            !declaring.contains(f.path) &&
             names.hasMatch(f.readAsStringSync()))
           f.path,
     ];
     expect(callers, ['lib/data/repositories/run_closer.dart']);
+    expect(
+      [
+        for (final f in Directory('lib/data/db').listSync(recursive: true))
+          if (f is File &&
+              f.path.endsWith('.dart') &&
+              !f.path.endsWith('.g.dart') &&
+              !declaring.contains(f.path) &&
+              names.hasMatch(f.readAsStringSync()))
+            f.path,
+      ],
+      isEmpty,
+      reason: 'a file of lib/data/db that names the closing methods',
+    );
     final closer = File('lib/data/repositories/run_closer.dart')
         .readAsStringSync();
     // RunCloser names recordWarning only in its documentation.

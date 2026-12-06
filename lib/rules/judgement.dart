@@ -29,7 +29,14 @@ enum WarningCause {
   cellAgeNearing('cellAgeNearing'),
 
   /// A cell without manufacture date.
-  cellManufactureDateMissing('cellManufactureDateMissing');
+  cellManufactureDateMissing('cellManufactureDateMissing'),
+
+  /// The run could not be judged when it was aborted: the rules threw, or
+  /// its frozen copies could not be read from its own row. Written by the
+  /// closing of an aborted run, never by the rules (decision D36 (2) of the
+  /// main session; rules.md, 2.8), so that its record never reads as "no
+  /// warning".
+  notJudgedAtClosing('notJudgedAtClosing');
 
   const WarningCause(this.wire);
 
@@ -195,8 +202,17 @@ enum NotJudgedReason {
   /// A value of a cell quantity about no cell.
   noCell,
 
-  /// The type that the value froze is not in the frozen cell types file.
+  /// The type that the value froze is not in the frozen cell types file,
+  /// or the value froze none.
   cellTypeUnknown,
+
+  /// A value is about a cell that the input does not hold: its age cannot
+  /// be judged.
+  cellNotInInput,
+
+  /// A manufacture date that is not a date of the calendar (a day 0, a
+  /// month 13, the 31st of February).
+  manufactureDateNotADate,
 
   /// Two values of the run about one cell froze two types.
   cellTypesDiffer,
@@ -223,6 +239,10 @@ enum NotJudgedReason {
   /// A limit or a rule whose unit is not the unit of what it judges.
   unitsDiffer,
 
+  /// A column names a part, or a worksheet a definition, that the frozen
+  /// cell types file does not hold (the decoder refuses such a file).
+  notInDefinition,
+
   /// The second value of a rule is not in this run.
   secondNotInRun,
 
@@ -239,21 +259,53 @@ enum NotJudgedReason {
   generalRuleForm,
 }
 
+/// Why something was not judged: the question of a sheet that it waits
+/// for, or a reason of the closed list (rules.md, 2.3). Exactly one of the
+/// two, by its type.
+sealed class Why extends FormatValue {
+  const Why();
+
+  /// The question, for [WaitsFor]; null otherwise.
+  String? get question => null;
+
+  /// The reason, for [Because]; null otherwise.
+  NotJudgedReason? get reason => null;
+}
+
+/// Not judged until the sheet answers [question].
+final class WaitsFor extends Why {
+  /// Waits for [question], an identifier as the file writes it.
+  const WaitsFor(this.question);
+
+  @override
+  final String question;
+
+  @override
+  List<Object?> get props => [question];
+}
+
+/// Not judged, for [reason].
+final class Because extends Why {
+  /// Because of [reason].
+  const Because(this.reason);
+
+  @override
+  final NotJudgedReason reason;
+
+  @override
+  List<Object?> get props => [reason];
+}
+
 /// Something the run holds that a rule needed, and that could not be
 /// judged. Never recorded.
 final class NotJudged extends FormatValue {
-  /// Not judged: exactly one of [question] and [reason] is set.
-  NotJudged({
+  /// Not judged, [why].
+  const NotJudged({
     required this.place,
     required this.what,
-    this.question,
-    this.reason,
+    required this.why,
     this.wouldRaise = false,
-  }) {
-    if ((question == null) == (reason == null)) {
-      throw ArgumentError('exactly one of question and reason is set');
-    }
-  }
+  });
 
   /// What it is about.
   final RunPlace place;
@@ -262,27 +314,25 @@ final class NotJudged extends FormatValue {
   /// cell or a value as a whole.
   final String? what;
 
-  /// The question of the sheet that it waits for.
-  final String? question;
+  /// The question it waits for, or the reason.
+  final Why why;
 
-  /// Otherwise, why.
-  final NotJudgedReason? reason;
+  /// The question of the sheet that it waits for, or null.
+  String? get question => why.question;
+
+  /// The reason, when no question says it, or null.
+  NotJudgedReason? get reason => why.reason;
 
   /// A hint for a screen: every answer of the undecided parts would raise a
   /// level.
   final bool wouldRaise;
 
   /// The same entry about [other].
-  NotJudged at(RunPlace other) => NotJudged(
-    place: other,
-    what: what,
-    question: question,
-    reason: reason,
-    wouldRaise: wouldRaise,
-  );
+  NotJudged at(RunPlace other) =>
+      NotJudged(place: other, what: what, why: why, wouldRaise: wouldRaise);
 
   @override
-  List<Object?> get props => [place, what, question, reason, wouldRaise];
+  List<Object?> get props => [place, what, why, wouldRaise];
 }
 
 /// The result of judging a run, or a part of one.

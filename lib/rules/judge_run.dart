@@ -37,14 +37,15 @@ Quantity? quantityOfPart(PartType type) => switch (type) {
 
 /// The place of an entry in the output: the row, then what is about the
 /// answer itself, then the values and columns of the row, then the cell by
-/// position, then the cause.
+/// position, then the cause (in the order of [WarningCause]; an entry about
+/// a row comes after them).
 final class _Order implements Comparable<_Order> {
   const _Order(this.row, this.slot, this.cell, this.cause, this.seq);
 
   final int row;
   final int? slot;
   final int? cell;
-  final int cause;
+  final WarningCause? cause;
   final int seq;
 
   // The literals of this class are the results of a comparison (index
@@ -55,13 +56,19 @@ final class _Order implements Comparable<_Order> {
     return a.compareTo(b);
   }
 
+  /// The order of [WarningCause], an entry about a row (no cause) after
+  /// them: nulls last, by the order of the negated indexes taken nulls
+  /// first.
+  static int _causesThenRows(WarningCause? a, WarningCause? b) =>
+      _nullsFirst(b == null ? null : -b.index, a == null ? null : -a.index);
+
   @override
   int compareTo(_Order o) {
     for (final c in [
       row.compareTo(o.row),
       _nullsFirst(slot, o.slot),
       _nullsFirst(cell, o.cell),
-      cause.compareTo(o.cause),
+      _causesThenRows(cause, o.cause),
       seq.compareTo(o.seq),
     ]) {
       if (c != 0) return c;
@@ -89,7 +96,7 @@ final class _RunJudge {
   int _seq = 0;
 
   /// The cause given to an order that only compares places.
-  static final int _anyCause = WarningCause.valueLimit.index;
+  static const WarningCause _anyCause = WarningCause.valueLimit;
 
   late final List<ChecklistRow> _rows = [
     ...input.list.headers,
@@ -145,7 +152,7 @@ final class _RunJudge {
   int? _positionOf(ValueSubject subject) =>
       subject is AboutCell ? input.cells[subject.cellId]?.position : null;
 
-  _Order _orderOfValue(RunValue v, int cause) => _Order(
+  _Order _orderOfValue(RunValue v, WarningCause cause) => _Order(
     _rowIndex[v.stepKey] ?? _rows.length,
     _slots[(v.stepKey, v.valueKey)],
     _positionOf(v.subject),
@@ -153,13 +160,8 @@ final class _RunJudge {
     _seq++,
   );
 
-  _Order _orderOfRow(ChecklistRow row) => _Order(
-    _rowIndex[row.id]!,
-    null,
-    null,
-    WarningCause.values.length,
-    _seq++,
-  );
+  _Order _orderOfRow(ChecklistRow row) =>
+      _Order(_rowIndex[row.id]!, null, null, null, _seq++);
 
   RunPlace _placeOfValue(RunValue v) => RunPlace(
     answerId: v.answerId,
@@ -190,7 +192,7 @@ final class _RunJudge {
     List<_Check> checks,
     WarningCause cause,
     RunPlace place,
-    _Order Function(int cause) order,
+    _Order Function(WarningCause cause) order,
   ) {
     LimitRaised? best;
     for (final (_, check) in checks) {
@@ -207,7 +209,7 @@ final class _RunJudge {
           place: place,
           limit: best.spec,
         ),
-        order(cause.index),
+        order(cause),
       );
     }
     for (final (key, check) in checks) {
@@ -216,11 +218,10 @@ final class _RunJudge {
           NotJudged(
             place: place,
             what: key,
-            question: check.question,
-            reason: check.reason,
+            why: check.why,
             wouldRaise: check.wouldRaise,
           ),
-          order(cause.index),
+          order(cause),
         );
       }
     }
@@ -334,7 +335,7 @@ final class _RunJudge {
       NotJudged(
         place: _placeOfRow(row),
         what: '${row.id}#limitsWithoutValue[$i]',
-        question: question,
+        why: WaitsFor(question),
       ),
       _orderOfRow(row),
     );
@@ -359,7 +360,7 @@ final class _RunJudge {
           NotJudged(
             place: _placeOfRow(row),
             what: row.id,
-            reason: NotJudgedReason.heldBelowMinimum,
+            why: const Because(NotJudgedReason.heldBelowMinimum),
           ),
           _orderOfRow(row),
         );
@@ -397,8 +398,8 @@ final class _RunJudge {
     ];
     if (type is Undecided<Object?>) {
       _unjudged(
-        NotJudged(place: place, what: null, question: type.question),
-        _orderOfValue(v, WarningCause.valueLimit.index),
+        NotJudged(place: place, what: null, why: WaitsFor(type.question)),
+        _orderOfValue(v, WarningCause.valueLimit),
       );
     }
     if (quantity != null) {
@@ -415,6 +416,10 @@ final class _RunJudge {
   /// Whether the frozen file has the cell type [typeKey].
   bool _typeKnown(String? typeKey) =>
       typeKey != null && input.cellTypes.cellTypes.any((t) => t.id == typeKey);
+
+  /// The cells for which an entry `cellTypeUnknown` was given: said once
+  /// for a value, and not again for the age of its cell.
+  final Set<int> _unknownTypeSaid = {};
 
   List<_Check> _levelChecks(
     RunValue v,
@@ -434,9 +439,10 @@ final class _RunJudge {
         ? NotJudgedReason.noCell
         : (_typeKnown(typeKey) ? null : NotJudgedReason.cellTypeUnknown);
     if (reason != null) {
+      if (subject is AboutCell) _unknownTypeSaid.add(subject.cellId);
       _unjudged(
-        NotJudged(place: place, what: null, reason: reason),
-        _orderOfValue(v, WarningCause.valueLimit.index),
+        NotJudged(place: place, what: null, why: Because(reason)),
+        _orderOfValue(v, WarningCause.valueLimit),
       );
       return const [];
     }
@@ -464,26 +470,37 @@ final class _RunJudge {
       options: input.hardwareOptions,
     );
     if (applies == true) return [(level.id, check)];
-    // The cell type of the level is undecided: every answer must apply to
-    // this cell, and raise, for the hint to say so.
+    // The cell type of the level is undecided: judged where every answer
+    // gives the same result (decision D36 (1); rules.md, R4 and R5). A
+    // level not raised gives nothing whatever type it names.
+    if (check is LimitNotRaised || check is LimitNotApplicable) return null;
     final everyAnswerApplies = input.cellTypes.cellTypes.every(
       (t) => t.id == typeKey,
     );
+    if (everyAnswerApplies && check is LimitRaised) {
+      return [(level.id, check)];
+    }
     return [
       (
         level.id,
         LimitUnjudged(
-          question: (level.cellType as Undecided<String?>).question,
+          WaitsFor((level.cellType as Undecided<String?>).question),
           wouldRaise:
-              everyAnswerApplies &&
-              (check is LimitRaised ||
-                  (check is LimitUnjudged && check.wouldRaise)),
+              everyAnswerApplies && check is LimitUnjudged && check.wouldRaise,
         ),
       ),
     ];
   }
 
   // -------------------------------------------------------- worksheets
+
+  /// The unit of what [body] holds: none when it holds nothing, the
+  /// question when the sheet has not decided what it holds.
+  static Decided<FormatUnit?> _unitOf(PartBody body) => switch (body.holds) {
+    null => const Known(null),
+    Undecided<Holds>(:final question) => Undecided(question),
+    final Decided<Holds> holds => holds.valueOrNull!.unit,
+  };
 
   void _judgeWorksheet(Worksheet worksheet) {
     final columnIds = {for (final c in worksheet.columns) c.id};
@@ -507,19 +524,20 @@ final class _RunJudge {
     ];
     values.forEach(_reach);
 
-    final definition = worksheet.definition;
-    if (definition is Undecided<String?>) {
+    /// Each value with a number, not judged [why].
+    void everyNumber(Why why) {
       for (final v in values) {
         if (v.number == null) continue;
         _unjudged(
-          NotJudged(
-            place: _placeOfValue(v),
-            what: null,
-            question: definition.question,
-          ),
-          _orderOfValue(v, WarningCause.valueLimit.index),
+          NotJudged(place: _placeOfValue(v), what: null, why: why),
+          _orderOfValue(v, WarningCause.valueLimit),
         );
       }
+    }
+
+    final definition = worksheet.definition;
+    if (definition is Undecided<String?>) {
+      everyNumber(WaitsFor(definition.question));
       return;
     }
     final defId = definition.valueOrNull;
@@ -537,7 +555,10 @@ final class _RunJudge {
       final def = input.cellTypes.definitions
           .where((d) => d.id == defId)
           .firstOrNull;
-      if (def == null) return;
+      if (def == null) {
+        everyNumber(const Because(NotJudgedReason.notInDefinition));
+        return;
+      }
       for (final part in def.parts) {
         bodies[part.id] = part.body;
       }
@@ -558,15 +579,33 @@ final class _RunJudge {
       if (question != null) {
         if (v.number != null) {
           _unjudged(
-            NotJudged(place: _placeOfValue(v), what: null, question: question),
-            _orderOfValue(v, WarningCause.valueLimit.index),
+            NotJudged(
+              place: _placeOfValue(v),
+              what: null,
+              why: WaitsFor(question),
+            ),
+            _orderOfValue(v, WarningCause.valueLimit),
           );
         }
         continue;
       }
       final bodyId = bodyOfColumn[v.valueKey];
+      if (bodyId == null) continue;
       final body = bodies[bodyId];
-      if (bodyId == null || body == null) continue;
+      if (body == null) {
+        // A column that names a part its definition does not have.
+        if (v.number != null) {
+          _unjudged(
+            NotJudged(
+              place: _placeOfValue(v),
+              what: null,
+              why: const Because(NotJudgedReason.notInDefinition),
+            ),
+            _orderOfValue(v, WarningCause.valueLimit),
+          );
+        }
+        continue;
+      }
       final subject = v.subject;
       if (subject is AboutCell) {
         (typed[subject.cellId] ??= {})[bodyId] = v;
@@ -579,9 +618,9 @@ final class _RunJudge {
           NotJudged(
             place: _placeOfValue(v),
             what: null,
-            question: filled.question,
+            why: WaitsFor(filled.question),
           ),
-          _orderOfValue(v, WarningCause.valueLimit.index),
+          _orderOfValue(v, WarningCause.valueLimit),
         );
       }
     }
@@ -594,9 +633,14 @@ final class _RunJudge {
         ),
       );
     // Every part that the application computes is judged, also one that no
-    // column of this worksheet shows: its limits are on the part.
+    // column of this worksheet shows: its limits are on the part. A part
+    // whose `filled` is undecided is judged as one the application may
+    // compute: its limits are then not judged, with its question.
     for (final MapEntry(key: bodyId, value: body) in bodies.entries) {
-      if (body.filled.valueOrNull != FilledBy.application) continue;
+      final filled = body.filled;
+      if (filled is Known<FilledBy> && filled.value != FilledBy.application) {
+        continue;
+      }
       for (final cell in cells) {
         _judgeComputed(bodyId, body, bodies, typed[cell]!);
       }
@@ -623,11 +667,11 @@ final class _RunJudge {
         for (final (i, limit) in body.limits.indexed)
           ('$bodyId#limits[$i]', limit),
       ],
-      type: holds is Undecided<Holds> ? holds : (partType ?? Known(null)),
+      type: holds is Undecided<Holds> ? holds : (partType ?? const Known(null)),
       quantity: partType?.valueOrNull == null
           ? null
           : quantityOfPart(partType!.valueOrNull!),
-      unit: holds?.valueOrNull?.unit ?? const Known(null),
+      unit: _unitOf(body),
     );
   }
 
@@ -661,6 +705,37 @@ final class _RunJudge {
     return chosen;
   }
 
+  /// The value a computed result is attached to (as [_attachment]); when
+  /// the inputs of its formula cannot be known (its formula or its `filled`
+  /// is undecided), the cell's typed reading of the worksheet whose row
+  /// comes last.
+  RunValue? _attachmentOf(
+    String bodyId,
+    Map<String, PartBody> bodies,
+    Map<String, RunValue> typed,
+  ) {
+    final inputs = [
+      for (final id in _inputsOf(bodyId, bodies, {}))
+        if (typed[id] != null) typed[id]!,
+    ];
+    final body = bodies[bodyId]!;
+    final known =
+        body.filled is Known<FilledBy> && body.formula is! Undecided<Formula>;
+    return _attachment(
+      known
+          ? inputs
+          : [
+              for (final v in typed.values)
+                if (v.number != null) v,
+            ],
+    );
+  }
+
+  /// Whether the linearity levels may judge [body]: it holds the
+  /// linearity, or the sheet has not decided what it holds.
+  static bool _mayHoldLinearity(PartBody body) =>
+      holdsLinearity(body) || holdsQuestion(body) != null;
+
   /// The limits of a computed body for a cell of [typeKey]: its own, and
   /// those of every linearity level that applies.
   List<(String, Limit, String? undecidedType)> _computedLimits(
@@ -673,7 +748,7 @@ final class _RunJudge {
       for (final (i, limit) in body.limits.indexed)
         ('$bodyId#limits[$i]', limit, null),
     ];
-    if (!holdsLinearity(body) || !_typeKnown(typeKey)) return out;
+    if (!_mayHoldLinearity(body) || !_typeKnown(typeKey)) return out;
     for (final level in input.cellTypes.levels) {
       if (level.quantity != Quantity.linearity) continue;
       final applies = levelApplies(level, typeKey!);
@@ -683,12 +758,10 @@ final class _RunJudge {
           : null;
       final limit = level.limit;
       if (limit is PartLimit) {
-        if (limit.part == bodyId) {
-          if (undecided != null) {
-            out.add((level.id, UndecidedLimit(undecided), undecided));
-          }
-          continue;
-        }
+        // A level that names this part brings nothing more: the part's own
+        // limits judge every cell (open point O8), whatever type the level
+        // names.
+        if (limit.part == bodyId) continue;
         for (final (i, l) in (bodies[limit.part]?.limits ?? const []).indexed) {
           out.add(('${limit.part}#limits[$i]', l, undecided));
         }
@@ -705,11 +778,7 @@ final class _RunJudge {
     Map<String, PartBody> bodies,
     Map<String, RunValue> typed,
   ) {
-    final inputs = [
-      for (final id in _inputsOf(bodyId, bodies, {}))
-        if (typed[id] != null) typed[id]!,
-    ];
-    final attached = _attachment(inputs);
+    final attached = _attachmentOf(bodyId, bodies, typed);
     if (attached == null) return;
     final limits = _computedLimits(bodyId, body, bodies, attached.cellTypeKey)
         .where(
@@ -719,7 +788,7 @@ final class _RunJudge {
     if (limits.isEmpty) return;
     final computation = computePart(bodyId, bodies, typed);
     final place = _placeOfValue(attached);
-    _Order order(int cause) => _orderOfValue(attached, cause);
+    _Order order(WarningCause cause) => _orderOfValue(attached, cause);
     if (computation is ComputationMissing) return;
     final shown = computation is Computed
         ? shownForLimits(computation, body)
@@ -727,10 +796,7 @@ final class _RunJudge {
     final checks = <_Check>[];
     for (final (key, limit, undecidedType) in limits) {
       if (shown is ComputationNotDone) {
-        checks.add((
-          key,
-          LimitUnjudged(question: shown.question, reason: shown.reason),
-        ));
+        checks.add((key, LimitUnjudged(shown.why)));
         continue;
       }
       final value = (shown as ShownNumber).value;
@@ -738,20 +804,25 @@ final class _RunJudge {
         limit,
         value,
         key: key,
-        valueUnit: body.holds?.valueOrNull?.unit ?? const Known(null),
+        valueUnit: _unitOf(body),
         options: input.hardwareOptions,
       );
-      checks.add((
-        key,
-        undecidedType == null ? check : LimitUnjudged(question: undecidedType),
-      ));
+      // A level whose cell type is undecided: nothing when it is not
+      // raised, whatever type it names; otherwise its question.
+      final judged =
+          undecidedType == null ||
+              check is LimitNotRaised ||
+              check is LimitNotApplicable
+          ? check
+          : LimitUnjudged(WaitsFor(undecidedType));
+      checks.add((key, judged));
     }
     _emit(checks, WarningCause.computedLimit, place, order);
   }
 
   /// The number of a column for one cell, as a rule compares it; or why it
   /// has none (null: missing).
-  (ExactDecimal?, NotJudged? Function(RunPlace)?, RunValue?) _columnNumber(
+  (ExactDecimal?, Why?, RunValue?) _columnNumber(
     String bodyId,
     Map<String, PartBody> bodies,
     Map<String, RunValue> typed,
@@ -762,27 +833,13 @@ final class _RunJudge {
       return (v?.number, null, v);
     }
     final computation = computePart(bodyId, bodies, typed);
-    final inputs = [
-      for (final id in _inputsOf(bodyId, bodies, {}))
-        if (typed[id] != null) typed[id]!,
-    ];
-    final attached = _attachment(inputs);
+    final attached = _attachmentOf(bodyId, bodies, typed);
     if (computation is ComputationMissing) return (null, null, attached);
     final shown = computation is Computed
         ? shownForLimits(computation, body)
         : computation;
     if (shown is ShownNumber) return (shown.value, null, attached);
-    final notDone = shown as ComputationNotDone;
-    return (
-      null,
-      (place) => NotJudged(
-        place: place,
-        what: null,
-        question: notDone.question,
-        reason: notDone.reason,
-      ),
-      attached,
-    );
+    return (null, (shown as ComputationNotDone).why, attached);
   }
 
   void _judgeColumnRule(
@@ -802,9 +859,10 @@ final class _RunJudge {
     };
     final firstBody = bodyOfColumn[firstColumn];
     final secondBody = bodyOfColumn[secondColumn];
+    // Said once, at the first value of the cell that has a number.
+    final v = typed.values.where((v) => v.number != null).firstOrNull;
     if (firstBody == null || secondBody == null) {
-      // An undecided rule or column: said once, at the first value of the
-      // cell that has a number.
+      // An undecided rule or column.
       final question = switch (rule) {
         UndecidedRule(:final question) => question,
         CompareRule(:final first, :final second) ||
@@ -813,11 +871,23 @@ final class _RunJudge {
           :final second,
         ) => firstQuestion([first, second]),
       };
-      final v = typed.values.where((v) => v.number != null).firstOrNull;
       if (question == null || v == null) return;
       _unjudged(
-        NotJudged(place: _placeOfValue(v), what: key, question: question),
-        _orderOfValue(v, WarningCause.answersRule.index),
+        NotJudged(place: _placeOfValue(v), what: key, why: WaitsFor(question)),
+        _orderOfValue(v, WarningCause.answersRule),
+      );
+      return;
+    }
+    if (!bodies.containsKey(firstBody) || !bodies.containsKey(secondBody)) {
+      // A column that names a part its definition does not have.
+      if (v == null) return;
+      _unjudged(
+        NotJudged(
+          place: _placeOfValue(v),
+          what: key,
+          why: const Because(NotJudgedReason.notInDefinition),
+        ),
+        _orderOfValue(v, WarningCause.answersRule),
       );
       return;
     }
@@ -829,21 +899,13 @@ final class _RunJudge {
     final (second, secondWhy, _) = _columnNumber(secondBody, bodies, typed);
     if (firstValue == null) return;
     final place = _placeOfValue(firstValue);
-    _Order order(int cause) => _orderOfValue(firstValue, cause);
+    _Order order(WarningCause cause) => _orderOfValue(firstValue, cause);
     final why = firstWhy ?? secondWhy;
     if (why != null && (first != null || firstWhy != null)) {
-      final n = why(place);
-      if (n != null) {
-        _unjudged(
-          NotJudged(
-            place: place,
-            what: key,
-            question: n.question,
-            reason: n.reason,
-          ),
-          order(WarningCause.answersRule.index),
-        );
-      }
+      _unjudged(
+        NotJudged(place: place, what: key, why: why),
+        order(WarningCause.answersRule),
+      );
       return;
     }
     if (first == null || second == null) return;
@@ -852,10 +914,8 @@ final class _RunJudge {
       key: key,
       first: first,
       second: second,
-      firstUnit:
-          bodies[firstBody]!.holds?.valueOrNull?.unit ?? const Known(null),
-      secondUnit:
-          bodies[secondBody]!.holds?.valueOrNull?.unit ?? const Known(null),
+      firstUnit: _unitOf(bodies[firstBody]!),
+      secondUnit: _unitOf(bodies[secondBody]!),
     );
     _emit([(key, check)], WarningCause.answersRule, place, order);
   }
@@ -898,7 +958,11 @@ final class _RunJudge {
       ];
       if (question != null && any.isNotEmpty) {
         _unjudged(
-          NotJudged(place: _placeOfRow(row), what: key, question: question),
+          NotJudged(
+            place: _placeOfRow(row),
+            what: key,
+            why: WaitsFor(question),
+          ),
           _orderOfRow(row),
         );
       }
@@ -915,23 +979,23 @@ final class _RunJudge {
         : _valueOfList(secondId.valueOrNull!);
     for (final v in firsts) {
       final place = _placeOfValue(v);
-      _Order order(int cause) => _orderOfValue(v, cause);
-      void unjudged({String? question, NotJudgedReason? reason}) => _unjudged(
-        NotJudged(place: place, what: key, question: question, reason: reason),
-        order(WarningCause.answersRule.index),
+      _Order order(WarningCause cause) => _orderOfValue(v, cause);
+      void unjudged(Why why) => _unjudged(
+        NotJudged(place: place, what: key, why: why),
+        order(WarningCause.answersRule),
       );
       if (secondId is Undecided<String>) {
-        unjudged(question: secondId.question);
+        unjudged(WaitsFor(secondId.question));
         continue;
       }
       if (secondFound == null) {
-        unjudged(reason: NotJudgedReason.secondNotInRun);
+        unjudged(const Because(NotJudgedReason.secondNotInRun));
         continue;
       }
       final (secondRow, secondValue) = secondFound;
       if (!_valueApplies(secondRow, secondValue)) continue;
       if (firstValue.perCell != secondValue.perCell) {
-        unjudged(reason: NotJudgedReason.cellsDoNotPair);
+        unjudged(const Because(NotJudgedReason.cellsDoNotPair));
         continue;
       }
       final second = _valuesAt(secondRow.id, secondValue.id)
@@ -956,24 +1020,30 @@ final class _RunJudge {
   void _judgeCells() {
     for (final MapEntry(key: cellId, value: first)
         in _firstValueOfCell.entries) {
-      final cell = input.cells[cellId];
-      if (cell == null) continue;
-      final types = _typesOfCell[cellId] ?? const <String?>{};
       final place = _placeOfValue(first);
+      void unjudged(NotJudgedReason reason) => _unjudged(
+        NotJudged(place: place, what: null, why: Because(reason)),
+        _orderOfValue(first, WarningCause.cellAge),
+      );
+      final cell = input.cells[cellId];
+      if (cell == null) {
+        unjudged(NotJudgedReason.cellNotInInput);
+        continue;
+      }
+      final types = _typesOfCell[cellId] ?? const <String?>{};
       final frozen = types.toList();
       if (frozen.any((type) => type != frozen.first)) {
-        _unjudged(
-          NotJudged(
-            place: place,
-            what: null,
-            reason: NotJudgedReason.cellTypesDiffer,
-          ),
-          _orderOfValue(first, WarningCause.cellAge.index),
-        );
+        unjudged(NotJudgedReason.cellTypesDiffer);
         continue;
       }
       final typeKey = types.firstOrNull;
-      if (!_typeKnown(typeKey)) continue;
+      if (!_typeKnown(typeKey)) {
+        // Said once per cell: not again when a value of it said it.
+        if (_unknownTypeSaid.add(cellId)) {
+          unjudged(NotJudgedReason.cellTypeUnknown);
+        }
+        continue;
+      }
       final ages = judgeCellAge(
         cell,
         typeKey!,
@@ -982,13 +1052,10 @@ final class _RunJudge {
         hardwareOptions: input.hardwareOptions,
       );
       for (final w in ages.warnings) {
-        _warn(w.at(place), _orderOfValue(first, w.cause.index));
+        _warn(w.at(place), _orderOfValue(first, w.cause));
       }
       for (final n in ages.notJudged) {
-        _unjudged(
-          n.at(place),
-          _orderOfValue(first, WarningCause.cellAge.index),
-        );
+        _unjudged(n.at(place), _orderOfValue(first, WarningCause.cellAge));
       }
     }
   }

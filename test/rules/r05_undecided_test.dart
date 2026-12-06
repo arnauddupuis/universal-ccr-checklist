@@ -45,73 +45,188 @@ void main() {
   const q23 = Undecided<LimitSide>('trial.Q23');
 
   runTable('R5, what the file has not decided', [
-    RuleRow('R5.1', 'FIELD-04', field04, (t, r) {
-      t.v3Limits = [
-        v3Limit(side: q23, numberRaises: const Undecided('trial.Q23')),
-      ];
-      v3(r, '6.0');
-    }, ['nj trial.V3#limits[0]/trial.Q23 @R3.V3 B1']),
-    RuleRow('R5.2', 'FIELD-04', field04, (t, r) {
-      t.v3Limits = [
-        v3Limit(side: q23, numberRaises: const Undecided('trial.Q23')),
-      ];
-      v3(r, '7.0');
-    }, ['nj trial.V3#limits[0]/trial.Q23 @R3.V3 B1']),
-    RuleRow('R5.3', 'FIELD-04', field04, (t, r) {
-      t.v3Limits = [
-        v3Limit(side: q23, numberRaises: const Undecided('trial.Q23')),
-      ];
-      v3(r, null);
-    }, []),
-    RuleRow('R5.4', 'FIELD-04', field04, (t, r) {
-      t.v3Limits = [v3Limit(numberRaises: const Undecided('trial.Q24'))];
-      v3(r, '6.0');
-    }, ['nj trial.V3#limits[0]/trial.Q24 raise @R3.V3 B1']),
-    RuleRow('R5.5', 'FIELD-04', field04, (t, r) {
-      t.v3Limits = [v3Limit(numberRaises: const Undecided('trial.Q24'))];
-      v3(r, '6.35');
-    }, ['nj trial.V3#limits[0]/trial.Q24 @R3.V3 B1']),
-    RuleRow('R5.6', 'FIELD-04', field04, (t, r) {
-      t.v3Limits = [v3Limit(numberRaises: const Undecided('trial.Q24'))];
-      v3(r, '6.4');
-    }, ['nj trial.V3#limits[0]/trial.Q24 @R3.V3 B1']),
-    RuleRow('R5.7', 'FIELD-04', field04, (t, r) {
-      t.v3Limits = [v3Limit(level: const Undecided('trial.Q25'))];
-      v3(r, '6.0');
-    }, ['nj trial.V3#limits[0]/trial.Q25 raise @R3.V3 B1']),
-    RuleRow('R5.8', 'FIELD-04', field04, (t, r) {
-      t.v3Limits = [v3Limit(level: const Undecided('trial.Q25'))];
-      v3(r, '6.4');
-    }, ['nj trial.V3#limits[0]/trial.Q25 @R3.V3 B1']),
-    RuleRow('R5.9', 'FIELD-04', field04, (t, r) {
-      t.v3Limits = [v3Limit(number: const Undecided('trial.Q26'))];
-      v3(r, '6.4');
-    }, ['nj trial.V3#limits[0]/trial.Q26 @R3.V3 B1']),
-    RuleRow('R5.10', 'FIELD-04', field04, (t, r) {
-      t.v3Limits = [v3Limit(unit: const Undecided('trial.Q27'))];
-      v3(r, '6.0');
-    }, ['nj trial.V3#limits[0]/trial.Q27 @R3.V3 B1']),
-    RuleRow('R5.11', 'FIELD-04', field04, (t, r) {
-      t.v3Limits = [const UndecidedLimit('trial.Q28')];
-      v3(r, '6.0');
-    }, ['nj trial.V3#limits[0]/trial.Q28 @R3.V3 B1']),
-    RuleRow('R5.12', 'FIELD-04', field04, (t, r) {
-      t.v4Limits = [v4Limit(const Undecided('trial.Q29'))];
-      r.value('R4', 'V4', '8.6');
-    }, ['nj trial.V4#limits[0]/trial.Q29 @R4.V4']),
-    RuleRow('R5.13', 'FIELD-04', field04, (t, r) {
-      t.v4Limits = [v4Limit(const Undecided('trial.Q29'))];
-      r.value('R4', 'V4', '8.61');
-    }, ['nj trial.V4#limits[0]/trial.Q29 raise @R4.V4']),
-    RuleRow('R5.14', 'FIELD-04', field04, (t, r) {
-      t.r3Values = const Undecided('trial.Q30');
-      v3(r, '6.0');
-    }, []),
-    RuleRow('R5.15', 'FIELD-04', field04, (t, r) {
-      t.r7LimitsWithoutValue = [
-        const UndecidedLimit('trial.Q31', printed: '(should hold)'),
-      ];
-    }, ['nj trial.R7#limitsWithoutValue[0]/trial.Q31 @R7']),
+    RuleRow(
+      'R5.1',
+      'FIELD-04',
+      field04,
+      (t, r) {
+        t.v3Limits = [
+          v3Limit(side: q23, numberRaises: const Undecided('trial.Q23')),
+        ];
+        v3(r, '6.0');
+      },
+      ['nj trial.V3#limits[0]/trial.Q23 @R3.V3 B1'],
+      line: r'''| R5.1 | FIELD-04 | V3's limit with `side` and `numberRaises` undecided (`trial.Q23`, as "warning when ? (Q23) 6.35 V"); V3 = 6.0 | not judged `trial.V3#limits[0]`, question `trial.Q23`, wouldRaise false (a high side raises nothing) | `nj trial.V3#limits[0]/trial.Q23 @R3.V3 B1` |''',
+    ),
+    RuleRow(
+      'R5.2',
+      'FIELD-04',
+      field04,
+      (t, r) {
+        t.v3Limits = [
+          v3Limit(side: q23, numberRaises: const Undecided('trial.Q23')),
+        ];
+        v3(r, '7.0');
+      },
+      ['nj trial.V3#limits[0]/trial.Q23 @R3.V3 B1'],
+      line: r'''| R5.2 | FIELD-04 | the same; V3 = 7.0 | not judged `trial.V3#limits[0]`, question `trial.Q23`, wouldRaise false | `nj trial.V3#limits[0]/trial.Q23 @R3.V3 B1` |''',
+    ),
+    RuleRow(
+      'R5.3',
+      'FIELD-04',
+      field04,
+      (t, r) {
+        t.v3Limits = [
+          v3Limit(side: q23, numberRaises: const Undecided('trial.Q23')),
+        ];
+        v3(r, null);
+      },
+      [],
+      line: r'''| R5.3 | FIELD-04 | the same; V3 empty | none | none |''',
+    ),
+    RuleRow(
+      'R5.4',
+      'FIELD-04',
+      field04,
+      (t, r) {
+        t.v3Limits = [v3Limit(numberRaises: const Undecided('trial.Q24'))];
+        v3(r, '6.0');
+      },
+      ['warning/valueLimit/trial.V3#limits[0] @R3.V3 B1'],
+      check: (j, t, r) {
+        final limit = j.warnings.single.limit;
+        expect(limit.side, LimitSide.low);
+        expect(limit.numberRaises, isNull, reason: 'the edge is not decided');
+      },
+      line: r'''| R5.4 | FIELD-04 | V3's limit with only `numberRaises` undecided (`trial.Q24`), side low; V3 = 6.0 | warning / valueLimit / `trial.V3#limits[0]`, bound low 6.35 V, numberRaises null (the edge is not decided; strictly below the number, every answer raises it: decision D36 (1)) | `warning/valueLimit/trial.V3#limits[0] @R3.V3 B1` |''',
+    ),
+    RuleRow(
+      'R5.5',
+      'FIELD-04',
+      field04,
+      (t, r) {
+        t.v3Limits = [v3Limit(numberRaises: const Undecided('trial.Q24'))];
+        v3(r, '6.35');
+      },
+      ['nj trial.V3#limits[0]/trial.Q24 @R3.V3 B1'],
+      line: r'''| R5.5 | FIELD-04 | the same; V3 = 6.35 | not judged, question `trial.Q24`, wouldRaise false | `nj trial.V3#limits[0]/trial.Q24 @R3.V3 B1` |''',
+    ),
+    RuleRow(
+      'R5.6',
+      'FIELD-04',
+      field04,
+      (t, r) {
+        t.v3Limits = [v3Limit(numberRaises: const Undecided('trial.Q24'))];
+        v3(r, '6.4');
+      },
+      [],
+      line: r'''| R5.6 | FIELD-04 | the same; V3 = 6.4 | none: above the number, no answer raises it | none |''',
+    ),
+    RuleRow(
+      'R5.7',
+      'FIELD-04',
+      field04,
+      (t, r) {
+        t.v3Limits = [v3Limit(level: const Undecided('trial.Q25'))];
+        v3(r, '6.0');
+      },
+      ['nj trial.V3#limits[0]/trial.Q25 raise @R3.V3 B1'],
+      line: r'''| R5.7 | FIELD-04 | V3's limit with `level` undecided (`trial.Q25`); V3 = 6.0 | not judged, question `trial.Q25`, wouldRaise true | `nj trial.V3#limits[0]/trial.Q25 raise @R3.V3 B1` |''',
+    ),
+    RuleRow(
+      'R5.8',
+      'FIELD-04',
+      field04,
+      (t, r) {
+        t.v3Limits = [v3Limit(level: const Undecided('trial.Q25'))];
+        v3(r, '6.4');
+      },
+      ['nj trial.V3#limits[0]/trial.Q25 @R3.V3 B1'],
+      line: r'''| R5.8 | FIELD-04 | the same; V3 = 6.4 | not judged, question `trial.Q25`, wouldRaise false | `nj trial.V3#limits[0]/trial.Q25 @R3.V3 B1` |''',
+    ),
+    RuleRow(
+      'R5.9',
+      'FIELD-04',
+      field04,
+      (t, r) {
+        t.v3Limits = [v3Limit(number: const Undecided('trial.Q26'))];
+        v3(r, '6.4');
+      },
+      ['nj trial.V3#limits[0]/trial.Q26 @R3.V3 B1'],
+      line: r'''| R5.9 | FIELD-04 | V3's limit with `number` undecided (`trial.Q26`); V3 = 6.4 | not judged, question `trial.Q26`, wouldRaise false | `nj trial.V3#limits[0]/trial.Q26 @R3.V3 B1` |''',
+    ),
+    RuleRow(
+      'R5.10',
+      'FIELD-04',
+      field04,
+      (t, r) {
+        t.v3Limits = [v3Limit(unit: const Undecided('trial.Q27'))];
+        v3(r, '6.0');
+      },
+      ['nj trial.V3#limits[0]/trial.Q27 @R3.V3 B1'],
+      line: r'''| R5.10 | FIELD-04 | V3's limit with `unit` undecided (`trial.Q27`); V3 = 6.0 | not judged, question `trial.Q27`, wouldRaise false | `nj trial.V3#limits[0]/trial.Q27 @R3.V3 B1` |''',
+    ),
+    RuleRow(
+      'R5.11',
+      'FIELD-04',
+      field04,
+      (t, r) {
+        t.v3Limits = [const UndecidedLimit('trial.Q28')];
+        v3(r, '6.0');
+      },
+      ['nj trial.V3#limits[0]/trial.Q28 @R3.V3 B1'],
+      line: r'''| R5.11 | FIELD-04 | V3's limit a whole `UndecidedLimit` (`trial.Q28`); V3 = 6.0 | not judged, question `trial.Q28`, wouldRaise false | `nj trial.V3#limits[0]/trial.Q28 @R3.V3 B1` |''',
+    ),
+    RuleRow(
+      'R5.12',
+      'FIELD-04',
+      field04,
+      (t, r) {
+        t.v4Limits = [v4Limit(const Undecided('trial.Q29'))];
+        r.value('R4', 'V4', '8.6');
+      },
+      ['nj trial.V4#limits[0]/trial.Q29 @R4.V4'],
+      line: r'''| R5.12 | FIELD-04 | V4's tolerance with `distanceRaises` undecided (`trial.Q29`); V4 = 8.6 | not judged `trial.V4#limits[0]`, question `trial.Q29`, wouldRaise false | `nj trial.V4#limits[0]/trial.Q29 @R4.V4` |''',
+    ),
+    RuleRow(
+      'R5.13',
+      'FIELD-04',
+      field04,
+      (t, r) {
+        t.v4Limits = [v4Limit(const Undecided('trial.Q29'))];
+        r.value('R4', 'V4', '8.61');
+      },
+      ['critical/valueLimit/trial.V4#limits[0] @R4.V4'],
+      check: (j, t, r) {
+        final limit = j.warnings.single.limit;
+        expect(limit.distance, n('0.45'));
+        expect(limit.distanceRaises, isNull, reason: 'not decided');
+      },
+      line: r'''| R5.13 | FIELD-04 | the same; V4 = 8.61 | critical / valueLimit / `trial.V4#limits[0]`, tolerance centre 8.15, distance 0.45, distanceRaises null (more than the distance away, every answer raises it) | `critical/valueLimit/trial.V4#limits[0] @R4.V4` |''',
+    ),
+    RuleRow(
+      'R5.14',
+      'FIELD-04',
+      field04,
+      (t, r) {
+        t.r3Values = const Undecided('trial.Q30');
+        v3(r, '6.0');
+      },
+      [],
+      line: r'''| R5.14 | FIELD-04 | row R3 with `values` undecided (`trial.Q30`) | none (there is no value) | none |''',
+    ),
+    RuleRow(
+      'R5.15',
+      'FIELD-04',
+      field04,
+      (t, r) {
+        t.r7LimitsWithoutValue = [
+          const UndecidedLimit('trial.Q31', printed: '(should hold)'),
+        ];
+      },
+      ['nj trial.R7#limitsWithoutValue[0]/trial.Q31 @R7'],
+      line: r'''| R5.15 | FIELD-04 | a `limitsWithoutValue` undecided (`trial.Q31`, printed "(should hold)") on R7 | not judged `trial.R7#limitsWithoutValue[0]`, question `trial.Q31`, wouldRaise false, about the answer of R7 | `nj trial.R7#limitsWithoutValue[0]/trial.Q31 @R7` |''',
+    ),
     RuleRow(
       'R5.16',
       'FIELD-04',
@@ -127,12 +242,13 @@ void main() {
             FormatUnit.volts,
           ),
         ];
-        v3(r, '6.0');
+        v3(r, '6.35');
       },
       [
         'warning/valueLimit/trial.V3#limits[1] @R3.V3 B1',
-        'nj trial.V3#limits[0]/trial.Q24 raise @R3.V3 B1',
+        'nj trial.V3#limits[0]/trial.Q24 @R3.V3 B1',
       ],
+      line: r'''| R5.16 | FIELD-04 | V3's limit with `numberRaises` undecided (`trial.Q24`), and a second limit `[1]` warning when below 6.55 V decided; V3 = 6.35 | warning / valueLimit / `trial.V3#limits[1]`, and not judged `trial.V3#limits[0]`, question `trial.Q24`, wouldRaise false | `warning/valueLimit/trial.V3#limits[1] @R3.V3 B1`; `nj trial.V3#limits[0]/trial.Q24 @R3.V3 B1` |''',
     ),
     RuleRow(
       'R5.17',
@@ -146,13 +262,31 @@ void main() {
         'warning/valueLimit/trial.V3#limits[0] @R3.V3 B1',
         'nj -/trial.Q38 @R3.V3 B1',
       ],
+      line: r'''| R5.17 | FIELD-04 | V3's type made undecided (`trial.Q38`); V3 = 6.0 | warning / valueLimit / `trial.V3#limits[0]` (the limits of the checklist still judge it), and not judged, `what` null, question `trial.Q38`, about the value | `warning/valueLimit/trial.V3#limits[0] @R3.V3 B1`; `nj -/trial.Q38 @R3.V3 B1` |''',
+    ),
+    RuleRow(
+      'R5.18',
+      'FIELD-04',
+      field04,
+      (t, r) {
+        t.v4Limits = [v4Limit(const Undecided('trial.Q29'))];
+        r.value('R4', 'V4', '8.5');
+      },
+      [],
+      line: r'''| R5.18 | FIELD-04 | V4's tolerance with `distanceRaises` undecided (`trial.Q29`); V4 = 8.5 | none: less than the distance away, no answer raises it | none |''',
+    ),
+    RuleRow(
+      'R5.19',
+      'FIELD-04',
+      field04,
+      (t, r) {
+        t.v3Limits = [
+          v3Limit(side: q23, numberRaises: const Undecided('trial.Q23')),
+        ];
+        v3(r, '6.35');
+      },
+      ['nj trial.V3#limits[0]/trial.Q23 @R3.V3 B1'],
+      line: r'''| R5.19 | FIELD-04 | V3's limit with `side` and `numberRaises` undecided (`trial.Q23`); V3 = 6.35 | not judged `trial.V3#limits[0]`, question `trial.Q23`: a side that is not decided is never judged | `nj trial.V3#limits[0]/trial.Q23 @R3.V3 B1` |''',
     ),
   ]);
 }
-
-/// One test per row of a decision table.
-void runTable(String title, List<RuleRow> rows) => group(title, () {
-  for (final row in rows) {
-    test(rowTitle(row), () => runRow(row));
-  }
-});

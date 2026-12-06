@@ -18,9 +18,16 @@ const field40 =
 
 void main() {
   runTable('R2, a value against a tolerance', [
-    RuleRow('R2.1', 'FIELD-40', field40, (t, r) {
-      r.value('R4', 'V4', '8.6');
-    }, []),
+    RuleRow(
+      'R2.1',
+      'FIELD-40',
+      field40,
+      (t, r) {
+        r.value('R4', 'V4', '8.6');
+      },
+      [],
+      line: r'''| R2.1 | FIELD-40 | V4 = 8.6 | none: exactly 0.45 from 8.15, and `distanceRaises` false | none |''',
+    ),
     RuleRow(
       'R2.2',
       'FIELD-40',
@@ -38,16 +45,38 @@ void main() {
         expect(l.unit, FormatUnit.bar);
         expect(l.source, SourceKind.manual);
       },
+      line: r'''| R2.2 | FIELD-40 | V4 = 8.61 | critical / valueLimit / `trial.V4#limits[0]`, tolerance centre 8.15, distance 0.45, distanceRaises false, unit bar, source `manual` | `critical/valueLimit/trial.V4#limits[0] @R4.V4` |''',
     ),
-    RuleRow('R2.3', 'FIELD-40', field40, (t, r) {
-      r.value('R4', 'V4', '7.7');
-    }, []),
-    RuleRow('R2.4', 'FIELD-40', field40, (t, r) {
-      r.value('R4', 'V4', '7.69');
-    }, ['critical/valueLimit/trial.V4#limits[0] @R4.V4']),
-    RuleRow('R2.5', 'FIELD-39', field39, (t, r) {
-      r.value('R4', 'V4', '8.15');
-    }, []),
+    RuleRow(
+      'R2.3',
+      'FIELD-40',
+      field40,
+      (t, r) {
+        r.value('R4', 'V4', '7.7');
+      },
+      [],
+      line: r'''| R2.3 | FIELD-40 | V4 = 7.7 | none | none |''',
+    ),
+    RuleRow(
+      'R2.4',
+      'FIELD-40',
+      field40,
+      (t, r) {
+        r.value('R4', 'V4', '7.69');
+      },
+      ['critical/valueLimit/trial.V4#limits[0] @R4.V4'],
+      line: r'''| R2.4 | FIELD-40 | V4 = 7.69 | critical / valueLimit / `trial.V4#limits[0]` | `critical/valueLimit/trial.V4#limits[0] @R4.V4` |''',
+    ),
+    RuleRow(
+      'R2.5',
+      'FIELD-39',
+      field39,
+      (t, r) {
+        r.value('R4', 'V4', '8.15');
+      },
+      [],
+      line: r'''| R2.5 | FIELD-39 | V4 = 8.15 | none | none |''',
+    ),
     RuleRow(
       'R2.6',
       'FIELD-39',
@@ -68,10 +97,18 @@ void main() {
       ['critical/valueLimit/trial.V4#limits[0] @R4.V4'],
       check: (j, t, r) =>
           expect(j.warnings.single.limit.distanceRaises, isTrue),
+      line: r'''| R2.6 | FIELD-39 | `distanceRaises` made true; V4 = 8.6 | critical / valueLimit / `trial.V4#limits[0]`, distanceRaises true | `critical/valueLimit/trial.V4#limits[0] @R4.V4` |''',
     ),
-    RuleRow('R2.7', 'FIELD-39', field39, (t, r) {
-      r.value('R4', 'V4', '8.600');
-    }, []),
+    RuleRow(
+      'R2.7',
+      'FIELD-39',
+      field39,
+      (t, r) {
+        r.value('R4', 'V4', '8.600');
+      },
+      [],
+      line: r'''| R2.7 | FIELD-39 | V4 = 8.600 (scale 3) | none | none |''',
+    ),
   ]);
 
   test('a tolerance is exact on both sides of its centre', () {
@@ -80,10 +117,3 @@ void main() {
     expect(toleranceRaises(n('8.6'), n('8.15'), n('0.45'), true), isTrue);
   });
 }
-
-/// One test per row of a decision table.
-void runTable(String title, List<RuleRow> rows) => group(title, () {
-  for (final row in rows) {
-    test(rowTitle(row), () => runRow(row));
-  }
-});

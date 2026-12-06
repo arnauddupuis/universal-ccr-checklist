@@ -59,19 +59,22 @@ final class ComputationMissing extends Computation {
   List<Object?> get props => const [];
 }
 
-/// The computation cannot be done: [question] or [reason].
+/// The computation cannot be done, [why].
 final class ComputationNotDone extends Computation {
   /// Not done.
-  const ComputationNotDone({this.question, this.reason});
+  const ComputationNotDone(this.why);
 
-  /// The question it waits for.
-  final String? question;
+  /// The question it waits for, or the reason.
+  final Why why;
 
-  /// Otherwise, why.
-  final NotJudgedReason? reason;
+  /// The question, or null.
+  String? get question => why.question;
+
+  /// The reason, or null.
+  NotJudgedReason? get reason => why.reason;
 
   @override
-  List<Object?> get props => [question, reason];
+  List<Object?> get props => [why];
 }
 
 /// The value of the part or column [id] for one cell: [bodies] holds every
@@ -89,7 +92,7 @@ Computation computePart(
   if (body == null || seen.contains(id)) return const ComputationMissing();
   final filled = body.filled;
   if (filled is Undecided<FilledBy>) {
-    return ComputationNotDone(question: filled.question);
+    return ComputationNotDone(WaitsFor(filled.question));
   }
   switch (filled.valueOrNull!) {
     case FilledBy.printed:
@@ -103,7 +106,7 @@ Computation computePart(
       final formula = body.formula;
       if (formula == null) return const ComputationMissing();
       if (formula is Undecided<Formula>) {
-        return ComputationNotDone(question: formula.question);
+        return ComputationNotDone(WaitsFor(formula.question));
       }
       final f = formula.valueOrNull!;
       final inner = {...seen, id};
@@ -120,7 +123,7 @@ Computation computePart(
       final divisor = computePart(f.divisorPart!, bodies, typed, seen: inner);
       if (divisor is! Computed) return divisor;
       if (divisor.numerator.isZero) {
-        return const ComputationNotDone(reason: NotJudgedReason.zeroDivisor);
+        return const ComputationNotDone(Because(NotJudgedReason.zeroDivisor));
       }
       return Computed(
         dividend.numerator * divisor.denominator,
@@ -134,6 +137,15 @@ Computation computePart(
 bool holdsLinearity(PartBody body) =>
     body.holds?.valueOrNull?.type.valueOrNull == PartType.linearity;
 
+/// The question of what [body] holds, when the sheet has not decided it
+/// (its `holds`, or the type it holds); null otherwise.
+String? holdsQuestion(PartBody body) {
+  final holds = body.holds;
+  if (holds is Undecided<Holds>) return holds.question;
+  final type = holds?.valueOrNull?.type;
+  return type is Undecided<PartType> ? type.question : null;
+}
+
 /// The value of [computed] as [body] shows it: [ShownNumber], or why no
 /// limit may judge it ([ComputationNotDone]).
 ///
@@ -142,30 +154,36 @@ bool holdsLinearity(PartBody body) =>
 /// rounded"). Any other computed value is not judged: whether its limit
 /// judges it as shown or exact is not settled (rules.md, open point O15).
 Computation shownForLimits(Computed computed, PartBody body) {
+  final holds = holdsQuestion(body);
+  if (holds != null) return ComputationNotDone(WaitsFor(holds));
   if (!holdsLinearity(body)) {
     return const ComputationNotDone(
-      reason: NotJudgedReason.computedJudgementNotDecided,
+      Because(NotJudgedReason.computedJudgementNotDecided),
     );
   }
   final shown = body.shown;
   if (shown == null) {
-    return const ComputationNotDone(reason: NotJudgedReason.roundingNotDefined);
+    return const ComputationNotDone(
+      Because(NotJudgedReason.roundingNotDefined),
+    );
   }
   if (shown is Undecided<Shown>) {
-    return ComputationNotDone(question: shown.question);
+    return ComputationNotDone(WaitsFor(shown.question));
   }
   final s = shown.valueOrNull!;
   final decimals = s.decimals;
   if (decimals is Undecided<int>) {
-    return ComputationNotDone(question: decimals.question);
+    return ComputationNotDone(WaitsFor(decimals.question));
   }
   final rounding = s.rounding;
   if (rounding is Undecided<Rounding>) {
-    return ComputationNotDone(question: rounding.question);
+    return ComputationNotDone(WaitsFor(rounding.question));
   }
   final places = decimals.valueOrNull!;
   if (rounding.valueOrNull != Rounding.cut || places.isNegative) {
-    return const ComputationNotDone(reason: NotJudgedReason.roundingNotDefined);
+    return const ComputationNotDone(
+      Because(NotJudgedReason.roundingNotDefined),
+    );
   }
   return ShownNumber(
     (computed.numerator * _perCent).divideCut(computed.denominator, places),

@@ -389,6 +389,15 @@ class Trial {
     ),
   ];
 
+  /// The rules of W1, a worksheet of the definition WD21 (none by
+  /// default).
+  List<AnswerRule> w1Rules = [];
+
+  /// What the column C5 of the printed table W2 holds.
+  Decided<Holds> c5Holds = const Known(
+    Holds(type: Known(PartType.number), unit: Known(_mV)),
+  );
+
   /// Rows added after R11, for a row that needs one.
   List<ChecklistRow> extraRows = [];
 
@@ -517,13 +526,15 @@ class Trial {
   ChecklistRow rowById(String id) =>
       rows().firstWhere((r) => r.id == 'trial.$id');
 
-  static WorksheetColumn _diverColumn(String id) => WorksheetColumn(
+  static WorksheetColumn _diverColumn(
+    String id, {
+    Decided<Holds> holds = const Known(
+      Holds(type: Known(PartType.number), unit: Known(_mV)),
+    ),
+  }) => WorksheetColumn(
     id: 'trial.$id',
     label: const Known(null),
-    own: PartBody(
-      filled: const Known(FilledBy.diver),
-      holds: const Known(Holds(type: Known(PartType.number), unit: Known(_mV))),
-    ),
+    own: PartBody(filled: const Known(FilledBy.diver), holds: holds),
   );
 
   /// The invented model file "trial".
@@ -547,12 +558,16 @@ class Trial {
           for (final MapEntry(:key, :value) in w1Columns.entries)
             WorksheetColumn(id: key, label: const Known(null), part: value),
         ],
+        rules: w1Rules,
       ),
       Worksheet(
         id: 'trial.W2',
         title: const Known(null),
         definition: const Known(null),
-        columns: [_diverColumn('C5'), _diverColumn('C6')],
+        columns: [
+          _diverColumn('C5', holds: c5Holds),
+          _diverColumn('C6'),
+        ],
         rules: w2Rules,
       ),
     ],
@@ -712,6 +727,7 @@ class RuleRow {
     this.setup,
     this.expected, {
     this.check,
+    this.line,
   });
 
   final String id;
@@ -720,7 +736,36 @@ class RuleRow {
   final void Function(Trial t, Run r) setup;
   final List<String> expected;
   final void Function(RunJudgement j, Trial t, Run r)? check;
+
+  /// The row of the decision table of docs/step-7/rules.md, copied word for
+  /// word: test/rules/table_sync_test.dart fails when the document says
+  /// anything else of this row.
+  final String? line;
 }
+
+/// A row of a decision table as it ran: its number, its requirement, its
+/// copy of the row of the document, and the result it expects, each entry
+/// as [summarise] writes it (or as the test of a duration writes it).
+class RanRow {
+  const RanRow(this.id, this.requirement, this.line, this.expected);
+
+  final String id;
+  final String requirement;
+  final String? line;
+  final List<String> expected;
+}
+
+/// The rows of the decision tables that ran in this isolate, in the order
+/// they ran: test/rules/table_sync_test.dart runs every table and compares
+/// them with the document.
+final List<RanRow> ranRows = [];
+
+/// One test per row of a decision table.
+void runTable(String title, List<RuleRow> rows) => group(title, () {
+  for (final row in rows) {
+    test(rowTitle(row), () => runRow(row));
+  }
+});
 
 String _short(String key) => key.startsWith('trial.') ? key.substring(6) : key;
 
@@ -760,6 +805,7 @@ String rowTitle(RuleRow row) {
 /// The body of the test of [row]: the sentence is quoted word for word, and
 /// judgeRun gives the whole expected result, the same twice.
 void runRow(RuleRow row) {
+  ranRows.add(RanRow(row.id, row.requirement, row.line, row.expected));
   expectQuoted(row.sentence);
   final t = Trial();
   final r = Run();

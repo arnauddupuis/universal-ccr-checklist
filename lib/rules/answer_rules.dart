@@ -25,13 +25,14 @@ LimitCheck judgeAnswerRule(
 }) {
   switch (rule) {
     case UndecidedRule(:final question):
-      return LimitUnjudged(question: question);
+      return LimitUnjudged(WaitsFor(question));
     case CompareRule():
+      // Whether two equal answers raise the rule is the one part that
+      // decision D36 goes through (rules.md, R9 and R5).
       final question = firstQuestion([
         rule.level,
         rule.first,
         rule.side,
-        rule.equalRaises,
         rule.second,
       ]);
       final unitsKnown = firstQuestion([firstUnit, secondUnit]) == null;
@@ -39,7 +40,7 @@ LimitCheck judgeAnswerRule(
           unitsKnown && firstUnit.valueOrNull == secondUnit.valueOrNull;
       if (question != null) {
         return LimitUnjudged(
-          question: question,
+          WaitsFor(question),
           wouldRaise:
               sameUnit &&
               rule.first.isKnown &&
@@ -53,26 +54,31 @@ LimitCheck judgeAnswerRule(
         );
       }
       final unitQuestion = firstQuestion([firstUnit, secondUnit]);
-      if (unitQuestion != null) return LimitUnjudged(question: unitQuestion);
+      if (unitQuestion != null) return LimitUnjudged(WaitsFor(unitQuestion));
       if (!sameUnit) {
-        return const LimitUnjudged(reason: NotJudgedReason.unitsDiffer);
+        return const LimitUnjudged(Because(NotJudgedReason.unitsDiffer));
       }
       final side = rule.side.valueOrNull!;
-      final equal = rule.equalRaises.valueOrNull!;
-      if (!boundRaises(first, side, second, equal)) {
-        return const LimitNotRaised();
-      }
-      return LimitRaised(
-        rule.level.valueOrNull!,
-        AppliedLimitSpec(
-          key: key,
-          form: LimitForm.comparison,
-          side: side,
-          number: second,
-          numberRaises: equal,
-          unit: secondUnit.valueOrNull,
-          source: recordedSource(rule.sources),
-          editedByUser: editedByUser(rule.sources),
+      return everyAnswer(
+        raisedBy: {
+          for (final equal in candidates(rule.equalRaises, _bothBooleans))
+            boundRaises(first, side, second, equal),
+        },
+        applies: true,
+        edge: rule.equalRaises,
+        hardware: null,
+        raised: () => LimitRaised(
+          rule.level.valueOrNull!,
+          AppliedLimitSpec(
+            key: key,
+            form: LimitForm.comparison,
+            side: side,
+            number: second,
+            numberRaises: rule.equalRaises.valueOrNull,
+            unit: secondUnit.valueOrNull,
+            source: recordedSource(rule.sources),
+            editedByUser: editedByUser(rule.sources),
+          ),
         ),
       );
     case ToleranceRule():
@@ -81,7 +87,6 @@ LimitCheck judgeAnswerRule(
         rule.first,
         rule.second,
         rule.distance,
-        rule.distanceRaises,
         rule.unit,
       ]);
       final unit = rule.unit.valueOrNull;
@@ -93,7 +98,7 @@ LimitCheck judgeAnswerRule(
       final distance = rule.distance.valueOrNull;
       if (question != null) {
         return LimitUnjudged(
-          question: question,
+          WaitsFor(question),
           wouldRaise:
               unitsMatch &&
               distance != null &&
@@ -105,25 +110,30 @@ LimitCheck judgeAnswerRule(
         );
       }
       final unitQuestion = firstQuestion([firstUnit, secondUnit]);
-      if (unitQuestion != null) return LimitUnjudged(question: unitQuestion);
+      if (unitQuestion != null) return LimitUnjudged(WaitsFor(unitQuestion));
       if (!unitsMatch) {
-        return const LimitUnjudged(reason: NotJudgedReason.unitsDiffer);
+        return const LimitUnjudged(Because(NotJudgedReason.unitsDiffer));
       }
-      final raises = rule.distanceRaises.valueOrNull!;
-      if (!toleranceRaises(first, second, distance!, raises)) {
-        return const LimitNotRaised();
-      }
-      return LimitRaised(
-        rule.level.valueOrNull!,
-        AppliedLimitSpec(
-          key: key,
-          form: LimitForm.answerTolerance,
-          number: second,
-          distance: distance,
-          distanceRaises: raises,
-          unit: unit,
-          source: recordedSource(rule.sources),
-          editedByUser: editedByUser(rule.sources),
+      return everyAnswer(
+        raisedBy: {
+          for (final raises in candidates(rule.distanceRaises, _bothBooleans))
+            toleranceRaises(first, second, distance!, raises),
+        },
+        applies: true,
+        edge: rule.distanceRaises,
+        hardware: null,
+        raised: () => LimitRaised(
+          rule.level.valueOrNull!,
+          AppliedLimitSpec(
+            key: key,
+            form: LimitForm.answerTolerance,
+            number: second,
+            distance: distance,
+            distanceRaises: rule.distanceRaises.valueOrNull,
+            unit: unit,
+            source: recordedSource(rule.sources),
+            editedByUser: editedByUser(rule.sources),
+          ),
         ),
       );
   }
@@ -143,20 +153,7 @@ RunJudgement judgeFailedStep(
     return RunJudgement();
   }
   final place = RunPlace(answerId: answer.answerId, stepKey: row.id);
-  if (tick is Undecided<Tick>) {
-    final optional = readLevelRule(cellTypes, failedOptionalLevelRule);
-    final mandatory = readLevelRule(cellTypes, failedMandatoryLevelRule);
-    return RunJudgement(
-      notJudged: [
-        NotJudged(
-          place: place,
-          what: failedOptionalLevelRule,
-          question: tick.question,
-          wouldRaise: optional is RuleUsable && mandatory is RuleUsable,
-        ),
-      ],
-    );
-  }
+  if (tick is Undecided<Tick>) return _undecidedTick(tick, place, cellTypes);
   final ruleId = switch (tick.valueOrNull!) {
     Tick.mandatory => failedMandatoryLevelRule,
     Tick.optional => failedOptionalLevelRule,
@@ -164,30 +161,65 @@ RunJudgement judgeFailedStep(
   };
   if (ruleId == null) return RunJudgement();
   return switch (readLevelRule(cellTypes, ruleId)) {
-    RuleNotUsable(:final question, :final reason) => RunJudgement(
+    RuleNotUsable(:final why) => RunJudgement(
+      notJudged: [NotJudged(place: place, what: ruleId, why: why)],
+    ),
+    RuleUsable(:final value, :final rule) => RunJudgement(
+      warnings: [_failed(value, rule, place)],
+    ),
+  };
+}
+
+JudgedWarning _failed(WarningLevel level, GeneralRule rule, RunPlace place) =>
+    JudgedWarning(
+      level: level,
+      cause: WarningCause.failedStep,
+      place: place,
+      limit: AppliedLimitSpec(
+        key: rule.id,
+        form: LimitForm.none,
+        source: recordedSource(rule.sources),
+        editedByUser: editedByUser(rule.sources),
+      ),
+    );
+
+/// A failed step whose tick the sheet has not decided (decision D36 (1);
+/// rules.md, R10): a failed step with a tick is optional or mandatory, so
+/// every answer gives at least the lower of the two levels. That level is
+/// recorded, by its general rule (the optional one when they are equal);
+/// whether it is the higher one is not judged, with the question of the
+/// tick. When either level cannot be read, nothing is recorded.
+RunJudgement _undecidedTick(
+  Undecided<Tick> tick,
+  RunPlace place,
+  CellTypesFile cellTypes,
+) {
+  final optional = readLevelRule(cellTypes, failedOptionalLevelRule);
+  final mandatory = readLevelRule(cellTypes, failedMandatoryLevelRule);
+  if (optional is! RuleUsable<WarningLevel> ||
+      mandatory is! RuleUsable<WarningLevel>) {
+    return RunJudgement(
       notJudged: [
         NotJudged(
           place: place,
-          what: ruleId,
-          question: question,
-          reason: reason,
+          what: failedOptionalLevelRule,
+          why: WaitsFor(tick.question),
         ),
       ],
-    ),
-    RuleUsable(:final value, :final rule) => RunJudgement(
-      warnings: [
-        JudgedWarning(
-          level: value,
-          cause: WarningCause.failedStep,
+    );
+  }
+  final (lower, higher) = mandatory.value.index < optional.value.index
+      ? (mandatory, optional)
+      : (optional, mandatory);
+  return RunJudgement(
+    warnings: [_failed(lower.value, lower.rule, place)],
+    notJudged: [
+      if (higher.value != lower.value)
+        NotJudged(
           place: place,
-          limit: AppliedLimitSpec(
-            key: rule.id,
-            form: LimitForm.none,
-            source: recordedSource(rule.sources),
-            editedByUser: editedByUser(rule.sources),
-          ),
+          what: higher.rule.id,
+          why: WaitsFor(tick.question),
         ),
-      ],
-    ),
-  };
+    ],
+  );
 }

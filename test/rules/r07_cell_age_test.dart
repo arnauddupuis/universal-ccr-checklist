@@ -28,10 +28,25 @@ const cell12 =
 const cell23 =
     'L135: "When the date has no day, the limit counts from the 28 of that '
     'month."';
+const nearing =
+    'L179: "It starts 1 month before the limit, which seems sufficient to '
+    'order new cells: an info (blue) during that month, then a warning '
+    '(orange) at the limit."';
 const cell27 = 'L151: "A solid state sensor past its limit is a warning."';
 const missingDate =
     'L135: "When a cell has no manufacture date, the warning from the '
     'manufacture date cannot be shown"';
+
+/// LV21 with its edge (whether its limit date itself raises it) left
+/// undecided by the invented question cell-types.Q53.
+BoundLimit edgeUndecided() => BoundLimit(
+  level: const Known(WarningLevel.critical),
+  side: const Known(LimitSide.high),
+  numberRaises: const Undecided('cell-types.Q53'),
+  number: Known(n('7')),
+  unit: const Known(FormatUnit.months),
+  sources: src(SourceKind.requirements),
+);
 
 void main() {
   /// The values of every row: V1 = 45 about each cell.
@@ -47,6 +62,7 @@ void main() {
     void Function(Trial t, Run r) setup,
     List<String> expected, {
     void Function(RunJudgement j, Trial t, Run r)? check,
+    String? line,
   }) => RuleRow(
     id,
     requirement,
@@ -57,6 +73,7 @@ void main() {
     },
     expected,
     check: check,
+    line: line,
   );
 
   void r71(Trial t, Run r) {
@@ -69,36 +86,71 @@ void main() {
 
   const lv21 = '@R1.V1 c1';
   runTable('R7, the age of a cell', [
-    row('R7.1', 'CELL-11a', cell11a, (t, r) {
-      r71(t, r);
-      r.date = d('2024-02-29');
-    }, ['critical/cellAge/cell-types.LV21 $lv21']),
-    row('R7.2', 'CELL-11a', cell11a, (t, r) {
-      r71(t, r);
-      r.date = d('2024-02-28');
-    }, ['warning/cellAgeNearing/cell-types.LV21 $lv21']),
-    row('R7.3', 'CELL-11a', cell11a, (t, r) {
-      r71(t, r);
-      r.date = d('2023-12-28');
-    }, []),
-    row('R7.4', 'CELL-11a', cell11a, (t, r) {
-      r71(t, r);
-      r.date = d('2023-12-29');
-    }, ['warning/cellAgeNearing/cell-types.LV21 $lv21']),
-    row('R7.5', 'CELL-11a', cell11a, (t, r) {
-      r71(t, r);
-      t.levelLimit(
-        'LV21',
-        bound(
-          WarningLevel.critical,
-          LimitSide.high,
-          false,
-          '7',
-          FormatUnit.months,
-        ),
-      );
-      r.date = d('2024-02-29');
-    }, ['warning/cellAgeNearing/cell-types.LV21 $lv21']),
+    row(
+      'R7.1',
+      'CELL-11a',
+      cell11a,
+      (t, r) {
+        r71(t, r);
+        r.date = d('2024-02-29');
+      },
+      ['critical/cellAge/cell-types.LV21 $lv21'],
+      line: r'''| R7.1 | CELL-11a | cell 1 installed 2023-07-31, manufacture 2023-06-05; run 2024-02-29 | critical / cellAge / `cell-types.LV21`: 2023-07-31 plus 7 months is 2024-02-31, which does not exist: 2024-02-29 | `critical/cellAge/cell-types.LV21 @R1.V1 c1` |''',
+    ),
+    row(
+      'R7.2',
+      'CELL-11a',
+      cell11a,
+      (t, r) {
+        r71(t, r);
+        r.date = d('2024-02-28');
+      },
+      ['warning/cellAgeNearing/cell-types.LV21 $lv21'],
+      line: r'''| R7.2 | CELL-11a | the same; run 2024-02-28 | warning / cellAgeNearing / `cell-types.LV21` (M4) | `warning/cellAgeNearing/cell-types.LV21 @R1.V1 c1` |''',
+    ),
+    row(
+      'R7.3',
+      'CELL-11a',
+      cell11a,
+      (t, r) {
+        r71(t, r);
+        r.date = d('2023-12-28');
+      },
+      [],
+      line: r'''| R7.3 | CELL-11a | the same; run 2023-12-28 | none: the time before LV21 starts 2023-12-29 | none |''',
+    ),
+    row(
+      'R7.4',
+      'CELL-11a',
+      cell11a,
+      (t, r) {
+        r71(t, r);
+        r.date = d('2023-12-29');
+      },
+      ['warning/cellAgeNearing/cell-types.LV21 $lv21'],
+      line: r'''| R7.4 | CELL-11a | the same; run 2023-12-29 | warning / cellAgeNearing / `cell-types.LV21` (M4) | `warning/cellAgeNearing/cell-types.LV21 @R1.V1 c1` |''',
+    ),
+    row(
+      'R7.5',
+      'CELL-11a',
+      cell11a,
+      (t, r) {
+        r71(t, r);
+        t.levelLimit(
+          'LV21',
+          bound(
+            WarningLevel.critical,
+            LimitSide.high,
+            false,
+            '7',
+            FormatUnit.months,
+          ),
+        );
+        r.date = d('2024-02-29');
+      },
+      ['warning/cellAgeNearing/cell-types.LV21 $lv21'],
+      line: r'''| R7.5 | CELL-11a | LV21 made "above" (numberRaises false); run 2024-02-29 | warning / cellAgeNearing / `cell-types.LV21` (M4) | `warning/cellAgeNearing/cell-types.LV21 @R1.V1 c1` |''',
+    ),
     row(
       'R7.6',
       'CELL-11a',
@@ -119,6 +171,7 @@ void main() {
       },
       ['critical/cellAge/cell-types.LV21 $lv21'],
       check: (j, t, r) => expect(j.warnings.single.limit.numberRaises, isFalse),
+      line: r'''| R7.6 | CELL-11a | the same; run 2024-03-01 | critical / cellAge / `cell-types.LV21`, numberRaises false | `critical/cellAge/cell-types.LV21 @R1.V1 c1` |''',
     ),
     row(
       'R7.7',
@@ -141,38 +194,88 @@ void main() {
         expect(l.unit, FormatUnit.months);
         expect(l.numberRaises, isTrue);
       },
+      line: r'''| R7.7 | CELL-10 | cell 1 installed 2023-01-15, manufactured 2023-01-01; run 2023-08-15 | critical / cellAge / `cell-types.LV21`, bound high 7 months, numberRaises true | `critical/cellAge/cell-types.LV21 @R1.V1 c1` |''',
     ),
-    row('R7.8', 'CELL-10', cell10, (t, r) {
-      r.dates(1, installed: '2024-07-01');
-    }, []),
-    row('R7.9', 'CELL-10', cell10, (t, r) {
-      r.dates(1, noInstallation: true);
-    }, ['nj cell-types.LV21/noInstallationDate $lv21']),
-    row('R7.10', 'CELL-23', cell23, (t, r) {
-      r.dates(1, manufacture: const MonthDate(2022, 11));
-      r.date = d('2024-10-17');
-    }, ['critical/cellAge/cell-types.LV22 $lv21']),
-    row('R7.11', 'CELL-23', cell23, (t, r) {
-      r.dates(1, manufacture: const MonthDate(2022, 11));
-      r.date = d('2024-10-16');
-    }, ['warning/cellAgeNearing/cell-types.LV22 $lv21']),
-    row('R7.12', 'CELL-23', cell23, (t, r) {
-      t.ruleValue('GR6', Known(NumberRuleValue(n('31'))));
-      r.dates(
-        1,
-        installed: '2024-12-01',
-        manufacture: const MonthDate(2023, 4),
-      );
-      r.date = d('2025-03-29');
-    }, ['warning/cellAgeNearing/cell-types.LV22 $lv21']),
-    row('R7.13', 'CELL-12', cell12, (t, r) {
-      r.dates(1, manufacture: const MonthDate(2022, 11, 30));
-      r.date = d('2024-10-30');
-    }, ['critical/cellAge/cell-types.LV22 $lv21']),
-    row('R7.14', 'CELL-12', cell12, (t, r) {
-      r.dates(1, manufacture: const MonthDate(2022, 11, 30));
-      r.date = d('2024-10-29');
-    }, ['warning/cellAgeNearing/cell-types.LV22 $lv21']),
+    row(
+      'R7.8',
+      'CELL-10',
+      cell10,
+      (t, r) {
+        r.dates(1, installed: '2024-07-01');
+      },
+      [],
+      line: r'''| R7.8 | CELL-10 | cell 1 installed 2024-07-01; run 2024-06-15 | none | none |''',
+    ),
+    row(
+      'R7.9',
+      'CELL-10',
+      cell10,
+      (t, r) {
+        r.dates(1, noInstallation: true);
+      },
+      ['nj cell-types.LV21/noInstallationDate $lv21'],
+      line: r'''| R7.9 | CELL-10 | cell 1 with no installation date | not judged `cell-types.LV21`, reason `noInstallationDate` | `nj cell-types.LV21/noInstallationDate @R1.V1 c1` |''',
+    ),
+    row(
+      'R7.10',
+      'CELL-23',
+      cell23,
+      (t, r) {
+        r.dates(1, manufacture: const MonthDate(2022, 11));
+        r.date = d('2024-10-17');
+      },
+      ['critical/cellAge/cell-types.LV22 $lv21'],
+      line: r'''| R7.10 | CELL-23 | cell 1 manufactured `2022-11` (no day), installed 2024-06-01; run 2024-10-17 | critical / cellAge / `cell-types.LV22`: from 2022-11-17 (GR6), plus 23 months | `critical/cellAge/cell-types.LV22 @R1.V1 c1` |''',
+    ),
+    row(
+      'R7.11',
+      'CELL-23',
+      cell23,
+      (t, r) {
+        r.dates(1, manufacture: const MonthDate(2022, 11));
+        r.date = d('2024-10-16');
+      },
+      ['warning/cellAgeNearing/cell-types.LV22 $lv21'],
+      line: r'''| R7.11 | CELL-23 | the same; run 2024-10-16 | warning / cellAgeNearing / `cell-types.LV22` (M4) | `warning/cellAgeNearing/cell-types.LV22 @R1.V1 c1` |''',
+    ),
+    row(
+      'R7.12',
+      'CELL-23',
+      cell23,
+      (t, r) {
+        t.ruleValue('GR6', Known(NumberRuleValue(n('31'))));
+        r.dates(
+          1,
+          installed: '2024-12-01',
+          manufacture: const MonthDate(2023, 4),
+        );
+        r.date = d('2025-03-29');
+      },
+      ['warning/cellAgeNearing/cell-types.LV22 $lv21'],
+      line: r'''| R7.12 | CELL-23 | GR6 made 31; cell 1 manufactured `2023-04`, installed 2024-12-01; run 2025-03-29 | warning / cellAgeNearing / `cell-types.LV22` (M4): from 2023-04-30, the last day of a month of 30 days, the limit is 2025-03-30 (a code that holds the day 28 gives 2025-03-28 and a critical warning) | `warning/cellAgeNearing/cell-types.LV22 @R1.V1 c1` |''',
+    ),
+    row(
+      'R7.13',
+      'CELL-12',
+      cell12,
+      (t, r) {
+        r.dates(1, manufacture: const MonthDate(2022, 11, 30));
+        r.date = d('2024-10-30');
+      },
+      ['critical/cellAge/cell-types.LV22 $lv21'],
+      line: r'''| R7.13 | CELL-12 | cell 1 manufactured 2022-11-30, installed 2024-06-01; run 2024-10-30 | critical / cellAge / `cell-types.LV22` | `critical/cellAge/cell-types.LV22 @R1.V1 c1` |''',
+    ),
+    row(
+      'R7.14',
+      'CELL-12',
+      cell12,
+      (t, r) {
+        r.dates(1, manufacture: const MonthDate(2022, 11, 30));
+        r.date = d('2024-10-29');
+      },
+      ['warning/cellAgeNearing/cell-types.LV22 $lv21'],
+      line: r'''| R7.14 | CELL-12 | the same; run 2024-10-29 | warning / cellAgeNearing / `cell-types.LV22` (M4) | `warning/cellAgeNearing/cell-types.LV22 @R1.V1 c1` |''',
+    ),
     row(
       'R7.15',
       'M4',
@@ -185,90 +288,330 @@ void main() {
         expect(l.number, isNull);
         expect(l.side, isNull);
       },
+      line: r'''| R7.15 | M4 | cell 1 with no manufacture date | warning / cellManufactureDateMissing / `cell-types.GR7`, form `none` | `warning/cellManufactureDateMissing/cell-types.GR7 @R1.V1 c1` |''',
     ),
-    row('R7.16', 'CELL-23', cell23, (t, r) {
-      t.ruleValue('GR6', const Undecided('cell-types.Q25'));
-      r.dates(1, manufacture: const MonthDate(2022, 11));
-    }, ['nj cell-types.LV22/cell-types.Q25 $lv21']),
-    row('R7.17', 'CELL-23', cell23, (t, r) {
-      t.ruleValue('GR6', const Undecided('cell-types.Q25'));
-      r.dates(1, manufacture: const MonthDate(2022, 11, 30));
-      r.date = d('2024-10-30');
-    }, ['critical/cellAge/cell-types.LV22 $lv21']),
-    row('R7.18', 'CELL-23', cell23, (t, r) {
-      t.ruleValue('GR6', Known(NumberRuleValue(n('17.5'))));
-      r.dates(1, manufacture: const MonthDate(2022, 11));
-    }, ['nj cell-types.LV22/generalRuleForm $lv21']),
-    row('R7.19', 'CELL-27', cell27, (t, r) {
-      r.dates(2, installed: '2020-02-29');
-      r.date = d('2023-02-28');
-    }, ['critical/cellAge/cell-types.LV27 @R1.V1 c2']),
-    row('R7.20', 'CELL-27', cell27, (t, r) {
-      r.dates(2, installed: '2020-02-29');
-      r.date = d('2023-02-27');
-    }, ['warning/cellAgeNearing/cell-types.LV27 @R1.V1 c2']),
-    row('R7.21', 'CELL-27', cell27, (t, r) {
-      t.levelLimit('LV28', const UndecidedLimit('cell-types.Q21'));
-      r.dates(2, manufacture: const MonthDate(2020, 1, 10));
-    }, ['nj cell-types.LV28/cell-types.Q21 @R1.V1 c2']),
-    row('R7.22', 'M4', missingDate, (t, r) {
-      r.dates(2, noManufacture: true);
-    }, ['warning/cellManufactureDateMissing/cell-types.GR7 @R1.V1 c2']),
-    row('R7.23', 'CELL-11a', cell11a, (t, r) {
-      t.levelLimit(
-        'LV21',
-        bound(
-          WarningLevel.critical,
-          LimitSide.high,
-          true,
-          '7.5',
-          FormatUnit.months,
-          sources: src(SourceKind.user),
-        ),
-      );
-      r.dates(1, installed: '2023-01-15');
-    }, ['nj cell-types.LV21/notWholeCalendarCount $lv21']),
-    row('R7.24', 'CELL-11a', cell11a, (t, r) {
-      t.ruleValue('GR4', const Undecided('cell-types.Q26'));
-      r.dates(1, installed: '2023-07-31');
-      r.date = d('2024-02-28');
-    }, ['nj cell-types.LV21/cell-types.Q26 $lv21']),
-    row('R7.25', 'CELL-11a', cell11a, (t, r) {
-      t.ruleValue('GR4', const Undecided('cell-types.Q26'));
-      r.dates(1, installed: '2023-07-31');
-      r.date = d('2024-02-29');
-    }, ['critical/cellAge/cell-types.LV21 $lv21']),
-    row('R7.26', 'CELL-11a', cell11a, (t, r) {
-      r.value('R2', 'V2', '58.3', cell: 1, typeKey: 'cell-types.CT22');
-    }, ['nj -/cellTypesDiffer $lv21']),
-    row('R7.27', 'CELL-11a', cell11a, (t, r) {
-      r.dates(
-        1,
-        installed: '2023-01-15',
-        manufacture: const MonthDate(2023, 1, 1),
-      );
-      r.value('R8', 'C1', '45', cell: 1);
-      r.date = d('2023-08-15');
-    }, ['critical/cellAge/cell-types.LV21 $lv21']),
-    row('R7.28', 'CELL-23', cell23, (t, r) {
-      t.ruleValue('GR6', Known(NumberRuleValue(n('31'))));
-      r.dates(
-        1,
-        installed: '2024-12-01',
-        manufacture: const MonthDate(2023, 4),
-      );
-      r.date = d('2025-03-30');
-    }, ['critical/cellAge/cell-types.LV22 $lv21']),
-    row('R7.29', 'CELL-11a', cell11a, (t, r) {
-      t.levelLimit(
-        'LV21',
-        tolerance(WarningLevel.critical, '7', '1', false, FormatUnit.months),
-      );
-      r.dates(1, installed: '2023-01-15');
-    }, ['nj cell-types.LV21/ageNotABound $lv21']),
-    row('R7.30', 'CELL-11a', cell11a, (t, r) {
-      t.ruleValue('GR5', const Undecided('cell-types.Q41'));
-    }, []),
+    row(
+      'R7.16',
+      'CELL-23',
+      cell23,
+      (t, r) {
+        t.ruleValue('GR6', const Undecided('cell-types.Q25'));
+        r.dates(1, manufacture: const MonthDate(2022, 11));
+      },
+      ['nj cell-types.LV22/cell-types.Q25 $lv21'],
+      line: r'''| R7.16 | CELL-23 | GR6 undecided (`cell-types.Q25`); cell 1 manufactured `2022-11` | not judged `cell-types.LV22`, question `cell-types.Q25`, wouldRaise false | `nj cell-types.LV22/cell-types.Q25 @R1.V1 c1` |''',
+    ),
+    row(
+      'R7.17',
+      'CELL-23',
+      cell23,
+      (t, r) {
+        t.ruleValue('GR6', const Undecided('cell-types.Q25'));
+        r.dates(1, manufacture: const MonthDate(2022, 11, 30));
+        r.date = d('2024-10-30');
+      },
+      ['critical/cellAge/cell-types.LV22 $lv21'],
+      line: r'''| R7.17 | CELL-23 | the same; cell 1 manufactured 2022-11-30; run 2024-10-30 | critical / cellAge / `cell-types.LV22`, as R7.13: GR6 is not needed | `critical/cellAge/cell-types.LV22 @R1.V1 c1` |''',
+    ),
+    row(
+      'R7.18',
+      'CELL-23',
+      cell23,
+      (t, r) {
+        t.ruleValue('GR6', Known(NumberRuleValue(n('17.5'))));
+        r.dates(1, manufacture: const MonthDate(2022, 11));
+      },
+      ['nj cell-types.LV22/generalRuleForm $lv21'],
+      line: r'''| R7.18 | CELL-23 | GR6 made 17.5; cell 1 manufactured `2022-11` | not judged `cell-types.LV22`, reason `generalRuleForm` | `nj cell-types.LV22/generalRuleForm @R1.V1 c1` |''',
+    ),
+    row(
+      'R7.19',
+      'CELL-27',
+      cell27,
+      (t, r) {
+        r.dates(2, installed: '2020-02-29');
+        r.date = d('2023-02-28');
+      },
+      ['critical/cellAge/cell-types.LV27 @R1.V1 c2'],
+      line: r'''| R7.19 | CELL-27 | cell 2 installed 2020-02-29; run 2023-02-28 | critical / cellAge / `cell-types.LV27`: 2020-02-29 plus 3 years is 2023-02-29, which does not exist: 2023-02-28 | `critical/cellAge/cell-types.LV27 @R1.V1 c2` |''',
+    ),
+    row(
+      'R7.20',
+      'CELL-27',
+      cell27,
+      (t, r) {
+        r.dates(2, installed: '2020-02-29');
+        r.date = d('2023-02-27');
+      },
+      ['warning/cellAgeNearing/cell-types.LV27 @R1.V1 c2'],
+      line: r'''| R7.20 | CELL-27 | the same; run 2023-02-27 | warning / cellAgeNearing / `cell-types.LV27` (M4) | `warning/cellAgeNearing/cell-types.LV27 @R1.V1 c2` |''',
+    ),
+    row(
+      'R7.21',
+      'CELL-27',
+      cell27,
+      (t, r) {
+        t.levelLimit('LV28', const UndecidedLimit('cell-types.Q21'));
+        r.dates(2, manufacture: const MonthDate(2020, 1, 10));
+      },
+      ['nj cell-types.LV28/cell-types.Q21 @R1.V1 c2'],
+      line: r'''| R7.21 | CELL-27 | LV28 made undecided (`cell-types.Q21`); cell 2 manufactured 2020-01-10 | not judged `cell-types.LV28`, question `cell-types.Q21` | `nj cell-types.LV28/cell-types.Q21 @R1.V1 c2` |''',
+    ),
+    row(
+      'R7.22',
+      'M4',
+      missingDate,
+      (t, r) {
+        r.dates(2, noManufacture: true);
+      },
+      ['warning/cellManufactureDateMissing/cell-types.GR7 @R1.V1 c2'],
+      line: r'''| R7.22 | M4 | cell 2 with no manufacture date | warning / cellManufactureDateMissing / `cell-types.GR7` | `warning/cellManufactureDateMissing/cell-types.GR7 @R1.V1 c2` |''',
+    ),
+    row(
+      'R7.23',
+      'CELL-11a',
+      cell11a,
+      (t, r) {
+        t.levelLimit(
+          'LV21',
+          bound(
+            WarningLevel.critical,
+            LimitSide.high,
+            true,
+            '7.5',
+            FormatUnit.months,
+            sources: src(SourceKind.user),
+          ),
+        );
+        r.dates(1, installed: '2023-01-15');
+      },
+      ['nj cell-types.LV21/notWholeCalendarCount $lv21'],
+      line: r'''| R7.23 | CELL-11a | LV21 edited to 7.5 months (source `user`); cell 1 installed 2023-01-15 | not judged `cell-types.LV21`, reason `notWholeCalendarCount` | `nj cell-types.LV21/notWholeCalendarCount @R1.V1 c1` |''',
+    ),
+    row(
+      'R7.24',
+      'CELL-11a',
+      cell11a,
+      (t, r) {
+        t.ruleValue('GR4', const Undecided('cell-types.Q26'));
+        r.dates(1, installed: '2023-07-31');
+        r.date = d('2024-02-28');
+      },
+      ['nj cell-types.LV21/cell-types.Q26 $lv21'],
+      line: r'''| R7.24 | CELL-11a | GR4 undecided (`cell-types.Q26`); cell 1 installed 2023-07-31; run 2024-02-28 | not judged `cell-types.LV21` (its time before), question `cell-types.Q26`, wouldRaise false | `nj cell-types.LV21/cell-types.Q26 @R1.V1 c1` |''',
+    ),
+    row(
+      'R7.25',
+      'CELL-11a',
+      cell11a,
+      (t, r) {
+        t.ruleValue('GR4', const Undecided('cell-types.Q26'));
+        r.dates(1, installed: '2023-07-31');
+        r.date = d('2024-02-29');
+      },
+      ['critical/cellAge/cell-types.LV21 $lv21'],
+      line: r'''| R7.25 | CELL-11a | the same; run 2024-02-29 | critical / cellAge / `cell-types.LV21` (GR4 not needed) | `critical/cellAge/cell-types.LV21 @R1.V1 c1` |''',
+    ),
+    row(
+      'R7.26',
+      'CELL-11a',
+      cell11a,
+      (t, r) {
+        r.value('R2', 'V2', '58.3', cell: 1, typeKey: 'cell-types.CT22');
+      },
+      ['nj -/cellTypesDiffer $lv21'],
+      line: r'''| R7.26 | CELL-11a | V1 = 45 about cell 1 froze CT21; V2 (row R2) = 58.3 about cell 1 froze CT22 | not judged, reason `cellTypesDiffer`, about cell 1, `what` null; V1 and V2 raise nothing (V2 by its own frozen type CT22, which has no oxygen level) | `nj -/cellTypesDiffer @R1.V1 c1` |''',
+    ),
+    row(
+      'R7.27',
+      'CELL-11a',
+      cell11a,
+      (t, r) {
+        r.dates(
+          1,
+          installed: '2023-01-15',
+          manufacture: const MonthDate(2023, 1, 1),
+        );
+        r.value('R8', 'C1', '45', cell: 1);
+        r.date = d('2023-08-15');
+      },
+      ['critical/cellAge/cell-types.LV21 $lv21'],
+      line: r'''| R7.27 | CELL-11a | cell 1 installed 2023-01-15, manufactured 2023-01-01, values V1 (R1) = 45 and C1 (R8) = 45 about it; run 2023-08-15 | one critical / cellAge, attached to V1 of R1 (the first value about the cell) | `critical/cellAge/cell-types.LV21 @R1.V1 c1` |''',
+    ),
+    row(
+      'R7.28',
+      'CELL-23',
+      cell23,
+      (t, r) {
+        t.ruleValue('GR6', Known(NumberRuleValue(n('31'))));
+        r.dates(
+          1,
+          installed: '2024-12-01',
+          manufacture: const MonthDate(2023, 4),
+        );
+        r.date = d('2025-03-30');
+      },
+      ['critical/cellAge/cell-types.LV22 $lv21'],
+      line: r'''| R7.28 | CELL-23 | as R7.12; run 2025-03-30 | critical / cellAge / `cell-types.LV22` (a code that moves the 31st of April to the 1st of May gives 2025-04-01 and no critical warning) | `critical/cellAge/cell-types.LV22 @R1.V1 c1` |''',
+    ),
+    row(
+      'R7.29',
+      'CELL-11a',
+      cell11a,
+      (t, r) {
+        t.levelLimit(
+          'LV21',
+          tolerance(WarningLevel.critical, '7', '1', false, FormatUnit.months),
+        );
+        r.dates(1, installed: '2023-01-15');
+      },
+      ['nj cell-types.LV21/ageNotABound $lv21'],
+      line: r'''| R7.29 | CELL-11a | LV21 made a tolerance (centre 7 months, distance 1 month); cell 1 installed 2023-01-15 | not judged `cell-types.LV21`, reason `ageNotABound` | `nj cell-types.LV21/ageNotABound @R1.V1 c1` |''',
+    ),
+    row(
+      'R7.30',
+      'CELL-11a',
+      cell11a,
+      (t, r) {
+        t.ruleValue('GR5', const Undecided('cell-types.Q41'));
+      },
+      [],
+      line: r'''| R7.30 | CELL-11a | GR5 made undecided (`cell-types.Q41`); the default dates, run 2024-06-15: no cell is in the time before a level | none: the level of the time before is needed only inside that time | none |''',
+    ),
+    row(
+      'R7.31',
+      'CELL-11a',
+      cell11a,
+      (t, r) {
+        r.cells.remove(1);
+      },
+      ['nj -/cellNotInInput @R1.V1 c1'],
+      line: r'''| R7.31 | CELL-11a | cell 1 not in the cells of the input | not judged, `what` null, reason `cellNotInInput`, about V1 of cell 1 | `nj -/cellNotInInput @R1.V1 c1` |''',
+    ),
+    row(
+      'R7.32',
+      'CELL-12',
+      cell12,
+      (t, r) {
+        r.dates(1, manufacture: const MonthDate(2023, 2, 31));
+      },
+      ['nj -/manufactureDateNotADate $lv21'],
+      line: r'''| R7.32 | CELL-12 | cell 1 manufactured 2023-02-31 | not judged, `what` null, reason `manufactureDateNotADate`, about V1 of cell 1 | `nj -/manufactureDateNotADate @R1.V1 c1` |''',
+    ),
+    row(
+      'R7.33',
+      'CELL-23',
+      cell23,
+      (t, r) {
+        r.dates(1, manufacture: const MonthDate(2023, 13));
+      },
+      ['nj -/manufactureDateNotADate $lv21'],
+      line: r'''| R7.33 | CELL-23 | cell 1 manufactured `2023-13` (no day) | not judged, `what` null, reason `manufactureDateNotADate`, about V1 of cell 1 | `nj -/manufactureDateNotADate @R1.V1 c1` |''',
+    ),
+    row(
+      'R7.34',
+      'CELL-10',
+      cell10,
+      (t, r) {
+        t.levelType('LV21', const Undecided('cell-types.Q46'));
+        r.dates(1, noInstallation: true);
+      },
+      ['nj cell-types.LV21/cell-types.Q46 $lv21'],
+      line: r'''| R7.34 | CELL-10 | LV21's `cellType` made undecided (`cell-types.Q46`); cell 1 with no installation date | not judged `cell-types.LV21`, question `cell-types.Q46`, about V1 of cell 1 (cell 2, which has its date, gets nothing: LV21 raises nothing for it whatever type it names) | `nj cell-types.LV21/cell-types.Q46 @R1.V1 c1` |''',
+    ),
+    row(
+      'R7.35',
+      'M4',
+      nearing,
+      (t, r) {
+        t.levels['cell-types.LV30'] = Trial.level(
+          'LV30',
+          'CT21',
+          Quantity.ageFromInstallation,
+          bound(
+            WarningLevel.warning,
+            LimitSide.high,
+            true,
+            '5',
+            FormatUnit.months,
+          ),
+        );
+        r71(t, r);
+        r.date = d('2024-02-28');
+      },
+      ['warning/cellAge/cell-types.LV30 $lv21'],
+      line: r'''| R7.35 | M4 | a level LV30 added: CT21, `ageFromInstallation`, warning when at or above 5 months; cell 1 installed 2023-07-31; run 2024-02-28 | warning / cellAge / `cell-types.LV30`: LV30 is reached and LV21 is neared, both at the level warning; at equal levels a level reached wins | `warning/cellAge/cell-types.LV30 @R1.V1 c1` |''',
+    ),
+    row(
+      'R7.36',
+      'CELL-11a',
+      cell11a,
+      (t, r) {
+        t.levelLimit(
+          'LV21',
+          bound(
+            WarningLevel.critical,
+            LimitSide.low,
+            true,
+            '7',
+            FormatUnit.months,
+          ),
+        );
+        r71(t, r);
+        r.date = d('2024-02-29');
+      },
+      ['critical/cellAge/cell-types.LV21 $lv21'],
+      line: r'''| R7.36 | CELL-11a | LV21 made "at or below 7 months" (a bound low, the number raising); cell 1 installed 2023-07-31; run 2024-02-29 | critical / cellAge / `cell-types.LV21`: the limit date itself raises a low bound whose number raises | `critical/cellAge/cell-types.LV21 @R1.V1 c1` |''',
+    ),
+    row(
+      'R7.37',
+      'CELL-11a',
+      cell11a,
+      (t, r) {
+        t.levelLimit('LV21', edgeUndecided());
+        r71(t, r);
+        r.date = d('2024-03-01');
+      },
+      ['critical/cellAge/cell-types.LV21 $lv21'],
+      check: (j, t, r) => expect(j.warnings.single.limit.numberRaises, isNull),
+      line: r'''| R7.37 | CELL-11a | LV21 with `numberRaises` undecided (`cell-types.Q53`); cell 1 installed 2023-07-31; run 2024-03-01 | critical / cellAge / `cell-types.LV21`, numberRaises null: after the limit date every answer raises it (decision D36 (1)) | `critical/cellAge/cell-types.LV21 @R1.V1 c1` |''',
+    ),
+    row(
+      'R7.38',
+      'CELL-11a',
+      cell11a,
+      (t, r) {
+        t.levelLimit('LV21', edgeUndecided());
+        r71(t, r);
+        r.date = d('2024-02-29');
+      },
+      ['nj cell-types.LV21/cell-types.Q53 $lv21'],
+      line: r'''| R7.38 | CELL-11a | the same; run 2024-02-29 | not judged `cell-types.LV21`, question `cell-types.Q53`: on the limit date the answers differ | `nj cell-types.LV21/cell-types.Q53 @R1.V1 c1` |''',
+    ),
+    row(
+      'R7.39',
+      'M4',
+      nearing,
+      (t, r) {
+        t.levelLimit('LV21', edgeUndecided());
+        r71(t, r);
+        r.date = d('2024-02-28');
+      },
+      ['warning/cellAgeNearing/cell-types.LV21 $lv21'],
+      line: r'''| R7.39 | M4 | the same; run 2024-02-28 | warning / cellAgeNearing / `cell-types.LV21`: before the limit date no answer raises it, and the time before has begun | `warning/cellAgeNearing/cell-types.LV21 @R1.V1 c1` |''',
+    ),
+    row(
+      'R7.40',
+      'CELL-11a',
+      cell11a,
+      (t, r) {
+        t.levelType('LV21', const Undecided('cell-types.Q54'));
+        r71(t, r);
+        r.date = d('2024-02-29');
+      },
+      ['nj cell-types.LV21/cell-types.Q54 $lv21'],
+      line: r'''| R7.40 | CELL-11a | LV21's `cellType` made undecided (`cell-types.Q54`); cell 1 installed 2023-07-31; run 2024-02-29 | not judged `cell-types.LV21`, question `cell-types.Q54`: the level is reached, and an answer that names CT22 would raise nothing | `nj cell-types.LV21/cell-types.Q54 @R1.V1 c1` |''',
+    ),
   ]);
 
   group('the calendar of decision E', () {
@@ -321,10 +664,3 @@ void main() {
     });
   });
 }
-
-/// One test per row of a decision table.
-void runTable(String title, List<RuleRow> rows) => group(title, () {
-  for (final row in rows) {
-    test(rowTitle(row), () => runRow(row));
-  }
-});

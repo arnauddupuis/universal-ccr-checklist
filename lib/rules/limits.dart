@@ -112,22 +112,25 @@ final class LimitRaised extends LimitCheck {
   List<Object?> get props => [level, spec];
 }
 
-/// The limit cannot be judged: [question] or [reason], exactly one.
+/// The limit cannot be judged, [why].
 final class LimitUnjudged extends LimitCheck {
   /// Not judged.
-  const LimitUnjudged({this.question, this.reason, this.wouldRaise = false});
+  const LimitUnjudged(this.why, {this.wouldRaise = false});
 
-  /// The question it waits for.
-  final String? question;
+  /// The question it waits for, or the reason.
+  final Why why;
 
-  /// Otherwise, why.
-  final NotJudgedReason? reason;
+  /// The question it waits for, or null.
+  String? get question => why.question;
+
+  /// The reason, or null.
+  NotJudgedReason? get reason => why.reason;
 
   /// Whether every answer of its undecided parts would raise a level.
   final bool wouldRaise;
 
   @override
-  List<Object?> get props => [question, reason, wouldRaise];
+  List<Object?> get props => [why, wouldRaise];
 }
 
 /// The first question among [parts], or null when all are decided.
@@ -160,7 +163,7 @@ LimitCheck judgeLimit(
     case NoLimit() || PartLimit():
       return const LimitNotApplicable();
     case UndecidedLimit(:final question):
-      return LimitUnjudged(question: question);
+      return LimitUnjudged(WaitsFor(question));
     case BoundLimit():
       return _judgeBound(limit, value, key, valueUnit, applies);
     case ToleranceLimit():
@@ -175,17 +178,18 @@ LimitCheck _judgeBound(
   Decided<FormatUnit?> valueUnit,
   bool? applies,
 ) {
-  final question = firstQuestion([
+  // The parts whose answers decision D36 does not go through: the level,
+  // the side, the number and the unit. While one is undecided the limit is
+  // not judged, whatever the value.
+  final fixed = firstQuestion([
     limit.level,
     limit.side,
-    limit.numberRaises,
     limit.number,
     limit.unit,
-    limit.hardware,
   ]);
   final number = limit.number.valueOrNull;
   final unit = limit.unit.valueOrNull;
-  if (question != null) {
+  if (fixed != null) {
     final wouldRaise =
         applies == true &&
         number != null &&
@@ -198,26 +202,64 @@ LimitCheck _judgeBound(
             _bothBooleans,
           ).every((raises) => boundRaises(value, side, number, raises)),
         );
-    return LimitUnjudged(question: question, wouldRaise: wouldRaise);
+    return LimitUnjudged(WaitsFor(fixed), wouldRaise: wouldRaise);
   }
   final unitCheck = _unitCheck(unit, valueUnit);
   if (unitCheck != null) return unitCheck;
   final side = limit.side.valueOrNull!;
-  final raises = limit.numberRaises.valueOrNull!;
-  if (!boundRaises(value, side, number!, raises)) return const LimitNotRaised();
-  return LimitRaised(
-    limit.level.valueOrNull!,
-    AppliedLimitSpec(
-      key: key,
-      form: LimitForm.bound,
-      side: side,
-      number: number,
-      numberRaises: raises,
-      unit: unit,
-      source: recordedSource(limit.sources),
-      editedByUser: editedByUser(limit.sources),
+  return everyAnswer(
+    raisedBy: {
+      for (final raises in candidates(limit.numberRaises, _bothBooleans))
+        boundRaises(value, side, number!, raises),
+    },
+    applies: applies,
+    edge: limit.numberRaises,
+    hardware: limit.hardware,
+    raised: () => LimitRaised(
+      limit.level.valueOrNull!,
+      AppliedLimitSpec(
+        key: key,
+        form: LimitForm.bound,
+        side: side,
+        number: number,
+        numberRaises: limit.numberRaises.valueOrNull,
+        unit: unit,
+        source: recordedSource(limit.sources),
+        editedByUser: editedByUser(limit.sources),
+      ),
     ),
   );
+}
+
+/// What a limit decided in part says of a value (decision D36 (1) of the
+/// main session; rules.md, R5): judged where every answer of its undecided
+/// [edge] (whether the number itself, or the distance itself, raises it)
+/// and of its undecided [hardware] gives the same result, and only there.
+///
+/// [raisedBy] holds whether the value raises the limit under each answer of
+/// the edge; [applies] is whether the limit applies to the unit, null when
+/// its hardware is undecided. Raised under every answer: [raised], whose
+/// record holds no edge when the edge is undecided. Raised under none:
+/// not raised. Otherwise not judged, with the question of the part whose
+/// answers differ.
+LimitCheck everyAnswer({
+  required Set<bool> raisedBy,
+  required bool? applies,
+  required Decided<bool> edge,
+  required Decided<Hardware>? hardware,
+  required LimitRaised Function() raised,
+}) {
+  final outcomes = {
+    for (final a in applies == null ? _bothBooleans : [applies])
+      for (final r in raisedBy) a && r,
+  };
+  if (outcomes.every((o) => o == outcomes.first)) {
+    return outcomes.first ? raised() : const LimitNotRaised();
+  }
+  final question = raisedBy.contains(true) && raisedBy.contains(false)
+      ? firstQuestion([edge])
+      : hardwareQuestion(hardware);
+  return LimitUnjudged(WaitsFor(question!));
 }
 
 LimitCheck _judgeTolerance(
@@ -227,18 +269,16 @@ LimitCheck _judgeTolerance(
   Decided<FormatUnit?> valueUnit,
   bool? applies,
 ) {
-  final question = firstQuestion([
+  final fixed = firstQuestion([
     limit.level,
     limit.centre,
     limit.distance,
-    limit.distanceRaises,
     limit.unit,
-    limit.hardware,
   ]);
   final centre = limit.centre.valueOrNull;
   final distance = limit.distance.valueOrNull;
   final unit = limit.unit.valueOrNull;
-  if (question != null) {
+  if (fixed != null) {
     final wouldRaise =
         applies == true &&
         centre != null &&
@@ -250,25 +290,30 @@ LimitCheck _judgeTolerance(
           limit.distanceRaises,
           _bothBooleans,
         ).every((raises) => toleranceRaises(value, centre, distance, raises));
-    return LimitUnjudged(question: question, wouldRaise: wouldRaise);
+    return LimitUnjudged(WaitsFor(fixed), wouldRaise: wouldRaise);
   }
   final unitCheck = _unitCheck(unit, valueUnit);
   if (unitCheck != null) return unitCheck;
-  final raises = limit.distanceRaises.valueOrNull!;
-  if (!toleranceRaises(value, centre!, distance!, raises)) {
-    return const LimitNotRaised();
-  }
-  return LimitRaised(
-    limit.level.valueOrNull!,
-    AppliedLimitSpec(
-      key: key,
-      form: LimitForm.tolerance,
-      number: centre,
-      distance: distance,
-      distanceRaises: raises,
-      unit: unit,
-      source: recordedSource(limit.sources),
-      editedByUser: editedByUser(limit.sources),
+  return everyAnswer(
+    raisedBy: {
+      for (final raises in candidates(limit.distanceRaises, _bothBooleans))
+        toleranceRaises(value, centre!, distance!, raises),
+    },
+    applies: applies,
+    edge: limit.distanceRaises,
+    hardware: limit.hardware,
+    raised: () => LimitRaised(
+      limit.level.valueOrNull!,
+      AppliedLimitSpec(
+        key: key,
+        form: LimitForm.tolerance,
+        number: centre,
+        distance: distance,
+        distanceRaises: limit.distanceRaises.valueOrNull,
+        unit: unit,
+        source: recordedSource(limit.sources),
+        editedByUser: editedByUser(limit.sources),
+      ),
     ),
   );
 }
@@ -277,10 +322,10 @@ LimitCheck _judgeTolerance(
 /// not judged. No unit is ever converted.
 LimitUnjudged? _unitCheck(FormatUnit? unit, Decided<FormatUnit?> valueUnit) {
   if (valueUnit is Undecided<FormatUnit?>) {
-    return LimitUnjudged(question: valueUnit.question);
+    return LimitUnjudged(WaitsFor(valueUnit.question));
   }
   if (valueUnit.valueOrNull != unit) {
-    return const LimitUnjudged(reason: NotJudgedReason.unitsDiffer);
+    return const LimitUnjudged(Because(NotJudgedReason.unitsDiffer));
   }
   return null;
 }

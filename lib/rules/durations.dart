@@ -22,6 +22,11 @@ enum KeepGoing {
   /// The file does not say (a role without a duration of the row, which
   /// takes its general rule, and whose kind is not a maximum).
   notGiven,
+
+  /// The sheet has not decided it yet: [ResolvedDuration.keepGoingQuestion]
+  /// is the question it waits for. The number, the unit and the kind are
+  /// decided, and returned.
+  notDecided,
 }
 
 /// What [resolveDuration] returns.
@@ -38,6 +43,7 @@ final class ResolvedDuration extends DurationResolution {
     required this.unit,
     required this.kind,
     required this.keepGoing,
+    this.keepGoingQuestion,
     this.generalRule,
   });
 
@@ -52,6 +58,10 @@ final class ResolvedDuration extends DurationResolution {
 
   /// Whether the timer may run on.
   final KeepGoing keepGoing;
+
+  /// When [keepGoing] is [KeepGoing.notDecided], the question it waits for;
+  /// null otherwise.
+  final String? keepGoingQuestion;
 
   /// The general rule it came from, or null.
   final String? generalRule;
@@ -72,22 +82,32 @@ final class ResolvedDuration extends DurationResolution {
   }
 
   @override
-  List<Object?> get props => [number, unit, kind, keepGoing, generalRule];
+  List<Object?> get props => [
+    number,
+    unit,
+    kind,
+    keepGoing,
+    keepGoingQuestion,
+    generalRule,
+  ];
 }
 
-/// The duration is not decided: [question] or [reason].
+/// The duration is not decided, [why].
 final class DurationNotDecided extends DurationResolution {
   /// Not decided.
-  const DurationNotDecided({this.question, this.reason});
+  const DurationNotDecided(this.why);
 
-  /// The question it waits for.
-  final String? question;
+  /// The question it waits for, or the reason.
+  final Why why;
 
-  /// Otherwise, why.
-  final NotJudgedReason? reason;
+  /// The question, or null.
+  String? get question => why.question;
+
+  /// The reason, or null.
+  NotJudgedReason? get reason => why.reason;
 
   @override
-  List<Object?> get props => [question, reason];
+  List<Object?> get props => [why];
 }
 
 /// The row has no duration for the role.
@@ -101,11 +121,24 @@ final class NoDuration extends DurationResolution {
 
 /// The duration of [role] on [row], with the general rules of [cellTypes].
 /// With no [role], only a row's single duration without role is resolved.
+///
+/// The role is a role of the row: asked for a role that the row does not
+/// have, there is no duration (or the question of a role of the row that
+/// the sheet has not decided), never the duration of another role.
 DurationResolution resolveDuration(
   ChecklistRow row,
   StepRole? role,
   CellTypesFile cellTypes,
 ) {
+  final hasRole =
+      role != null &&
+      row.roles.any((r) => r is Known<StepRole> && r.value == role);
+  if (role != null && !hasRole) {
+    final undecided = firstQuestion(row.roles);
+    return undecided == null
+        ? const NoDuration()
+        : DurationNotDecided(WaitsFor(undecided));
+  }
   final durations = row.durations;
   StepDuration? chosen;
   final single = durations.singleOrNull;
@@ -118,78 +151,60 @@ DurationResolution resolveDuration(
   }
   switch (chosen) {
     case null:
-      return _withoutDuration(row, role, cellTypes);
+      // A row with the role and no duration for it: the general rule of the
+      // role (REQUIREMENTS.md, "Timed steps": the default applies "When
+      // neither the checklist nor the manufacturer's manual gives a
+      // duration"); "keep going" is then not given.
+      return hasRole
+          ? _fromGeneralRule(role, cellTypes, null)
+          : const NoDuration();
     case UndecidedDuration(:final question):
-      return DurationNotDecided(question: question);
+      return DurationNotDecided(WaitsFor(question));
     case TimedDuration():
-      final question = firstQuestion([
-        chosen.number,
-        chosen.unit,
-        chosen.kind,
-        chosen.keepGoing,
-      ]);
-      if (question != null) return DurationNotDecided(question: question);
+      final question = firstQuestion([chosen.number, chosen.unit, chosen.kind]);
+      if (question != null) return DurationNotDecided(WaitsFor(question));
       final kind = chosen.kind.valueOrNull!;
       return ResolvedDuration(
         number: chosen.number.valueOrNull!,
         unit: chosen.unit.valueOrNull!,
         kind: kind,
-        keepGoing: _keepGoing(kind, chosen.keepGoing.valueOrNull!),
+        keepGoing: _keepGoing(kind, chosen.keepGoing),
+        keepGoingQuestion: _keepGoingQuestion(kind, chosen.keepGoing),
       );
     case DefaultDuration(:final keepGoing):
-      if (keepGoing is Undecided<bool>) {
-        return DurationNotDecided(question: keepGoing.question);
-      }
       final forRole = chosen.forRole ?? role ?? _singleRole(row);
       if (forRole == null) {
         return const DurationNotDecided(
-          reason: NotJudgedReason.generalRuleMissing,
+          Because(NotJudgedReason.generalRuleMissing),
         );
       }
-      return _fromGeneralRule(forRole, cellTypes, keepGoing.valueOrNull);
+      return _fromGeneralRule(forRole, cellTypes, keepGoing);
   }
-}
-
-/// A row that gives no duration for [role]: the general rule of that role
-/// when the row has that role and the file has one (REQUIREMENTS.md,
-/// "Timed steps": the default applies "When neither the checklist nor the
-/// manufacturer's manual gives a duration").
-DurationResolution _withoutDuration(
-  ChecklistRow row,
-  StepRole? role,
-  CellTypesFile cellTypes,
-) {
-  if (role == null) return const NoDuration();
-  if (row.roles.any((r) => r is Known<StepRole> && r.value == role) &&
-      cellTypes.generalRules.any((g) => g.defaultFor == role)) {
-    return _fromGeneralRule(role, cellTypes, null);
-  }
-  final undecided = firstQuestion(row.roles);
-  if (undecided != null) return DurationNotDecided(question: undecided);
-  return const NoDuration();
 }
 
 DurationResolution _fromGeneralRule(
   StepRole role,
   CellTypesFile cellTypes,
-  bool? keepGoing,
+  Decided<bool>? keepGoing,
 ) {
   GeneralRule? rule;
   for (final g in cellTypes.generalRules) {
     if (g.defaultFor == role) rule = rule ?? g;
   }
   if (rule == null) {
-    return const DurationNotDecided(reason: NotJudgedReason.generalRuleMissing);
+    return const DurationNotDecided(
+      Because(NotJudgedReason.generalRuleMissing),
+    );
   }
-  const form = DurationNotDecided(reason: NotJudgedReason.generalRuleForm);
+  const form = DurationNotDecided(Because(NotJudgedReason.generalRuleForm));
   final value = rule.value;
   if (value is Undecided<RuleValue>) {
-    return DurationNotDecided(question: value.question);
+    return DurationNotDecided(WaitsFor(value.question));
   }
   final kindPart = rule.kind;
   if (kindPart == null) return form;
   if (kindPart is Undecided<DurationKind>) {
-    return DurationNotDecided(question: kindPart.question);
+    return DurationNotDecided(WaitsFor(kindPart.question));
   }
   final number = value.valueOrNull;
   if (number is! NumberRuleValue) return form;
@@ -209,17 +224,29 @@ DurationResolution _fromGeneralRule(
               ? KeepGoing.notOffered
               : KeepGoing.notGiven)
         : _keepGoing(kind, keepGoing),
+    keepGoingQuestion: keepGoing == null
+        ? null
+        : _keepGoingQuestion(kind, keepGoing),
     generalRule: rule.id,
   );
 }
 
 /// "Keep going" is never offered on a maximum (REQUIREMENTS.md, "Timed
 /// steps": "Where a duration is a maximum, the possibility to keep going is
-/// not offered.").
-KeepGoing _keepGoing(DurationKind kind, bool keepGoing) =>
-    kind != DurationKind.maximum && keepGoing
-    ? KeepGoing.offered
-    : KeepGoing.notOffered;
+/// not offered."), whatever the file says of it; otherwise it is what the
+/// file says, or not decided.
+KeepGoing _keepGoing(DurationKind kind, Decided<bool> keepGoing) {
+  if (kind == DurationKind.maximum) return KeepGoing.notOffered;
+  if (keepGoing is Undecided<bool>) return KeepGoing.notDecided;
+  return keepGoing.valueOrNull! ? KeepGoing.offered : KeepGoing.notOffered;
+}
+
+/// The question of [keepGoing] when it is what [_keepGoing] leaves not
+/// decided.
+String? _keepGoingQuestion(DurationKind kind, Decided<bool> keepGoing) =>
+    kind != DurationKind.maximum && keepGoing is Undecided<bool>
+    ? keepGoing.question
+    : null;
 
 /// The one decided role of [row], or null.
 StepRole? _singleRole(ChecklistRow row) {

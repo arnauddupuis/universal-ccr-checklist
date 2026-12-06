@@ -11,13 +11,23 @@ import 'package:universal_ccr_checklist/data/format/format_model.dart';
 import 'package:universal_ccr_checklist/data/format/format_values.dart';
 import 'package:universal_ccr_checklist/data/format/model_decoder.dart';
 import 'package:universal_ccr_checklist/data/format/shared_decoders.dart';
+import 'package:universal_ccr_checklist/core/numbers/exact_decimal.dart';
+import 'package:universal_ccr_checklist/rules/general_rules.dart';
 import 'package:universal_ccr_checklist/rules/judge_run.dart';
+import 'package:universal_ccr_checklist/rules/judgement.dart';
 import 'package:universal_ccr_checklist/rules/run_input.dart';
 
 import 'support/trial.dart';
 import 'support/whole_run.dart';
 
 const folder = 'assets/checklists';
+const field35 =
+    'L86: "A failed step is a warning if the step is optional and a critical '
+    'warning if it is mandatory, which means every step that is not '
+    'optional."';
+const field39 =
+    'L88: "a value outside a range printed by a checklist is a warning also '
+    'for battery voltages, intermediate pressures and PO2."';
 
 void main() {
   final cellTypes = decodeCellTypesFileText(
@@ -69,6 +79,117 @@ void main() {
   test('the shipped files decode, and there is at least one checklist', () {
     expect(models, isNotEmpty);
     expect(models.expand((m) => m.lists), isNotEmpty);
+  });
+
+  test('FIELD-35 $field35 On the shipped files, a failed step whose tick '
+      'the sheet has not decided records the lower of the two levels, and '
+      'what is left waits for the question of the tick (decision D36 (1))', () {
+    expectQuoted(field35);
+    final optional = readLevelRule(cellTypes, failedOptionalLevelRule);
+    final mandatory = readLevelRule(cellTypes, failedMandatoryLevelRule);
+    final levels = [
+      (optional as RuleUsable<WarningLevel>).value,
+      (mandatory as RuleUsable<WarningLevel>).value,
+    ]..sort((a, b) => a.index.compareTo(b.index));
+    var met = 0;
+    for (final model in models) {
+      for (final list in model.lists) {
+        for (final row in rowsOf(list)) {
+          final tick = row.tick;
+          if (tick is! Undecided<Tick>) continue;
+          met++;
+          final judged = judgeRun(
+            RunJudgementInput(
+              list: list,
+              model: model,
+              cellTypes: cellTypes,
+              date: d('2024-06-15'),
+              answers: [
+                RunAnswer(
+                  answerId: 1,
+                  stepKey: row.id,
+                  state: AnswerState.failed,
+                ),
+              ],
+            ),
+          );
+          final failed = judged.warnings
+              .where((w) => w.cause == WarningCause.failedStep)
+              .toList();
+          expect(failed, hasLength(1), reason: row.id);
+          expect(failed.single.level, levels.first, reason: row.id);
+          expect(
+            judged.notJudged.where((n) => n.question == tick.question),
+            hasLength(levels.first == levels.last ? 0 : 1),
+            reason: row.id,
+          );
+        }
+      }
+    }
+    // Not an empty loop: the drafts leave ticks undecided today.
+    expect(met, isPositive);
+  });
+
+  test('FIELD-39 $field39 On the shipped files, a printed limit whose side '
+      'the sheet has not decided stays not judged, also far below and far '
+      'above its number: the answers differ (decision D36 (1))', () {
+    expectQuoted(field39);
+    var met = 0;
+    for (final model in models) {
+      for (final list in model.lists) {
+        for (final row in rowsOf(list)) {
+          for (final value in row.values?.valueOrNull ?? const <RowValue>[]) {
+            for (final (i, limit) in value.limits.indexed) {
+              if (limit is! BoundLimit || limit.side is! Undecided) continue;
+              final number = limit.number.valueOrNull;
+              if (number == null || value.battery == null) continue;
+              met++;
+              // Invented readings: half and twice the number of the sheet.
+              for (final reading in [
+                number * ExactDecimal.parse('0.5'),
+                number * ExactDecimal.parse('2'),
+              ]) {
+                final judged = judgeRun(
+                  RunJudgementInput(
+                    list: list,
+                    model: model,
+                    cellTypes: cellTypes,
+                    date: d('2024-06-15'),
+                    answers: [
+                      RunAnswer(
+                        answerId: 1,
+                        stepKey: row.id,
+                        state: AnswerState.passed,
+                      ),
+                    ],
+                    values: [
+                      RunValue(
+                        valueId: 1,
+                        answerId: 1,
+                        stepKey: row.id,
+                        valueKey: value.id,
+                        subject: AboutBattery(value.battery!),
+                        number: reading,
+                      ),
+                    ],
+                  ),
+                );
+                final key = '${value.id}#limits[$i]';
+                expect(
+                  judged.warnings.where((w) => w.limit.key == key),
+                  isEmpty,
+                );
+                expect(
+                  judged.notJudged.where((n) => n.what == key).single.question,
+                  (limit.side as Undecided<LimitSide>).question,
+                );
+              }
+            }
+          }
+        }
+      }
+    }
+    expect(met, isPositive);
   });
 
   for (final model in models) {

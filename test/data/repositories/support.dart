@@ -10,10 +10,11 @@ import 'package:universal_ccr_checklist/data/seeding/shipped_content.dart';
 import '../../rules/support/trial.dart' as trial;
 import '../format/fixtures.dart' show appTextsJson, draftSheet, src;
 
-/// The invented shipped files: "F", "trial", and the invented texts file,
-/// as the decoder of a shipped file accepts them.
-List<ShippedFile> trialFiles() {
-  final t = trial.Trial();
+/// The invented shipped files: "F", "trial" (as [given] builds them, the
+/// files of rules.md by default), and the invented texts file, as the
+/// decoder of a shipped file accepts them.
+List<ShippedFile> trialFiles([trial.Trial? given]) {
+  final t = given ?? trial.Trial();
   String text(Map<String, Object?> json) => formatJsonText(json);
   // The files of the decision tables are built in memory; a shipped file
   // also names its draft sheet and gives a source to each formula.

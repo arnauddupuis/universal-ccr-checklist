@@ -42,34 +42,46 @@ final class AbortReasonRefusedException implements Exception {
 /// recorded but does not prevent the checklist from finishing"), and what
 /// the rules could not judge is never recorded.
 class RunCloser {
-  /// Closes the runs of [database].
-  const RunCloser({required this.database});
+  /// Closes the runs of [database]. [judge] is the function of the rules
+  /// that judges a run, `judgeRun`; a test gives another one to make the
+  /// judgement fail.
+  const RunCloser({required this.database, this.judge = judgeRun});
 
   /// Where the runs are.
   final db.LocalDatabase database;
 
+  /// The function that judges a run.
+  final RunJudge judge;
+
   /// Marks the run [runId] as completed, with its warnings.
   ///
   /// Throws what `LocalDatabase.completeRun` throws: among them a
-  /// [db.ClosedRunException] for a run already closed, and a
-  /// [FrozenRunException] when the run cannot be read from its own row. In
-  /// every case nothing is written: the run stays in progress, with no
-  /// warning.
-  Future<void> complete(int runId) =>
-      database.completeRun(runId, warnings: warningsAtClosing);
+  /// [db.ClosedRunException] for a run already closed, a
+  /// [FrozenRunException] when the run cannot be read from its own row, and
+  /// what the rules throw. In every case nothing is written: the run stays
+  /// in progress, with no warning (a completion is never recorded with a
+  /// judgement that failed).
+  Future<void> complete(int runId) => database.completeRun(
+    runId,
+    warnings: (run) => warningsAtClosing(run, judge: judge),
+  );
 
   /// Marks the run [runId] as aborted, with its warnings (REQUIREMENTS.md,
   /// of an aborted checklist: "Its values count in the statistics") and the
   /// optional [reason].
   ///
-  /// Throws an [AbortReasonRefusedException] when [reason] cannot be
-  /// stored; otherwise as [complete]. In every case nothing is written.
+  /// An abort is never stopped by the rules (REQUIREMENTS.md: "The diver
+  /// can abort at any moment."; decision D36 (2)): when the run cannot be
+  /// judged, it is aborted with the one warning of [warningsAtAbort]. Throws
+  /// an [AbortReasonRefusedException] when [reason] cannot be stored, a
+  /// [db.ClosedRunException] for a run already closed, and what the
+  /// database throws; in every such case nothing is written.
   Future<void> abort(int runId, {String? reason}) async {
     try {
       await database.abortRun(
         runId,
         reason: reason,
-        warnings: warningsAtClosing,
+        warnings: (run) => warningsAtAbort(run, judge: judge),
       );
     } on ArgumentError catch (e) {
       if (e.name == 'reason') throw AbortReasonRefusedException(runId);
@@ -78,16 +90,53 @@ class RunCloser {
   }
 }
 
+/// A function that judges a run: `judgeRun` of lib/rules.
+typedef RunJudge = RunJudgement Function(RunJudgementInput input);
+
 /// The warnings to record for [run], as the transaction that closes it
 /// reads it: its frozen copies decoded from its own row (`decodeFrozenRun`),
-/// judged by `judgeRun` at the date of the run, never the clock. Throws a
-/// [FrozenRunException] when the run cannot be read from its own row; the
-/// rules themselves throw nothing.
-List<db.NewWarning> warningsAtClosing(db.RunAtClosing run) {
+/// judged by [judge] at the date of the run, never the clock. Throws a
+/// [FrozenRunException] when the run cannot be read from its own row, and
+/// what [judge] throws (`judgeRun` throws nothing for any content of the
+/// files).
+List<db.NewWarning> warningsAtClosing(
+  db.RunAtClosing run, {
+  RunJudge judge = judgeRun,
+}) {
   final frozen = decodeFrozenRun(run.run);
-  final judgement = judgeRun(judgementInputOf(run, frozen));
+  final judgement = judge(judgementInputOf(run, frozen));
   return [for (final w in judgement.warnings) newWarningOf(run.run.id, w)];
 }
+
+/// The warnings to record for [run] when it is aborted: those of
+/// [warningsAtClosing]; when they cannot be had (the run cannot be read
+/// from its own row, or the rules throw), the one warning of
+/// [notJudgedAtClosing], so that the record of the abort never reads as "no
+/// warning" (decision D36 (2) of the main session; docs/step-7/rules.md,
+/// 2.8). This function reads nothing: what the database itself fails on
+/// still fails the abort.
+List<db.NewWarning> warningsAtAbort(
+  db.RunAtClosing run, {
+  RunJudge judge = judgeRun,
+}) {
+  try {
+    return warningsAtClosing(run, judge: judge);
+  } catch (_) {
+    // Whatever the judgement threw, an Error of a bug included: the abort
+    // goes on, and says that the run was not judged.
+    return [notJudgedAtClosing(run.run.id)];
+  }
+}
+
+/// The one warning of a run that could not be judged when it was aborted:
+/// level `warning` (a choice of decision D36 (2): a row of the record must
+/// have a level, and "warning" claims no fault of a cell), cause
+/// `notJudgedAtClosing`, about the run, with no limit.
+db.NewWarning notJudgedAtClosing(int runId) => db.NewWarning(
+  runId: runId,
+  level: db.WarningLevel.warning,
+  cause: WarningCause.notJudgedAtClosing.wire,
+);
 
 /// The input of the rules for [run], whose frozen copies are [frozen]
 /// (docs/step-7/rules.md, 2.2): its list and model file, the cell types
@@ -137,19 +186,25 @@ RunJudgementInput judgementInputOf(db.RunAtClosing run, FrozenRun frozen) {
     ],
     cells: {
       for (final c in run.cells)
-        if (pointed.contains(c.id))
-          c.id: RunCell(
-            cellId: c.id,
-            position: c.position,
-            installationDate: c.installationDate,
-            manufacture: switch (c.manufactureDate) {
-              null => null,
-              final m => MonthDate(m.year, m.month, m.day),
-            },
-          ),
+        if (pointed.contains(c.id)) c.id: runCellOf(c),
     },
   );
 }
+
+/// The cell of the rules for the cell [cell] of the database: its
+/// identifier, its position, its installation date, and its manufacture
+/// date with or without its day. The one mapping, used by the closing of a
+/// run and by any judgement of a cell outside a run (milestone M4:
+/// `judgeCellAge(runCellOf(cell), typeKey, cellTypes, today)`).
+RunCell runCellOf(db.CellRow cell) => RunCell(
+  cellId: cell.id,
+  position: cell.position,
+  installationDate: cell.installationDate,
+  manufacture: switch (cell.manufactureDate) {
+    null => null,
+    final m => MonthDate(m.year, m.month, m.day),
+  },
+);
 
 /// The row of `recorded_warnings` of [warning] in the run [runId]: the
 /// fields that the rules give, word for word (docs/step-7/rules.md, 2.4:

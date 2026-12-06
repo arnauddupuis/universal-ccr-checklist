@@ -60,19 +60,22 @@ final class RuleUsable<T> extends RuleRead<T> {
   List<Object?> get props => [value, rule];
 }
 
-/// The rule cannot be used: [question] or [reason].
+/// The rule cannot be used, [why].
 final class RuleNotUsable<T> extends RuleRead<T> {
   /// Not usable.
-  const RuleNotUsable({this.question, this.reason});
+  const RuleNotUsable(this.why);
 
-  /// The question its value waits for.
-  final String? question;
+  /// The question its value waits for, or the reason.
+  final Why why;
 
-  /// Otherwise, why.
-  final NotJudgedReason? reason;
+  /// The question, or null.
+  String? get question => why.question;
+
+  /// The reason, or null.
+  NotJudgedReason? get reason => why.reason;
 
   @override
-  List<Object?> get props => [question, reason];
+  List<Object?> get props => [why];
 }
 
 /// The general rule [id] of [file], or null.
@@ -90,15 +93,15 @@ RuleRead<T> _read<T>(
 ) {
   final rule = generalRuleById(file, id);
   if (rule == null) {
-    return const RuleNotUsable(reason: NotJudgedReason.generalRuleMissing);
+    return const RuleNotUsable(Because(NotJudgedReason.generalRuleMissing));
   }
   final value = rule.value;
   if (value is Undecided<RuleValue>) {
-    return RuleNotUsable(question: value.question);
+    return RuleNotUsable(WaitsFor(value.question));
   }
   final read = form(value.valueOrNull!);
   if (read == null) {
-    return const RuleNotUsable(reason: NotJudgedReason.generalRuleForm);
+    return const RuleNotUsable(Because(NotJudgedReason.generalRuleForm));
   }
   return RuleUsable(read, rule);
 }
