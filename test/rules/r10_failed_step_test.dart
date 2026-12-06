@@ -1,0 +1,179 @@
+// R10 of docs/step-7/rules.md: a failed step. The levels of the invented
+// general rules GR8 (optional) and GR9 (mandatory) are an info and a
+// warning, unlike any shipped level (test/rules/support/trial.dart).
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:universal_ccr_checklist/data/format/format_model.dart';
+import 'package:universal_ccr_checklist/data/format/format_values.dart';
+import 'package:universal_ccr_checklist/rules/judgement.dart';
+import 'package:universal_ccr_checklist/rules/run_input.dart';
+
+import 'support/trial.dart';
+
+const field35 =
+    'L86: "A failed step is a warning if the step is optional and a critical '
+    'warning if it is mandatory, which means every step that is not '
+    'optional."';
+
+void main() {
+  runTable('R10, a failed step', [
+    RuleRow(
+      'R10.1',
+      'FIELD-35',
+      field35,
+      (t, r) => r.answer('R1', AnswerState.failed),
+      ['warning/failedStep/cell-types.GR9 @R1'],
+      check: (j, t, r) {
+        final w = j.warnings.single;
+        expect(w.limit.form, LimitForm.none);
+        expect(w.place.answerId, isNotNull);
+        expect(w.place.valueId, isNull);
+      },
+      line: r'''| R10.1 | FIELD-35 | R1 (mandatory) failed | warning / failedStep / `cell-types.GR9`, form none, about the answer of R1 | `warning/failedStep/cell-types.GR9 @R1` |''',
+    ),
+    RuleRow(
+      'R10.2',
+      'FIELD-35',
+      field35,
+      (t, r) {
+        r.answer('R7', AnswerState.failed);
+      },
+      ['info/failedStep/cell-types.GR8 @R7'],
+      line: r'''| R10.2 | FIELD-35 | R7 (optional) failed | info / failedStep / `cell-types.GR8` | `info/failedStep/cell-types.GR8 @R7` |''',
+    ),
+    RuleRow(
+      'R10.3',
+      'FIELD-35',
+      field35,
+      (t, r) {
+        r.answer('R1', AnswerState.passed);
+      },
+      [],
+      line: r'''| R10.3 | FIELD-35 | R1 passed | none | none |''',
+    ),
+    RuleRow(
+      'R10.4',
+      'FIELD-35',
+      field35,
+      (t, r) {
+        r.answer('R7', AnswerState.skipped);
+      },
+      [],
+      line: r'''| R10.4 | FIELD-35 | R7 skipped | none | none |''',
+    ),
+    RuleRow(
+      'R10.5',
+      'FIELD-35',
+      field35,
+      (t, r) {
+        r.answer('R1', AnswerState.notAnswered);
+      },
+      [],
+      line: r'''| R10.5 | FIELD-35 | R1 not answered | none | none |''',
+    ),
+    RuleRow(
+      'R10.6',
+      'FIELD-35',
+      field35,
+      (t, r) {
+        t.r7Tick = const Undecided('trial.Q34');
+        r.answer('R7', AnswerState.failed);
+      },
+      ['info/failedStep/cell-types.GR8 @R7', 'nj cell-types.GR9/trial.Q34 @R7'],
+      line: r'''| R10.6 | FIELD-35 | R7's tick undecided (`trial.Q34`), failed | info / failedStep / `cell-types.GR8` (the lower of GR8 and GR9: every answer gives at least that level), and not judged `cell-types.GR9`, question `trial.Q34` (whether it is the higher one) | `info/failedStep/cell-types.GR8 @R7`; `nj cell-types.GR9/trial.Q34 @R7` |''',
+    ),
+    RuleRow(
+      'R10.7',
+      'FIELD-35',
+      field35,
+      (t, r) {
+        t.r7Tick = const Undecided('trial.Q34');
+        t.ruleValue('GR8', const Known(LevelRuleValue(WarningLevel.warning)));
+        r.answer('R7', AnswerState.failed);
+      },
+      ['warning/failedStep/cell-types.GR8 @R7'],
+      line: r'''| R10.7 | FIELD-35 | the same, GR8 made warning (equal to GR9) | warning / failedStep / `cell-types.GR8`, and nothing not judged: both answers give the same level | `warning/failedStep/cell-types.GR8 @R7` |''',
+    ),
+    RuleRow(
+      'R10.8',
+      'FIELD-35',
+      field35,
+      (t, r) {
+        t.ruleValue('GR9', const Undecided('cell-types.Q28'));
+        r.answer('R1', AnswerState.failed);
+      },
+      ['nj cell-types.GR9/cell-types.Q28 @R1'],
+      line: r'''| R10.8 | FIELD-35 | GR9 undecided (`cell-types.Q28`); R1 failed | not judged `cell-types.GR9`, question `cell-types.Q28` | `nj cell-types.GR9/cell-types.Q28 @R1` |''',
+    ),
+    RuleRow(
+      'R10.9',
+      'FIELD-35',
+      field35,
+      (t, r) {
+        t.generalRules.remove('cell-types.GR9');
+        r.answer('R1', AnswerState.failed);
+      },
+      ['nj cell-types.GR9/generalRuleMissing @R1'],
+      line: r'''| R10.9 | FIELD-35 | GR9 absent from the file; R1 failed | not judged `cell-types.GR9`, reason `generalRuleMissing` | `nj cell-types.GR9/generalRuleMissing @R1` |''',
+    ),
+    RuleRow(
+      'R10.10',
+      'FIELD-35',
+      field35,
+      (t, r) {
+        t.ruleValue('GR9', Known(NumberRuleValue(n('2'))));
+        r.answer('R1', AnswerState.failed);
+      },
+      ['nj cell-types.GR9/generalRuleForm @R1'],
+      line: r'''| R10.10 | FIELD-35 | GR9's value made a number; R1 failed | not judged `cell-types.GR9`, reason `generalRuleForm` | `nj cell-types.GR9/generalRuleForm @R1` |''',
+    ),
+    RuleRow(
+      'R10.11',
+      'FIELD-35',
+      field35,
+      (t, r) {
+        r.answer('R3', AnswerState.failed);
+        r.value('R3', 'V3', '6.0', battery: true);
+      },
+      [
+        'warning/failedStep/cell-types.GR9 @R3',
+        'warning/valueLimit/trial.V3#limits[0] @R3.V3 B1',
+      ],
+      line: r'''| R10.11 | FIELD-35 | R3 failed, V3 = 6.0 | two warnings: warning / failedStep / `cell-types.GR9` on the answer, and warning / valueLimit / `trial.V3#limits[0]` on the value | `warning/failedStep/cell-types.GR9 @R3`; `warning/valueLimit/trial.V3#limits[0] @R3.V3 B1` |''',
+    ),
+    RuleRow(
+      'R10.12',
+      'FIELD-35',
+      field35,
+      (t, r) {
+        t.r7Tick = const Undecided('trial.Q34');
+        t.ruleValue('GR8', const Known(LevelRuleValue(WarningLevel.critical)));
+        r.answer('R7', AnswerState.failed);
+      },
+      [
+        'warning/failedStep/cell-types.GR9 @R7',
+        'nj cell-types.GR8/trial.Q34 @R7',
+      ],
+      line: r'''| R10.12 | FIELD-35 | R7's tick undecided (`trial.Q34`), GR8 made critical (above GR9, a warning); R7 failed | warning / failedStep / `cell-types.GR9`: the lower of the two levels, not the optional one; and not judged `cell-types.GR8`, question `trial.Q34` | `warning/failedStep/cell-types.GR9 @R7`; `nj cell-types.GR8/trial.Q34 @R7` |''',
+    ),
+    RuleRow(
+      'R10.13',
+      'FIELD-35',
+      field35,
+      (t, r) {
+        t.r7Tick = const Undecided('trial.Q34');
+        t.ruleValue('GR9', const Undecided('cell-types.Q28'));
+        r.answer('R7', AnswerState.failed);
+      },
+      ['nj cell-types.GR8/trial.Q34 @R7'],
+      line: r'''| R10.13 | FIELD-35 | R7's tick undecided (`trial.Q34`), GR9 undecided (`cell-types.Q28`); R7 failed | not judged `cell-types.GR8`, question `trial.Q34`: the lower level is not known | `nj cell-types.GR8/trial.Q34 @R7` |''',
+    ),
+  ]);
+}
+
+/// One test per row of a decision table.
+void runTable(String title, List<RuleRow> rows) => group(title, () {
+  for (final row in rows) {
+    test(rowTitle(row), () => runRow(row));
+  }
+});

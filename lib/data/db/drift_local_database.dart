@@ -791,16 +791,30 @@ class DriftLocalDatabase implements LocalDatabase {
 
   @override
   Future<int> recordWarning(NewWarning warning) => _write(() async {
+    _storableWarning(warning);
+    await _touch(warning.runId);
+    return _insertWarning(warning);
+  });
+
+  /// Refuses, before anything is written, a warning whose texts the
+  /// database cannot store as given, or whose numbers it cannot hold.
+  void _storableWarning(NewWarning warning) {
     final limit = warning.limit;
-    final value = limit.value;
-    final distance = limit.distance;
     _storable(warning.cause, 'cause');
     _storable(limit.limitKey, 'limitKey');
     _storable(limit.unit, 'unit');
     _storable(limit.source, 'source');
+    if (limit.value != null) _scaled(limit.value!);
+    if (limit.distance != null) _scaled(limit.distance!);
+  }
+
+  /// Inserts [warning], in the transaction of the caller.
+  Future<int> _insertWarning(NewWarning warning) {
+    final limit = warning.limit;
+    final value = limit.value;
+    final distance = limit.distance;
     final unscaled = value == null ? null : _scaled(value);
     final distanceUnscaled = distance == null ? null : _scaled(distance);
-    await _touch(warning.runId);
     return _db
         .into(_db.recordedWarnings)
         .insert(
@@ -831,7 +845,7 @@ class DriftLocalDatabase implements LocalDatabase {
             limitEditedByUser: _bit(limit.editedByUser),
           ),
         );
-  });
+  }
 
   /// The cell [cellId] as it is now, or null when there is none. Its kind is
   /// null when the sheet leaves the kind of its type undecided: the schema
@@ -855,12 +869,77 @@ class DriftLocalDatabase implements LocalDatabase {
   }
 
   @override
-  Future<void> completeRun(int runId) =>
-      _write(() => _close(runId, RunStatus.completed, null));
+  Future<void> completeRun(int runId, {ClosingWarnings? warnings}) =>
+      _closeWith(runId, RunStatus.completed, null, warnings);
 
   @override
-  Future<void> abortRun(int runId, {required String? reason}) =>
-      _write(() => _close(runId, RunStatus.aborted, reason));
+  Future<void> abortRun(
+    int runId, {
+    required String? reason,
+    ClosingWarnings? warnings,
+  }) => _closeWith(runId, RunStatus.aborted, reason, warnings);
+
+  /// Closes the run [runId] in one transaction, with the [warnings] that it
+  /// gives on the run as that transaction reads it. What [warnings] throws
+  /// is kept here, the transaction is rolled back, and it is thrown again as
+  /// it was (as in [startRun]).
+  Future<void> _closeWith(
+    int runId,
+    RunStatus status,
+    String? reason,
+    ClosingWarnings? warnings,
+  ) async {
+    Object? refusal;
+    StackTrace? refusalStack;
+    try {
+      await _write(() async {
+        _storable(reason, 'reason');
+        if (warnings != null) {
+          // Refused here for a completed or aborted run (a
+          // [ClosedRunException]) or one that does not exist (a
+          // [StateError]), before [warnings] is called.
+          await _touch(runId);
+          final row = _runRow(
+            await (_db.select(
+              _db.runs,
+            )..where((x) => x.id.equals(runId))).getSingle(),
+          );
+          final atClosing = RunAtClosing(
+            run: row,
+            answers: await answersOf(runId),
+            values: await valuesOf(runId),
+            cells: await cellsOf(row.unitId),
+          );
+          final List<NewWarning> given;
+          try {
+            given = warnings(atClosing);
+          } catch (e, s) {
+            refusal = e;
+            refusalStack = s;
+            rethrow;
+          }
+          for (final w in given) {
+            if (w.runId != runId) {
+              throw ArgumentError.value(
+                w.runId,
+                'warnings',
+                'a warning of another run than the one closed',
+              );
+            }
+            _storableWarning(w);
+          }
+          for (final w in given) {
+            await _insertWarning(w);
+          }
+        }
+        await _close(runId, status, reason);
+      });
+    } catch (_) {
+      final refused = refusal;
+      if (refused != null) Error.throwWithStackTrace(refused, refusalStack!);
+      rethrow;
+    }
+  }
 
   /// Closes the run [runId] with [status] and [reason], in the transaction
   /// of the caller: its content is read as the update that closes it will

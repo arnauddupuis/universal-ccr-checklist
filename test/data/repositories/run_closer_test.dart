@@ -1,0 +1,706 @@
+// A run is closed with its warnings in one transaction (decision B of
+// milestone M3; docs/step-7/database.md, "Closing a run with its
+// warnings"): RunCloser, the one way the application closes a run, judges
+// it with the rules on its own frozen copies and at its own date, and the
+// database writes the warnings before it computes the hash.
+//
+// TEST FIXTURES, INVENTED: the files are the invented cell types file "F"
+// and model file "trial" of docs/step-7/rules.md, section 3
+// (test/rules/support/trial.dart), and every number, date and text typed
+// here is made up. None is a limit, level or text of a real rebreather.
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:universal_ccr_checklist/core/dates/calendar_date.dart';
+import 'package:universal_ccr_checklist/core/numbers/exact_decimal.dart';
+import 'package:universal_ccr_checklist/data/db/local_database.dart';
+import 'package:universal_ccr_checklist/data/db/manufacture_date.dart';
+import 'package:universal_ccr_checklist/data/repositories/run_closer.dart';
+import 'package:universal_ccr_checklist/data/repositories/run_starter.dart';
+import 'package:universal_ccr_checklist/data/seeding/frozen_copies.dart';
+import 'package:universal_ccr_checklist/data/seeding/seeding.dart';
+import 'package:universal_ccr_checklist/data/seeding/shipped_content.dart';
+import 'package:universal_ccr_checklist/rules/judge_run.dart';
+import 'package:universal_ccr_checklist/rules/run_input.dart';
+
+import '../../rules/support/trial.dart' as trial;
+import '../db/support.dart' show openLocalDatabaseAt, testFolder;
+import 'support.dart';
+
+/// A clock that moves one second at each reading, and throws at the reading
+/// [failAt] once it is armed: a fault injected inside a transaction.
+class _Clock {
+  DateTime _at = DateTime.utc(2026, 3, 4, 5, 6, 7);
+  int? failAt;
+  int _readings = 0;
+
+  DateTime now() {
+    _readings++;
+    if (failAt != null && _readings >= failAt!) {
+      throw StateError('an injected fault');
+    }
+    return _at = _at.add(const Duration(seconds: 1));
+  }
+
+  /// Arms the fault at the [n]th reading from now.
+  void failAfter(int n) {
+    _readings = 0;
+    failAt = n;
+  }
+}
+
+/// A database seeded with the invented files, a unit of "trial" with two
+/// cells: cell 1 of the galvanic type CT21 at position 1, cell 2 of the
+/// solid state type CT22 at position 2.
+class _Unit {
+  _Unit(this.dir, this.clock, this.db, this.content, this.unit, this.list);
+  final Directory dir;
+  final _Clock clock;
+  LocalDatabase db;
+  final ShippedContent content;
+  final int unit;
+  final int list;
+  late int cell1;
+  late int cell2;
+
+  RunCloser get closer => RunCloser(database: db);
+
+  Future<int> start(CalendarDate date) => RunStarter(
+    database: db,
+    content: content,
+  ).start(unitId: unit, definitionId: list, date: date, origin: RunOrigin.app);
+
+  Future<int> value(
+    int run,
+    String row,
+    String key,
+    String number, {
+    int? cell,
+  }) => db.saveValue(
+    run,
+    'trial.$row',
+    'trial.$key',
+    subject: cell == null ? const NoSubject() : CellSubject(cell),
+    number: ExactDecimal.parse(number),
+  );
+
+  /// Values on both sides of the limits of "trial": one of each form of
+  /// limit applied (a bound, a tolerance, a comparison, a tolerance between
+  /// two answers, and a failed step, which has no number), a computed
+  /// linearity, a critical level of a cell type, and values inside their
+  /// limits, which give nothing.
+  Future<void> fill(int run) async {
+    // V1, millivolts in air, per cell: cell 1 below the printed low end
+    // and below the critical level of CT21; cell 2 above the printed high
+    // end.
+    await value(run, 'R1', 'V1', '30.0', cell: cell1);
+    await value(run, 'R1', 'V1', '53.1', cell: cell2);
+    // V2, millivolts in oxygen: inside every limit.
+    await value(run, 'R2', 'V2', '60', cell: cell1);
+    // V3, a battery: above its low bound, so nothing.
+    await db.saveValue(
+      run,
+      'trial.R3',
+      'trial.V3',
+      subject: const BatterySubject('trial.B1'),
+      number: ExactDecimal.parse('6.4'),
+    );
+    // V4: outside its tolerance (critical).
+    await value(run, 'R4', 'V4', '8.7');
+    // V6 below V5: the rule of R6.
+    await value(run, 'R5', 'V5', '9');
+    await value(run, 'R6', 'V6', '8.5');
+    // The linearity of cell 1, below the limit of its part.
+    await value(run, 'R8', 'C1', '20.66', cell: cell1);
+    await value(run, 'R9', 'C3', '34.34', cell: cell1);
+    // C6 more than its distance from C5, about cell 1.
+    await value(run, 'R9', 'C5', '10', cell: cell1);
+    await value(run, 'R9', 'C6', '12', cell: cell1);
+    // A failed optional step and a failed mandatory one; a passed one.
+    await db.saveStepState(run, 'trial.R7', StepState.failed);
+    await db.saveStepState(run, 'trial.R10', StepState.failed);
+    await db.saveStepState(run, 'trial.R11', StepState.passed);
+  }
+
+  /// The run [run] as the closing reads it.
+  Future<RunAtClosing> atClosing(int run) async {
+    final row = (await db.run(run))!;
+    return RunAtClosing(
+      run: row,
+      answers: await db.answersOf(run),
+      values: await db.valuesOf(run),
+      cells: await db.cellsOf(row.unitId),
+    );
+  }
+
+  /// "level/cause/key @row.value cN" of each recorded warning of [run].
+  Future<List<String>> summaries(int run) async {
+    final answers = {for (final a in await db.answersOf(run)) a.id: a};
+    final values = {for (final v in await db.valuesOf(run)) v.id: v};
+    String short(String k) => k.startsWith('trial.') ? k.substring(6) : k;
+    return [
+      for (final w in await db.warningsOf(run))
+        [
+          '${w.level.storageName}/${w.cause}/${w.limit.limitKey}',
+          ' @${short(answers[w.answerId]!.stepKey)}',
+          if (w.answerValueId != null)
+            '.${short(values[w.answerValueId]!.valueKey)}',
+          if (values[w.answerValueId]?.subject case CellSubject(:final cellId))
+            ' c${cellId == cell1 ? 1 : 2}',
+        ].join(),
+    ];
+  }
+}
+
+Future<_Unit> _unit({
+  CalendarDate? installed,
+  bool installCell2 = true,
+  trial.Trial? files,
+}) async {
+  final dir = testFolder();
+  final clock = _Clock();
+  final db = await openLocalDatabaseAt(dir, clock.now);
+  final content = decodeShippedFiles(trialFiles(files));
+  await seedShippedContent(db, content);
+  final model = (await db.models()).singleWhere((m) => m.modelKey == 'trial');
+  final unit = await db.addUnit(
+    NewUnit(modelId: model.id, name: 'Invented unit', cellCount: 2),
+  );
+  final list = (await db.definitionsOf(model.id))
+      .singleWhere((d) => d.definitionKey == 'trial.L1')
+      .id;
+  final types = {for (final t in await db.cellTypes()) t.typeKey: t.id};
+  final u = _Unit(dir, clock, db, content, unit, list);
+  final at = installed ?? CalendarDate(2024, 6, 1);
+  u.cell1 = await db.addCell(
+    NewCell(
+      unitId: unit,
+      cellTypeId: types['cell-types.CT21']!,
+      position: 1,
+      installationDate: at,
+      manufactureDate: ManufactureDate.day(CalendarDate(2024, 5, 10)),
+    ),
+  );
+  u.cell2 = await db.addCell(
+    NewCell(
+      unitId: unit,
+      cellTypeId: types['cell-types.CT22']!,
+      position: 2,
+      installationDate: installCell2 ? at : null,
+      manufactureDate: ManufactureDate.day(CalendarDate(2024, 5, 10)),
+    ),
+  );
+  addTearDown(() => u.db.close());
+  return u;
+}
+
+/// What the rules give for this run, as the fixture of rules.md, section 3,
+/// reads it: one warning of each form, each where it belongs.
+const _expected = [
+  'critical/valueLimit/cell-types.LV25 @R1.V1 c1',
+  'warning/valueLimit/trial.V1#limits[1] @R1.V1 c2',
+  'critical/valueLimit/trial.V4#limits[0] @R4.V4',
+  'warning/answersRule/trial.R6#rules[0] @R6.V6',
+  'info/failedStep/cell-types.GR8 @R7',
+  'critical/valueLimit/cell-types.LV25 @R8.C1 c1',
+  'warning/valueLimit/cell-types.LV26 @R9.C3 c1',
+  'critical/computedLimit/cell-types.WP24#limits[0] @R9.C3 c1',
+  'warning/answersRule/trial.W2#rules[0] @R9.C6 c1',
+  'warning/failedStep/cell-types.GR9 @R10',
+];
+
+/// [rows] as the warnings to record, without their identifiers.
+List<NewWarning> _asNew(List<WarningRow> rows) => [
+  for (final w in rows)
+    NewWarning(
+      runId: w.runId,
+      level: w.level,
+      cause: w.cause,
+      answerId: w.answerId,
+      answerValueId: w.answerValueId,
+      limit: w.limit,
+    ),
+];
+
+const field06 =
+    'L89: "A critical warning is recorded but does not prevent the checklist '
+    'from finishing."';
+const field04 =
+    'L87: "**Out of range or failed item:** warn and record. The application '
+    'does not block"';
+const abortAnyMoment = 'L173: "The diver can abort at any moment."';
+const abortedCount =
+    'L173: "An aborted checklist is kept in the history and is immutable like '
+    'a completed one. Its values count in the statistics"';
+
+/// The one warning of a run that could not be judged when it was aborted,
+/// as this test reads decision D36 (2).
+NewWarning _notJudged(int run) => NewWarning(
+  runId: run,
+  level: WarningLevel.warning,
+  cause: 'notJudgedAtClosing',
+);
+
+/// A run started without RunStarter, with copies in no format: only the
+/// tests of the layer can do this.
+Future<int> _undecodable(_Unit u) => u.db.startRun(
+  NewRun(
+    unitId: u.unit,
+    definitionId: u.list,
+    date: CalendarDate(2024, 6, 15),
+    origin: RunOrigin.app,
+    cellTypesJson: '{}',
+    appTextsJson: '{}',
+  ),
+);
+
+void main() {
+  test('FIELD-06 $field06 A run with critical warnings is completed through '
+      'RunCloser: it is completed, its critical warnings are recorded, and '
+      'its hash matches', () async {
+    trial.expectQuoted(field06);
+    final u = await _unit();
+    final run = await u.start(CalendarDate(2024, 6, 15));
+    await u.fill(run);
+    await u.closer.complete(run);
+    final closed = (await u.db.run(run))!;
+    expect(closed.status, RunStatus.completed);
+    final warnings = await u.db.warningsOf(run);
+    expect(
+      warnings.where((w) => w.level == WarningLevel.critical),
+      hasLength(4),
+    );
+    expect(await u.db.verifyRunHash(run), isNull);
+  });
+
+  test('FIELD-04 $field04 The out of range values and the failed steps are '
+      'recorded, each with the limit applied and where it came from, and '
+      'are exactly the output of the rules; one of each form of limit; '
+      'read back from the reopened file, the hash matches', () async {
+    trial.expectQuoted(field04);
+    final u = await _unit();
+    final run = await u.start(CalendarDate(2024, 6, 15));
+    await u.fill(run);
+    final expected = warningsAtClosing(await u.atClosing(run));
+    await u.closer.complete(run);
+    expect(_asNew(await u.db.warningsOf(run)), expected);
+    expect(await u.summaries(run), _expected);
+
+    // Every form of limit is in the table, with its columns.
+    final byKey = {
+      for (final w in await u.db.warningsOf(run)) w.limit.limitKey: w.limit,
+    };
+    expect(
+      byKey['cell-types.LV25'],
+      AppliedLimit(
+        limitKey: 'cell-types.LV25',
+        side: LimitSide.low,
+        value: ExactDecimal.parse('33.1'),
+        unit: 'mV',
+        numberRaisesLevel: false,
+        source: 'requirements',
+      ),
+    );
+    expect(
+      byKey['trial.V4#limits[0]'],
+      AppliedLimit(
+        limitKey: 'trial.V4#limits[0]',
+        value: ExactDecimal.parse('8.15'),
+        unit: 'bar',
+        distance: ExactDecimal.parse('0.45'),
+        distanceRaisesLevel: false,
+        source: 'manual',
+      ),
+    );
+    expect(
+      byKey['trial.R6#rules[0]'],
+      AppliedLimit(
+        limitKey: 'trial.R6#rules[0]',
+        side: LimitSide.low,
+        value: ExactDecimal.parse('9'),
+        unit: 'bar',
+        numberRaisesLevel: false,
+        source: 'requirements',
+      ),
+    );
+    expect(
+      byKey['trial.W2#rules[0]'],
+      AppliedLimit(
+        limitKey: 'trial.W2#rules[0]',
+        value: ExactDecimal.parse('10'),
+        unit: 'mV',
+        distance: ExactDecimal.parse('1.5'),
+        distanceRaisesLevel: false,
+        source: 'printed',
+      ),
+    );
+    expect(
+      byKey['cell-types.GR9'],
+      const AppliedLimit(limitKey: 'cell-types.GR9', source: 'requirements'),
+    );
+
+    final before = await u.db.warningsOf(run);
+    await u.db.close();
+    u.db = await openLocalDatabaseAt(u.dir, u.clock.now);
+    expect(await u.db.warningsOf(run), before);
+    expect(await u.db.verifyRunHash(run), isNull);
+    final report = await u.db.verifyClosedRunHashes();
+    expect(report.checkedRuns, 1);
+    expect(report.mismatches, isEmpty);
+  });
+
+  test('$abortedCount An aborted run records its warnings too, with its '
+      'reason, and matches its hash', () async {
+    trial.expectQuoted(abortedCount);
+    final u = await _unit();
+    final run = await u.start(CalendarDate(2024, 6, 15));
+    await u.fill(run);
+    final expected = warningsAtClosing(await u.atClosing(run));
+    await u.closer.abort(run, reason: 'Invented reason');
+    final closed = (await u.db.run(run))!;
+    expect(closed.status, RunStatus.aborted);
+    expect(closed.abortReason, 'Invented reason');
+    expect(_asNew(await u.db.warningsOf(run)), expected);
+    expect(await u.summaries(run), _expected);
+    expect(await u.db.verifyRunHash(run), isNull);
+  });
+
+  test('a run with no out of range value and nothing failed closes with no '
+      'warning; what is not judged is never recorded and does not stop the '
+      'closing', () async {
+    // Cell 2 has no installation date: its age is not judged.
+    final u = await _unit(installCell2: false);
+    final run = await u.start(CalendarDate(2024, 6, 15));
+    await u.value(run, 'R1', 'V1', '45', cell: u.cell1);
+    await u.value(run, 'R1', 'V1', '45', cell: u.cell2);
+    final judged = await u.atClosing(run);
+    final frozen = decodeFrozenRun(judged.run);
+    expect(warningsAtClosing(judged), isEmpty);
+    expect(
+      trial.summarise(judgeRun(judgementInputOf(judged, frozen))),
+      isNotEmpty,
+      reason: 'something is not judged',
+    );
+    await u.closer.complete(run);
+    expect((await u.db.run(run))!.status, RunStatus.completed);
+    expect(await u.db.warningsOf(run), isEmpty);
+    expect(await u.db.verifyRunHash(run), isNull);
+  });
+
+  test(
+    'a fault inside the closing transaction, after the warnings were '
+    'written, leaves no warning: the run stays in progress as it was',
+    () async {
+      final u = await _unit();
+      final run = await u.start(CalendarDate(2024, 6, 15));
+      await u.fill(run);
+      final before = (await u.db.run(run))!;
+      // The closing reads the clock twice: when it marks the run, before the
+      // warnings are written, and when it closes it, after them. The second
+      // reading fails.
+      u.clock.failAfter(2);
+      await expectLater(u.closer.complete(run), throwsA(anything));
+      u.clock.failAt = null;
+      expect(await u.db.run(run), before);
+      expect(await u.db.warningsOf(run), isEmpty);
+      // The same closing, without the fault, records everything once.
+      await u.closer.complete(run);
+      expect(await u.summaries(run), _expected);
+    },
+  );
+
+  test('a warning that the database refuses, last of the list, leaves none '
+      'of the others', () async {
+    final u = await _unit();
+    final run = await u.start(CalendarDate(2024, 6, 15));
+    await u.fill(run);
+    final before = (await u.db.run(run))!;
+    final good = warningsAtClosing(await u.atClosing(run));
+    expect(good, isNotEmpty);
+    await expectLater(
+      u.db.completeRun(
+        run,
+        warnings: (_) => [
+          ...good,
+          NewWarning(
+            runId: run,
+            level: WarningLevel.info,
+            cause: 'valueLimit',
+            answerId: 999999,
+          ),
+        ],
+      ),
+      throwsA(isA<ConstraintViolationException>()),
+    );
+    expect(await u.db.run(run), before);
+    expect(await u.db.warningsOf(run), isEmpty);
+  });
+
+  test(
+    'a warning of another run is refused before anything is written',
+    () async {
+      final u = await _unit();
+      final run = await u.start(CalendarDate(2024, 6, 15));
+      final before = (await u.db.run(run))!;
+      await expectLater(
+        u.db.completeRun(
+          run,
+          warnings: (_) => [
+            NewWarning(
+              runId: run + 1,
+              level: WarningLevel.info,
+              cause: 'valueLimit',
+            ),
+          ],
+        ),
+        throwsArgumentError,
+      );
+      expect(await u.db.run(run), before);
+    },
+  );
+
+  test('a run whose copies do not decode is not completed: the completion '
+      'throws, and the run stays in progress with nothing written', () async {
+    final u = await _unit();
+    final run = await _undecodable(u);
+    final before = (await u.db.run(run))!;
+    await expectLater(
+      u.closer.complete(run),
+      throwsA(isA<FrozenRunException>()),
+    );
+    expect(await u.db.run(run), before);
+    expect(await u.db.warningsOf(run), isEmpty);
+  });
+
+  test(
+    '$abortAnyMoment A run whose copies do not decode is still aborted, '
+    'with the one warning that says it was not judged (decision D36 (2))',
+    () async {
+      trial.expectQuoted(abortAnyMoment);
+      final u = await _unit();
+      final run = await _undecodable(u);
+      await u.closer.abort(run, reason: 'Invented reason');
+      expect((await u.db.run(run))!.status, RunStatus.aborted);
+      expect(_asNew(await u.db.warningsOf(run)), [_notJudged(run)]);
+      expect(await u.db.verifyRunHash(run), isNull);
+    },
+  );
+
+  test('$abortAnyMoment When the rules throw, an abort is still recorded, '
+      'with one warning "notJudgedAtClosing" at the level warning and no '
+      'limit, and its hash verifies; a completion is refused and leaves the '
+      'run in progress with nothing written (decision D36 (2))', () async {
+    trial.expectQuoted(abortAnyMoment);
+    final u = await _unit();
+    final run = await u.start(CalendarDate(2024, 6, 15));
+    await u.fill(run);
+    final failing = RunCloser(
+      database: u.db,
+      judge: (_) => throw StateError('an invented fault of the rules'),
+    );
+    final before = (await u.db.run(run))!;
+    await expectLater(failing.complete(run), throwsStateError);
+    expect(await u.db.run(run), before);
+    expect(await u.db.warningsOf(run), isEmpty);
+
+    await failing.abort(run);
+    expect((await u.db.run(run))!.status, RunStatus.aborted);
+    final rows = await u.db.warningsOf(run);
+    expect(_asNew(rows), [_notJudged(run)]);
+    expect(rows.single.cause, 'notJudgedAtClosing');
+    expect(rows.single.level, WarningLevel.warning);
+    expect(rows.single.limit, const AppliedLimit());
+    expect(await u.db.verifyRunHash(run), isNull);
+    await u.db.close();
+    u.db = await openLocalDatabaseAt(u.dir, u.clock.now);
+    expect(_asNew(await u.db.warningsOf(run)), [_notJudged(run)]);
+    expect(await u.db.verifyRunHash(run), isNull);
+  });
+
+  test('an abort that the database itself fails on still fails: nothing is '
+      'written', () async {
+    final u = await _unit();
+    final run = await u.start(CalendarDate(2024, 6, 15));
+    await u.fill(run);
+    final before = (await u.db.run(run))!;
+    // The closing reads the clock twice; the second reading fails.
+    u.clock.failAfter(2);
+    await expectLater(u.closer.abort(run), throwsStateError);
+    u.clock.failAt = null;
+    expect(await u.db.run(run), before);
+    expect(await u.db.warningsOf(run), isEmpty);
+  });
+
+  test('closing twice records nothing twice: a closed run is refused, '
+      'completed or aborted, and keeps its warnings and its hash', () async {
+    final u = await _unit();
+    final run = await u.start(CalendarDate(2024, 6, 15));
+    await u.fill(run);
+    await u.closer.complete(run);
+    final once = await u.db.warningsOf(run);
+    final row = (await u.db.run(run))!;
+    await expectLater(
+      u.closer.complete(run),
+      throwsA(isA<ClosedRunException>()),
+    );
+    await expectLater(
+      u.closer.abort(run, reason: 'Invented'),
+      throwsA(isA<ClosedRunException>()),
+    );
+    expect(await u.db.warningsOf(run), once);
+    expect(await u.db.run(run), row);
+    expect(await u.db.verifyRunHash(run), isNull);
+  });
+
+  test('an abort is not stopped by its reason: a reason that cannot be '
+      'stored is reported, nothing is written, and the abort without a '
+      'reason then records the warnings', () async {
+    final u = await _unit();
+    final run = await u.start(CalendarDate(2024, 6, 15));
+    await u.fill(run);
+    final before = (await u.db.run(run))!;
+    await expectLater(
+      u.closer.abort(run, reason: 'Invented \uD83D'),
+      throwsA(
+        isA<AbortReasonRefusedException>().having((e) => e.runId, 'runId', run),
+      ),
+    );
+    expect(await u.db.run(run), before);
+    expect(await u.db.warningsOf(run), isEmpty);
+    await u.closer.abort(run);
+    expect((await u.db.run(run))!.status, RunStatus.aborted);
+    expect(await u.summaries(run), _expected);
+  });
+
+  test('the closing judges the run at its own date, never the clock: a run '
+      'dated in the past gets the age warnings of that date', () async {
+    // Installed long before the run date: the invented age level LV21 of
+    // CT21 (7 months, critical) is reached at the date of the run.
+    final u = await _unit(installed: CalendarDate(2020, 1, 1));
+    final run = await u.start(CalendarDate(2020, 9, 1));
+    await u.value(run, 'R1', 'V1', '45', cell: u.cell1);
+    await u.closer.complete(run);
+    expect(await u.summaries(run), [
+      'critical/cellAge/cell-types.LV21 @R1.V1 c1',
+    ]);
+    // The same cell judged at an earlier date gets nothing.
+    final v = await _unit(installed: CalendarDate(2020, 1, 1));
+    final early = await v.start(CalendarDate(2020, 2, 1));
+    await v.value(early, 'R1', 'V1', '45', cell: v.cell1);
+    await v.closer.complete(early);
+    expect(await v.summaries(early), isEmpty);
+  });
+
+  test('warnings already recorded on the run (by the tests of the layer) '
+      'stay; the closing adds its own', () async {
+    final u = await _unit();
+    final run = await u.start(CalendarDate(2024, 6, 15));
+    await u.db.saveStepState(run, 'trial.R7', StepState.failed);
+    final answer = (await u.db.answersOf(run)).single;
+    await u.db.recordWarning(
+      NewWarning(
+        runId: run,
+        level: WarningLevel.info,
+        cause: 'invented',
+        answerId: answer.id,
+      ),
+    );
+    await u.closer.complete(run);
+    expect(
+      [for (final w in await u.db.warningsOf(run)) w.cause],
+      ['invented', 'failedStep'],
+    );
+    expect(await u.db.verifyRunHash(run), isNull);
+  });
+
+  test('runCellOf maps a cell of the database to the cell of the rules: its '
+      'identifier, its position, its installation date, and its manufacture '
+      'date with or without its day', () async {
+    final u = await _unit();
+    final types = {for (final t in await u.db.cellTypes()) t.typeKey: t.id};
+    final unit = await u.db.addUnit(
+      NewUnit(
+        modelId: (await u.db.models()).single.id,
+        name: 'Invented unit 2',
+        cellCount: 2,
+      ),
+    );
+    final withDay = await u.db.addCell(
+      NewCell(
+        unitId: unit,
+        cellTypeId: types['cell-types.CT21']!,
+        position: 1,
+        installationDate: CalendarDate(2024, 6, 1),
+        manufactureDate: ManufactureDate.day(CalendarDate(2024, 5, 10)),
+      ),
+    );
+    final noDay = await u.db.addCell(
+      NewCell(
+        unitId: unit,
+        cellTypeId: types['cell-types.CT22']!,
+        position: 2,
+        manufactureDate: ManufactureDate.month(2023, 11),
+      ),
+    );
+    final cells = {for (final c in await u.db.cellsOf(unit)) c.id: c};
+    expect(
+      runCellOf(cells[withDay]!),
+      RunCell(
+        cellId: withDay,
+        position: 1,
+        installationDate: CalendarDate(2024, 6, 1),
+        manufacture: const MonthDate(2024, 5, 10),
+      ),
+    );
+    expect(
+      runCellOf(cells[noDay]!),
+      RunCell(
+        cellId: noDay,
+        position: 2,
+        manufacture: const MonthDate(2023, 11),
+      ),
+    );
+  });
+
+  test('no code of the application closes a run or records a warning but '
+      'RunCloser: every closing records the warnings of the rules', () {
+    final names = RegExp(r'\b(completeRun|abortRun|recordWarning)\b');
+    // Only the two files that declare the methods, and the generated code,
+    // are left out: a wrapper anywhere else, in lib/data/db too, is a
+    // caller.
+    const declaring = {
+      'lib/data/db/local_database.dart',
+      'lib/data/db/drift_local_database.dart',
+    };
+    for (final f in declaring) {
+      expect(names.hasMatch(File(f).readAsStringSync()), isTrue, reason: f);
+    }
+    final callers = [
+      for (final f in Directory('lib').listSync(recursive: true))
+        if (f is File &&
+            f.path.endsWith('.dart') &&
+            !f.path.endsWith('.g.dart') &&
+            !declaring.contains(f.path) &&
+            names.hasMatch(f.readAsStringSync()))
+          f.path,
+    ];
+    expect(callers, ['lib/data/repositories/run_closer.dart']);
+    expect(
+      [
+        for (final f in Directory('lib/data/db').listSync(recursive: true))
+          if (f is File &&
+              f.path.endsWith('.dart') &&
+              !f.path.endsWith('.g.dart') &&
+              !declaring.contains(f.path) &&
+              names.hasMatch(f.readAsStringSync()))
+            f.path,
+      ],
+      isEmpty,
+      reason: 'a file of lib/data/db that names the closing methods',
+    );
+    final closer = File('lib/data/repositories/run_closer.dart')
+        .readAsStringSync();
+    // RunCloser names recordWarning only in its documentation.
+    expect(RegExp(r'\.recordWarning\b').hasMatch(closer), isFalse);
+  });
+}

@@ -84,6 +84,12 @@ step "checklist files (gate 1): generated from every sheet of docs/content, neve
 # sheet that cannot be generated fails this step. test/data/format/draft_sheets_test.dart decodes the files.
 python3 -I -B tools/content/generate.py folder docs/content assets/checklists
 
+step "gate 2: no numeric literal in the folder that holds the rules (docs/step-7/rules.md, 2.7)"
+# The lint itself, then its tests; its exceptions are written in the script, each with its reason. A
+# command that fails stops this script: neither is negated.
+python3 -I -B tools/lint/no_numeric_literals.py lib/rules
+python3 -I -B -m unittest discover -s tools/lint/tests
+
 step "the gates already met still hold: every requirement of those milestones has its proof"
 test -f tools/gates-done.txt
 DONE="$({ grep -v '^#' tools/gates-done.txt || [ $? -eq 1 ]; } | tr '\n' ' ')"   # grep exits 1 when the list is empty

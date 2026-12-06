@@ -34,7 +34,8 @@ const List<LocalizationsDelegate<dynamic>> applicationLocalizationsDelegates =
 /// choices", row "Architecture": views, view models, repositories). Above
 /// `MaterialApp` are the [AppLog], the [SettingsRepository] over the
 /// [SettingsStore] given here, the [DisclaimerViewModel], the
-/// [ApplicationData] given here and the [HomeViewModel] over it; screens
+/// [ApplicationData] given here, the [CellRulesData] when it gives one, and
+/// the [HomeViewModel] over it; screens
 /// read them with `context.read` or listen with `context.watch`, and own no
 /// state. The [HomeViewModel] is created at once, so that the data is opened
 /// while the disclaimer is shown; the disclaimer never waits for it.
@@ -104,6 +105,11 @@ class UniversalCcrChecklistApp extends StatelessWidget {
                 ..load(),
         ),
         Provider<ApplicationData>.value(value: data),
+        // What the rules read outside a run (the cell types file as it
+        // judges now: docs/step-7/rules.md, 2.9), when the data gives it:
+        // the data of the application does; a fake of a test may not.
+        if (data case final CellRulesData rules)
+          Provider<CellRulesData>.value(value: rules),
         ChangeNotifierProvider<HomeViewModel>(
           lazy: false,
           create: (_) => HomeViewModel(data: data, log: log)..load(),

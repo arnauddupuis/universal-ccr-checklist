@@ -887,6 +887,46 @@ class NewRun with _ValueEquality {
 /// throws to refuse the run, and nothing of it is then kept.
 typedef RunCheck = void Function(RunRow run);
 
+/// What a run holds when it closes, read by [LocalDatabase.completeRun] and
+/// [LocalDatabase.abortRun] in the transaction that closes it: the run, its
+/// answers, its values, and the cells of its unit (removed ones included: a
+/// run dated in the past has values about them).
+@immutable
+class RunAtClosing with _ValueEquality {
+  /// Built by the database layer; the lists are copied.
+  RunAtClosing({
+    required this.run,
+    required List<AnswerRow> answers,
+    required List<AnswerValueRow> values,
+    required List<CellRow> cells,
+  }) : answers = List.unmodifiable(answers),
+       values = List.unmodifiable(values),
+       cells = List.unmodifiable(cells);
+
+  /// The run, still in progress.
+  final RunRow run;
+
+  /// Its answers.
+  final List<AnswerRow> answers;
+
+  /// Its values.
+  final List<AnswerValueRow> values;
+
+  /// The cells of its unit.
+  final List<CellRow> cells;
+
+  @override
+  List<Object?> get _fields => [run, answers, values, cells];
+}
+
+/// The warnings to record when a run closes, given what it holds as the
+/// transaction that closes it reads it (docs/step-7/database.md, "Closing a
+/// run with its warnings"). Synchronous: it runs inside that transaction, so
+/// what it judges is exactly what is closed and hashed. What it throws
+/// stops the closing, and nothing of it is kept. Every warning it gives must
+/// be of that run ([NewWarning.runId]).
+typedef ClosingWarnings = List<NewWarning> Function(RunAtClosing run);
+
 /// A stored run.
 @immutable
 class RunRow with _ValueEquality {
@@ -1871,7 +1911,12 @@ abstract interface class LocalDatabase {
     String? text,
   });
 
-  /// Records a warning in a run in progress. Throws as [saveRunText]. A
+  /// Records a warning in a run in progress, for the tests of this layer
+  /// only: the application records the warnings of a run when it closes it
+  /// ([completeRun], [abortRun] with their `warnings`), so that a value
+  /// being typed never leaves a warning and nothing is ever withdrawn
+  /// (docs/step-7/database.md, "Closing a run with its warnings"); a test
+  /// refuses any other caller in `lib/`. Throws as [saveRunText]. A
   /// warning that points to an answer or a value of a completed or aborted
   /// run is refused by immutability: a [ClosedRunException], although the
   /// run written to is in progress. A [ConstraintViolationException]
@@ -1879,17 +1924,34 @@ abstract interface class LocalDatabase {
   /// exist. Nothing is then written.
   Future<int> recordWarning(NewWarning warning);
 
-  /// Marks the run as completed. The hash of its content is computed here,
-  /// in the transaction that closes it, never given by the caller, and read
-  /// back in that transaction: a run closed here always matches its hash
-  /// (docs/step-7/database.md, "The hash of a closed run"). Throws as
-  /// [saveRunText]; a [StateError] if the database does not hold what was
-  /// hashed, and the run then stays in progress.
-  Future<void> completeRun(int runId);
+  /// Marks the run as completed, with its [warnings]: in one transaction,
+  /// the run is read ([RunAtClosing]), [warnings] is called on it, each
+  /// warning it gives is written, and only then is the hash of the content
+  /// computed (the warnings are part of it), never given by the caller, and
+  /// read back in that transaction: a run closed here always matches its
+  /// hash (docs/step-7/database.md, "The hash of a closed run"). Warnings
+  /// already recorded on the run stay; those of [warnings] are added. The
+  /// application closes a run only through `RunCloser`
+  /// (lib/data/repositories), which gives the warnings of the rules; a test
+  /// refuses any other caller in `lib/`. Without [warnings], no warning is
+  /// written (the tests of this layer).
+  ///
+  /// Throws as [saveRunText]; an [ArgumentError] for a warning of another
+  /// run or a text that cannot be stored; what [warnings] throws, as it
+  /// was thrown; a [StateError] if the database does not hold what was
+  /// hashed. In every case nothing is written: the run stays in progress,
+  /// with no warning of this closing.
+  Future<void> completeRun(int runId, {ClosingWarnings? warnings});
 
-  /// Marks the run as aborted, with an optional reason; its hash is computed
-  /// as by [completeRun]. Throws as [completeRun].
-  Future<void> abortRun(int runId, {required String? reason});
+  /// Marks the run as aborted, with an optional reason and its [warnings],
+  /// as [completeRun] does. Throws as [completeRun]; an [ArgumentError]
+  /// named `reason` for a reason that cannot be stored, before anything is
+  /// written and before [warnings] is called.
+  Future<void> abortRun(
+    int runId, {
+    required String? reason,
+    ClosingWarnings? warnings,
+  });
 
   /// Cancels a run in progress: it is deleted with everything in it, in one
   /// transaction. Throws as [saveRunText].

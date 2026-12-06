@@ -4,6 +4,7 @@ import '../core/log/app_log.dart';
 import '../data/db/local_database.dart';
 import '../data/db/open_local_database.dart';
 import '../data/repositories/catalogue_repository.dart';
+import '../data/repositories/current_cell_types.dart';
 import '../data/seeding/seeding.dart';
 import '../data/seeding/shipped_content.dart';
 import 'database_location.dart';
@@ -56,6 +57,16 @@ abstract interface class ApplicationData {
   Future<CatalogueRepository> catalogue();
 }
 
+/// The shipped content as the rules read it outside a run: the cell types
+/// file as it judges now (milestone M4 judges the age of the cells on the
+/// home screen with it). A run is judged with its own frozen copies, never
+/// with this.
+abstract interface class CellRulesData {
+  /// The cell types file as it applies now, once the database is open and
+  /// seeded. Throws an [ApplicationDataException] when it cannot be opened.
+  Future<CurrentCellTypes> currentCellTypes();
+}
+
 /// The database as the application opened it, with what it ships.
 class OpenedData {
   /// The opened [database], seeded with [content].
@@ -64,6 +75,7 @@ class OpenedData {
     required this.content,
     required this.catalogue,
     required this.seeding,
+    required this.currentCellTypes,
   });
 
   /// The database.
@@ -77,6 +89,9 @@ class OpenedData {
 
   /// What the seeding of this start wrote.
   final ShippedWriteReport seeding;
+
+  /// The cell types file as it applies now.
+  final CurrentCellTypes currentCellTypes;
 }
 
 /// The [ApplicationData] of the application: at start, after the log and the
@@ -89,7 +104,7 @@ class OpenedData {
 /// upgraded or seeded is never deleted, renamed or created again: the file
 /// stays as it is, and the log gets the stage and the type of the error,
 /// never its text.
-class DatabaseApplicationData implements ApplicationData {
+class DatabaseApplicationData implements ApplicationData, CellRulesData {
   /// The data in the folders of [location], seeded from [shippedFiles],
   /// logging to [log]. [now] gives the time of each change of the database
   /// (tests give a fixed clock).
@@ -119,6 +134,10 @@ class DatabaseApplicationData implements ApplicationData {
 
   @override
   Future<CatalogueRepository> catalogue() async => (await open()).catalogue;
+
+  @override
+  Future<CurrentCellTypes> currentCellTypes() async =>
+      (await open()).currentCellTypes;
 
   /// Closes the database, if it was opened. Never throws: a database that
   /// failed to open has nothing to close.
@@ -169,6 +188,10 @@ class DatabaseApplicationData implements ApplicationData {
           appTexts: content.appTexts,
         ),
         seeding: seeding,
+        currentCellTypes: DatabaseCurrentCellTypes(
+          database: database,
+          content: content,
+        ),
       );
     } catch (error, stackTrace) {
       // Why a file was refused is a word of an enum, never a text (decision
