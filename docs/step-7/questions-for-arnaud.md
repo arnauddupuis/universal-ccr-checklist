@@ -239,15 +239,15 @@ Raised by the rules of M3 on 2026-12-06 and not sent to you yet: they wait for o
 
 **J1. A timed test stopped early.** You wrote: "The time a test was really held is recorded." A timed test is stopped before the duration that its checklist gives, for example a positive check held for less than its 3 minutes. Is the time only recorded, or does it also raise a warning? If a warning: info, warning or critical?
 
-- Arnaud:
+- Arnaud: It is recorded and is a warning in general. For the specific case of the positive check, if it is not held for at least 3 minutes, it is critical.
 
 **J2. A solid state sensor that reads 0 mV in air.** You wrote: "the age limit and the 75% linearity limit always apply." When a solid state sensor reads 0 mV in air, its linearity cannot be computed (the reading in air is the divisor). What does the application do then: no warning, or a warning? If a warning: info, warning or critical?
 
-- Arnaud:
+- Arnaud: The potential causes are multiple (lack of power, faulty wiring, sensor failure, reversed polarity, etc.) but are all life threatening so a 0 mV reading is critical.
 
 **J4. A cell without an installation date.** You wrote: "When a cell has no manufacture date, the warning from the manufacture date cannot be shown: a warning tells the user that the cell is missing its manufacture date, and it stays as long as the date is empty. It is an info (blue)." Does a cell without an installation date get a warning? If so, at which level? (It goes with R2, above: the cells created for a past checklist.)
 
-- Arnaud:
+- Arnaud: It gets a warning at info level. The reason is that if the cell is too old we will see it in the linearity check.
 
 ## Part 3: asked later, on a content sheet or at a gate
 
