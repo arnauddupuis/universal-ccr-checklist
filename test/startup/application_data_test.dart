@@ -133,6 +133,19 @@ void main() {
     );
   });
 
+  test('the shipped cell types reach the rules outside a run through '
+      'CellRulesData: the file as it applies now, once the database is open '
+      'and seeded', () async {
+    final location = TemporaryDatabaseLocation(_temporaryFolder());
+    final data = _data(location, inventedFiles(), RecordingLog());
+    final CellRulesData rules = data;
+    final current = await rules.currentCellTypes();
+    final opened = await data.open();
+    expect(identical(current, opened.currentCellTypes), isTrue);
+    // No level is edited: the shipped file itself.
+    expect(await current.asTheyApplyNow(), opened.content.cellTypes);
+  });
+
   test('a second start with the same files writes nothing', () async {
     final location = TemporaryDatabaseLocation(_temporaryFolder());
     final first = _data(location, inventedFiles(), RecordingLog());
