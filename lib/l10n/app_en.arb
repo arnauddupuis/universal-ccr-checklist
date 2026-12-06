@@ -19,5 +19,45 @@
   "brokenPartMessage": "This part of the screen could not be shown.",
   "@brokenPartMessage": {
     "description": "Draft, not validated by Arnaud: new wording, not taken from REQUIREMENTS.md. Shown in a release build in place of a part of the screen that failed to be built (lib/core/errors/broken_part.dart)."
+  },
+  "homeLoading": "Opening the checklists…",
+  "@homeLoading": {
+    "description": "Draft, not validated by Arnaud: new wording. Shown on the home screen while the database is opened and the shipped checklists are written into it, at start."
+  },
+  "homeEmpty": "No checklist is installed.",
+  "@homeEmpty": {
+    "description": "Draft, not validated by Arnaud: new wording. Shown on the home screen when the application ships no checklist."
+  },
+  "homeDraftNotice": "Draft, not validated: do not use it for a dive",
+  "@homeDraftNotice": {
+    "description": "Draft, not validated by Arnaud. Shown under each model on the home screen whose content sheet Arnaud has not validated (sealed) yet. The words of the example of REQUIREMENTS.md, \"Platform and distribution\": \"On a unit that I have not validated yet, the application shows a visible notice, for example \"Draft, not validated: do not use it for a dive\"\". The same words are TX8 of docs/content/app-texts.md, not validated yet."
+  },
+  "homeNameNotDecided": "Name not decided yet",
+  "@homeNameNotDecided": {
+    "description": "Draft, not validated by Arnaud: new wording. Shown on the home screen in place of the name of a model that its content sheet leaves undecided."
+  },
+  "homeTitleNotDecided": "Title not decided yet",
+  "@homeTitleNotDecided": {
+    "description": "Draft, not validated by Arnaud: new wording. Shown on the home screen in place of the title of a list that its content sheet leaves undecided."
+  },
+  "homeKindChecklist": "Checklist",
+  "@homeKindChecklist": {
+    "description": "Draft, not validated by Arnaud: new wording. Under the title of a list on the home screen: the list is a checklist that is run."
+  },
+  "homeKindReminder": "Reminder",
+  "@homeKindReminder": {
+    "description": "Draft, not validated by Arnaud. Under the title of a list on the home screen: the list is a reminder, shown as text only. The word of REQUIREMENTS.md, \"Steps in the water\": \"shown as a reminder\"."
+  },
+  "homeKindNotDecided": "Checklist or reminder: not decided yet",
+  "@homeKindNotDecided": {
+    "description": "Draft, not validated by Arnaud: new wording. Under the title of a list on the home screen whose kind (checklist or reminder) its content sheet leaves undecided."
+  },
+  "dataFailureTitle": "The checklists cannot be opened",
+  "@dataFailureTitle": {
+    "description": "Draft, not validated by Arnaud: new wording. The title of the screen shown in place of the home screen when the database cannot be opened, upgraded or seeded."
+  },
+  "dataFailureText": "The application could not open its data. Nothing was deleted.",
+  "@dataFailureText": {
+    "description": "Draft, not validated by Arnaud: new wording. The text of that screen. It means: the diver's units and records (their cells, runs and values) are not deleted. It is a draft for the sheet of the application's texts (docs/content/app-texts.md). What deletes nothing: the application never deletes, renames or creates again a database it cannot open (docs/step-7/seeding.md). It is not true of everything in the database: before the screen is shown, a start may have seeded the shipped content, which can delete a number of cells or a hardware option of a shipped model that no unit uses (review of the correction round of part b, start-up C). It does not say \"or changed\": the screen is also shown when the data opened and was seeded but its lists could not be read, and when a first start created the file before its seeding failed."
   }
 }

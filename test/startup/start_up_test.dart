@@ -11,6 +11,7 @@ import 'package:universal_ccr_checklist/core/log/file_log.dart';
 import 'package:universal_ccr_checklist/data/settings/settings_repository.dart';
 import 'package:universal_ccr_checklist/data/settings/settings_store.dart';
 import 'package:universal_ccr_checklist/l10n/app_localizations.dart';
+import 'package:universal_ccr_checklist/startup/database_location.dart';
 import 'package:universal_ccr_checklist/startup/log_directory.dart';
 import 'package:universal_ccr_checklist/startup/start_up.dart';
 import 'package:universal_ccr_checklist/ui/disclaimer/disclaimer_screen.dart';
@@ -35,6 +36,14 @@ class _GivenDirectory implements LogDirectory {
 class _NoDirectory implements LogDirectory {
   @override
   Future<Directory> find() async => throw StateError('fixture: no directory');
+}
+
+/// Test fixture: folders of the database that the platform never gives, so
+/// that these tests of the log and the handlers open no database (the
+/// database at start is test/startup/application_data_test.dart).
+class _NoDatabaseYet implements DatabaseLocation {
+  @override
+  Future<DatabaseFolders> find() => Completer<DatabaseFolders>().future;
 }
 
 /// Test fixture: a fixed instant.
@@ -65,6 +74,7 @@ StartedApplication _start(
       ? startApplication(
           logDirectory: directory,
           settings: settings ?? InMemorySettingsStore(),
+          databaseLocation: _NoDatabaseYet(),
           clock: _clock,
           debugMode: debugMode,
           console: console.add,
@@ -72,6 +82,7 @@ StartedApplication _start(
       : startApplication(
           logDirectory: directory,
           settings: settings ?? InMemorySettingsStore(),
+          databaseLocation: _NoDatabaseYet(),
           clock: _clock,
           debugMode: debugMode,
           console: console.add,

@@ -2,7 +2,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:universal_ccr_checklist/app.dart';
 import 'package:universal_ccr_checklist/core/log/app_log.dart';
+import 'package:universal_ccr_checklist/data/format/format_model.dart';
+import 'package:universal_ccr_checklist/data/format/format_values.dart';
+import 'package:universal_ccr_checklist/data/repositories/catalogue_repository.dart';
 import 'package:universal_ccr_checklist/data/settings/settings_store.dart';
+import 'package:universal_ccr_checklist/startup/application_data.dart';
 import 'package:universal_ccr_checklist/ui/disclaimer/disclaimer_view_model.dart';
 
 export 'package:universal_ccr_checklist/data/settings/settings_store.dart'
@@ -11,7 +15,7 @@ export 'package:universal_ccr_checklist/data/settings/settings_store.dart'
 /// Test fixture: one entry received by [RecordingLog].
 class RecordedEntry {
   /// Creates an entry.
-  RecordedEntry(this.level, this.message, this.error);
+  RecordedEntry(this.level, this.message, this.error, {this.fields = const []});
 
   /// Its level.
   final LogLevel level;
@@ -21,6 +25,9 @@ class RecordedEntry {
 
   /// Its error, if any.
   final Object? error;
+
+  /// Its fields.
+  final List<LogField> fields;
 
   @override
   String toString() => '$level $message ${error.runtimeType}';
@@ -44,7 +51,7 @@ class RecordingLog implements AppLog {
     StackTrace? stackTrace,
     DateTime? time,
   }) {
-    entries.add(RecordedEntry(level, message, error));
+    entries.add(RecordedEntry(level, message, error, fields: fields));
     return true;
   }
 }
@@ -70,19 +77,104 @@ InMemorySettingsStore storeWithDisclaimerSkipped() => InMemorySettingsStore({
   SettingKey.disclaimerDoNotShowForVersion: disclaimerTextVersion,
 });
 
+/// Test fixture: a catalogue held in memory, INVENTED.
+class FixedCatalogue implements CatalogueRepository {
+  /// The catalogue of [models].
+  FixedCatalogue(this.models);
+
+  /// What it gives.
+  final List<CatalogueModel> models;
+
+  @override
+  Future<List<CatalogueModel>> shippedModels() async => models;
+}
+
+/// Test fixture: the data of the application, in memory: [catalogue], or a
+/// failure when [failure] is given.
+class FixedApplicationData implements ApplicationData {
+  /// Data that gives [catalogue], or fails with [failure].
+  FixedApplicationData({CatalogueRepository? catalogue, this.failure})
+    : catalogue_ = catalogue ?? FixedCatalogue(inventedCatalogue());
+
+  /// The catalogue it gives.
+  final CatalogueRepository catalogue_;
+
+  /// The failure it throws, if any.
+  final Object? failure;
+
+  @override
+  Future<CatalogueRepository> catalogue() async {
+    if (failure != null) throw failure!;
+    return catalogue_;
+  }
+}
+
+/// Test fixture: an invented model whose sheet is a draft, with a checklist,
+/// a reminder and a list whose title and kind are undecided; and an invented
+/// sealed model. INVENTED names and titles.
+List<CatalogueModel> inventedCatalogue() => [
+  CatalogueModel(
+    modelKey: 'invented-draft',
+    name: Known(LocalizedText({'en': 'Invented draft rebreather'})),
+    defaultLanguage: 'en',
+    sheet: SheetStatus.draft,
+    showsDraftNotice: true,
+    lists: [
+      CatalogueList(
+        definitionId: 1,
+        listKey: 'invented-draft.L1',
+        title: Known(
+          LocalizedText({'en': 'Invented checklist', 'fr': 'Liste inventée'}),
+        ),
+        kind: const Known(ListKind.checklist),
+      ),
+      CatalogueList(
+        definitionId: 2,
+        listKey: 'invented-draft.L2',
+        title: Known(LocalizedText({'en': 'Invented reminder'})),
+        kind: const Known(ListKind.reminder),
+      ),
+      const CatalogueList(
+        definitionId: 3,
+        listKey: 'invented-draft.L3',
+        title: Undecided('invented-draft.Q1'),
+        kind: Undecided('invented-draft.Q1'),
+      ),
+    ],
+  ),
+  CatalogueModel(
+    modelKey: 'invented-sealed',
+    name: const Undecided('invented-sealed.Q1'),
+    defaultLanguage: 'en',
+    sheet: SheetStatus.sealed,
+    showsDraftNotice: false,
+    lists: [
+      CatalogueList(
+        definitionId: 4,
+        listKey: 'invented-sealed.L1',
+        title: Known(LocalizedText({'en': 'Invented sealed checklist'})),
+        kind: const Known(ListKind.checklist),
+      ),
+    ],
+  ),
+];
+
 /// Starts the application on [store], as a new start: whatever was pumped
 /// before is removed first, so that every provider is created again and
-/// reads the store again. Waits until the setting is read.
+/// reads the store again. Waits until the setting is read. The data of the
+/// application is [data], the invented catalogue in memory by default.
 Future<void> startApp(
   WidgetTester tester,
   SettingsStore store, {
   AppLog? log,
   Locale? locale,
+  ApplicationData? data,
 }) async {
   await tester.pumpWidget(const SizedBox.shrink());
   await tester.pumpWidget(
     UniversalCcrChecklistApp(
       settings: store,
+      data: data ?? FixedApplicationData(),
       log: log ?? RecordingLog(),
       locale: locale,
     ),

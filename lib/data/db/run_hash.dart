@@ -33,6 +33,7 @@ const String runHashFormName = 'universal-ccr-checklist closed run';
 const List<String> runHashFieldsV1 = [
   'run.unitId',
   'run.definitionId',
+  'run.definitionKey',
   'run.status',
   'run.abortReason',
   'run.date',
@@ -44,6 +45,7 @@ const List<String> runHashFieldsV1 = [
   'run.buddy',
   'run.definitionJson',
   'run.cellTypesJson',
+  'run.appTextsJson',
   'run.altered',
   'run.definitionOrigin',
   'run.unitCellCount',
@@ -74,6 +76,9 @@ const List<String> runHashFieldsV1 = [
   'warning.limitScale',
   'warning.limitUnit',
   'warning.limitNumberRaisesLevel',
+  'warning.limitDistanceUnscaled',
+  'warning.limitDistanceScale',
+  'warning.limitDistanceRaisesLevel',
   'warning.limitSource',
   'warning.limitEditedByUser',
 ];
@@ -175,6 +180,9 @@ class HashedWarning {
     required this.limitScale,
     required this.limitUnit,
     required this.limitNumberRaisesLevel,
+    required this.limitDistanceUnscaled,
+    required this.limitDistanceScale,
+    required this.limitDistanceRaisesLevel,
     required this.limitSource,
     required this.limitEditedByUser,
   });
@@ -209,6 +217,15 @@ class HashedWarning {
   /// Whether the number itself raises the level: 0 or 1, as stored.
   final int? limitNumberRaisesLevel;
 
+  /// The distance of a tolerance from its centre: the scaled integer...
+  final int? limitDistanceUnscaled;
+
+  /// ...and its scale.
+  final int? limitDistanceScale;
+
+  /// Whether a value exactly that far raises the level: 0 or 1, as stored.
+  final int? limitDistanceRaisesLevel;
+
   /// The kind of its source.
   final String? limitSource;
 
@@ -225,6 +242,7 @@ class HashedRun {
   const HashedRun({
     required this.unitId,
     required this.definitionId,
+    required this.definitionKey,
     required this.status,
     required this.abortReason,
     required this.date,
@@ -236,6 +254,7 @@ class HashedRun {
     required this.buddy,
     required this.definitionJson,
     required this.cellTypesJson,
+    required this.appTextsJson,
     required this.altered,
     required this.definitionOrigin,
     required this.unitCellCount,
@@ -252,6 +271,9 @@ class HashedRun {
 
   /// Its definition.
   final int definitionId;
+
+  /// The key of its list in its frozen copy, as stored.
+  final String definitionKey;
 
   /// Its status, as stored.
   final String status;
@@ -283,8 +305,11 @@ class HashedRun {
   /// The frozen copy of its definition, the exact text stored.
   final String definitionJson;
 
-  /// The frozen copy of the cell-type levels, the exact text stored.
+  /// The frozen copy of the cell types file, the exact text stored.
   final String cellTypesJson;
+
+  /// The frozen copy of the application texts file, the exact text stored.
+  final String appTextsJson;
 
   /// The altered mark of its definition: 0 or 1, as stored.
   final int altered;
@@ -388,6 +413,9 @@ Uint8List canonicalRunFormV1(HashedRun run) {
         w.limitScale,
         w.limitUnit,
         w.limitNumberRaisesLevel,
+        w.limitDistanceUnscaled,
+        w.limitDistanceScale,
+        w.limitDistanceRaisesLevel,
         w.limitSource,
         w.limitEditedByUser,
       ],
@@ -398,6 +426,7 @@ Uint8List canonicalRunFormV1(HashedRun run) {
     [
       run.unitId,
       run.definitionId,
+      run.definitionKey,
       run.status,
       run.abortReason,
       run.date,
@@ -409,6 +438,7 @@ Uint8List canonicalRunFormV1(HashedRun run) {
       run.buddy,
       run.definitionJson,
       run.cellTypesJson,
+      run.appTextsJson,
       run.altered,
       run.definitionOrigin,
       run.unitCellCount,

@@ -19,5 +19,45 @@
   "brokenPartMessage": "No se pudo mostrar esta parte de la pantalla.",
   "@brokenPartMessage": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "homeLoading": "Abriendo las listas de comprobación…",
+  "@homeLoading": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "homeEmpty": "No hay ninguna lista de comprobación instalada.",
+  "@homeEmpty": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "homeDraftNotice": "Borrador, no validado: no lo use para una inmersión",
+  "@homeDraftNotice": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "homeNameNotDecided": "Nombre aún no decidido",
+  "@homeNameNotDecided": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "homeTitleNotDecided": "Título aún no decidido",
+  "@homeTitleNotDecided": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "homeKindChecklist": "Lista de comprobación",
+  "@homeKindChecklist": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "homeKindReminder": "Recordatorio",
+  "@homeKindReminder": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "homeKindNotDecided": "Lista de comprobación o recordatorio: aún no decidido",
+  "@homeKindNotDecided": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "dataFailureTitle": "No se pueden abrir las listas de comprobación",
+  "@dataFailureTitle": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "dataFailureText": "La aplicación no pudo abrir sus datos. No se ha borrado nada.",
+  "@dataFailureText": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). It means: the diver's units and records (their cells, runs and values) are not deleted. It is a draft for the sheet of the application's texts (docs/content/app-texts.md)."
   }
 }

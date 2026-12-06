@@ -1,0 +1,181 @@
+/// What the application ships, as the home screen lists it: each model, and
+/// under it its lists (docs/step-7/seeding.md, "What the home screen
+/// reads").
+///
+/// Pure Dart: no Flutter import.
+library;
+
+import '../db/local_database.dart';
+import '../format/format_model.dart';
+import '../format/format_values.dart';
+import '../format/model_decoder.dart';
+
+/// One shipped list, as the home screen shows it.
+class CatalogueList {
+  /// The list [listKey] of the stored definition [definitionId].
+  const CatalogueList({
+    required this.definitionId,
+    required this.listKey,
+    required this.title,
+    required this.kind,
+  });
+
+  /// The stored definition.
+  final int definitionId;
+
+  /// The identifier of the list in its file.
+  final String listKey;
+
+  /// Its title, or undecided.
+  final Decided<LocalizedText> title;
+
+  /// Checklist or reminder, or undecided.
+  final Decided<ListKind> kind;
+}
+
+/// One shipped model, with its lists in the order of its file (default P22
+/// of the plan: "The lists of a unit are shown in the order of their source
+/// documents").
+class CatalogueModel {
+  /// The model [modelKey]; the list is copied.
+  CatalogueModel({
+    required this.modelKey,
+    required this.name,
+    required this.defaultLanguage,
+    required this.sheet,
+    required this.showsDraftNotice,
+    required List<CatalogueList> lists,
+  }) : lists = List.unmodifiable(lists);
+
+  /// The identifier of the model in its file.
+  final String modelKey;
+
+  /// Its name, or undecided.
+  final Decided<LocalizedText> name;
+
+  /// The language that every text of its file holds; a file holds only the
+  /// translations that may be shown (docs/step-7/checklist-format.md, "Texts
+  /// and languages").
+  final String defaultLanguage;
+
+  /// The state of the sheet behind its file: only [SheetStatus.sealed] is
+  /// validated by Arnaud.
+  final SheetStatus sheet;
+
+  /// Whether the model carries the notice of a unit that Arnaud has not
+  /// validated yet (REQUIREMENTS.md, "Platform and distribution": "On a unit
+  /// that I have not validated yet, the application shows a visible
+  /// notice"): unless its model file, the cell types file and the
+  /// application texts file are all sealed. Its checklists show levels of
+  /// the second and texts of the third, so a sealed model over a draft
+  /// cell types or texts file is not validated either.
+  final bool showsDraftNotice;
+
+  /// Its lists, in the order of its file.
+  final List<CatalogueList> lists;
+}
+
+/// A shipped list that the database holds cannot be read back.
+final class CatalogueException implements Exception {
+  /// The stored definition [definitionId] could not be read.
+  const CatalogueException(this.definitionId);
+
+  /// The stored definition.
+  final int definitionId;
+
+  @override
+  String toString() => 'CatalogueException(definition $definitionId)';
+}
+
+/// The models and lists that the installed application ships.
+abstract interface class CatalogueRepository {
+  /// Every model the installed application ships, by the identifier of its
+  /// model, with its lists. Throws a [CatalogueException] when a stored list
+  /// cannot be read back.
+  Future<List<CatalogueModel>> shippedModels();
+}
+
+/// The [CatalogueRepository] of the database: the shipped models and lists
+/// that are not retired, each body read through the one entry point of a
+/// model file with the shipped [cellTypes] and [appTexts].
+class DatabaseCatalogueRepository implements CatalogueRepository {
+  /// The catalogue of [database].
+  DatabaseCatalogueRepository({
+    required this.database,
+    required this.cellTypes,
+    required this.appTexts,
+  });
+
+  /// Where the rows are read.
+  final LocalDatabase database;
+
+  /// The shipped cell types file.
+  final CellTypesFile cellTypes;
+
+  /// The shipped application texts file.
+  final AppTextsFile appTexts;
+
+  @override
+  Future<List<CatalogueModel>> shippedModels() async {
+    final models = [
+      for (final m in await database.models())
+        if (m.origin == Origin.shipped && !m.retired) m,
+    ]..sort((a, b) => a.modelKey.compareTo(b.modelKey));
+    final result = <CatalogueModel>[];
+    final decoded = <String, ModelFile>{};
+    for (final model in models) {
+      final definitions = [
+        for (final d in await database.definitionsOf(model.id))
+          if (d.origin == Origin.shipped && !d.retired) d,
+      ];
+      ModelFile? file;
+      final lists = <(int, CatalogueList)>[];
+      for (final d in definitions) {
+        final body = decoded[d.bodyJson] ??=
+            _decode(d) ?? (throw CatalogueException(d.id));
+        file ??= body;
+        final index = body.lists.indexWhere((l) => l.id == d.definitionKey);
+        if (index < 0) throw CatalogueException(d.id);
+        final list = body.lists[index];
+        lists.add((
+          index,
+          CatalogueList(
+            definitionId: d.id,
+            listKey: list.id,
+            title: list.title,
+            kind: list.kind,
+          ),
+        ));
+      }
+      if (file == null) continue;
+      lists.sort((a, b) => a.$1.compareTo(b.$1));
+      result.add(
+        CatalogueModel(
+          modelKey: model.modelKey,
+          name: file.model.name,
+          defaultLanguage: file.defaultLanguage,
+          sheet: file.sheetStatus,
+          showsDraftNotice: !_allSealed(file),
+          lists: [for (final (_, l) in lists) l],
+        ),
+      );
+    }
+    return result;
+  }
+
+  /// Whether [model], the shipped cell types file and the shipped
+  /// application texts file are all sealed: only [SheetStatus.sealed] counts
+  /// as validated by Arnaud (decision D24).
+  bool _allSealed(ModelFile model) => [
+    model.sheetStatus,
+    cellTypes.sheetStatus,
+    appTexts.sheetStatus,
+  ].every((status) => status == SheetStatus.sealed);
+
+  ModelFile? _decode(DefinitionRow d) => decodeModelFileText(
+    d.bodyJson,
+    origin: ChecklistOrigin.shipped,
+    cellTypes: cellTypes,
+    appTexts: appTexts,
+  ).file?.file;
+}

@@ -19,5 +19,45 @@
   "brokenPartMessage": "Dieser Teil des Bildschirms konnte nicht angezeigt werden.",
   "@brokenPartMessage": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "homeLoading": "Die Checklisten werden geöffnet…",
+  "@homeLoading": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "homeEmpty": "Es ist keine Checkliste installiert.",
+  "@homeEmpty": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "homeDraftNotice": "Entwurf, nicht freigegeben: nicht für einen Tauchgang verwenden",
+  "@homeDraftNotice": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "homeNameNotDecided": "Name noch nicht festgelegt",
+  "@homeNameNotDecided": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "homeTitleNotDecided": "Titel noch nicht festgelegt",
+  "@homeTitleNotDecided": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "homeKindChecklist": "Checkliste",
+  "@homeKindChecklist": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "homeKindReminder": "Erinnerung",
+  "@homeKindReminder": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "homeKindNotDecided": "Checkliste oder Erinnerung: noch nicht festgelegt",
+  "@homeKindNotDecided": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "dataFailureTitle": "Die Checklisten können nicht geöffnet werden",
+  "@dataFailureTitle": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "dataFailureText": "Die Anwendung konnte ihre Daten nicht öffnen. Nichts wurde gelöscht.",
+  "@dataFailureText": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). It means: the diver's units and records (their cells, runs and values) are not deleted. It is a draft for the sheet of the application's texts (docs/content/app-texts.md)."
   }
 }

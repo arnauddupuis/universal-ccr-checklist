@@ -229,6 +229,11 @@ enum ConstraintKind {
   /// says which rule: for example a cell of another unit).
   rule,
 
+  /// A trigger that refuses a new row on a shipped row that the installed
+  /// application no longer ships: a run on a retired list, a unit of a
+  /// retired model (docs/step-7/seeding.md).
+  retired,
+
   /// Another constraint of SQLite.
   other,
 }
@@ -243,6 +248,43 @@ final class ConstraintViolationException extends LocalDatabaseException {
 
   @override
   String toString() => 'ConstraintViolationException(${kind.name}): $message';
+}
+
+/// Why a database file is not opened (`openLocalDatabase`).
+enum DatabaseFileProblem {
+  /// The file is not a SQLite database.
+  notADatabase,
+
+  /// The file is a SQLite database that this application did not write: it
+  /// is not empty and does not carry the identifier of this application.
+  notThisApplication,
+
+  /// The file was written by a version of the schema that this application
+  /// does not know (a later version of the application).
+  unknownSchemaVersion,
+
+  /// The file is of a version of the schema that this application knows,
+  /// but its tables, indexes, triggers or views are not those of that
+  /// version (another tool changed them).
+  schemaNotKept,
+}
+
+/// A database file was not opened, and nothing was written to it: it is
+/// left byte for byte as it was, with its `-wal` (docs/step-7/database.md,
+/// "The file and its connection", which says what SQLite may write in a
+/// `-shm` that was already there). The file is never deleted, renamed or
+/// created again.
+final class DatabaseFileRefusedException extends LocalDatabaseException {
+  /// A file refused for [problem]; [message] says it without any content of
+  /// the file.
+  const DatabaseFileRefusedException(this.problem, super.message);
+
+  /// Why it was refused.
+  final DatabaseFileProblem problem;
+
+  @override
+  String toString() =>
+      'DatabaseFileRefusedException(${problem.name}): $message';
 }
 
 /// Any other failure of the database (the file cannot be opened, the disk is
@@ -310,7 +352,8 @@ List<Object?> _decimal(ExactDecimal? value) => [value, value?.scale];
 @immutable
 class NewModel with _ValueEquality {
   /// A model with its allowed numbers of cells and its hardware options.
-  /// The sets are copied: the model never changes.
+  /// The sets are copied: the model never changes. [name] is null only for a
+  /// shipped model whose sheet leaves its name undecided.
   NewModel({
     required this.modelKey,
     required this.name,
@@ -323,8 +366,9 @@ class NewModel with _ValueEquality {
   /// The identifier of the model in its checklist file.
   final String modelKey;
 
-  /// The name of the model.
-  final String name;
+  /// The name of the model, or null when its sheet leaves it undecided (a
+  /// shipped model only).
+  final String? name;
 
   /// Where the model comes from.
   final Origin origin;
@@ -356,13 +400,18 @@ class ModelRow extends NewModel {
     required super.origin,
     required super.cellCounts,
     required super.hardwareOptions,
+    required this.retired,
   });
 
   /// Its identifier.
   final int id;
 
+  /// Whether it is a shipped model that the installed application no longer
+  /// ships (docs/step-7/seeding.md).
+  final bool retired;
+
   @override
-  List<Object?> get _fields => [id, ...super._fields];
+  List<Object?> get _fields => [id, ...super._fields, retired];
 }
 
 /// A unit to add.
@@ -412,60 +461,180 @@ class UnitRow extends NewUnit {
   List<Object?> get _fields => [id, ...super._fields];
 }
 
-/// One level of a cell type (plan, "Data model": Cell type).
+/// What a level of the cell types applies to (docs/step-7/seeding.md).
+enum LevelScope {
+  /// One cell type.
+  type('type'),
+
+  /// Every cell type.
+  all('all'),
+
+  /// A cell type that the sheet leaves undecided.
+  undecided('undecided');
+
+  const LevelScope(this.storageName);
+
+  /// The text stored in the database. Never change it.
+  final String storageName;
+}
+
+/// The limit of a level of the cell types, in one of the four forms that the
+/// cell types file gives (docs/step-7/checklist-format.md, "The cell types
+/// file"): the database stores it as the file says, and judges nothing.
 @immutable
-class CellTypeLevel with _ValueEquality {
-  /// A level; [edited] tells whether the user changed it.
-  const CellTypeLevel({
-    required this.levelKey,
-    required this.factor,
-    required this.side,
+sealed class LevelLimit with _ValueEquality {
+  const LevelLimit();
+}
+
+/// A bound: values beyond [value] on [side] raise [level].
+final class BoundLevel extends LevelLimit {
+  /// A bound.
+  const BoundLevel({
     required this.level,
+    required this.side,
+    required this.numberRaisesLevel,
     required this.value,
     required this.unit,
-    required this.numberRaisesLevel,
+  });
+
+  /// The warning it raises.
+  final WarningLevel level;
+
+  /// Its side.
+  final LimitSide side;
+
+  /// Whether a value equal to [value] raises the level.
+  final bool numberRaisesLevel;
+
+  /// Its number.
+  final ExactDecimal value;
+
+  /// The unit of [value], as the cell types file writes it.
+  final String unit;
+
+  @override
+  List<Object?> get _fields => [
+    level,
+    side,
+    numberRaisesLevel,
+    ..._decimal(value),
+    unit,
+  ];
+}
+
+/// A centre and a tolerance: values farther than [distance] from [centre]
+/// raise [level].
+final class ToleranceLevel extends LevelLimit {
+  /// A tolerance.
+  const ToleranceLevel({
+    required this.level,
+    required this.centre,
+    required this.distance,
+    required this.distanceRaisesLevel,
+    required this.unit,
+  });
+
+  /// The warning it raises.
+  final WarningLevel level;
+
+  /// The centre.
+  final ExactDecimal centre;
+
+  /// The distance from the centre.
+  final ExactDecimal distance;
+
+  /// Whether a value exactly [distance] away raises the level.
+  final bool distanceRaisesLevel;
+
+  /// The unit of both numbers.
+  final String unit;
+
+  @override
+  List<Object?> get _fields => [
+    level,
+    ..._decimal(centre),
+    ..._decimal(distance),
+    distanceRaisesLevel,
+    unit,
+  ];
+}
+
+/// The limit of a part of a worksheet definition: no number is copied, the
+/// part holds it.
+final class PartLevel extends LevelLimit {
+  /// The limit of the part [partKey].
+  const PartLevel(this.partKey);
+
+  /// The identifier of the part in the cell types file.
+  final String partKey;
+
+  @override
+  List<Object?> get _fields => [partKey];
+}
+
+/// A limit that the sheet leaves undecided, wholly or in part: no number is
+/// stored.
+final class UndecidedLevel extends LevelLimit {
+  /// An undecided limit.
+  const UndecidedLevel();
+
+  @override
+  List<Object?> get _fields => const [];
+}
+
+/// One level of the cell types (plan, "Data model": Cell type, "Each level
+/// remembers whether it is the shipped value or was edited by the user").
+@immutable
+class CellTypeLevel with _ValueEquality {
+  /// A level of [quantity] with [limit]; [scope] says what it applies to,
+  /// [cellTypeId] the cell type when [scope] is [LevelScope.type]. [edited]
+  /// tells whether the user changed it, [retired] whether the installed
+  /// application no longer ships it.
+  const CellTypeLevel({
+    required this.levelKey,
+    required this.scope,
+    required this.quantity,
+    required this.limit,
+    this.cellTypeId,
     this.edited = false,
+    this.retired = false,
     this.id,
   });
 
   /// Its identifier in the database, or null before it is stored.
   final int? id;
 
-  /// The identifier of the level in the cell-type file.
+  /// The identifier of the level in the cell types file.
   final String levelKey;
 
-  /// What the level is about, as the cell-type file names it.
-  final String factor;
+  /// What it applies to.
+  final LevelScope scope;
 
-  /// Its side.
-  final LimitSide side;
+  /// The cell type it applies to, when [scope] is [LevelScope.type].
+  final int? cellTypeId;
 
-  /// The warning it raises.
-  final WarningLevel level;
+  /// What it judges, as the cell types file names it.
+  final String quantity;
 
-  /// Its number.
-  final ExactDecimal value;
-
-  /// The unit of [value], as the cell-type file writes it.
-  final String unit;
-
-  /// Whether a value equal to [value] raises the level.
-  final bool numberRaisesLevel;
+  /// Its limit.
+  final LevelLimit limit;
 
   /// Whether the user edited it (false: it is the shipped value).
   final bool edited;
+
+  /// Whether the installed application no longer ships it.
+  final bool retired;
 
   @override
   List<Object?> get _fields => [
     id,
     levelKey,
-    factor,
-    side,
-    level,
-    ..._decimal(value),
-    unit,
-    numberRaisesLevel,
+    scope,
+    cellTypeId,
+    quantity,
+    limit,
     edited,
+    retired,
   ];
 }
 
@@ -477,23 +646,28 @@ class CellTypeRow with _ValueEquality {
     required this.id,
     required this.typeKey,
     required this.technology,
+    required this.retired,
     required List<CellTypeLevel> levels,
   }) : levels = List.unmodifiable(levels);
 
   /// Its identifier.
   final int id;
 
-  /// The identifier of the type in the cell-type file.
+  /// The identifier of the type in the cell types file.
   final String typeKey;
 
-  /// Galvanic or solid state.
-  final CellTechnology technology;
+  /// Galvanic or solid state; null when the sheet leaves it undecided.
+  final CellTechnology? technology;
 
-  /// Its levels, in the order they were added.
+  /// Whether the installed application no longer ships it.
+  final bool retired;
+
+  /// The levels that apply to this type alone, in the order they were
+  /// added.
   final List<CellTypeLevel> levels;
 
   @override
-  List<Object?> get _fields => [id, typeKey, technology, levels];
+  List<Object?> get _fields => [id, typeKey, technology, retired, levels];
 }
 
 /// A cell to add (plan, "Data model": Cell). Both dates may be empty.
@@ -582,8 +756,9 @@ class NewDefinition with _ValueEquality {
   /// Our version of it.
   final String version;
 
-  /// Checklist or reminder.
-  final DefinitionKind kind;
+  /// Checklist or reminder; null when the sheet of a shipped list leaves it
+  /// undecided (such a list is never run).
+  final DefinitionKind? kind;
 
   /// Where it comes from.
   final Origin origin;
@@ -624,30 +799,39 @@ class DefinitionRow extends NewDefinition {
     required super.bodyJson,
     required super.altered,
     required super.copiedFromId,
+    required this.retired,
   });
 
   /// Its identifier.
   final int id;
 
+  /// Whether it is a shipped list, or a version of one, that the installed
+  /// application no longer ships (docs/step-7/seeding.md).
+  final bool retired;
+
   @override
-  List<Object?> get _fields => [id, ...super._fields];
+  List<Object?> get _fields => [id, ...super._fields, retired];
 }
 
 /// A run to start (plan, "Data model": Run). Neither the frozen copy of its
-/// checklist nor its altered mark is given: both are copied from its
-/// definition when it starts (default P26 of the plan: "a run in progress
-/// finishes on the version it started with").
+/// checklist, nor the key of its list, nor its altered mark is given: they
+/// are copied from its definition when it starts (default P26 of the plan:
+/// "a run in progress finishes on the version it started with"). The frozen
+/// copies of the cell types file and of the application texts file are
+/// given by the caller (docs/step-7/seeding.md, "What a run freezes").
 @immutable
 class NewRun with _ValueEquality {
-  /// A run of [definitionId] on [unitId]; [cellTypesJson] is the frozen copy
-  /// of the cell-type levels, taken when the run starts, so that it can
-  /// always be completed or aborted.
+  /// A run of [definitionId] on [unitId]; [cellTypesJson] and
+  /// [appTextsJson] are the frozen copies of the cell types file and of the
+  /// application texts file, taken when the run starts, so that it can
+  /// always be completed or aborted and read from its own row.
   const NewRun({
     required this.unitId,
     required this.definitionId,
     required this.date,
     required this.origin,
     required this.cellTypesJson,
+    required this.appTextsJson,
     this.time,
     this.diverName,
   });
@@ -667,13 +851,19 @@ class NewRun with _ValueEquality {
   /// How it is entered.
   final RunOrigin origin;
 
-  /// The diver's name, if known.
+  /// The diver's name, if known. An empty name is stored as nothing (NULL),
+  /// as null is.
   final String? diverName;
 
-  /// The frozen copy of the cell-type levels it is judged with, as JSON text
-  /// (an empty array when its checklist has none), taken when the run
-  /// starts.
+  /// The frozen copy of the cell types file it is judged with, as JSON text,
+  /// taken when the run starts: the levels as they applied, those the user
+  /// edited marked as edited, the worksheet definitions and the general
+  /// rules.
   final String cellTypesJson;
+
+  /// The frozen copy of the application texts file, as JSON text, taken
+  /// when the run starts.
+  final String appTextsJson;
 
   @override
   List<Object?> get _fields => [
@@ -684,8 +874,14 @@ class NewRun with _ValueEquality {
     origin,
     diverName,
     cellTypesJson,
+    appTextsJson,
   ];
 }
+
+/// A check of the run that [LocalDatabase.startRun] is about to keep, given
+/// the row as the database holds it, in the transaction that starts it: it
+/// throws to refuse the run, and nothing of it is then kept.
+typedef RunCheck = void Function(RunRow run);
 
 /// A stored run.
 @immutable
@@ -695,6 +891,7 @@ class RunRow with _ValueEquality {
     required this.id,
     required this.unitId,
     required this.definitionId,
+    required this.definitionKey,
     required this.status,
     required this.abortReason,
     required this.date,
@@ -706,6 +903,7 @@ class RunRow with _ValueEquality {
     required this.buddy,
     required this.definitionJson,
     required this.cellTypesJson,
+    required this.appTextsJson,
     required this.altered,
     required this.definitionOrigin,
     required this.unitCellCount,
@@ -724,6 +922,10 @@ class RunRow with _ValueEquality {
 
   /// Its definition.
   final int definitionId;
+
+  /// The key of its list in [definitionJson], copied from the definition
+  /// when the run started.
+  final String definitionKey;
 
   /// Its status.
   final RunStatus status;
@@ -755,8 +957,12 @@ class RunRow with _ValueEquality {
   /// The frozen copy of the definition: its body when the run started.
   final String definitionJson;
 
-  /// The frozen copy of the cell-type levels, taken when the run started.
+  /// The frozen copy of the cell types file, taken when the run started.
   final String cellTypesJson;
+
+  /// The frozen copy of the application texts file, taken when the run
+  /// started.
+  final String appTextsJson;
 
   /// Whether its definition was altered by the user from a shipped one,
   /// copied from the definition when the run started.
@@ -794,6 +1000,7 @@ class RunRow with _ValueEquality {
     id,
     unitId,
     definitionId,
+    definitionKey,
     status,
     abortReason,
     date,
@@ -805,6 +1012,7 @@ class RunRow with _ValueEquality {
     buddy,
     definitionJson,
     cellTypesJson,
+    appTextsJson,
     altered,
     definitionOrigin,
     unitCellCount,
@@ -1003,7 +1211,11 @@ class AnswerValueRow with _ValueEquality {
 }
 
 /// The limit a recorded warning was judged with (plan, "Data model":
-/// Recorded warning).
+/// Recorded warning: "the limit applied"): a bound (its [side], its [value],
+/// whether that number itself raises the level) or a centre and a tolerance
+/// (the centre in [value], the [distance], whether a value exactly that far
+/// raises the level), never both: the database refuses a [distance] beside a
+/// [side] or [numberRaisesLevel], and a [distance] without its centre.
 @immutable
 class AppliedLimit with _ValueEquality {
   /// A limit; any part of it may be unknown.
@@ -1013,6 +1225,8 @@ class AppliedLimit with _ValueEquality {
     this.value,
     this.unit,
     this.numberRaisesLevel,
+    this.distance,
+    this.distanceRaisesLevel,
     this.source,
     this.editedByUser = false,
   });
@@ -1020,17 +1234,24 @@ class AppliedLimit with _ValueEquality {
   /// The identifier of the limit in the definition or the cell-type file.
   final String? limitKey;
 
-  /// Its side.
+  /// The side of a bound.
   final LimitSide? side;
 
-  /// Its number.
+  /// Its number: the bound, or the centre of a tolerance.
   final ExactDecimal? value;
 
-  /// The unit of [value], as the file format writes it.
+  /// The unit of [value] and [distance], as the file format writes it.
   final String? unit;
 
-  /// Whether a value equal to [value] raises the level.
+  /// Whether a value equal to the bound [value] raises the level.
   final bool? numberRaisesLevel;
+
+  /// The distance of a tolerance from its centre [value].
+  final ExactDecimal? distance;
+
+  /// Whether a value exactly [distance] away from the centre raises the
+  /// level.
+  final bool? distanceRaisesLevel;
 
   /// The kind of its source, as the file format writes it.
   final String? source;
@@ -1045,6 +1266,8 @@ class AppliedLimit with _ValueEquality {
     ..._decimal(value),
     unit,
     numberRaisesLevel,
+    ..._decimal(distance),
+    distanceRaisesLevel,
     source,
     editedByUser,
   ];
@@ -1208,6 +1431,211 @@ class RunHashReport with _ValueEquality {
   List<Object?> get _fields => [checkedRuns, mismatches];
 }
 
+/// A shipped model, as the seeding writes it (docs/step-7/seeding.md).
+@immutable
+class ShippedModelRow with _ValueEquality {
+  /// The model [modelKey]; the sets are copied.
+  ShippedModelRow({
+    required this.modelKey,
+    required this.name,
+    required Set<int> cellCounts,
+    required Set<String> hardwareOptions,
+  }) : cellCounts = Set.unmodifiable(cellCounts),
+       hardwareOptions = Set.unmodifiable(hardwareOptions);
+
+  /// The identifier of the model in its file.
+  final String modelKey;
+
+  /// Its name in the default language of its file, or null when undecided.
+  final String? name;
+
+  /// The numbers of cells it allows (empty when undecided).
+  final Set<int> cellCounts;
+
+  /// The identifiers of its hardware options.
+  final Set<String> hardwareOptions;
+
+  @override
+  List<Object?> get _fields => [modelKey, name, cellCounts, hardwareOptions];
+}
+
+/// A shipped list of a model, as the seeding writes it.
+@immutable
+class ShippedDefinitionRow with _ValueEquality {
+  /// The list [definitionKey], version [version], of the model [modelKey].
+  const ShippedDefinitionRow({
+    required this.modelKey,
+    required this.definitionKey,
+    required this.version,
+    required this.kind,
+    required this.bodyJson,
+  });
+
+  /// The model it belongs to.
+  final String modelKey;
+
+  /// The identifier of the list in its file.
+  final String definitionKey;
+
+  /// Our version of the list.
+  final String version;
+
+  /// Checklist or reminder; null when undecided.
+  final DefinitionKind? kind;
+
+  /// The text of the model file that holds it, exactly as shipped.
+  final String bodyJson;
+
+  @override
+  List<Object?> get _fields => [
+    modelKey,
+    definitionKey,
+    version,
+    kind,
+    bodyJson,
+  ];
+}
+
+/// A shipped cell type, as the seeding writes it.
+@immutable
+class ShippedCellTypeRow with _ValueEquality {
+  /// The cell type [typeKey].
+  const ShippedCellTypeRow({required this.typeKey, required this.technology});
+
+  /// The identifier of the type in the cell types file.
+  final String typeKey;
+
+  /// Galvanic or solid state; null when undecided.
+  final CellTechnology? technology;
+
+  @override
+  List<Object?> get _fields => [typeKey, technology];
+}
+
+/// A shipped level of the cell types, as the seeding writes it.
+@immutable
+class ShippedLevelRow with _ValueEquality {
+  /// The level [levelKey]; [cellTypeKey] is the cell type when [scope] is
+  /// [LevelScope.type], and null otherwise.
+  const ShippedLevelRow({
+    required this.levelKey,
+    required this.scope,
+    required this.cellTypeKey,
+    required this.quantity,
+    required this.limit,
+  });
+
+  /// The identifier of the level in the cell types file.
+  final String levelKey;
+
+  /// What it applies to.
+  final LevelScope scope;
+
+  /// The identifier of its cell type, for [LevelScope.type].
+  final String? cellTypeKey;
+
+  /// What it judges.
+  final String quantity;
+
+  /// Its limit, as shipped.
+  final LevelLimit limit;
+
+  @override
+  List<Object?> get _fields => [levelKey, scope, cellTypeKey, quantity, limit];
+}
+
+/// Everything shipped that the database holds, as the installed application
+/// ships it: what the seeding writes over the shipped rows at every start.
+@immutable
+class ShippedContentRows with _ValueEquality {
+  /// The rows; the lists are copied.
+  ShippedContentRows({
+    required List<ShippedModelRow> models,
+    required List<ShippedDefinitionRow> definitions,
+    required List<ShippedCellTypeRow> cellTypes,
+    required List<ShippedLevelRow> levels,
+  }) : models = List.unmodifiable(models),
+       definitions = List.unmodifiable(definitions),
+       cellTypes = List.unmodifiable(cellTypes),
+       levels = List.unmodifiable(levels);
+
+  /// The models.
+  final List<ShippedModelRow> models;
+
+  /// Their lists.
+  final List<ShippedDefinitionRow> definitions;
+
+  /// The cell types.
+  final List<ShippedCellTypeRow> cellTypes;
+
+  /// The levels of the cell types.
+  final List<ShippedLevelRow> levels;
+
+  @override
+  List<Object?> get _fields => [models, definitions, cellTypes, levels];
+}
+
+/// What [LocalDatabase.writeShippedContent] changed: how many rows it
+/// inserted, updated and deleted. A second start with the same files
+/// changes nothing.
+@immutable
+class ShippedWriteReport with _ValueEquality {
+  /// Built by the database layer.
+  const ShippedWriteReport({
+    required this.inserted,
+    required this.updated,
+    required this.deleted,
+  });
+
+  /// Rows inserted.
+  final int inserted;
+
+  /// Rows updated.
+  final int updated;
+
+  /// Rows deleted (numbers of cells and hardware options of a model that no
+  /// unit uses and that the model no longer allows).
+  final int deleted;
+
+  /// Whether nothing was written.
+  bool get isEmpty => inserted == 0 && updated == 0 && deleted == 0;
+
+  @override
+  List<Object?> get _fields => [inserted, updated, deleted];
+}
+
+/// The SQLite library of the connection, read from SQLite itself.
+@immutable
+class DatabaseEngine with _ValueEquality {
+  /// Built by the database layer; the list is copied.
+  DatabaseEngine({
+    required this.version,
+    required this.versionNumber,
+    required this.sourceId,
+    required List<String> compileOptions,
+  }) : compileOptions = List.unmodifiable(compileOptions);
+
+  /// `sqlite_version()`, for example 3.54.1.
+  final String version;
+
+  /// The same as one number, for example 3054001.
+  final int versionNumber;
+
+  /// `sqlite_source_id()`: the date and the hash of its sources.
+  final String sourceId;
+
+  /// `PRAGMA compile_options`.
+  final List<String> compileOptions;
+
+  @override
+  List<Object?> get _fields => [
+    version,
+    versionNumber,
+    sourceId,
+    compileOptions,
+  ];
+}
+
 /// The settings of the connection, read back from SQLite.
 @immutable
 class ConnectionSettings with _ValueEquality {
@@ -1251,10 +1679,15 @@ class ConnectionSettings with _ValueEquality {
 ///
 /// Every text that a method writes (a key, a name, a JSON text, a step or a
 /// value key, a battery name, a text of a run or of a value, a cause, a
-/// reason...) is stored exactly as it is given, or refused: a text that holds
-/// half of a character (a lone UTF-16 surrogate, which UTF-8 cannot encode
-/// and SQLite would store as U+FFFD) is an [ArgumentError], thrown before
-/// anything is written, so that what a diver typed is never silently changed.
+/// reason...) is stored and read back exactly as it is given, or refused
+/// (one exception: an empty diver's name, location or buddy of a run is
+/// stored as nothing, [saveRunText] and [NewRun.diverName]): a
+/// text that holds half of a character (a lone UTF-16 surrogate, which UTF-8
+/// cannot encode and SQLite would store as U+FFFD), or that starts with
+/// U+FEFF (which SQLite stores but Dart's UTF-8 decoder drops when the text
+/// is read back), is an [ArgumentError], thrown before anything is written,
+/// so that what a diver typed is never silently changed. The error does not
+/// hold the text.
 abstract interface class LocalDatabase {
   /// Adds a model with its numbers of cells and hardware options. Throws a
   /// [ConstraintViolationException] for a key that exists already
@@ -1270,9 +1703,11 @@ abstract interface class LocalDatabase {
   Future<List<ModelRow>> models();
 
   /// Adds a unit with its hardware options. Throws a
-  /// [ConstraintViolationException] ([ConstraintKind.foreignKey]) for a model
+  /// [ConstraintViolationException]: [ConstraintKind.foreignKey] for a model
   /// that does not exist, a number of cells that its model does not allow,
-  /// or an option that is not one of its model.
+  /// or an option that is not one of its model; [ConstraintKind.retired] for
+  /// a model that the installed application no longer ships;
+  /// [ConstraintKind.check] for an empty name.
   Future<int> addUnit(NewUnit unit);
 
   /// The unit [id], or null.
@@ -1281,24 +1716,55 @@ abstract interface class LocalDatabase {
   /// Every unit, by identifier.
   Future<List<UnitRow>> units();
 
-  /// Adds a cell type with its levels. Throws a
-  /// [ConstraintViolationException] for a key used twice
-  /// ([ConstraintKind.unique]).
+  /// Adds a cell type with its levels, which apply to it alone (their
+  /// [CellTypeLevel.scope] and [CellTypeLevel.cellTypeId] are not read).
+  /// Throws a [ConstraintViolationException] for a key used twice
+  /// ([ConstraintKind.unique]; [ConstraintKind.rule] when a cell or a value
+  /// points to the type of that key), and for an empty unit of a level
+  /// ([ConstraintKind.check]).
   Future<int> addCellType({
     required String typeKey,
-    required CellTechnology technology,
+    required CellTechnology? technology,
     required List<CellTypeLevel> levels,
   });
 
-  /// Every cell type with its levels, by identifier.
+  /// Every cell type with the levels that apply to it alone, by identifier.
+  /// A level that the user edited stands at the place the edit was made
+  /// for, which may no longer be the place of the shipped level
+  /// (docs/step-7/seeding.md, "Which read judges a value").
   Future<List<CellTypeRow>> cellTypes();
 
-  /// The levels of the cell type [cellTypeId].
+  /// The levels that apply to the cell type [cellTypeId] alone; an edited
+  /// level at the place the edit was made for, as [cellTypes] says.
   Future<List<CellTypeLevel>> levelsOf(int cellTypeId);
 
-  /// Gives the level [levelId] the number [value], marked as edited. Throws
-  /// a [StateError] when there is no such level.
-  Future<void> editLevel(int levelId, ExactDecimal value);
+  /// Every level of the cell types, whatever it applies to, by identifier,
+  /// those that are retired included.
+  Future<List<CellTypeLevel>> levels();
+
+  /// The levels of the cell types that the installed application ships now,
+  /// by identifier: [levels] without the retired ones. A level that the user
+  /// edited holds the edit at the place it was made for (what it applies
+  /// to, its cell type, its quantity), which may no longer be the place of
+  /// the shipped level; the edit applies to a run only while it is valid for
+  /// the level as shipped (docs/step-7/seeding.md, "Which read judges a
+  /// value").
+  Future<List<CellTypeLevel>> currentLevels();
+
+  /// Gives the level [levelId] the limit [limit], a bound or a tolerance,
+  /// marked as edited by the user: the seeding keeps it (the plan,
+  /// "Upgrades": "The user's edits of levels are kept, as edits"). Throws a
+  /// [StateError] when there is no such level; an [ArgumentError], before
+  /// anything is written, for a limit that is not a bound or a tolerance, a
+  /// level whose limit is that of a part of a worksheet definition, a level
+  /// of a quantity that the file format does not know, a unit that is not
+  /// one of the quantity of the level (docs/step-7/checklist-format.md,
+  /// "The cell types file"), and a number that the file format cannot write
+  /// (a sign, or more characters or digits than the format allows), so that
+  /// every edit can be frozen in a run. The edit is made for the place of
+  /// the level as the row holds it (what it applies to, its cell type, its
+  /// quantity), which the seeding then leaves as it is.
+  Future<void> editLevel(int levelId, LevelLimit limit);
 
   /// Adds a cell. Throws a [ConstraintViolationException]: for a unit or a
   /// type that does not exist ([ConstraintKind.foreignKey]), a position the
@@ -1332,14 +1798,24 @@ abstract interface class LocalDatabase {
   /// Starts a run, in progress, with the copies of what it shows of its
   /// definition (its body, the altered mark, the origin) and of its unit (the
   /// number of cells, the hardware options), taken here from those rows,
-  /// never from the caller; the copy of the cell-type levels is the
-  /// caller's ([NewRun.cellTypesJson]). Throws a [RunAlreadyInProgressException] when another
-  /// run is in progress; a [StateError] when the definition or the unit does
-  /// not exist; a [ConstraintViolationException] ([ConstraintKind.rule]) for
-  /// a definition that is a reminder or of another model than the unit's,
-  /// and when rows that a run deleted behind the triggers left are under the
-  /// key the new run would take (it never takes them over).
-  Future<int> startRun(NewRun run);
+  /// never from the caller; the copies of the cell types file and of the
+  /// application texts file are the caller's ([NewRun.cellTypesJson],
+  /// [NewRun.appTextsJson]). [check], when given, is run on the row as the
+  /// database holds it, before the transaction that starts the run ends:
+  /// what it throws refuses the run, and nothing of it is kept. The
+  /// application starts a run only through `RunStarter`
+  /// (lib/data/repositories), which builds the copies and checks that the
+  /// row decodes (docs/step-7/seeding.md, "What a run freezes").
+  ///
+  /// Throws a [RunAlreadyInProgressException] when another run is in
+  /// progress; a [StateError] when the definition or the unit does not
+  /// exist; a [ConstraintViolationException]: [ConstraintKind.retired] for a
+  /// definition that the installed application no longer ships,
+  /// [ConstraintKind.rule] for a definition that is a reminder or of another
+  /// model than the unit's, and when rows that a run deleted behind the
+  /// triggers left are under the key the new run would take (it never takes
+  /// them over).
+  Future<int> startRun(NewRun run, {RunCheck? check});
 
   /// The run [id], or null.
   Future<RunRow?> run(int id);
@@ -1351,7 +1827,10 @@ abstract interface class LocalDatabase {
   /// The run in progress, or null.
   Future<RunRow?> runInProgress();
 
-  /// Saves one text field of a run in progress. Throws a
+  /// Saves one text field of a run in progress. An empty [text] given for
+  /// the diver's name, the location or the buddy is stored as nothing
+  /// (NULL), as null is, so that a screen that clears one of these fields
+  /// is never refused; the notes are stored as given. Throws a
   /// [ClosedRunException] for a completed or aborted run, a [StateError]
   /// when there is no such run.
   Future<void> saveRunText(int runId, RunTextField field, String? text);
@@ -1440,6 +1919,25 @@ abstract interface class LocalDatabase {
   /// checked, and those that do not match. A run that cannot be read is one
   /// mismatch, and the others are still checked. Changes nothing.
   Future<RunHashReport> verifyClosedRunHashes();
+
+  /// Writes [rows], the shipped content of the installed application, over
+  /// what the database holds of shipped content, in one transaction: all of
+  /// it is written, or nothing (docs/step-7/seeding.md). Only what differs
+  /// is written, by `INSERT` of a new row or `UPDATE` of an existing one,
+  /// never by `REPLACE`, an upsert or `INSERT OR IGNORE`; a level that the
+  /// user edited keeps its edit and the place it was made for (only
+  /// `retired` follows [rows]); a shipped row that [rows] no longer holds
+  /// is kept and marked retired; a number of cells or a hardware option
+  /// that a model no longer allows is deleted only when no unit uses it.
+  /// Throws a [StateError] when a model of the user holds the key of a
+  /// shipped model, and what the rules of the schema throw (a
+  /// [ConstraintViolationException] when a list that a run points to would
+  /// change its kind without a new version).
+  Future<ShippedWriteReport> writeShippedContent(ShippedContentRows rows);
+
+  /// The SQLite library of the connection: its version and its compile
+  /// options.
+  Future<DatabaseEngine> databaseEngine();
 
   /// The settings of the connection, read from SQLite.
   Future<ConnectionSettings> connectionSettings();

@@ -13,6 +13,9 @@ import '../../core/dates/calendar_date.dart';
 import '../../core/dates/clock_time.dart';
 import '../../core/dates/parse_result.dart';
 import '../../core/numbers/exact_decimal.dart';
+import '../format/format_model.dart' show Quantity;
+import '../format/format_values.dart'
+    show isFormatDecimal, maxDecimalCharacters;
 import 'app_database.dart' hide BatteryValue;
 import 'local_database.dart';
 import 'manufacture_date.dart';
@@ -20,6 +23,10 @@ import 'run_hash.dart';
 
 /// The text that starts the error of every trigger of immutability.
 const String closedRunMarker = 'closed run is immutable';
+
+/// The text that starts the error of every trigger that refuses a new row on
+/// a shipped row that the installed application no longer ships.
+const String retiredRowMarker = 'retired row';
 
 /// The message of SQLite when the unique index `runs_one_in_progress` refuses
 /// a second run in progress.
@@ -46,6 +53,8 @@ LocalDatabaseException mapDatabaseError(Object error, StackTrace stack) {
     cause = error.remoteCause;
     causeStack = error.remoteStackTrace ?? stack;
   }
+  // A file refused before anything was written (open_local_database.dart).
+  if (cause is DatabaseFileRefusedException) return cause;
   if (cause is SqliteException && cause.resultCode == _constraint) {
     final message = cause.message;
     final code = cause.extendedResultCode;
@@ -60,6 +69,8 @@ LocalDatabaseException mapDatabaseError(Object error, StackTrace stack) {
       _constraintCheck => ConstraintKind.check,
       _constraintUnique || _constraintPrimaryKey => ConstraintKind.unique,
       _constraintNotNull => ConstraintKind.notNull,
+      _constraintTrigger when message.startsWith(retiredRowMarker) =>
+        ConstraintKind.retired,
       _constraintTrigger => ConstraintKind.rule,
       _ => ConstraintKind.other,
     }, message);
@@ -126,8 +137,9 @@ class DriftLocalDatabase implements LocalDatabase {
         .insert(
           ModelsCompanion.insert(
             modelKey: model.modelKey,
-            name: model.name,
+            name: Value(model.name),
             origin: model.origin.storageName,
+            retired: const Value(0),
           ),
         );
     for (final count in model.cellCounts) {
@@ -209,6 +221,7 @@ class DriftLocalDatabase implements LocalDatabase {
       origin: _enum(Origin.values, (v) => v.storageName, row.origin),
       cellCounts: {for (final c in counts) c.cellCount},
       hardwareOptions: {for (final o in options) o.optionKey},
+      retired: row.retired == 1,
     );
   }
 
@@ -244,38 +257,33 @@ class DriftLocalDatabase implements LocalDatabase {
   @override
   Future<int> addCellType({
     required String typeKey,
-    required CellTechnology technology,
+    required CellTechnology? technology,
     required List<CellTypeLevel> levels,
   }) => _write(() async {
     _storable(typeKey, 'typeKey');
     for (final level in levels) {
-      _storable(level.levelKey, 'levelKey');
-      _storable(level.factor, 'factor');
-      _storable(level.unit, 'unit');
+      _storableLevel(level.levelKey, level.quantity, level.limit);
     }
     final id = await _db
         .into(_db.cellTypes)
         .insert(
           CellTypesCompanion.insert(
             typeKey: typeKey,
-            technology: technology.storageName,
+            technology: Value(technology?.storageName),
+            retired: const Value(0),
           ),
         );
     for (final level in levels) {
       await _db
           .into(_db.cellTypeLevels)
           .insert(
-            CellTypeLevelsCompanion.insert(
-              cellTypeId: id,
-              levelKey: level.levelKey,
-              factor: level.factor,
-              side: level.side.storageName,
-              level: level.level.storageName,
-              valueUnscaled: _scaled(level.value),
-              valueScale: level.value.scale,
-              unit: level.unit,
-              numberRaisesLevel: _bit(level.numberRaisesLevel),
-              edited: _bit(level.edited),
+            _levelColumns(level.limit).copyWith(
+              levelKey: Value(level.levelKey),
+              appliesTo: Value(LevelScope.type.storageName),
+              cellTypeId: Value(id),
+              quantity: Value(level.quantity),
+              edited: Value(_bit(level.edited)),
+              retired: Value(_bit(level.retired)),
             ),
           );
     }
@@ -292,11 +300,14 @@ class DriftLocalDatabase implements LocalDatabase {
         CellTypeRow(
           id: r.id,
           typeKey: r.typeKey,
-          technology: _enum(
-            CellTechnology.values,
-            (v) => v.storageName,
-            r.technology,
-          ),
+          technology: r.technology == null
+              ? null
+              : _enum(
+                  CellTechnology.values,
+                  (v) => v.storageName,
+                  r.technology!,
+                ),
+          retired: r.retired == 1,
           levels: await _levelsOf(r.id),
         ),
     ];
@@ -312,35 +323,102 @@ class DriftLocalDatabase implements LocalDatabase {
               ..where((l) => l.cellTypeId.equals(cellTypeId))
               ..orderBy([(l) => OrderingTerm.asc(l.id)]))
             .get();
-    return [
-      for (final r in rows)
-        CellTypeLevel(
-          id: r.id,
-          levelKey: r.levelKey,
-          factor: r.factor,
-          side: _enum(LimitSide.values, (v) => v.storageName, r.side),
-          level: _enum(WarningLevel.values, (v) => v.storageName, r.level),
-          value: ExactDecimal.fromScaledInt(r.valueUnscaled, r.valueScale),
-          unit: r.unit,
-          numberRaisesLevel: r.numberRaisesLevel == 1,
-          edited: r.edited == 1,
-        ),
-    ];
+    return [for (final r in rows) _levelRow(r)];
   }
 
   @override
-  Future<void> editLevel(int levelId, ExactDecimal value) => _write(() async {
-    final n =
-        await (_db.update(
-          _db.cellTypeLevels,
-        )..where((l) => l.id.equals(levelId))).write(
-          CellTypeLevelsCompanion(
-            valueUnscaled: Value(_scaled(value)),
-            valueScale: Value(value.scale),
-            edited: const Value(1),
-          ),
-        );
-    if (n != 1) throw StateError('no level $levelId');
+  Future<List<CellTypeLevel>> levels() => _read(() async {
+    final rows = await (_db.select(
+      _db.cellTypeLevels,
+    )..orderBy([(l) => OrderingTerm.asc(l.id)])).get();
+    return [for (final r in rows) _levelRow(r)];
+  });
+
+  @override
+  Future<List<CellTypeLevel>> currentLevels() => _read(() async {
+    final rows =
+        await (_db.select(_db.cellTypeLevels)
+              ..where((l) => l.retired.equals(0))
+              ..orderBy([(l) => OrderingTerm.asc(l.id)]))
+            .get();
+    return [for (final r in rows) _levelRow(r)];
+  });
+
+  CellTypeLevel _levelRow(CellTypeLevelRecord r) => CellTypeLevel(
+    id: r.id,
+    levelKey: r.levelKey,
+    scope: _enum(LevelScope.values, (v) => v.storageName, r.appliesTo),
+    cellTypeId: r.cellTypeId,
+    quantity: r.quantity,
+    limit: _levelLimit(r),
+    edited: r.edited == 1,
+    retired: r.retired == 1,
+  );
+
+  @override
+  Future<void> editLevel(int levelId, LevelLimit limit) => _write(() async {
+    if (limit is! BoundLevel && limit is! ToleranceLevel) {
+      throw ArgumentError.value(
+        limit.runtimeType,
+        'limit',
+        'only a bound or a tolerance can be edited',
+      );
+    }
+    _storableLevel('level', 'quantity', limit);
+    // Every number of the edit is one that the checklist file format can
+    // write and read back (no sign, no more characters than the format
+    // allows, digits that fit its integer: `isFormatDecimal`, the rule of the
+    // format itself), so that a run can freeze it (review of the correction
+    // round of part b, database B1). The error does not hold the number.
+    final numbers = switch (limit) {
+      BoundLevel(:final value) => [value],
+      ToleranceLevel(:final centre, :final distance) => [centre, distance],
+      PartLevel() || UndecidedLevel() => const <ExactDecimal>[],
+    };
+    if (!numbers.every(isFormatDecimal)) {
+      throw ArgumentError(
+        'a number that the checklist file format cannot write: no sign, at '
+            'most $maxDecimalCharacters characters, digits that fit a 64-bit '
+            'integer',
+        'limit',
+      );
+    }
+    final row = await (_db.select(
+      _db.cellTypeLevels,
+    )..where((l) => l.id.equals(levelId))).getSingleOrNull();
+    if (row == null) throw StateError('no level $levelId');
+    // The limit of a part lives in the worksheet definition: the level holds
+    // no number to edit, and a bound written over it would leave the part.
+    if (row.form == 'part') {
+      throw ArgumentError.value(
+        levelId,
+        'levelId',
+        'the limit of this level is that of a part of a worksheet '
+            'definition: it is not edited as a level',
+      );
+    }
+    // The unit of the edit is one that the quantity of the level allows
+    // (docs/step-7/checklist-format.md, "The cell types file"), so that the
+    // cell types file with the edit decodes.
+    final quantity =
+        Quantity.values.where((q) => q.wire == row.quantity).firstOrNull ??
+        (throw ArgumentError.value(
+          levelId,
+          'levelId',
+          'the quantity of this level is not one of the file format',
+        ));
+    final unit = switch (limit) {
+      BoundLevel(:final unit) || ToleranceLevel(:final unit) => unit,
+      PartLevel() || UndecidedLevel() => null,
+    };
+    if (!quantity.units.any((u) => u.wire == unit)) {
+      throw ArgumentError(
+        'the unit is not one of the quantity ${quantity.wire} of the level',
+        'limit',
+      );
+    }
+    await (_db.update(_db.cellTypeLevels)..where((l) => l.id.equals(levelId)))
+        .write(_levelColumns(limit).copyWith(edited: const Value(1)));
   });
 
   @override
@@ -406,11 +484,12 @@ class DriftLocalDatabase implements LocalDatabase {
             modelId: definition.modelId,
             definitionKey: definition.definitionKey,
             version: definition.version,
-            kind: definition.kind.storageName,
+            kind: Value(definition.kind?.storageName),
             origin: definition.origin.storageName,
             altered: _bit(definition.altered),
             copiedFromId: Value(definition.copiedFromId),
             bodyJson: definition.bodyJson,
+            retired: const Value(0),
           ),
         );
   });
@@ -438,24 +517,59 @@ class DriftLocalDatabase implements LocalDatabase {
     modelId: r.modelId,
     definitionKey: r.definitionKey,
     version: r.version,
-    kind: _enum(DefinitionKind.values, (v) => v.storageName, r.kind),
+    kind: r.kind == null
+        ? null
+        : _enum(DefinitionKind.values, (v) => v.storageName, r.kind!),
     origin: _enum(Origin.values, (v) => v.storageName, r.origin),
     bodyJson: r.bodyJson,
     altered: r.altered == 1,
     copiedFromId: r.copiedFromId,
+    retired: r.retired == 1,
   );
 
   @override
-  Future<int> startRun(NewRun run) => _write(() async {
+  Future<int> startRun(NewRun run, {RunCheck? check}) async {
+    // What [check] throws refuses the run as it is, not as a failure of the
+    // database: it is kept here, the transaction is rolled back, and it is
+    // thrown again.
+    Object? refusal;
+    StackTrace? refusalStack;
+    try {
+      return await _write(() async {
+        final id = await _insertRun(run);
+        if (check != null) {
+          final row = await (_db.select(
+            _db.runs,
+          )..where((x) => x.id.equals(id))).getSingle();
+          try {
+            check(_runRow(row));
+          } catch (e, s) {
+            refusal = e;
+            refusalStack = s;
+            rethrow;
+          }
+        }
+        return id;
+      });
+    } catch (_) {
+      final refused = refusal;
+      if (refused != null) Error.throwWithStackTrace(refused, refusalStack!);
+      rethrow;
+    }
+  }
+
+  Future<int> _insertRun(NewRun run) async {
     _storable(run.diverName, 'diverName');
     _storable(run.cellTypesJson, 'cellTypesJson');
+    _storable(run.appTextsJson, 'appTextsJson');
     final now = _instant();
     // What the run shows of its definition and of its unit is copied from
     // them, never taken from the caller: the body of the definition (default
     // P26 of the plan: "a run in progress finishes on the version it started
-    // with"), its altered mark (REQUIREMENTS.md: "its records are marked as
-    // modified from the original"), its origin, the number of cells and the
-    // hardware options of the unit. A trigger refuses any other copy.
+    // with"), the key of its list in that body, its altered mark
+    // (REQUIREMENTS.md: "its records are marked as modified from the
+    // original"), its origin, the number of cells and the hardware options
+    // of the unit. A trigger refuses any other copy.
     final definition = await (_db.select(
       _db.checklistDefinitions,
     )..where((d) => d.id.equals(run.definitionId))).getSingleOrNull();
@@ -477,13 +591,15 @@ class DriftLocalDatabase implements LocalDatabase {
           RunsCompanion.insert(
             unitId: run.unitId,
             definitionId: run.definitionId,
+            definitionKey: definition.definitionKey,
             status: RunStatus.inProgress.storageName,
             runDate: run.date.format(),
             runTime: Value(run.time?.format()),
-            diverName: Value(run.diverName),
+            diverName: Value(run.diverName == '' ? null : run.diverName),
             origin: run.origin.storageName,
             definitionJson: definition.bodyJson,
             cellTypesJson: run.cellTypesJson,
+            appTextsJson: run.appTextsJson,
             altered: definition.altered,
             definitionOrigin: definition.origin,
             unitCellCount: unit.cellCount,
@@ -494,7 +610,7 @@ class DriftLocalDatabase implements LocalDatabase {
             lastChangedAt: now,
           ),
         );
-  });
+  }
 
   @override
   Future<RunRow?> run(int id) => _read(() async {
@@ -531,7 +647,12 @@ class DriftLocalDatabase implements LocalDatabase {
   Future<void> saveRunText(int runId, RunTextField field, String? text) =>
       _write(() async {
         _storable(text, field.name);
-        final value = Value(text);
+        // An empty name, location or buddy is "nothing": a screen that
+        // clears the field stores NULL, never a refused empty text (review
+        // of the correction round of part b, database R-a).
+        final value = Value(
+          field != RunTextField.notes && text == '' ? null : text,
+        );
         await _updateRun(runId, switch (field) {
           RunTextField.diverName => RunsCompanion(diverName: value),
           RunTextField.notes => RunsCompanion(notes: value),
@@ -644,7 +765,7 @@ class DriftLocalDatabase implements LocalDatabase {
     final values = AnswerValuesCompanion(
       cellPosition: Value(cell?.position),
       cellTypeKey: Value(cell?.typeKey),
-      cellTechnology: Value(cell?.technology.storageName),
+      cellTechnology: Value(cell?.technology),
       numberUnscaled: Value(unscaled),
       numberScale: Value(number?.scale),
       textValue: Value(text),
@@ -672,11 +793,13 @@ class DriftLocalDatabase implements LocalDatabase {
   Future<int> recordWarning(NewWarning warning) => _write(() async {
     final limit = warning.limit;
     final value = limit.value;
+    final distance = limit.distance;
     _storable(warning.cause, 'cause');
     _storable(limit.limitKey, 'limitKey');
     _storable(limit.unit, 'unit');
     _storable(limit.source, 'source');
     final unscaled = value == null ? null : _scaled(value);
+    final distanceUnscaled = distance == null ? null : _scaled(distance);
     await _touch(warning.runId);
     return _db
         .into(_db.recordedWarnings)
@@ -697,14 +820,25 @@ class DriftLocalDatabase implements LocalDatabase {
                   ? null
                   : _bit(limit.numberRaisesLevel!),
             ),
+            limitDistanceUnscaled: Value(distanceUnscaled),
+            limitDistanceScale: Value(distance?.scale),
+            limitDistanceRaisesLevel: Value(
+              limit.distanceRaisesLevel == null
+                  ? null
+                  : _bit(limit.distanceRaisesLevel!),
+            ),
             limitSource: Value(limit.source),
             limitEditedByUser: _bit(limit.editedByUser),
           ),
         );
   });
 
-  /// The cell [cellId] as it is now, or null when there is none.
-  Future<CellAtWriting?> _cellNow(int cellId) async {
+  /// The cell [cellId] as it is now, or null when there is none. Its kind is
+  /// null when the sheet leaves the kind of its type undecided: the schema
+  /// then refuses a value about it.
+  Future<({int position, String typeKey, String? technology})?> _cellNow(
+    int cellId,
+  ) async {
     final row = await (_db.select(_db.cells).join([
       innerJoin(
         _db.cellTypes,
@@ -713,14 +847,10 @@ class DriftLocalDatabase implements LocalDatabase {
     ])..where(_db.cells.id.equals(cellId))).getSingleOrNull();
     if (row == null) return null;
     final type = row.readTable(_db.cellTypes);
-    return CellAtWriting(
+    return (
       position: row.readTable(_db.cells).position,
       typeKey: type.typeKey,
-      technology: _enum(
-        CellTechnology.values,
-        (v) => v.storageName,
-        type.technology,
-      ),
+      technology: type.technology,
     );
   }
 
@@ -779,87 +909,116 @@ class DriftLocalDatabase implements LocalDatabase {
   ///
   /// This is the one reader of the hash: a later version of the schema
   /// changes how it reads its columns, never the canonical form.
+  ///
+  /// Every text is read as its bytes and decoded here, once SQLite has
+  /// finished stepping (`_rowsOf`): bytes that are not UTF-8 then fail
+  /// in Dart, never in the middle of a statement, which would be left half
+  /// read and would hold the file (review of the corrections, N2).
   Future<HashedRun?> _hashedRun(
     int runId, {
     ({String status, String? reason, int at})? closing,
   }) async {
-    final run = await (_db.select(
-      _db.runs,
-    )..where((r) => r.id.equals(runId))).getSingleOrNull();
+    final r = _db.runs;
+    final a = _db.answers;
+    final v = _db.answerValues;
+    final w = _db.recordedWarnings;
+    final run = (await _rowsOf(r, r.id.equals(runId))).singleOrNull;
     if (run == null) return null;
-    final answers = await (_db.select(
-      _db.answers,
-    )..where((a) => a.runId.equals(runId))).get();
-    final values = await (_db.select(
-      _db.answerValues,
-    )..where((v) => v.runId.equals(runId))).get();
-    final warnings = await (_db.select(
-      _db.recordedWarnings,
-    )..where((w) => w.runId.equals(runId))).get();
+    final answers = await _rowsOf(a, a.runId.equals(runId));
+    final values = await _rowsOf(v, v.runId.equals(runId));
+    final warnings = await _rowsOf(w, w.runId.equals(runId));
     return HashedRun(
-      unitId: run.unitId,
-      definitionId: run.definitionId,
-      status: closing?.status ?? run.status,
-      abortReason: closing == null ? run.abortReason : closing.reason,
-      date: run.runDate,
-      time: run.runTime,
-      diverName: run.diverName,
-      origin: run.origin,
-      notes: run.notes,
-      location: run.location,
-      buddy: run.buddy,
-      definitionJson: run.definitionJson,
-      cellTypesJson: run.cellTypesJson,
-      altered: run.altered,
-      definitionOrigin: run.definitionOrigin,
-      unitCellCount: run.unitCellCount,
-      unitHardwareOptions: _texts(run.unitHardwareOptionsJson),
-      startedAt: run.startedAt,
-      lastChangedAt: closing?.at ?? run.lastChangedAt,
+      unitId: run.integer(r.unitId)!,
+      definitionId: run.integer(r.definitionId)!,
+      definitionKey: run.text(r.definitionKey)!,
+      status: closing?.status ?? run.text(r.status)!,
+      abortReason: closing == null ? run.text(r.abortReason) : closing.reason,
+      date: run.text(r.runDate)!,
+      time: run.text(r.runTime),
+      diverName: run.text(r.diverName),
+      origin: run.text(r.origin)!,
+      notes: run.text(r.notes),
+      location: run.text(r.location),
+      buddy: run.text(r.buddy),
+      definitionJson: run.text(r.definitionJson)!,
+      cellTypesJson: run.text(r.cellTypesJson)!,
+      appTextsJson: run.text(r.appTextsJson)!,
+      altered: run.integer(r.altered)!,
+      definitionOrigin: run.text(r.definitionOrigin)!,
+      unitCellCount: run.integer(r.unitCellCount)!,
+      unitHardwareOptions: _texts(run.text(r.unitHardwareOptionsJson)!),
+      startedAt: run.integer(r.startedAt)!,
+      lastChangedAt: closing?.at ?? run.integer(r.lastChangedAt)!,
       answers: [
-        for (final a in answers)
+        for (final row in answers)
           HashedAnswer(
-            id: a.id,
-            stepKey: a.stepKey,
-            state: a.state,
-            timerStartedAt: a.timerStartedAt,
-            heldMs: a.heldMs,
+            id: row.integer(a.id)!,
+            stepKey: row.text(a.stepKey)!,
+            state: row.text(a.state)!,
+            timerStartedAt: row.integer(a.timerStartedAt),
+            heldMs: row.integer(a.heldMs),
           ),
       ],
       values: [
-        for (final v in values)
+        for (final row in values)
           HashedValue(
-            id: v.id,
-            answerId: v.answerId,
-            valueKey: v.valueKey,
-            cellId: v.cellId,
-            cellPosition: v.cellPosition,
-            cellTypeKey: v.cellTypeKey,
-            cellTechnology: v.cellTechnology,
-            batteryName: v.batteryName,
-            numberUnscaled: v.numberUnscaled,
-            numberScale: v.numberScale,
-            text: v.textValue,
+            id: row.integer(v.id)!,
+            answerId: row.integer(v.answerId)!,
+            valueKey: row.text(v.valueKey)!,
+            cellId: row.integer(v.cellId),
+            cellPosition: row.integer(v.cellPosition),
+            cellTypeKey: row.text(v.cellTypeKey),
+            cellTechnology: row.text(v.cellTechnology),
+            batteryName: row.text(v.batteryName),
+            numberUnscaled: row.integer(v.numberUnscaled),
+            numberScale: row.integer(v.numberScale),
+            text: row.text(v.textValue),
           ),
       ],
       warnings: [
-        for (final w in warnings)
+        for (final row in warnings)
           HashedWarning(
-            answerId: w.answerId,
-            answerValueId: w.answerValueId,
-            level: w.level,
-            cause: w.cause,
-            limitKey: w.limitKey,
-            limitSide: w.limitSide,
-            limitUnscaled: w.limitUnscaled,
-            limitScale: w.limitScale,
-            limitUnit: w.limitUnit,
-            limitNumberRaisesLevel: w.limitNumberRaisesLevel,
-            limitSource: w.limitSource,
-            limitEditedByUser: w.limitEditedByUser,
+            answerId: row.integer(w.answerId),
+            answerValueId: row.integer(w.answerValueId),
+            level: row.text(w.level)!,
+            cause: row.text(w.cause)!,
+            limitKey: row.text(w.limitKey),
+            limitSide: row.text(w.limitSide),
+            limitUnscaled: row.integer(w.limitUnscaled),
+            limitScale: row.integer(w.limitScale),
+            limitUnit: row.text(w.limitUnit),
+            limitNumberRaisesLevel: row.integer(w.limitNumberRaisesLevel),
+            limitDistanceUnscaled: row.integer(w.limitDistanceUnscaled),
+            limitDistanceScale: row.integer(w.limitDistanceScale),
+            limitDistanceRaisesLevel: row.integer(w.limitDistanceRaisesLevel),
+            limitSource: row.text(w.limitSource),
+            limitEditedByUser: row.integer(w.limitEditedByUser)!,
           ),
       ],
     );
+  }
+
+  /// The rows of [table] that [where] keeps, with every column, each text
+  /// read as its bytes (`CAST(... AS BLOB)`), so that SQLite hands over
+  /// bytes and nothing is decoded while it steps.
+  Future<List<_StoredRow>> _rowsOf(
+    TableInfo<Table, Object?> table,
+    Expression<bool> where,
+  ) async {
+    final bytes = <String, Expression<Uint8List>>{};
+    final columns = <Expression<Object>>[
+      for (final column in table.$columns)
+        if (column is GeneratedColumn<String>)
+          bytes[column.name] = column.cast<Uint8List>(DriftSqlType.blob)
+        else
+          column,
+    ];
+    final rows =
+        await (_db.selectOnly(table)
+              ..addColumns(columns)
+              ..where(where))
+            .get();
+    return [for (final row in rows) _StoredRow(row, bytes)];
   }
 
   @override
@@ -925,18 +1084,14 @@ class DriftLocalDatabase implements LocalDatabase {
     int? storedForm;
     String? computed;
     try {
+      final hash = _db.runs.contentHash.cast<Uint8List>(DriftSqlType.blob);
       final row =
           await (_db.selectOnly(_db.runs)
-                ..addColumns([_db.runs.contentHashForm])
+                ..addColumns([_db.runs.contentHashForm, hash])
                 ..where(_db.runs.id.equals(runId)))
               .getSingle();
       storedForm = row.read(_db.runs.contentHashForm);
-      final hash =
-          await (_db.selectOnly(_db.runs)
-                ..addColumns([_db.runs.contentHash])
-                ..where(_db.runs.id.equals(runId)))
-              .getSingle();
-      storedHash = hash.read(_db.runs.contentHash);
+      storedHash = _decodeStored(row.read(hash));
       if (storedForm == currentRunHashForm) {
         computed = runContentHash((await _hashedRun(runId))!);
       }
@@ -1077,6 +1232,15 @@ class DriftLocalDatabase implements LocalDatabase {
             numberRaisesLevel: r.limitNumberRaisesLevel == null
                 ? null
                 : r.limitNumberRaisesLevel == 1,
+            distance: r.limitDistanceUnscaled == null
+                ? null
+                : ExactDecimal.fromScaledInt(
+                    r.limitDistanceUnscaled!,
+                    r.limitDistanceScale!,
+                  ),
+            distanceRaisesLevel: r.limitDistanceRaisesLevel == null
+                ? null
+                : r.limitDistanceRaisesLevel == 1,
             source: r.limitSource,
             editedByUser: r.limitEditedByUser == 1,
           ),
@@ -1105,12 +1269,360 @@ class DriftLocalDatabase implements LocalDatabase {
         ];
       });
 
+  /// The rows of `PRAGMA [name]`, each as the value of its one column.
+  Future<List<Object?>> _pragma(String name) async => [
+    for (final row in await _db.customSelect('PRAGMA $name').get())
+      row.data.values.single,
+  ];
+
+  @override
+  Future<DatabaseEngine> databaseEngine() => _read(() async {
+    final version = FunctionCallExpression<String>('sqlite_version', const []);
+    final sourceId = FunctionCallExpression<String>(
+      'sqlite_source_id',
+      const [],
+    );
+    final row = await _db.selectExpressions([version, sourceId]).getSingle();
+    final text = row.read(version)!;
+    final parts = [for (final p in text.split('.')) int.parse(p)];
+    while (parts.length < 3) {
+      parts.add(0);
+    }
+    return DatabaseEngine(
+      version: text,
+      versionNumber: parts[0] * 1000000 + parts[1] * 1000 + parts[2],
+      sourceId: row.read(sourceId)!,
+      compileOptions: [
+        for (final option in await _pragma('compile_options'))
+          option! as String,
+      ],
+    );
+  });
+
+  @override
+  Future<ShippedWriteReport> writeShippedContent(ShippedContentRows rows) =>
+      _write(() => _writeShipped(rows));
+
+  Future<ShippedWriteReport> _writeShipped(ShippedContentRows rows) async {
+    for (final m in rows.models) {
+      _storable(m.modelKey, 'modelKey');
+      _storable(m.name, 'name');
+      for (final o in m.hardwareOptions) {
+        _storable(o, 'hardwareOptions');
+      }
+    }
+    for (final d in rows.definitions) {
+      _storable(d.modelKey, 'modelKey');
+      _storable(d.definitionKey, 'definitionKey');
+      _storable(d.version, 'version');
+      _storable(d.bodyJson, 'bodyJson');
+    }
+    for (final t in rows.cellTypes) {
+      _storable(t.typeKey, 'typeKey');
+    }
+    for (final l in rows.levels) {
+      _storable(l.cellTypeKey, 'cellTypeKey');
+      _storableLevel(l.levelKey, l.quantity, l.limit);
+    }
+    var inserted = 0;
+    var updated = 0;
+    var deleted = 0;
+    const shipped = 'shipped';
+
+    // The models, their numbers of cells and their hardware options.
+    final oldModels = {
+      for (final m in await _db.select(_db.models).get()) m.modelKey: m,
+    };
+    final modelIds = <String, int>{};
+    for (final m in rows.models) {
+      final old = oldModels[m.modelKey];
+      final int id;
+      if (old == null) {
+        id = await _db
+            .into(_db.models)
+            .insert(
+              ModelsCompanion.insert(
+                modelKey: m.modelKey,
+                name: Value(m.name),
+                origin: shipped,
+                retired: const Value(0),
+              ),
+            );
+        inserted++;
+      } else {
+        if (old.origin != shipped) {
+          throw StateError(
+            'a model that is not shipped holds the key of a shipped model',
+          );
+        }
+        id = old.id;
+        if (old.name != m.name || old.retired != 0) {
+          await (_db.update(_db.models)..where((x) => x.id.equals(id))).write(
+            ModelsCompanion(name: Value(m.name), retired: const Value(0)),
+          );
+          updated++;
+        }
+      }
+      modelIds[m.modelKey] = id;
+      final units = await (_db.select(
+        _db.units,
+      )..where((u) => u.modelId.equals(id))).get();
+      final counts = {
+        for (final c in await (_db.select(
+          _db.modelCellCounts,
+        )..where((c) => c.modelId.equals(id))).get())
+          c.cellCount,
+      };
+      for (final count in m.cellCounts.difference(counts)) {
+        await _db
+            .into(_db.modelCellCounts)
+            .insert(
+              ModelCellCountsCompanion.insert(modelId: id, cellCount: count),
+            );
+        inserted++;
+      }
+      final usedCounts = {for (final u in units) u.cellCount};
+      for (final count in counts.difference(m.cellCounts)) {
+        if (usedCounts.contains(count)) continue;
+        await (_db.delete(
+          _db.modelCellCounts,
+        )..where((c) => c.modelId.equals(id) & c.cellCount.equals(count))).go();
+        deleted++;
+      }
+      final options = {
+        for (final o in await (_db.select(
+          _db.modelHardwareOptions,
+        )..where((o) => o.modelId.equals(id))).get())
+          o.optionKey,
+      };
+      for (final option in m.hardwareOptions.difference(options)) {
+        await _db
+            .into(_db.modelHardwareOptions)
+            .insert(
+              ModelHardwareOptionsCompanion.insert(
+                modelId: id,
+                optionKey: option,
+              ),
+            );
+        inserted++;
+      }
+      final usedOptions = {
+        for (final o in await (_db.select(
+          _db.unitHardwareOptions,
+        )..where((o) => o.modelId.equals(id))).get())
+          o.optionKey,
+      };
+      for (final option in options.difference(m.hardwareOptions)) {
+        if (usedOptions.contains(option)) continue;
+        await (_db.delete(_db.modelHardwareOptions)
+              ..where((o) => o.modelId.equals(id) & o.optionKey.equals(option)))
+            .go();
+        deleted++;
+      }
+    }
+    for (final old in oldModels.values) {
+      if (old.origin == shipped &&
+          old.retired == 0 &&
+          !modelIds.containsKey(old.modelKey)) {
+        await (_db.update(_db.models)..where((x) => x.id.equals(old.id))).write(
+          const ModelsCompanion(retired: Value(1)),
+        );
+        updated++;
+      }
+    }
+
+    // The lists: one row per list and version; the same version with
+    // another body is written over in place.
+    final oldDefinitions = {
+      for (final d in await (_db.select(
+        _db.checklistDefinitions,
+      )..where((d) => d.origin.equals(shipped))).get())
+        (d.definitionKey, d.version): d,
+    };
+    final seen = <(String, String)>{};
+    for (final d in rows.definitions) {
+      final modelId =
+          modelIds[d.modelKey] ??
+          (throw ArgumentError.value(
+            d.definitionKey,
+            'definitions',
+            'a list of a model that is not shipped',
+          ));
+      final key = (d.definitionKey, d.version);
+      seen.add(key);
+      final old = oldDefinitions[key];
+      if (old == null) {
+        await _db
+            .into(_db.checklistDefinitions)
+            .insert(
+              ChecklistDefinitionsCompanion.insert(
+                modelId: modelId,
+                definitionKey: d.definitionKey,
+                version: d.version,
+                kind: Value(d.kind?.storageName),
+                origin: shipped,
+                altered: 0,
+                bodyJson: d.bodyJson,
+                retired: const Value(0),
+              ),
+            );
+        inserted++;
+        continue;
+      }
+      if (old.modelId != modelId ||
+          old.kind != d.kind?.storageName ||
+          old.bodyJson != d.bodyJson ||
+          old.retired != 0) {
+        await (_db.update(
+          _db.checklistDefinitions,
+        )..where((x) => x.id.equals(old.id))).write(
+          ChecklistDefinitionsCompanion(
+            modelId: Value(modelId),
+            kind: Value(d.kind?.storageName),
+            bodyJson: Value(d.bodyJson),
+            retired: const Value(0),
+          ),
+        );
+        updated++;
+      }
+    }
+    for (final MapEntry(:key, value: old) in oldDefinitions.entries) {
+      if (old.retired == 0 && !seen.contains(key)) {
+        await (_db.update(_db.checklistDefinitions)
+              ..where((x) => x.id.equals(old.id)))
+            .write(const ChecklistDefinitionsCompanion(retired: Value(1)));
+        updated++;
+      }
+    }
+
+    // The cell types.
+    final oldTypes = {
+      for (final t in await _db.select(_db.cellTypes).get()) t.typeKey: t,
+    };
+    final typeIds = <String, int>{};
+    for (final t in rows.cellTypes) {
+      final old = oldTypes[t.typeKey];
+      final technology = t.technology?.storageName;
+      if (old == null) {
+        typeIds[t.typeKey] = await _db
+            .into(_db.cellTypes)
+            .insert(
+              CellTypesCompanion.insert(
+                typeKey: t.typeKey,
+                technology: Value(technology),
+                retired: const Value(0),
+              ),
+            );
+        inserted++;
+        continue;
+      }
+      typeIds[t.typeKey] = old.id;
+      if (old.technology != technology || old.retired != 0) {
+        await (_db.update(
+          _db.cellTypes,
+        )..where((x) => x.id.equals(old.id))).write(
+          CellTypesCompanion(
+            technology: Value(technology),
+            retired: const Value(0),
+          ),
+        );
+        updated++;
+      }
+    }
+    for (final old in oldTypes.values) {
+      if (old.retired == 0 && !typeIds.containsKey(old.typeKey)) {
+        await (_db.update(_db.cellTypes)..where((x) => x.id.equals(old.id)))
+            .write(const CellTypesCompanion(retired: Value(1)));
+        updated++;
+      }
+    }
+
+    // The levels: a level that the user edited keeps its limit and its
+    // place.
+    final oldLevels = {
+      for (final l in await _db.select(_db.cellTypeLevels).get()) l.levelKey: l,
+    };
+    final seenLevels = <String>{};
+    for (final l in rows.levels) {
+      seenLevels.add(l.levelKey);
+      final cellTypeId = l.scope == LevelScope.type
+          ? typeIds[l.cellTypeKey] ??
+                (throw ArgumentError.value(
+                  l.levelKey,
+                  'levels',
+                  'a level of a cell type that is not shipped',
+                ))
+          : null;
+      final place = CellTypeLevelsCompanion(
+        appliesTo: Value(l.scope.storageName),
+        cellTypeId: Value(cellTypeId),
+        quantity: Value(l.quantity),
+        retired: const Value(0),
+      );
+      final old = oldLevels[l.levelKey];
+      if (old == null) {
+        await _db
+            .into(_db.cellTypeLevels)
+            .insert(
+              _levelColumns(l.limit).copyWith(
+                levelKey: Value(l.levelKey),
+                appliesTo: place.appliesTo,
+                cellTypeId: place.cellTypeId,
+                quantity: place.quantity,
+                edited: const Value(0),
+                retired: const Value(0),
+              ),
+            );
+        inserted++;
+        continue;
+      }
+      final update = _db.update(_db.cellTypeLevels)
+        ..where((x) => x.id.equals(old.id));
+      // A level that the user edited keeps its edit and the place it was
+      // made for: what it applies to, its cell type and its quantity. Only
+      // `retired` follows the file. The edit applies to a run only while
+      // that place is the shipped one (`editApplies`, lib/data/seeding;
+      // review of the correction round of part b, database B2).
+      if (old.edited == 1) {
+        if (old.retired == 0) continue;
+        await update.write(const CellTypeLevelsCompanion(retired: Value(0)));
+        updated++;
+        continue;
+      }
+      final samePlace =
+          old.appliesTo == l.scope.storageName &&
+          old.cellTypeId == cellTypeId &&
+          old.quantity == l.quantity &&
+          old.retired == 0;
+      if (samePlace && _levelLimit(old) == l.limit) continue;
+      await update.write(
+        _levelColumns(l.limit).copyWith(
+          appliesTo: place.appliesTo,
+          cellTypeId: place.cellTypeId,
+          quantity: place.quantity,
+          retired: place.retired,
+        ),
+      );
+      updated++;
+    }
+    for (final old in oldLevels.values) {
+      if (old.retired == 0 && !seenLevels.contains(old.levelKey)) {
+        await (_db.update(_db.cellTypeLevels)
+              ..where((x) => x.id.equals(old.id)))
+            .write(const CellTypeLevelsCompanion(retired: Value(1)));
+        updated++;
+      }
+    }
+    return ShippedWriteReport(
+      inserted: inserted,
+      updated: updated,
+      deleted: deleted,
+    );
+  }
+
   @override
   Future<ConnectionSettings> connectionSettings() => _read(() async {
-    Future<Object?> pragma(String name) async {
-      final row = await _db.customSelect('PRAGMA $name').getSingle();
-      return row.data.values.single;
-    }
+    Future<Object?> pragma(String name) async => (await _pragma(name)).single;
 
     return ConnectionSettings(
       journalMode: (await pragma('journal_mode'))! as String,
@@ -1127,6 +1639,7 @@ class DriftLocalDatabase implements LocalDatabase {
     id: r.id,
     unitId: r.unitId,
     definitionId: r.definitionId,
+    definitionKey: r.definitionKey,
     status: _enum(RunStatus.values, (v) => v.storageName, r.status),
     abortReason: r.abortReason,
     date: _date(r.runDate),
@@ -1138,6 +1651,7 @@ class DriftLocalDatabase implements LocalDatabase {
     buddy: r.buddy,
     definitionJson: r.definitionJson,
     cellTypesJson: r.cellTypesJson,
+    appTextsJson: r.appTextsJson,
     altered: r.altered == 1,
     definitionOrigin: _enum(
       Origin.values,
@@ -1164,6 +1678,99 @@ T _enum<T extends Enum>(
 
 int _bit(bool value) => value ? 1 : 0;
 
+/// The columns of [limit] in `cell_type_levels`: those of its form, the
+/// others null.
+CellTypeLevelsCompanion _levelColumns(LevelLimit limit) => switch (limit) {
+  BoundLevel() => CellTypeLevelsCompanion(
+    form: const Value('bound'),
+    level: Value(limit.level.storageName),
+    side: Value(limit.side.storageName),
+    numberRaisesLevel: Value(_bit(limit.numberRaisesLevel)),
+    valueUnscaled: Value(_scaled(limit.value)),
+    valueScale: Value(limit.value.scale),
+    distanceUnscaled: const Value(null),
+    distanceScale: const Value(null),
+    distanceRaisesLevel: const Value(null),
+    unit: Value(limit.unit),
+    partKey: const Value(null),
+  ),
+  ToleranceLevel() => CellTypeLevelsCompanion(
+    form: const Value('tolerance'),
+    level: Value(limit.level.storageName),
+    side: const Value(null),
+    numberRaisesLevel: const Value(null),
+    valueUnscaled: Value(_scaled(limit.centre)),
+    valueScale: Value(limit.centre.scale),
+    distanceUnscaled: Value(_scaled(limit.distance)),
+    distanceScale: Value(limit.distance.scale),
+    distanceRaisesLevel: Value(_bit(limit.distanceRaisesLevel)),
+    unit: Value(limit.unit),
+    partKey: const Value(null),
+  ),
+  PartLevel() => CellTypeLevelsCompanion(
+    form: const Value('part'),
+    level: const Value(null),
+    side: const Value(null),
+    numberRaisesLevel: const Value(null),
+    valueUnscaled: const Value(null),
+    valueScale: const Value(null),
+    distanceUnscaled: const Value(null),
+    distanceScale: const Value(null),
+    distanceRaisesLevel: const Value(null),
+    unit: const Value(null),
+    partKey: Value(limit.partKey),
+  ),
+  UndecidedLevel() => const CellTypeLevelsCompanion(
+    form: Value('undecided'),
+    level: Value(null),
+    side: Value(null),
+    numberRaisesLevel: Value(null),
+    valueUnscaled: Value(null),
+    valueScale: Value(null),
+    distanceUnscaled: Value(null),
+    distanceScale: Value(null),
+    distanceRaisesLevel: Value(null),
+    unit: Value(null),
+    partKey: Value(null),
+  ),
+};
+
+/// The limit that the columns of [r] hold.
+LevelLimit _levelLimit(CellTypeLevelRecord r) => switch (r.form) {
+  'bound' => BoundLevel(
+    level: _enum(WarningLevel.values, (v) => v.storageName, r.level!),
+    side: _enum(LimitSide.values, (v) => v.storageName, r.side!),
+    numberRaisesLevel: r.numberRaisesLevel == 1,
+    value: ExactDecimal.fromScaledInt(r.valueUnscaled!, r.valueScale!),
+    unit: r.unit!,
+  ),
+  'tolerance' => ToleranceLevel(
+    level: _enum(WarningLevel.values, (v) => v.storageName, r.level!),
+    centre: ExactDecimal.fromScaledInt(r.valueUnscaled!, r.valueScale!),
+    distance: ExactDecimal.fromScaledInt(r.distanceUnscaled!, r.distanceScale!),
+    distanceRaisesLevel: r.distanceRaisesLevel == 1,
+    unit: r.unit!,
+  ),
+  'part' => PartLevel(r.partKey!),
+  'undecided' => const UndecidedLevel(),
+  _ => throw StateError('unknown stored form of a level: ${r.form}'),
+};
+
+/// [_storable] for the texts of a level, before anything is written; the
+/// numbers are checked by [_scaled].
+void _storableLevel(String levelKey, String quantity, LevelLimit limit) {
+  _storable(levelKey, 'levelKey');
+  _storable(quantity, 'quantity');
+  switch (limit) {
+    case BoundLevel(:final unit) || ToleranceLevel(:final unit):
+      _storable(unit, 'unit');
+    case PartLevel(:final partKey):
+      _storable(partKey, 'partKey');
+    case UndecidedLevel():
+      break;
+  }
+}
+
 /// Whether [error] is a failure of SQLite itself, also when it comes from
 /// the isolate of the connection, as opposed to a content that this code
 /// cannot read.
@@ -1171,13 +1778,60 @@ bool _isFailureOfSqlite(Object error) =>
     (error is DriftRemoteException ? error.remoteCause : error)
         is SqliteException;
 
-/// Throws an [ArgumentError], before anything is written, when [text] holds
-/// half of a character: a lone UTF-16 surrogate, which UTF-8 cannot encode,
-/// so that SQLite would store U+FFFD in its place and the text would be
-/// changed without a word. The text itself is not put in the error: a diver
-/// typed it. [name] says which text it is.
+/// A row read by `_rowsOf`: its integers as SQLite gives them, its texts
+/// as their stored bytes, decoded only when asked.
+final class _StoredRow {
+  _StoredRow(this._row, this._bytes);
+
+  final TypedResult _row;
+  final Map<String, Expression<Uint8List>> _bytes;
+
+  int? integer(GeneratedColumn<int> column) => _row.read(column);
+
+  /// The text of [column] exactly as stored; a [FormatException] when its
+  /// bytes are not UTF-8.
+  String? text(GeneratedColumn<String> column) =>
+      _decodeStored(_row.read(_bytes[column.name]!));
+}
+
+/// The byte order mark, U+FEFF, as a character and as UTF-8.
+const String _byteOrderMark = '﻿';
+const List<int> _byteOrderMarkUtf8 = [0xEF, 0xBB, 0xBF];
+
+/// The text whose UTF-8 bytes are [bytes], exactly: a [FormatException] when
+/// they are not UTF-8. Dart's decoder drops one leading U+FEFF; it is put
+/// back, so that a text stored with one is read as it is stored.
+String? _decodeStored(Uint8List? bytes) {
+  if (bytes == null) return null;
+  final text = utf8.decode(bytes);
+  final leadingMark =
+      bytes.length >= _byteOrderMarkUtf8.length &&
+      bytes[0] == _byteOrderMarkUtf8[0] &&
+      bytes[1] == _byteOrderMarkUtf8[1] &&
+      bytes[2] == _byteOrderMarkUtf8[2];
+  return leadingMark ? '$_byteOrderMark$text' : text;
+}
+
+/// Throws an [ArgumentError], before anything is written, when [text] cannot
+/// be stored and read back exactly as it is given:
+/// - it holds half of a character, a lone UTF-16 surrogate, which UTF-8
+///   cannot encode, so that SQLite would store U+FFFD in its place;
+/// - it starts with U+FEFF, which SQLite stores but which Dart's UTF-8
+///   decoder, the one that reads every text of the database, drops when the
+///   text is read back (review of the corrections, N1).
+///
+/// Either way the text would be changed without a word. The text itself is
+/// not put in the error: a diver typed it (decision D7). [name] says which
+/// text it is.
 void _storable(String? text, String name) {
   if (text == null) return;
+  if (text.startsWith(_byteOrderMark)) {
+    throw ArgumentError(
+      'starts with U+FEFF (a byte order mark), which the database cannot '
+      'give back as it is',
+      name,
+    );
+  }
   for (var i = 0; i < text.length; i++) {
     final unit = text.codeUnitAt(i);
     if (unit < 0xD800 || unit > 0xDFFF) continue;

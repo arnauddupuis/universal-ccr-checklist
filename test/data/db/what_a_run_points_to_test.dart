@@ -33,16 +33,18 @@ const _beyond = 'value about a cell beyond the cells of its run';
 
 /// The columns of a run, in the order of [runOf].
 const _runColumns =
-    'id, unit_id, definition_id, status, run_date, origin, definition_json, '
-    'cell_types_json, altered, definition_origin, unit_cell_count, '
-    'unit_hardware_options_json, started_at, last_changed_at';
+    'id, unit_id, definition_id, definition_key, status, run_date, origin, '
+    'definition_json, cell_types_json, app_texts_json, altered, '
+    'definition_origin, unit_cell_count, unit_hardware_options_json, '
+    'started_at, last_changed_at';
 
 /// A SELECT of the values of [_runColumns] for a run in progress of the
 /// definition [definition] on the unit [unit], whose copies are right, under
 /// the key [id] (null: the one SQLite chooses).
 String runOf(int unit, int definition, {Object? id}) =>
-    'SELECT ${id ?? 'NULL'}, u.id, d.id, \'in_progress\', \'2026-01-02\', '
-    "'app', d.body_json, '[]', d.altered, d.origin, u.cell_count, "
+    'SELECT ${id ?? 'NULL'}, u.id, d.id, d.definition_key, \'in_progress\', '
+    "'2026-01-02', 'app', d.body_json, '[]', '[]', d.altered, d.origin, "
+    'u.cell_count, '
     "(SELECT json_group_array(option_key) FROM (SELECT option_key FROM "
     'unit_hardware_options WHERE unit_id = u.id ORDER BY option_key)), 0, 0 '
     'FROM units u, checklist_definitions d '
@@ -165,7 +167,10 @@ void main() {
         final s = f.s;
         for (final (table, id) in [
           ('units', s.unitId),
+          // The definition of the run in progress, and the one of the
+          // closed runs.
           ('checklist_definitions', s.definitionId),
+          ('checklist_definitions', f.closedRunsDefinitionId),
           ('cells', s.cellId),
           ('models', s.modelId),
         ]) {
@@ -234,16 +239,18 @@ void main() {
             'UPDATE cells SET unit_id = ${o.unitId} WHERE id = ${s.cellId}',
             'cells',
           ),
-          (
-            "UPDATE checklist_definitions SET kind = 'reminder' "
-                'WHERE id = ${s.definitionId}',
-            'checklist_definitions',
-          ),
-          (
-            'UPDATE checklist_definitions SET model_id = ${o.modelId} '
-                'WHERE id = ${s.definitionId}',
-            'checklist_definitions',
-          ),
+          for (final d in [s.definitionId, f.closedRunsDefinitionId]) ...[
+            (
+              "UPDATE checklist_definitions SET kind = 'reminder' "
+                  'WHERE id = $d',
+              'checklist_definitions',
+            ),
+            (
+              'UPDATE checklist_definitions SET model_id = ${o.modelId} '
+                  'WHERE id = $d',
+              'checklist_definitions',
+            ),
+          ],
           (
             'UPDATE units SET model_id = ${o.modelId} WHERE id = ${s.unitId}',
             'units',
@@ -354,6 +361,7 @@ void main() {
             date: CalendarDate(2026, 1, 2),
             origin: RunOrigin.app,
             cellTypesJson: inventedCellTypesJson,
+            appTextsJson: inventedAppTextsJson,
           ),
         ),
         throwsA(
@@ -456,24 +464,41 @@ void main() {
           "INSERT INTO cell_types (type_key, technology) VALUES ('invented-t2', "
           "'solidState')",
         )
+        // What the seeding writes on a model: its name, and whether the
+        // installed application still ships it.
+        ..execute(
+          "UPDATE models SET name = NULL, retired = 1 WHERE id = ${s.modelId}",
+        )
         ..execute(
           "UPDATE models SET name = 'Renamed', model_key = 'invented-renamed', "
-          "origin = 'imported' WHERE id = ${s.modelId}",
+          "origin = 'imported', retired = 0 WHERE id = ${s.modelId}",
         )
         ..execute(
           "UPDATE checklist_definitions SET body_json = '{\"invented\": 2}', "
           "version = '2', origin = 'created', altered = 1, "
           'copied_from_id = ${o.definitionId} WHERE id = ${s.definitionId}',
         )
+        // The definition of the closed runs, created and altered.
+        ..execute(
+          "UPDATE checklist_definitions SET body_json = '{\"invented\": 3}', "
+          "version = '3', origin = 'imported', altered = 0, "
+          'copied_from_id = ${o.definitionId} '
+          'WHERE id = ${f.closedRunsDefinitionId}',
+        )
+        // Shipped, then retired by the seeding.
+        ..execute(
+          "UPDATE checklist_definitions SET origin = 'shipped', retired = 1 "
+          'WHERE id = ${f.closedRunsDefinitionId}',
+        )
         ..execute(
           "UPDATE cell_types SET type_key = 'invented-renamed-type', "
-          "technology = 'solidState' WHERE id = ${s.cellTypeId}",
+          "technology = 'solidState', retired = 1 WHERE id = ${s.cellTypeId}",
         )
         ..execute(
           "UPDATE cell_type_levels SET level_key = 'invented-renamed-level', "
-          "factor = 'invented-other-factor', side = 'high', level = "
+          "quantity = 'invented-other-quantity', side = 'high', level = "
           "'critical', value_unscaled = 1, value_scale = 0, unit = 'V', "
-          'number_raises_level = 1, edited = 1 '
+          'number_raises_level = 1, edited = 1, retired = 1 '
           'WHERE cell_type_id = ${s.cellTypeId}',
         )
         ..execute(
@@ -507,7 +532,7 @@ void main() {
         );
       final layer = await openIn(f.dir);
       final report = await layer.verifyClosedRunHashes();
-      expect(report.checkedRuns, 2);
+      expect(report.checkedRuns, f.closed.length);
       expect(report.mismatches, isEmpty);
       await layer.completeRun(f.open);
       expect(await layer.verifyRunHash(f.open), isNull);
@@ -615,7 +640,7 @@ void main() {
       ..execute("UPDATE models SET name = 'Renamed' WHERE id = ${s.modelId}")
       ..execute(
         'UPDATE checklist_definitions SET body_json = \'{"invented": 2}\' '
-        'WHERE id = ${s.definitionId}',
+        'WHERE id IN (${s.definitionId}, ${f.closedRunsDefinitionId})',
       )
       ..execute(
         "UPDATE cells SET manufacture_date = '2025-08', installation_date = "
@@ -624,7 +649,7 @@ void main() {
       );
     final layer = await openIn(f.dir);
     final report = await layer.verifyClosedRunHashes();
-    expect(report.checkedRuns, 2);
+    expect(report.checkedRuns, f.closed.length);
     expect(report.mismatches, isEmpty);
     await layer.close();
   });
@@ -673,6 +698,20 @@ void main() {
       'still be deleted', () async {
     final f = await makeFixture();
     final db = rawOpen(f.dir)..execute('PRAGMA foreign_keys = ON');
+    const tables = ['cells', 'units', 'checklist_definitions', 'models'];
+    int count(String t) =>
+        db.select('SELECT count(*) AS n FROM "$t"').single['n'] as int;
+    // The rows of the fixture, which runs point to: the shipped definition,
+    // the created one copied from it, the imported one and an older shipped
+    // one; the galvanic cell and the solid state cell; one unit and one
+    // model.
+    final before = {for (final t in tables) t: count(t)};
+    expect(before, {
+      'cells': 2,
+      'units': 1,
+      'checklist_definitions': 4,
+      'models': 1,
+    });
     final o = addOthers(db, f);
     db
       ..execute('DELETE FROM cells WHERE id = ${o.cellId}')
@@ -682,12 +721,8 @@ void main() {
         'DELETE FROM checklist_definitions WHERE id = ${o.definitionId}',
       )
       ..execute('DELETE FROM models WHERE id = ${o.modelId}');
-    for (final t in ['cells', 'units', 'checklist_definitions', 'models']) {
-      expect(
-        db.select('SELECT count(*) AS n FROM "$t"').single['n'],
-        1,
-        reason: t,
-      );
+    for (final t in tables) {
+      expect(count(t), before[t], reason: t);
     }
   });
 }

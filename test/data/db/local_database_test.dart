@@ -80,6 +80,7 @@ Future<int> startRunOn(
     time: time,
     origin: RunOrigin.typed,
     cellTypesJson: inventedCellTypesJson,
+    appTextsJson: inventedAppTextsJson,
   ),
 );
 
@@ -192,6 +193,7 @@ void main() {
             origin: Origin.shipped,
             cellCounts: {3, 4},
             hardwareOptions: {'invented-option'},
+            retired: false,
           ),
         );
         expect((await db.model(o.modelId))!.cellCounts, {2});
@@ -359,6 +361,7 @@ void main() {
               date: CalendarDate(2026, 1, 2),
               origin: RunOrigin.app,
               cellTypesJson: inventedCellTypesJson,
+              appTextsJson: inventedAppTextsJson,
             ),
           ),
           throwsConstraint(ConstraintKind.rule),
@@ -372,6 +375,7 @@ void main() {
             date: CalendarDate(2026, 1, 2),
             origin: RunOrigin.app,
             cellTypesJson: inventedCellTypesJson,
+            appTextsJson: inventedAppTextsJson,
           ),
         ),
         throwsStateError,
@@ -384,6 +388,7 @@ void main() {
             date: CalendarDate(2026, 1, 2),
             origin: RunOrigin.app,
             cellTypesJson: inventedCellTypesJson,
+            appTextsJson: inventedAppTextsJson,
           ),
         ),
         throwsStateError,
@@ -519,28 +524,102 @@ void main() {
       final shipped = (await db.levelsOf(s.cellTypeId)).single;
       expect(shipped.edited, isFalse);
       expect(shipped.levelKey, 'invented-level');
-      expect(shipped.factor, 'invented-factor');
-      expect(shipped.side, LimitSide.low);
-      expect(shipped.level, WarningLevel.warning);
-      expect(shipped.value, ExactDecimal.parse('7.25'));
-      expect(shipped.unit, 'mV');
-      expect(shipped.numberRaisesLevel, isFalse);
-      await db.editLevel(shipped.id!, ExactDecimal.parse('7.50'));
+      expect(shipped.quantity, 'millivoltsInAir');
+      expect(shipped.scope, LevelScope.type);
+      expect(shipped.cellTypeId, s.cellTypeId);
+      expect(shipped.limit, inventedLevel().limit);
+      final bound = shipped.limit as BoundLevel;
+      await db.editLevel(
+        shipped.id!,
+        BoundLevel(
+          level: bound.level,
+          side: bound.side,
+          numberRaisesLevel: bound.numberRaisesLevel,
+          value: ExactDecimal.parse('7.50'),
+          unit: bound.unit,
+        ),
+      );
       final edited = (await db.levelsOf(s.cellTypeId)).single;
       expect(edited.edited, isTrue);
-      expect(edited.value.toString(), '7.50');
+      expect((edited.limit as BoundLevel).value.toString(), '7.50');
       expect(edited == shipped, isFalse);
       expect(edited, (await db.levelsOf(s.cellTypeId)).single);
       expect(
         edited.hashCode,
         (await db.levelsOf(s.cellTypeId)).single.hashCode,
       );
+      await expectLater(db.editLevel(999, bound), throwsStateError);
+      // Only a bound or a tolerance is edited: a part or an undecided limit
+      // is not a number the user can give.
       await expectLater(
-        db.editLevel(999, ExactDecimal.parse('1')),
-        throwsStateError,
+        db.editLevel(shipped.id!, const PartLevel('invented-part')),
+        throwsArgumentError,
+      );
+      await expectLater(
+        db.editLevel(shipped.id!, const UndecidedLevel()),
+        throwsArgumentError,
       );
       await db.close();
     });
+
+    test(
+      'an edit is refused, before anything is written, in a unit that the '
+      'quantity of the level does not allow, on a level whose limit is that '
+      'of a part of a worksheet definition, and on a level of a quantity '
+      'the file format does not know (review of part b, seeding, S1)',
+      () async {
+        final db = await openIn(testFolder());
+        final s = await seed(db);
+        final part = await db.addCellType(
+          typeKey: 'invented-part-type',
+          technology: CellTechnology.galvanic,
+          levels: const [
+            CellTypeLevel(
+              levelKey: 'invented-part-level',
+              scope: LevelScope.type,
+              quantity: 'linearity',
+              limit: PartLevel('invented.WP4'),
+            ),
+            CellTypeLevel(
+              levelKey: 'invented-unknown-quantity',
+              scope: LevelScope.type,
+              quantity: 'invented-quantity',
+              limit: UndecidedLevel(),
+            ),
+          ],
+        );
+        final shipped = (await db.levelsOf(s.cellTypeId)).single;
+        final [partLevel, unknown] = await db.levelsOf(part);
+        BoundLevel inUnit(String unit) => BoundLevel(
+          level: WarningLevel.warning,
+          side: LimitSide.low,
+          numberRaisesLevel: false,
+          value: ExactDecimal.parse('7.5'),
+          unit: unit,
+        );
+        final before = await db.levels();
+        // The quantity of the invented level is millivolts in air: in mV only.
+        for (final unit in ['years', 'V', '%', 'invented-unit']) {
+          await expectLater(
+            db.editLevel(shipped.id!, inUnit(unit)),
+            throwsArgumentError,
+            reason: unit,
+          );
+        }
+        await expectLater(
+          db.editLevel(partLevel.id!, inUnit('%')),
+          throwsArgumentError,
+        );
+        await expectLater(
+          db.editLevel(unknown.id!, inUnit('mV')),
+          throwsArgumentError,
+        );
+        expect(await db.levels(), before);
+        await db.editLevel(shipped.id!, inUnit('mV'));
+        expect((await db.levelsOf(s.cellTypeId)).single.edited, isTrue);
+        await db.close();
+      },
+    );
 
     test('the cell types, each with its levels, and the kind of a cell as the '
         'file format writes it', () async {
@@ -561,6 +640,7 @@ void main() {
           id: solid,
           typeKey: 'invented-solid',
           technology: CellTechnology.solidState,
+          retired: false,
           levels: const [],
         ),
       );
@@ -624,6 +704,7 @@ void main() {
           date: CalendarDate(2026, 1, 2),
           origin: RunOrigin.app,
           cellTypesJson: inventedCellTypesJson,
+          appTextsJson: inventedAppTextsJson,
         ),
       );
       expect((await db.run(runId))!.altered, isTrue);
@@ -668,6 +749,7 @@ void main() {
           date: CalendarDate(2026, 1, 2),
           origin: RunOrigin.app,
           cellTypesJson: inventedCellTypesJson,
+          appTextsJson: inventedAppTextsJson,
         ),
       );
       await db.abortRun(runId, reason: null);
@@ -1462,18 +1544,16 @@ void main() {
           id: 1,
           typeKey: 't',
           technology: CellTechnology.galvanic,
+          retired: false,
           levels: [],
         );
         expect(
           () => type.levels.add(
-            CellTypeLevel(
+            const CellTypeLevel(
               levelKey: 'l',
-              factor: 'f',
-              side: LimitSide.high,
-              level: WarningLevel.info,
-              value: ExactDecimal.parse('1'),
-              unit: 'u',
-              numberRaisesLevel: true,
+              scope: LevelScope.all,
+              quantity: 'q',
+              limit: UndecidedLevel(),
             ),
           ),
           throwsUnsupportedError,
@@ -1496,6 +1576,7 @@ void main() {
             origin: Origin.created,
             cellCounts: {3, 4},
             hardwareOptions: {'o'},
+            retired: false,
           ),
           isNot(model),
         );
@@ -1539,6 +1620,7 @@ void main() {
           date: CalendarDate(2026, 1, 2),
           origin: RunOrigin.app,
           cellTypesJson: '[]',
+          appTextsJson: inventedAppTextsJson,
         );
         expect(
           run,
@@ -1548,6 +1630,7 @@ void main() {
             date: CalendarDate(2026, 1, 2),
             origin: RunOrigin.app,
             cellTypesJson: '[]',
+            appTextsJson: inventedAppTextsJson,
           ),
         );
         expect(

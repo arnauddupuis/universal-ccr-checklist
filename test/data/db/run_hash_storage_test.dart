@@ -57,6 +57,7 @@ HashedRun readRaw(raw.Database db, int runId) {
   return HashedRun(
     unitId: r['unit_id'] as int,
     definitionId: r['definition_id'] as int,
+    definitionKey: r['definition_key'] as String,
     status: r['status'] as String,
     abortReason: r['abort_reason'] as String?,
     date: r['run_date'] as String,
@@ -68,6 +69,7 @@ HashedRun readRaw(raw.Database db, int runId) {
     buddy: r['buddy'] as String?,
     definitionJson: r['definition_json'] as String,
     cellTypesJson: r['cell_types_json'] as String,
+    appTextsJson: r['app_texts_json'] as String,
     altered: r['altered'] as int,
     definitionOrigin: r['definition_origin'] as String,
     unitCellCount: r['unit_cell_count'] as int,
@@ -118,6 +120,9 @@ HashedRun readRaw(raw.Database db, int runId) {
           limitScale: w['limit_scale'] as int?,
           limitUnit: w['limit_unit'] as String?,
           limitNumberRaisesLevel: w['limit_number_raises_level'] as int?,
+          limitDistanceUnscaled: w['limit_distance_unscaled'] as int?,
+          limitDistanceScale: w['limit_distance_scale'] as int?,
+          limitDistanceRaisesLevel: w['limit_distance_raises_level'] as int?,
           limitSource: w['limit_source'] as String?,
           limitEditedByUser: w['limit_edited_by_user'] as int,
         ),
@@ -172,13 +177,13 @@ void main() {
       expect(row['content_hash_form'], currentRunHashForm);
       expect(row['content_hash'], runContentHash(readRaw(db, id)));
     }
-    // The completed and the aborted runs hold the same invented content
-    // but their status, reason and identifiers: different hashes.
+    // The closed runs hold the same invented content but their status,
+    // reason, instants, origins and identifiers: different hashes.
     final hashes = db
         .select('SELECT content_hash FROM runs WHERE content_hash IS NOT NULL')
         .map((r) => r['content_hash'])
         .toSet();
-    expect(hashes, hasLength(2));
+    expect(hashes, hasLength(f.closed.length));
     expect(
       db.select('SELECT content_hash FROM runs WHERE id = ?', [
         f.open,
@@ -194,7 +199,7 @@ void main() {
     for (var i = 0; i < 2; i++) {
       final db = await openIn(f.dir);
       final report = await db.verifyClosedRunHashes();
-      expect(report.checkedRuns, 2);
+      expect(report.checkedRuns, f.closed.length);
       expect(report.mismatches, isEmpty);
       expect(await db.verifyRunHash(f.completed), isNull);
       expect(await db.verifyRunHash(f.aborted), isNull);
@@ -236,7 +241,7 @@ void main() {
         [f.completed],
       );
     final report = await db.verifyClosedRunHashes();
-    expect(report.checkedRuns, 2);
+    expect(report.checkedRuns, f.closed.length);
     expect(report.mismatches.map((m) => m.runId), [f.completed]);
     final mismatch = report.mismatches.single;
     final stored = tool.select('SELECT content_hash FROM runs WHERE id = ?', [
@@ -396,7 +401,7 @@ void main() {
         computedHash: null,
       );
       final report = await layer.verifyClosedRunHashes();
-      expect(report.checkedRuns, 2, reason: what);
+      expect(report.checkedRuns, f.closed.length, reason: what);
       expect(report.mismatches, [expected], reason: what);
       expect(await layer.verifyRunHash(f.completed), expected, reason: what);
       expect(await layer.verifyRunHash(f.aborted), isNull, reason: what);
@@ -409,6 +414,111 @@ void main() {
       }
       expect(await layer.verifyRunHash(f.completed), isNull, reason: what);
     }
+    await layer.close();
+  });
+
+  test('CHK-37 after the verification met a run that it cannot read, the '
+      'last one it lists, the layer still writes once another connection has '
+      'written: no statement is left half read', () async {
+    final f = await makeFixture();
+    final layer = await openIn(f.dir);
+    final db = behindTheTriggers(f);
+    // The aborted run made in the application is the last one that the
+    // verification lists: no sound run is read after it, which would reset a
+    // statement left half read.
+    final listed = db
+        .select(
+          "SELECT id FROM runs WHERE status <> 'in_progress' "
+          'OR content_hash IS NOT NULL ORDER BY id',
+        )
+        .map((r) => r['id'] as int)
+        .toList();
+    final last = f.app;
+    expect(listed.last, last);
+    var n = 0;
+    for (final (table, column, where) in [
+      ('runs', 'notes', 'id = ?'),
+      ('runs', 'content_hash', 'id = ?'),
+      ('recorded_warnings', 'cause', 'run_id = ?'),
+    ]) {
+      final what = '$table.$column';
+      db.execute(
+        "UPDATE \"$table\" SET \"$column\" = CAST(x'ff' AS TEXT) WHERE $where",
+        [last],
+      );
+      for (final verify in <Future<Object?> Function()>[
+        layer.verifyClosedRunHashes,
+        () => layer.verifyRunHash(last),
+      ]) {
+        await verify();
+        // Another connection writes, then the layer writes.
+        db.execute('UPDATE units SET name = ? WHERE id = ?', [
+          'Invented name ${n++}',
+          f.s.unitId,
+        ]);
+        await layer.saveRunText(f.open, RunTextField.notes, 'Invented $n');
+      }
+      final report = await layer.verifyClosedRunHashes();
+      expect(report.checkedRuns, f.closed.length, reason: what);
+      expect(report.mismatches.map((m) => m.runId), [last], reason: what);
+      expect(report.mismatches.single.computedHash, isNull, reason: what);
+    }
+    db.execute('UPDATE units SET name = ? WHERE id = ?', [
+      'Invented last name',
+      f.s.unitId,
+    ]);
+    await layer.completeRun(f.open);
+    final report = await layer.verifyClosedRunHashes();
+    expect(report.checkedRuns, f.closed.length + 1);
+    expect(report.mismatches.map((m) => m.runId), [last]);
+    expect(await layer.verifyRunHash(f.open), isNull);
+    await layer.close();
+  });
+
+  test('CHK-37 a U+FEFF put in front of a text of a closed run behind the '
+      'triggers is found: the verification reads every text as it is '
+      'stored', () async {
+    final f = await makeFixture();
+    final layer = await openIn(f.dir);
+    final db = behindTheTriggers(f);
+    for (final (table, column) in [
+      ('runs', 'notes'),
+      ('answer_values', 'text_value'),
+      ('recorded_warnings', 'cause'),
+    ]) {
+      final what = '$table.$column';
+      final key = table == 'runs' ? 'id' : 'run_id';
+      db.execute(
+        "UPDATE \"$table\" SET \"$column\" = CAST(x'efbbbf' AS TEXT) || "
+        '"$column" WHERE $key = ? AND "$column" IS NOT NULL',
+        [f.completed],
+      );
+      final mismatch = await layer.verifyRunHash(f.completed);
+      expect(mismatch, isNotNull, reason: what);
+      expect(mismatch!.computedHash, isNotNull, reason: what);
+      db.execute(
+        'UPDATE "$table" SET "$column" = substr("$column", 2) '
+        'WHERE $key = ? AND "$column" IS NOT NULL',
+        [f.completed],
+      );
+      expect(await layer.verifyRunHash(f.completed), isNull, reason: what);
+    }
+    await layer.close();
+  });
+
+  test('a failure of SQLite itself while the runs are checked (a run table '
+      'dropped behind the triggers) is thrown, not reported as a mismatch '
+      'of every run', () async {
+    final f = await makeFixture();
+    final layer = await openIn(f.dir);
+    behindTheTriggers(f).execute('DROP TABLE recorded_warnings');
+    final failure = isA<DatabaseFailureException>().having(
+      (e) => e.message,
+      'message',
+      contains('no such table'),
+    );
+    await expectLater(layer.verifyClosedRunHashes(), throwsA(failure));
+    await expectLater(layer.verifyRunHash(f.completed), throwsA(failure));
     await layer.close();
   });
 
@@ -433,6 +543,8 @@ void main() {
         true,
         [
           'UPDATE checklist_definitions SET id = id + 100',
+          'UPDATE checklist_definitions '
+              'SET copied_from_id = copied_from_id + 100',
           'UPDATE runs SET definition_id = definition_id + 100',
         ],
       ),
@@ -475,15 +587,21 @@ void main() {
     ];
     for (final (what, seen, statements) in cases) {
       final f = await makeFixture();
+      // The layer opens the file first: a file whose triggers are gone is
+      // refused when it is opened (checkTheFile, the kept schema).
+      final layer = await openIn(f.dir);
       final db = behindTheTriggers(f);
       for (final statement in statements) {
         db.execute(statement);
       }
       expect(db.select('PRAGMA foreign_key_check'), isEmpty, reason: what);
-      final layer = await openIn(f.dir);
       final report = await layer.verifyClosedRunHashes();
-      expect(report.checkedRuns, 2, reason: what);
-      expect(report.mismatches, hasLength(seen ? 2 : 0), reason: what);
+      expect(report.checkedRuns, f.closed.length, reason: what);
+      expect(
+        report.mismatches,
+        hasLength(seen ? f.closed.length : 0),
+        reason: what,
+      );
       await layer.close();
     }
   });
@@ -503,7 +621,7 @@ void main() {
       f.completed,
     ]);
     final report = await layer.verifyClosedRunHashes();
-    expect(report.checkedRuns, 2);
+    expect(report.checkedRuns, f.closed.length);
     expect(report.mismatches.map((m) => m.runId), [f.completed]);
     expect(await layer.verifyRunHash(f.completed), isNotNull);
     db.execute(
@@ -512,7 +630,7 @@ void main() {
       [f.completed],
     );
     final blind = await layer.verifyClosedRunHashes();
-    expect(blind.checkedRuns, 1);
+    expect(blind.checkedRuns, f.closed.length - 1);
     expect(blind.mismatches, isEmpty);
     await layer.close();
   });

@@ -50,9 +50,32 @@ Future<LocalDatabase> openLocalDatabaseWithTemp(Directory dir) {
 /// An invented definition body, a JSON text: this layer never reads it.
 const String inventedDefinitionJson = '{"invented": "fixture"}';
 
-/// An invented frozen copy of the cell-type levels: an empty JSON array, as
-/// for a checklist that has no cell level.
+/// An invented frozen copy of the cell types file: an empty JSON array (this
+/// layer never reads it).
 const String inventedCellTypesJson = '[]';
+
+/// An invented frozen copy of the application texts file, a JSON text in no
+/// format that the application reads (this layer never reads it).
+const String inventedAppTextsJson = '{"invented": "application texts"}';
+
+/// An invented level of a cell type: a bound, invented. Its quantity is a
+/// word of the file format (the database refuses an edit in a unit that the
+/// quantity of the level does not allow); its number is invented.
+CellTypeLevel inventedLevel({
+  String levelKey = 'invented-level',
+  String value = '7.25',
+}) => CellTypeLevel(
+  levelKey: levelKey,
+  scope: LevelScope.type,
+  quantity: 'millivoltsInAir',
+  limit: BoundLevel(
+    level: WarningLevel.warning,
+    side: LimitSide.low,
+    numberRaisesLevel: false,
+    value: ExactDecimal.parse(value),
+    unit: 'mV',
+  ),
+);
 
 /// The identifiers of the invented data of [seed].
 class Seeded {
@@ -95,17 +118,7 @@ Future<Seeded> seed(LocalDatabase db) async {
   final cellTypeId = await db.addCellType(
     typeKey: 'invented-type',
     technology: CellTechnology.galvanic,
-    levels: [
-      CellTypeLevel(
-        levelKey: 'invented-level',
-        factor: 'invented-factor',
-        side: LimitSide.low,
-        level: WarningLevel.warning,
-        value: ExactDecimal.parse('7.25'),
-        unit: 'mV',
-        numberRaisesLevel: false,
-      ),
-    ],
+    levels: [inventedLevel()],
   );
   final cellId = await db.addCell(
     NewCell(
@@ -144,26 +157,70 @@ Future<int> startInventedRun(LocalDatabase db, Seeded s) => db.startRun(
     origin: RunOrigin.app,
     diverName: 'Invented diver',
     cellTypesJson: inventedCellTypesJson,
+    appTextsJson: inventedAppTextsJson,
   ),
 );
 
+/// An invented frozen copy of the cell types file that is not empty, for
+/// the closed runs of [closedRun]: invented keys and numbers, in no format
+/// that the application reads (this layer never reads it).
+const String inventedLevelsJson =
+    '[{"invented-type":"invented-type","levels":'
+    '[{"invented-level":"invented-level","value":"7.25"}]}]';
+
+/// An invented frozen copy of the application texts file for the closed runs
+/// of [closedRun], other than [inventedAppTextsJson].
+const String inventedClosedAppTextsJson =
+    '{"invented": "application texts of a closed run"}';
+
 /// A run of [s] that holds a value in every field of the canonical form of
 /// its hash (docs/step-7/database.md, "Fields of version 1"): its texts, a
-/// timer and the time held, a value about a cell, a value about a battery
-/// with a number and a text, and a warning about the answer and the value
-/// with a whole limit edited by the user; then completed ([aborted] false)
-/// or aborted, with a reason. So that a migration that loses any field of a
-/// closed run changes its hash. Returns its identifier.
+/// timer and the time held, steps passed, failed, skipped and not answered,
+/// a value about a cell, a value about a battery with a number and a text, a
+/// warning about the answer and the value with a whole bound edited by the
+/// user, a warning of another level on the other side, and a warning of a
+/// third level whose limit is a centre and a tolerance; then completed
+/// ([aborted] false) or aborted, with a reason. So that a migration that
+/// loses any field of a closed run, or reads one of its words otherwise,
+/// changes its hash. [solidStateCellId], when given, is a cell of a solid
+/// state type, which the run holds a value about too.
+///
+/// Where a field has a value that a default would also give, the run holds
+/// another one (review of the corrections, N3): it is typed from paper, its
+/// copy of the levels is not empty, and it runs [definitionId] when given (a
+/// created, altered definition in `makeFixture`). Its frozen copies of the
+/// cell types and application texts files are [cellTypesJson] and
+/// [appTextsJson] (`makeFixture` gives copies that decode). Its closing instant comes
+/// after its start only on a database whose clock moves (`makeFixture`).
+/// Returns its identifier.
 Future<int> closedRun(
   LocalDatabase db,
   Seeded s, {
   required bool aborted,
+  int? definitionId,
+  String cellTypesJson = inventedLevelsJson,
+  String appTextsJson = inventedClosedAppTextsJson,
+  RunOrigin origin = RunOrigin.typed,
+  int? solidStateCellId,
 }) async {
-  final runId = await startInventedRun(db, s);
+  final runId = await db.startRun(
+    NewRun(
+      unitId: s.unitId,
+      definitionId: definitionId ?? s.definitionId,
+      date: CalendarDate(2026, 1, 2),
+      time: ClockTime(3, 4),
+      origin: origin,
+      diverName: 'Invented diver',
+      cellTypesJson: cellTypesJson,
+      appTextsJson: appTextsJson,
+    ),
+  );
   await db.saveRunText(runId, RunTextField.notes, 'Invented notes');
   await db.saveRunText(runId, RunTextField.location, 'Invented location');
   await db.saveRunText(runId, RunTextField.buddy, 'Invented buddy');
   await db.saveStepState(runId, 'invented.R1', StepState.passed);
+  await db.saveStepState(runId, 'invented.R3', StepState.failed);
+  await db.saveStepState(runId, 'invented.R4', StepState.skipped);
   await db.saveStepTimer(
     runId,
     'invented.R1',
@@ -185,6 +242,15 @@ Future<int> closedRun(
     number: ExactDecimal.parse('3.4'),
     text: 'Invented text',
   );
+  if (solidStateCellId != null) {
+    await db.saveValue(
+      runId,
+      'invented.R1',
+      'mv-air',
+      subject: CellSubject(solidStateCellId),
+      number: ExactDecimal.parse('8.75'),
+    );
+  }
   final answers = await db.answersOf(runId);
   await db.recordWarning(
     NewWarning(
@@ -201,6 +267,39 @@ Future<int> closedRun(
         numberRaisesLevel: true,
         source: 'user',
         editedByUser: true,
+      ),
+    ),
+  );
+  await db.recordWarning(
+    NewWarning(
+      runId: runId,
+      level: WarningLevel.critical,
+      cause: 'invented-other-cause',
+      answerId: answers.first.id,
+      limit: AppliedLimit(
+        limitKey: 'invented-other-limit',
+        side: LimitSide.high,
+        value: ExactDecimal.parse('12.5'),
+        unit: 'V',
+        numberRaisesLevel: false,
+        source: 'printed',
+        editedByUser: false,
+      ),
+    ),
+  );
+  await db.recordWarning(
+    NewWarning(
+      runId: runId,
+      level: WarningLevel.warning,
+      cause: 'invented-tolerance-cause',
+      answerValueId: valueId,
+      limit: AppliedLimit(
+        limitKey: 'invented-tolerance',
+        value: ExactDecimal.parse('10.00'),
+        unit: 'mV',
+        distance: ExactDecimal.parse('0.5'),
+        distanceRaisesLevel: aborted,
+        source: 'printed',
       ),
     ),
   );

@@ -7,6 +7,10 @@
 // by a text cut in the middle of an emoji) has no UTF-8 form, and would be
 // stored as U+FFFD: what a diver typed would change without a word, and a
 // reason of an abort hashed as given would never match the reason stored.
+// A text that starts with U+FEFF is stored as given, but Dart's UTF-8 decoder
+// drops that first character when the text is read back (review of the
+// corrections, N1): it is refused too. The error never holds the text
+// (decision D7; review of the corrections, N5).
 //
 // REQUIREMENTS.md, "Checklists": CHK-37 "An aborted checklist is kept in the
 // history and is immutable like a completed one." and "a reason can be given
@@ -22,13 +26,24 @@ import '../immutability_test.dart' show rawOpen;
 import 'run_hash_storage_test.dart' show everything;
 import 'support.dart';
 
-/// Texts that hold half of a character, each with what it is.
+/// Texts that the database cannot give back as they are given, each with
+/// what it is: half of a character, which SQLite would store as U+FFFD, or a
+/// leading U+FEFF, which SQLite stores and Dart's UTF-8 decoder drops when
+/// the text is read back (review of the corrections, N1).
 final Map<String, String> halves = {
   'half of an emoji at the end': 'Invented \u{1F600}'.substring(0, 10),
   'a lone high surrogate': 'Invented \uD83D reason',
   'a lone low surrogate': 'Invented \uDE00 reason',
   'a pair in the wrong order': 'Invented \uDE00\uD83D',
+  'a leading U+FEFF': '\uFEFFInvented reason',
 };
+
+/// [bad] inside the JSON text [json] (an object or an array that holds one
+/// text, `%`), at the place where the database cannot keep it: a leading
+/// U+FEFF before the whole JSON text, anything else inside the text.
+String inJson(String bad, String json) => bad.startsWith('\uFEFF')
+    ? '\uFEFF${json.replaceFirst('%', bad.substring(1))}'
+    : json.replaceFirst('%', bad);
 
 /// Texts that SQLite stores as they are, each with what it is.
 const Map<String, String> whole = {
@@ -36,14 +51,48 @@ const Map<String, String> whole = {
   'a NUL': 'Invented \u0000 reason',
   'a line separator and a control character': 'Invented  \u0007',
   'quotes and a backslash': 'Invented "reason" \\',
+  'U+FEFF inside the text': 'Invented \uFEFF reason',
+  'U+FEFF at the end': 'Invented reason\uFEFF',
 };
 
-Matcher _refusedText(String name) =>
-    throwsA(isA<ArgumentError>().having((e) => e.name, 'name', name));
+/// [text] with every ASCII letter replaced by the next one (z by a): a text
+/// of the same length, with its surrogates and U+FEFF at the same places.
+String twinOf(String text) => String.fromCharCodes([
+  for (final c in text.codeUnits)
+    if (c >= 0x61 && c <= 0x7A)
+      0x61 + (c - 0x61 + 1) % 26
+    else if (c >= 0x41 && c <= 0x5A)
+      0x41 + (c - 0x41 + 1) % 26
+    else
+      c,
+]);
+
+/// The error that [write] fails with; fails the test when it succeeds.
+Future<Object> _errorOf(Future<Object?> write) async {
+  try {
+    await write;
+  } on Object catch (e) {
+    return e;
+  }
+  fail('the write was not refused');
+}
+
+/// Refused with an [ArgumentError] about [name] that never holds the text
+/// [bad], nor the visible part of it that every invented text starts with
+/// (decision D7: what a diver typed stays out of errors and logs).
+Matcher _refusedText(String name, String bad) => throwsA(
+  isA<ArgumentError>()
+      .having((e) => e.name, 'name', name)
+      .having((e) => e.invalidValue, 'invalidValue', isNull)
+      .having((e) => '$e', 'text', isNot(contains(bad)))
+      .having((e) => '$e', 'text', isNot(contains('Invented')))
+      .having((e) => '${e.message}', 'message', isNot(contains('Invented'))),
+);
 
 void main() {
   test('every text that the layer writes is refused, before anything is '
-      'written, when it holds half of a character', () async {
+      'written, when it holds half of a character or starts with U+FEFF, '
+      'with an error that does not hold the text', () async {
     final dir = testFolder();
     final db = await openIn(dir);
     final s = await seed(db);
@@ -56,8 +105,9 @@ void main() {
       number: ExactDecimal.parse('9.50'),
     );
     final answer = (await db.answersOf(run)).single.id;
+    final level = (await db.levelsOf(s.cellTypeId)).single.id!;
     for (final MapEntry(key: what, value: bad) in halves.entries) {
-      final writes = <String, Future<Object?> Function()>{
+      Map<String, Future<Object?> Function()> writesOf(String bad) => {
         'modelKey': () => db.addModel(
           NewModel(
             modelKey: bad,
@@ -98,22 +148,37 @@ void main() {
           technology: CellTechnology.galvanic,
           levels: const [],
         ),
-        for (final field in ['levelKey', 'factor', 'unit'])
+        for (final field in ['levelKey', 'quantity', 'unit'])
           field: () => db.addCellType(
             typeKey: 'invented-t',
             technology: CellTechnology.galvanic,
             levels: [
               CellTypeLevel(
                 levelKey: field == 'levelKey' ? bad : 'l',
-                factor: field == 'factor' ? bad : 'f',
-                side: LimitSide.low,
-                level: WarningLevel.info,
-                value: ExactDecimal.parse('1'),
-                unit: field == 'unit' ? bad : 'mV',
-                numberRaisesLevel: false,
+                scope: LevelScope.type,
+                quantity: field == 'quantity' ? bad : 'q',
+                limit: BoundLevel(
+                  level: WarningLevel.info,
+                  side: LimitSide.low,
+                  numberRaisesLevel: false,
+                  value: ExactDecimal.parse('1'),
+                  unit: field == 'unit' ? bad : 'mV',
+                ),
               ),
             ],
           ),
+        'partKey': () => db.addCellType(
+          typeKey: 'invented-t',
+          technology: CellTechnology.galvanic,
+          levels: [
+            CellTypeLevel(
+              levelKey: 'l',
+              scope: LevelScope.type,
+              quantity: 'q',
+              limit: PartLevel(bad),
+            ),
+          ],
+        ),
         for (final field in ['definitionKey', 'version', 'bodyJson'])
           field: () => db.addDefinition(
             NewDefinition(
@@ -122,10 +187,10 @@ void main() {
               version: field == 'version' ? bad : '1',
               kind: DefinitionKind.checklist,
               origin: Origin.created,
-              bodyJson: field == 'bodyJson' ? '{"t": "$bad"}' : '{}',
+              bodyJson: field == 'bodyJson' ? inJson(bad, '{"t": "%"}') : '{}',
             ),
           ),
-        for (final field in ['diverName', 'cellTypesJson'])
+        for (final field in ['diverName', 'cellTypesJson', 'appTextsJson'])
           'run $field': () => db.startRun(
             NewRun(
               unitId: s.unitId,
@@ -133,7 +198,12 @@ void main() {
               date: CalendarDate(2026, 1, 2),
               origin: RunOrigin.app,
               diverName: field == 'diverName' ? bad : null,
-              cellTypesJson: field == 'cellTypesJson' ? '["$bad"]' : '[]',
+              cellTypesJson: field == 'cellTypesJson'
+                  ? inJson(bad, '["%"]')
+                  : '[]',
+              appTextsJson: field == 'appTextsJson'
+                  ? inJson(bad, '["%"]')
+                  : '[]',
             ),
           ),
         for (final field in RunTextField.values)
@@ -170,6 +240,82 @@ void main() {
             ),
           ),
         'reason': () => db.abortRun(run, reason: bad),
+        'edit unit': () => db.editLevel(
+          level,
+          BoundLevel(
+            level: WarningLevel.info,
+            side: LimitSide.low,
+            numberRaisesLevel: false,
+            value: ExactDecimal.parse('1'),
+            unit: bad,
+          ),
+        ),
+        // The texts of the shipped rows that the seeding writes.
+        for (final field in [
+          'modelKey',
+          'name',
+          'hardwareOptions',
+          'definitionKey',
+          'version',
+          'bodyJson',
+          'typeKey',
+          'cellTypeKey',
+          'levelKey',
+          'quantity',
+          'unit',
+          'partKey',
+        ])
+          'shipped $field': () => db.writeShippedContent(
+            ShippedContentRows(
+              models: [
+                ShippedModelRow(
+                  modelKey: field == 'modelKey' ? bad : 'invented-shipped',
+                  name: field == 'name' ? bad : 'n',
+                  cellCounts: {3},
+                  hardwareOptions: {field == 'hardwareOptions' ? bad : 'o'},
+                ),
+              ],
+              definitions: [
+                ShippedDefinitionRow(
+                  modelKey: field == 'modelKey' ? bad : 'invented-shipped',
+                  definitionKey: field == 'definitionKey' ? bad : 'd',
+                  version: field == 'version' ? bad : '1',
+                  kind: DefinitionKind.checklist,
+                  bodyJson: field == 'bodyJson'
+                      ? inJson(bad, '{"t": "%"}')
+                      : '{}',
+                ),
+              ],
+              cellTypes: [
+                ShippedCellTypeRow(
+                  typeKey: field == 'typeKey' ? bad : 't',
+                  technology: CellTechnology.galvanic,
+                ),
+              ],
+              levels: [
+                ShippedLevelRow(
+                  levelKey: field == 'levelKey' ? bad : 'l',
+                  scope: LevelScope.type,
+                  cellTypeKey: field == 'cellTypeKey' ? bad : 't',
+                  quantity: field == 'quantity' ? bad : 'q',
+                  limit: BoundLevel(
+                    level: WarningLevel.info,
+                    side: LimitSide.low,
+                    numberRaisesLevel: false,
+                    value: ExactDecimal.parse('1'),
+                    unit: field == 'unit' ? bad : 'mV',
+                  ),
+                ),
+                ShippedLevelRow(
+                  levelKey: 'l2',
+                  scope: LevelScope.all,
+                  cellTypeKey: null,
+                  quantity: 'q',
+                  limit: PartLevel(field == 'partKey' ? bad : 'p'),
+                ),
+              ],
+            ),
+          ),
       };
       final names = {
         'unit name': 'name',
@@ -179,12 +325,37 @@ void main() {
         'limit unit': 'unit',
         'run diverName': 'diverName',
         'run cellTypesJson': 'cellTypesJson',
+        'edit unit': 'unit',
+        for (final field in [
+          'modelKey',
+          'name',
+          'hardwareOptions',
+          'definitionKey',
+          'version',
+          'bodyJson',
+          'typeKey',
+          'cellTypeKey',
+          'levelKey',
+          'quantity',
+          'unit',
+          'partKey',
+        ])
+          'shipped $field': field,
+        'run appTextsJson': 'appTextsJson',
       };
       final before = everything(rawOpen(dir));
-      for (final MapEntry(key: field, value: write) in writes.entries) {
+      final twins = writesOf(twinOf(bad));
+      for (final MapEntry(key: field, value: write) in writesOf(bad).entries) {
         await expectLater(
           write(),
-          _refusedText(names[field] ?? field),
+          _refusedText(names[field] ?? field, bad),
+          reason: '$field, $what',
+        );
+        // The same refusal for a text that differs in every letter: the
+        // error holds no part of the text (review of the corrections, N5).
+        expect(
+          '${await _errorOf(twins[field]!())}',
+          '${await _errorOf(write())}',
           reason: '$field, $what',
         );
       }
@@ -194,8 +365,8 @@ void main() {
     await db.close();
   });
 
-  test('CHK-37 an abort whose reason holds half of a character is refused, '
-      'and the run stays in progress; a reason that SQLite can store is '
+  test('CHK-37 an abort whose reason holds half of a character or starts '
+      'with U+FEFF is refused, and the run stays in progress; a reason that SQLite can store is '
       'kept exactly, and the aborted run matches its hash', () async {
     final db = await openIn(testFolder());
     final s = await seed(db);
@@ -203,7 +374,7 @@ void main() {
     for (final MapEntry(key: what, value: bad) in halves.entries) {
       await expectLater(
         db.abortRun(run, reason: bad),
-        _refusedText('reason'),
+        _refusedText('reason', bad),
         reason: what,
       );
       final row = (await db.run(run))!;

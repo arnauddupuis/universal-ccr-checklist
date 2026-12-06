@@ -7,11 +7,23 @@ import 'package:universal_ccr_checklist/core/errors/error_handlers.dart';
 import 'package:universal_ccr_checklist/main.dart' as entry;
 import 'package:universal_ccr_checklist/ui/disclaimer/disclaimer_screen.dart';
 
+// What this test does: it runs `main()` of lib/main.dart, the entry point of
+// the application, and checks that the application starts on the disclaimer
+// with its name. It proves nothing about the data at start: `main()` gives
+// the data the folders of path_provider, which every call of this test
+// answers with a temporary folder of its own (so that it never reaches the
+// folders of an application installed on this machine), but the waits of
+// `flutter test` run in a fake time in which the background isolate of the
+// database never answers, so no database is opened or written here (review
+// of part b of the second wave, start-up R8). The data at start is proven by
+// test/startup/ (the data opened in temporary folders, its failures, the
+// home screen on it) and by the integration tests on the Linux target.
 void main() {
   const pathProvider = MethodChannel('plugins.flutter.io/path_provider');
+  late Directory support;
 
   setUp(() {
-    final support = Directory.systemTemp.createTempSync('app_test');
+    support = Directory.systemTemp.createTempSync('app_test');
     addTearDown(() => support.deleteSync(recursive: true));
     TestDefaultBinaryMessenger messenger() =>
         TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger;
@@ -41,6 +53,15 @@ void main() {
         // starts". Under `flutter test` shared_preferences has no platform,
         // so the setting cannot be read: the disclaimer is shown.
         expect(find.byType(DisclaimerScreen), findsOneWidget);
+        // No database file was written in the folder that path_provider
+        // gave (see the comment above).
+        expect(
+          support
+              .listSync(recursive: true)
+              .whereType<File>()
+              .where((f) => f.path.endsWith('.sqlite')),
+          isEmpty,
+        );
       } finally {
         ErrorHandlers.installed?.restore();
       }
