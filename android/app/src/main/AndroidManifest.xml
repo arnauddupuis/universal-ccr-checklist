@@ -1,4 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The cell reminders (plan, "Technical choices", "Cell reminders"): the plugin
+         flutter_local_notifications sets its alarms again after a restart of the phone
+         (README of the plugin 23.0.4, "AndroidManifest.xml setup"). No exact alarm permission:
+         the reminders are inexact (docs/step-5/research/build-test.md, 3.2). -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <application
         android:label="CCR Checklist"
         android:enableOnBackInvokedCallback="true"
@@ -26,6 +31,18 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- The two receivers of flutter_local_notifications that show a scheduled notification
+             and schedule it again after a restart (README of the plugin 23.0.4,
+             "AndroidManifest.xml setup"). Neither is exported. -->
+        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
+        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
+            </intent-filter>
+        </receiver>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

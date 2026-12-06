@@ -43,6 +43,11 @@ dependencies:
   drift: ^2.35.4
   sqlite3: ^3.9.2
   crypto: ^3.0.8
+  # The cell reminders (plan, "Technical choices", "Cell reminders"; docs/step-5/research/build-test.md, 3.4).
+  # Only lib/platform/notifications/plugin_notifications.dart imports them.
+  flutter_local_notifications: ^23.0.4
+  timezone: ^0.11.2
+  flutter_timezone: ^5.1.1
 
 dev_dependencies:
   flutter_test:
