@@ -298,8 +298,10 @@ final class _RunJudge {
     if (subject is! AboutCell) return;
     final first = _firstValueOfCell[subject.cellId];
     if (first == null ||
-        _orderOfValue(v, _anyCause).compareTo(_orderOfValue(first, _anyCause)) <
-            0) {
+        _orderOfValue(
+          v,
+          _anyCause,
+        ).compareTo(_orderOfValue(first, _anyCause)).isNegative) {
       _firstValueOfCell[subject.cellId] = v;
     }
     (_typesOfCell[subject.cellId] ??= {}).add(v.cellTypeKey);
