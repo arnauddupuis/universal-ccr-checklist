@@ -1322,8 +1322,15 @@
           ]
         },
         "first": {
-          "type": "string",
-          "pattern": "^[a-z][a-z0-9-]*\\.(V|C)[1-9][0-9]*$"
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*\\.(V|C)[1-9][0-9]*$"
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
         },
         "side": {
           "anyOf": [
@@ -1349,8 +1356,15 @@
           ]
         },
         "second": {
-          "type": "string",
-          "pattern": "^[a-z][a-z0-9-]*\\.(V|C)[1-9][0-9]*$"
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*\\.(V|C)[1-9][0-9]*$"
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
         },
         "printed": {
           "type": "string",
@@ -1386,12 +1400,26 @@
           ]
         },
         "first": {
-          "type": "string",
-          "pattern": "^[a-z][a-z0-9-]*\\.(V|C)[1-9][0-9]*$"
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*\\.(V|C)[1-9][0-9]*$"
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
         },
         "second": {
-          "type": "string",
-          "pattern": "^[a-z][a-z0-9-]*\\.(V|C)[1-9][0-9]*$"
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*\\.(V|C)[1-9][0-9]*$"
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
         },
         "distance": {
           "anyOf": [

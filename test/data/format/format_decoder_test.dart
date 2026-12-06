@@ -212,7 +212,8 @@ void main() {
       );
     });
 
-    test('MOD-01b: "Checklists are attached to a model." In the format, '
+    // Not a proof of a requirement: the database proves it (other task).
+    test('the lists of a model are attached to it. In the format, '
         'the lists live in the file of their model and their identifiers '
         'start with its identifier', () {
       final f = decodeModel(fullModelJson());
@@ -220,9 +221,9 @@ void main() {
       expect(f.lists.every((l) => l.id.startsWith('trial.')), isTrue);
     });
 
-    test('CELL-21: "A battery has no identity: a series of voltages per '
-        'battery of the unit is enough." In the format a battery of the '
-        'model is only a name, which battery values point to', () {
+    // Not a proof of a requirement: the database proves it (other task).
+    test('a battery of the model is only a name, which battery values '
+        'point to', () {
       final f = decodeModel(fullModelJson());
       final battery = f.model.batteries.single;
       expect(battery.props, [battery.id, battery.name]);
@@ -254,8 +255,8 @@ void main() {
         'need several variations": carried by the numbers of cells a model '
         'allows and by its hardware options', () {
       final f = decodeModel(fullModelJson());
-      expect(f.model.cellsAllowed, Known<List<int>>(const [3, 4]));
-      expect(f.model.cellsByDefault, const Known(3));
+      expect(f.model.cellsAllowed, Known<List<int>>(const [2, 4]));
+      expect(f.model.cellsByDefault, const Known(2));
       expect(f.model.options, hasLength(2));
     });
   });
@@ -278,7 +279,7 @@ void main() {
       final limit = valueOf(f, 'trial.V6').limits.single as BoundLimit;
       expect(limit.side, const Undecided<LimitSide>('trial.Q9'));
       expect(limit.numberRaises, const Undecided<bool>('trial.Q9'));
-      expect(limit.number.valueOrNull, ExactDecimal.parse('8'));
+      expect(limit.number.valueOrNull, ExactDecimal.parse('8.25'));
     });
 
     test('a sealed file is not a draft, a file without sheet neither', () {
@@ -305,8 +306,23 @@ void main() {
         expect(result.errors, isEmpty);
         expect(result.file!.origin, origin);
         expect(result.file!.file.sheet, isNull);
-        expect(result.notices.single.kind, FormatErrorKind.ignoredSheet);
-        expect(result.notices.single.path, r'$.sheet');
+        expect(result.notices.map((n) => (n.kind, n.path)), [
+          (FormatErrorKind.ignoredSheet, r'$.sheet'),
+          (FormatErrorKind.ignoredSources, r'$'),
+        ]);
+        final value = result
+            .file!
+            .file
+            .lists
+            .single
+            .sections
+            .single
+            .rows
+            .single
+            .values!
+            .valueOrNull!
+            .single;
+        expect(value.limits.single.sources, isEmpty);
       }
       final shipped = decodeModelFile(
         sealedModelJson(),

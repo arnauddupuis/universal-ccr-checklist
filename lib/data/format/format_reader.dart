@@ -51,8 +51,13 @@ class FormatReader {
   /// Whether the file is a draft, so that undecided values are allowed.
   bool isDraft;
 
-  /// Whether limits, rules and durations must give their sources.
+  /// Whether limits, rules and durations must give their sources: true for
+  /// a shipped file. In any other file the sources are read and not kept,
+  /// and [droppedSources] says that some were given.
   final bool requireSources;
+
+  /// Whether a file that is not shipped gave sources, which were not kept.
+  bool droppedSources = false;
 
   /// The language every text must hold.
   String defaultLanguage;
@@ -452,7 +457,11 @@ class FormatReader {
       if (kind == null || reference == null) return null;
       return SourceRef(kind.$1, reference.$1);
     });
-    if (requireSources && refs.isEmpty) {
+    if (!requireSources) {
+      if (refs.isNotEmpty) droppedSources = true;
+      return const [];
+    }
+    if (refs.isEmpty) {
       fail(
         o.path,
         FormatErrorKind.missingSource,

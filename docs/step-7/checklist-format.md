@@ -92,7 +92,7 @@ The format has **no key that says where a checklist comes from**. The plan: "A c
 
 - The caller gives the origin: `decodeModelFile(json, origin: ChecklistOrigin.shipped | created | imported)`. The decoder returns a `LoadedModelFile(file, origin)` whose origin is the one given.
 - For an origin other than `shipped`, the key `sheet` is checked and **not kept**: the decoded file has no sheet, and the result carries a notice (`ignoredSheet`). A file the user imports can therefore never pass for a validated sheet, nor for a draft. Since it has no sheet, an undecided marker in it is refused.
-- For an origin other than `shipped`, limits, rules and durations need no `sources` (a checklist of the user has no source document). A shipped file gives at least one on each.
+- For an origin other than `shipped`, the `sources` of limits, rules, durations and formulas are checked and **not kept**, with a notice (`ignoredSources`): a file the user imports cannot say that a limit comes from a manufacturer or from Arnaud, and a recorded warning never shows such a claim. Where such a limit comes from is the origin of its checklist, given by the caller. A shipped file gives at least one source on each limit, rule and duration.
 - The cell types file and the application texts file are decoded only as shipped files.
 - Whether a pre-configured checklist was altered by the user (plan, A20) is a mark of the database, not of the file.
 
@@ -253,8 +253,8 @@ Every form but the last two may have `printed` (the words the form prints, as pr
 
 | Form | Keys |
 |---|---|
-| a comparison | `level`, `first`, `side` (`low`: raised when `first` is below `second`; `high`: above), `equalRaises`, `second`; each but the identifiers or undecided |
-| a tolerance | `level`, `first`, `second`, `distance`, `distanceRaises`, `unit` |
+| a comparison | `level`, `first`, `side` (`low`: raised when `first` is below `second`; `high`: above), `equalRaises`, `second`; each or undecided |
+| a tolerance | `level`, `first`, `second`, `distance`, `distanceRaises`, `unit`; each or undecided |
 | undecided | `undecided` |
 
 Each may have `printed` and `sources`. On a row, `first` is a value of the row and `second` a value of the file, of the same unit; in a worksheet, both are columns of it.
@@ -288,7 +288,7 @@ Each may have `for` (a role of the row, on a row with several durations) and `so
 |---|---|---|
 | `filled` | yes | `diver`, `application`, `printed`, or undecided |
 | `content` | with `printed`, and only then | a text, or undecided |
-| `holds` | unless `printed` | `{"type": number | text | date | cellMillivoltsInAir | cellMillivoltsInOxygen | linearity, "unit": unit or null, "required": (filled by the diver only, required there), "maxDecimals": (diver only)}`, each or undecided; or undecided |
+| `holds` | unless `printed` | `{"type": number | text | date | cellMillivoltsInAir | cellMillivoltsInOxygen | linearity, "unit": unit or null, "required": …, "maxDecimals": …}`, each or undecided; or undecided. `required` is required when the diver fills the part, and refused when the application fills it or the form prints it; with an undecided `filled` it may be there. `maxDecimals` likewise, never required. |
 | `formula` | with `application`, and only then (with an undecided `filled`, allowed) | `{"dividend": part, "divisor": part or {"number": decimal not zero}, "sources": [...]}`, or undecided. No other operation (REQUIREMENTS.md: "A general formula editor is not wanted for now"). |
 | `shown` | with `application` | `{"decimals": integer, "rounding": "cut" | "rounded"}`, each or undecided; or undecided |
 | `limits` | no | bounds, tolerances or undecided, in the unit of `holds` |
@@ -319,8 +319,8 @@ An invented model file: a draft, with a header, two sections, a worksheet of the
   "model": {
     "id": "example",
     "name": {"en": "Example rebreather", "fr": "Recycleur d'exemple"},
-    "cellsAllowed": [3, 4],
-    "cellsByDefault": 3,
+    "cellsAllowed": [2, 4],
+    "cellsByDefault": 2,
     "options": [{"id": "example.O1", "name": {"en": "Example controller"}}],
     "batteries": [{"id": "example.B1", "name": {"en": "Example battery"}}]
   },
@@ -456,7 +456,7 @@ An invented model file: a draft, with a header, two sections, a worksheet of the
 }
 ```
 
-A file with every feature, and a cell types file and an application texts file, are in `test/data/format/fixtures.dart` (invented too).
+A file with every feature, and a cell types file and an application texts file, are in `test/data/format/fixtures.dart` (invented too). The hardest rows of the Sidewinder draft (R4, R11, R20, R22, R35, R40, R42, R46, R47) and the hardest blocks of the sample cell types sheet of `tools/content/tests/fixtures` (WP3 to WP5, LV3 to LV5) are written in the format, with their structure and invented values, in `test/data/format/real_cases_test.dart`.
 
 ## Sheet key, where it goes
 

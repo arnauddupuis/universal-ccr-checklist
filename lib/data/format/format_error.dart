@@ -99,6 +99,11 @@ enum FormatErrorKind {
   /// Not an error: the sheet of a file that is not shipped was read and not
   /// kept. Given in [FormatResult.notices].
   ignoredSheet,
+
+  /// Not an error: the sources of the limits, rules and durations of a file
+  /// that is not shipped were read and not kept. Given in
+  /// [FormatResult.notices].
+  ignoredSources,
 }
 
 /// One error of a file: where it is and what is wrong.

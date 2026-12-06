@@ -255,17 +255,17 @@ Map<String, Object?> _rule(AnswerRule r) {
   return switch (r) {
     CompareRule() => {
       'level': _d(r.level, _wire),
-      'first': r.first,
+      'first': _d<String>(r.first, (v) => v),
       'side': _d(r.side, _wire),
       'equalRaises': _bool(r.equalRaises),
-      'second': r.second,
+      'second': _d<String>(r.second, (v) => v),
       ...printed,
       ..._sources(r.sources),
     },
     ToleranceRule() => {
       'level': _d(r.level, _wire),
-      'first': r.first,
-      'second': r.second,
+      'first': _d<String>(r.first, (v) => v),
+      'second': _d<String>(r.second, (v) => v),
       'distance': _decimal(r.distance),
       'distanceRaises': _bool(r.distanceRaises),
       'unit': _d(r.unit, _wire),

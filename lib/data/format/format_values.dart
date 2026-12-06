@@ -97,6 +97,15 @@ final class Known<T> extends Decided<T> {
 
   @override
   List<Object?> get props => [value];
+
+  /// By value only: a `Known<int>` and a `Known<int?>` of the same value are
+  /// equal, whatever type the context gave them.
+  @override
+  bool operator ==(Object other) =>
+      other is Known && deepEquals(value, other.value);
+
+  @override
+  int get hashCode => Object.hash(Known, deepHash(value));
 }
 
 /// A value that is not decided yet: [question] names the question of the
@@ -116,6 +125,14 @@ final class Undecided<T> extends Decided<T> {
 
   @override
   List<Object?> get props => [question];
+
+  /// By question only, whatever the type argument.
+  @override
+  bool operator ==(Object other) =>
+      other is Undecided && other.question == question;
+
+  @override
+  int get hashCode => Object.hash(Undecided, question);
 }
 
 /// The five languages of REQUIREMENTS.md ("Languages: English by default,

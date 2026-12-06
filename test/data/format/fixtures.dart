@@ -48,8 +48,8 @@ Map<String, Object?> fullModelJson() => {
   'model': {
     'id': 'trial',
     'name': txt('Invented rebreather', 'Recycleur inventé'),
-    'cellsAllowed': [3, 4],
-    'cellsByDefault': 3,
+    'cellsAllowed': [2, 4],
+    'cellsByDefault': 2,
     'options': [
       {'id': 'trial.O1', 'name': txt('Invented controller')},
       {'id': 'trial.O2', 'name': und('trial.Q14')},
@@ -163,7 +163,7 @@ Map<String, Object?> fullModelJson() => {
           'level': 'critical',
           'first': 'trial.C6',
           'second': 'trial.C7',
-          'distance': '2',
+          'distance': '3',
           'distanceRaises': true,
           'unit': 'mV',
           'sources': src('arnaud'),
@@ -255,7 +255,7 @@ Map<String, Object?> fullModelJson() => {
                       'level': 'critical',
                       'side': 'low',
                       'numberRaises': true,
-                      'number': '1.25',
+                      'number': '1.35',
                       'unit': 'V',
                       'hardware': {'option': 'trial.O1'},
                       'sources': src('manual'),
@@ -287,14 +287,14 @@ Map<String, Object?> fullModelJson() => {
               'values': <Object?>[],
               'durations': [
                 {
-                  'number': '5',
+                  'number': '7',
                   'unit': 'min',
                   'kind': 'minimum',
                   'keepGoing': true,
                   'sources': src('printed'),
                 },
               ],
-              'printedDurations': ['for at least 5 invented minutes'],
+              'printedDurations': ['for at least 7 invented minutes'],
               'hardware': {'notOption': 'trial.O1'},
             },
             {
@@ -314,7 +314,7 @@ Map<String, Object?> fullModelJson() => {
               ],
               'durations': [
                 {
-                  'number': '45',
+                  'number': '47',
                   'unit': 's',
                   'kind': 'maximum',
                   'keepGoing': false,
@@ -455,7 +455,7 @@ Map<String, Object?> fullModelJson() => {
                       'level': und('trial.Q9'),
                       'side': und('trial.Q9'),
                       'numberRaises': und('trial.Q9'),
-                      'number': '8',
+                      'number': '8.25',
                       'unit': 'bar',
                       'sources': src('printed'),
                     },
@@ -658,8 +658,8 @@ Map<String, Object?> sealedModelJson() => {
   'model': {
     'id': 'mini',
     'name': txt('Invented small rebreather'),
-    'cellsAllowed': [3],
-    'cellsByDefault': 3,
+    'cellsAllowed': [2],
+    'cellsByDefault': 2,
   },
   'sources': [
     {
@@ -918,7 +918,7 @@ Map<String, Object?> cellTypesJson() => {
     {
       'id': 'cell-types.GR6',
       'what': 'an invented number without unit',
-      'value': {'number': '28'},
+      'value': {'number': '27'},
       'sources': src(),
     },
   ],

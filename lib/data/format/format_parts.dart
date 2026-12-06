@@ -455,8 +455,16 @@ AnswerRule? readRule(
     o.at('level'),
     (v, p) => r.word(v, p, WarningLevel.values),
   );
-  final first = r.id(o['first'], o.at('first'), codes);
-  final second = r.id(o['second'], o.at('second'), codes);
+  final first = r.decided(
+    o['first'],
+    o.at('first'),
+    (v, p) => r.id(v, p, codes),
+  );
+  final second = r.decided(
+    o['second'],
+    o.at('second'),
+    (v, p) => r.id(v, p, codes),
+  );
   final p = printed(o);
   final s = r.sources(o);
   if (tolerance) {
@@ -481,8 +489,8 @@ AnswerRule? readRule(
     }
     return ToleranceRule(
       level: level,
-      first: first.$1,
-      second: second.$1,
+      first: first,
+      second: second,
       distance: distance,
       distanceRaises: raises,
       unit: unit,
@@ -505,10 +513,10 @@ AnswerRule? readRule(
   }
   return CompareRule(
     level: level,
-    first: first.$1,
+    first: first,
     side: side,
     equalRaises: equal,
-    second: second.$1,
+    second: second,
     printed: p,
     sources: s,
   );
@@ -657,7 +665,7 @@ PartBody? readPartBody(
     );
     if (by == FilledBy.diver) {
       r.need(h, const ['required'], 'on a part filled by the diver');
-    } else {
+    } else if (by != null) {
       r.forbid(h, const [
         'required',
         'maxDecimals',

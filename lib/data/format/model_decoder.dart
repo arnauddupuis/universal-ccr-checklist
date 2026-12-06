@@ -105,6 +105,17 @@ final class _ModelReader {
       lists: lists,
     );
     _ModelChecks(r, file).run();
+    if (r.droppedSources) {
+      notices.add(
+        const FormatError(
+          r'$',
+          FormatErrorKind.ignoredSources,
+          'A file that is not shipped with the application does not say '
+              'where its limits come from: the "sources" of its limits, rules '
+              'and durations were not kept.',
+        ),
+      );
+    }
     return (file, notices);
   }
 
@@ -1010,12 +1021,13 @@ final class _ModelChecks {
     }
   }
 
+  /// The decided identifiers a rule names, with their keys.
   static List<(String, String)> _ruleIds(AnswerRule rule) => switch (rule) {
     CompareRule(:final first, :final second) ||
-    ToleranceRule(
-      :final first,
-      :final second,
-    ) => [('first', first), ('second', second)],
+    ToleranceRule(:final first, :final second) => [
+      if (first.valueOrNull case final id?) ('first', id),
+      if (second.valueOrNull case final id?) ('second', id),
+    ],
     UndecidedRule() => const [],
   };
 
@@ -1128,10 +1140,22 @@ final class _ModelChecks {
     final own = {
       for (final v in row.values?.valueOrNull ?? const <RowValue>[]) v.id,
     };
-    final ids = _ruleIds(rule);
-    if (ids.isEmpty) return;
-    final first = ids[0].$2;
-    final second = ids[1].$2;
+    final (first, second) = switch (rule) {
+      CompareRule(:final first, :final second) ||
+      ToleranceRule(
+        :final first,
+        :final second,
+      ) => (first.valueOrNull, second.valueOrNull),
+      UndecidedRule() => (null, null),
+    };
+    if (first == null || second == null) {
+      // An undecided identifier: the other one is still checked.
+      final known = first ?? second;
+      if (known != null && !values.containsKey(known)) {
+        _missing('$path.${first == null ? 'second' : 'first'}', 'value', known);
+      }
+      return;
+    }
     if (!own.contains(first)) {
       r.fail(
         '$path.first',

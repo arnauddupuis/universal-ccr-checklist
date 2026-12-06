@@ -1242,7 +1242,9 @@ void main() {
       FormatErrorKind.notJson,
       FormatErrorKind.tooLarge,
       FormatErrorKind.duplicateKey,
-      FormatErrorKind.ignoredSheet, // the notice of format_decoder_test.dart
+      // The two notices, tested in format_decoder_test.dart.
+      FormatErrorKind.ignoredSheet,
+      FormatErrorKind.ignoredSources,
     };
     expect(FormatErrorKind.values.toSet().difference(seen), isEmpty);
   });

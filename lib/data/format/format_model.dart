@@ -1071,7 +1071,7 @@ final class CompareRule extends AnswerRule {
   final Decided<WarningLevel> level;
 
   /// The value or column compared.
-  final String first;
+  final Decided<String> first;
 
   /// Low: raised when [first] is below [second]; high: above.
   final Decided<LimitSide> side;
@@ -1080,7 +1080,7 @@ final class CompareRule extends AnswerRule {
   final Decided<bool> equalRaises;
 
   /// The value or column it is compared with.
-  final String second;
+  final Decided<String> second;
 
   @override
   List<Object?> get props => [
@@ -1112,10 +1112,10 @@ final class ToleranceRule extends AnswerRule {
   final Decided<WarningLevel> level;
 
   /// The first value or column.
-  final String first;
+  final Decided<String> first;
 
   /// The second value or column.
-  final String second;
+  final Decided<String> second;
 
   /// The tolerance.
   final Decided<ExactDecimal> distance;
