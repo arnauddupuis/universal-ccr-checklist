@@ -1,0 +1,2092 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://arnauddupuis.github.io/universal-ccr-checklist/format/universal-ccr-checklist-1.schema.json",
+  "title": "Universal CCR Checklist file format, version 1",
+  "description": "The structure of the three files of the format: a model file, the cell types file and the application texts file, specified key by key in docs/step-7/checklist-format.md. The decoder of the application also checks what this schema cannot: references, placeholders, units against their values, the keys each kind of row allows, undecided values outside a draft.",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/modelFile"
+    },
+    {
+      "$ref": "#/$defs/cellTypesFile"
+    },
+    {
+      "$ref": "#/$defs/appTextsFile"
+    }
+  ],
+  "$defs": {
+    "language": {
+      "enum": [
+        "en",
+        "fr",
+        "es",
+        "de",
+        "pl"
+      ]
+    },
+    "freeText": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[^\\u0000-\\u0009\\u000B-\\u001F\\u007F-\\u009F\\u202A-\\u202E\\u2066-\\u2069]*$",
+      "description": "A text of the file: not empty, no control character but the line feed, no character that overrides or isolates the direction of the text. The decoder also refuses a lone surrogate and a text that shows nothing."
+    },
+    "decimal": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]*[1-9])?$",
+      "description": "An exact decimal: digits, then optionally a point and digits that do not end with 0; no sign; no 0 in front of a whole number but 0 itself; at most 40 characters. The decoder also refuses a decimal whose digits do not fit a 64-bit integer.",
+      "maxLength": 40
+    },
+    "text": {
+      "type": "object",
+      "description": "A text a diver reads, one entry per language. The decoder also asks for the entry of the default language.",
+      "minProperties": 1,
+      "propertyNames": {
+        "$ref": "#/$defs/language"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/freeText"
+      }
+    },
+    "question": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*\\.Q[1-9][0-9]*$"
+    },
+    "undecided": {
+      "type": "object",
+      "description": "What the content sheet leaves undecided, ? (Qn). Allowed only in a draft: checked by the decoder.",
+      "properties": {
+        "undecided": {
+          "$ref": "#/$defs/question"
+        }
+      },
+      "required": [
+        "undecided"
+      ],
+      "additionalProperties": false
+    },
+    "unit": {
+      "enum": [
+        "mV",
+        "V",
+        "bar",
+        "%",
+        "s",
+        "min",
+        "h",
+        "months",
+        "years"
+      ]
+    },
+    "warningLevel": {
+      "enum": [
+        "info",
+        "warning",
+        "critical"
+      ]
+    },
+    "role": {
+      "enum": [
+        "negativeCheck",
+        "positiveCheck",
+        "preBreathe"
+      ]
+    },
+    "appTextRef": {
+      "type": "string",
+      "pattern": "^app-texts\\.TX[1-9][0-9]*$"
+    },
+    "shows": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/appTextRef"
+      }
+    },
+    "modelFile": {
+      "type": "object",
+      "properties": {
+        "format": {
+          "const": "universal-ccr-checklist"
+        },
+        "formatVersion": {
+          "const": 1
+        },
+        "defaultLanguage": {
+          "$ref": "#/$defs/language"
+        },
+        "sheet": {
+          "$ref": "#/$defs/sheet"
+        },
+        "kind": {
+          "const": "model"
+        },
+        "model": {
+          "$ref": "#/$defs/model"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/source"
+          }
+        },
+        "worksheets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/worksheet"
+          }
+        },
+        "lists": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/list"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "format",
+        "formatVersion",
+        "kind",
+        "defaultLanguage",
+        "model",
+        "sources",
+        "worksheets",
+        "lists"
+      ],
+      "additionalProperties": false
+    },
+    "cellTypesFile": {
+      "type": "object",
+      "properties": {
+        "format": {
+          "const": "universal-ccr-checklist"
+        },
+        "formatVersion": {
+          "const": 1
+        },
+        "defaultLanguage": {
+          "$ref": "#/$defs/language"
+        },
+        "sheet": {
+          "$ref": "#/$defs/sheet"
+        },
+        "kind": {
+          "const": "cellTypes"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "cellTypes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/cellType"
+          }
+        },
+        "levels": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/level"
+          }
+        },
+        "worksheetDefinitions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/worksheetDefinition"
+          }
+        },
+        "generalRules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/generalRule"
+          }
+        }
+      },
+      "required": [
+        "format",
+        "formatVersion",
+        "kind",
+        "defaultLanguage",
+        "version",
+        "cellTypes",
+        "levels",
+        "worksheetDefinitions",
+        "generalRules",
+        "sheet"
+      ],
+      "additionalProperties": false
+    },
+    "appTextsFile": {
+      "type": "object",
+      "properties": {
+        "format": {
+          "const": "universal-ccr-checklist"
+        },
+        "formatVersion": {
+          "const": 1
+        },
+        "defaultLanguage": {
+          "$ref": "#/$defs/language"
+        },
+        "sheet": {
+          "$ref": "#/$defs/sheet"
+        },
+        "kind": {
+          "const": "appTexts"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "texts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/appText"
+          }
+        }
+      },
+      "required": [
+        "format",
+        "formatVersion",
+        "kind",
+        "defaultLanguage",
+        "version",
+        "texts",
+        "sheet"
+      ],
+      "additionalProperties": false
+    },
+    "sheet": {
+      "type": "object",
+      "description": "The content sheet the file was generated from. Kept only for a file shipped with the application.",
+      "properties": {
+        "file": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*\\.md$"
+        },
+        "state": {
+          "enum": [
+            "draft",
+            "sealed"
+          ]
+        },
+        "fingerprint": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "validatedOn": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        }
+      },
+      "required": [
+        "file",
+        "state"
+      ],
+      "additionalProperties": false
+    },
+    "model": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/text"
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "cellsAllowed": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "minItems": 1
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "cellsByDefault": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/namedThing"
+          }
+        },
+        "batteries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/namedThing"
+          }
+        },
+        "questions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/question"
+          },
+          "description": "The open questions of the sheet that are not in a value; in a draft only, which the decoder checks."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "cellsAllowed",
+        "cellsByDefault"
+      ],
+      "additionalProperties": false
+    },
+    "namedThing": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*\\.(O|B)[1-9][0-9]*$"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/text"
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "^[A-Z]{3,}$"
+        },
+        "document": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/text"
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "revision": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/text"
+                },
+                {
+                  "const": "nonePrinted"
+                }
+              ]
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        }
+      },
+      "required": [
+        "key",
+        "document",
+        "revision"
+      ],
+      "additionalProperties": false
+    },
+    "worksheet": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*\\.(W)[1-9][0-9]*$"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/text"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "definition": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "const": "printedTable"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^cell-types\\.WD[1-9][0-9]*$"
+                }
+              ]
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "shows": {
+          "$ref": "#/$defs/shows"
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/column"
+          },
+          "minItems": 1
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/rule"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "definition",
+        "columns"
+      ],
+      "additionalProperties": false
+    },
+    "column": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*\\.(C)[1-9][0-9]*$"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/text"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "part": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^cell-types\\.WP[1-9][0-9]*$"
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "filled": {
+          "anyOf": [
+            {
+              "enum": [
+                "diver",
+                "application",
+                "printed"
+              ]
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "content": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/text"
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "holds": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/holds"
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "formula": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/formula"
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "shown": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/shown"
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "limits": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/limit"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "label"
+      ],
+      "additionalProperties": false
+    },
+    "list": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*\\.(L)[1-9][0-9]*$"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/text"
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "kind": {
+          "anyOf": [
+            {
+              "enum": [
+                "checklist",
+                "reminder"
+              ]
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "madeFrom": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,}$"
+          }
+        },
+        "shownAfter": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]*\\.(L)[1-9][0-9]*$"
+              },
+              "minItems": 1
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "headers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/row"
+          }
+        },
+        "sections": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/section"
+          },
+          "minItems": 1
+        },
+        "questions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/question"
+          },
+          "description": "The open questions of the sheet that are not in a value; in a draft only, which the decoder checks."
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "kind",
+        "version",
+        "madeFrom",
+        "sections"
+      ],
+      "additionalProperties": false
+    },
+    "section": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*\\.(S)[1-9][0-9]*$"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/text"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/row"
+          },
+          "minItems": 1
+        },
+        "questions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/question"
+          },
+          "description": "The open questions of the sheet that are not in a value; in a draft only, which the decoder checks."
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "rows"
+      ],
+      "additionalProperties": false
+    },
+    "row": {
+      "type": "object",
+      "description": "A row. Which keys each kind allows is checked by the decoder.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*\\.(R)[1-9][0-9]*$"
+        },
+        "kind": {
+          "anyOf": [
+            {
+              "enum": [
+                "step",
+                "subStep",
+                "note",
+                "reminder",
+                "header",
+                "worksheet"
+              ]
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "parent": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*\\.(R)[1-9][0-9]*$"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/text"
+                },
+                {
+                  "$ref": "#/$defs/undecided"
+                }
+              ]
+            },
+            {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/text"
+                  },
+                  {
+                    "$ref": "#/$defs/undecided"
+                  }
+                ]
+              },
+              "minItems": 2
+            }
+          ]
+        },
+        "field": {
+          "enum": [
+            "diver",
+            "date",
+            "location",
+            "buddy",
+            "other"
+          ]
+        },
+        "tick": {
+          "anyOf": [
+            {
+              "enum": [
+                "mandatory",
+                "optional",
+                "none"
+              ]
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/role"
+              },
+              {
+                "$ref": "#/$defs/undecided"
+              }
+            ]
+          }
+        },
+        "values": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/value"
+              }
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "limitsWithoutValue": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/limit"
+          }
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/rule"
+          }
+        },
+        "durations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/duration"
+          }
+        },
+        "printedDurations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/freeText"
+          }
+        },
+        "hardware": {
+          "$ref": "#/$defs/hardware"
+        },
+        "fills": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/fill"
+          }
+        },
+        "worksheet": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*\\.(W)[1-9][0-9]*$"
+        },
+        "shows": {
+          "$ref": "#/$defs/shows"
+        },
+        "questions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/question"
+          },
+          "description": "The open questions of the sheet that are not in a value; in a draft only, which the decoder checks."
+        }
+      },
+      "required": [
+        "id",
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "value": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*\\.(V)[1-9][0-9]*$"
+        },
+        "type": {
+          "anyOf": [
+            {
+              "enum": [
+                "number",
+                "choice",
+                "text",
+                "date",
+                "cellMillivoltsInAir",
+                "cellMillivoltsInOxygen",
+                "battery"
+              ]
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "battery": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*\\.(B)[1-9][0-9]*$"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/unit"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "required": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "perCell": {
+          "type": "boolean"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/text"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/option"
+          }
+        },
+        "maxDecimals": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "hardware": {
+          "$ref": "#/$defs/hardware"
+        },
+        "limits": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/limit"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "unit",
+        "required"
+      ],
+      "additionalProperties": false
+    },
+    "option": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*\\.V[1-9][0-9]*\\.[a-z]$"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/text"
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "fill": {
+      "type": "object",
+      "properties": {
+        "worksheet": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*\\.(W)[1-9][0-9]*$"
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*\\.(C)[1-9][0-9]*$"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "worksheet",
+        "columns"
+      ],
+      "additionalProperties": false
+    },
+    "hardware": {
+      "anyOf": [
+        {
+          "anyOf": [
+            {
+              "const": "always"
+            },
+            {
+              "$ref": "#/$defs/hardwareOption"
+            },
+            {
+              "$ref": "#/$defs/hardwareNotOption"
+            }
+          ]
+        },
+        {
+          "$ref": "#/$defs/undecided"
+        }
+      ]
+    },
+    "hardwareOption": {
+      "type": "object",
+      "properties": {
+        "option": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*\\.(O)[1-9][0-9]*$"
+        }
+      },
+      "required": [
+        "option"
+      ],
+      "additionalProperties": false
+    },
+    "hardwareNotOption": {
+      "type": "object",
+      "properties": {
+        "notOption": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*\\.(O)[1-9][0-9]*$"
+        }
+      },
+      "required": [
+        "notOption"
+      ],
+      "additionalProperties": false
+    },
+    "sourceRef": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "printed",
+            "manual",
+            "requirements",
+            "arnaud",
+            "proposed",
+            "user"
+          ]
+        },
+        "reference": {
+          "$ref": "#/$defs/freeText"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "limit": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/boundLimit"
+        },
+        {
+          "$ref": "#/$defs/toleranceLimit"
+        },
+        {
+          "$ref": "#/$defs/noLimit"
+        },
+        {
+          "$ref": "#/$defs/undecidedLimit"
+        },
+        {
+          "$ref": "#/$defs/partLimit"
+        }
+      ]
+    },
+    "boundLimit": {
+      "type": "object",
+      "properties": {
+        "level": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/warningLevel"
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "side": {
+          "anyOf": [
+            {
+              "enum": [
+                "low",
+                "high"
+              ]
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "numberRaises": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "number": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/decimal"
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/unit"
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "printed": {
+          "$ref": "#/$defs/freeText"
+        },
+        "hardware": {
+          "$ref": "#/$defs/hardware"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/sourceRef"
+          }
+        }
+      },
+      "required": [
+        "level",
+        "side",
+        "numberRaises",
+        "number",
+        "unit"
+      ],
+      "additionalProperties": false
+    },
+    "toleranceLimit": {
+      "type": "object",
+      "properties": {
+        "level": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/warningLevel"
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "centre": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/decimal"
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "distance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/decimal"
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "distanceRaises": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/unit"
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "printed": {
+          "$ref": "#/$defs/freeText"
+        },
+        "hardware": {
+          "$ref": "#/$defs/hardware"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/sourceRef"
+          }
+        }
+      },
+      "required": [
+        "level",
+        "centre",
+        "distance",
+        "distanceRaises",
+        "unit"
+      ],
+      "additionalProperties": false
+    },
+    "noLimit": {
+      "type": "object",
+      "properties": {
+        "none": {
+          "const": true
+        },
+        "printed": {
+          "$ref": "#/$defs/freeText"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/sourceRef"
+          }
+        }
+      },
+      "required": [
+        "none",
+        "printed"
+      ],
+      "additionalProperties": false
+    },
+    "undecidedLimit": {
+      "type": "object",
+      "properties": {
+        "undecided": {
+          "$ref": "#/$defs/question"
+        },
+        "printed": {
+          "$ref": "#/$defs/freeText"
+        },
+        "hardware": {
+          "$ref": "#/$defs/hardware"
+        }
+      },
+      "required": [
+        "undecided"
+      ],
+      "additionalProperties": false
+    },
+    "partLimit": {
+      "type": "object",
+      "properties": {
+        "part": {
+          "type": "string",
+          "pattern": "^cell-types\\.WP[1-9][0-9]*$"
+        }
+      },
+      "required": [
+        "part"
+      ],
+      "additionalProperties": false
+    },
+    "rule": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/compareRule"
+        },
+        {
+          "$ref": "#/$defs/toleranceRule"
+        },
+        {
+          "$ref": "#/$defs/undecidedRule"
+        }
+      ]
+    },
+    "compareRule": {
+      "type": "object",
+      "properties": {
+        "level": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/warningLevel"
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "first": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*\\.(V|C)[1-9][0-9]*$"
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "side": {
+          "anyOf": [
+            {
+              "enum": [
+                "low",
+                "high"
+              ]
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "equalRaises": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "second": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*\\.(V|C)[1-9][0-9]*$"
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "printed": {
+          "$ref": "#/$defs/freeText"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/sourceRef"
+          }
+        }
+      },
+      "required": [
+        "level",
+        "first",
+        "side",
+        "equalRaises",
+        "second"
+      ],
+      "additionalProperties": false
+    },
+    "toleranceRule": {
+      "type": "object",
+      "properties": {
+        "level": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/warningLevel"
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "first": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*\\.(V|C)[1-9][0-9]*$"
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "second": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*\\.(V|C)[1-9][0-9]*$"
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "distance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/decimal"
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "distanceRaises": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/unit"
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "printed": {
+          "$ref": "#/$defs/freeText"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/sourceRef"
+          }
+        }
+      },
+      "required": [
+        "level",
+        "first",
+        "second",
+        "distance",
+        "distanceRaises",
+        "unit"
+      ],
+      "additionalProperties": false
+    },
+    "undecidedRule": {
+      "type": "object",
+      "properties": {
+        "undecided": {
+          "$ref": "#/$defs/question"
+        },
+        "printed": {
+          "$ref": "#/$defs/freeText"
+        }
+      },
+      "required": [
+        "undecided"
+      ],
+      "additionalProperties": false
+    },
+    "duration": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/timedDuration"
+        },
+        {
+          "$ref": "#/$defs/defaultDuration"
+        },
+        {
+          "$ref": "#/$defs/undecidedDuration"
+        }
+      ]
+    },
+    "timedDuration": {
+      "type": "object",
+      "properties": {
+        "number": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/decimal"
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "enum": [
+                "s",
+                "min"
+              ]
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "kind": {
+          "anyOf": [
+            {
+              "enum": [
+                "minimum",
+                "maximum"
+              ]
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "keepGoing": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "for": {
+          "$ref": "#/$defs/role"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/sourceRef"
+          }
+        }
+      },
+      "required": [
+        "number",
+        "unit",
+        "kind",
+        "keepGoing"
+      ],
+      "additionalProperties": false
+    },
+    "defaultDuration": {
+      "type": "object",
+      "properties": {
+        "default": {
+          "const": true
+        },
+        "keepGoing": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "for": {
+          "$ref": "#/$defs/role"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/sourceRef"
+          }
+        }
+      },
+      "required": [
+        "default",
+        "keepGoing"
+      ],
+      "additionalProperties": false
+    },
+    "undecidedDuration": {
+      "type": "object",
+      "properties": {
+        "undecided": {
+          "$ref": "#/$defs/question"
+        },
+        "for": {
+          "$ref": "#/$defs/role"
+        }
+      },
+      "required": [
+        "undecided"
+      ],
+      "additionalProperties": false
+    },
+    "holds": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "anyOf": [
+            {
+              "enum": [
+                "number",
+                "text",
+                "date",
+                "cellMillivoltsInAir",
+                "cellMillivoltsInOxygen",
+                "linearity"
+              ]
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/unit"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "required": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "maxDecimals": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "type",
+        "unit"
+      ],
+      "additionalProperties": false
+    },
+    "formula": {
+      "type": "object",
+      "properties": {
+        "dividend": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*\\.(C|WP)[1-9][0-9]*$"
+        },
+        "divisor": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*\\.(C|WP)[1-9][0-9]*$"
+            },
+            {
+              "$ref": "#/$defs/divisorNumber"
+            }
+          ]
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/sourceRef"
+          }
+        }
+      },
+      "required": [
+        "dividend",
+        "divisor"
+      ],
+      "additionalProperties": false
+    },
+    "divisorNumber": {
+      "type": "object",
+      "properties": {
+        "number": {
+          "$ref": "#/$defs/decimal"
+        }
+      },
+      "required": [
+        "number"
+      ],
+      "additionalProperties": false
+    },
+    "shown": {
+      "type": "object",
+      "properties": {
+        "decimals": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "rounding": {
+          "anyOf": [
+            {
+              "enum": [
+                "cut",
+                "rounded"
+              ]
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        }
+      },
+      "required": [
+        "decimals",
+        "rounding"
+      ],
+      "additionalProperties": false
+    },
+    "cellType": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^cell-types\\.CT[1-9][0-9]*$"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/text"
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "kind": {
+          "anyOf": [
+            {
+              "enum": [
+                "galvanic",
+                "solidState"
+              ]
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "level": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^cell-types\\.LV[1-9][0-9]*$"
+        },
+        "cellType": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "const": "all"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^cell-types\\.CT[1-9][0-9]*$"
+                }
+              ]
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "quantity": {
+          "enum": [
+            "ageFromInstallation",
+            "ageFromManufacture",
+            "millivoltsInAir",
+            "millivoltsInOxygen",
+            "linearity"
+          ]
+        },
+        "limit": {
+          "$ref": "#/$defs/limit"
+        }
+      },
+      "required": [
+        "id",
+        "cellType",
+        "quantity",
+        "limit"
+      ],
+      "additionalProperties": false
+    },
+    "worksheetDefinition": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^cell-types\\.WD[1-9][0-9]*$"
+        },
+        "what": {
+          "$ref": "#/$defs/freeText"
+        },
+        "shows": {
+          "$ref": "#/$defs/shows"
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/part"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "id",
+        "what",
+        "parts"
+      ],
+      "additionalProperties": false
+    },
+    "part": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^cell-types\\.WP[1-9][0-9]*$"
+        },
+        "filled": {
+          "anyOf": [
+            {
+              "enum": [
+                "diver",
+                "application",
+                "printed"
+              ]
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "content": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/text"
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "holds": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/holds"
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "formula": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/formula"
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "shown": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/shown"
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "limits": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/limit"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "filled"
+      ],
+      "additionalProperties": false
+    },
+    "generalRule": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^cell-types\\.GR[1-9][0-9]*$"
+        },
+        "what": {
+          "$ref": "#/$defs/freeText"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/numberRuleValue"
+                },
+                {
+                  "$ref": "#/$defs/levelRuleValue"
+                }
+              ]
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "kind": {
+          "anyOf": [
+            {
+              "enum": [
+                "minimum",
+                "maximum"
+              ]
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "defaultFor": {
+          "enum": [
+            "negativeCheck",
+            "positiveCheck"
+          ]
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/sourceRef"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "what",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    "numberRuleValue": {
+      "type": "object",
+      "properties": {
+        "number": {
+          "$ref": "#/$defs/decimal"
+        },
+        "unit": {
+          "$ref": "#/$defs/unit"
+        }
+      },
+      "required": [
+        "number"
+      ],
+      "additionalProperties": false
+    },
+    "levelRuleValue": {
+      "type": "object",
+      "properties": {
+        "level": {
+          "$ref": "#/$defs/warningLevel"
+        }
+      },
+      "required": [
+        "level"
+      ],
+      "additionalProperties": false
+    },
+    "appText": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^app-texts\\.TX[1-9][0-9]*$"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/text"
+            },
+            {
+              "$ref": "#/$defs/undecided"
+            }
+          ]
+        },
+        "placeholders": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/freeText"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "text"
+      ],
+      "additionalProperties": false
+    }
+  }
+}
