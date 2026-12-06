@@ -113,6 +113,22 @@ Where the labels come from: K = GitHub and tools; N = the sheets of 2026-12-04; 
 
 - Arnaud:
 
+**F21. A printed state with no number.** Some forms print a state to check and no number: "the cylinder is full", "it maintains full pressure", "stable". Is such a step only words to confirm with the tick, with no warning? Or do you give a limit for some of them, sheet by sheet? (On the Sidewinder sheet this is Q34.)
+
+- Arnaud:
+
+**F22. Printed words that tell the diver to compute.** Some forms tell the diver to fill a column that the application computes itself: Protec "fill in column 1 and 2 of Linearity Worksheet" (column 2 is computed), FX CCR "Expected in O2 (divide measured air values by .21)". Are these words kept as printed, or changed so that they no longer ask the diver to compute?
+
+- Arnaud:
+
+**F23. Logos and page numbers.** The forms print a logo ("PROTEC DIVE CENTERS") and page numbers ("53", "54"). Are they left out of the application, on every unit? (On the Sidewinder sheet this is Q39.)
+
+- Arnaud:
+
+**F24. "Dive Location" and "Dive Buddy".** REQUIREMENTS.md says that they "are optional fields that any checklist can have." Does every pre-configured checklist get both fields, also when its form prints neither? (On the Sidewinder sheet this is Q5.)
+
+- Arnaud:
+
 **F10. Our version of a checklist.** Proposed: a whole number (1, 2, 3…) that goes up by one each time a validated checklist changes, a corrected word included. Do you agree?
 
 - Arnaud:
