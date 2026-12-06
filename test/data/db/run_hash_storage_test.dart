@@ -173,7 +173,7 @@ void main() {
       expect(row['content_hash'], runContentHash(readRaw(db, id)));
     }
     // The completed and the aborted runs hold the same invented content
-    // but their status, reason and identifiers: different hashes.
+    // but their status, reason, instants and identifiers: different hashes.
     final hashes = db
         .select('SELECT content_hash FROM runs WHERE content_hash IS NOT NULL')
         .map((r) => r['content_hash'])

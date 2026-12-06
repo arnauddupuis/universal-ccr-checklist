@@ -165,7 +165,10 @@ void main() {
         final s = f.s;
         for (final (table, id) in [
           ('units', s.unitId),
+          // The definition of the run in progress, and the one of the
+          // closed runs.
           ('checklist_definitions', s.definitionId),
+          ('checklist_definitions', f.closedRunsDefinitionId),
           ('cells', s.cellId),
           ('models', s.modelId),
         ]) {
@@ -234,16 +237,18 @@ void main() {
             'UPDATE cells SET unit_id = ${o.unitId} WHERE id = ${s.cellId}',
             'cells',
           ),
-          (
-            "UPDATE checklist_definitions SET kind = 'reminder' "
-                'WHERE id = ${s.definitionId}',
-            'checklist_definitions',
-          ),
-          (
-            'UPDATE checklist_definitions SET model_id = ${o.modelId} '
-                'WHERE id = ${s.definitionId}',
-            'checklist_definitions',
-          ),
+          for (final d in [s.definitionId, f.closedRunsDefinitionId]) ...[
+            (
+              "UPDATE checklist_definitions SET kind = 'reminder' "
+                  'WHERE id = $d',
+              'checklist_definitions',
+            ),
+            (
+              'UPDATE checklist_definitions SET model_id = ${o.modelId} '
+                  'WHERE id = $d',
+              'checklist_definitions',
+            ),
+          ],
           (
             'UPDATE units SET model_id = ${o.modelId} WHERE id = ${s.unitId}',
             'units',
@@ -465,6 +470,13 @@ void main() {
           "version = '2', origin = 'created', altered = 1, "
           'copied_from_id = ${o.definitionId} WHERE id = ${s.definitionId}',
         )
+        // The definition of the closed runs, created and altered.
+        ..execute(
+          "UPDATE checklist_definitions SET body_json = '{\"invented\": 3}', "
+          "version = '3', origin = 'imported', altered = 0, "
+          'copied_from_id = ${o.definitionId} '
+          'WHERE id = ${f.closedRunsDefinitionId}',
+        )
         ..execute(
           "UPDATE cell_types SET type_key = 'invented-renamed-type', "
           "technology = 'solidState' WHERE id = ${s.cellTypeId}",
@@ -615,7 +627,7 @@ void main() {
       ..execute("UPDATE models SET name = 'Renamed' WHERE id = ${s.modelId}")
       ..execute(
         'UPDATE checklist_definitions SET body_json = \'{"invented": 2}\' '
-        'WHERE id = ${s.definitionId}',
+        'WHERE id IN (${s.definitionId}, ${f.closedRunsDefinitionId})',
       )
       ..execute(
         "UPDATE cells SET manufacture_date = '2025-08', installation_date = "

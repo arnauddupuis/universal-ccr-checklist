@@ -212,12 +212,25 @@ void expectRefused(raw.Database db, String statement, [List<Object?>? args]) {
 }
 
 class RunsFixture {
-  RunsFixture(this.dir, this.s, this.completed, this.aborted, this.open);
+  RunsFixture(
+    this.dir,
+    this.s,
+    this.completed,
+    this.aborted,
+    this.open,
+    this.closedRunsDefinitionId,
+  );
   final Directory dir;
   final Seeded s;
   final int completed;
   final int aborted;
+
+  /// The run in progress, of the shipped definition `s.definitionId`.
   final int open;
+
+  /// The created, altered definition that the completed and the aborted
+  /// runs run (copied from `s.definitionId`).
+  final int closedRunsDefinitionId;
 }
 
 /// A database file with a completed run, an aborted run and a run in
@@ -275,7 +288,7 @@ Future<RunsFixture> makeFixture() async {
     ),
   );
   await db.close();
-  return RunsFixture(dir, s, completed, aborted, open);
+  return RunsFixture(dir, s, completed, aborted, open, created);
 }
 
 raw.Database rawOpen(Directory dir) {
@@ -655,6 +668,8 @@ void main() {
       'DELETE FROM units WHERE id = ${f.s.unitId}',
       'DELETE FROM cells WHERE id = ${f.s.cellId}',
       'DELETE FROM checklist_definitions WHERE id = ${f.s.definitionId}',
+      'DELETE FROM checklist_definitions '
+          'WHERE id = ${f.closedRunsDefinitionId}',
       'DELETE FROM models WHERE id = ${f.s.modelId}',
     ]) {
       expect(() => db.execute(sql), throwsA(isA<raw.SqliteException>()));
