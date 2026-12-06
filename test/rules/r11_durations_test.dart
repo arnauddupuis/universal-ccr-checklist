@@ -881,6 +881,22 @@ void main() {
       ],
       line: r'''| R11.56 | FIELD-58 | GR21 absent from the file (the default of the negative check); the row of R11.47 at the levels of F, held 12 s | info / timedTestStopped / `cell-types.GR10`: the pre-breathe is short; and not judged `cell-types.GR11`, reason `generalRuleMissing`, wouldRaise true: the check may be short too, and its level is higher (decision 9.48) | `info/timedTestStopped/cell-types.GR10 @R12`; `nj cell-types.GR11/generalRuleMissing raise @R12` |''',
     ),
+    RuleRow(
+      'R11.57',
+      'FIELD-58',
+      field58,
+      (t, r) {
+        level(t, 'GR10', WarningLevel.critical);
+        r12(
+          t,
+          roles: const [StepRole.negativeCheck, StepRole.preBreathe],
+          durations: [DefaultDuration(keepGoing: const Known(false))],
+        );
+        r.answer('R12', AnswerState.passed, held: const Duration(seconds: 12));
+      },
+      ['warning/timedTestStopped/cell-types.GR11 @R12'],
+      line: r'''| R11.57 | FIELD-58 | GR10 made critical; the row R12 with the roles negative check and pre-breathe and one `default, keep going no` without `for`, passed, held 12 s | warning / timedTestStopped / `cell-types.GR11`, and nothing not judged: 12 s does not reach the 47 s of GR21, the default of the negative check; the pre-breathe takes no default (rule 1), so it has no duration to stop before and nothing that could make the warning higher | `warning/timedTestStopped/cell-types.GR11 @R12` |''',
+    ),
   ]);
 
   test('a duration is returned in the unit the file gives', () {

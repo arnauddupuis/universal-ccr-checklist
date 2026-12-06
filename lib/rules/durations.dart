@@ -430,6 +430,9 @@ TimeToReach timeToReachAs(
       if (forRole == null) {
         return notDecided(const Because(NotJudgedReason.generalRuleMissing));
       }
+      // The default of a check is not that of a pre-breathe on its row: a
+      // pre-breathe has none (rule 1 of R11).
+      if (!_rolesWithDefault.contains(forRole)) return const NothingToReach();
       return fromDefault(forRole);
   }
 }
