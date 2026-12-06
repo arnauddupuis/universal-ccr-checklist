@@ -153,6 +153,11 @@ void main() {
       t.v6Unit = const Known(FormatUnit.volts);
       leak(r, '184.0', '183.5');
     }, ['nj $r6/unitsDiffer @R6.V6']),
+    RuleRow('R9.17', 'MC', drop, (t, r) {
+      t.r6Rules = [r6Rule(second: 'trial.V1')];
+      r.value('R6', 'V6', '183.5');
+      r.value('R1', 'V1', '45', cell: 1);
+    }, ['nj $r6/cellsDoNotPair @R6.V6']),
   ]);
 }
 

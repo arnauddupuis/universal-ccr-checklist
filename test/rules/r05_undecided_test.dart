@@ -134,6 +134,19 @@ void main() {
         'nj trial.V3#limits[0]/trial.Q24 raise @R3.V3 B1',
       ],
     ),
+    RuleRow(
+      'R5.17',
+      'FIELD-04',
+      field04,
+      (t, r) {
+        t.v3Type = const Undecided('trial.Q38');
+        v3(r, '6.0');
+      },
+      [
+        'warning/valueLimit/trial.V3#limits[0] @R3.V3 B1',
+        'nj -/trial.Q38 @R3.V3 B1',
+      ],
+    ),
   ]);
 }
 

@@ -8,7 +8,7 @@ Where a sentence of REQUIREMENTS.md can be read two ways, or says nothing, the p
 
 The decisions A to F of the main session for this milestone (to be recorded as D35) are applied as given; they are cited by their letter.
 
-**Corrected on 2026-12-06 by stages 2 and 3**, after a `domain-checker` compared the file with REQUIREMENTS.md rule by rule (its findings A1 to D6). What changed: a computed value other than the linearity is not judged until the main session settles which value its limit judges (A1, open point O15); a negative or positive check without a duration takes its general rule (A2, R11); the edge of an age limit is settled by L179 (B1, O13); the fixtures that equalled a real value or pattern were changed (D1, D2); rows R3.14, R4.16, R7.28, R11.17 and R11.18 were added, R1.13 and R8.16 rewritten so that each row has its own input and can be tested in pure Dart; the sentences L86 (a step that is not optional cannot be skipped), L93, L104, L216 and L217 are quoted where they belong. The adapter and the recording of the warnings (2.1, 2.4) are not written by these stages: they need an owner under `lib/data`.
+**Corrected on 2026-12-06 by stages 2 and 3**, after a `domain-checker` compared the file with REQUIREMENTS.md rule by rule (its findings A1 to D6). What changed: a computed value other than the linearity is not judged until the main session settles which value its limit judges (A1, open point O15); a negative or positive check without a duration takes its general rule (A2, R11); the edge of an age limit is settled by L179 (B1, O13); the fixtures that equalled a real value or pattern were changed (D1, D2); rows R3.14, R4.16, R5.17, R6.7, R7.28 to R7.30, R8.19 to R8.22, R9.17 and R11.17 to R11.19 were added (the last of them so that every branch of the code has a row that fails without it), R1.13 and R8.16 rewritten so that each row has its own input and can be tested in pure Dart; the sentences L86 (a step that is not optional cannot be skipped), L93, L104, L216 and L217 are quoted where they belong. The adapter and the recording of the warnings (2.1, 2.4) are not written by these stages: they need an owner under `lib/data`.
 
 ## Contents
 
@@ -252,22 +252,25 @@ A rule that is absent gives `generalRuleMissing`; a rule of another form gives `
 
 | Function | Returns | Used by |
 |---|---|---|
-| `judgeCellAge(cell, typeKey, cellTypes, date)` | the age warnings and the "not judged" of one cell at one date (R7) | `judgeRun`; the home screen and the notifications of M4, with the date of today |
-| `computePart(...)` / `computeColumn(...)` | a computed value of one cell: its exact value, its value as shown, or why it has none (R8) | `judgeRun`; the worksheet of M6 |
-| `resolveDuration(row, role, cellTypes)` | the duration of a role of a row: its number and unit as the file gives them, its kind, whether "keep going" is offered, where it came from; or the question it waits for (R11) | the timers of M6 |
+| `judgeCellAge(cell, typeKey, cellTypes, date, {hardwareOptions})` | the age warnings and the "not judged" of one cell at one date (R7), each about the cell only (`RunPlace(cellId: …)`); the hardware options, for a level whose limit has a hardware condition | `judgeRun`; the home screen and the notifications of M4, with the date of today |
+| `computePart(id, bodies, typed)` and `shownForLimits(computed, body)` | the exact value of a part or of a column of a printed table for one cell, as one fraction, or why it has none; then the value as shown that a limit judges, or why none may judge it (R8, rules 5 and 5a) | `judgeRun`; the worksheet of M6 |
+| `resolveDuration(row, role, cellTypes)` | the duration of a role of a row (the role may be null: only a row's single duration is then resolved): its number and unit as the file gives them, its kind, whether "keep going" is offered, not offered or not given, where it came from; or the question it waits for (R11) | the timers of M6 |
+| `judgeLimit`, `boundRaises`, `toleranceRaises`, `hardwareApplies`, `judgeAnswerRule`, `judgeFailedStep`, `levelApplies`, `addCount` | one limit, one bound, one tolerance, one hardware condition, one rule between two answers, one failed step, whether a level names a type, a date plus whole months or years | `judgeRun`; tests |
+
+What a warning or an entry not judged is about is a `RunPlace` (answer, value, row key, value key, cell, battery), every part of which may be null.
 
 ### 2.7 Numeric literals (decision D)
 
 The lint of stage 4 refuses numeric literals in `lib/rules`. The rules need none:
 
-- comparisons use the operators of `ExactDecimal` and `CalendarDate` (`<`, `<=`, `>`, `>=`), never `compareTo(…) < 0`;
+- comparisons of values use the operators of `ExactDecimal` and `CalendarDate` (`<`, `<=`, `>`, `>=`);
 - the order of the levels is the order of `WarningLevel` (`index`), never a number;
 - the first element of a list is `first`, an empty list `isEmpty`;
 - the arithmetic that needs a number, written without a literal where Dart gives the number a name:
   - a quotient kept exact as one fraction of two `ExactDecimal`s, cut once at the end (`ExactDecimal.divideCut`); the one of a fraction is `BigInt.one` at the scale of `ExactDecimal.zero`;
   - a date plus or minus whole months or whole years, with decision E: the twelve months of a year are `DateTime.monthsPerYear`, the first month `DateTime.january`, the length of a month `CalendarDate.daysInMonth`;
   - no conversion of minutes into seconds: a duration is returned in the unit the file gives (R11), and the timer of M6 converts;
-  - **one literal remains: the hundred of "per cent"**, which turns the quotient of the linearity into the percentage that the file's `%` and its decimals apply to (checklist-format.md: "A part that holds a `linearity` is the quotient of its formula shown as a percentage"). It is one named constant in one file of `lib/rules`. These stages own neither `lib/core/numbers` nor the lint: the main session decides whether the constant moves to `lib/core/numbers` or the lint names it as the one exception.
+  - **the literals that remain**: the results of the comparison that orders the output (`0`, `-1`, `1` in `_Order` of `judge_run.dart`, one `< 0` on such a result) and the start of the counter that keeps two entries of one place in the order they were made (`0`): index arithmetic, which decision D allows; and **the hundred of "per cent"**, which turns the quotient of the linearity into the percentage that the file's `%` and its decimals apply to (checklist-format.md: "A part that holds a `linearity` is the quotient of its formula shown as a percentage"). It is one named constant in one file of `lib/rules`. These stages own neither `lib/core/numbers` nor the lint: the main session decides whether the constant moves to `lib/core/numbers` or the lint names it as the one exception.
 
 The index in a `limit_key` is read from the position in a list (`indexed`), not written.
 
@@ -506,6 +509,7 @@ Decision C: "A limit, a level, a duration or a rule that the sheet has NOT decid
 | R5.14 | FIELD-04 | row R3 with `values` undecided (`trial.Q30`) | none (there is no value) |
 | R5.15 | FIELD-04 | a `limitsWithoutValue` undecided (`trial.Q31`, printed "(should hold)") on R7 | not judged `trial.R7#limitsWithoutValue[0]`, question `trial.Q31`, wouldRaise false, about the answer of R7 |
 | R5.16 | FIELD-04 | V3's limit with `numberRaises` undecided (`trial.Q24`), and a second limit `[1]` warning when below 6.55 V decided; V3 = 6.0 | warning / valueLimit / `trial.V3#limits[1]`, and not judged `trial.V3#limits[0]`, question `trial.Q24`, wouldRaise true |
+| R5.17 | FIELD-04 | V3's type made undecided (`trial.Q38`); V3 = 6.0 | warning / valueLimit / `trial.V3#limits[0]` (the limits of the checklist still judge it), and not judged, `what` null, question `trial.Q38`, about the value |
 
 R5.15: a printed limit that judges no typed number (FORMAT.md, "A printed limit that is not about a typed number") can never raise a warning, decided or not; when it is undecided the function says so once for its row, whatever the answer of the step, so that the screen can show it. A decided `none` gives nothing. R5.16: an undecided limit never lowers or hides the warning of a decided one.
 
@@ -525,6 +529,7 @@ R5.15: a printed limit that judges no typed number (FORMAT.md, "A printed limit 
 | R6.4 | FIELD-04 | V3's limit with hardware undecided (`trial.Q32`); V3 = 6.0 | not judged `trial.V3#limits[0]`, question `trial.Q32`, wouldRaise false (where it does not apply it raises nothing) |
 | R6.5 | FIELD-04 | the same; V3 = 6.4 | not judged `trial.V3#limits[0]`, question `trial.Q32`, wouldRaise false |
 | R6.6 | FIELD-04 | row R3 with hardware undecided (`trial.Q36`); V3 = 6.0 | warning / valueLimit / `trial.V3#limits[0]` |
+| R6.7 | FIELD-04 | row R5 with hardware `trial.O1` present, and the run has no option; V5 = 184.0, V6 = 183.5 | none: the rule of R6 compares V6 with V5, which does not apply |
 
 ### R7. The age of a cell
 
@@ -583,6 +588,8 @@ Cells: cell 1 of type CT21 (LV21, LV22), cell 2 of type CT22 (LV27, LV28). GR4 =
 | R7.26 | CELL-11a | V1 = 45 about cell 1 froze CT21; V2 (row R2) = 58.3 about cell 1 froze CT22 | not judged, reason `cellTypesDiffer`, about cell 1, `what` null; V1 and V2 raise nothing (V2 by its own frozen type CT22, which has no oxygen level) |
 | R7.27 | CELL-11a | cell 1 installed 2023-01-15, manufactured 2023-01-01, values V1 (R1) = 45 and C1 (R8) = 45 about it; run 2023-08-15 | one critical / cellAge, attached to V1 of R1 (the first value about the cell) |
 | R7.28 | CELL-23 | as R7.12; run 2025-03-30 | critical / cellAge / `cell-types.LV22` (a code that moves the 31st of April to the 1st of May gives 2025-04-01 and no critical warning) |
+| R7.29 | CELL-11a | LV21 made a tolerance (centre 7 months, distance 1 month); cell 1 installed 2023-01-15 | not judged `cell-types.LV21`, reason `ageNotABound` |
+| R7.30 | CELL-11a | GR5 made undecided (`cell-types.Q41`); the default dates, run 2024-06-15: no cell is in the time before a level | none: the level of the time before is needed only inside that time |
 
 ### R8. Computed values and the linearity
 
@@ -636,6 +643,10 @@ The worksheet W1 of "trial", definition WD21 (WP22 divides by 0.37; WP24 is show
 | R8.16 | LIN-03 | WP22 (the quotient by the divisor, not a linearity) given a limit `[0]` warning when below 50 mV, and its `shown` made 1 decimal, cut; 20.66, 34.34, cell 2 | not judged `cell-types.WP22#limits[0]`, reason `computedJudgementNotDecided` (rule 5a), attached to C1 of R8, the only input of WP22; and critical / computedLimit / `cell-types.WP24#limits[0]`: the linearity is still computed and judged |
 | R8.17 | CELL-17 | LV29 made to name CT21 only; 20.66, 34.34, cell 2 (CT22) | critical / computedLimit / `cell-types.WP24#limits[0]`: the part's own limit applies to every cell (open point O8) |
 | R8.18 | CELL-17 | 20.66, 34.34, cell 1 (CT21) | three warnings: critical / valueLimit / `cell-types.LV25` on C1 (R8); warning / valueLimit / `cell-types.LV26` on C3 (R9), numberRaises true; critical / computedLimit / `cell-types.WP24#limits[0]` on C3 (R9) |
+| R8.19 | LIN-02 | WP21's `filled` made undecided (`cell-types.Q37`); C1 = 20.66, C3 = 34.34, cell 2 | not judged, `what` null, question `cell-types.Q37`, about C1 of R8; and not judged `cell-types.WP24#limits[0]`, question `cell-types.Q37`, attached to C3 of R9 (rule 11) |
+| R8.20 | LIN-05 | column C4 removed from W1, so that no column shows WP24; C1 = 20.66, C3 = 34.34, cell 2 | critical / computedLimit / `cell-types.WP24#limits[0]`, attached to C3 of R9 (rule 10) |
+| R8.21 | LIN-01 | the part of column C1 made undecided (`trial.Q39`); C1 = 20.66, cell 2 | not judged, `what` null, question `trial.Q39`, about C1 of R8 (rule 11) |
+| R8.22 | LIN-01 | the definition of W1 made undecided (`trial.Q40`); C1 = 20.66, cell 2 | not judged, `what` null, question `trial.Q40`, about C1 of R8 |
 
 ### R9. A rule between two answers, and a tolerance between two columns
 
@@ -678,6 +689,7 @@ The worksheet W1 of "trial", definition WD21 (WP22 divides by 0.37; WP24 is show
 | R9.14 | MC | the rule's `second` made a value `trial.V9` of another list `trial.L2` of the file; V6 = 183.5 | not judged `trial.R6#rules[0]`, reason `secondNotInRun`, about V6 |
 | R9.15 | MC | the rule's `side` undecided (`trial.Q33`); V5 = 184.0, V6 = 183.5 | not judged `trial.R6#rules[0]`, question `trial.Q33`, wouldRaise false |
 | R9.16 | MC | V6's unit made `V`; V5 = 184.0, V6 = 183.5 | not judged `trial.R6#rules[0]`, reason `unitsDiffer`, about V6 |
+| R9.17 | MC | the rule's `second` made `trial.V1`, a value per cell; V6 = 183.5, and V1 = 45 about cell 1 | not judged `trial.R6#rules[0]`, reason `cellsDoNotPair`, about V6 |
 
 ### R10. A failed step
 
@@ -772,7 +784,7 @@ The next rows are results of `judgeRun` (rule 6); they name no requirement (open
 
 ## 4. Requirements of M3 that are not a judgement
 
-What M3 can prove of each in `lib/rules` or in the files, and what is left to which milestone. No rule is stretched to cover them. **Each line but FIELD-06 is one test of `test/rules/statements_test.dart`, naming its requirement beside its sentence** (PLAT-12, LIN-09 and LIN-14 are named by no row of section 3, so without these tests `tools/gate.py M3` would not find them; FIELD-06 needs the database, see its line).
+What M3 can prove of each in `lib/rules` or in the files, and what is left to which milestone. No rule is stretched to cover them. **PLAT-12, LIN-09 and LIN-14 are each one test of `test/rules/statements_test.dart`**, naming its requirement beside its sentence: no row of section 3 names them. The others of this table are named by rows of section 3; FIELD-06 is named by no test of `lib/rules` (see its line).
 
 | ID | Sentence | What M3 proves | Left to |
 |---|---|---|---|
@@ -883,4 +895,8 @@ Engineering decisions under decision D20, each with its reason; Arnaud or the ma
 | 9.13 | Arithmetic with a number of its own uses the names Dart gives it (`DateTime.monthsPerYear`, `BigInt.one`); the hundred of a percentage is the one named constant left in `lib/rules`; durations are returned in their own unit. | Decision D: no literal in `lib/rules`; these stages do not own `lib/core`, so the constant stays in `lib/rules` until the main session moves it or names it in the lint. |
 | 9.15 | A computed value that is not the linearity is not judged until O15 is settled. | Two of our documents disagree (plan, row "Numbers"; decision F); none is picked. |
 | 9.16 | A negative or positive check without a duration takes its general rule; "keep going" is then "not given" unless the kind is a maximum. | L91 gives the default when no duration is given; the format allows `Duration: none` on such a row; no sentence gives "keep going" for that case. |
+| 9.17 | Every part of a worksheet definition that the application computes is judged, for every cell with a reading in the worksheet, also when no column of the model's worksheet shows it (R8, rule 10; R8.20). | The limit and the level that names it are on the part; judging it warns more. It changes which warnings exist for a model whose worksheet omits a column: the main session may overrule it. |
+| 9.18 | A rule between two answers is not judged when one of its values, or the row of that value, does not apply to the unit (R6.7). | A value that does not apply is not shown and gives nothing (R6); a rule that compares with it would judge a number the diver was not asked for. |
+| 9.19 | `KeepGoing` has three values: offered, not offered, not given. "Not given" is returned for a negative or positive check that takes its general rule without a duration of its own, when the kind is not a maximum (R11.18). | No sentence and no key of the file gives it then; the timer of M6 decides what "not given" shows. |
+| 9.20 | `LimitCheck`, `RuleRead`, `DurationResolution`, `Computation`, `CalendarCount` and the input and output classes extend `FormatValue`: immutable, with value equality. | Decision A and the task: types with value equality. |
 | 9.14 | The output is ordered: rows of the list, values, columns, cells by position, then cause. | Two calls on one run give equal results; the screen shows them in the order of the checklist. |

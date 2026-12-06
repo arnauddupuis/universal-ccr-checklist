@@ -74,7 +74,7 @@ bool editedByUser(List<SourceRef> sources) =>
     sources.any((s) => s.kind == SourceKind.user);
 
 /// What one limit says of one number.
-sealed class LimitCheck {
+sealed class LimitCheck extends FormatValue {
   const LimitCheck();
 }
 
@@ -83,12 +83,18 @@ sealed class LimitCheck {
 final class LimitNotApplicable extends LimitCheck {
   /// Does not apply.
   const LimitNotApplicable();
+
+  @override
+  List<Object?> get props => const [];
 }
 
 /// The limit applies and is not raised.
 final class LimitNotRaised extends LimitCheck {
   /// Not raised.
   const LimitNotRaised();
+
+  @override
+  List<Object?> get props => const [];
 }
 
 /// The limit raises [level]; [spec] is what the record keeps of it.
@@ -101,6 +107,9 @@ final class LimitRaised extends LimitCheck {
 
   /// The limit, as recorded.
   final AppliedLimitSpec spec;
+
+  @override
+  List<Object?> get props => [level, spec];
 }
 
 /// The limit cannot be judged: [question] or [reason], exactly one.
@@ -116,6 +125,9 @@ final class LimitUnjudged extends LimitCheck {
 
   /// Whether every answer of its undecided parts would raise a level.
   final bool wouldRaise;
+
+  @override
+  List<Object?> get props => [question, reason, wouldRaise];
 }
 
 /// The first question among [parts], or null when all are decided.

@@ -264,6 +264,26 @@ void main() {
       ],
       check: (j, t, r) => expect(j.warnings[1].limit.numberRaises, isTrue),
     ),
+    RuleRow('R8.19', 'LIN-02', lin02, (t, r) {
+      t.changePart(
+        'WP21',
+        (b) =>
+            PartBody(filled: const Undecided('cell-types.Q37'), holds: b.holds),
+      );
+      readings(r, '20.66', '34.34', 2);
+    }, ['nj -/cell-types.Q37 @R8.C1 c2', 'nj $_wp24/cell-types.Q37 @R9.C3 c2']),
+    RuleRow('R8.20', 'LIN-05', lin05, (t, r) {
+      t.w1Columns.remove('trial.C4');
+      readings(r, '20.66', '34.34', 2);
+    }, ['critical/computedLimit/$_wp24 @R9.C3 c2']),
+    RuleRow('R8.21', 'LIN-01', lin01, (t, r) {
+      t.w1Columns['trial.C1'] = const Undecided('trial.Q39');
+      r.value('R8', 'C1', '20.66', cell: 2);
+    }, ['nj -/trial.Q39 @R8.C1 c2']),
+    RuleRow('R8.22', 'LIN-01', lin01, (t, r) {
+      t.w1Definition = const Undecided('trial.Q40');
+      r.value('R8', 'C1', '20.66', cell: 2);
+    }, ['nj -/trial.Q40 @R8.C1 c2']),
   ]);
 
   group('the exact fraction of a computation', () {

@@ -41,7 +41,7 @@ const String failedOptionalLevelRule = 'cell-types.GR8';
 const String failedMandatoryLevelRule = 'cell-types.GR9';
 
 /// A general rule read for a use: its value, or why it cannot be used.
-sealed class RuleRead<T> {
+sealed class RuleRead<T> extends FormatValue {
   const RuleRead();
 }
 
@@ -55,6 +55,9 @@ final class RuleUsable<T> extends RuleRead<T> {
 
   /// The rule it came from.
   final GeneralRule rule;
+
+  @override
+  List<Object?> get props => [value, rule];
 }
 
 /// The rule cannot be used: [question] or [reason].
@@ -67,6 +70,9 @@ final class RuleNotUsable<T> extends RuleRead<T> {
 
   /// Otherwise, why.
   final NotJudgedReason? reason;
+
+  @override
+  List<Object?> get props => [question, reason];
 }
 
 /// The general rule [id] of [file], or null.

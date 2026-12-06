@@ -54,6 +54,11 @@ void main() {
       t.r3Hardware = const Undecided('trial.Q36');
       v3(r, '6.0');
     }, ['warning/valueLimit/trial.V3#limits[0] @R3.V3 B1']),
+    RuleRow('R6.7', 'FIELD-04', field04, (t, r) {
+      t.r5Hardware = const Known(OptionHardware('trial.O1', present: true));
+      r.value('R5', 'V5', '184.0');
+      r.value('R6', 'V6', '183.5');
+    }, []),
   ]);
 }
 

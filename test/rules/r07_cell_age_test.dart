@@ -259,6 +259,16 @@ void main() {
       );
       r.date = d('2025-03-30');
     }, ['critical/cellAge/cell-types.LV22 $lv21']),
+    row('R7.29', 'CELL-11a', cell11a, (t, r) {
+      t.levelLimit(
+        'LV21',
+        tolerance(WarningLevel.critical, '7', '1', false, FormatUnit.months),
+      );
+      r.dates(1, installed: '2023-01-15');
+    }, ['nj cell-types.LV21/ageNotABound $lv21']),
+    row('R7.30', 'CELL-11a', cell11a, (t, r) {
+      t.ruleValue('GR5', const Undecided('cell-types.Q41'));
+    }, []),
   ]);
 
   group('the calendar of decision E', () {

@@ -249,7 +249,6 @@ Object? _judgeLevel(
   // The time before a limit, for a bound high only.
   if (side != LimitSide.high || limitDate == null) return null;
   final before = readCountRule(cellTypes, nearingTimeRule);
-  final nearingLevel = readLevelRule(cellTypes, nearingLevelRule);
   final CalendarCount ahead;
   switch (before) {
     case RuleNotUsable(:final question, :final reason):
@@ -257,16 +256,20 @@ Object? _judgeLevel(
     case RuleUsable(:final value):
       ahead = value;
   }
-  final WarningLevel nearing;
-  switch (nearingLevel) {
-    case RuleNotUsable(:final question, :final reason):
-      return LimitUnjudged(question: question, reason: reason);
-    case RuleUsable(:final value):
-      nearing = value;
-  }
   final nearingStart = addCount(limitDate, -ahead);
   if (nearingStart != null && date < nearingStart) return null;
-  return _Candidate(nearing, WarningCause.cellAgeNearing, spec);
+  // The level of the time before is needed only inside that time.
+  return switch (readLevelRule(cellTypes, nearingLevelRule)) {
+    RuleNotUsable(:final question, :final reason) => LimitUnjudged(
+      question: question,
+      reason: reason,
+    ),
+    RuleUsable(:final value) => _Candidate(
+      value,
+      WarningCause.cellAgeNearing,
+      spec,
+    ),
+  };
 }
 
 void _missingManufacture(

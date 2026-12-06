@@ -358,6 +358,17 @@ class Trial {
   ];
   Decided<List<RowValue>>? r3Values;
   Decided<Hardware>? r3Hardware = const Known(AlwaysHardware());
+  Decided<Hardware>? r5Hardware = const Known(AlwaysHardware());
+  Decided<ValueType> v3Type = const Known(ValueType.battery);
+  Decided<String?> w1Definition = const Known('cell-types.WD21');
+
+  /// The columns of W1 and the part each shows.
+  Map<String, Decided<String>> w1Columns = {
+    'trial.C1': const Known('cell-types.WP21'),
+    'trial.C2': const Known('cell-types.WP22'),
+    'trial.C3': const Known('cell-types.WP23'),
+    'trial.C4': const Known('cell-types.WP24'),
+  };
   Decided<Tick> r7Tick = const Known(Tick.optional);
   List<Limit> r7LimitsWithoutValue = const [];
   List<StepDuration> r10Durations = [
@@ -455,12 +466,13 @@ class Trial {
       decidedValues:
           r3Values ??
           Known([
-            value(
-              'V3',
-              ValueType.battery,
-              const Known(FormatUnit.volts),
-              required: false,
+            RowValue(
+              id: 'trial.V3',
+              type: v3Type,
               battery: 'trial.B1',
+              unit: const Known(FormatUnit.volts),
+              required: const Known(false),
+              label: const Known(null),
               limits: v3Limits,
             ),
           ]),
@@ -478,6 +490,7 @@ class Trial {
     ),
     row(
       'R5',
+      hardware: r5Hardware,
       values: [value('V5', ValueType.number, const Known(FormatUnit.bar))],
     ),
     row('R6', values: [value('V6', ValueType.number, v6Unit)], rules: r6Rules),
@@ -529,19 +542,10 @@ class Trial {
       Worksheet(
         id: 'trial.W1',
         title: const Known(null),
-        definition: const Known('cell-types.WD21'),
+        definition: w1Definition,
         columns: [
-          for (final (c, p) in [
-            ('C1', 'WP21'),
-            ('C2', 'WP22'),
-            ('C3', 'WP23'),
-            ('C4', 'WP24'),
-          ])
-            WorksheetColumn(
-              id: 'trial.$c',
-              label: const Known(null),
-              part: Known('cell-types.$p'),
-            ),
+          for (final MapEntry(:key, :value) in w1Columns.entries)
+            WorksheetColumn(id: key, label: const Known(null), part: value),
         ],
       ),
       Worksheet(
