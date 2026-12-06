@@ -85,6 +85,9 @@ class Trial {
     'cell-types.CT22': CellKind.solidState,
   };
 
+  /// The cell types whose kind a row leaves undecided, with the question.
+  Map<String, String> openKinds = {};
+
   Map<String, CellLevel> levels = {
     for (final l in [
       level(
@@ -252,6 +255,10 @@ class Trial {
       rule('GR7', const LevelRuleValue(_warning)),
       rule('GR8', const LevelRuleValue(_info)),
       rule('GR9', const LevelRuleValue(_warning)),
+      rule('GR10', const LevelRuleValue(_info)),
+      rule('GR11', const LevelRuleValue(_warning)),
+      rule('GR12', const LevelRuleValue(_critical)),
+      rule('GR13', const LevelRuleValue(_warning)),
     ])
       g.id: g,
   };
@@ -303,7 +310,13 @@ class Trial {
     version: 1,
     cellTypes: [
       for (final MapEntry(:key, :value) in kinds.entries)
-        CellType(id: key, name: txt('Invented type'), kind: Known(value)),
+        CellType(
+          id: key,
+          name: txt('Invented type'),
+          kind: openKinds[key] == null
+              ? Known(value)
+              : Undecided(openKinds[key]!),
+        ),
     ],
     levels: levels.values.toList(),
     definitions: [

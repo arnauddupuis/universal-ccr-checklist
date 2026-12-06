@@ -8,6 +8,7 @@ library;
 import '../core/dates/calendar_date.dart';
 import '../data/format/format_model.dart';
 import 'calendar.dart';
+import 'events.dart';
 import 'general_rules.dart';
 import 'judgement.dart';
 import 'limits.dart';
@@ -62,21 +63,33 @@ RunJudgement judgeCellAge(
             (level, type),
     ];
     final manufacture = quantity == Quantity.ageFromManufacture;
-    if (manufacture && cell.manufacture == null) {
-      _missingManufacture(cellTypes, place, warnings, unjudged);
-      continue;
-    }
-    if (!manufacture && cell.installationDate == null) {
-      for (final (level, type) in levels) {
-        // A level that may name another type of the file waits for its
-        // cell type; one that applies under every answer has no date.
-        unjudged(
-          level.id,
-          type.answers.contains(false)
-              ? WaitsFor(type.question!)
-              : const Because(NotJudgedReason.noInstallationDate),
-        );
-      }
+    final missing = manufacture
+        ? (cell.manufacture == null
+              ? (
+                  missingManufactureLevelRule,
+                  WarningCause.cellManufactureDateMissing,
+                )
+              : null)
+        : (cell.installationDate == null
+              ? (
+                  missingInstallationLevelRule,
+                  WarningCause.cellInstallationDateMissing,
+                )
+              : null);
+    if (missing != null) {
+      // A cell without the date of this age: the warning that says so,
+      // whatever its type, and no level of this age has anything to judge
+      // (decision D39 (4); rules.md, R7, rules 6 and 7).
+      final (rule, cause) = missing;
+      final said = judgeEvent(
+        place: place,
+        cause: cause,
+        cellTypes: cellTypes,
+        rules: [rule],
+        ruleOf: (_) => (rule: rule, why: null),
+      );
+      warnings.addAll(said.warnings);
+      notJudged.addAll(said.notJudged);
       continue;
     }
     final start = manufacture
@@ -99,10 +112,10 @@ RunJudgement judgeCellAge(
         hardwareOptions,
       );
       switch (verdict) {
-        case (final _Candidate candidate, final Why? mayBeHigher):
+        case (final _Candidate candidate, final List<Why> mayBeHigher):
           candidates.add(candidate);
-          if (mayBeHigher != null) {
-            unjudged(level.id, mayBeHigher, wouldRaise: true);
+          for (final why in mayBeHigher) {
+            unjudged(level.id, why, wouldRaise: true);
           }
         case LimitUnjudged(:final why):
           unjudged(level.id, why);
@@ -278,11 +291,16 @@ Object? _judgeLevel(
   );
   final limitDate = addCount(startDate, count);
 
+  // The level of the time before, a general rule (decision D39 (6): three
+  // answers when the sheet left it open).
+  final nearingLevel = LevelRule.of(cellTypes, nearingLevelRule);
+
   /// What the level gives under one answer of its open parts.
   AnswerOutcome<_Candidate> outcome(
     WarningLevel reached,
     LimitSide side,
     bool numberRaises,
+    WarningLevel? nearing,
   ) {
     final raised = switch (side) {
       LimitSide.high =>
@@ -314,14 +332,17 @@ Object? _judgeLevel(
     }
     // The level of the time before is needed only inside that time; it is
     // the general rule's, whatever the level of the limit.
-    return switch (readLevelRule(cellTypes, nearingLevelRule)) {
-      RuleNotUsable(:final why) => CannotTell(why),
-      RuleUsable(:final value) => Raises((
-        level: value,
-        cause: WarningCause.cellAgeNearing,
-        spec: spec,
-      )),
-    };
+    final unusable = nearingLevel.unusable;
+    if (unusable != null || nearing == null) {
+      return CannotTell(
+        unusable ?? const Because(NotJudgedReason.generalRuleForm),
+      );
+    }
+    return Raises((
+      level: nearing,
+      cause: WarningCause.cellAgeNearing,
+      spec: spec,
+    ));
   }
 
   final every = everyAnswer<_Candidate>(
@@ -331,6 +352,7 @@ Object? _judgeLevel(
       OpenPart.of(bound.numberRaises, _bothBooleans),
       OpenPart.gate(hardware, hardwareQuestion(bound.hardware)),
       type,
+      nearingLevel.part,
     ],
     outcomeOf: (answer) {
       final [
@@ -339,9 +361,10 @@ Object? _judgeLevel(
         edge as bool,
         applies as bool,
         typed as bool,
+        nearing as WarningLevel?,
       ] = answer;
       return applies && typed
-          ? outcome(reached, side, edge)
+          ? outcome(reached, side, edge, nearing)
           : const RaisesNothing();
     },
     same: (a, b) => a == b,
@@ -349,33 +372,10 @@ Object? _judgeLevel(
   );
   return switch (every.outcome) {
     RaisesNothing<_Candidate>() => null,
-    Raises<_Candidate>(:final value) => (value, every.mayBeHigher),
+    Raises<_Candidate>(:final value) => (
+      value,
+      <Why>[?every.mayBeHigher, ...every.alsoHigher],
+    ),
     CannotTell<_Candidate>(:final why) => LimitUnjudged(why),
   };
-}
-
-void _missingManufacture(
-  CellTypesFile cellTypes,
-  RunPlace place,
-  List<JudgedWarning> warnings,
-  void Function(String?, Why, {bool wouldRaise}) unjudged,
-) {
-  switch (readLevelRule(cellTypes, missingManufactureLevelRule)) {
-    case RuleNotUsable(:final why):
-      unjudged(missingManufactureLevelRule, why);
-    case RuleUsable(:final value, :final rule):
-      warnings.add(
-        JudgedWarning(
-          level: value,
-          cause: WarningCause.cellManufactureDateMissing,
-          place: place,
-          limit: AppliedLimitSpec(
-            key: rule.id,
-            form: LimitForm.none,
-            source: recordedSource(rule.sources),
-            editedByUser: editedByUser(rule.sources),
-          ),
-        ),
-      );
-  }
 }

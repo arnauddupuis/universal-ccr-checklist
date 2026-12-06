@@ -22,11 +22,21 @@ enum WarningCause {
   /// A step marked failed.
   failedStep('failedStep'),
 
+  /// A timed test stopped before its duration: a time held recorded below
+  /// the duration of the row (decision D39 (1) and (2)).
+  timedTestStopped('timedTestStopped'),
+
+  /// A solid state sensor whose reading in air is zero (decision D39 (3)).
+  solidStateReadsZero('solidStateReadsZero'),
+
   /// A cell at or past an age level.
   cellAge('cellAge'),
 
   /// A cell in the time before an age level.
   cellAgeNearing('cellAgeNearing'),
+
+  /// A cell without installation date (decision D39 (4)).
+  cellInstallationDateMissing('cellInstallationDateMissing'),
 
   /// A cell without manufacture date.
   cellManufactureDateMissing('cellManufactureDateMissing'),
@@ -221,9 +231,6 @@ enum NotJudgedReason {
   /// Two values of the run about one cell froze two types.
   cellTypesDiffer,
 
-  /// An age from installation, for a cell without installation date.
-  noInstallationDate,
-
   /// A number of months or years that is not whole.
   notWholeCalendarCount,
 
@@ -252,9 +259,6 @@ enum NotJudgedReason {
 
   /// A rule between a value per cell and a value that is not.
   cellsDoNotPair,
-
-  /// A step held for less than the minimum of its duration.
-  heldBelowMinimum,
 
   /// A general rule that the rules need is not in the file.
   generalRuleMissing,

@@ -203,6 +203,21 @@ const noDay =
 const missingDate =
     'L135: "a warning tells the user that the cell is missing its manufacture '
     'date, and it stays as long as the date is empty. It is an info (blue)."';
+const stoppedTest =
+    'L92: "A timed test stopped before its duration is recorded and is a '
+    'warning; this includes the pre-breathe."';
+const stoppedCheck =
+    'L92: "For the positive and negative checks, if the time defined by the '
+    'checklist is not reached, it is a critical warning."';
+const noInstallation =
+    'L135: "A cell without an installation date gets a warning that says so. '
+    'It is an info (blue): if the cell is too old, the linearity check will '
+    'show it."';
+const solidZero =
+    'L151: "When a solid state sensor reads 0 mV in air, it is a critical '
+    'warning: the potential causes are multiple (lack of power, faulty '
+    'wiring, sensor failure, reversed polarity, etc.) but are all life '
+    'threatening."';
 const monthBefore = 'L179: "It starts 1 month before the limit"';
 const redoAfter = 'L169: "The offer appears after 6 hours by default"';
 
@@ -726,6 +741,46 @@ void main() {
       _sourced(optional.sources, failedStep);
       _sourced(mandatory.sources, failedStep);
     });
+
+    // The four levels of decision D39 (5), each read out of its sentence.
+    for (final (id, requirement, sentence, pattern) in [
+      (
+        'cell-types.GR10',
+        'FIELD-57',
+        stoppedTest,
+        r'stopped before its duration is recorded and is an? (?<level>warning);',
+      ),
+      (
+        'cell-types.GR11',
+        'FIELD-58',
+        stoppedCheck,
+        r'is not reached, it is an? (?<level>critical warning)\.',
+      ),
+      (
+        'cell-types.GR12',
+        'CELL-33',
+        noInstallation,
+        r'warning that says so\. It is an? (?<level>info) \(blue\)',
+      ),
+      (
+        'cell-types.GR13',
+        'CELL-34',
+        solidZero,
+        r'reads \d+ mV in air, it is an? (?<level>critical warning):',
+      ),
+    ]) {
+      claimedRules.add(id);
+      test('$requirement $sentence the level of $id is the level of the '
+          'sentence', () {
+        final m = _read(sentence, pattern);
+        final rule = ruleById(id);
+        expect(
+          rule.value,
+          Known<RuleValue>(LevelRuleValue(_levels[m.namedGroup('level')]!)),
+        );
+        _sourced(rule.sources, sentence);
+      });
+    }
 
     claimedRules.add('cell-types.GR6');
     test('CELL-23 $noDay the day from which a manufacture date without day '

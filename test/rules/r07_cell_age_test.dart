@@ -36,6 +36,10 @@ const cell27 = 'L151: "A solid state sensor past its limit is a warning."';
 const missingDate =
     'L135: "When a cell has no manufacture date, the warning from the '
     'manufacture date cannot be shown"';
+const cell33 =
+    'L135: "A cell without an installation date gets a warning that says so. '
+    'It is an info (blue): if the cell is too old, the linearity check will '
+    'show it."';
 
 /// LV21 with its edge (whether its limit date itself raises it) left
 /// undecided by the invented question cell-types.Q53.
@@ -235,13 +239,19 @@ void main() {
     ),
     row(
       'R7.9',
-      'CELL-10',
-      cell10,
+      'CELL-33',
+      cell33,
       (t, r) {
         r.dates(1, noInstallation: true);
       },
-      ['nj cell-types.LV21/noInstallationDate $lv21'],
-      line: r'''| R7.9 | CELL-10 | cell 1 with no installation date | not judged `cell-types.LV21`, reason `noInstallationDate` | `nj cell-types.LV21/noInstallationDate @R1.V1 c1` |''',
+      ['critical/cellInstallationDateMissing/cell-types.GR12 @R1.V1 c1'],
+      check: (j, t, r) {
+        final w = j.warnings.single;
+        expect(w.limit.form, LimitForm.none);
+        expect(w.limit.number, isNull);
+        expect(w.place.valueId, isNotNull);
+      },
+      line: r'''| R7.9 | CELL-33 | cell 1 with no installation date | critical / cellInstallationDateMissing / `cell-types.GR12` (the level of GR12 in F), form none, about V1 of cell 1; the levels of the age from installation have nothing to judge for cell 1 (decision D39 (4)) | `critical/cellInstallationDateMissing/cell-types.GR12 @R1.V1 c1` |''',
     ),
     row(
       'R7.10',
@@ -537,14 +547,14 @@ void main() {
     ),
     row(
       'R7.34',
-      'CELL-10',
-      cell10,
+      'CELL-33',
+      cell33,
       (t, r) {
         t.levelType('LV21', const Undecided('cell-types.Q46'));
         r.dates(1, noInstallation: true);
       },
-      ['nj cell-types.LV21/cell-types.Q46 $lv21'],
-      line: r'''| R7.34 | CELL-10 | LV21's `cellType` made undecided (`cell-types.Q46`); cell 1 with no installation date | not judged `cell-types.LV21`, question `cell-types.Q46`, about V1 of cell 1 (cell 2, which has its date, gets nothing: LV21 raises nothing for it whatever type it names) | `nj cell-types.LV21/cell-types.Q46 @R1.V1 c1` |''',
+      ['critical/cellInstallationDateMissing/cell-types.GR12 @R1.V1 c1'],
+      line: r'''| R7.34 | CELL-33 | LV21's `cellType` made undecided (`cell-types.Q46`); cell 1 with no installation date | critical / cellInstallationDateMissing / `cell-types.GR12`, and nothing not judged: whatever type LV21 names, cell 1 has no date to count its age from (before decision D39 (4): not judged, with the question of its cell type) | `critical/cellInstallationDateMissing/cell-types.GR12 @R1.V1 c1` |''',
     ),
     row(
       'R7.35',
@@ -810,16 +820,16 @@ void main() {
     ),
     row(
       'R7.51',
-      'CELL-10',
-      cell10,
+      'CELL-33',
+      cell33,
       (t, r) {
         t.kinds.remove('cell-types.CT22');
         r.typeOfCell[2] = 'cell-types.CT21';
         t.levelType('LV21', const Undecided('cell-types.Q54'));
         r.dates(1, noInstallation: true);
       },
-      ['nj cell-types.LV21/noInstallationDate @R1.V1 c1'],
-      line: r'''| R7.51 | CELL-10 | the same file; cell 1 with no installation date | not judged `cell-types.LV21`, reason `noInstallationDate`, as for a decided level (R7.9): the cell type is not what is missing | `nj cell-types.LV21/noInstallationDate @R1.V1 c1` |''',
+      ['critical/cellInstallationDateMissing/cell-types.GR12 @R1.V1 c1'],
+      line: r'''| R7.51 | CELL-33 | the same file; cell 1 with no installation date | critical / cellInstallationDateMissing / `cell-types.GR12`, as R7.9: the cell type is not what is missing | `critical/cellInstallationDateMissing/cell-types.GR12 @R1.V1 c1` |''',
     ),
     row(
       'R7.52',
@@ -841,6 +851,143 @@ void main() {
         'nj cell-types.LV21/cell-types.Q66 raise @R1.V1 c1',
       ],
       line: r'''| R7.52 | M4 | LV21 made a warning, its `side` undecided (`cell-types.Q66`); cell 1 installed 2023-07-31; run 2024-02-28 | warning / cellAgeNearing / `cell-types.LV21`: a low side reaches the level (a warning, the first answer worked out), a high side gives the time before (a warning); at equal levels the time before is recorded, whatever the order of the answers (decision D37 (c)); and not judged `cell-types.LV21`, question `cell-types.Q66`, wouldRaise true | `warning/cellAgeNearing/cell-types.LV21 @R1.V1 c1`; `nj cell-types.LV21/cell-types.Q66 raise @R1.V1 c1` |''',
+    ),
+    row(
+      'R7.53',
+      'CELL-33',
+      cell33,
+      (t, r) {
+        r.dates(2, noInstallation: true);
+      },
+      ['critical/cellInstallationDateMissing/cell-types.GR12 @R1.V1 c2'],
+      line: r'''| R7.53 | CELL-33 | cell 2 (CT22, of the kind solid state) with no installation date | critical / cellInstallationDateMissing / `cell-types.GR12`, about V1 of cell 2: whatever the type of the cell (decision D39 (4)) | `critical/cellInstallationDateMissing/cell-types.GR12 @R1.V1 c2` |''',
+    ),
+    row(
+      'R7.54',
+      'CELL-33',
+      cell33,
+      (t, r) {
+        r.dates(1, noInstallation: true, noManufacture: true);
+      },
+      [
+        'critical/cellInstallationDateMissing/cell-types.GR12 @R1.V1 c1',
+        'warning/cellManufactureDateMissing/cell-types.GR7 @R1.V1 c1',
+      ],
+      line: r'''| R7.54 | CELL-33 | cell 1 with no installation date and no manufacture date | critical / cellInstallationDateMissing / `cell-types.GR12`, and warning / cellManufactureDateMissing / `cell-types.GR7`: both warnings that a date is missing, each at the level of its own general rule | `critical/cellInstallationDateMissing/cell-types.GR12 @R1.V1 c1`; `warning/cellManufactureDateMissing/cell-types.GR7 @R1.V1 c1` |''',
+    ),
+    row(
+      'R7.55',
+      'CELL-33',
+      cell33,
+      (t, r) {
+        t.ruleValue('GR12', const Undecided('cell-types.Q71'));
+        r.dates(1, noInstallation: true);
+      },
+      [
+        'info/cellInstallationDateMissing/cell-types.GR12 @R1.V1 c1',
+        'nj cell-types.GR12/cell-types.Q71 raise @R1.V1 c1',
+      ],
+      line: r'''| R7.55 | CELL-33 | GR12 undecided (`cell-types.Q71`); cell 1 with no installation date | info / cellInstallationDateMissing / `cell-types.GR12`: every answer of GR12 is a level, and info is the lowest (decisions D39 (6) and D37 (c)); and not judged `cell-types.GR12`, question `cell-types.Q71`, wouldRaise true | `info/cellInstallationDateMissing/cell-types.GR12 @R1.V1 c1`; `nj cell-types.GR12/cell-types.Q71 raise @R1.V1 c1` |''',
+    ),
+    row(
+      'R7.56',
+      'CELL-33',
+      cell33,
+      (t, r) {
+        t.generalRules.remove('cell-types.GR12');
+        r.dates(1, noInstallation: true);
+      },
+      ['nj cell-types.GR12/generalRuleMissing @R1.V1 c1'],
+      line: r'''| R7.56 | CELL-33 | GR12 absent from the file; cell 1 with no installation date | not judged `cell-types.GR12`, reason `generalRuleMissing` | `nj cell-types.GR12/generalRuleMissing @R1.V1 c1` |''',
+    ),
+    row(
+      'R7.57',
+      'CELL-33',
+      cell33,
+      (t, r) {
+        t.ruleValue('GR12', Known(NumberRuleValue(n('17'), FormatUnit.months)));
+        r.dates(1, noInstallation: true);
+      },
+      ['nj cell-types.GR12/generalRuleForm @R1.V1 c1'],
+      line: r'''| R7.57 | CELL-33 | GR12's value made 17 months; cell 1 with no installation date | not judged `cell-types.GR12`, reason `generalRuleForm`: the rule needs a level | `nj cell-types.GR12/generalRuleForm @R1.V1 c1` |''',
+    ),
+    row(
+      'R7.58',
+      'CELL-33',
+      cell33,
+      (t, r) {
+        r.dates(1, noInstallation: true);
+        r.value('R8', 'C1', '45', cell: 1);
+      },
+      ['critical/cellInstallationDateMissing/cell-types.GR12 @R1.V1 c1'],
+      line: r'''| R7.58 | CELL-33 | cell 1 with no installation date, and values V1 (R1) = 45 and C1 (R8) = 45 about it | one critical / cellInstallationDateMissing / `cell-types.GR12`, attached to V1 of R1: once per cell | `critical/cellInstallationDateMissing/cell-types.GR12 @R1.V1 c1` |''',
+    ),
+    row(
+      'R7.59',
+      'M4',
+      nearing,
+      (t, r) {
+        t.ruleValue('GR5', const Undecided('cell-types.Q41'));
+        r71(t, r);
+        r.date = d('2024-02-28');
+      },
+      [
+        'info/cellAgeNearing/cell-types.LV21 @R1.V1 c1',
+        'nj cell-types.LV21/cell-types.Q41 raise @R1.V1 c1',
+      ],
+      line: r'''| R7.59 | M4 | GR5 undecided (`cell-types.Q41`); cell 1 installed 2023-07-31; run 2024-02-28 | info / cellAgeNearing / `cell-types.LV21`: inside the time before, every answer of GR5 is a level, and info is the lowest (decisions D39 (6) and D37 (c)); and not judged `cell-types.LV21`, question `cell-types.Q41`, wouldRaise true | `info/cellAgeNearing/cell-types.LV21 @R1.V1 c1`; `nj cell-types.LV21/cell-types.Q41 raise @R1.V1 c1` |''',
+    ),
+    row(
+      'R7.60',
+      'CELL-11a',
+      cell11a,
+      (t, r) {
+        t.ruleValue('GR5', const Undecided('cell-types.Q41'));
+        t.levelLimit('LV21', edgeUndecided());
+        r71(t, r);
+        r.date = d('2024-02-29');
+      },
+      [
+        'info/cellAgeNearing/cell-types.LV21 @R1.V1 c1',
+        'nj cell-types.LV21/cell-types.Q53 raise @R1.V1 c1',
+        'nj cell-types.LV21/cell-types.Q41 raise @R1.V1 c1',
+      ],
+      line: r'''| R7.60 | CELL-11a | GR5 undecided (`cell-types.Q41`) and LV21's `numberRaises` undecided (`cell-types.Q53`); cell 1 installed 2023-07-31; run 2024-02-29 | info / cellAgeNearing / `cell-types.LV21`: on the limit date one answer of the edge reaches the level (critical), the other gives the time before at one of the three levels of GR5, and info is the lowest; and not judged `cell-types.LV21` twice, wouldRaise true: question `cell-types.Q53` (the part named by decision 9.34) and question `cell-types.Q41` (the general rule, decision 9.40) | `info/cellAgeNearing/cell-types.LV21 @R1.V1 c1`; `nj cell-types.LV21/cell-types.Q53 raise @R1.V1 c1`; `nj cell-types.LV21/cell-types.Q41 raise @R1.V1 c1` |''',
+    ),
+    row(
+      'R7.61',
+      'M4',
+      missingDate,
+      (t, r) {
+        t.ruleValue('GR7', const Undecided('cell-types.Q72'));
+        r.dates(1, noManufacture: true);
+      },
+      [
+        'info/cellManufactureDateMissing/cell-types.GR7 @R1.V1 c1',
+        'nj cell-types.GR7/cell-types.Q72 raise @R1.V1 c1',
+      ],
+      line: r'''| R7.61 | M4 | GR7 undecided (`cell-types.Q72`); cell 1 with no manufacture date | info / cellManufactureDateMissing / `cell-types.GR7`, and not judged `cell-types.GR7`, question `cell-types.Q72`, wouldRaise true (decisions D39 (6) and D37 (c)) | `info/cellManufactureDateMissing/cell-types.GR7 @R1.V1 c1`; `nj cell-types.GR7/cell-types.Q72 raise @R1.V1 c1` |''',
+    ),
+    row(
+      'R7.62',
+      'M4',
+      nearing,
+      (t, r) {
+        t.levelLimit(
+          'LV21',
+          lv21Limit(
+            level: const Known(WarningLevel.info),
+            side: const Undecided('cell-types.Q66'),
+          ),
+        );
+        r71(t, r);
+        r.date = d('2024-02-28');
+      },
+      [
+        'info/cellAge/cell-types.LV21 @R1.V1 c1',
+        'nj cell-types.LV21/cell-types.Q66 raise @R1.V1 c1',
+      ],
+      line: r'''| R7.62 | M4 | LV21 made an info, its `side` undecided (`cell-types.Q66`); cell 1 installed 2023-07-31; run 2024-02-28, inside the time before and before the limit date | info / cellAge / `cell-types.LV21`, side null: a low side reaches the level (info), a high side gives the time before (GR5, a warning), and the lower is recorded with its own cause, which the high side does not give (decision D39 (7)); and not judged `cell-types.LV21`, question `cell-types.Q66`, wouldRaise true | `info/cellAge/cell-types.LV21 @R1.V1 c1`; `nj cell-types.LV21/cell-types.Q66 raise @R1.V1 c1` |''',
     ),
   ]);
 

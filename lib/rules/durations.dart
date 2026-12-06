@@ -81,6 +81,18 @@ final class ResolvedDuration extends DurationResolution {
         : null;
   }
 
+  /// Whether a test really held for [held] reached this duration: held at
+  /// least as long, whatever its kind (decision D39 (1)). Exact: the time
+  /// held, in microseconds, against the number of the file in its unit.
+  bool reachedBy(Duration held) {
+    final perUnit = switch (unit) {
+      DurationUnit.seconds => Duration.microsecondsPerSecond,
+      DurationUnit.minutes => Duration.microsecondsPerMinute,
+    };
+    return ExactDecimal.fromInt(held.inMicroseconds) >=
+        number * ExactDecimal.fromInt(perUnit);
+  }
+
   @override
   List<Object?> get props => [
     number,
@@ -146,6 +158,25 @@ DurationResolution resolveDuration(
     }
     return DurationNotDecided(WaitsFor(undecided));
   }
+  return _resolve(row, role, hasRole, cellTypes);
+}
+
+/// The duration of [row] under one answer of its open roles: [role] taken
+/// as a role of the row (decision D37; rules.md, R11, rule 6), or, with no
+/// [role], the row's single duration without role.
+DurationResolution resolveDurationAs(
+  ChecklistRow row,
+  StepRole? role,
+  CellTypesFile cellTypes,
+) => _resolve(row, role, role != null, cellTypes);
+
+DurationResolution _resolve(
+  ChecklistRow row,
+  StepRole? role,
+  bool hasRole,
+  CellTypesFile cellTypes,
+) {
+  final durations = row.durations;
   StepDuration? chosen;
   final single = durations.singleOrNull;
   if (single != null && single.forRole == null) {
@@ -161,7 +192,7 @@ DurationResolution resolveDuration(
       // role (REQUIREMENTS.md, "Timed steps": the default applies "When
       // neither the checklist nor the manufacturer's manual gives a
       // duration"); "keep going" is then not given.
-      return hasRole
+      return hasRole && role != null
           ? _fromGeneralRule(role, cellTypes, null)
           : const NoDuration();
     case UndecidedDuration(:final question):

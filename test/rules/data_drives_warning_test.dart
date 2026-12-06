@@ -838,6 +838,31 @@ void main() {
     return judgeRun(inputWith(r, t, f)).warnings;
   }
 
+  /// The warnings of the invented run whose row [row] was held [held],
+  /// judged with [f]. The row R12 of the probe has no role and a duration
+  /// of 13 s, a minimum (fixtures); R10 is the negative check of the
+  /// invented list, with the default duration of the file.
+  List<JudgedWarning> heldFor(CellTypesFile f, String row, Duration held) {
+    final t = probeTrial(f)
+      ..extraRows = [
+        Trial.row(
+          'R12',
+          durations: [
+            TimedDuration(
+              number: Known(ExactDecimal.parse('13')),
+              unit: const Known(DurationUnit.seconds),
+              kind: const Known(DurationKind.minimum),
+              keepGoing: const Known(true),
+            ),
+          ],
+        ),
+      ];
+    final r = Run()
+      ..typeOfCell = {1: galvanic, 2: solid}
+      ..answer(row, AnswerState.passed, held: held);
+    return judgeRun(inputWith(r, t, f)).warnings;
+  }
+
   group('each general rule of the shipped file', () {
     for (final rule in file.generalRules) {
       test('${rule.id}: the judgement moves with it', () {
@@ -914,6 +939,48 @@ void main() {
               rule,
               (f) => failedSteps(f, 'R2'),
               WarningCause.failedStep,
+            );
+          case 'cell-types.GR10':
+            // A timed test that is neither check, stopped before its
+            // duration (FIELD-57).
+            probeLevelRule(
+              rule,
+              (f) => heldFor(f, 'R12', const Duration(seconds: 12)),
+              WarningCause.timedTestStopped,
+            );
+          case 'cell-types.GR11':
+            // The negative check stopped one second after it started, far
+            // below any duration a file gives it (FIELD-58).
+            probeLevelRule(
+              rule,
+              (f) => heldFor(f, 'R10', const Duration(seconds: 1)),
+              WarningCause.timedTestStopped,
+            );
+          case 'cell-types.GR12':
+            probeLevelRule(
+              rule,
+              (f) => judgeCellAge(
+                RunCell(
+                  cellId: 1,
+                  position: 1,
+                  manufacture: MonthDate(_start.year, _start.month),
+                ),
+                galvanic,
+                f,
+                _date(_start),
+              ).warnings,
+              WarningCause.cellInstallationDateMissing,
+            );
+          case 'cell-types.GR13':
+            probeLevelRule(
+              rule,
+              (f) => reading(
+                f,
+                solid,
+                Quantity.millivoltsInAir,
+                ExactDecimal.zero,
+              ),
+              WarningCause.solidStateReadsZero,
             );
           default:
             fail(

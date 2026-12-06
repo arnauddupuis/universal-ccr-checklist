@@ -176,8 +176,11 @@ void main() {
       (t, r) {
         readings(r, '0', '34.34', 2);
       },
-      ['nj $_wp24/zeroDivisor @R9.C3 c2'],
-      line: r'''| R8.6 | LIN-05 | 0, 34.34, cell 2 | not judged `cell-types.WP24#limits[0]`, reason `zeroDivisor` | `nj cell-types.WP24#limits[0]/zeroDivisor @R9.C3 c2` |''',
+      [
+        'warning/solidStateReadsZero/cell-types.GR13 @R8.C1 c2',
+        'nj $_wp24/zeroDivisor @R9.C3 c2',
+      ],
+      line: r'''| R8.6 | LIN-05 | 0, 34.34, cell 2 | not judged `cell-types.WP24#limits[0]`, reason `zeroDivisor`: the linearity still cannot be computed; and warning / solidStateReadsZero / `cell-types.GR13` on C1 of R8, since cell 2 is of the kind solid state (decision D39 (3), R4.29) | `warning/solidStateReadsZero/cell-types.GR13 @R8.C1 c2`; `nj cell-types.WP24#limits[0]/zeroDivisor @R9.C3 c2` |''',
     ),
     RuleRow(
       'R8.7',

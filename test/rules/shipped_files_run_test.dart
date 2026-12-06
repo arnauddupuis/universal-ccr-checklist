@@ -19,6 +19,7 @@ import 'package:universal_ccr_checklist/core/numbers/exact_decimal.dart';
 import 'package:universal_ccr_checklist/core/dates/calendar_date.dart';
 import 'package:universal_ccr_checklist/rules/computed.dart';
 import 'package:universal_ccr_checklist/rules/durations.dart';
+import 'package:universal_ccr_checklist/rules/events.dart';
 import 'package:universal_ccr_checklist/rules/general_rules.dart';
 import 'package:universal_ccr_checklist/rules/judge_run.dart';
 import 'package:universal_ccr_checklist/rules/judgement.dart';
@@ -92,11 +93,9 @@ void main() {
       'the sheet has not decided records the lower of the two levels, and '
       'what is left waits for the question of the tick (decision D36 (1))', () {
     expectQuoted(field35);
-    final optional = readLevelRule(cellTypes, failedOptionalLevelRule);
-    final mandatory = readLevelRule(cellTypes, failedMandatoryLevelRule);
     final levels = [
-      (optional as RuleUsable<WarningLevel>).value,
-      (mandatory as RuleUsable<WarningLevel>).value,
+      for (final rule in [failedOptionalLevelRule, failedMandatoryLevelRule])
+        LevelRule.of(cellTypes, rule).part.answers.single as WarningLevel,
     ]..sort((a, b) => a.index.compareTo(b.index));
     var met = 0;
     for (final model in models) {

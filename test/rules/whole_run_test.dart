@@ -116,6 +116,10 @@ void main() {
     failedOptionalLevelRule,
     failedMandatoryLevelRule,
     missingManufactureLevelRule,
+    stoppedTestLevelRule,
+    stoppedCheckLevelRule,
+    missingInstallationLevelRule,
+    solidStateZeroLevelRule,
   };
 
   test('everything not judged waits for a question of the files, or says '
@@ -130,9 +134,7 @@ void main() {
         final what = n.what;
         // A general rule that the code names may be absent from the file:
         // the entry then names it all the same.
-        if (what != null &&
-            n.reason != NotJudgedReason.heldBelowMinimum &&
-            !namedRules.contains(what)) {
+        if (what != null && !namedRules.contains(what)) {
           expect(
             resolveKey(what, model, cellTypes),
             isNotNull,

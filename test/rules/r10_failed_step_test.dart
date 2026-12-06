@@ -105,8 +105,11 @@ void main() {
         t.ruleValue('GR9', const Undecided('cell-types.Q28'));
         r.answer('R1', AnswerState.failed);
       },
-      ['nj cell-types.GR9/cell-types.Q28 @R1'],
-      line: r'''| R10.8 | FIELD-35 | GR9 undecided (`cell-types.Q28`); R1 failed | not judged `cell-types.GR9`, question `cell-types.Q28` | `nj cell-types.GR9/cell-types.Q28 @R1` |''',
+      [
+        'info/failedStep/cell-types.GR9 @R1',
+        'nj cell-types.GR9/cell-types.Q28 raise @R1',
+      ],
+      line: r'''| R10.8 | FIELD-35 | GR9 undecided (`cell-types.Q28`); R1 failed | info / failedStep / `cell-types.GR9`: every answer of GR9 is a level, and info is the lowest (decisions D39 (6) and D37 (c)); and not judged `cell-types.GR9`, question `cell-types.Q28`, wouldRaise true | `info/failedStep/cell-types.GR9 @R1`; `nj cell-types.GR9/cell-types.Q28 raise @R1` |''',
     ),
     RuleRow(
       'R10.9',
@@ -168,8 +171,12 @@ void main() {
         t.ruleValue('GR9', const Undecided('cell-types.Q28'));
         r.answer('R7', AnswerState.failed);
       },
-      ['nj cell-types.GR8/trial.Q34 @R7'],
-      line: r'''| R10.13 | FIELD-35 | R7's tick undecided (`trial.Q34`), GR9 undecided (`cell-types.Q28`); R7 failed | not judged `cell-types.GR8`, question `trial.Q34`: the lower level is not known | `nj cell-types.GR8/trial.Q34 @R7` |''',
+      [
+        'info/failedStep/cell-types.GR8 @R7',
+        'nj cell-types.GR9/trial.Q34 raise @R7',
+        'nj cell-types.GR9/cell-types.Q28 raise @R7',
+      ],
+      line: r'''| R10.13 | FIELD-35 | R7's tick undecided (`trial.Q34`), GR9 undecided (`cell-types.Q28`); R7 failed | info / failedStep / `cell-types.GR8`: optional gives GR8 (info), mandatory gives GR9 at one of the three levels, and info is the lowest, the optional rule at equal levels; and not judged `cell-types.GR9`, question `trial.Q34` (decision 9.34), and not judged `cell-types.GR9`, question `cell-types.Q28` (the general rule is named, decision 9.40), both wouldRaise true | `info/failedStep/cell-types.GR8 @R7`; `nj cell-types.GR9/trial.Q34 raise @R7`; `nj cell-types.GR9/cell-types.Q28 raise @R7` |''',
     ),
     RuleRow(
       'R10.14',
@@ -183,6 +190,36 @@ void main() {
       },
       ['nj cell-types.GR8/generalRuleMissing @R7'],
       line: r'''| R10.14 | FIELD-35 | R7's tick undecided (`trial.Q34`), GR8 and GR9 both absent; R7 failed | not judged `cell-types.GR8`, reason `generalRuleMissing`: under every answer of the tick the level cannot be read, for that one reason | `nj cell-types.GR8/generalRuleMissing @R7` |''',
+    ),
+    RuleRow(
+      'R10.15',
+      'FIELD-35',
+      field35,
+      (t, r) {
+        t.ruleValue('GR8', const Undecided('cell-types.Q73'));
+        r.answer('R7', AnswerState.failed);
+      },
+      [
+        'info/failedStep/cell-types.GR8 @R7',
+        'nj cell-types.GR8/cell-types.Q73 raise @R7',
+      ],
+      line: r'''| R10.15 | FIELD-35 | GR8 undecided (`cell-types.Q73`); R7 (optional) failed | info / failedStep / `cell-types.GR8`, and not judged `cell-types.GR8`, question `cell-types.Q73`, wouldRaise true (decisions D39 (6) and D37 (c)) | `info/failedStep/cell-types.GR8 @R7`; `nj cell-types.GR8/cell-types.Q73 raise @R7` |''',
+    ),
+    RuleRow(
+      'R10.16',
+      'FIELD-35',
+      field35,
+      (t, r) {
+        t.r7Tick = const Undecided('trial.Q34');
+        t.ruleValue('GR8', const Undecided('cell-types.Q73'));
+        r.answer('R7', AnswerState.failed);
+      },
+      [
+        'info/failedStep/cell-types.GR8 @R7',
+        'nj cell-types.GR9/trial.Q34 raise @R7',
+        'nj cell-types.GR8/cell-types.Q73 raise @R7',
+      ],
+      line: r'''| R10.16 | FIELD-35 | R7's tick undecided (`trial.Q34`), GR8 undecided (`cell-types.Q73`); R7 failed | info / failedStep / `cell-types.GR8`: optional gives GR8 at one of the three levels, mandatory gives GR9 (a warning), and info is the lowest; and not judged `cell-types.GR9`, question `trial.Q34`, and not judged `cell-types.GR8`, question `cell-types.Q73`, both wouldRaise true (decisions 9.34 and 9.40) | `info/failedStep/cell-types.GR8 @R7`; `nj cell-types.GR9/trial.Q34 raise @R7`; `nj cell-types.GR8/cell-types.Q73 raise @R7` |''',
     ),
   ]);
 }
