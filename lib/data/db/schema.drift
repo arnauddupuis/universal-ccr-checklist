@@ -134,9 +134,9 @@ CREATE TABLE checklist_definitions (
 ) STRICT AS ChecklistDefinitionRecord;
 
 -- One use of a checklist on a unit (plan, "Data model": Run). A cancelled checklist is not kept,
--- so a run is in progress, completed or aborted. A completed or aborted run carries its hash and
--- the frozen copy of the cell-type levels it was judged with (an empty JSON array when its
--- checklist has no cell level, never NULL).
+-- so a run is in progress, completed or aborted. Every run carries, from its start, the frozen
+-- copy of the cell-type levels it is judged with (an empty JSON array when its checklist has no
+-- cell level, never NULL); a completed or aborted run also carries its hash.
 CREATE TABLE runs (
   id INTEGER NOT NULL PRIMARY KEY,
   unit_id INTEGER NOT NULL REFERENCES units (id),

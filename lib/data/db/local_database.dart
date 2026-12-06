@@ -1281,9 +1281,7 @@ abstract interface class LocalDatabase {
   Future<int> recordWarning(NewWarning warning);
 
   /// Marks the run as completed, with the hash of its content. Throws as
-  /// [saveRunText]; also a [ConstraintViolationException]
-  /// ([ConstraintKind.check]) when the run has no frozen copy of its
-  /// cell-type levels.
+  /// [saveRunText].
   Future<void> completeRun(int runId, {required String contentHash});
 
   /// Marks the run as aborted, with an optional reason and the hash of its
