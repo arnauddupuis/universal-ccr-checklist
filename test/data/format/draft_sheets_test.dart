@@ -203,28 +203,18 @@ void main() {
     // draft: the type and the unit of every value whose line the draft
     // decides (a unit "none" included), and of every part of the cell types
     // sheet that a column of its worksheet cites; and that every number of a
-    // limit is read exactly. What the draft leaves open is printed.
+    // limit that the three generated files hold (a bound, the centre and the
+    // distance of a tolerance; of a value, of a row without value, of a
+    // column, of a part, of a level) is read exactly. What the draft leaves
+    // open is printed.
     test('DATA-04: the type and the unit of each value that the Sidewinder '
         'draft decides, and of each part that its worksheet cites, are those '
-        'of the sheets; every number of a limit is read exactly', () {
+        'of the sheets; every number of a limit in the three generated files '
+        'is read exactly', () {
       final appTexts = decodeAppTexts(read('app-texts.md'));
       final cellTypes = decodeCellTypes(read('cell-types.md'));
       final text = read('sidewinder.md');
       final model = decodeModel('sidewinder.md', text, appTexts, cellTypes);
-      final json = jsonDecode(text) as Map<String, Object?>;
-      final rawLimits = <String, List<Object?>>{};
-      void walk(Object? v) {
-        if (v is Map<String, Object?>) {
-          if (v['id'] is String && v['limits'] is List) {
-            rawLimits[v['id'] as String] = v['limits'] as List<Object?>;
-          }
-          v.values.forEach(walk);
-        } else if (v is List) {
-          v.forEach(walk);
-        }
-      }
-
-      walk(json);
       // The lines of the sheets, as they are written.
       final valueLines = {
         for (final m in RegExp(
@@ -252,7 +242,7 @@ void main() {
         ],
       ];
       final open = <String>[];
-      var decidedValues = 0, decidedParts = 0, exact = 0;
+      var decidedValues = 0, decidedParts = 0;
       for (final row in rows) {
         final values = row.values;
         if (values == null) continue;
@@ -306,19 +296,13 @@ void main() {
           if (!t.isNumeric) {
             expect(v.unit, const Known<FormatUnit?>(null), reason: v.id);
           }
-          for (var i = 0; i < v.limits.length; i++) {
-            final limit = v.limits[i];
-            if (limit is! BoundLimit || !limit.number.isKnown) continue;
-            final written =
-                (rawLimits[v.id]![i] as Map<String, Object?>)['number']
-                    as String;
-            final read = limit.number.valueOrNull!;
-            // The decimal of the file is read exactly: no binary floating
-            // point number stands between the sheet and the limit applied.
-            expect(read, ExactDecimal.parse(written), reason: v.id);
-            expect(canonicalDecimal(read), written, reason: v.id);
-            expect(limit.unit.valueOrNull, v.unit.valueOrNull, reason: v.id);
-            exact++;
+          for (final limit in v.limits) {
+            final unit = switch (limit) {
+              BoundLimit(:final unit) || ToleranceLimit(:final unit) => unit,
+              _ => null,
+            };
+            if (unit == null || !unit.isKnown) continue;
+            expect(unit.valueOrNull, v.unit.valueOrNull, reason: v.id);
           }
         }
       }
@@ -359,11 +343,105 @@ void main() {
           decidedParts++;
         }
       }
+      // Every number of a limit, as the three files write it: the limit is
+      // found by the identifier of what holds it, its key and its place.
+      final written = <String, Map<String, String>>{};
+      void walk(Object? v) {
+        if (v is Map<String, Object?>) {
+          final id = v['id'];
+          void limit(String where, Object? l) {
+            if (l is! Map<String, Object?>) return;
+            final numbers = {
+              for (final k in const ['number', 'centre', 'distance'])
+                if (l[k] is String) k: l[k]! as String,
+            };
+            if (numbers.isNotEmpty) written[where] = numbers;
+          }
+
+          if (id is String) {
+            for (final key in const ['limits', 'limitsWithoutValue']) {
+              final list = v[key];
+              if (list is! List<Object?>) continue;
+              for (var i = 0; i < list.length; i++) {
+                limit('$id $key[$i]', list[i]);
+              }
+            }
+            limit('$id limit', v['limit']);
+          }
+          v.values.forEach(walk);
+        } else if (v is List) {
+          v.forEach(walk);
+        }
+      }
+
+      for (final sheet in const ['sidewinder.md', 'cell-types.md']) {
+        walk(jsonDecode(read(sheet)));
+      }
+      // The texts file holds no limit: walked all the same, it adds none.
+      final before = written.length;
+      walk(jsonDecode(read('app-texts.md')));
+      expect(written.length, before, reason: 'app-texts.json');
+      // The same limits, as the decoder read them.
+      final decoded = <String, Limit>{};
+      void add(String id, String key, List<Limit> limits) {
+        for (var i = 0; i < limits.length; i++) {
+          decoded['$id $key[$i]'] = limits[i];
+        }
+      }
+
+      for (final row in rows) {
+        add(row.id, 'limitsWithoutValue', row.limitsWithoutValue);
+        for (final v in row.values?.valueOrNull ?? const <RowValue>[]) {
+          add(v.id, 'limits', v.limits);
+        }
+      }
+      for (final w in model.worksheets) {
+        for (final c in w.columns) {
+          if (c.own != null) add(c.id, 'limits', c.own!.limits);
+        }
+      }
+      for (final d in cellTypes.definitions) {
+        for (final p in d.parts) {
+          add(p.id, 'limits', p.body.limits);
+        }
+      }
+      for (final l in cellTypes.levels) {
+        decoded['${l.id} limit'] = l.limit;
+      }
+      Map<String, ExactDecimal> numbersOf(Limit l) => {
+        if (l case BoundLimit(:final number) when number.isKnown)
+          'number': number.valueOrNull!,
+        if (l case ToleranceLimit(:final centre) when centre.isKnown)
+          'centre': centre.valueOrNull!,
+        if (l case ToleranceLimit(:final distance) when distance.isKnown)
+          'distance': distance.valueOrNull!,
+      };
+      var exact = 0;
+      for (final MapEntry(key: where, value: numbers) in written.entries) {
+        final limit = decoded[where];
+        expect(limit, isNotNull, reason: '$where: decoded');
+        final read = numbersOf(limit!);
+        expect(read.keys.toSet(), numbers.keys.toSet(), reason: where);
+        for (final MapEntry(key: k, value: w) in numbers.entries) {
+          // The decimal of the file is read exactly: no binary floating
+          // point number stands between the sheet and the limit applied.
+          expect(read[k], ExactDecimal.parse(w), reason: '$where $k');
+          expect(canonicalDecimal(read[k]!), w, reason: '$where $k');
+          exact++;
+        }
+      }
+      // And no decoded limit holds a number that the walk of the files
+      // missed.
+      expect({
+        for (final MapEntry(:key, :value) in decoded.entries)
+          if (numbersOf(value).isNotEmpty) key,
+      }, written.keys.toSet());
       // ignore: avoid_print
       print(
         'sidewinder.md: $decidedValues values with a decided type, '
-        '$decidedParts parts cited by its worksheet, $exact numbers of '
-        'limits read exactly; left open by the drafts: ${open.join('; ')}',
+        '$decidedParts parts cited by its worksheet; $exact numbers of '
+        'limits read exactly in the three files (${written.keys.join(', ')}); '
+        'left open by the drafts: ${open.join('; ')}',
       );
       expect(decidedValues, greaterThan(0));
       expect(decidedParts, greaterThan(0));

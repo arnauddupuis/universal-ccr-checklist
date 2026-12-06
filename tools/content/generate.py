@@ -189,12 +189,14 @@ class Generator:
 
     def whole(self, text, line, what):
         """A whole number of the sheet: a count, a version, a number of decimals. Its digits are counted
-        before it is read, so that a number of any length is refused, never a crash."""
+        before it is read, so that a number of any length is refused, never a crash. Zeros in front, which the
+        grammar of sheet.py allows in "Cells allowed", "Cells by default" and the decimals of "Shown", are read
+        without them ("007" is 7), so that no zero in front, however many, reaches int()."""
         if not fits_whole(text):
             self.refuse(line, f'{what}: the whole number {text[:40]}{"…" if len(text) > 40 else ""} does not fit a '
                               '64-bit integer')
             return None   # refused: the file is not written
-        return int(text)
+        return int(text.lstrip('0') or '0')
 
     def match(self, rx, line, value=None):
         """The parts of a line read with a pattern of sheet.py. A line that "sheet.py check" accepted always

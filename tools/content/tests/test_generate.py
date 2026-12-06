@@ -1017,6 +1017,71 @@ class CorrectionRound(unittest.TestCase):
         self.assertNotIn('questions', at['texts'][0])
 
 
+class CorrectionReviewLeftovers(unittest.TestCase):
+    """The review of the correction round (docs/step-7/reviews/m2-wave-2a/correction-review-generator.md, "Does not
+    block the merge", 1): a whole number written with zeros in front. Each key of a sheet that the generator reads
+    as a whole number is tried with 5000 zeros in front, more than the 4300 digits that int() reads."""
+    refused = Refusals.refused
+    ZEROS = '0' * 5000
+
+    def same_file(self, name, a, b, prepare=None):
+        """The sheet with a, then with b in its place, gives the same file."""
+        with Folder() as f:
+            if prepare: prepare(f)
+            f.replace(name, a, a)   # a is in the sheet once
+            before = f.generate(name)
+            f.replace(name, a, b)
+            self.assertEqual(f.generate(name), before)
+            return json.loads(before)
+
+    def test_1_the_decimals_of_shown_on_a_part(self):
+        data = self.same_file('cell-types.md', '- Shown: 1 decimals, rounded\n',
+                              f'- Shown: {self.ZEROS}1 decimals, rounded\n')
+        self.assertEqual(data['worksheetDefinitions'][0]['parts'][1]['shown'], {'decimals': 1, 'rounding': 'rounded'})
+
+    def test_1_the_decimals_of_shown_on_a_column(self):
+        def decided(f):
+            f.replace('sample-unit.md', '- Shown: ? (Q9) decimals, cut\n', '- Shown: 2 decimals, cut\n')
+        data = self.same_file('sample-unit.md', '- Shown: 2 decimals, cut\n', f'- Shown: {self.ZEROS}2 decimals, cut\n',
+                              decided)
+        self.assertEqual(find(data, f'{P}.C4')['shown'], {'decimals': 2, 'rounding': 'cut'})
+
+    def test_1_cells_allowed_and_cells_by_default(self):
+        # "Cells by default" is one of "Cells allowed" as written (check 35 of sheet.py): both get the same zeros.
+        data = self.same_file('sample-unit.md', '- Cells allowed: 7, 11\n  - Origin: PROPOSED\n- Cells by default: 7\n',
+                              f'- Cells allowed: {self.ZEROS}7, {self.ZEROS}11\n  - Origin: PROPOSED\n'
+                              f'- Cells by default: {self.ZEROS}7\n')
+        self.assertEqual((data['model']['cellsAllowed'], data['model']['cellsByDefault']), ([7, 11], 7))
+        with Folder() as f:
+            line = f.replace('sample-unit.md', '- Cells allowed: 7, 11', f'- Cells allowed: 7, {self.ZEROS}7')
+            self.refused(f, 'sample-unit.md', line, 'a number of cells given twice')
+        with Folder() as f:
+            line = f.replace('sample-unit.md', '- Cells allowed: 7, 11', f'- Cells allowed: 7, {self.ZEROS}0')
+            self.refused(f, 'sample-unit.md', line, 'a number of cells below 1')
+
+    def test_1_zeros_in_front_of_a_number_too_large(self):
+        for name, a, b, words in (
+                ('sample-unit.md', '- Cells allowed: 7, 11', f'- Cells allowed: 7, {self.ZEROS}99999999999999999999',
+                 'a number of cells: the whole number'),
+                ('cell-types.md', '- Shown: 1 decimals, rounded', f'- Shown: {self.ZEROS}99999999999999999999 decimals, '
+                 'rounded', 'the number of decimals: the whole number')):
+            with Folder() as f:
+                line = f.replace(name, a, b)
+                self.refused(f, name, line, words)
+
+    def test_1_a_version_with_zeros_in_front_is_refused_by_sheet_py(self):
+        """The grammar of "Version" is [1-9]\\d* (sheet.py): "sheet.py check" refuses the sheet, with the line."""
+        for name, a in (('sample-unit.md', '- Version: 2'), ('cell-types.md', '- Version: 1'),
+                        ('app-texts.md', '- Version: 1')):
+            with Folder() as f:
+                line = f.replace(name, a, a.replace(': ', ': ' + self.ZEROS))
+                with self.assertRaises(gen.Refused) as e:
+                    f.generate(name)
+                msg = e.exception.message()
+                self.assertIn('"sheet.py check" refuses the sheet', msg)
+                self.assertIn(f':{line}:', msg)
+
+
 @contextlib.contextmanager
 def mock_attr(owner, name, value):
     old = getattr(owner, name)
