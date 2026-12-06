@@ -84,7 +84,9 @@ final class AppliedLimitSpec extends FormatValue {
   /// Its form.
   final LimitForm form;
 
-  /// The side, for a bound and a comparison.
+  /// The side, for a bound and a comparison; null when the sheet left it
+  /// open and every answer of it raises the warning (decision D37;
+  /// rules.md, 2.4.4).
   final LimitSide? side;
 
   /// The bound, the centre of a tolerance, or the number of the second
@@ -92,13 +94,15 @@ final class AppliedLimitSpec extends FormatValue {
   final ExactDecimal? number;
 
   /// For a bound: whether the number itself raises the level; for a
-  /// comparison: whether two equal answers raise it.
+  /// comparison: whether two equal answers raise it. Null when the sheet
+  /// left it open (decision D37; rules.md, 2.4.4).
   final bool? numberRaises;
 
   /// The distance of a tolerance.
   final ExactDecimal? distance;
 
-  /// Whether a value exactly [distance] away raises the level.
+  /// Whether a value exactly [distance] away raises the level; null when the
+  /// sheet left it open.
   final bool? distanceRaises;
 
   /// The unit, or null when the answers have none.
@@ -323,8 +327,11 @@ final class NotJudged extends FormatValue {
   /// The reason, when no question says it, or null.
   NotJudgedReason? get reason => why.reason;
 
-  /// A hint for a screen: every answer of the undecided parts would raise a
-  /// level.
+  /// A hint for a screen, never recorded: true when this entry is what is
+  /// left of a warning recorded at the lowest level that every answer of
+  /// the open parts raises (decision D37 (c)): the warning recorded for the
+  /// same thing judged means "at least" its level, and this entry asks
+  /// whether it is higher. False otherwise (rules.md, 2.3 and 2.4.4).
   final bool wouldRaise;
 
   /// The same entry about [other].

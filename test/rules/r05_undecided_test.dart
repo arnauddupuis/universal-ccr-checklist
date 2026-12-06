@@ -298,7 +298,7 @@ void main() {
         v3(r, '6.35');
       },
       ['nj trial.V3#limits[0]/trial.Q23 @R3.V3 B1'],
-      line: r'''| R5.19 | FIELD-04 | V3's limit with `side` and `numberRaises` undecided (`trial.Q23`); V3 = 6.35 | not judged `trial.V3#limits[0]`, question `trial.Q23`: a side that is not decided is never judged | `nj trial.V3#limits[0]/trial.Q23 @R3.V3 B1` |''',
+      line: r'''| R5.19 | FIELD-04 | V3's limit with `side` and `numberRaises` undecided (`trial.Q23`); V3 = 6.35 | not judged `trial.V3#limits[0]`, question `trial.Q23`: the side and the edge are open together, so the answers differ also exactly on the number, where the edge decides (decision D37 (d)) | `nj trial.V3#limits[0]/trial.Q23 @R3.V3 B1` |''',
     ),
     RuleRow(
       'R5.20',
@@ -413,6 +413,22 @@ void main() {
       },
       ['nj trial.V3#limits[0]/trial.Q25 @R3.V3 B1'],
       line: r'''| R5.25 | FIELD-04 | V3's limit with `level` (`trial.Q25`) and `number` (`trial.Q26`) undecided; V3 = 6.0 | not judged, question `trial.Q25` (the first question of the limit), wouldRaise false: an open number has no list of answers, so the limit is not judged whatever the value | `nj trial.V3#limits[0]/trial.Q25 @R3.V3 B1` |''',
+    ),
+    RuleRow(
+      'R5.26',
+      'FIELD-04',
+      field04,
+      (t, r) {
+        t.v3Limits = [
+          v3Limit(
+            level: const Undecided('trial.Q25'),
+            unit: const Known(FormatUnit.millivolts),
+          ),
+        ];
+        v3(r, '6.0');
+      },
+      ['nj trial.V3#limits[0]/unitsDiffer @R3.V3 B1'],
+      line: r'''| R5.26 | FIELD-04 | V3's limit with `level` undecided (`trial.Q25`) and its unit made mV, not the unit of V3; V3 = 6.0 | not judged, reason `unitsDiffer`: no answer of the level can judge a value in another unit, so the units are compared first (decision 9.39) | `nj trial.V3#limits[0]/unitsDiffer @R3.V3 B1` |''',
     ),
   ]);
 }
