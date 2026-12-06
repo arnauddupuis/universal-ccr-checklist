@@ -1,0 +1,24 @@
+# Milestone M2: the release package and its permissions
+#
+# Kept by the main session on 2026-12-06. Package built from main at a364111 plus the corrected
+# PLAT-07 line of tools/check.sh (no change of the application), with: flutter build apk --release
+# (signed with the debug key for now; installed on no device).
+
+$ aapt2 dump permissions build/app/outputs/flutter-apk/app-release.apk   (aapt2 of build-tools 36.0.0)
+package: io.github.arnauddupuis.universalccrchecklist
+permission: io.github.arnauddupuis.universalccrchecklist.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+uses-permission: name='io.github.arnauddupuis.universalccrchecklist.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
+exit code: 0
+
+$ unzip -l build/app/outputs/flutter-apk/app-release.apk | grep -E "libsqlite3|assets/checklists|schema.json"
+  1749952  01-01-1981 01:01   lib/arm64-v8a/libsqlite3.so
+  1735120  01-01-1981 01:01   lib/armeabi-v7a/libsqlite3.so
+  1726728  01-01-1981 01:01   lib/x86_64/libsqlite3.so
+     3277  01-01-1981 01:01   assets/flutter_assets/assets/checklists/app-texts.json
+    15109  01-01-1981 01:01   assets/flutter_assets/assets/checklists/cell-types.json
+    31366  01-01-1981 01:01   assets/flutter_assets/assets/checklists/sidewinder.json
+    46888  01-01-1981 01:01   assets/flutter_assets/assets/format/universal-ccr-checklist-1.schema.json
+
+$ sha256sum and size of the package
+b34fb4d013d6646a9a198af8d02ccf6a97459d271847924084c0d6fa7c8d50d3
+55548426

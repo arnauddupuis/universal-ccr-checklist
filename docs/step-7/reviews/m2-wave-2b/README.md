@@ -69,3 +69,7 @@ Sent to one last small task before the gate of M2 (from the last two reviews): t
 - **M5:** a cell type whose kind is not decided refuses every value about its cells: the run screen must say why (database review R2).
 - **The sheet of the application's texts:** the failure screen gives the diver no next step (start-up review R5): a text for Arnaud's sheet, not for the code.
 - **M11:** the import checks a file with the same checks as the opener before it replaces the database.
+
+## The gate
+
+The device run is [../../m2-device-run.md](../../m2-device-run.md). Two reviewers read the gate on `main`: [../m2-gate/review-gate-line-by-line.md](../m2-gate/review-gate-line-by-line.md) (the gate was not met for one reason: the line of `tools/check.sh` for PLAT-07, written by the main session, could never fail; corrected, and seen to fail on a copy with the permission added) and [../m2-gate/review-what-the-next-milestones-find.md](../m2-gate/review-what-the-next-milestones-find.md) (nothing needs schema version 2; its list is in the handoff, "Kept for later from M2, by milestone"). M2 is in `tools/gates-done.txt` since 2026-12-06.

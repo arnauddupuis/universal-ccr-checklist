@@ -1,0 +1,5 @@
+run_id=m2dur-20261206T133326Z-eb1a1d
+platform=saas recipe=dba512d7-021a-4f18-8fe5-38d4548dbcfb name=m2-durable-saving-01 max-run-duration=60
+start_requested_utc=2026-12-06T13:33:26Z
+instance_id=8a790ef4-1a86-4b9f-8c55-31d909e82b08 name=m2-durable-saving-01 created_at=2026-12-06T13:33:28.000Z
+stopped_utc=2026-12-06T13:36:11Z verified: gmsaas instances list empty

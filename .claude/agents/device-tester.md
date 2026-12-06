@@ -25,7 +25,7 @@ If your task does not give the tests to run, the milestone, the kind and number 
 1. Follow the skill in its non-interactive mode: ask no question. If a prerequisite fails, start nothing and report.
 2. The recipe, the device limit and the local device are in REQUIREMENTS.md, "Tooling". For a kind of device that neither it nor your task gives, do not guess: stop and report. Never create or edit `.genymotion.json`. Pass a setting, such as the instance cap, only as your task gives it and in the way the skill's `references/configuration.md` allows. Never raise a cap on your own. If the skill refuses, report its message.
 3. Start and verify the devices as the skill says, with its durations and timeouts. Write the run id and the instance ids at once to the file your task names, outside the repository.
-4. Test the checkout as it is. Run the tests with `/home/arnaud/Local_Installs/flutter/bin/flutter` and the `adb` the skill names, one result file per run, where your task says.
+4. Test the checkout as it is. A build needs files that git ignores and that only `tools/check.sh` (or the main session) writes: the generated code of the database and of the translations, and the checklist files of `assets/checklists/`. If a build says that one is missing, stop and report: generate nothing yourself. Run the tests with `/home/arnaud/Local_Installs/flutter/bin/flutter` and the `adb` the skill names, one result file per run, where your task says.
 5. Run every command in one Bash call that starts with `cd <absolute path of the checkout> &&`. A working directory set in one call is not kept for the next.
 
 ## Hard rules

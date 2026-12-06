@@ -143,7 +143,7 @@ The format has **no key that says where a checklist comes from**. The plan: "A c
 - The cell types file and the application texts file are decoded only as shipped files.
 - Whether a pre-configured checklist was altered by the user (plan, A20) is a mark of the database, not of the file.
 
-**What a recorded warning can say about where its limit came from** (plan, "Data model": "Every recorded warning keeps its origin: the limit that was applied and where it came from"). The database stores, with each recorded warning, the origin of its checklist and the sources the format kept:
+**What a recorded warning can say about where its limit came from** (plan, "Data model": "Every recorded warning keeps its origin: the limit that was applied and where it came from"). The database stores with each recorded warning one text for the kind of its source and the mark "edited by the user"; the origin of the checklist is on the run, and the sources with their references are in the frozen copies of the run. What those hold, by origin:
 
 | Origin of the checklist | Sheet state | Sources kept | A recorded warning can say |
 |---|---|---|---|
@@ -749,7 +749,7 @@ Every key of the tables of keys of FORMAT.md ("Tables of keys"), table by table.
 - **The import** (M8): the largest file accepted (`maxLength`), what happens when an imported model has the identifier of a shipped model or of another imported one, and the summary shown before the user accepts (default P25).
 - **Where the default of D21 lives** (two decimals when a value gives no `maxDecimals`): in the run screen, which builds the call of the parser (M5).
 - **Variations of a model** (the rEvo): whether they are options of one model file or several model files is decided on the rEvo sheet, with the number of cells that depends on an option and the conditions on two options (items 13 and 14 above).
-- **The format is not frozen** until every unit has a draft sheet (plan, "Order").
+- **The format is not frozen** until every unit has a draft sheet (plan, "Order"). Since decision D31 this means that it may still grow: within version 1 the decoder may come to accept more, never less (see "Rules for every file").
 
 ## Refused by the decoder and by no check of the sheets
 
@@ -786,7 +786,7 @@ Each case below is accepted by the decoder because no check of FORMAT.md and no 
 
 ## One vocabulary with the database
 
-The database stores, for what comes from a file, the words of the format exactly as the file writes them. A test (`test/data/format/specification_example_test.dart`) checks this table against the code; a test of the main session can pin the schema of the database to it.
+The database stores, for what comes from a file, the words of the format exactly as the file writes them. A test (`test/data/format/specification_example_test.dart`) checks this table against the code; `test/data/vocabulary_test.dart` pins the words of the database to it (decision D26).
 
 | Name in the code | Words, in this order | What |
 |---|---|---|

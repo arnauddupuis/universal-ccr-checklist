@@ -17,18 +17,18 @@ The four facts that the review of the first wave asked a device to confirm ([rev
 
 ## What the test prints
 
-The lines are copied from the result files of the two runs.
+The lines are copied from the result files of the two runs, kept in [m2-device-run/](m2-device-run/) (`durable-run-1.log`, `durable-run-2.log`, their exit codes, and the record of the device that was started and stopped).
 
 | Run | Saves | Median | Slowest | Fastest | Closing the run with its hash |
 |---|---|---|---|---|---|
 | 1 | 52, each one transaction, on `sidewinder.L1` after 20 closed runs | 3.75 ms | 8.39 ms | 3.10 ms | 18.44 ms |
 | 2 | the same | 4.57 ms | 11.38 ms | 3.61 ms | 21.96 ms |
 
-The data partition of the device is ext4 (`/dev/block/vda5 on /data type ext4`). For comparison, the same test on the Linux target of this machine gives a median of 7.6 ms, on a file system in memory: neither is a phone.
+The tester reports that the data partition of the device is ext4 (`/dev/block/vda5 on /data type ext4`); that output was not kept as a file. For comparison, the same test on the Linux target of this machine gives a median of 7.6 to 7.7 ms, on a file system in memory: neither is a phone.
 
 ## The release package
 
-Built in the same checkout (`flutter build apk --release`, 55.5 MB, signed with the debug key for now; not installed on the device). `aapt2 dump permissions` prints, whole:
+Built by the tester in the same checkout (`flutter build apk --release`, 55.5 MB, signed with the debug key for now; not installed on the device). Its checkout was removed with its package, so the main session built the package again from the same code and kept the outputs in [m2-release-package.txt](m2-release-package.txt); they are the same as the tester's. `aapt2 dump permissions` prints, whole:
 
 ```
 package: io.github.arnauddupuis.universalccrchecklist
