@@ -93,7 +93,7 @@ One value, `RunJudgementInput`. Each field is named with the class and field it 
 | `model` | `ModelFile` | `FrozenRun.model.file`: the whole frozen model file (its worksheets, and the values that a rule of the list names in another list) |
 | `cellTypes` | `CellTypesFile` | `FrozenRun.cellTypes`: the cell types file **as it applied to the run**: its cell types, its levels (an edited level stands there with the one source `user`, `frozen_copies.dart`, `appliedLevels`), its worksheet definitions, its general rules |
 | `date` | `CalendarDate` | `RunRow.date`: the date of the run, which the diver may edit (REQUIREMENTS.md L167); never the clock |
-| `hardwareOptions` | `Set<String>` | `RunRow.unitHardwareOptions`: the option keys of the unit as the run froze them |
+| `hardwareOptions` | `Set<String>` | `RunRow.unitHardwareOptions`: the option keys of the unit as the run froze them (database.md, "What a closed run freezes"). Decision A lists "the run's decoded frozen copies" with, in brackets, the files only; this copy of the run is needed for the limits and rows that depend on hardware (R6), and is named here as an input so that it is not a hidden one |
 | `answers` | list of `RunAnswer` {`answerId` int, `stepKey` String, `state` one of `notAnswered`, `passed`, `failed`, `skipped`} | `AnswerRow.id`, `AnswerRow.stepKey`, `AnswerRow.state` (`StepState`) |
 | `values` | list of `RunValue` {`valueId` int, `answerId` int, `stepKey`, `valueKey`, `subject` (a cell id, a battery name, or none), `number` `ExactDecimal?`, `cellTypeKey` String?} | `AnswerValueRow.id`, `.answerId`, `.stepKey`, `.valueKey`, `.subject` (`CellSubject.cellId`, `BatterySubject.name`, `NoSubject`), `.number`, `.cellAtWriting?.typeKey` |
 | `cells` | map from a cell id to `RunCell` {`cellId`, `position` int, `installationDate` `CalendarDate?`, `manufacture` `MonthDate?` = {`year`, `month`, `day` int?}} | `CellRow.id`, `.position`, `.installationDate`, `.manufactureDate` (`ManufactureDate.year`, `.month`, `.day`) |
@@ -137,10 +137,10 @@ One value, `RunJudgementInput`. Each field is named with the class and field it 
 | Field | What |
 |---|---|
 | `answerId`, `valueId`, `stepKey`, `valueKey`, `cellId` | what it is about, as for a warning |
-| `what` | the key of the limit, level, rule, duration or general rule that could not be applied (2.4.3) |
+| `what` | the key that the warning would have had (2.4.3): the level, limit, rule or general rule that could not be applied, also when what is undecided is another block that it needs (an age level whose day of `GR6` is undecided names the level); for a duration, the key of the row; null for a reason about a cell as a whole (`cellTypesDiffer`) |
 | `question` | the identifier of the question of the sheet that it waits for, as the file writes it (`cell-types.Q2`), when the cause is an undecided part of the file |
 | `reason` | otherwise, one word of the closed list below; exactly one of `question` and `reason` is set |
-| `wouldRaise` | true when every reading of the undecided part raises a level and only the level is not known (R5); false otherwise |
+| `wouldRaise` | a hint for the screen, never recorded: true when every answer of the undecided parts would raise some level (R5); false otherwise |
 
 Reasons of `notJudged`, a closed list:
 
@@ -227,7 +227,7 @@ The database stores one word of `SourceKind` (database.md, "One vocabulary with 
 
 ### 2.5 The general rules that the code names
 
-A general rule has no key that says what it is, except `defaultFor` (checklist-format.md, "General rules": "`id` (`cell-types.GR<n>`, the name the code uses)"). The code names six by identifier, in one file of `lib/rules`, each with the sentence of REQUIREMENTS.md it stands for; the two default durations are found by `defaultFor`, never by identifier. Identifiers of a sheet are "Numbered once, never renumbered" (FORMAT.md, "Questions"; "Identifiers").
+A general rule has no key that says what it is, except `defaultFor` (checklist-format.md, "General rules": "`id` (`cell-types.GR<n>`, the name the code uses)"). The code names six by identifier, in one file of `lib/rules`, each with the sentence of REQUIREMENTS.md it stands for; the two default durations are found by `defaultFor`, never by identifier. An identifier is stable: FORMAT.md, "Identifiers": "An identifier is unique in its sheet. It is given once and never changes. It is never given again, also after its block was removed." What it does not hold: a block whose `What` is rewritten to mean something else under the same identifier. The test of the shipped values (section 5) ties each named identifier to its sentence by its value, so such a change fails there.
 
 | Identifier | What the rule needs | Form required | Requirement |
 |---|---|---|---|
@@ -299,13 +299,13 @@ The index in a `limit_key` is read from the position in a list (`indexed`), not 
 
 Each level and limit has one source of kind `requirements` unless a row says otherwise. The levels, the day, the divisor, the decimals and the levels of the general rules are all chosen unlike the shipped ones, so that a code holding a shipped value fails.
 
-**Invented model file "trial"** (one list `trial.L1`, options `trial.O1`; rows in this order):
+**Invented model file "trial"** (one list `trial.L1`, the option `trial.O1`, the battery `trial.B1`, cells allowed 2 and 4; rows in this order):
 
 | Row | Tick | Values and limits |
 |---|---|---|
 | `trial.R1` | mandatory | `trial.V1`: `cellMillivoltsInAir`, mV, required, per cell; limits `[0]` warning when below 30.55 mV, `[1]` warning when above 52.6 mV, printed "(30.55 to 52.6 mV)" |
 | `trial.R2` | mandatory | `trial.V2`: `cellMillivoltsInOxygen`, mV, required, per cell; no limit |
-| `trial.R3` | mandatory | `trial.V3`: battery, V, optional; limit `[0]` warning when below 6.35 V, printed "(>6.35V)", source `printed` |
+| `trial.R3` | mandatory | `trial.V3`: battery `trial.B1`, V, optional; limit `[0]` warning when below 6.35 V, printed "(>6.35V)", source `printed` |
 | `trial.R4` | mandatory | `trial.V4`: number, bar, required; limit `[0]` critical when more than 0.45 bar from 8.15 bar, sources `manual` and `requirements` |
 | `trial.R5` | mandatory | `trial.V5`: number, bar, required; no limit |
 | `trial.R6` | mandatory | `trial.V6`: number, bar, required; no limit; rule `[0]` warning when V6 below V5 |
@@ -394,7 +394,7 @@ Edges: exactly at the distance raises only when `distanceRaises`; exactly at the
 1. Every limit that applies to the value is judged on its own: the checklist's (`RowValue.limits`, or the `limits` of the column or part), and each level that R4 gives.
 2. **One warning per thing judged** at most: per typed value (for a value per cell, per cell), per computed value of a cell, per rule and cell, per failed step, per cell and age quantity. It has the **highest level** that any of its limits raises, in the order `info` < `warning` < `critical`. The others are not recorded: a value that raises the info, the warning and the critical level of a cell type is one critical warning. A typed reading and the linearity computed from it are two things judged, so one value can carry a `valueLimit` and a `computedLimit` warning (R8.18).
 3. **The limit recorded** is the one that raised that highest level. When several raised it, the first in this order: the limits of the checklist on the value, in the order of the file; then the limits of the column or part; then the levels of the cell types file, in the order of the file. (Decisions taken, 9.4.)
-4. This is how "the most conservative of the two applies" is applied to a run: no limit is merged with another or moved; each judges, and the value takes the highest level raised. Merging the two ranges into one (L103, "the higher of the low ends") is what a sheet does when two **sources** give one limit (the rEvo batteries, L211); a checklist's range and a cell type's levels are different limits with their own levels, and judging both is never less conservative than any merge of them.
+4. This is how "the most conservative of the two applies" is read for a run: no limit is merged with another or moved; each judges with its own level, and the value takes the highest level raised. It gives the result of the example of L143. Merging the two ranges into one (L103, "the higher of the low ends") is what a sheet does when two **sources** give one limit (the rEvo batteries, L211). Another reading would merge across the two: the stricter bound with the higher level (a value between the checklist's low end and the cell type's highest low level would then raise the checklist's level, or the cell type's critical level, earlier). That reading warns more in some cases and is not what the example says; it is open point O14.
 5. Undecided limits (R5) add "not judged" entries beside the warning; they never lower it.
 
 **The example of REQUIREMENTS.md, the FX CCR at 8.8 mV.** The FX CCR sheet does not exist yet, so the level and the edges of its printed range are not decided (questions of that sheet, and F2). With the draft cell types file and a galvanic cell, `judgeRun` returns, for that value: **one warning**, level `critical`, cause `valueLimit`, about the value and its cell, limit key `cell-types.LV5`, a bound, side low, the number of LV5 in mV, numberRaises false, source `requirements`, editedByUser false. The printed range raises nothing (L143: "a cell at 8.8 mV is inside that range"); LV3, LV4 and LV5 are all raised ("below 10 mV is an info, below 9.5 mV is a warning and below 9 mV is a critical warning", L148), and the highest is LV5. Nothing is "not judged". A cell of the solid state type gives none of this: no millivolt level applies to it (R4), so the same value gives nothing unless it is outside the printed range.
@@ -455,14 +455,14 @@ Arnaud confirmed this reading (plan, "Follow-ups answered on 2026-12-04, fourth 
 | R4.5 | CELL-29 | V2 = 52.25 about cell 2 | none |
 | R4.6 | CELL-07a | LV24's `cellType` made `all`; V1 = 37.69 about cell 2 | warning / valueLimit / `cell-types.LV24` |
 | R4.7 | CELL-07a | CT21's kind made `solidState` (LV23 to LV26 still name CT21); V1 = 37.69 about cell 1 | warning / valueLimit / `cell-types.LV24`: the kind is not read |
-| R4.8 | CELL-07c | LV24's `cellType` made undecided (`cell-types.Q24`); V1 = 37.69 about cell 2 | not judged `cell-types.LV24`, question `cell-types.Q24`, wouldRaise true |
-| R4.9 | CELL-07c | the same; V1 = 45 about cell 2 | none: LV24 would raise nothing whatever its type |
+| R4.8 | CELL-07c | LV24's `cellType` made undecided (`cell-types.Q24`); V1 = 37.69 about cell 2 | not judged `cell-types.LV24`, question `cell-types.Q24`, wouldRaise false (the answer CT21 raises nothing for cell 2) |
+| R4.9 | CELL-07c | the same; V1 = 45 about cell 2 | not judged `cell-types.LV24`, question `cell-types.Q24`, wouldRaise false (R5: an undecided level is never applied) |
 | R4.10 | CELL-07a | V1 = 37.69 about no cell (`NoSubject`) | not judged, reason `noCell`; and the checklist's limits judge it: none |
 | R4.11 | CELL-07a | V1 = 37.69 about a cell whose frozen type key is `cell-types.CT99` | not judged, reason `cellTypeUnknown` |
 | R4.12 | CELL-07c | a value of type `number`, mV, per cell, = 30.0, about cell 1, no limit | none: no level judges a `number` |
 | R4.13 | CELL-07a | column C1 (part WP21, `cellMillivoltsInAir`) = 37.69 for cell 1, filled at R8 | warning / valueLimit / `cell-types.LV24`, about the value (`trial.R8`, `trial.C1`, cell 1) |
 | R4.14 | CELL-28 | C1 = 20.66, C3 = 34.34 for cell 2 (CT22) | critical / computedLimit / `cell-types.WP24#limits[0]` (R8) |
-| R4.15 | CELL-32 | cell 2 installed 2021-06-15, run 2024-06-15 | warning / cellAge / `cell-types.LV27` (R7) |
+| R4.15 | CELL-32 | V1 = 45 about cell 2; cell 2 installed 2021-06-15; run 2024-06-15 | warning / cellAge / `cell-types.LV27` (R7), attached to V1 of cell 2 |
 
 ### R5. What the file has not decided
 
@@ -472,31 +472,32 @@ Decision C: "A limit, a level, a duration or a rule that the sheet has NOT decid
 
 **Keys:** every `Decided<…>` that a rule reads: the `level`, `side`, `numberRaises`, `number`, `unit` and `hardware` of a bound; the `level`, `centre`, `distance`, `distanceRaises`, `unit` of a tolerance; a whole `UndecidedLimit`; the `cellType` of a level; the `values` of a row (an undecided `values` holds no value to judge); the `tick` of a row (R10); the parts of a rule (R9); a part's `filled`, `holds`, `formula`, `shown`, a column's `part` (R8); a duration (R11); a general rule's `value` and `kind` (2.5).
 
-**The rule.** For an undecided part that can only take a few values (a level, a side, whether the number raises, whether the distance raises, whether a hardware condition holds, the cell type of a level among those of the file), the function judges the value under **every** possible answer:
-- if every answer gives the same outcome, that outcome is the result (a value far inside the bound raises nothing whatever the level; a value below a low bound raises it whether or not the number itself raises it);
-- if the answers differ, the result is "not judged", with the question of the marker, and `wouldRaise` true when every answer raises a level and only the level differs.
+**The rule** (decision C, as written). A limit, a level, a rule, a general rule or a tick that has **any** undecided part (also its hardware condition, the cell type of a level, the tick of a failed step) is never applied. When the thing it would judge is present (a value with a number, a failed step, a cell with the date it needs), the result is "not judged", with the question of the marker; when it is absent, nothing (decision C: "A value that is missing gives no warning about its range"). Nothing of an undecided limit is ever recorded, so no recorded warning holds a limit that the sheet has not decided (seeding.md, "Decisions taken", 4: "A part of a limit stored alone could be read as a limit").
 
-For an undecided number, unit, centre, distance or a whole undecided limit, the outcome cannot be computed: "not judged" for every value that has a number. A value that is missing gives nothing (decision C). This is the reading of decision C that warns the most without choosing an answer: a value outside under every reading of the file is warned; only what depends on the answer waits for it (Decisions taken, 9.3).
+`wouldRaise`, a hint for the screen and never recorded: true when the undecided parts can only take a few answers (a level, a side, whether the number or the distance raises, a hardware condition, a tick, the cell type of a level among those of the file, or `all`) and **every** answer raises some level; false otherwise, also when a number, a unit, a centre, a distance or the whole limit is undecided.
+
+**Proposed to the main session, not applied:** judging a value when every answer of the undecided parts gives the same outcome (a value far below a low bound whose edge alone is undecided raises it under every answer). It warns more without choosing an answer, but its result does not say "not judged", and it would record a warning whose edge flag is not decided (R5.4, R5.13). Decision C as written wins; the proposal is in "Open points", O12.
 
 | # | Requirement | Input (invented) | Expected |
 |---|---|---|---|
-| R5.1 | FIELD-04 | V3's limit with `side` and `numberRaises` undecided (`trial.Q23`, as "warning when ? (Q23) 6.35 V"); V3 = 6.0 | not judged `trial.V3#limits[0]`, question `trial.Q23`, wouldRaise false |
-| R5.2 | FIELD-04 | the same; V3 = 7.0 | not judged, question `trial.Q23` (high side would raise) |
+| R5.1 | FIELD-04 | V3's limit with `side` and `numberRaises` undecided (`trial.Q23`, as "warning when ? (Q23) 6.35 V"); V3 = 6.0 | not judged `trial.V3#limits[0]`, question `trial.Q23`, wouldRaise false (a high side raises nothing) |
+| R5.2 | FIELD-04 | the same; V3 = 7.0 | not judged `trial.V3#limits[0]`, question `trial.Q23`, wouldRaise false |
 | R5.3 | FIELD-04 | the same; V3 empty | none |
-| R5.4 | FIELD-04 | V3's limit with only `numberRaises` undecided (`trial.Q24`), side low; V3 = 6.0 | warning / valueLimit / `trial.V3#limits[0]`, numberRaises recorded as null |
+| R5.4 | FIELD-04 | V3's limit with only `numberRaises` undecided (`trial.Q24`), side low; V3 = 6.0 | not judged `trial.V3#limits[0]`, question `trial.Q24`, wouldRaise true |
 | R5.5 | FIELD-04 | the same; V3 = 6.35 | not judged, question `trial.Q24`, wouldRaise false |
-| R5.6 | FIELD-04 | the same; V3 = 6.4 | none |
+| R5.6 | FIELD-04 | the same; V3 = 6.4 | not judged, question `trial.Q24`, wouldRaise false |
 | R5.7 | FIELD-04 | V3's limit with `level` undecided (`trial.Q25`); V3 = 6.0 | not judged, question `trial.Q25`, wouldRaise true |
-| R5.8 | FIELD-04 | the same; V3 = 6.4 | none |
-| R5.9 | FIELD-04 | V3's limit with `number` undecided (`trial.Q26`); V3 = 6.4 | not judged, question `trial.Q26` |
-| R5.10 | FIELD-04 | V3's limit with `unit` undecided (`trial.Q27`); V3 = 6.0 | not judged, question `trial.Q27` |
-| R5.11 | FIELD-04 | V3's limit a whole `UndecidedLimit` (`trial.Q28`); V3 = 6.0 | not judged, question `trial.Q28` |
-| R5.12 | FIELD-04 | V4's tolerance with `distanceRaises` undecided (`trial.Q29`); V4 = 8.6 | not judged, question `trial.Q29` |
-| R5.13 | FIELD-04 | the same; V4 = 8.61 | critical / valueLimit / `trial.V4#limits[0]`, distanceRaises recorded as null |
+| R5.8 | FIELD-04 | the same; V3 = 6.4 | not judged, question `trial.Q25`, wouldRaise false |
+| R5.9 | FIELD-04 | V3's limit with `number` undecided (`trial.Q26`); V3 = 6.4 | not judged, question `trial.Q26`, wouldRaise false |
+| R5.10 | FIELD-04 | V3's limit with `unit` undecided (`trial.Q27`); V3 = 6.0 | not judged, question `trial.Q27`, wouldRaise false |
+| R5.11 | FIELD-04 | V3's limit a whole `UndecidedLimit` (`trial.Q28`); V3 = 6.0 | not judged, question `trial.Q28`, wouldRaise false |
+| R5.12 | FIELD-04 | V4's tolerance with `distanceRaises` undecided (`trial.Q29`); V4 = 8.6 | not judged `trial.V4#limits[0]`, question `trial.Q29`, wouldRaise false |
+| R5.13 | FIELD-04 | the same; V4 = 8.61 | not judged `trial.V4#limits[0]`, question `trial.Q29`, wouldRaise true |
 | R5.14 | FIELD-04 | row R3 with `values` undecided (`trial.Q30`) | none (there is no value) |
-| R5.15 | FIELD-04 | a `limitsWithoutValue` undecided (`trial.Q31`, printed "(should hold)") on R7, R7 in the run | not judged `trial.R7#limitsWithoutValue[0]`, question `trial.Q31`, about the answer of R7 |
+| R5.15 | FIELD-04 | a `limitsWithoutValue` undecided (`trial.Q31`, printed "(should hold)") on R7 | not judged `trial.R7#limitsWithoutValue[0]`, question `trial.Q31`, wouldRaise false, about the answer of R7 |
+| R5.16 | FIELD-04 | V3's limit with `numberRaises` undecided (`trial.Q24`), and a second limit `[1]` warning when below 6.55 V decided; V3 = 6.0 | warning / valueLimit / `trial.V3#limits[1]`, and not judged `trial.V3#limits[0]`, question `trial.Q24`, wouldRaise true |
 
-The last row: a printed limit that judges no typed number (FORMAT.md, "A printed limit that is not about a typed number") can never raise a warning, decided or not; when it is undecided the function says so once, whatever the answer of the step, so that the screen can show it. A decided `none` gives nothing. In a recorded warning, an undecided part that the outcome did not need is written null (R5.4, R5.13).
+R5.15: a printed limit that judges no typed number (FORMAT.md, "A printed limit that is not about a typed number") can never raise a warning, decided or not; when it is undecided the function says so once for its row, whatever the answer of the step, so that the screen can show it. A decided `none` gives nothing. R5.16: an undecided limit never lowers or hides the warning of a decided one.
 
 ### R6. Hardware conditions
 
@@ -504,15 +505,16 @@ The last row: a printed limit that judges no typed number (FORMAT.md, "A printed
 
 **Keys:** `Limit.hardware` (`AlwaysHardware`, `OptionHardware(option, present)`, undecided), `RowValue.hardware`, `ChecklistRow.hardware`; the run's `hardwareOptions`.
 
-**The rule.** A limit, a value or a row applies when its hardware is absent, `always`, an option the run froze with `present` true, or an option it did not freeze with `present` false. A value of a row or of a value that does not apply is not judged, and gives nothing (the screen does not show it; if one is in the run anyway, it is left alone). An undecided hardware on a limit is judged by R5 (two answers: applies or not). An undecided hardware on a row or on a value: its values are judged with their limits, as the screen shows such a row (the reading that warns more; open point O6).
+**The rule.** A limit, a value or a row applies when its hardware is absent, `always`, an option the run froze with `present` true, or an option it did not freeze with `present` false. A value of a row or of a value that does not apply is not judged, and gives nothing (the screen does not show it; if one is in the run anyway, it is left alone). An undecided hardware on a limit makes the limit undecided: R5. An undecided hardware on a row or on a value: its values are judged with their limits, as the screen shows such a row (the reading that warns more; open point O6).
 
 | # | Requirement | Input (invented) | Expected |
 |---|---|---|---|
 | R6.1 | FIELD-04 | V3's limit with hardware `trial.O1` present; the run has `trial.O1`; V3 = 6.0 | warning / valueLimit / `trial.V3#limits[0]` |
 | R6.2 | FIELD-04 | the same; the run has no option | none |
 | R6.3 | FIELD-04 | V3's limit with hardware not `trial.O1`; the run has `trial.O1`; V3 = 6.0 | none |
-| R6.4 | FIELD-04 | V3's limit with hardware undecided (`trial.Q32`); V3 = 6.0 | not judged, question `trial.Q32`, wouldRaise false |
-| R6.5 | FIELD-04 | the same; V3 = 6.4 | none |
+| R6.4 | FIELD-04 | V3's limit with hardware undecided (`trial.Q32`); V3 = 6.0 | not judged `trial.V3#limits[0]`, question `trial.Q32`, wouldRaise false (where it does not apply it raises nothing) |
+| R6.5 | FIELD-04 | the same; V3 = 6.4 | not judged `trial.V3#limits[0]`, question `trial.Q32`, wouldRaise false |
+| R6.6 | FIELD-04 | row R3 with hardware undecided (`trial.Q36`); V3 = 6.0 | warning / valueLimit / `trial.V3#limits[0]` |
 
 ### R7. The age of a cell
 
@@ -539,7 +541,7 @@ The last row: a printed limit that judges no typed number (FORMAT.md, "A printed
 9. **What cannot be counted:** a number of months or years that is not whole (a level edited by the user, which the format allows): `notWholeCalendarCount`. A level of an age quantity that is a tolerance: `ageNotABound`. `GR4` not a whole number in `months` or `years`, or `GR6` not a whole number of 1 or more without unit: `generalRuleForm`. An undecided level, `GR4`, `GR5`, `GR6` or `GR7`: the question of its marker, where it is needed (for `GR6`, only for a date without day; for `GR4` and `GR5`, only when the level is not raised).
 10. **The values of one cell froze two types** (`cellTypesDiffer`): no age is judged for that cell.
 
-Cells: cell 1 of type CT21 (LV21, LV22), cell 2 of type CT22 (LV27, LV28 undecided). GR4 = 2 months, GR5 = warning, GR6 = 17, GR7 = warning (all invented).
+Cells: cell 1 of type CT21 (LV21, LV22), cell 2 of type CT22 (LV27, LV28). GR4 = 2 months, GR5 = warning, GR6 = 17, GR7 = warning (all invented). **In every row of this table the run holds V1 (row R1) = 45 about cell 1 and V1 = 45 about cell 2**, which raise nothing by themselves (inside the printed range, above every millivolt level); so both cells are judged, and a cell warning is attached to the V1 of its cell. The dates a row does not give are the defaults (installed 2024-06-01, manufactured 2024-05-10, run 2024-06-15); each row was checked as a whole result, cell 2 included, with the calendar script of the scratch folder of this stage (`verify_rows.py`).
 
 | # | Requirement | Input (invented) | Expected |
 |---|---|---|---|
@@ -558,17 +560,17 @@ Cells: cell 1 of type CT21 (LV21, LV22), cell 2 of type CT22 (LV27, LV28 undecid
 | R7.13 | CELL-12 | cell 1 manufactured 2022-11-30, installed 2024-06-01; run 2024-10-30 | critical / cellAge / `cell-types.LV22` |
 | R7.14 | CELL-12 | the same; run 2024-10-29 | warning / cellAgeNearing / `cell-types.LV22` (M4) |
 | R7.15 | M4 | cell 1 with no manufacture date | warning / cellManufactureDateMissing / `cell-types.GR7`, form `none` |
-| R7.16 | CELL-23 | GR6 undecided (`cell-types.Q25`); cell 1 manufactured `2022-11` | not judged `cell-types.LV22`, question `cell-types.Q25` |
-| R7.17 | CELL-23 | the same; cell 1 manufactured 2022-11-30 | judged as R7.13: GR6 is not needed |
-| R7.18 | CELL-23 | GR6 made 17.5; cell 1 manufactured `2022-11` | not judged `cell-types.GR6`, reason `generalRuleForm` |
+| R7.16 | CELL-23 | GR6 undecided (`cell-types.Q25`); cell 1 manufactured `2022-11` | not judged `cell-types.LV22`, question `cell-types.Q25`, wouldRaise false |
+| R7.17 | CELL-23 | the same; cell 1 manufactured 2022-11-30; run 2024-10-30 | critical / cellAge / `cell-types.LV22`, as R7.13: GR6 is not needed |
+| R7.18 | CELL-23 | GR6 made 17.5; cell 1 manufactured `2022-11` | not judged `cell-types.LV22`, reason `generalRuleForm` |
 | R7.19 | CELL-27 | cell 2 installed 2020-02-29; run 2023-02-28 | warning / cellAge / `cell-types.LV27`: 2020-02-29 plus 3 years is 2023-02-29, which does not exist: 2023-02-28 |
 | R7.20 | CELL-27 | the same; run 2023-02-27 | warning / cellAgeNearing / `cell-types.LV27` (M4) |
 | R7.21 | CELL-27 | LV28 made undecided (`cell-types.Q21`); cell 2 manufactured 2020-01-10 | not judged `cell-types.LV28`, question `cell-types.Q21` |
 | R7.22 | M4 | cell 2 with no manufacture date | warning / cellManufactureDateMissing / `cell-types.GR7` |
 | R7.23 | CELL-11a | LV21 edited to 7.5 months (source `user`); cell 1 installed 2023-01-15 | not judged `cell-types.LV21`, reason `notWholeCalendarCount` |
-| R7.24 | CELL-11a | GR4 undecided (`cell-types.Q26`); cell 1 installed 2023-07-31; run 2024-02-28 | not judged `cell-types.GR4`, question `cell-types.Q26` |
+| R7.24 | CELL-11a | GR4 undecided (`cell-types.Q26`); cell 1 installed 2023-07-31; run 2024-02-28 | not judged `cell-types.LV21` (its time before), question `cell-types.Q26`, wouldRaise false |
 | R7.25 | CELL-11a | the same; run 2024-02-29 | critical / cellAge / `cell-types.LV21` (GR4 not needed) |
-| R7.26 | CELL-11a | two values about cell 1 froze CT21 and CT22 | not judged, reason `cellTypesDiffer`, for the ages of cell 1 |
+| R7.26 | CELL-11a | V1 = 45 about cell 1 froze CT21; V2 (row R2) = 58.3 about cell 1 froze CT22 | not judged, reason `cellTypesDiffer`, about cell 1, `what` null; V1 and V2 raise nothing (V2 by its own frozen type CT22, which has no oxygen level) |
 | R7.27 | CELL-11a | cell 1 installed 2023-01-15, manufactured 2023-01-01, values V1 (R1) = 45 and C1 (R8) = 45 about it; run 2023-08-15 | one critical / cellAge, attached to V1 of R1 (the first value about the cell) |
 
 ### R8. Computed values and the linearity
@@ -611,19 +613,19 @@ The worksheet W1 of "trial", definition WD21 (WP22 divides by 0.37; WP24 is show
 | R8.7 | LIN-04 | 20.66, 0, cell 2 | 0.000 %; critical / computedLimit / `cell-types.WP24#limits[0]` |
 | R8.8 | LIN-02 | C1 empty, C3 = 34.34, cell 2 | none |
 | R8.9 | LIN-04 | C1 = 20.66, C3 empty, cell 2 | none |
-| R8.10 | LIN-03 | WP22's divisor made 0.41; 20.66, 34.34, cell 2 | 41 × 34.34 / 20.66 = 68.149…%, shown 68.149; none |
+| R8.10 | LIN-03 | WP22's divisor made 0.41; 20.66, 34.34, cell 2 | 41 × 34.34 / 20.66 = 68.1481…%, shown 68.148; none |
 | R8.11 | LIN-18 | WP24's `shown` decimals made undecided (`cell-types.Q27`); 20.66, 34.34, cell 2 | not judged `cell-types.WP24#limits[0]`, question `cell-types.Q27` |
 | R8.12 | LIN-19 | WP24's `shown` made `3 decimals, rounded`; 20.66, 34.34, cell 2 | not judged, reason `roundingNotDefined` |
 | R8.13 | CELL-28 | 20.66, 34.34, cell 2 (CT22) | critical / computedLimit / `cell-types.WP24#limits[0]` |
-| R8.14 | LIN-01 | four cells, each its C1 and C3, of which cell 3 = (20.66, 34.34) and the others (20.72, 34.45) | one warning, about cell 3 only |
-| R8.15 | LIN-05 | C1 of cell 1 = 20.66, C3 of cell 2 = 34.34 (one reading each) | none: the readings of two cells never pair |
+| R8.14 | LIN-01 | a unit of four cells, cells 2, 3 and 4 of type CT22 with the default dates (cell 1 left without values); C1 and C3 of cell 3 = (20.66, 34.34), of cells 2 and 4 = (20.72, 34.45) | one warning: critical / computedLimit / `cell-types.WP24#limits[0]`, about cell 3 only |
+| R8.15 | LIN-05 | C1 of cell 2 = 20.66, C3 of cell 1 = 34.34 (one reading each) | warning / valueLimit / `cell-types.LV26` on C3 of cell 1 (its own oxygen level), and no linearity: the readings of two cells never pair |
 | R8.16 | LIN-03 | WP22's `shown` undecided (Q22), as in every row above | the linearity is computed and judged (rows R8.1 to R8.15); WP22 itself has no limit, so nothing is "not judged" for it |
 | R8.17 | CELL-17 | LV29 made to name CT21 only; 20.66, 34.34, cell 2 (CT22) | critical / computedLimit / `cell-types.WP24#limits[0]`: the part's own limit applies to every cell (open point O8) |
 | R8.18 | CELL-17 | 20.66, 34.34, cell 1 (CT21) | three warnings: critical / valueLimit / `cell-types.LV25` on C1 (R8); warning / valueLimit / `cell-types.LV26` on C3 (R9), numberRaises true; critical / computedLimit / `cell-types.WP24#limits[0]` on C3 (R9) |
 
 ### R9. A rule between two answers, and a tolerance between two columns
 
-**Requirements:** LIN-13, LIN-20, LIN-21 (the FX CCR tables). The comparison of two values of a row (the FX CCR leak test, PRE-13b) is a requirement of the content (MC); its rule is built here and tested under LIN-13 only where it is a printed table.
+**Requirements:** LIN-13, LIN-20, LIN-21 (the FX CCR tables). The comparison of two values of a row (the FX CCR leak test, PRE-13b) is a requirement of the content (MC): its rows (R9.9 to R9.16) give "MC" in their requirement column, and the tests of M3 run them under a title that names no requirement.
 
 - L127: "The FX CCR tables add a PO2 table, a tolerance (+/- 2 mV, +/- 0.05) instead of a percentage, and a row after calibration. If it is possible to have both in the same field type, let's do it. Otherwise we can have 2 different field types."
 - L127: "On the FX CCR tables, a reading outside the printed tolerance is a warning, and a value exactly on the tolerance is inside it."
@@ -646,17 +648,17 @@ The worksheet W1 of "trial", definition WD21 (WP22 divides by 0.37; WP24 is show
 | R9.3 | LIN-21 | cell 1: C5 = 40.0, C6 = 38.5 | none |
 | R9.4 | LIN-20 | cell 1: C5 = 40.0, C6 = 38.49 | warning / answersRule / `trial.W2#rules[0]` |
 | R9.5 | LIN-20 | cell 1: C5 = 40.0, C6 = 41.51; cell 2: C5 = 40.0, C6 = 40.2 | one warning, about cell 1 |
-| R9.6 | LIN-13 | the rule's unit made `bar` | not judged `trial.W2#rules[0]`, reason `unitsDiffer` |
+| R9.6 | LIN-13 | the rule's unit made `bar`; cell 1: C5 = 40.0, C6 = 41.51 | not judged `trial.W2#rules[0]`, reason `unitsDiffer`, about cell 1 |
 | R9.7 | LIN-13 | C6 empty for cell 1 | none |
 | R9.8 | LIN-21 | `distanceRaises` made true; C5 = 40.0, C6 = 41.5 | warning / answersRule / `trial.W2#rules[0]`, distanceRaises true |
-| R9.9 | LIN-13 | rule R6 `[0]`: V5 = 184.0, V6 = 183.5 | warning / answersRule / `trial.R6#rules[0]`, comparison, side low, number 184.0 (unscaled 1840, scale 1), numberRaises false, unit bar, attached to V6 |
-| R9.10 | LIN-13 | V5 = 184.0, V6 = 184 | none |
-| R9.11 | LIN-13 | V5 = 184.0, V6 = 184.5 | none |
-| R9.12 | LIN-13 | `equalRaises` made true; V5 = 184.0, V6 = 184 | warning / answersRule / `trial.R6#rules[0]`, numberRaises true |
-| R9.13 | LIN-13 | V5 empty, V6 = 183.5 | none |
-| R9.14 | LIN-13 | the rule's `second` a value of another list of the file | not judged, reason `secondNotInRun` |
-| R9.15 | LIN-13 | the rule's `side` undecided (`trial.Q33`); V5 = 184.0, V6 = 183.5 | not judged, question `trial.Q33` |
-| R9.16 | LIN-13 | V5 in bar and V6's unit made `V` | not judged, reason `unitsDiffer` |
+| R9.9 | MC | rule R6 `[0]`: V5 = 184.0, V6 = 183.5 | warning / answersRule / `trial.R6#rules[0]`, comparison, side low, number 184.0 (unscaled 1840, scale 1), numberRaises false, unit bar, attached to V6 |
+| R9.10 | MC | V5 = 184.0, V6 = 184 | none |
+| R9.11 | MC | V5 = 184.0, V6 = 184.5 | none |
+| R9.12 | MC | `equalRaises` made true; V5 = 184.0, V6 = 184 | warning / answersRule / `trial.R6#rules[0]`, numberRaises true |
+| R9.13 | MC | V5 empty, V6 = 183.5 | none |
+| R9.14 | MC | the rule's `second` a value of another list of the file | not judged, reason `secondNotInRun` |
+| R9.15 | MC | the rule's `side` undecided (`trial.Q33`); V5 = 184.0, V6 = 183.5 | not judged `trial.R6#rules[0]`, question `trial.Q33`, wouldRaise false |
+| R9.16 | MC | V5 in bar and V6's unit made `V` | not judged, reason `unitsDiffer` |
 
 ### R10. A failed step
 
@@ -666,7 +668,7 @@ The worksheet W1 of "trial", definition WD21 (WP22 divides by 0.37; WP24 is show
 
 **Keys:** `ChecklistRow.tick` (`mandatory`, `optional`, undecided; `none` has no answer state); `cell-types.GR8` (optional) and `cell-types.GR9` (mandatory); the answer's `state`.
 
-**The rule.** An answer whose state is `failed`, on a row with a tick: a warning of level `GR9` when the tick is `mandatory`, `GR8` when it is `optional`, cause `failedStep`, key the general rule, form `none`, about the answer. A tick that is undecided: R5 (two answers); with `GR8` and `GR9` of different levels, "not judged" with the question of the tick, `wouldRaise` true. A `passed`, `skipped` or `notAnswered` answer: nothing (whether an unanswered step stops the completion, and that an optional one left unanswered is recorded as skipped, is M7). A failed step and its values are judged separately: a failed step with a value outside its limit gives two warnings. A sub-step with its own tick is a row with a tick. Every value of the run is judged whatever the state of its step, also a skipped one (open point O9).
+**The rule.** An answer whose state is `failed`, on a row with a tick: a warning of level `GR9` when the tick is `mandatory`, `GR8` when it is `optional`, cause `failedStep`, key the general rule, form `none`, about the answer. A tick that is undecided: "not judged" with the question of the tick (R5), `what` the key of `GR8` (the step is not known to be mandatory), `wouldRaise` true when both general rules are decided levels. A `passed`, `skipped` or `notAnswered` answer: nothing (whether an unanswered step stops the completion, and that an optional one left unanswered is recorded as skipped, is M7). A failed step and its values are judged separately: a failed step with a value outside its limit gives two warnings. A sub-step with its own tick is a row with a tick. Every value of the run is judged whatever the state of its step, also a skipped one (open point O9).
 
 | # | Requirement | Input (invented) | Expected |
 |---|---|---|---|
@@ -675,8 +677,8 @@ The worksheet W1 of "trial", definition WD21 (WP22 divides by 0.37; WP24 is show
 | R10.3 | FIELD-35 | R1 passed | none |
 | R10.4 | FIELD-35 | R7 skipped | none |
 | R10.5 | FIELD-35 | R1 not answered | none |
-| R10.6 | FIELD-35 | R7's tick undecided (`trial.Q34`), failed | not judged, question `trial.Q34`, wouldRaise true |
-| R10.7 | FIELD-35 | the same, GR8 made warning (equal to GR9) | warning / failedStep / `cell-types.GR9` (every answer gives warning; the key is GR9's when the tick is undecided and both levels agree) |
+| R10.6 | FIELD-35 | R7's tick undecided (`trial.Q34`), failed | not judged `cell-types.GR8`, question `trial.Q34`, wouldRaise true (the key of the optional level: 2.3, `what`) |
+| R10.7 | FIELD-35 | the same, GR8 made warning (equal to GR9) | not judged `cell-types.GR8`, question `trial.Q34`, wouldRaise true (R5: the tick is not decided, even when both levels agree) |
 | R10.8 | FIELD-35 | GR9 undecided (`cell-types.Q28`); R1 failed | not judged `cell-types.GR9`, question `cell-types.Q28` |
 | R10.9 | FIELD-35 | GR9 absent from the file; R1 failed | not judged `cell-types.GR9`, reason `generalRuleMissing` |
 | R10.10 | FIELD-35 | GR9's value made a number; R1 failed | not judged `cell-types.GR9`, reason `generalRuleForm` |
@@ -759,9 +761,9 @@ What M3 can prove of each in `lib/rules` or in the files, and what is left to wh
 | Requirement | Sentence (exact quote) | Asserted on the shipped file |
 |---|---|---|
 | CELL-11b | L146: "The limit is 12 months from the date of installation by default" | one level of the galvanic type, `ageFromInstallation`: a bound, side high, number and unit from the sentence |
-| CELL-11a | L146: "A cell past its age limit is a warning." | that level's level is `warning`; `numberRaises` true, from L179 "then a warning (orange) at the limit" (quoted beside it, its requirement number left to M4) |
+| CELL-11a | L146: "A cell past its age limit is a warning." | that level's level is `warning`; `numberRaises` true, from L179: "then a warning (orange) at the limit" and L179: "It applies to the three age limits (installation, manufacture, solid state)." (quoted beside it, its requirement number left to M4; see open point O13) |
 | CELL-10 | L145: "The date of installation drives the end of life" | the quantity of that level is the age from installation |
-| CELL-12 | L147: "Age from the date of manufacture: a second warning at 18 months from the date of manufacture." | one level of the galvanic type, `ageFromManufacture`, warning, side high, the number and unit of the sentence |
+| CELL-12 | L147: "Age from the date of manufacture: a second warning at 18 months from the date of manufacture." | one level of the galvanic type, `ageFromManufacture`, warning, side high, `numberRaises` true (L179, as for CELL-11a), the number and unit of the sentence |
 | CELL-23 | L135: "When the date has no day, the limit counts from the 28 of that month." | `cell-types.GR6` is the number of the sentence, without unit |
 | CELL-13 | L148: "mV in air: below 10 mV is an info, below 9.5 mV is a warning and below 9 mV is a critical warning." | exactly three levels of the galvanic type in air, each a bound low with `numberRaises` false ("below"), with the levels and numbers of the sentence |
 | CELL-14 | L148: "The cell type has no upper limit in air." | no level of the galvanic type in air has a high side or a tolerance |
@@ -774,7 +776,7 @@ What M3 can prove of each in `lib/rules` or in the files, and what is left to wh
 | LIN-05 | L116: "Divide the actual millivolts by the theoretical value." | the linearity part divides the part of the millivolts in oxygen by that part |
 | LIN-02, LIN-04 | L113: "Note the millivolts of the O2 sensor in the air."; L115: "When doing the O2 flush, note the millivolts." | the two parts filled by the diver hold `cellMillivoltsInAir` and `cellMillivoltsInOxygen` |
 | LIN-18, LIN-19 | L121: "The coefficient is shown as a percentage with 2 decimals (more is useless)."; L124: "That value is cut, not rounded: 74.996 is shown as 74.99 and raises the critical warning." | the linearity part is shown with the decimals of the sentence, `cut`; `judgeRun` with the shipped file, a galvanic cell with readings that give exactly 74.996 % (a fixture: in air 21, in oxygen 74.996, chosen from the sentence's own number and the divisor of L114), gives the value shown 74.99 and a critical warning |
-| CELL-18, CELL-27 | L151: "we start with a 5 year limit, counted from the date of installation. A solid state sensor past its limit is a warning." | one level of the solid state type, `ageFromInstallation`, warning, side high, the number and unit of the sentence |
+| CELL-18, CELL-27 | L151: "we start with a 5 year limit, counted from the date of installation. A solid state sensor past its limit is a warning." | one level of the solid state type, `ageFromInstallation`, warning, side high, `numberRaises` true (L179, as for CELL-11a), the number and unit of the sentence |
 | CELL-30 | L151: "So my own millivolt levels for galvanic cells, which come from no model's documentation, do not apply to a solid state sensor" | no level of quantity `millivoltsInAir` or `millivoltsInOxygen` names the solid state type or `all` |
 | CELL-32 | L151: "the age limit and the 75% linearity limit always apply." | for the solid state type: an `ageFromInstallation` level, and a linearity level (naming it or `all`) whose limit is that of CELL-17 |
 | FIELD-10 | L91: "the default is 60 seconds for the negative check, as a maximum, and 3 minutes for the positive check." | the general rule of `negativeCheck`: the number and unit of the sentence, kind `maximum`; of `positiveCheck`: the number and unit of the sentence, kind not `maximum` (default P30: "since it is not a maximum") |
@@ -807,6 +809,9 @@ Each is a place where a sentence can be read two ways, or says nothing. What the
 | O9 | A value typed on a step that is then skipped. | Judged. | Not judged, the step being "not applicable". | Judged (reading 1, which warns more). Whether such a value is kept is M5. |
 | O10 | A reading of zero in air: the linearity cannot be computed. A galvanic cell is then critical by its millivolt level; a solid state sensor, which has no millivolt level, gets no warning unless the checklist prints a range. | No warning beyond the millivolt limits. | A critical warning, as a linearity below the limit. | "Not judged", `zeroDivisor` (R8.6), never recorded. In "Questions for Arnaud". |
 | O11 | The level of a value that two limits raise at the same highest level: which limit the record names. | | | An engineering choice (Decisions taken, 9.4): the checklist's first. The level is the same either way. |
+| O12 | A limit with an undecided part, when every answer of that part gives the same outcome (a value far below a low bound whose edge alone is undecided). Decision C: "the result says "not judged", with the question that it waits for." | "Not judged", as decision C is written. | Judged: the outcome does not depend on the answer, so no default is chosen; it warns more. | Reading 1 (R5), as decision C is written; `wouldRaise` tells the screen that every answer raises. Reading 2 is proposed to the main session; if it is taken, R5.4, R5.6, R5.8, R5.13, R4.9, R6.5 and R10.7 change, and a recorded warning may hold a limit whose edge flag is null. |
+| O13 | The edge of an age limit. L146: "A cell past its age limit is a warning."; L151: "A solid state sensor past its limit is a warning."; L179: "an info (blue) during that month, then a warning (orange) at the limit." | On the limit date (L179, "at the limit"). | After the limit date ("past"). | The rule reads `numberRaises` from the file. The draft writes "at or above" for LV1, LV2 and LV7 (reading 1, which warns a day earlier), and section 5 asserts it. |
+| O14 | "The most conservative of the two applies" (L143) between a checklist's range and a cell type's levels. | Each limit judges with its own level; the value takes the highest level raised (R3). | The two are merged: the stricter bound with the higher level. | Reading 1, which gives the result of the example of L143. Reading 2 warns more for some values (a value between the two low ends would take the higher level) and is not what the example shows; not asked, since the example decides the case it shows. |
 
 ## 8. What the draft sheet leaves undecided
 
@@ -829,8 +834,8 @@ Engineering decisions under decision D20, each with its reason; Arnaud or the ma
 |---|---|---|
 | 9.1 | `lib/rules` takes its own plain input classes, filled by an adapter in `lib/data/repositories`, and imports nothing of `lib/data/db`. | `local_database.dart` and `manufacture_date.dart` import Flutter; decision A asks for pure Dart; the adapter is the one place that knows both. |
 | 9.2 | "Not judged" is computed, never recorded. | The table `recorded_warnings` has no place for it, schema version 1 is closed (D30), and the frozen copies give the same result again. |
-| 9.3 | An undecided part is judged under every possible answer, and only a result that depends on the answer is "not judged". | It applies decision C exactly (no default is chosen) and does not hide a value that is out of range under every reading. |
-| 9.4 | One warning per value, at the highest level raised; at equal levels the limit recorded is the checklist's, then the part's or the column's, then the cell type's, each in file order. | REQUIREMENTS.md, L143: the most conservative applies; one warning per value keeps the final confirmation readable. The order is for a deterministic record only. |
+| 9.3 | A limit with any undecided part is never applied: "not judged" with its question when what it judges is present; `wouldRaise` says when every answer would raise a level. | Decision C as written. Judging when every answer agrees is proposed to the main session (O12), not applied. |
+| 9.4 | One warning per thing judged (R3, rule 2), at the highest level raised; at equal levels the limit recorded is the checklist's, then the part's or the column's, then the cell type's, each in file order. | REQUIREMENTS.md, L143: the most conservative applies; one warning per thing judged keeps the final confirmation readable. The order is for a deterministic record only. |
 | 9.5 | `limit_key`: the identifier of a level or a general rule, or `<owner id>#limits[i]`, `<owner id>#rules[i]`, `<row id>#limitsWithoutValue[i]`. | The handoff asks for one convention; the frozen copy never changes, so an index in it is stable; `#` and `[` are in no identifier. |
 | 9.6 | `limit_source`: one word of `SourceKind`, the first that the sources hold in the order `user`, `printed`, `manual`, `requirements`, `arnaud`, `proposed`; null without sources. | The database keeps one word of the shared vocabulary (D26); the list with its references stays in the frozen copy. `user` first, because an edit is what the diver must see; `printed` before the rest, because it is what the form shows. |
 | 9.7 | A typed worksheet column is stored as a value of the row that fills it, keyed by the column id, about the cell; computed columns are not stored. | No code stores them yet; the plan stores the readings, not the computed value; the key names the column without a new table. |
