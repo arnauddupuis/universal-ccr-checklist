@@ -105,6 +105,7 @@ void main() {
       number: ExactDecimal.parse('9.50'),
     );
     final answer = (await db.answersOf(run)).single.id;
+    final level = (await db.levelsOf(s.cellTypeId)).single.id!;
     for (final MapEntry(key: what, value: bad) in halves.entries) {
       Map<String, Future<Object?> Function()> writesOf(String bad) => {
         'modelKey': () => db.addModel(
@@ -239,6 +240,82 @@ void main() {
             ),
           ),
         'reason': () => db.abortRun(run, reason: bad),
+        'edit unit': () => db.editLevel(
+          level,
+          BoundLevel(
+            level: WarningLevel.info,
+            side: LimitSide.low,
+            numberRaisesLevel: false,
+            value: ExactDecimal.parse('1'),
+            unit: bad,
+          ),
+        ),
+        // The texts of the shipped rows that the seeding writes.
+        for (final field in [
+          'modelKey',
+          'name',
+          'hardwareOptions',
+          'definitionKey',
+          'version',
+          'bodyJson',
+          'typeKey',
+          'cellTypeKey',
+          'levelKey',
+          'quantity',
+          'unit',
+          'partKey',
+        ])
+          'shipped $field': () => db.writeShippedContent(
+            ShippedContentRows(
+              models: [
+                ShippedModelRow(
+                  modelKey: field == 'modelKey' ? bad : 'invented-shipped',
+                  name: field == 'name' ? bad : 'n',
+                  cellCounts: {3},
+                  hardwareOptions: {field == 'hardwareOptions' ? bad : 'o'},
+                ),
+              ],
+              definitions: [
+                ShippedDefinitionRow(
+                  modelKey: field == 'modelKey' ? bad : 'invented-shipped',
+                  definitionKey: field == 'definitionKey' ? bad : 'd',
+                  version: field == 'version' ? bad : '1',
+                  kind: DefinitionKind.checklist,
+                  bodyJson: field == 'bodyJson'
+                      ? inJson(bad, '{"t": "%"}')
+                      : '{}',
+                ),
+              ],
+              cellTypes: [
+                ShippedCellTypeRow(
+                  typeKey: field == 'typeKey' ? bad : 't',
+                  technology: CellTechnology.galvanic,
+                ),
+              ],
+              levels: [
+                ShippedLevelRow(
+                  levelKey: field == 'levelKey' ? bad : 'l',
+                  scope: LevelScope.type,
+                  cellTypeKey: field == 'cellTypeKey' ? bad : 't',
+                  quantity: field == 'quantity' ? bad : 'q',
+                  limit: BoundLevel(
+                    level: WarningLevel.info,
+                    side: LimitSide.low,
+                    numberRaisesLevel: false,
+                    value: ExactDecimal.parse('1'),
+                    unit: field == 'unit' ? bad : 'mV',
+                  ),
+                ),
+                ShippedLevelRow(
+                  levelKey: 'l2',
+                  scope: LevelScope.all,
+                  cellTypeKey: null,
+                  quantity: 'q',
+                  limit: PartLevel(field == 'partKey' ? bad : 'p'),
+                ),
+              ],
+            ),
+          ),
       };
       final names = {
         'unit name': 'name',
@@ -248,6 +325,22 @@ void main() {
         'limit unit': 'unit',
         'run diverName': 'diverName',
         'run cellTypesJson': 'cellTypesJson',
+        'edit unit': 'unit',
+        for (final field in [
+          'modelKey',
+          'name',
+          'hardwareOptions',
+          'definitionKey',
+          'version',
+          'bodyJson',
+          'typeKey',
+          'cellTypeKey',
+          'levelKey',
+          'quantity',
+          'unit',
+          'partKey',
+        ])
+          'shipped $field': field,
         'run appTextsJson': 'appTextsJson',
       };
       final before = everything(rawOpen(dir));

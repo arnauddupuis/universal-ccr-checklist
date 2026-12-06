@@ -266,6 +266,60 @@ void main() {
       await db.close();
     });
 
+    test('a run in progress keeps the copy it started with when the same '
+        'version of its list gets another body (default P26 of the plan: "a '
+        'run in progress finishes on the version it started with"); it '
+        'completes and matches its hash', () async {
+      final db = await openIn(testFolder());
+      final (content, _) = await seedFiles(db, inventedFiles());
+      final trial = await modelOf(db, 'trial');
+      final unit = await db.addUnit(
+        NewUnit(modelId: trial.id, name: 'Invented unit', cellCount: 2),
+      );
+      final definition = (await definitionsOfModel(
+        db,
+        'trial',
+      ))[('trial.L1', '2')]!;
+      final copies = frozenCopiesOf(content, await db.levels());
+      final runId = await db.startRun(
+        NewRun(
+          unitId: unit,
+          definitionId: definition.id,
+          date: CalendarDate(2026, 1, 2),
+          origin: RunOrigin.app,
+          cellTypesJson: copies.cellTypesJson,
+          appTextsJson: copies.appTextsJson,
+        ),
+      );
+      final started = (await db.run(runId))!;
+      final otherBody = mutate(
+        fullModelJson(),
+        r'$.lists[0].title',
+        txt('Invented checklist, other words'),
+      );
+      await seedFiles(
+        db,
+        inventedFiles(
+          models: {'trial.json': otherBody, 'mini.json': sealedModelJson()},
+        ),
+      );
+      expect(
+        (await db.definition(definition.id))!.bodyJson,
+        fileText(otherBody),
+      );
+      final now = (await db.run(runId))!;
+      expect(now.definitionJson, started.definitionJson);
+      expect(now.definitionJson, definition.bodyJson);
+      expect(
+        decodeFrozenRun(now).model,
+        content.models.singleWhere((m) => m.fileName == 'trial.json').loaded,
+      );
+      await db.saveStepState(runId, 'trial.R6', StepState.passed);
+      await db.completeRun(runId);
+      expect(await db.verifyRunHash(runId), isNull);
+      await db.close();
+    });
+
     test(
       'a model that the application no longer ships is kept, marked '
       'retired, with its lists; shipped again, it is current again',
@@ -799,8 +853,8 @@ void main() {
     await db.close();
   });
 
-  test('seeding the files of the installed application over a copy of the '
-      'kept file of version 1 keeps every closed run of it matching its '
+  test('seeding the invented files over a copy of the kept file of version '
+      '1 keeps every closed run of it matching its '
       'hash, and keeps what it does not ship', () async {
     final dir = testFolder();
     File('test/data/db/kept/closed_runs_v1.sqlite')

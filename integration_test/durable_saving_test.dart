@@ -11,10 +11,12 @@
 // 1. the SQLite in use is the library that package:sqlite3 ships, not the
 //    system's: its compile options hold every option that the package
 //    builds it with (the list below, read from the package at its locked
-//    version), which neither the system library of this machine (Fedora,
-//    SQLite 3.50.2: TEMP_STORE=1, MAX_EXPR_DEPTH=1000, no OMIT_AUTHORIZATION)
-//    nor the SQLite of the Android framework has; and its version is at
-//    least the one the package says it ships;
+//    version), which the system library of this machine does not have
+//    (Fedora, SQLite 3.50.2, seen with `sqlite3 :memory: "PRAGMA
+//    compile_options"`: TEMP_STORE=1, MAX_EXPR_DEPTH=1000, no
+//    OMIT_AUTHORIZATION); what the SQLite of the Android framework has is
+//    not observed here, and the device run prints the options it sees; and
+//    its version is at least the one the package says it ships;
 // 2. the schema is created with STRICT tables;
 // 3. the connection is in WAL with synchronous FULL, foreign keys and
 //    recursive triggers on;
