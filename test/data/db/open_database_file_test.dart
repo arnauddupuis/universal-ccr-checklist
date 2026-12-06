@@ -550,11 +550,15 @@ void main() {
       final wal = File('${file.path}-wal');
       final bytes = file.readAsBytesSync();
       final walBytes = wal.readAsBytesSync();
-      void Function(raw.Database) throwing(int code) =>
-          (_) => throw raw.SqliteException(
-            extendedResultCode: code,
-            message: 'invented by the test',
-          );
+      final names = filesOf(into).keys.toSet();
+      // The check reads the file, as checkTheFile does, then throws.
+      void Function(raw.Database) throwing(int code) => (database) {
+        expect(database.userVersion, isNonZero);
+        throw raw.SqliteException(
+          extendedResultCode: code,
+          message: 'invented by the test',
+        );
+      };
       await expectLater(
         guardDatabase(
           () async => checkTheFileReadOnly(
@@ -566,6 +570,9 @@ void main() {
       );
       expect(file.readAsBytesSync(), bytes);
       expect(wal.readAsBytesSync(), walBytes);
+      // A failure deletes nothing: the -shm that the read-only connection
+      // created stays beside the file.
+      expect(filesOf(into).keys.toSet(), {...names, '$databaseFileName-shm'});
       // At the next start the file is refused, with its -wal: the -wal was
       // never written into the file.
       await expectLater(
