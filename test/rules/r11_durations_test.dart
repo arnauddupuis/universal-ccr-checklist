@@ -652,6 +652,17 @@ void main() {
       ['warning/timedTestStopped/cell-types.GR11 @R11'],
       line: r'''| R11.42 | FIELD-58 | R11 skipped, held 1 min | warning / timedTestStopped / `cell-types.GR11`: a time held is judged whatever the state of the step | `warning/timedTestStopped/cell-types.GR11 @R11` |''',
     ),
+    RuleRow(
+      'R11.43',
+      'FIELD-58',
+      field58,
+      (t, r) {
+        r12(t, roles: StepRole.values, openRole: 'trial.Q50');
+        r.answer('R12', AnswerState.passed, held: const Duration(seconds: 12));
+      },
+      ['warning/timedTestStopped/cell-types.GR11 @R12'],
+      line: r'''| R11.43 | FIELD-58 | the row R12 with the three roles decided and a fourth role undecided (`trial.Q50`), `13 s, minimum`, passed, held 12 s | warning / timedTestStopped / `cell-types.GR11`, and nothing not judged: every answer of the open role is a role the row already has, and the checks give GR11; the function never throws | `warning/timedTestStopped/cell-types.GR11 @R12` |''',
+    ),
   ]);
 
   test('a duration is returned in the unit the file gives', () {

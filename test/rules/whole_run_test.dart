@@ -106,7 +106,15 @@ void main() {
             expect(w.limit.distance, isNotNull);
           case LimitForm.none:
             expect(w.limit.number, isNull);
-            expect(w.place.valueId == null, w.cause == WarningCause.failedStep);
+            // A failed step and a time held are about an answer; every
+            // other warning of this form is about a value.
+            expect(
+              w.place.valueId == null,
+              {
+                WarningCause.failedStep,
+                WarningCause.timedTestStopped,
+              }.contains(w.cause),
+            );
         }
       }
     }

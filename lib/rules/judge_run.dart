@@ -366,13 +366,17 @@ final class _RunJudge {
       for (final r in row.roles)
         if (r is Known<StepRole>) r.value,
     ];
+    // The roles that an open role may still be; a row that already has
+    // every role (a file that repeats one) keeps them all, so that a part
+    // never has no answer.
+    final left = [
+      for (final role in _openRoleAnswers)
+        if (!known.contains(role)) role,
+    ];
     final open = [
       for (final r in row.roles)
         if (r is Undecided<StepRole>)
-          OpenPart(r.question, [
-            for (final role in _openRoleAnswers)
-              if (!known.contains(role)) role,
-          ]),
+          OpenPart(r.question, left.isEmpty ? _openRoleAnswers : left),
     ];
     final judged = judgeEvent(
       place: _placeOfRow(row),

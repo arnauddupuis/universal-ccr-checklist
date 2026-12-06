@@ -221,6 +221,18 @@ void main() {
       ],
       line: r'''| R10.16 | FIELD-35 | R7's tick undecided (`trial.Q34`), GR8 undecided (`cell-types.Q73`); R7 failed | info / failedStep / `cell-types.GR8`: optional gives GR8 at one of the three levels, mandatory gives GR9 (a warning), and info is the lowest; and not judged `cell-types.GR9`, question `trial.Q34`, and not judged `cell-types.GR8`, question `cell-types.Q73`, both wouldRaise true (decisions 9.34 and 9.40) | `info/failedStep/cell-types.GR8 @R7`; `nj cell-types.GR9/trial.Q34 raise @R7`; `nj cell-types.GR8/cell-types.Q73 raise @R7` |''',
     ),
+    RuleRow(
+      'R10.17',
+      'FIELD-35',
+      field35,
+      (t, r) {
+        t.r7Tick = const Undecided('trial.Q34');
+        t.ruleValue('GR9', Known(NumberRuleValue(n('3'))));
+        r.answer('R7', AnswerState.failed);
+      },
+      ['nj cell-types.GR8/trial.Q34 @R7'],
+      line: r'''| R10.17 | FIELD-35 | R7's tick undecided (`trial.Q34`), GR9's value made a number; R7 failed | not judged `cell-types.GR8`, question `trial.Q34`: the optional answer gives GR8, the mandatory one cannot be read, so the answers differ (decision D37 (d)) | `nj cell-types.GR8/trial.Q34 @R7` |''',
+    ),
   ]);
 }
 

@@ -942,7 +942,7 @@ void main() {
             );
           case 'cell-types.GR10':
             // A timed test that is neither check, stopped before its
-            // duration (FIELD-57).
+            // duration.
             probeLevelRule(
               rule,
               (f) => heldFor(f, 'R12', const Duration(seconds: 12)),
@@ -950,7 +950,7 @@ void main() {
             );
           case 'cell-types.GR11':
             // The negative check stopped one second after it started, far
-            // below any duration a file gives it (FIELD-58).
+            // below any duration a file gives it.
             probeLevelRule(
               rule,
               (f) => heldFor(f, 'R10', const Duration(seconds: 1)),

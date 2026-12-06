@@ -1,11 +1,15 @@
 // judgeRun on the REAL generated files of assets/checklists/, decoded as
-// shipped, and on invented variants of them decided in part. This test
-// asserts no real value: only that the function runs on them, never throws,
-// and returns "not judged" for exactly the limits and levels whose open
-// parts the answers of the sheet do not settle (decision C of milestone M3,
-// decisions D36 (1) and D37 of the main session), as an oracle written in
-// this file finds them. The numbers typed, the dates and the variants are
-// invented fixtures.
+// shipped, and on invented variants of them decided in part: the function
+// runs on them, never throws, and returns "not judged" for exactly the
+// limits and levels whose open parts the answers of the sheet do not settle
+// (decision D38 (C), decisions D36 (1) and D37 of the main session), as an
+// oracle written in this file finds them, and records no warning where one
+// answer gives nothing. The only real values it asserts are the levels of
+// the warnings of decision D39 (a timed test stopped before its duration,
+// a solid state sensor that reads zero in air, a cell without installation
+// date), each in a test that quotes the sentence of REQUIREMENTS.md that
+// gives it. The numbers typed, the times held, the dates and the variants
+// are invented fixtures.
 
 import 'dart:convert';
 import 'dart:io';
