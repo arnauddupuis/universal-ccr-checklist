@@ -723,6 +723,133 @@ void main() {
       expect(() => LocalizedText({'en': '\u200B'}), throwsArgumentError);
       expect(() => LocalizedText({'en': '\u202Ex'}), throwsArgumentError);
     });
+
+    test('a text has at least one entry', () {
+      expect(() => LocalizedText({}), throwsArgumentError);
+    });
+
+    // An invented model file whose texts are all in French but [deep], the
+    // label of a value of a row.
+    ModelFile frenchFile(String language, Map<String, String> deep) =>
+        ModelFile(
+          defaultLanguage: language,
+          model: ModelHead(
+            id: 'x',
+            name: Known(LocalizedText({'fr': 'Invent\u00E9'})),
+            cellsAllowed: const Known([2]),
+            cellsByDefault: const Known(2),
+            options: const [],
+            batteries: const [],
+          ),
+          sources: const [],
+          worksheets: const [],
+          lists: [
+            ChecklistList(
+              id: 'x.L1',
+              title: Known(LocalizedText({'fr': 'Liste invent\u00E9e'})),
+              kind: const Known(ListKind.checklist),
+              version: 1,
+              madeFrom: const [],
+              headers: const [],
+              sections: [
+                Section(
+                  id: 'x.S1',
+                  title: const Known(null),
+                  rows: [
+                    ChecklistRow(
+                      id: 'x.R1',
+                      kind: const Known(RowKind.step),
+                      text: [
+                        Known(LocalizedText({'fr': 'Invent\u00E9 {x.V1}'})),
+                      ],
+                      tick: const Known(Tick.optional),
+                      values: Known([
+                        RowValue(
+                          id: 'x.V1',
+                          type: const Known(ValueType.text),
+                          unit: const Known(null),
+                          required: const Known(false),
+                          label: Known(LocalizedText(deep)),
+                        ),
+                      ]),
+                      hardware: const Known(AlwaysHardware()),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ],
+        );
+
+    test('a file has a default language of the format, and every text of it, '
+        'however deep, holds that language', () {
+      expect(frenchFile('fr', {'fr': '\u00C9tiquette'}).defaultLanguage, 'fr');
+      expect(
+        () => frenchFile('fr', {'en': 'Invented label'}),
+        throwsArgumentError,
+      );
+      expect(
+        () => frenchFile('xx', {'fr': '\u00C9tiquette'}),
+        throwsArgumentError,
+      );
+      expect(
+        () => AppTextsFile(defaultLanguage: 'xx', version: 1, texts: const []),
+        throwsArgumentError,
+      );
+    });
+
+    test('a question is named once in each list of questions', () {
+      expect(
+        () => Section(
+          id: 'x.S1',
+          title: const Known(null),
+          rows: const [],
+          questions: ['x.Q1', 'x.Q1'],
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => ModelHead(
+          id: 'x',
+          name: const Undecided('x.Q1'),
+          cellsAllowed: const Undecided('x.Q1'),
+          cellsByDefault: const Undecided('x.Q1'),
+          options: const [],
+          batteries: const [],
+          questions: ['x.Q2', 'x.Q1', 'x.Q2'],
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        Section(
+          id: 'x.S1',
+          title: const Known(null),
+          rows: const [],
+          questions: ['x.Q1', 'x.Q2'],
+        ).questions,
+        ['x.Q1', 'x.Q2'],
+      );
+    });
+
+    test('only a file read as shipped keeps its sheet, so nothing else can '
+        'say "sealed"', () {
+      final sealed = decodeModel(sealedModelJson());
+      expect(
+        LoadedModelFile(sealed, ChecklistOrigin.shipped).sheetStatus,
+        SheetStatus.sealed,
+      );
+      for (final origin in [
+        ChecklistOrigin.imported,
+        ChecklistOrigin.created,
+      ]) {
+        expect(() => LoadedModelFile(sealed, origin), throwsArgumentError);
+        final user = decodeWithFiles(userModelJson(), origin: origin).file!;
+        expect(
+          LoadedModelFile(user.file, origin).sheetStatus,
+          SheetStatus.none,
+        );
+      }
+    });
   });
 
   // Each case below is accepted because no check of FORMAT.md and no line of
@@ -732,6 +859,7 @@ void main() {
   group('accepted today, to decide', () {
     const row15 = r'$.lists[0].sections[0].rows[9]';
     const v2 = r'$.lists[0].sections[0].rows[0].values[0]';
+    const w2 = r'$.worksheets[1]';
     final huge = 9223372036854775807;
     final cases = <String, Map<String, Object?>>{
       'a rule of a row whose second is its first': mutate(
@@ -756,6 +884,36 @@ void main() {
         fullModelJson(),
         '$row15.rules[0].second',
         'trial.V1',
+      ),
+      'a rule of a row between two values of different units': mutate(
+        fullModelJson(),
+        '$row15.rules[0].second',
+        'trial.V2',
+      ),
+      'a tolerance of a row in another unit than its values': mutate(
+        fullModelJson(),
+        '$row15.rules[1].unit',
+        'V',
+      ),
+      'a rule of a worksheet between two columns of different units': mutate(
+        mutate(fullModelJson(), '$w2.columns[2].holds.unit', 'V'),
+        '$w2.columns[2].limits[0].unit',
+        'V',
+      ),
+      'a tolerance of a worksheet in another unit than its columns': mutate(
+        fullModelJson(),
+        '$w2.rules[1].unit',
+        'V',
+      ),
+      'a rule of a worksheet that compares a column with itself': mutate(
+        fullModelJson(),
+        '$w2.rules[0].second',
+        'trial.C6',
+      ),
+      'a rule of a worksheet on a column printed already filled': mutate(
+        fullModelJson(),
+        '$w2.rules[0].second',
+        'trial.C5',
       ),
       'a formula whose dividend is its own column': mutate(
         fullModelJson(),

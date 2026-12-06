@@ -1265,10 +1265,6 @@ final class _ModelChecks {
     }
   }
 
-  /// The unit of a column of a printed table, when it is known.
-  static Decided<FormatUnit?>? _columnUnit(WorksheetColumn c) =>
-      c.own?.holds?.valueOrNull?.unit;
-
   void _worksheets() {
     for (var i = 0; i < file.worksheets.length; i++) {
       final w = file.worksheets[i];
@@ -1302,22 +1298,18 @@ final class _ModelChecks {
     }
   }
 
-  /// The checks of a rule between two columns of the printed table [w].
-  ///
-  /// The units, a column compared with itself and a printed column are
-  /// refused here, as the correction of finding M5 of the review of M2,
-  /// wave 1 (docs/step-7/reviews/m2-wave-1/review-format-decoder.md) asks.
-  /// No check of the sheets refuses them: FORMAT.md, check 30 (`columns`),
-  /// asks only that both identifiers are columns of the worksheet. They are
-  /// listed in docs/step-7/checklist-format.md, "Refused by the decoder and
-  /// by no check of the sheets".
+  /// The checks of a rule between two columns of the printed table [w]:
+  /// both identifiers are columns of it, as FORMAT.md, check 30
+  /// (`columns`), asks, and nothing more. The units of the columns and of a
+  /// tolerance, a column compared with itself and a printed column are not
+  /// checked by the sheets, so they are accepted (docs/step-7/
+  /// checklist-format.md, "Accepted today, to decide").
   void _worksheetRule(
     Worksheet w,
     Map<String, WorksheetColumn> columns,
     AnswerRule rule,
     String path,
   ) {
-    var ok = true;
     for (final (key, id) in _ruleIds(rule)) {
       if (!columns.containsKey(id)) {
         _missing(
@@ -1325,49 +1317,6 @@ final class _ModelChecks {
           FormatMessage.ruleColumnMissing,
           'column of ${cutText(w.id)}',
           id,
-        );
-        ok = false;
-        continue;
-      }
-      if (columns[id]!.own?.filled.valueOrNull == FilledBy.printed) {
-        r.fail(
-          '$path.$key',
-          FormatMessage.ruleOnPrintedColumn,
-          '${showValue(id)} is printed already filled on the form: a rule '
-              'compares two answers.',
-        );
-        ok = false;
-      }
-    }
-    if (!ok) return;
-    final (first, second) = _pair(rule);
-    if (first == null || second == null) return;
-    if (first == second) {
-      r.fail(
-        '$path.second',
-        FormatMessage.ruleSameColumn,
-        'A rule compares two different columns; this one compares '
-            '${showValue(first)} with itself.',
-      );
-      return;
-    }
-    final a = _columnUnit(columns[first]!);
-    final b = _columnUnit(columns[second]!);
-    if (a != null && b != null && a.isKnown && b.isKnown) {
-      if (a.valueOrNull != b.valueOrNull) {
-        r.fail(
-          path,
-          FormatMessage.ruleColumnUnits,
-          'The rule compares two columns of different units.',
-        );
-      } else if (rule is ToleranceRule &&
-          rule.unit.isKnown &&
-          rule.unit.valueOrNull != a.valueOrNull) {
-        r.fail(
-          '$path.unit',
-          FormatMessage.ruleColumnToleranceUnit,
-          'The tolerance is in ${rule.unit.valueOrNull!.wire}, but the '
-              'columns are in ${a.valueOrNull?.wire ?? 'no unit'}.',
         );
       }
     }
@@ -1546,31 +1495,13 @@ final class _ModelChecks {
       );
       return;
     }
-    final other = values[second];
-    if (other == null) {
+    if (!values.containsKey(second)) {
       _missing('$path.second', FormatMessage.ruleValueMissing, 'value', second);
-      return;
     }
-    final a = values[first]!.unit;
-    final b = other.unit;
-    if (a.isKnown && b.isKnown && a.valueOrNull != b.valueOrNull) {
-      r.fail(
-        path,
-        FormatMessage.ruleUnits,
-        'The rule compares two values of different units.',
-      );
-    }
-    if (rule is ToleranceRule &&
-        rule.unit.isKnown &&
-        a.isKnown &&
-        rule.unit.valueOrNull != a.valueOrNull) {
-      r.fail(
-        '$path.unit',
-        FormatMessage.ruleToleranceUnit,
-        'The tolerance is in ${rule.unit.valueOrNull!.wire}, but the values '
-            'are in ${a.valueOrNull?.wire ?? 'no unit'}.',
-      );
-    }
+    // The units of the two values and of a tolerance are not checked by
+    // the sheets (FORMAT.md, check 30, asks only `values` and `first-row`),
+    // so they are accepted: docs/step-7/checklist-format.md, "Accepted
+    // today, to decide".
   }
 
   static final RegExp _braces = RegExp(r'\{([^{}]*)\}');

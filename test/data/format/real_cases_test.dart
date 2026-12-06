@@ -434,7 +434,280 @@ Map<String, Object?> cellCasesJson() => {
   ],
 };
 
+/// The rules of tools/content/tests/fixtures/sample-unit.md, itself a sample
+/// invented for the tests of the sheet script, that a sheet accepted by
+/// `python3 -I -B tools/content/sheet.py check` can say and that an older
+/// decoder refused: the Worksheet W2 block (line 88, `Rule: warning when C3
+/// at or above C4`, C3 in mV and C4 a linearity in %), and the four rules of
+/// row R7 (lines 227 to 233), between V2 in bar and V3 in V, two of them
+/// tolerances in V. KEPT: the identifiers, the types, units, fillers and
+/// formula of C3 and C4, the values V2, V3 and V4 of R7 with their limits,
+/// hardware and undecided parts, the four rules, R7's role, tick, duration
+/// and printed durations, and the `Fills: W2 C3, C4` of R12. CHANGED: the
+/// texts; R12 keeps only its tick and its fills. LEFT OUT: `Limit V3: none`,
+/// which a file writes only with printed words; the `Shown` line of C3, a
+/// part filled by the diver, which the decoder refuses and no check of the
+/// sheets does (docs/step-7/checklist-format.md, "Refused by the decoder and
+/// by no check of the sheets"); the other blocks; and worksheet W3, which
+/// the second worksheet below replaces. INVENTED, with
+/// no sheet behind it: worksheet W3 here, a printed table of two columns
+/// that hold a number with no unit and a tolerance between them, as a
+/// printed table with no unit can say (docs/step-1/templates/fx-ccr.md,
+/// table "PO2": "No unit is printed anywhere in the "PO2" table").
+Map<String, Object?> sampleUnitRulesJson() => {
+  ...head('model', sheet: draftSheet('sample-unit.md')),
+  'model': {
+    'id': 'sample-unit',
+    'name': txt('Sample Unit'),
+    'cellsAllowed': [7, 11],
+    'cellsByDefault': 7,
+    'options': [
+      {'id': 'sample-unit.O1', 'name': txt('Sample option')},
+      {'id': 'sample-unit.O2', 'name': und('sample-unit.Q10')},
+    ],
+    'batteries': [
+      {'id': 'sample-unit.B1', 'name': txt('Sample battery')},
+    ],
+  },
+  'sources': [
+    {
+      'key': 'SAMPLE',
+      'document': txt('Sample form'),
+      'revision': 'nonePrinted',
+    },
+  ],
+  'worksheets': [
+    {
+      'id': 'sample-unit.W2',
+      'title': null,
+      'definition': 'printedTable',
+      'columns': [
+        {
+          'id': 'sample-unit.C3',
+          'label': txt('Beta'),
+          'filled': 'diver',
+          'holds': {'type': 'number', 'unit': 'mV', 'required': true},
+          'limits': [
+            {
+              'level': 'info',
+              'side': 'low',
+              'numberRaises': false,
+              'number': '7',
+              'unit': 'mV',
+              'printed': '(sample bound 7)',
+              'sources': src(),
+            },
+          ],
+        },
+        {
+          'id': 'sample-unit.C4',
+          'label': und('sample-unit.Q9'),
+          'filled': 'application',
+          'holds': {'type': 'linearity', 'unit': '%'},
+          'formula': {
+            'dividend': 'sample-unit.C3',
+            'divisor': {'number': '7'},
+            'sources': src(),
+          },
+          'shown': {'decimals': und('sample-unit.Q9'), 'rounding': 'cut'},
+        },
+      ],
+      'rules': [
+        {
+          'level': 'warning',
+          'first': 'sample-unit.C3',
+          'side': 'high',
+          'equalRaises': true,
+          'second': 'sample-unit.C4',
+          'sources': src(),
+        },
+      ],
+    },
+    {
+      'id': 'sample-unit.W3',
+      'title': txt('Invented table with no unit'),
+      'definition': 'printedTable',
+      'columns': [
+        {
+          'id': 'sample-unit.C6',
+          'label': txt('Invented expected line'),
+          'filled': 'diver',
+          'holds': {'type': 'number', 'unit': null, 'required': true},
+        },
+        {
+          'id': 'sample-unit.C7',
+          'label': txt('Invented measured line'),
+          'filled': 'diver',
+          'holds': {'type': 'number', 'unit': null, 'required': true},
+        },
+      ],
+      'rules': [
+        {
+          'level': 'warning',
+          'first': 'sample-unit.C7',
+          'second': 'sample-unit.C6',
+          'distance': '7',
+          'distanceRaises': false,
+          'unit': 'bar',
+          'printed': '(invented +/- 7)',
+          'sources': src(),
+        },
+      ],
+    },
+  ],
+  'lists': [
+    {
+      'id': 'sample-unit.L1',
+      'title': txt('Sample checklist'),
+      'kind': 'checklist',
+      'version': 1,
+      'madeFrom': ['SAMPLE'],
+      'sections': [
+        {
+          'id': 'sample-unit.S1',
+          'title': null,
+          'rows': [
+            step('sample-unit.R7', 'Sample step two reads {sample-unit.V2}.', {
+              'tick': 'optional',
+              'roles': ['preBreathe'],
+              'values': [
+                {
+                  'id': 'sample-unit.V2',
+                  'type': 'number',
+                  'unit': 'bar',
+                  'required': false,
+                  'label': txt('Sample label'),
+                  'hardware': {'option': 'sample-unit.O1'},
+                  'limits': [
+                    {
+                      'level': 'warning',
+                      'side': 'high',
+                      'numberRaises': false,
+                      'number': '7',
+                      'unit': 'bar',
+                      'printed': '(sample bound 7)',
+                      'hardware': {'notOption': 'sample-unit.O1'},
+                      'sources': src('printed'),
+                    },
+                    {
+                      'level': und('sample-unit.Q2'),
+                      'side': und('sample-unit.Q2'),
+                      'numberRaises': und('sample-unit.Q2'),
+                      'number': '7',
+                      'unit': und('sample-unit.Q2'),
+                      'sources': src(),
+                    },
+                  ],
+                },
+                {
+                  'id': 'sample-unit.V3',
+                  'type': 'battery',
+                  'battery': 'sample-unit.B1',
+                  'unit': 'V',
+                  'required': false,
+                  'label': null,
+                },
+                {
+                  'id': 'sample-unit.V4',
+                  'type': 'choice',
+                  'unit': null,
+                  'required': und('sample-unit.Q2'),
+                  'label': und('sample-unit.Q2'),
+                  'options': [
+                    {'id': 'sample-unit.V4.a', 'text': txt('Sample option a')},
+                    {'id': 'sample-unit.V4.b', 'text': und('sample-unit.Q2')},
+                  ],
+                  'limits': [und('sample-unit.Q2')],
+                },
+              ],
+              'rules': [
+                {
+                  'level': 'info',
+                  'first': 'sample-unit.V2',
+                  'side': 'low',
+                  'equalRaises': false,
+                  'second': 'sample-unit.V3',
+                  'sources': src(),
+                },
+                {
+                  'level': und('sample-unit.Q2'),
+                  'first': 'sample-unit.V2',
+                  'side': und('sample-unit.Q2'),
+                  'equalRaises': und('sample-unit.Q2'),
+                  'second': 'sample-unit.V3',
+                  'sources': src(),
+                },
+                {
+                  'level': 'warning',
+                  'first': 'sample-unit.V2',
+                  'second': 'sample-unit.V3',
+                  'distance': '7',
+                  'distanceRaises': false,
+                  'unit': 'V',
+                  'sources': src(),
+                },
+                {
+                  'level': 'critical',
+                  'first': 'sample-unit.V2',
+                  'second': 'sample-unit.V3',
+                  'distance': '7',
+                  'distanceRaises': true,
+                  'unit': 'V',
+                  'sources': src(),
+                },
+              ],
+              'durations': [
+                {
+                  'number': '11',
+                  'unit': 'min',
+                  'kind': 'minimum',
+                  'keepGoing': true,
+                  'sources': src('printed'),
+                },
+              ],
+              'printedDurations': ['sample wait 11', 'sample wait 17'],
+              'hardware': {'option': 'sample-unit.O1'},
+            }),
+            step('sample-unit.R12', 'Sample piece one.', {
+              'tick': 'mandatory',
+              'values': <Object?>[],
+              'hardware': 'always',
+              'fills': [
+                {
+                  'worksheet': 'sample-unit.W2',
+                  'columns': ['sample-unit.C3', 'sample-unit.C4'],
+                },
+                {
+                  'worksheet': 'sample-unit.W3',
+                  'columns': ['sample-unit.C6', 'sample-unit.C7'],
+                },
+              ],
+            }),
+          ],
+        },
+      ],
+    },
+  ],
+};
+
 void main() {
+  test('the rules of a sheet that the sheet script accepts are read: two '
+      'columns or two values of different units, a tolerance in another '
+      'unit than its values, and a tolerance between two columns with no '
+      'unit', () {
+    final result = decodeWithFiles(sampleUnitRulesJson());
+    expect(result.errors, isEmpty);
+    final file = result.file!.file;
+    expect(file.worksheets[0].rules, hasLength(1));
+    expect(file.worksheets[1].rules.single, isA<ToleranceRule>());
+    final r7 = file.lists.single.sections.single.rows.first;
+    expect(r7.rules, hasLength(4));
+    expect(
+      deepEquals(copy(encodeModelFile(file)), sampleUnitRulesJson()),
+      isTrue,
+    );
+  });
+
   test('the hard rows of the Sidewinder draft can be written', () {
     final cells = decodeCellTypesFile(cellCasesJson());
     expect(cells.errors, isEmpty);

@@ -481,7 +481,39 @@ final class SheetLink extends FormatValue {
 
 /// What every file holds.
 sealed class FormatFile extends FormatValue {
-  const FormatFile({required this.defaultLanguage, this.sheet});
+  /// Throws an [ArgumentError] when [defaultLanguage] is not one of
+  /// [formatLanguages], or when a text of the file has no entry in it: the
+  /// decoder refuses both, so the encoder must never write them. The fields
+  /// of the subclass are set before this body runs, so it sees every text.
+  FormatFile({required this.defaultLanguage, this.sheet}) {
+    if (!formatLanguages.contains(defaultLanguage)) {
+      throw ArgumentError.value(
+        defaultLanguage,
+        'defaultLanguage',
+        'not a language of the format',
+      );
+    }
+    _checkTexts(props);
+  }
+
+  void _checkTexts(Object? value) {
+    switch (value) {
+      case LocalizedText(:final entries):
+        if (!entries.containsKey(defaultLanguage)) {
+          throw ArgumentError.value(
+            entries.keys.join(', '),
+            'text',
+            'a text without the default language of its file',
+          );
+        }
+      case FormatValue(:final props):
+        props.forEach(_checkTexts);
+      case Iterable<Object?>():
+        value.forEach(_checkTexts);
+      case Map<Object?, Object?>():
+        value.values.forEach(_checkTexts);
+    }
+  }
 
   /// The language every text of the file holds.
   final String defaultLanguage;
@@ -541,7 +573,19 @@ final class ModelFile extends FormatFile {
 final class LoadedModelFile extends FormatValue {
   /// [file], of [origin]; [droppedSheet] is the state of the sheet the file
   /// named and that was not kept, because the file is not shipped.
-  const LoadedModelFile(this.file, this.origin, {this.droppedSheet});
+  ///
+  /// Throws an [ArgumentError] when [file] holds a sheet and [origin] is not
+  /// [ChecklistOrigin.shipped]: only a file read as shipped keeps its sheet,
+  /// so nothing else can ever say [SheetStatus.sealed].
+  LoadedModelFile(this.file, this.origin, {this.droppedSheet}) {
+    if (origin != ChecklistOrigin.shipped && file.sheet != null) {
+      throw ArgumentError.value(
+        origin,
+        'origin',
+        'only a shipped file keeps its sheet',
+      );
+    }
+  }
 
   /// The file.
   final ModelFile file;
@@ -563,6 +607,19 @@ final class LoadedModelFile extends FormatValue {
   List<Object?> get props => [file, origin, droppedSheet];
 }
 
+/// [questions] as an unmodifiable list. Throws an [ArgumentError] when a
+/// question is named twice: the decoder refuses it (`questionTwice`).
+List<String> uniqueQuestions(List<String> questions) {
+  if (questions.toSet().length != questions.length) {
+    throw ArgumentError.value(
+      questions.join(', '),
+      'questions',
+      'a question named twice',
+    );
+  }
+  return List.unmodifiable(questions);
+}
+
 /// The model of a model file.
 final class ModelHead extends FormatValue {
   /// A model.
@@ -577,7 +634,7 @@ final class ModelHead extends FormatValue {
   }) : cellsAllowed = frozenList(cellsAllowed),
        options = List.unmodifiable(options),
        batteries = List.unmodifiable(batteries),
-       questions = List.unmodifiable(questions);
+       questions = uniqueQuestions(questions);
 
   /// The permanent identifier, never shown to the diver.
   final String id;
@@ -671,7 +728,7 @@ final class ChecklistList extends FormatValue {
        shownAfter = shownAfter == null ? null : frozenList(shownAfter),
        headers = List.unmodifiable(headers),
        sections = List.unmodifiable(sections),
-       questions = List.unmodifiable(questions);
+       questions = uniqueQuestions(questions);
 
   /// The identifier.
   final String id;
@@ -723,7 +780,7 @@ final class Section extends FormatValue {
     required List<ChecklistRow> rows,
     List<String> questions = const [],
   }) : rows = List.unmodifiable(rows),
-       questions = List.unmodifiable(questions);
+       questions = uniqueQuestions(questions);
 
   /// The identifier.
   final String id;
@@ -816,7 +873,7 @@ final class ChecklistRow extends FormatValue {
        printedDurations = List.unmodifiable(printedDurations),
        fills = List.unmodifiable(fills),
        shows = List.unmodifiable(shows),
-       questions = List.unmodifiable(questions);
+       questions = uniqueQuestions(questions);
 
   /// The identifier.
   final String id;

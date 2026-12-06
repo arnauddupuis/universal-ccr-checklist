@@ -86,11 +86,12 @@ void main() {
     });
   });
 
-  test('no number of a limit, a duration, a formula or a count of cells of a '
-      'content sheet is '
-      'written in lib/data/format', () {
+  test('no number of a limit, a rule, a duration, a formula or a count of '
+      'cells of a content sheet is written in lib/data/format', () {
     // The numbers are read from the lines of docs/content that give a
-    // limit, a duration, a general rule, a formula or the numbers of cells:
+    // limit, a rule between two answers, a duration, a general rule, a
+    // formula or the numbers of cells (a number written ".18" is looked for
+    // as "0.18" too):
     // the quoted printed words, and the decisions once their `? (Qn)` are
     // removed. A whole number below 10 is looked for only as an example of
     // a message ("such as 3", "3" between quotes): such numbers are counts
@@ -109,16 +110,21 @@ void main() {
       for (final line in sheet.readAsLinesSync()) {
         final m = RegExp(
           r'^\s*- (Printed limit|Printed duration|Limit|Limit V\d+|Duration|'
-          r'Value|Formula|Cells allowed|Cells by default): (.*)$',
+          r'Value|Formula|Cells allowed|Cells by default|Rule): (.*)$',
         ).firstMatch(line);
         if (m == null) continue;
         final printed = m[1]!.startsWith('Printed');
         final value = m[2]!;
-        final part = printed
+        var part = printed
             ? (value.contains('"') ? value.substring(value.indexOf('"')) : '')
             : value.replaceAll(RegExp(r'\? \(Q\d+\)'), '');
+        // A rule names two values or columns: their identifiers are not
+        // numbers of the sheet.
+        if (m[1] == 'Rule') part = part.replaceAll(RegExp(r'\b[VC]\d+\b'), '');
         for (final n in number.allMatches(part)) {
           numbers.add(n[0]!);
+          // ".18" is also written "0.18" (REQUIREMENTS.md writes it so).
+          if (n[0]!.startsWith('.')) numbers.add('0${n[0]}');
         }
       }
     }

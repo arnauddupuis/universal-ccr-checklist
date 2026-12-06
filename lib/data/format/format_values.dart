@@ -148,14 +148,17 @@ final class LocalizedText extends FormatValue {
   /// A text with these [entries], copied and made unmodifiable, in the order
   /// of [formatLanguages].
   ///
-  /// Throws an [ArgumentError] for a language that is not one of
-  /// [formatLanguages], and for an entry that a file cannot hold (see
-  /// [isFormatText]): the encoder could not write it back.
+  /// Throws an [ArgumentError] for a text with no entry, for a language
+  /// that is not one of [formatLanguages], and for an entry that a file
+  /// cannot hold (see [isFormatText]): the decoder would refuse it.
   LocalizedText(Map<String, String> entries)
     : entries = Map.unmodifiable({
         for (final language in formatLanguages)
           if (entries.containsKey(language)) language: entries[language]!,
       }) {
+    if (entries.isEmpty) {
+      throw ArgumentError.value(entries, 'entries', 'a text with no entry');
+    }
     for (final MapEntry(:key, :value) in entries.entries) {
       if (!formatLanguages.contains(key)) {
         throw ArgumentError.value(
@@ -196,9 +199,11 @@ final RegExp canonicalDecimalPattern = RegExp(
 );
 
 /// The largest number of characters of a decimal string of a file. An
-/// engineering bound of the format, not a domain value: the longest decimal
-/// whose digits fit a 64-bit integer and that starts with "0." has 39
-/// characters. A longer string is refused before it is parsed.
+/// engineering bound of the format, not a domain value, and not derived
+/// from the 64-bit integer: "0." and zeros and a 1 fits that integer at its
+/// own scale whatever its length, so the fit alone bounds no length. This
+/// bound refuses a long string before it is parsed; a longer "0.0…1" that
+/// would fit is refused by the length alone.
 const int maxDecimalCharacters = 40;
 
 /// The deepest nesting of objects and lists a file may have. An engineering

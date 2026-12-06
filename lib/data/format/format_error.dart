@@ -500,18 +500,6 @@ enum FormatMessage {
   /// A rule of a worksheet that names no column of it.
   ruleColumnMissing(FormatErrorKind.unknownReference),
 
-  /// A rule of a worksheet on a printed column.
-  ruleOnPrintedColumn(FormatErrorKind.notAllowedHere),
-
-  /// A rule of a worksheet that compares a column with itself.
-  ruleSameColumn(FormatErrorKind.notAllowedHere),
-
-  /// A rule of a worksheet between columns of two units.
-  ruleColumnUnits(FormatErrorKind.unitMismatch),
-
-  /// A tolerance of a worksheet in another unit than its columns.
-  ruleColumnToleranceUnit(FormatErrorKind.unitMismatch),
-
   /// A hardware condition that names no option.
   hardwareOptionMissing(FormatErrorKind.unknownReference),
 
@@ -541,12 +529,6 @@ enum FormatMessage {
 
   /// A rule not on the row of its first value.
   ruleFirstNotOnRow(FormatErrorKind.unknownReference),
-
-  /// A rule of a row between values of two units.
-  ruleUnits(FormatErrorKind.unitMismatch),
-
-  /// A tolerance of a row in another unit than its values.
-  ruleToleranceUnit(FormatErrorKind.unitMismatch),
 
   /// A language whose placeholders are not those of the default language.
   placeholdersDiffer(FormatErrorKind.badPlaceholder),

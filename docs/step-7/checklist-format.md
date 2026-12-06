@@ -37,7 +37,7 @@ The cell types file and the application texts file are only ever shipped with th
 ### Numbers
 
 - **A number of the domain** (a limit, a tolerance, a duration, the constant of a formula, a general rule) **is a string**, an exact decimal with the grammar of a number of a content sheet (FORMAT.md, "Numbers"): digits, then optionally a point and digits that do not end with 0; no 0 in front of a whole number but 0 itself; **no sign**. `"7"`, `"0.3"`, `"12.75"`; never `"7.0"`, `".3"`, `"07"`, `"1,5"`, `"-1"`. A JSON number in its place is refused: JSON numbers are read as binary floating point numbers ([storage research](../step-5/research/storage.md), section 4, "Numbers in JSON").
-- **Its bounds:** at most **40 characters** (`maxDecimalCharacters`), refused before it is parsed; and its digits, without the point, fit the 64-bit integer in which the database stores a number with its decimals (`ExactDecimal.fitsScaledInt` at the number's own scale, `lib/core/numbers`). 40 is an engineering bound: the longest decimal that fits and starts with `0.` has 39 characters. A longer one could never be compared with a value the database holds, and a million digits took 28 seconds to parse.
+- **Its bounds:** at most **40 characters** (`maxDecimalCharacters`), refused before it is parsed; and its digits, without the point, fit the 64-bit integer in which the database stores a number with its decimals (`ExactDecimal.fitsScaledInt` at the number's own scale, `lib/core/numbers`). 40 is an engineering bound, not derived from the 64-bit integer: `0.` followed by zeros and a 1 fits that integer at its own scale whatever its length, so the fit alone bounds no length. The length bound refuses a long string before it is parsed (a million digits took 28 seconds to parse); a longer `0.0…1` that would fit is refused by the length alone (`0.` with 37 zeros and a 1, 40 characters, is read; with 38 zeros, 41 characters, it is refused).
 - **Which parser:** the decoder checks the grammar with `canonicalDecimalPattern`, then reads the string with `ExactDecimal.parse` of `lib/core/numbers`, never with a `double`. It does not use `parseTypedDecimal`, the parser of the numbers a diver types: that one accepts a comma and a sign and applies the largest number of decimals of a field, none of which belongs to a file.
 - **A count** (numbers of cells, versions, numbers of decimals) is a JSON integer, written without a point: `3`, never `3.0`.
 - **How many decimals a typed value accepts** (decision D21 of [decisions.md](decisions.md)): a value may carry `maxDecimals`. Where it carries none, the application applies its own rule (D21: up to two). The format carries only the key: no count per unit is written in the code of the format.
@@ -168,7 +168,7 @@ The format has **no key that says where a checklist comes from**. The plan: "A c
 
 - **Equal models are encoded to the same bytes.** The entries of a text are written in the order of `formatLanguages` (`en`, `fr`, `es`, `de`, `pl`), the placeholders of an application text sorted by name. Every list keeps its own order: the order of a list is part of the file (the order of the rows, of the lists, of the sources the "About" tab names), and two models whose lists differ in order are not equal. The hash of a run and the comparison of a regenerated file (next wave) rest on this.
 - **The model is deeply immutable:** every list and map of a model class is copied and unmodifiable, also inside a `Known` that a constructor receives.
-- **The classes refuse what the format cannot write** (an `ArgumentError`): a formula with no divisor or two; a number of the domain that is negative, longer than 40 characters or whose digits do not fit a 64-bit integer; a duration or a divisor of zero; a sheet with a fingerprint and a date when it is a draft, or without them when it is sealed; a column with both a part and keys of its own, or neither; a text in a language that is not one of the five, or with an entry that shows nothing or holds a refused character. So every model the classes allow is written by the encoder without loss. The decoder reads it back to an equal model when its identifiers, references and placeholders follow this specification, which the classes do not check.
+- **The classes refuse what the format cannot write** (an `ArgumentError`): a formula with no divisor or two; a number of the domain that is negative, longer than 40 characters or whose digits do not fit a 64-bit integer; a duration or a divisor of zero; a sheet with a fingerprint and a date when it is a draft, or without them when it is sealed; a column with both a part and keys of its own, or neither; a text with no entry, in a language that is not one of the five, or with an entry that shows nothing or holds a refused character; a file whose default language is not one of the five, or with a text that has no entry in it (the file walks all its texts when it is built); a question named twice in one list of questions; a `LoadedModelFile` that keeps a sheet when its origin is not `shipped`. So every model the classes allow is written by the encoder without loss. The decoder reads it back to an equal model when its identifiers, references and placeholders follow this specification, which the classes do not check.
 
 ### The JSON Schema
 
@@ -325,7 +325,7 @@ Every form but the last two may have `printed` (the words the form prints, as pr
 | a tolerance | `level`, `first`, `second`, `distance`, `distanceRaises`, `unit`; each or undecided |
 | undecided | `undecided` |
 
-Each may have `printed` and `sources`. On a row, `first` is a value of the row and `second` a value of the file, of the same unit. In a worksheet, both are columns of it, two different columns, neither of them printed already filled, of the same unit, and the unit of a tolerance is theirs (refused by the decoder and by no check of the sheets: see "Refused by the decoder and by no check of the sheets").
+Each may have `printed` and `sources`. On a row, `first` is a value of the row and `second` a value of the file (FORMAT.md, check 30, `values` and `first-row`). In a worksheet, both are columns of it (check 30, `columns`). The decoder refuses nothing more: the units of the two answers and of a tolerance, an answer compared with itself and a column printed already filled are accepted, as the sheets accept them (see "Accepted today, to decide"). A tolerance always has a unit, also between two answers that have none: the sheet grammar writes `more than <number> <unit> from` (FORMAT.md, "Rule between two answers").
 
 A column may be filled by two rows: FORMAT.md, check 33 (`unfilled`), asks only that each column is "named by at least one `Fills` line". Which of the two answers the worksheet shows is left to milestone M6, which builds the worksheet.
 
@@ -707,20 +707,15 @@ Every key of the tables of keys of FORMAT.md ("Tables of keys"), table by table.
 
 ## Refused by the decoder and by no check of the sheets
 
-A shipped file is generated from a sheet that `python3 -I -B tools/content/sheet.py check` accepted, so a refusal of the decoder that no check of the sheets makes is a sheet that produces a file the application refuses. The generator must refuse these cases with a clear message. This list is not proven complete: it names the refusals that the correction of the review of M2, wave 1 added, and the ones known before it.
+A shipped file is generated from a sheet that `python3 -I -B tools/content/sheet.py check` accepted, so a refusal of the decoder that no check of the sheets makes is a sheet that produces a file the application refuses. The generator must refuse these cases with a clear message. This list is not proven complete: it names the refusals known after the second correction round of M2, wave 1. The rules between two answers left it in that round, for the sheets accept them: see the next part.
 
-Added by the correction (decoder review, M5): FORMAT.md, check 30 (`columns`), asks only that both identifiers of a rule of a worksheet are columns of it.
+Kept: `tools/content/sheet.py` checks a unit against its type (check 28, `unit`), the two units of a tolerance (check 4, `tolerance-units`) and the unit of a level (check 4, `level-unit`), and never a unit against the value it judges. The first brief of M2 asks for this refusal by name, and the main session adds the same check to the sheets before the generator exists.
 
-- a rule of a worksheet between two columns of different units, or whose tolerance is in another unit than its columns;
-- a rule of a worksheet that compares a column with itself;
-- a rule of a worksheet that names a column printed already filled.
+- a limit of a value, of a part or of a column in another unit than what it judges.
 
-Known before it: `tools/content/sheet.py` checks a unit against its type (check 28, `unit`), the two units of a tolerance (check 4, `tolerance-units`) and the unit of a level (check 4, `level-unit`), and never a unit against the value it judges. So these are refused by the decoder only:
+Found by the second correction round of M2, wave 1: FORMAT.md, "Part", gives `Shown` as required "when filled `by the application`", without "and only then" (as `Formula` has), and `sheet.py check` accepts `tools/content/tests/fixtures/sample-unit.md`, whose Column C3 is filled by the diver and has `Shown: 1 decimals, rounded`. The decoder refuses `shown` on a part filled by the diver (`diverPartComputed`).
 
-- a limit of a value, of a part or of a column in another unit than what it judges;
-- a rule of a row between two values of different units, or whose tolerance is in another unit than its values.
-
-The same refusals on a rule of a row as on a rule of a worksheet (a value compared with itself) are not made: see the next part.
+- `shown` on a part or a column filled by the diver.
 
 ## Accepted today, to decide
 
@@ -729,6 +724,10 @@ Each case below is accepted by the decoder because no check of FORMAT.md and no 
 | Case | What the sheets check | Why it may matter |
 |---|---|---|
 | A rule of a row whose `second` is its `first` | check 30 (`values`, `first-row`): both are values, the rule is on the row of the first | the rule compares a value with itself |
+| A rule of a row between two values of different units, or a tolerance of a row in another unit than its values | check 30 (`values`, `first-row`); no check compares the units (FORMAT.md, check 28, `unit`, compares a unit with its type only) | `tools/content/tests/fixtures/sample-unit.md`, row R7, says both; the run compares two numbers of different units |
+| A rule of a worksheet between two columns of different units, or a tolerance in another unit than its columns, also columns with no unit | check 30 (`columns`) | `sample-unit.md`, Worksheet W2, compares a column in mV with a linearity in %; the FX CCR "PO2" table prints no unit and "+/- 0.05" (docs/step-1/templates/fx-ccr.md, S1.5), while a tolerance of a sheet always has a unit |
+| A rule of a worksheet that compares a column with itself | check 30 (`columns`) | the rule compares an answer with itself |
+| A rule of a worksheet on a column printed already filled | check 30 (`columns`) | the rule compares a typed answer with printed words |
 | A rule of a row whose `second` is a value of another list | check 30: `self.values` holds the values of the whole sheet | a run is one list: the run never holds that answer |
 | A rule of a row whose `second` is the value of a header row | check 30 | a header value is typed like the others; whether it may be compared is not said |
 | A formula whose dividend or divisor is its own column | check 8 (`formula`): the identifiers exist | the application cannot compute it |

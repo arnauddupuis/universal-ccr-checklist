@@ -1066,20 +1066,6 @@ final List<Case> cases = [
     more: [('$_row15.rules[0].second', 'trial.V99')],
   ),
   const Case(
-    'a rule between two units',
-    FormatMessage.ruleUnits,
-    '$_row15.rules[0]',
-    '$_row15.rules[0].second',
-    'trial.V2',
-  ),
-  const Case(
-    'a tolerance in another unit than its values',
-    FormatMessage.ruleToleranceUnit,
-    '$_row15.rules[1].unit',
-    '$_row15.rules[1].unit',
-    'V',
-  ),
-  const Case(
     'a rule of columns on a worksheet with a definition',
     FormatMessage.rulesNotPrintedTable,
     r'$.worksheets[0].rules',
@@ -1092,35 +1078,6 @@ final List<Case> cases = [
     '$_w2.rules[0].second',
     '$_w2.rules[0].second',
     'trial.C1',
-  ),
-  const Case(
-    'a rule of a worksheet on its printed text column',
-    FormatMessage.ruleOnPrintedColumn,
-    '$_w2.rules[0].second',
-    '$_w2.rules[0].second',
-    'trial.C5',
-  ),
-  const Case(
-    'a rule of a worksheet that compares a column with itself',
-    FormatMessage.ruleSameColumn,
-    '$_w2.rules[0].second',
-    '$_w2.rules[0].second',
-    'trial.C6',
-  ),
-  const Case(
-    'a rule of a worksheet between two units',
-    FormatMessage.ruleColumnUnits,
-    '$_w2.rules[0]',
-    '$_w2.columns[2].holds.unit',
-    'V',
-    more: [('$_w2.columns[2].limits[0].unit', 'V')],
-  ),
-  const Case(
-    'a tolerance of a worksheet in another unit than its columns',
-    FormatMessage.ruleColumnToleranceUnit,
-    '$_w2.rules[1].unit',
-    '$_w2.rules[1].unit',
-    'V',
   ),
   // Durations.
   const Case(
@@ -1958,6 +1915,21 @@ void main() {
           expect(e.message.length, lessThan(400), reason: e.message);
         }
       }
+    });
+
+    test('the bound of a decimal is its length alone: "0." and zeros and a 1 '
+        'is read at 40 characters and refused at 41', () {
+      final fits = '0.${'0' * 37}1';
+      final long = '0.${'0' * 38}1';
+      expect((fits.length, long.length), (40, 41));
+      expect(
+        model(mutate(fullModelJson(), '$_v2.limits[0].number', fits)),
+        isEmpty,
+      );
+      expect(
+        model(mutate(fullModelJson(), '$_v2.limits[0].number', long)).single.id,
+        FormatMessage.decimalTooLong,
+      );
     });
 
     test('a decimal of a million digits is refused quickly', () {
