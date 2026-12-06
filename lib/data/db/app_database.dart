@@ -21,8 +21,11 @@ class AppDriftDatabase extends _$AppDriftDatabase {
   /// The version of the schema. Each new version keeps its schema in
   /// `drift_schemas/` and has a migration with a test
   /// (docs/step-7/database.md, "Adding a schema version").
+  ///
+  /// A literal, which `drift_dev schema dump` reads from the source; a test
+  /// holds it equal to [currentSchemaVersion].
   @override
-  int get schemaVersion => currentSchemaVersion;
+  int get schemaVersion => 1;
 
   /// A new file is created in one transaction, which also writes its
   /// schema version: a creation that stops half way (the phone dies) leaves

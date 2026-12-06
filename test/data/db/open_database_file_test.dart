@@ -4,7 +4,9 @@
 // connection"). Every file here is an invented TEST FIXTURE.
 import 'dart:io';
 
+import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:universal_ccr_checklist/data/db/app_database.dart';
 import 'package:sqlite3/sqlite3.dart' as raw;
 import 'package:universal_ccr_checklist/data/db/local_database.dart';
 import 'package:universal_ccr_checklist/data/db/open_local_database.dart';
@@ -53,6 +55,13 @@ Future<File> databaseOfVersion(
 }
 
 void main() {
+  test('the version that the check of the file knows is the version of the '
+      'schema', () async {
+    final db = AppDriftDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    expect(currentSchemaVersion, db.schemaVersion);
+  });
+
   test('a file that is not a SQLite database', () async {
     final file = databaseFile(testFolder())
       ..writeAsBytesSync([for (var i = 0; i < 5000; i++) (i * 7) % 251]);
