@@ -989,6 +989,17 @@ void main() {
       ],
       line: r'''| R7.62 | M4 | LV21 made an info, its `side` undecided (`cell-types.Q66`); cell 1 installed 2023-07-31; run 2024-02-28, inside the time before and before the limit date | info / cellAge / `cell-types.LV21`, side null: a low side reaches the level (info), a high side gives the time before (GR5, a warning), and the lower is recorded with its own cause, which the high side does not give (decision D39 (7)); and not judged `cell-types.LV21`, question `cell-types.Q66`, wouldRaise true | `info/cellAge/cell-types.LV21 @R1.V1 c1`; `nj cell-types.LV21/cell-types.Q66 raise @R1.V1 c1` |''',
     ),
+    row(
+      'R7.63',
+      'CELL-33',
+      cell33,
+      (t, r) {
+        t.levels.remove('cell-types.LV21');
+        r.dates(1, noInstallation: true);
+      },
+      ['critical/cellInstallationDateMissing/cell-types.GR12 @R1.V1 c1'],
+      line: r'''| R7.63 | CELL-33 | LV21 removed (CT21 has no level of the age from installation); cell 1 with no installation date | critical / cellInstallationDateMissing / `cell-types.GR12`: the warning does not depend on a level of the age from installation ("whatever its type", decision D39 (4)) | `critical/cellInstallationDateMissing/cell-types.GR12 @R1.V1 c1` |''',
+    ),
   ]);
 
   group('the calendar of decision E', () {
