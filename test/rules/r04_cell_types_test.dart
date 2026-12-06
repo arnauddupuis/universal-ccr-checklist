@@ -250,11 +250,32 @@ void main() {
         t.levelType('LV24', const Undecided('cell-types.Q24'));
         r.value('R1', 'V1', '37.69', cell: 1);
       },
+      ['warning/valueLimit/cell-types.LV24 @R1.V1 c1'],
+      line: r'''| R4.19 | CELL-07c | the file with one cell type, CT21; LV24's `cellType` made undecided (`cell-types.Q24`); V1 = 37.69 about cell 1 | warning / valueLimit / `cell-types.LV24`, as a decided level: every answer of its cell type (the one type of the file, or all) applies to cell 1 (decision D37 (b)) | `warning/valueLimit/cell-types.LV24 @R1.V1 c1` |''',
+    ),
+    RuleRow(
+      'R4.20',
+      'CELL-07a',
+      cell07a,
+      (t, r) {
+        t.levelLimit(
+          'LV24',
+          BoundLimit(
+            level: const Undecided('cell-types.Q65'),
+            side: const Known(LimitSide.low),
+            numberRaises: const Known(false),
+            number: Known(n('37.7')),
+            unit: const Known(FormatUnit.millivolts),
+            sources: src(SourceKind.requirements),
+          ),
+        );
+        r.value('R1', 'V1', '37.69', cell: 1);
+      },
       [
         'info/valueLimit/cell-types.LV23 @R1.V1 c1',
-        'nj cell-types.LV24/cell-types.Q24 raise @R1.V1 c1',
+        'nj cell-types.LV24/cell-types.Q65 raise @R1.V1 c1',
       ],
-      line: r'''| R4.19 | CELL-07c | the file with one cell type, CT21; LV24's `cellType` made undecided (`cell-types.Q24`); V1 = 37.69 about cell 1 | info / valueLimit / `cell-types.LV23` (decided), and not judged `cell-types.LV24`, question `cell-types.Q24`, wouldRaise true: every answer raises it, but a recorded warning holds no undecided part but its edge, so it is not recorded | `info/valueLimit/cell-types.LV23 @R1.V1 c1`; `nj cell-types.LV24/cell-types.Q24 raise @R1.V1 c1` |''',
+      line: r'''| R4.20 | CELL-07a | LV24's `level` made undecided (`cell-types.Q65`); V1 = 37.69 about cell 1 | info / valueLimit / `cell-types.LV23`: LV23 raises info and LV24 at least info, and at equal levels the first in the order of the file is recorded; and not judged `cell-types.LV24`, question `cell-types.Q65`, wouldRaise true (decision D37 (c)) | `info/valueLimit/cell-types.LV23 @R1.V1 c1`; `nj cell-types.LV24/cell-types.Q65 raise @R1.V1 c1` |''',
     ),
   ]);
 }

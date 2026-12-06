@@ -7,7 +7,6 @@ library;
 
 import '../core/dates/calendar_date.dart';
 import '../data/format/format_model.dart';
-import '../data/format/format_values.dart';
 import 'calendar.dart';
 import 'general_rules.dart';
 import 'judgement.dart';
@@ -19,15 +18,6 @@ const List<Quantity> ageQuantities = [
   Quantity.ageFromInstallation,
   Quantity.ageFromManufacture,
 ];
-
-/// Whether [level] applies to a cell of type [typeKey]: true, false, or
-/// null when the cell type of the level is undecided.
-bool? levelApplies(CellLevel level, String typeKey) {
-  final type = level.cellType;
-  if (type is Undecided<String?>) return null;
-  final named = type.valueOrNull;
-  return named == null || named == typeKey;
-}
 
 /// The age warnings of [cell], of type [typeKey], at [date], on a unit with
 /// [hardwareOptions]: at most one warning per age quantity (the highest
@@ -58,14 +48,18 @@ RunJudgement judgeCellAge(
   }
   final warnings = <JudgedWarning>[];
   final notJudged = <NotJudged>[];
-  void unjudged(String? what, Why why) =>
-      notJudged.add(NotJudged(place: place, what: what, why: why));
+  void unjudged(String? what, Why why, {bool wouldRaise = false}) =>
+      notJudged.add(
+        NotJudged(place: place, what: what, why: why, wouldRaise: wouldRaise),
+      );
 
   for (final quantity in ageQuantities) {
     final levels = [
       for (final level in cellTypes.levels)
-        if (level.quantity == quantity && levelApplies(level, typeKey) != false)
-          level,
+        if (level.quantity == quantity)
+          if (levelTypePart(level, typeKey, cellTypes) case final type
+              when type.answers.contains(true))
+            (level, type),
     ];
     final manufacture = quantity == Quantity.ageFromManufacture;
     if (manufacture && cell.manufacture == null) {
@@ -73,12 +67,13 @@ RunJudgement judgeCellAge(
       continue;
     }
     if (!manufacture && cell.installationDate == null) {
-      for (final level in levels) {
-        final type = level.cellType;
+      for (final (level, type) in levels) {
+        // A level that may name another type of the file waits for its
+        // cell type; one that applies under every answer has no date.
         unjudged(
           level.id,
-          type is Undecided<String?>
-              ? WaitsFor(type.question)
+          type.answers.contains(false)
+              ? WaitsFor(type.question!)
               : const Because(NotJudgedReason.noInstallationDate),
         );
       }
@@ -94,18 +89,21 @@ RunJudgement judgeCellAge(
       continue;
     }
     final candidates = <_Candidate>[];
-    for (final level in levels) {
+    for (final (level, type) in levels) {
       final verdict = _judgeLevel(
         level,
-        levelApplies(level, typeKey),
+        type,
         start,
         date,
         cellTypes,
         hardwareOptions,
       );
       switch (verdict) {
-        case _Candidate():
-          candidates.add(verdict);
+        case (final _Candidate candidate, final Why? mayBeHigher):
+          candidates.add(candidate);
+          if (mayBeHigher != null) {
+            unjudged(level.id, mayBeHigher, wouldRaise: true);
+          }
         case LimitUnjudged(:final why):
           unjudged(level.id, why);
         default:
@@ -201,15 +199,28 @@ _Candidate? _highest(List<_Candidate> candidates) {
 
 const List<bool> _bothBooleans = [false, true];
 
-/// One age level: a candidate warning, what is not judged, or null.
+/// Whether, for one cell and one age level, the warning [a] is lower than
+/// [b], two answers of what the level leaves open: by level, and at equal
+/// levels the time before is the weaker claim (decision D37).
+bool _weaker(_Candidate a, _Candidate b) =>
+    lowerLevel(a.level, b.level) ||
+    (a.level == b.level &&
+        a.cause == WarningCause.cellAgeNearing &&
+        b.cause == WarningCause.cellAge);
+
+/// One age level: a candidate warning with, when an open part of the level
+/// may raise it higher, the question of that part; what is not judged; or
+/// null.
 ///
-/// The cell type of the level, its hardware and its edge (whether the limit
-/// date itself raises it) may be undecided: the level is judged where every
-/// answer gives the same result, and only there (decision D36 (1) of the
-/// main session; rules.md, R7).
+/// The level, the side, the edge (whether the limit date itself raises
+/// it), the hardware and the cell type ([type]) of the level may be open:
+/// the level is judged under every answer (decision D37 of the main
+/// session; rules.md, R7): nothing when no answer raises anything, the
+/// warning that every answer gives, or the lowest when every answer raises
+/// something; otherwise not judged.
 Object? _judgeLevel(
   CellLevel level,
-  bool? applies,
+  OpenPart type,
   _Start start,
   CalendarDate date,
   CellTypesFile cellTypes,
@@ -239,13 +250,14 @@ Object? _judgeLevel(
     case BoundLimit():
       bound = limit;
   }
-  final question = firstQuestion([
-    bound.level,
-    bound.side,
-    bound.number,
-    bound.unit,
-  ]);
-  if (question != null) return LimitUnjudged(WaitsFor(question));
+  // An open number or unit has no list of answers.
+  if (firstQuestion([bound.number, bound.unit]) != null) {
+    return LimitUnjudged(
+      WaitsFor(
+        firstQuestion([bound.level, bound.side, bound.number, bound.unit])!,
+      ),
+    );
+  }
   final unit = bound.unit.valueOrNull!;
   if (!level.quantity.units.contains(unit)) {
     return const LimitUnjudged(Because(NotJudgedReason.unitsDiffer));
@@ -254,11 +266,10 @@ Object? _judgeLevel(
   if (count == null) {
     return const LimitUnjudged(Because(NotJudgedReason.notWholeCalendarCount));
   }
-  final side = bound.side.valueOrNull!;
   final spec = AppliedLimitSpec(
     key: level.id,
     form: LimitForm.bound,
-    side: side,
+    side: bound.side.valueOrNull,
     number: bound.number.valueOrNull,
     numberRaises: bound.numberRaises.valueOrNull,
     unit: unit,
@@ -267,8 +278,12 @@ Object? _judgeLevel(
   );
   final limitDate = addCount(startDate, count);
 
-  /// What the level gives when the limit date itself raises it or not.
-  Object? outcome(bool numberRaises) {
+  /// What the level gives under one answer of its open parts.
+  AnswerOutcome<_Candidate> outcome(
+    WarningLevel reached,
+    LimitSide side,
+    bool numberRaises,
+  ) {
     final raised = switch (side) {
       LimitSide.high =>
         limitDate != null &&
@@ -279,86 +294,71 @@ Object? _judgeLevel(
             (numberRaises && date == limitDate),
     };
     if (raised) {
-      return (
-        level: bound.level.valueOrNull!,
-        cause: WarningCause.cellAge,
-        spec: spec,
-      );
+      return Raises((level: reached, cause: WarningCause.cellAge, spec: spec));
     }
     // The time before a limit, for a bound high only.
-    if (side != LimitSide.high || limitDate == null) return null;
+    if (side != LimitSide.high || limitDate == null) {
+      return const RaisesNothing();
+    }
     final before = readCountRule(cellTypes, nearingTimeRule);
     final CalendarCount ahead;
     switch (before) {
       case RuleNotUsable(:final why):
-        return LimitUnjudged(why);
+        return CannotTell(why);
       case RuleUsable(:final value):
         ahead = value;
     }
     final nearingStart = addCount(limitDate, -ahead);
-    if (nearingStart != null && date < nearingStart) return null;
-    // The level of the time before is needed only inside that time.
+    if (nearingStart != null && date < nearingStart) {
+      return const RaisesNothing();
+    }
+    // The level of the time before is needed only inside that time; it is
+    // the general rule's, whatever the level of the limit.
     return switch (readLevelRule(cellTypes, nearingLevelRule)) {
-      RuleNotUsable(:final why) => LimitUnjudged(why),
-      RuleUsable(:final value) => (
+      RuleNotUsable(:final why) => CannotTell(why),
+      RuleUsable(:final value) => Raises((
         level: value,
         cause: WarningCause.cellAgeNearing,
         spec: spec,
-      ),
+      )),
     };
   }
 
-  // Every answer of what is undecided: the cell type of the level (does it
-  // name this cell's type), its hardware, its edge.
-  final typeAnswers = applies == null ? _bothBooleans : const [true];
-  final hardwareAnswers = hardware == null ? _bothBooleans : const [true];
-  final edgeAnswers = candidates(bound.numberRaises, _bothBooleans);
-  final outcomes = <_Answer, Object?>{
-    for (final t in typeAnswers)
-      for (final h in hardwareAnswers)
-        for (final e in edgeAnswers)
-          (type: t, hardware: h, edge: e): t && h ? outcome(e) : null,
+  final every = everyAnswer<_Candidate>(
+    parts: [
+      OpenPart.of(bound.level, WarningLevel.values),
+      OpenPart.of(bound.side, LimitSide.values),
+      OpenPart.of(bound.numberRaises, _bothBooleans),
+      OpenPart.gate(hardware, hardwareQuestion(bound.hardware)),
+      type,
+    ],
+    outcomeOf: (answer) {
+      final [
+        reached as WarningLevel,
+        side as LimitSide,
+        edge as bool,
+        applies as bool,
+        typed as bool,
+      ] = answer;
+      return applies && typed
+          ? outcome(reached, side, edge)
+          : const RaisesNothing();
+    },
+    same: (a, b) => a == b,
+    lower: _weaker,
+  );
+  return switch (every.outcome) {
+    RaisesNothing<_Candidate>() => null,
+    Raises<_Candidate>(:final value) => (value, every.mayBeHigher),
+    CannotTell<_Candidate>(:final why) => LimitUnjudged(why),
   };
-  final first = outcomes.values.first;
-  if (outcomes.values.every((o) => o == first)) return first;
-  // The answers differ: the question of a part whose answers change the
-  // result, the edge first, then the hardware, then the cell type.
-  final type = level.cellType;
-  final parts = <(String?, _Answer Function(_Answer))>[
-    (
-      firstQuestion([bound.numberRaises]),
-      (a) => (type: a.type, hardware: a.hardware, edge: !a.edge),
-    ),
-    (
-      hardwareQuestion(bound.hardware),
-      (a) => (type: a.type, hardware: !a.hardware, edge: a.edge),
-    ),
-    (
-      type is Undecided<String?> ? type.question : null,
-      (a) => (type: !a.type, hardware: a.hardware, edge: a.edge),
-    ),
-  ];
-  final asked = [
-    for (final (question, flip) in parts)
-      if (question != null &&
-          outcomes.entries.any((a) {
-            final other = flip(a.key);
-            return outcomes.containsKey(other) && outcomes[other] != a.value;
-          }))
-        question,
-  ];
-  // Two answers that differ differ in one part at least, so one is asked.
-  return LimitUnjudged(WaitsFor(asked.first));
 }
-
-/// One answer of what a level leaves undecided.
-typedef _Answer = ({bool type, bool hardware, bool edge});
 
 void _missingManufacture(
   CellTypesFile cellTypes,
   RunPlace place,
   List<JudgedWarning> warnings,
-  void Function(String?, Why) unjudged,
+  void Function(String?, Why, {bool wouldRaise}) unjudged,
 ) {
   switch (readLevelRule(cellTypes, missingManufactureLevelRule)) {
     case RuleNotUsable(:final why):
