@@ -1688,7 +1688,7 @@
           7
         ],
         "name": "units_cell_count_holds_its_cells",
-        "sql": "CREATE TRIGGER units_cell_count_holds_its_cells BEFORE UPDATE OF cell_count ON units\n  WHEN NEW.cell_count < (SELECT max(position) FROM cells WHERE unit_id = NEW.id)\nBEGIN\n  SELECT RAISE(ABORT, 'unit has a cell beyond this number of cells');\nEND;"
+        "sql": "CREATE TRIGGER units_cell_count_holds_its_cells BEFORE UPDATE ON units\n  WHEN NEW.cell_count < (SELECT max(position) FROM cells WHERE unit_id = NEW.id)\nBEGIN\n  SELECT RAISE(ABORT, 'unit has a cell beyond this number of cells');\nEND;"
       }
     },
     {
@@ -2445,7 +2445,7 @@
       "sql": [
         {
           "dialect": "sqlite",
-          "sql": "CREATE TRIGGER units_cell_count_holds_its_cells BEFORE UPDATE OF cell_count ON units WHEN NEW.cell_count < (SELECT max(position) FROM cells WHERE unit_id = NEW.id) BEGIN SELECT RAISE (ABORT, 'unit has a cell beyond this number of cells');END"
+          "sql": "CREATE TRIGGER units_cell_count_holds_its_cells BEFORE UPDATE ON units WHEN NEW.cell_count < (SELECT max(position) FROM cells WHERE unit_id = NEW.id) BEGIN SELECT RAISE (ABORT, 'unit has a cell beyond this number of cells');END"
         }
       ]
     },

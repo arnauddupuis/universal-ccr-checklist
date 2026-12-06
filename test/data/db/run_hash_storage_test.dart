@@ -359,6 +359,35 @@ void main() {
     await layer.close();
   });
 
+  test('CHK-37 a closed run set back to in progress behind the triggers is '
+      'still checked while it holds its hash; with its hash removed too, '
+      'only the count of the runs checked shows it', () async {
+    final f = await makeFixture();
+    final layer = await openIn(f.dir);
+    final db = behindTheTriggers(f)
+      ..execute('DELETE FROM recorded_warnings WHERE run_id = ?', [f.open])
+      ..execute('DELETE FROM answer_values WHERE run_id = ?', [f.open])
+      ..execute('DELETE FROM answers WHERE run_id = ?', [f.open])
+      ..execute('DELETE FROM runs WHERE id = ?', [f.open]);
+    expect(await layer.verifyClosedRunHashes(), isA<RunHashReport>());
+    db.execute("UPDATE runs SET status = 'in_progress' WHERE id = ?", [
+      f.completed,
+    ]);
+    final report = await layer.verifyClosedRunHashes();
+    expect(report.checkedRuns, 2);
+    expect(report.mismatches.map((m) => m.runId), [f.completed]);
+    expect(await layer.verifyRunHash(f.completed), isNotNull);
+    db.execute(
+      'UPDATE runs SET content_hash = NULL, content_hash_form = NULL '
+      'WHERE id = ?',
+      [f.completed],
+    );
+    final blind = await layer.verifyClosedRunHashes();
+    expect(blind.checkedRuns, 1);
+    expect(blind.mismatches, isEmpty);
+    await layer.close();
+  });
+
   test('a mismatch and a report compare by value', () {
     const a = RunHashMismatch(
       runId: 1,

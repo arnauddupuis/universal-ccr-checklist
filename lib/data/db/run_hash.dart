@@ -330,11 +330,14 @@ String runContentHash(HashedRun run) =>
 /// depends on the content only, never on the identifiers of the rows. A
 /// value or a warning points to an answer by its step key, and a warning to
 /// a value by its step key, value key, cell and battery (the unique subject
-/// of a value); a pointer that finds nothing is the text `"unresolved"`.
+/// of a value); a pointer that finds no row is the empty list `[]`, which no
+/// key can be (a key is a text, a pointer that finds its row a text or a list
+/// that is not empty), and which no run closed by the layer holds.
 Uint8List canonicalRunFormV1(HashedRun run) {
   final answerSteps = {for (final a in run.answers) a.id: a.stepKey};
   final valuesById = {for (final v in run.values) v.id: v};
-  Object? answerOf(int id) => answerSteps[id] ?? 'unresolved';
+  const unresolved = <Object?>[];
+  Object answerOf(int id) => answerSteps[id] ?? unresolved;
 
   final answers = [
     for (final a in run.answers)
@@ -358,12 +361,18 @@ Uint8List canonicalRunFormV1(HashedRun run) {
   final warnings = [
     for (final w in run.warnings)
       [
-        if (w.answerId == null) null else [answerOf(w.answerId!)],
+        if (w.answerId == null)
+          null
+        else
+          switch (answerSteps[w.answerId]) {
+            null => unresolved,
+            final step => [step],
+          },
         if (w.answerValueId == null)
           null
         else
           switch (valuesById[w.answerValueId]) {
-            null => 'unresolved',
+            null => unresolved,
             final v => [
               answerOf(v.answerId),
               v.valueKey,

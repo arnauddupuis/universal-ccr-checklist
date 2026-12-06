@@ -1255,7 +1255,8 @@ class ConnectionSettings with _ValueEquality {
 abstract interface class LocalDatabase {
   /// Adds a model with its numbers of cells and hardware options. Throws a
   /// [ConstraintViolationException] for a key that exists already
-  /// ([ConstraintKind.unique]) or a number of cells below 1
+  /// ([ConstraintKind.unique]; [ConstraintKind.rule] when a run points to
+  /// the model of that key) or a number of cells below 1
   /// ([ConstraintKind.check]).
   Future<int> addModel(NewModel model);
 
@@ -1314,7 +1315,8 @@ abstract interface class LocalDatabase {
   /// Adds a checklist definition. Throws a [ConstraintViolationException]:
   /// for a model that does not exist ([ConstraintKind.foreignKey]), a body
   /// that is not JSON ([ConstraintKind.check]), a key and version that exist
-  /// already for its origin ([ConstraintKind.unique]).
+  /// already for its origin ([ConstraintKind.unique]; [ConstraintKind.rule]
+  /// when a run points to the definition of that key).
   Future<int> addDefinition(NewDefinition definition);
 
   /// The definition [id], or null.
@@ -1414,14 +1416,14 @@ abstract interface class LocalDatabase {
   Future<List<BatteryValue>> batteryValues(int unitId, String name);
 
   /// Checks the hash of the completed or aborted run [runId] against its
-  /// content: null when it matches, else what differs. Changes nothing.
-  /// Throws a [StateError] when there is no such run, or when it is in
-  /// progress (it has no hash yet).
+  /// content: null when it matches, else what differs. Changes nothing. A
+  /// run that says it is in progress but holds a hash or its form (a closed
+  /// run set back behind the triggers) is checked too. Throws a [StateError]
+  /// when there is no such run, or when it is in progress with no hash.
   Future<RunHashMismatch?> verifyRunHash(int runId);
 
-  /// Checks the hash of every completed and aborted run, as
-  /// [verifyRunHash]: how many were checked, and those that do not match.
-  /// Changes nothing.
+  /// Checks the hash of every run that [verifyRunHash] checks: how many were
+  /// checked, and those that do not match. Changes nothing.
   Future<RunHashReport> verifyClosedRunHashes();
 
   /// The settings of the connection, read from SQLite.

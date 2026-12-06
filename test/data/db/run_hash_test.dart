@@ -405,20 +405,59 @@ void main() {
     expect(runContentHash(reversed), base);
   });
 
-  test('a pointer to a row that is not in the run is written "unresolved", '
-      'which no run closed by the layer has', () {
+  test('a pointer to a row that is not in the run is written [], which no '
+      'key can be and no run closed by the layer has', () {
     final base = runContentHash(inventedRun());
     final lostAnswer = withValue(0, (v) => valueWith(v, answerId: 99));
     final lostOfWarning = withWarning(0, (w) => warningWith(w, answerId: 99));
     final lostValue = withWarning(1, (w) => warningWith(w, answerValueId: 99));
+    // An empty list as an item of a list, not inside a text.
+    final emptyList = RegExp(r'[\[,]\[\][,\]]');
     for (final run in [lostAnswer, lostOfWarning, lostValue]) {
       expect(runContentHash(run), isNot(base));
-      expect(utf8.decode(canonicalRunFormV1(run)), contains('"unresolved"'));
+      expect(utf8.decode(canonicalRunFormV1(run)), contains(emptyList));
     }
     expect(
       utf8.decode(canonicalRunFormV1(inventedRun())),
-      isNot(contains('unresolved')),
+      isNot(contains(emptyList)),
     );
+    // A pointer that finds nothing never hashes as one to a step whose key
+    // is a text that looks like a marker.
+    for (final key in ['unresolved', '[]', '']) {
+      final named = inventedRun(
+        answers: replacedAt(
+          inventedAnswers(),
+          0,
+          (a) => answerWith(a, stepKey: key),
+        ),
+      );
+      final namedLost = inventedRun(
+        answers: replacedAt(
+          inventedAnswers(),
+          0,
+          (a) => answerWith(a, stepKey: key),
+        ),
+        values: replacedAt(
+          inventedValues(),
+          0,
+          (v) => valueWith(v, answerId: 99),
+        ),
+      );
+      expect(runContentHash(namedLost), isNot(runContentHash(named)));
+      final warningLost = inventedRun(
+        answers: replacedAt(
+          inventedAnswers(),
+          0,
+          (a) => answerWith(a, stepKey: key),
+        ),
+        warnings: replacedAt(
+          inventedWarnings(),
+          0,
+          (w) => warningWith(w, answerId: 99),
+        ),
+      );
+      expect(runContentHash(warningLost), isNot(runContentHash(named)));
+    }
   });
 
   test('version 1 of the canonical form never changes: the bytes and the '

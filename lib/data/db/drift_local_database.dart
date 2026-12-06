@@ -821,7 +821,7 @@ class DriftLocalDatabase implements LocalDatabase {
           _db.runs,
         )..where((r) => r.id.equals(runId))).getSingleOrNull();
         if (run == null) throw StateError('no run $runId');
-        if (run.status == RunStatus.inProgress.storageName) {
+        if (!_closedOrHashed(run)) {
           throw StateError('run $runId is in progress: it has no hash yet');
         }
         return _verify(run);
@@ -830,12 +830,11 @@ class DriftLocalDatabase implements LocalDatabase {
   @override
   Future<RunHashReport> verifyClosedRunHashes() => _readConsistently(() async {
     final runs =
-        await (_db.select(_db.runs)
-              ..where(
-                (r) => r.status.equals(RunStatus.inProgress.storageName).not(),
-              )
-              ..orderBy([(r) => OrderingTerm.asc(r.id)]))
-            .get();
+        (await (_db.select(
+              _db.runs,
+            )..orderBy([(r) => OrderingTerm.asc(r.id)])).get())
+            .where(_closedOrHashed)
+            .toList();
     final mismatches = <RunHashMismatch>[];
     for (final run in runs) {
       final mismatch = await _verify(run);
@@ -843,6 +842,14 @@ class DriftLocalDatabase implements LocalDatabase {
     }
     return RunHashReport(checkedRuns: runs.length, mismatches: mismatches);
   });
+
+  /// Whether [run] is checked by the verification: a completed or aborted
+  /// run, and also a run that holds a hash or its form although it says it
+  /// is in progress (a closed run set back behind the triggers).
+  static bool _closedOrHashed(RunRecord run) =>
+      run.status != RunStatus.inProgress.storageName ||
+      run.contentHash != null ||
+      run.contentHashForm != null;
 
   /// Runs the reading [read] in one transaction, so that it sees one state
   /// of the file. It writes nothing.

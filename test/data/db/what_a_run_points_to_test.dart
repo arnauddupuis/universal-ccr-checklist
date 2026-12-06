@@ -16,6 +16,7 @@
 // Every value is an invented TEST FIXTURE (support.dart).
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/sqlite3.dart' as raw;
+import 'package:universal_ccr_checklist/data/db/local_database.dart';
 
 import '../immutability_test.dart' show RunsFixture, makeFixture, rawOpen;
 import 'run_hash_storage_test.dart' show everything;
@@ -45,11 +46,20 @@ void expectRefusedBy(
 /// The fixture with what a second model, unit, cell and definition need:
 /// rows no run points to.
 class Others {
-  Others(this.modelId, this.unitId, this.cellId, this.definitionId);
+  Others(
+    this.modelId,
+    this.unitId,
+    this.cellId,
+    this.definitionId,
+    this.oneCellUnitId,
+  );
   final int modelId;
   final int unitId;
   final int cellId;
   final int definitionId;
+
+  /// A unit of one cell, with no cell.
+  final int oneCellUnitId;
 }
 
 Others addOthers(raw.Database db, RunsFixture f) {
@@ -83,7 +93,12 @@ Others addOthers(raw.Database db, RunsFixture f) {
     "'checklist', 'created', 0, '{}')",
     [f.s.modelId],
   );
-  return Others(model, unit, cell, db.lastInsertRowId);
+  final definition = db.lastInsertRowId;
+  db.execute(
+    "INSERT INTO units (model_id, name, cell_count) VALUES (?, 'u3', 1)",
+    [f.s.modelId],
+  );
+  return Others(model, unit, cell, definition, db.lastInsertRowId);
 }
 
 void main() {
@@ -200,6 +215,23 @@ void main() {
               "VALUES (${o.unitId}, ${s.modelId}, 'u2', 1)",
           'unit has a cell beyond this number of cells',
         );
+        // ...nor UPDATE OR REPLACE, which gives a unit of one cell the key
+        // of a unit with a cell at position 3.
+        expectRefusedBy(
+          db,
+          'UPDATE OR REPLACE units SET id = ${o.unitId} '
+              'WHERE id = ${o.oneCellUnitId}',
+          'unit has a cell beyond this number of cells',
+        );
+        // An upsert on a row that a run points to is refused too: it is an
+        // insert first. The layer writes such a row by an update.
+        expectRefusedBy(
+          db,
+          'INSERT INTO models (model_key, name, origin) VALUES '
+              "('invented-model', 'x', 'shipped') ON CONFLICT (model_key) DO "
+              'UPDATE SET name = excluded.name',
+          '$_pointed: models',
+        );
         expect(everything(db), before);
       });
     }
@@ -207,7 +239,8 @@ void main() {
 
   test('CHK-37 what a diver corrects in milestone M4 stays open under a '
       'closed run: the name of a unit, the dates, the type and the position '
-      'of a cell; the closed runs still match their hash', () async {
+      'of a cell; so do the name of a model and the body of a definition; '
+      'the closed runs still match their hash', () async {
     final f = await makeFixture();
     final db = rawOpen(f.dir);
     final s = f.s;
@@ -217,6 +250,14 @@ void main() {
         "'solidState')",
       )
       ..execute("UPDATE units SET name = 'Renamed' WHERE id = ${s.unitId}")
+      // What the start of the application writes again over its shipped
+      // rows (plan, "Upgrades"): the name of a model, the body of a
+      // definition.
+      ..execute("UPDATE models SET name = 'Renamed' WHERE id = ${s.modelId}")
+      ..execute(
+        'UPDATE checklist_definitions SET body_json = \'{"invented": 2}\' '
+        'WHERE id = ${s.definitionId}',
+      )
       ..execute(
         "UPDATE cells SET manufacture_date = '2025-08', installation_date = "
         "'2025-12-31', removal_date = '2026-06-01', position = 2, "
@@ -229,6 +270,46 @@ void main() {
     await layer.close();
   });
 
+  test('through the layer, a model or a definition added again under the key '
+      'of one that a run points to is refused by the rule, before the unique '
+      'key', () async {
+    final f = await makeFixture();
+    final db = await openIn(f.dir);
+    await expectLater(
+      db.addModel(
+        NewModel(
+          modelKey: 'invented-model',
+          name: 'Again',
+          origin: Origin.shipped,
+          cellCounts: {3},
+        ),
+      ),
+      throwsA(
+        isA<ConstraintViolationException>()
+            .having((e) => e.kind, 'kind', ConstraintKind.rule)
+            .having((e) => e.message, 'message', startsWith(_pointed)),
+      ),
+    );
+    await expectLater(
+      db.addDefinition(
+        NewDefinition(
+          modelId: f.s.modelId,
+          definitionKey: 'invented-model.predive',
+          version: '1',
+          kind: DefinitionKind.checklist,
+          origin: Origin.shipped,
+          bodyJson: inventedDefinitionJson,
+        ),
+      ),
+      throwsA(
+        isA<ConstraintViolationException>()
+            .having((e) => e.kind, 'kind', ConstraintKind.rule)
+            .having((e) => e.message, 'message', startsWith(_pointed)),
+      ),
+    );
+    await db.close();
+  });
+
   test('a unit, a definition, a cell and a model that no run points to can '
       'still be deleted', () async {
     final f = await makeFixture();
@@ -237,6 +318,7 @@ void main() {
     db
       ..execute('DELETE FROM cells WHERE id = ${o.cellId}')
       ..execute('DELETE FROM units WHERE id = ${o.unitId}')
+      ..execute('DELETE FROM units WHERE id = ${o.oneCellUnitId}')
       ..execute(
         'DELETE FROM checklist_definitions WHERE id = ${o.definitionId}',
       )
