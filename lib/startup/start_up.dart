@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
@@ -9,14 +10,28 @@ import '../core/errors/error_handlers.dart';
 import '../core/log/app_log.dart';
 import '../core/log/deferred_log.dart';
 import '../core/log/file_log.dart';
+import '../data/seeding/asset_shipped_files.dart';
+import '../data/seeding/shipped_content.dart';
 import '../data/settings/settings_repository.dart';
 import '../data/settings/settings_store.dart';
 import '../l10n/app_localizations.dart';
+import 'application_data.dart';
+import 'database_location.dart';
 import 'log_directory.dart';
 
 /// The application as started by [startApplication].
 class StartedApplication {
-  StartedApplication._(this.handlers, this.log, this.ready, this.logAttached);
+  StartedApplication._(
+    this.handlers,
+    this.log,
+    this.ready,
+    this.logAttached,
+    this.data,
+  );
+
+  /// The application that [startApplication] started last, or null. A test
+  /// that starts the application through `main` closes its data through it.
+  static StartedApplication? latest;
 
   /// The error handlers installed at start. The application keeps them for
   /// its whole life; a test that starts the application calls
@@ -41,10 +56,16 @@ class StartedApplication {
   /// answer, nor if the Flutter binding could not be initialised; the
   /// application runs meanwhile.
   final Future<void> logAttached;
+
+  /// The data of the application: its database, opened and seeded at start.
+  /// A test closes it before it deletes its folders.
+  final DatabaseApplicationData data;
 }
 
 /// Starts the application: the log, the error handlers, then the
-/// application on [settings].
+/// application on [settings], with its database in the folders that
+/// [databaseLocation] gives, seeded from [shippedFiles] (the assets of the
+/// application when null).
 ///
 /// In this order, as `runWithErrorHandlers` and `DeferredLog` ask:
 ///
@@ -64,6 +85,11 @@ class StartedApplication {
 ///    console by the handlers; the same holds while the platform has not
 ///    answered. If it cannot be written, the `FileLog` says so on each
 ///    entry, and the handlers print every error to the console too.
+/// 5. The application opens its data as it starts, beside the disclaimer,
+///    which never waits for it: the shipped files are decoded, the database
+///    is opened in the folders of [databaseLocation] and seeded
+///    ([DatabaseApplicationData]). A failure shows a failure screen in place
+///    of the home screen, and the file is left as it was.
 ///
 /// A read of [settings] at start that takes longer than
 /// [settingsReadTimeLimit] counts as failed: the disclaimer is shown, and a
@@ -76,6 +102,9 @@ class StartedApplication {
 StartedApplication startApplication({
   required LogDirectory logDirectory,
   required SettingsStore settings,
+  required DatabaseLocation databaseLocation,
+  ShippedFileSource? shippedFiles,
+  DateTime Function()? databaseClock,
   LogClock clock = DateTime.now,
   bool debugMode = kDebugMode,
   void Function(String message)? console,
@@ -86,6 +115,7 @@ StartedApplication startApplication({
   final log = DeferredLog(clock: clock);
   final ready = Completer<void>();
   final logAttached = Completer<void>();
+  late final DatabaseApplicationData data;
   final handlers = runWithErrorHandlers(
     log: log,
     debugMode: debugMode,
@@ -105,9 +135,16 @@ StartedApplication startApplication({
           ).whenComplete(logAttached.complete),
         );
         log.log(LogLevel.info, 'Application started');
+        data = DatabaseApplicationData(
+          location: databaseLocation,
+          shippedFiles: shippedFiles ?? AssetShippedFiles(rootBundle),
+          log: log,
+          now: databaseClock,
+        );
         runApp(
           UniversalCcrChecklistApp(
             settings: settings,
+            data: data,
             log: log,
             locale: locale,
             settingsReadTimeLimit: settingsReadTimeLimit,
@@ -118,7 +155,13 @@ StartedApplication startApplication({
       }
     },
   );
-  return StartedApplication._(handlers, log, ready.future, logAttached.future);
+  return StartedApplication.latest = StartedApplication._(
+    handlers,
+    log,
+    ready.future,
+    logAttached.future,
+    data,
+  );
 }
 
 Future<void> _attachFileLog(

@@ -7,6 +7,11 @@ import 'package:drift/drift.dart';
 
 part 'app_database.g.dart';
 
+/// The version of the schema that this application writes and reads. Each
+/// new version keeps its schema in `drift_schemas/` and has a migration
+/// with a test (docs/step-7/database.md, "Adding a schema version").
+const int currentSchemaVersion = 1;
+
 /// The generated database of schema.drift.
 @DriftDatabase(include: {'schema.drift'})
 class AppDriftDatabase extends _$AppDriftDatabase {
@@ -17,5 +22,5 @@ class AppDriftDatabase extends _$AppDriftDatabase {
   /// `drift_schemas/` and has a migration with a test
   /// (docs/step-7/database.md, "Adding a schema version").
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => currentSchemaVersion;
 }

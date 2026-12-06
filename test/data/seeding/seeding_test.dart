@@ -177,10 +177,7 @@ void main() {
           unit: 'years',
         ),
       );
-      expect(types['cell-types.CT1']!.levels, [
-        lv1,
-        levels['cell-types.LV5'],
-      ]);
+      expect(types['cell-types.CT1']!.levels, [lv1, levels['cell-types.LV5']]);
       await db.close();
     });
 

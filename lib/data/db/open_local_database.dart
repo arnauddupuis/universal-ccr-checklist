@@ -17,9 +17,12 @@ const String databaseFileName = 'universal_ccr_checklist.sqlite';
 /// that ships with the application (package:sqlite3), in a background
 /// isolate.
 ///
-/// Every connection is set up by [configureConnection], which throws when a
+/// Every connection is set up by [configureConnection], which first refuses
+/// a file that this application must not open ([checkTheFile]: a
+/// [DatabaseFileRefusedException], nothing written), then throws when a
 /// setting does not take. A file that cannot be opened fails here, with a
-/// [DatabaseFailureException].
+/// [DatabaseFailureException]; a file of an older version of the schema is
+/// upgraded here, and an upgrade that fails is rolled back and fails here.
 ///
 /// [temporaryDirectory], when given, is set as `sqlite3.tempDirectory`: the
 /// folder where SQLite writes a temporary file when it needs one. It is one
@@ -51,6 +54,50 @@ Future<LocalDatabase> openLocalDatabase(
   return DriftLocalDatabase(db, now: now);
 }
 
+/// Refuses, before anything is written to it, a file that this application
+/// must not open: a file that is not a SQLite database, a SQLite database
+/// that this application did not write (no schema version, and tables), and
+/// a database of a schema version that it does not know (written by a later
+/// version of the application). The file is left exactly as it was, and it
+/// is never deleted, renamed or created again: the caller says so and stops
+/// (docs/step-7/database.md, "The file and its connection").
+///
+/// It reads two numbers and writes nothing. A new file, or an empty one, is
+/// created by the schema as usual.
+void checkTheFile(Database database) {
+  final int version;
+  final int objects;
+  try {
+    version =
+        database.select('PRAGMA user_version;').single.values.single! as int;
+    objects =
+        database
+                .select('SELECT count(*) FROM sqlite_master;')
+                .single
+                .values
+                .single!
+            as int;
+  } on SqliteException {
+    throw const DatabaseFileRefusedException(
+      DatabaseFileProblem.notADatabase,
+      'the file is not a SQLite database',
+    );
+  }
+  if (version == 0 && objects > 0) {
+    throw const DatabaseFileRefusedException(
+      DatabaseFileProblem.notThisApplication,
+      'the file is a SQLite database that this application did not write',
+    );
+  }
+  if (version > currentSchemaVersion) {
+    throw DatabaseFileRefusedException(
+      DatabaseFileProblem.unknownSchemaVersion,
+      'the file has schema version $version; this application knows up to '
+      '$currentSchemaVersion',
+    );
+  }
+}
+
 /// The settings of every connection to the file, before any statement:
 ///
 /// - the durable write mode of docs/step-5/research/storage.md, section 2:
@@ -65,6 +112,7 @@ Future<LocalDatabase> openLocalDatabase(
 /// and a [StateError] is thrown when it did not take. Nothing turns any of
 /// them off afterwards (docs/step-7/database.md).
 void configureConnection(Database database) {
+  checkTheFile(database);
   database
     ..execute('PRAGMA journal_mode = WAL;')
     ..execute('PRAGMA synchronous = FULL;')

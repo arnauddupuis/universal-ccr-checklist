@@ -6,9 +6,11 @@ import 'data/settings/settings_repository.dart';
 import 'data/settings/settings_store.dart';
 import 'l10n/app_localizations.dart';
 import 'navigation/app_navigation.dart';
+import 'startup/application_data.dart';
 import 'theme/app_theme.dart';
 import 'ui/disclaimer/disclaimer_gate.dart';
 import 'ui/disclaimer/disclaimer_view_model.dart';
+import 'ui/home/home_view_model.dart';
 
 /// The name of the application (REQUIREMENTS.md, "Name").
 const String applicationName = 'Universal CCR Checklist';
@@ -31,8 +33,11 @@ const List<LocalizationsDelegate<dynamic>> applicationLocalizationsDelegates =
 /// Dependencies are wired with provider, as the plan says ("Technical
 /// choices", row "Architecture": views, view models, repositories). Above
 /// `MaterialApp` are the [AppLog], the [SettingsRepository] over the
-/// [SettingsStore] given here, and the [DisclaimerViewModel]; screens read
-/// them with `context.read` or listen with `context.watch`, and own no state.
+/// [SettingsStore] given here, the [DisclaimerViewModel], the
+/// [ApplicationData] given here and the [HomeViewModel] over it; screens
+/// read them with `context.read` or listen with `context.watch`, and own no
+/// state. The [HomeViewModel] is created at once, so that the data is opened
+/// while the disclaimer is shown; the disclaimer never waits for it.
 /// To add a repository or a view model shared by several screens, add a
 /// provider to the list in [build].
 ///
@@ -60,6 +65,7 @@ class UniversalCcrChecklistApp extends StatelessWidget {
   const UniversalCcrChecklistApp({
     super.key,
     required this.settings,
+    required this.data,
     required this.log,
     this.locale,
     this.settingsReadTimeLimit = defaultSettingsReadTimeLimit,
@@ -67,6 +73,9 @@ class UniversalCcrChecklistApp extends StatelessWidget {
 
   /// Where the settings of the shell are kept.
   final SettingsStore settings;
+
+  /// The data of the application: the database and what it ships.
+  final ApplicationData data;
 
   /// The log of the application.
   final AppLog log;
@@ -93,6 +102,11 @@ class UniversalCcrChecklistApp extends StatelessWidget {
           create: (context) =>
               DisclaimerViewModel(settings: context.read<SettingsRepository>())
                 ..load(),
+        ),
+        Provider<ApplicationData>.value(value: data),
+        ChangeNotifierProvider<HomeViewModel>(
+          lazy: false,
+          create: (_) => HomeViewModel(data: data, log: log)..load(),
         ),
       ],
       child: MaterialApp(

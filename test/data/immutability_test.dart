@@ -1026,6 +1026,9 @@ List<String> bypassFindings(Map<String, String> sources) {
       "execute('PRAGMA foreign_keys = ON;')",
       "execute('PRAGMA recursive_triggers = ON;')",
       r"select('PRAGMA $pragma;')",
+      // The check of the file, which reads and writes nothing.
+      "select('PRAGMA user_version;')",
+      "select('SELECT count(*) FROM sqlite_master;')",
     ],
     'lib/data/db/drift_local_database.dart': [r"customSelect('PRAGMA $name')"],
     'lib/data/db/schema_upgrade.dart': [

@@ -46,6 +46,8 @@ LocalDatabaseException mapDatabaseError(Object error, StackTrace stack) {
     cause = error.remoteCause;
     causeStack = error.remoteStackTrace ?? stack;
   }
+  // A file refused before anything was written (open_local_database.dart).
+  if (cause is DatabaseFileRefusedException) return cause;
   if (cause is SqliteException && cause.resultCode == _constraint) {
     final message = cause.message;
     final code = cause.extendedResultCode;

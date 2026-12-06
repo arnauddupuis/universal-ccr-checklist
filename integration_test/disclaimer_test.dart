@@ -35,6 +35,7 @@ import 'package:universal_ccr_checklist/core/errors/error_handlers.dart';
 import 'package:universal_ccr_checklist/core/log/file_log.dart';
 import 'package:universal_ccr_checklist/data/settings/settings_store.dart';
 import 'package:universal_ccr_checklist/data/settings/shared_preferences_settings_store.dart';
+import 'package:universal_ccr_checklist/startup/database_location.dart';
 import 'package:universal_ccr_checklist/startup/log_directory.dart';
 import 'package:universal_ccr_checklist/startup/start_up.dart';
 import 'package:universal_ccr_checklist/ui/disclaimer/disclaimer_screen.dart';
@@ -60,6 +61,20 @@ class _TemporaryLogDirectory implements LogDirectory {
 
   @override
   Future<Directory> find() async => directory;
+}
+
+/// Test fixture: temporary folders of the database, inside [root], so that
+/// this test never opens the database of the application on this machine.
+class _TemporaryDatabaseLocation implements DatabaseLocation {
+  _TemporaryDatabaseLocation(this.root);
+
+  final Directory root;
+
+  @override
+  Future<DatabaseFolders> find() async => DatabaseFolders(
+    data: Directory('${root.path}/data'),
+    temporary: Directory('${root.path}/cache'),
+  );
 }
 
 SharedPreferencesSettingsStore _testStore() =>
@@ -100,16 +115,19 @@ Future<void> _waitOnDisk(SettingKey key, Object? expected) async {
 }
 
 /// Starts the application as `main` does, with the real shared_preferences
-/// under the test prefix and a temporary log directory, and waits until it
-/// shows a screen and its file log is attached.
+/// under the test prefix, a temporary log directory and temporary folders
+/// of the database, and waits until it shows a screen, its file log is
+/// attached and its data is open.
 Future<StartedApplication> _start(WidgetTester tester, Directory logs) async {
   await tester.pumpWidget(const SizedBox.shrink());
   final started = startApplication(
     logDirectory: _TemporaryLogDirectory(logs),
     settings: _testStore(),
+    databaseLocation: _TemporaryDatabaseLocation(logs),
   );
   await started.ready;
   await started.logAttached;
+  await started.data.open();
   // The setting is read from the platform: wait until a screen is shown.
   for (var frame = 0; frame < 100; frame++) {
     await tester.pumpAndSettle();
@@ -122,9 +140,10 @@ Future<StartedApplication> _start(WidgetTester tester, Directory logs) async {
   return started;
 }
 
-/// Puts the handlers back, so that the application can be started again,
-/// then checks that the log holds no error.
-void _stop(StartedApplication started) {
+/// Closes the database, puts the handlers back, so that the application can
+/// be started again, then checks that the log holds no error.
+Future<void> _stop(StartedApplication started) async {
+  await started.data.close();
   final log = started.log.target! as FileLog;
   final failedWrites = log.failedWrites;
   final text = log.readAll();
@@ -174,12 +193,12 @@ void main() {
         SettingKey.disclaimerDoNotShowForVersion,
         disclaimerTextVersion,
       );
-      _stop(started);
+      await _stop(started);
 
       started = await _start(tester, logs);
       expect(find.byType(DisclaimerScreen), findsNothing);
       expect(find.byType(HomeScreen), findsOneWidget);
-      _stop(started);
+      await _stop(started);
     } finally {
       ErrorHandlers.installed?.restore();
     }
@@ -210,12 +229,12 @@ void main() {
       await _tap(tester, find.byType(FilledButton));
       expect(find.byType(HomeScreen), findsOneWidget);
       await _waitOnDisk(SettingKey.disclaimerDoNotShowForVersion, null);
-      _stop(started);
+      await _stop(started);
 
       started = await _start(tester, logs);
       expect(find.byType(DisclaimerScreen), findsOneWidget);
       expect(find.byType(HomeScreen), findsNothing);
-      _stop(started);
+      await _stop(started);
     } finally {
       ErrorHandlers.installed?.restore();
     }

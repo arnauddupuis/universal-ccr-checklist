@@ -488,7 +488,11 @@ void main() {
         'shown', (tester) async {
       final store = _SlowStore();
       await tester.pumpWidget(
-        UniversalCcrChecklistApp(settings: store, log: RecordingLog()),
+        UniversalCcrChecklistApp(
+          settings: store,
+          data: FixedApplicationData(),
+          log: RecordingLog(),
+        ),
       );
       await tester.pump();
       expect(_home, findsNothing);
@@ -513,6 +517,7 @@ void main() {
       await tester.pumpWidget(
         UniversalCcrChecklistApp(
           settings: store,
+          data: FixedApplicationData(),
           log: log,
           settingsReadTimeLimit: limit,
         ),
@@ -535,7 +540,11 @@ void main() {
     ) async {
       final store = _SlowStore();
       await tester.pumpWidget(
-        UniversalCcrChecklistApp(settings: store, log: RecordingLog()),
+        UniversalCcrChecklistApp(
+          settings: store,
+          data: FixedApplicationData(),
+          log: RecordingLog(),
+        ),
       );
       await tester.pump(defaultSettingsReadTimeLimit);
       await tester.pumpAndSettle();
@@ -547,7 +556,11 @@ void main() {
         'no error', (tester) async {
       final store = _SlowStore();
       await tester.pumpWidget(
-        UniversalCcrChecklistApp(settings: store, log: RecordingLog()),
+        UniversalCcrChecklistApp(
+          settings: store,
+          data: FixedApplicationData(),
+          log: RecordingLog(),
+        ),
       );
       await tester.pump();
       await tester.pumpWidget(const SizedBox.shrink());

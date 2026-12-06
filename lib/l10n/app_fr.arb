@@ -19,5 +19,45 @@
   "brokenPartMessage": "Cette partie de l'écran n'a pas pu être affichée.",
   "@brokenPartMessage": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "homeLoading": "Ouverture des listes de contrôle…",
+  "@homeLoading": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "homeEmpty": "Aucune liste de contrôle n’est installée.",
+  "@homeEmpty": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "homeDraftNotice": "Brouillon, non validé : ne pas l’utiliser pour une plongée",
+  "@homeDraftNotice": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "homeNameNotDecided": "Nom pas encore décidé",
+  "@homeNameNotDecided": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "homeTitleNotDecided": "Titre pas encore décidé",
+  "@homeTitleNotDecided": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "homeKindChecklist": "Liste de contrôle",
+  "@homeKindChecklist": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "homeKindReminder": "Rappel",
+  "@homeKindReminder": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "homeKindNotDecided": "Liste de contrôle ou rappel : pas encore décidé",
+  "@homeKindNotDecided": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "dataFailureTitle": "Les listes de contrôle ne peuvent pas être ouvertes",
+  "@dataFailureTitle": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "dataFailureText": "L’application n’a pas pu ouvrir ses données. Rien n’a été supprimé ni modifié.",
+  "@dataFailureText": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   }
 }

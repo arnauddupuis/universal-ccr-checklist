@@ -1,0 +1,184 @@
+import 'dart:io';
+
+import '../core/log/app_log.dart';
+import '../data/db/local_database.dart';
+import '../data/db/open_local_database.dart';
+import '../data/repositories/catalogue_repository.dart';
+import '../data/seeding/seeding.dart';
+import '../data/seeding/shipped_content.dart';
+import 'database_location.dart';
+
+/// The step of the start of the data at which it failed.
+enum DataStage {
+  /// Finding the folders of the database.
+  location,
+
+  /// Reading and decoding the shipped files.
+  shippedFiles,
+
+  /// Opening the database file, and upgrading it to the schema of this
+  /// version of the application.
+  database,
+
+  /// Writing the shipped content into the database.
+  seeding,
+}
+
+/// The data of the application could not be opened. Nothing was deleted,
+/// renamed or created again in its place: the database file is as it was
+/// (docs/step-7/seeding.md, "When the data cannot be opened").
+final class ApplicationDataException implements Exception {
+  /// A failure at [stage], whose cause had the type [causeType].
+  const ApplicationDataException(this.stage, this.causeType);
+
+  /// Where it failed.
+  final DataStage stage;
+
+  /// The name of the type of its cause; never its text, which can hold what
+  /// a diver typed (decision D7).
+  final String causeType;
+
+  @override
+  String toString() => 'ApplicationDataException(${stage.name}, $causeType)';
+}
+
+/// The data of the application as the screens reach it.
+abstract interface class ApplicationData {
+  /// What the installed application ships, once the database is open and
+  /// seeded. Throws an [ApplicationDataException] when it cannot be.
+  Future<CatalogueRepository> catalogue();
+}
+
+/// The database as the application opened it, with what it ships.
+class OpenedData {
+  /// The opened [database], seeded with [content].
+  const OpenedData({
+    required this.database,
+    required this.content,
+    required this.catalogue,
+    required this.seeding,
+  });
+
+  /// The database.
+  final LocalDatabase database;
+
+  /// The shipped content, read at this start.
+  final ShippedContent content;
+
+  /// What the home screen lists.
+  final CatalogueRepository catalogue;
+
+  /// What the seeding of this start wrote.
+  final ShippedWriteReport seeding;
+}
+
+/// The [ApplicationData] of the application: at start, after the log and the
+/// error handlers, the shipped files are read and decoded, the database is
+/// opened in the folder that [location] gives (with its temporary folder for
+/// SQLite), then seeded, in one transaction.
+///
+/// It opens once, when it is first asked, and never again: a failure stays
+/// a failure until the next start. A database that cannot be opened,
+/// upgraded or seeded is never deleted, renamed or created again: the file
+/// stays as it is, and the log gets the stage and the type of the error,
+/// never its text.
+class DatabaseApplicationData implements ApplicationData {
+  /// The data in the folders of [location], seeded from [shippedFiles],
+  /// logging to [log]. [now] gives the time of each change of the database
+  /// (tests give a fixed clock).
+  DatabaseApplicationData({
+    required this.location,
+    required this.shippedFiles,
+    required this.log,
+    this.now,
+  });
+
+  /// Where the database lives.
+  final DatabaseLocation location;
+
+  /// Where the shipped files are read.
+  final ShippedFileSource shippedFiles;
+
+  /// The log of the application.
+  final AppLog log;
+
+  /// The clock of the database, or null for the clock of the phone.
+  final DateTime Function()? now;
+
+  Future<OpenedData>? _opening;
+
+  /// Opens the data, once: the same future at every call.
+  Future<OpenedData> open() => _opening ??= _open();
+
+  @override
+  Future<CatalogueRepository> catalogue() async => (await open()).catalogue;
+
+  /// Closes the database, if it was opened. Never throws: a database that
+  /// failed to open has nothing to close.
+  Future<void> close() async {
+    final opening = _opening;
+    if (opening == null) return;
+    try {
+      await (await opening).database.close();
+    } on Object {
+      // Nothing was opened, or it is already closed.
+    }
+  }
+
+  Future<OpenedData> _open() async {
+    var stage = DataStage.location;
+    LocalDatabase? database;
+    try {
+      final folders = await location.find();
+      stage = DataStage.shippedFiles;
+      // Decoded first: a file that the decoder refuses never reaches the
+      // database.
+      final content = decodeShippedFiles(await shippedFiles.read());
+      stage = DataStage.database;
+      await folders.data.create(recursive: true);
+      await folders.temporary.create(recursive: true);
+      database = await openLocalDatabase(
+        File('${folders.data.path}${Platform.pathSeparator}$databaseFileName'),
+        temporaryDirectory: folders.temporary.path,
+        now: now,
+      );
+      stage = DataStage.seeding;
+      final seeding = await seedShippedContent(database, content);
+      log.log(
+        LogLevel.info,
+        'The database is open and the shipped content is written',
+        fields: [
+          LogField.count('inserted', seeding.inserted),
+          LogField.count('updated', seeding.updated),
+          LogField.count('deleted', seeding.deleted),
+        ],
+      );
+      return OpenedData(
+        database: database,
+        content: content,
+        catalogue: DatabaseCatalogueRepository(
+          database: database,
+          cellTypes: content.cellTypes,
+          appTexts: content.appTexts,
+        ),
+        seeding: seeding,
+      );
+    } catch (error, stackTrace) {
+      log.log(
+        LogLevel.error,
+        'The data of the application could not be opened',
+        fields: [LogField.kind('stage', stage)],
+        error: error,
+        stackTrace: stackTrace,
+      );
+      if (database != null) {
+        try {
+          await database.close();
+        } on Object {
+          // Closing is best effort: the failure above is what is reported.
+        }
+      }
+      throw ApplicationDataException(stage, '${error.runtimeType}');
+    }
+  }
+}

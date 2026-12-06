@@ -19,5 +19,45 @@
   "brokenPartMessage": "Nie można wyświetlić tej części ekranu.",
   "@brokenPartMessage": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "homeLoading": "Otwieranie list kontrolnych…",
+  "@homeLoading": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent."
+  },
+  "homeEmpty": "Nie zainstalowano żadnej listy kontrolnej.",
+  "@homeEmpty": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent."
+  },
+  "homeDraftNotice": "Wersja robocza, niezatwierdzona: nie używaj jej do nurkowania",
+  "@homeDraftNotice": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent."
+  },
+  "homeNameNotDecided": "Nazwa jeszcze nieustalona",
+  "@homeNameNotDecided": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent."
+  },
+  "homeTitleNotDecided": "Tytuł jeszcze nieustalony",
+  "@homeTitleNotDecided": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent."
+  },
+  "homeKindChecklist": "Lista kontrolna",
+  "@homeKindChecklist": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent."
+  },
+  "homeKindReminder": "Przypomnienie",
+  "@homeKindReminder": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent."
+  },
+  "homeKindNotDecided": "Lista kontrolna czy przypomnienie: jeszcze nieustalone",
+  "@homeKindNotDecided": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent."
+  },
+  "dataFailureTitle": "Nie można otworzyć list kontrolnych",
+  "@dataFailureTitle": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent."
+  },
+  "dataFailureText": "Aplikacja nie mogła otworzyć swoich danych. Nic nie zostało usunięte ani zmienione.",
+  "@dataFailureText": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent."
   }
 }

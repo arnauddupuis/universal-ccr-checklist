@@ -19,5 +19,45 @@
   "brokenPartMessage": "No se pudo mostrar esta parte de la pantalla.",
   "@brokenPartMessage": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "homeLoading": "Abriendo las listas de comprobación…",
+  "@homeLoading": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent."
+  },
+  "homeEmpty": "No hay ninguna lista de comprobación instalada.",
+  "@homeEmpty": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent."
+  },
+  "homeDraftNotice": "Borrador, no validado: no lo use para una inmersión",
+  "@homeDraftNotice": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent."
+  },
+  "homeNameNotDecided": "Nombre aún no decidido",
+  "@homeNameNotDecided": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent."
+  },
+  "homeTitleNotDecided": "Título aún no decidido",
+  "@homeTitleNotDecided": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent."
+  },
+  "homeKindChecklist": "Lista de comprobación",
+  "@homeKindChecklist": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent."
+  },
+  "homeKindReminder": "Recordatorio",
+  "@homeKindReminder": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent."
+  },
+  "homeKindNotDecided": "Lista de comprobación o recordatorio: aún no decidido",
+  "@homeKindNotDecided": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent."
+  },
+  "dataFailureTitle": "No se pueden abrir las listas de comprobación",
+  "@dataFailureTitle": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent."
+  },
+  "dataFailureText": "La aplicación no pudo abrir sus datos. No se ha borrado ni cambiado nada.",
+  "@dataFailureText": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent."
   }
 }
