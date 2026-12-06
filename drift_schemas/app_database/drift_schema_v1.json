@@ -1,0 +1,2074 @@
+{
+  "_meta": {
+    "description": "This file contains a serialized version of schema entities for drift.",
+    "version": "1.3.0"
+  },
+  "options": {
+    "store_date_time_values_as_text": false
+  },
+  "entities": [
+    {
+      "id": 0,
+      "references": [],
+      "type": "table",
+      "data": {
+        "name": "models",
+        "was_declared_in_moor": true,
+        "columns": [
+          {
+            "name": "id",
+            "getter_name": "id",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": "NOT NULL PRIMARY KEY",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              "primary-key"
+            ]
+          },
+          {
+            "name": "model_key",
+            "getter_name": "modelKey",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL UNIQUE CHECK (length(model_key) > 0)",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              "unique"
+            ]
+          },
+          {
+            "name": "name",
+            "getter_name": "name",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "origin",
+            "getter_name": "origin",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL CHECK (origin IN ('shipped', 'created', 'imported'))",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": [],
+        "strict": true
+      }
+    },
+    {
+      "id": 1,
+      "references": [
+        0
+      ],
+      "type": "table",
+      "data": {
+        "name": "model_cell_counts",
+        "was_declared_in_moor": true,
+        "columns": [
+          {
+            "name": "model_id",
+            "getter_name": "modelId",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": "NOT NULL REFERENCES models(id)ON DELETE CASCADE",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "foreign_key": {
+                  "to": {
+                    "table": "models",
+                    "column": "id"
+                  },
+                  "initially_deferred": false,
+                  "on_update": null,
+                  "on_delete": "cascade"
+                }
+              }
+            ]
+          },
+          {
+            "name": "cell_count",
+            "getter_name": "cellCount",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": "NOT NULL CHECK (cell_count > 0)",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": [
+          "PRIMARY KEY(model_id, cell_count)"
+        ],
+        "strict": true,
+        "explicit_pk": [
+          "model_id",
+          "cell_count"
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "references": [
+        0
+      ],
+      "type": "table",
+      "data": {
+        "name": "model_hardware_options",
+        "was_declared_in_moor": true,
+        "columns": [
+          {
+            "name": "model_id",
+            "getter_name": "modelId",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": "NOT NULL REFERENCES models(id)ON DELETE CASCADE",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "foreign_key": {
+                  "to": {
+                    "table": "models",
+                    "column": "id"
+                  },
+                  "initially_deferred": false,
+                  "on_update": null,
+                  "on_delete": "cascade"
+                }
+              }
+            ]
+          },
+          {
+            "name": "option_key",
+            "getter_name": "optionKey",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL CHECK (length(option_key) > 0)",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": [
+          "PRIMARY KEY(model_id, option_key)"
+        ],
+        "strict": true,
+        "explicit_pk": [
+          "model_id",
+          "option_key"
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "references": [
+        0,
+        1
+      ],
+      "type": "table",
+      "data": {
+        "name": "units",
+        "was_declared_in_moor": true,
+        "columns": [
+          {
+            "name": "id",
+            "getter_name": "id",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": "NOT NULL PRIMARY KEY",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              "primary-key"
+            ]
+          },
+          {
+            "name": "model_id",
+            "getter_name": "modelId",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": "NOT NULL REFERENCES models(id)",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "foreign_key": {
+                  "to": {
+                    "table": "models",
+                    "column": "id"
+                  },
+                  "initially_deferred": false,
+                  "on_update": null,
+                  "on_delete": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "name",
+            "getter_name": "name",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "cell_count",
+            "getter_name": "cellCount",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": "NOT NULL",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": [
+          "UNIQUE(id, model_id)",
+          "FOREIGN KEY(model_id, cell_count)REFERENCES model_cell_counts(model_id, cell_count)"
+        ],
+        "strict": true,
+        "unique_keys": [
+          [
+            "id",
+            "model_id"
+          ]
+        ]
+      }
+    },
+    {
+      "id": 4,
+      "references": [
+        3,
+        2
+      ],
+      "type": "table",
+      "data": {
+        "name": "unit_hardware_options",
+        "was_declared_in_moor": true,
+        "columns": [
+          {
+            "name": "unit_id",
+            "getter_name": "unitId",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": "NOT NULL",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "model_id",
+            "getter_name": "modelId",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": "NOT NULL",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "option_key",
+            "getter_name": "optionKey",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": [
+          "PRIMARY KEY(unit_id, option_key)",
+          "FOREIGN KEY(unit_id, model_id)REFERENCES units(id, model_id)ON DELETE CASCADE",
+          "FOREIGN KEY(model_id, option_key)REFERENCES model_hardware_options(model_id, option_key)"
+        ],
+        "strict": true,
+        "explicit_pk": [
+          "unit_id",
+          "option_key"
+        ]
+      }
+    },
+    {
+      "id": 5,
+      "references": [],
+      "type": "table",
+      "data": {
+        "name": "cell_types",
+        "was_declared_in_moor": true,
+        "columns": [
+          {
+            "name": "id",
+            "getter_name": "id",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": "NOT NULL PRIMARY KEY",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              "primary-key"
+            ]
+          },
+          {
+            "name": "type_key",
+            "getter_name": "typeKey",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL UNIQUE CHECK (length(type_key) > 0)",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              "unique"
+            ]
+          },
+          {
+            "name": "technology",
+            "getter_name": "technology",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL CHECK (technology IN ('galvanic', 'solid_state'))",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": [],
+        "strict": true
+      }
+    },
+    {
+      "id": 6,
+      "references": [
+        5
+      ],
+      "type": "table",
+      "data": {
+        "name": "cell_type_levels",
+        "was_declared_in_moor": true,
+        "columns": [
+          {
+            "name": "id",
+            "getter_name": "id",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": "NOT NULL PRIMARY KEY",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              "primary-key"
+            ]
+          },
+          {
+            "name": "cell_type_id",
+            "getter_name": "cellTypeId",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": "NOT NULL REFERENCES cell_types(id)ON DELETE CASCADE",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "foreign_key": {
+                  "to": {
+                    "table": "cell_types",
+                    "column": "id"
+                  },
+                  "initially_deferred": false,
+                  "on_update": null,
+                  "on_delete": "cascade"
+                }
+              }
+            ]
+          },
+          {
+            "name": "level_key",
+            "getter_name": "levelKey",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL CHECK (length(level_key) > 0)",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "factor",
+            "getter_name": "factor",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL CHECK (length(factor) > 0)",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "side",
+            "getter_name": "side",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL CHECK (side IN ('low', 'high'))",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "level",
+            "getter_name": "level",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL CHECK (level IN ('info', 'warning', 'critical'))",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "value_unscaled",
+            "getter_name": "valueUnscaled",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": "NOT NULL",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "value_scale",
+            "getter_name": "valueScale",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": "NOT NULL CHECK (value_scale >= 0)",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "unit",
+            "getter_name": "unit",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "number_raises_level",
+            "getter_name": "numberRaisesLevel",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": "NOT NULL CHECK (number_raises_level IN (0, 1))",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "edited",
+            "getter_name": "edited",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": "NOT NULL CHECK (edited IN (0, 1))",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": [
+          "UNIQUE(cell_type_id, level_key)"
+        ],
+        "strict": true,
+        "unique_keys": [
+          [
+            "cell_type_id",
+            "level_key"
+          ]
+        ]
+      }
+    },
+    {
+      "id": 7,
+      "references": [
+        3,
+        5
+      ],
+      "type": "table",
+      "data": {
+        "name": "cells",
+        "was_declared_in_moor": true,
+        "columns": [
+          {
+            "name": "id",
+            "getter_name": "id",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": "NOT NULL PRIMARY KEY",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              "primary-key"
+            ]
+          },
+          {
+            "name": "unit_id",
+            "getter_name": "unitId",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": "NOT NULL REFERENCES units(id)",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "foreign_key": {
+                  "to": {
+                    "table": "units",
+                    "column": "id"
+                  },
+                  "initially_deferred": false,
+                  "on_update": null,
+                  "on_delete": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "cell_type_id",
+            "getter_name": "cellTypeId",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": "NOT NULL REFERENCES cell_types(id)",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "foreign_key": {
+                  "to": {
+                    "table": "cell_types",
+                    "column": "id"
+                  },
+                  "initially_deferred": false,
+                  "on_update": null,
+                  "on_delete": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "position",
+            "getter_name": "position",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": "NOT NULL CHECK (position >= 1)",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "manufacture_date",
+            "getter_name": "manufactureDate",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": "CHECK (manufacture_date IS NULL OR manufacture_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]' OR manufacture_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]')",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "installation_date",
+            "getter_name": "installationDate",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": "CHECK (installation_date IS NULL OR installation_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]')",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "removal_date",
+            "getter_name": "removalDate",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": "CHECK (removal_date IS NULL OR removal_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]')",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": [
+          "CHECK(removal_date IS NULL OR installation_date IS NULL OR removal_date >= installation_date)"
+        ],
+        "strict": true
+      }
+    },
+    {
+      "id": 8,
+      "references": [
+        0
+      ],
+      "type": "table",
+      "data": {
+        "name": "checklist_definitions",
+        "was_declared_in_moor": true,
+        "columns": [
+          {
+            "name": "id",
+            "getter_name": "id",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": "NOT NULL PRIMARY KEY",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              "primary-key"
+            ]
+          },
+          {
+            "name": "model_id",
+            "getter_name": "modelId",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": "NOT NULL REFERENCES models(id)",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "foreign_key": {
+                  "to": {
+                    "table": "models",
+                    "column": "id"
+                  },
+                  "initially_deferred": false,
+                  "on_update": null,
+                  "on_delete": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "definition_key",
+            "getter_name": "definitionKey",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL CHECK (length(definition_key) > 0)",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "version",
+            "getter_name": "version",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL CHECK (length(version) > 0)",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "kind",
+            "getter_name": "kind",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL CHECK (kind IN ('checklist', 'reminder'))",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "origin",
+            "getter_name": "origin",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL CHECK (origin IN ('shipped', 'created', 'imported'))",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "altered",
+            "getter_name": "altered",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": "NOT NULL CHECK (altered IN (0, 1))",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "copied_from_id",
+            "getter_name": "copiedFromId",
+            "moor_type": "int",
+            "nullable": true,
+            "customConstraints": "REFERENCES checklist_definitions(id)",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "foreign_key": {
+                  "to": {
+                    "table": "checklist_definitions",
+                    "column": "id"
+                  },
+                  "initially_deferred": false,
+                  "on_update": null,
+                  "on_delete": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "body_json",
+            "getter_name": "bodyJson",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL CHECK (json_valid(body_json))",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": [
+          "UNIQUE(origin, definition_key, version)"
+        ],
+        "strict": true,
+        "unique_keys": [
+          [
+            "origin",
+            "definition_key",
+            "version"
+          ]
+        ]
+      }
+    },
+    {
+      "id": 9,
+      "references": [
+        3,
+        8
+      ],
+      "type": "table",
+      "data": {
+        "name": "runs",
+        "was_declared_in_moor": true,
+        "columns": [
+          {
+            "name": "id",
+            "getter_name": "id",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": "NOT NULL PRIMARY KEY",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              "primary-key"
+            ]
+          },
+          {
+            "name": "unit_id",
+            "getter_name": "unitId",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": "NOT NULL REFERENCES units(id)",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "foreign_key": {
+                  "to": {
+                    "table": "units",
+                    "column": "id"
+                  },
+                  "initially_deferred": false,
+                  "on_update": null,
+                  "on_delete": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "definition_id",
+            "getter_name": "definitionId",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": "NOT NULL REFERENCES checklist_definitions(id)",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "foreign_key": {
+                  "to": {
+                    "table": "checklist_definitions",
+                    "column": "id"
+                  },
+                  "initially_deferred": false,
+                  "on_update": null,
+                  "on_delete": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "status",
+            "getter_name": "status",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL CHECK (status IN ('in_progress', 'completed', 'aborted'))",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "abort_reason",
+            "getter_name": "abortReason",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": "CHECK (abort_reason IS NULL OR status = 'aborted')",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "run_date",
+            "getter_name": "runDate",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL CHECK (run_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]')",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "run_time",
+            "getter_name": "runTime",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": "CHECK (run_time IS NULL OR run_time GLOB '[0-9][0-9]:[0-9][0-9]')",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "diver_name",
+            "getter_name": "diverName",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": "",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "origin",
+            "getter_name": "origin",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL CHECK (origin IN ('app', 'typed', 'scanned'))",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "notes",
+            "getter_name": "notes",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": "",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "location",
+            "getter_name": "location",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": "",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "buddy",
+            "getter_name": "buddy",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": "",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "definition_json",
+            "getter_name": "definitionJson",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL CHECK (json_valid(definition_json))",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "cell_types_json",
+            "getter_name": "cellTypesJson",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": "CHECK (cell_types_json IS NULL OR json_valid(cell_types_json))",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "altered",
+            "getter_name": "altered",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": "NOT NULL CHECK (altered IN (0, 1))",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "content_hash",
+            "getter_name": "contentHash",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": "CHECK (content_hash IS NULL OR length(content_hash) > 0)",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "started_at",
+            "getter_name": "startedAt",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": "NOT NULL",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "last_changed_at",
+            "getter_name": "lastChangedAt",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": "NOT NULL",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": [
+          "CHECK(status = 'in_progress' OR content_hash IS NOT NULL)"
+        ],
+        "strict": true
+      }
+    },
+    {
+      "id": 10,
+      "references": [
+        9
+      ],
+      "type": "index",
+      "data": {
+        "on": 9,
+        "name": "runs_one_in_progress",
+        "sql": "CREATE UNIQUE INDEX runs_one_in_progress ON runs (status) WHERE status = 'in_progress';",
+        "unique": true,
+        "columns": []
+      }
+    },
+    {
+      "id": 11,
+      "references": [
+        9
+      ],
+      "type": "table",
+      "data": {
+        "name": "answers",
+        "was_declared_in_moor": true,
+        "columns": [
+          {
+            "name": "id",
+            "getter_name": "id",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": "NOT NULL PRIMARY KEY",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              "primary-key"
+            ]
+          },
+          {
+            "name": "run_id",
+            "getter_name": "runId",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": "NOT NULL REFERENCES runs(id)ON DELETE CASCADE",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "foreign_key": {
+                  "to": {
+                    "table": "runs",
+                    "column": "id"
+                  },
+                  "initially_deferred": false,
+                  "on_update": null,
+                  "on_delete": "cascade"
+                }
+              }
+            ]
+          },
+          {
+            "name": "step_key",
+            "getter_name": "stepKey",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL CHECK (length(step_key) > 0)",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "state",
+            "getter_name": "state",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL CHECK (state IN ('not_answered', 'passed', 'failed', 'skipped'))",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "timer_started_at",
+            "getter_name": "timerStartedAt",
+            "moor_type": "int",
+            "nullable": true,
+            "customConstraints": "",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "held_ms",
+            "getter_name": "heldMs",
+            "moor_type": "int",
+            "nullable": true,
+            "customConstraints": "CHECK (held_ms IS NULL OR held_ms >= 0)",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": [
+          "UNIQUE(run_id, step_key)",
+          "UNIQUE(id, run_id)"
+        ],
+        "strict": true,
+        "unique_keys": [
+          [
+            "run_id",
+            "step_key"
+          ],
+          [
+            "id",
+            "run_id"
+          ]
+        ]
+      }
+    },
+    {
+      "id": 12,
+      "references": [
+        9,
+        7,
+        11
+      ],
+      "type": "table",
+      "data": {
+        "name": "answer_values",
+        "was_declared_in_moor": true,
+        "columns": [
+          {
+            "name": "id",
+            "getter_name": "id",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": "NOT NULL PRIMARY KEY",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              "primary-key"
+            ]
+          },
+          {
+            "name": "run_id",
+            "getter_name": "runId",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": "NOT NULL REFERENCES runs(id)ON DELETE CASCADE",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "foreign_key": {
+                  "to": {
+                    "table": "runs",
+                    "column": "id"
+                  },
+                  "initially_deferred": false,
+                  "on_update": null,
+                  "on_delete": "cascade"
+                }
+              }
+            ]
+          },
+          {
+            "name": "answer_id",
+            "getter_name": "answerId",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": "NOT NULL",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "value_key",
+            "getter_name": "valueKey",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL CHECK (length(value_key) > 0)",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "cell_id",
+            "getter_name": "cellId",
+            "moor_type": "int",
+            "nullable": true,
+            "customConstraints": "REFERENCES cells(id)",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "foreign_key": {
+                  "to": {
+                    "table": "cells",
+                    "column": "id"
+                  },
+                  "initially_deferred": false,
+                  "on_update": null,
+                  "on_delete": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "battery_name",
+            "getter_name": "batteryName",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": "CHECK (battery_name IS NULL OR length(battery_name) > 0)",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "number_unscaled",
+            "getter_name": "numberUnscaled",
+            "moor_type": "int",
+            "nullable": true,
+            "customConstraints": "",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "number_scale",
+            "getter_name": "numberScale",
+            "moor_type": "int",
+            "nullable": true,
+            "customConstraints": "CHECK (number_scale IS NULL OR number_scale >= 0)",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "text_value",
+            "getter_name": "textValue",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": "",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": [
+          "CHECK((number_unscaled IS NULL)=(number_scale IS NULL))",
+          "CHECK(cell_id IS NULL OR battery_name IS NULL)",
+          "UNIQUE(id, run_id)",
+          "FOREIGN KEY(answer_id, run_id)REFERENCES answers(id, run_id)ON DELETE CASCADE"
+        ],
+        "strict": true,
+        "unique_keys": [
+          [
+            "id",
+            "run_id"
+          ]
+        ]
+      }
+    },
+    {
+      "id": 13,
+      "references": [
+        12
+      ],
+      "type": "index",
+      "data": {
+        "on": 12,
+        "name": "answer_values_one_per_subject",
+        "sql": "CREATE UNIQUE INDEX answer_values_one_per_subject\n  ON answer_values (answer_id, value_key, ifnull(cell_id, 0), ifnull(battery_name, ''));",
+        "unique": true,
+        "columns": []
+      }
+    },
+    {
+      "id": 14,
+      "references": [
+        9,
+        11,
+        12
+      ],
+      "type": "table",
+      "data": {
+        "name": "recorded_warnings",
+        "was_declared_in_moor": true,
+        "columns": [
+          {
+            "name": "id",
+            "getter_name": "id",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": "NOT NULL PRIMARY KEY",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              "primary-key"
+            ]
+          },
+          {
+            "name": "run_id",
+            "getter_name": "runId",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": "NOT NULL REFERENCES runs(id)ON DELETE CASCADE",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "foreign_key": {
+                  "to": {
+                    "table": "runs",
+                    "column": "id"
+                  },
+                  "initially_deferred": false,
+                  "on_update": null,
+                  "on_delete": "cascade"
+                }
+              }
+            ]
+          },
+          {
+            "name": "answer_id",
+            "getter_name": "answerId",
+            "moor_type": "int",
+            "nullable": true,
+            "customConstraints": "",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "answer_value_id",
+            "getter_name": "answerValueId",
+            "moor_type": "int",
+            "nullable": true,
+            "customConstraints": "",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "level",
+            "getter_name": "level",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL CHECK (level IN ('info', 'warning', 'critical'))",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "cause",
+            "getter_name": "cause",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL CHECK (length(cause) > 0)",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "limit_key",
+            "getter_name": "limitKey",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": "",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "limit_side",
+            "getter_name": "limitSide",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": "CHECK (limit_side IS NULL OR limit_side IN ('low', 'high'))",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "limit_unscaled",
+            "getter_name": "limitUnscaled",
+            "moor_type": "int",
+            "nullable": true,
+            "customConstraints": "",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "limit_scale",
+            "getter_name": "limitScale",
+            "moor_type": "int",
+            "nullable": true,
+            "customConstraints": "CHECK (limit_scale IS NULL OR limit_scale >= 0)",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "limit_unit",
+            "getter_name": "limitUnit",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": "",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "limit_number_raises_level",
+            "getter_name": "limitNumberRaisesLevel",
+            "moor_type": "int",
+            "nullable": true,
+            "customConstraints": "CHECK (limit_number_raises_level IS NULL OR limit_number_raises_level IN (0, 1))",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "limit_source",
+            "getter_name": "limitSource",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": "",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "limit_edited_by_user",
+            "getter_name": "limitEditedByUser",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": "NOT NULL CHECK (limit_edited_by_user IN (0, 1))",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": [
+          "CHECK((limit_unscaled IS NULL)=(limit_scale IS NULL))",
+          "FOREIGN KEY(answer_id, run_id)REFERENCES answers(id, run_id)ON DELETE CASCADE",
+          "FOREIGN KEY(answer_value_id, run_id)REFERENCES answer_values(id, run_id)ON DELETE CASCADE"
+        ],
+        "strict": true
+      }
+    },
+    {
+      "id": 15,
+      "references": [
+        12,
+        11,
+        9
+      ],
+      "type": "view",
+      "data": {
+        "name": "battery_values",
+        "sql": "CREATE VIEW battery_values AS SELECT r.unit_id AS unit_id, v.battery_name AS battery_name, r.id AS run_id, r.status AS status, r.run_date AS run_date, r.run_time AS run_time, a.step_key AS step_key, v.value_key AS value_key, v.number_unscaled AS number_unscaled, v.number_scale AS number_scale FROM answer_values AS v JOIN answers AS a ON a.id = v.answer_id JOIN runs AS r ON r.id = v.run_id WHERE v.battery_name IS NOT NULL AND v.number_unscaled IS NOT NULL",
+        "dart_info_name": "BatteryValues",
+        "columns": [
+          {
+            "name": "unit_id",
+            "getter_name": "unitId",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "battery_name",
+            "getter_name": "batteryName",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "run_id",
+            "getter_name": "runId",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "status",
+            "getter_name": "status",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "run_date",
+            "getter_name": "runDate",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "run_time",
+            "getter_name": "runTime",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "step_key",
+            "getter_name": "stepKey",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "value_key",
+            "getter_name": "valueKey",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "number_unscaled",
+            "getter_name": "numberUnscaled",
+            "moor_type": "int",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "number_scale",
+            "getter_name": "numberScale",
+            "moor_type": "int",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          }
+        ]
+      }
+    },
+    {
+      "id": 16,
+      "references": [
+        7,
+        3
+      ],
+      "type": "trigger",
+      "data": {
+        "on": 7,
+        "references_in_body": [
+          7,
+          3
+        ],
+        "name": "cells_position_on_insert",
+        "sql": "CREATE TRIGGER cells_position_on_insert BEFORE INSERT ON cells\n  WHEN NEW.position > (SELECT cell_count FROM units WHERE id = NEW.unit_id)\nBEGIN\n  SELECT RAISE(ABORT, 'cell position beyond the cells of its unit');\nEND;"
+      }
+    },
+    {
+      "id": 17,
+      "references": [
+        7,
+        3
+      ],
+      "type": "trigger",
+      "data": {
+        "on": 7,
+        "references_in_body": [
+          7,
+          3
+        ],
+        "name": "cells_position_on_update",
+        "sql": "CREATE TRIGGER cells_position_on_update BEFORE UPDATE OF position, unit_id ON cells\n  WHEN NEW.position > (SELECT cell_count FROM units WHERE id = NEW.unit_id)\nBEGIN\n  SELECT RAISE(ABORT, 'cell position beyond the cells of its unit');\nEND;"
+      }
+    },
+    {
+      "id": 18,
+      "references": [
+        9
+      ],
+      "type": "trigger",
+      "data": {
+        "on": 9,
+        "references_in_body": [
+          9
+        ],
+        "name": "runs_closed_no_update",
+        "sql": "CREATE TRIGGER runs_closed_no_update BEFORE UPDATE ON runs\n  WHEN OLD.status IN ('completed', 'aborted')\n    OR EXISTS (SELECT 1 FROM runs x WHERE x.id = NEW.id AND x.id <> OLD.id\n               AND x.status IN ('completed', 'aborted'))\nBEGIN\n  SELECT RAISE(ABORT, 'closed run is immutable: runs');\nEND;"
+      }
+    },
+    {
+      "id": 19,
+      "references": [
+        9
+      ],
+      "type": "trigger",
+      "data": {
+        "on": 9,
+        "references_in_body": [
+          9
+        ],
+        "name": "runs_closed_no_delete",
+        "sql": "CREATE TRIGGER runs_closed_no_delete BEFORE DELETE ON runs\n  WHEN OLD.status IN ('completed', 'aborted')\nBEGIN\n  SELECT RAISE(ABORT, 'closed run is immutable: runs');\nEND;"
+      }
+    },
+    {
+      "id": 20,
+      "references": [
+        9
+      ],
+      "type": "trigger",
+      "data": {
+        "on": 9,
+        "references_in_body": [
+          9
+        ],
+        "name": "runs_closed_no_insert",
+        "sql": "CREATE TRIGGER runs_closed_no_insert BEFORE INSERT ON runs\n  WHEN EXISTS (SELECT 1 FROM runs x WHERE x.id = NEW.id AND x.status IN ('completed', 'aborted'))\nBEGIN\n  SELECT RAISE(ABORT, 'closed run is immutable: runs');\nEND;"
+      }
+    },
+    {
+      "id": 21,
+      "references": [
+        11,
+        9
+      ],
+      "type": "trigger",
+      "data": {
+        "on": 11,
+        "references_in_body": [
+          11,
+          9
+        ],
+        "name": "answers_closed_no_insert",
+        "sql": "CREATE TRIGGER answers_closed_no_insert BEFORE INSERT ON answers\n  WHEN (SELECT status FROM runs WHERE id = NEW.run_id) IN ('completed', 'aborted')\n    OR EXISTS (SELECT 1 FROM answers x JOIN runs r ON r.id = x.run_id\n               WHERE x.id = NEW.id AND r.status IN ('completed', 'aborted'))\nBEGIN\n  SELECT RAISE(ABORT, 'closed run is immutable: answers');\nEND;"
+      }
+    },
+    {
+      "id": 22,
+      "references": [
+        11,
+        9
+      ],
+      "type": "trigger",
+      "data": {
+        "on": 11,
+        "references_in_body": [
+          11,
+          9
+        ],
+        "name": "answers_closed_no_update",
+        "sql": "CREATE TRIGGER answers_closed_no_update BEFORE UPDATE ON answers\n  WHEN (SELECT status FROM runs WHERE id = OLD.run_id) IN ('completed', 'aborted')\n    OR (SELECT status FROM runs WHERE id = NEW.run_id) IN ('completed', 'aborted')\n    OR EXISTS (SELECT 1 FROM answers x JOIN runs r ON r.id = x.run_id\n               WHERE x.id = NEW.id AND x.id <> OLD.id AND r.status IN ('completed', 'aborted'))\nBEGIN\n  SELECT RAISE(ABORT, 'closed run is immutable: answers');\nEND;"
+      }
+    },
+    {
+      "id": 23,
+      "references": [
+        11,
+        9
+      ],
+      "type": "trigger",
+      "data": {
+        "on": 11,
+        "references_in_body": [
+          11,
+          9
+        ],
+        "name": "answers_closed_no_delete",
+        "sql": "CREATE TRIGGER answers_closed_no_delete BEFORE DELETE ON answers\n  WHEN (SELECT status FROM runs WHERE id = OLD.run_id) IN ('completed', 'aborted')\nBEGIN\n  SELECT RAISE(ABORT, 'closed run is immutable: answers');\nEND;"
+      }
+    },
+    {
+      "id": 24,
+      "references": [
+        12,
+        9
+      ],
+      "type": "trigger",
+      "data": {
+        "on": 12,
+        "references_in_body": [
+          12,
+          9
+        ],
+        "name": "answer_values_closed_no_insert",
+        "sql": "CREATE TRIGGER answer_values_closed_no_insert BEFORE INSERT ON answer_values\n  WHEN (SELECT status FROM runs WHERE id = NEW.run_id) IN ('completed', 'aborted')\n    OR EXISTS (SELECT 1 FROM answer_values x JOIN runs r ON r.id = x.run_id\n               WHERE x.id = NEW.id AND r.status IN ('completed', 'aborted'))\nBEGIN\n  SELECT RAISE(ABORT, 'closed run is immutable: answer_values');\nEND;"
+      }
+    },
+    {
+      "id": 25,
+      "references": [
+        12,
+        9
+      ],
+      "type": "trigger",
+      "data": {
+        "on": 12,
+        "references_in_body": [
+          12,
+          9
+        ],
+        "name": "answer_values_closed_no_update",
+        "sql": "CREATE TRIGGER answer_values_closed_no_update BEFORE UPDATE ON answer_values\n  WHEN (SELECT status FROM runs WHERE id = OLD.run_id) IN ('completed', 'aborted')\n    OR (SELECT status FROM runs WHERE id = NEW.run_id) IN ('completed', 'aborted')\n    OR EXISTS (SELECT 1 FROM answer_values x JOIN runs r ON r.id = x.run_id\n               WHERE x.id = NEW.id AND x.id <> OLD.id AND r.status IN ('completed', 'aborted'))\nBEGIN\n  SELECT RAISE(ABORT, 'closed run is immutable: answer_values');\nEND;"
+      }
+    },
+    {
+      "id": 26,
+      "references": [
+        12,
+        9
+      ],
+      "type": "trigger",
+      "data": {
+        "on": 12,
+        "references_in_body": [
+          12,
+          9
+        ],
+        "name": "answer_values_closed_no_delete",
+        "sql": "CREATE TRIGGER answer_values_closed_no_delete BEFORE DELETE ON answer_values\n  WHEN (SELECT status FROM runs WHERE id = OLD.run_id) IN ('completed', 'aborted')\nBEGIN\n  SELECT RAISE(ABORT, 'closed run is immutable: answer_values');\nEND;"
+      }
+    },
+    {
+      "id": 27,
+      "references": [
+        14,
+        9
+      ],
+      "type": "trigger",
+      "data": {
+        "on": 14,
+        "references_in_body": [
+          14,
+          9
+        ],
+        "name": "recorded_warnings_closed_no_insert",
+        "sql": "CREATE TRIGGER recorded_warnings_closed_no_insert BEFORE INSERT ON recorded_warnings\n  WHEN (SELECT status FROM runs WHERE id = NEW.run_id) IN ('completed', 'aborted')\n    OR EXISTS (SELECT 1 FROM recorded_warnings x JOIN runs r ON r.id = x.run_id\n               WHERE x.id = NEW.id AND r.status IN ('completed', 'aborted'))\nBEGIN\n  SELECT RAISE(ABORT, 'closed run is immutable: recorded_warnings');\nEND;"
+      }
+    },
+    {
+      "id": 28,
+      "references": [
+        14,
+        9
+      ],
+      "type": "trigger",
+      "data": {
+        "on": 14,
+        "references_in_body": [
+          14,
+          9
+        ],
+        "name": "recorded_warnings_closed_no_update",
+        "sql": "CREATE TRIGGER recorded_warnings_closed_no_update BEFORE UPDATE ON recorded_warnings\n  WHEN (SELECT status FROM runs WHERE id = OLD.run_id) IN ('completed', 'aborted')\n    OR (SELECT status FROM runs WHERE id = NEW.run_id) IN ('completed', 'aborted')\n    OR EXISTS (SELECT 1 FROM recorded_warnings x JOIN runs r ON r.id = x.run_id\n               WHERE x.id = NEW.id AND x.id <> OLD.id AND r.status IN ('completed', 'aborted'))\nBEGIN\n  SELECT RAISE(ABORT, 'closed run is immutable: recorded_warnings');\nEND;"
+      }
+    },
+    {
+      "id": 29,
+      "references": [
+        14,
+        9
+      ],
+      "type": "trigger",
+      "data": {
+        "on": 14,
+        "references_in_body": [
+          14,
+          9
+        ],
+        "name": "recorded_warnings_closed_no_delete",
+        "sql": "CREATE TRIGGER recorded_warnings_closed_no_delete BEFORE DELETE ON recorded_warnings\n  WHEN (SELECT status FROM runs WHERE id = OLD.run_id) IN ('completed', 'aborted')\nBEGIN\n  SELECT RAISE(ABORT, 'closed run is immutable: recorded_warnings');\nEND;"
+      }
+    }
+  ],
+  "fixed_sql": [
+    {
+      "name": "models",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"models\" (\"id\" INTEGER NOT NULL PRIMARY KEY, \"model_key\" TEXT NOT NULL UNIQUE CHECK (length(model_key) > 0), \"name\" TEXT NOT NULL, \"origin\" TEXT NOT NULL CHECK (origin IN ('shipped', 'created', 'imported'))) STRICT;"
+        }
+      ]
+    },
+    {
+      "name": "model_cell_counts",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"model_cell_counts\" (\"model_id\" INTEGER NOT NULL REFERENCES models(id)ON DELETE CASCADE, \"cell_count\" INTEGER NOT NULL CHECK (cell_count > 0), PRIMARY KEY(model_id, cell_count)) STRICT;"
+        }
+      ]
+    },
+    {
+      "name": "model_hardware_options",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"model_hardware_options\" (\"model_id\" INTEGER NOT NULL REFERENCES models(id)ON DELETE CASCADE, \"option_key\" TEXT NOT NULL CHECK (length(option_key) > 0), PRIMARY KEY(model_id, option_key)) STRICT;"
+        }
+      ]
+    },
+    {
+      "name": "units",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"units\" (\"id\" INTEGER NOT NULL PRIMARY KEY, \"model_id\" INTEGER NOT NULL REFERENCES models(id), \"name\" TEXT NOT NULL, \"cell_count\" INTEGER NOT NULL, UNIQUE(id, model_id), FOREIGN KEY(model_id, cell_count)REFERENCES model_cell_counts(model_id, cell_count)) STRICT;"
+        }
+      ]
+    },
+    {
+      "name": "unit_hardware_options",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"unit_hardware_options\" (\"unit_id\" INTEGER NOT NULL, \"model_id\" INTEGER NOT NULL, \"option_key\" TEXT NOT NULL, PRIMARY KEY(unit_id, option_key), FOREIGN KEY(unit_id, model_id)REFERENCES units(id, model_id)ON DELETE CASCADE, FOREIGN KEY(model_id, option_key)REFERENCES model_hardware_options(model_id, option_key)) STRICT;"
+        }
+      ]
+    },
+    {
+      "name": "cell_types",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"cell_types\" (\"id\" INTEGER NOT NULL PRIMARY KEY, \"type_key\" TEXT NOT NULL UNIQUE CHECK (length(type_key) > 0), \"technology\" TEXT NOT NULL CHECK (technology IN ('galvanic', 'solid_state'))) STRICT;"
+        }
+      ]
+    },
+    {
+      "name": "cell_type_levels",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"cell_type_levels\" (\"id\" INTEGER NOT NULL PRIMARY KEY, \"cell_type_id\" INTEGER NOT NULL REFERENCES cell_types(id)ON DELETE CASCADE, \"level_key\" TEXT NOT NULL CHECK (length(level_key) > 0), \"factor\" TEXT NOT NULL CHECK (length(factor) > 0), \"side\" TEXT NOT NULL CHECK (side IN ('low', 'high')), \"level\" TEXT NOT NULL CHECK (level IN ('info', 'warning', 'critical')), \"value_unscaled\" INTEGER NOT NULL, \"value_scale\" INTEGER NOT NULL CHECK (value_scale >= 0), \"unit\" TEXT NOT NULL, \"number_raises_level\" INTEGER NOT NULL CHECK (number_raises_level IN (0, 1)), \"edited\" INTEGER NOT NULL CHECK (edited IN (0, 1)), UNIQUE(cell_type_id, level_key)) STRICT;"
+        }
+      ]
+    },
+    {
+      "name": "cells",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"cells\" (\"id\" INTEGER NOT NULL PRIMARY KEY, \"unit_id\" INTEGER NOT NULL REFERENCES units(id), \"cell_type_id\" INTEGER NOT NULL REFERENCES cell_types(id), \"position\" INTEGER NOT NULL CHECK (position >= 1), \"manufacture_date\" TEXT CHECK (manufacture_date IS NULL OR manufacture_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]' OR manufacture_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'), \"installation_date\" TEXT CHECK (installation_date IS NULL OR installation_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'), \"removal_date\" TEXT CHECK (removal_date IS NULL OR removal_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'), CHECK(removal_date IS NULL OR installation_date IS NULL OR removal_date >= installation_date)) STRICT;"
+        }
+      ]
+    },
+    {
+      "name": "checklist_definitions",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"checklist_definitions\" (\"id\" INTEGER NOT NULL PRIMARY KEY, \"model_id\" INTEGER NOT NULL REFERENCES models(id), \"definition_key\" TEXT NOT NULL CHECK (length(definition_key) > 0), \"version\" TEXT NOT NULL CHECK (length(version) > 0), \"kind\" TEXT NOT NULL CHECK (kind IN ('checklist', 'reminder')), \"origin\" TEXT NOT NULL CHECK (origin IN ('shipped', 'created', 'imported')), \"altered\" INTEGER NOT NULL CHECK (altered IN (0, 1)), \"copied_from_id\" INTEGER REFERENCES checklist_definitions(id), \"body_json\" TEXT NOT NULL CHECK (json_valid(body_json)), UNIQUE(origin, definition_key, version)) STRICT;"
+        }
+      ]
+    },
+    {
+      "name": "runs",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"runs\" (\"id\" INTEGER NOT NULL PRIMARY KEY, \"unit_id\" INTEGER NOT NULL REFERENCES units(id), \"definition_id\" INTEGER NOT NULL REFERENCES checklist_definitions(id), \"status\" TEXT NOT NULL CHECK (status IN ('in_progress', 'completed', 'aborted')), \"abort_reason\" TEXT CHECK (abort_reason IS NULL OR status = 'aborted'), \"run_date\" TEXT NOT NULL CHECK (run_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'), \"run_time\" TEXT CHECK (run_time IS NULL OR run_time GLOB '[0-9][0-9]:[0-9][0-9]'), \"diver_name\" TEXT, \"origin\" TEXT NOT NULL CHECK (origin IN ('app', 'typed', 'scanned')), \"notes\" TEXT, \"location\" TEXT, \"buddy\" TEXT, \"definition_json\" TEXT NOT NULL CHECK (json_valid(definition_json)), \"cell_types_json\" TEXT CHECK (cell_types_json IS NULL OR json_valid(cell_types_json)), \"altered\" INTEGER NOT NULL CHECK (altered IN (0, 1)), \"content_hash\" TEXT CHECK (content_hash IS NULL OR length(content_hash) > 0), \"started_at\" INTEGER NOT NULL, \"last_changed_at\" INTEGER NOT NULL, CHECK(status = 'in_progress' OR content_hash IS NOT NULL)) STRICT;"
+        }
+      ]
+    },
+    {
+      "name": "runs_one_in_progress",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE UNIQUE INDEX runs_one_in_progress ON runs (status) WHERE status = 'in_progress'"
+        }
+      ]
+    },
+    {
+      "name": "answers",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"answers\" (\"id\" INTEGER NOT NULL PRIMARY KEY, \"run_id\" INTEGER NOT NULL REFERENCES runs(id)ON DELETE CASCADE, \"step_key\" TEXT NOT NULL CHECK (length(step_key) > 0), \"state\" TEXT NOT NULL CHECK (state IN ('not_answered', 'passed', 'failed', 'skipped')), \"timer_started_at\" INTEGER, \"held_ms\" INTEGER CHECK (held_ms IS NULL OR held_ms >= 0), UNIQUE(run_id, step_key), UNIQUE(id, run_id)) STRICT;"
+        }
+      ]
+    },
+    {
+      "name": "answer_values",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"answer_values\" (\"id\" INTEGER NOT NULL PRIMARY KEY, \"run_id\" INTEGER NOT NULL REFERENCES runs(id)ON DELETE CASCADE, \"answer_id\" INTEGER NOT NULL, \"value_key\" TEXT NOT NULL CHECK (length(value_key) > 0), \"cell_id\" INTEGER REFERENCES cells(id), \"battery_name\" TEXT CHECK (battery_name IS NULL OR length(battery_name) > 0), \"number_unscaled\" INTEGER, \"number_scale\" INTEGER CHECK (number_scale IS NULL OR number_scale >= 0), \"text_value\" TEXT, CHECK((number_unscaled IS NULL)=(number_scale IS NULL)), CHECK(cell_id IS NULL OR battery_name IS NULL), UNIQUE(id, run_id), FOREIGN KEY(answer_id, run_id)REFERENCES answers(id, run_id)ON DELETE CASCADE) STRICT;"
+        }
+      ]
+    },
+    {
+      "name": "answer_values_one_per_subject",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE UNIQUE INDEX answer_values_one_per_subject ON answer_values (answer_id, value_key, ifnull(cell_id, 0), ifnull(battery_name, ''))"
+        }
+      ]
+    },
+    {
+      "name": "recorded_warnings",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"recorded_warnings\" (\"id\" INTEGER NOT NULL PRIMARY KEY, \"run_id\" INTEGER NOT NULL REFERENCES runs(id)ON DELETE CASCADE, \"answer_id\" INTEGER, \"answer_value_id\" INTEGER, \"level\" TEXT NOT NULL CHECK (level IN ('info', 'warning', 'critical')), \"cause\" TEXT NOT NULL CHECK (length(cause) > 0), \"limit_key\" TEXT, \"limit_side\" TEXT CHECK (limit_side IS NULL OR limit_side IN ('low', 'high')), \"limit_unscaled\" INTEGER, \"limit_scale\" INTEGER CHECK (limit_scale IS NULL OR limit_scale >= 0), \"limit_unit\" TEXT, \"limit_number_raises_level\" INTEGER CHECK (limit_number_raises_level IS NULL OR limit_number_raises_level IN (0, 1)), \"limit_source\" TEXT, \"limit_edited_by_user\" INTEGER NOT NULL CHECK (limit_edited_by_user IN (0, 1)), CHECK((limit_unscaled IS NULL)=(limit_scale IS NULL)), FOREIGN KEY(answer_id, run_id)REFERENCES answers(id, run_id)ON DELETE CASCADE, FOREIGN KEY(answer_value_id, run_id)REFERENCES answer_values(id, run_id)ON DELETE CASCADE) STRICT;"
+        }
+      ]
+    },
+    {
+      "name": "battery_values",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE VIEW battery_values AS SELECT r.unit_id AS unit_id, v.battery_name AS battery_name, r.id AS run_id, r.status AS status, r.run_date AS run_date, r.run_time AS run_time, a.step_key AS step_key, v.value_key AS value_key, v.number_unscaled AS number_unscaled, v.number_scale AS number_scale FROM answer_values AS v JOIN answers AS a ON a.id = v.answer_id JOIN runs AS r ON r.id = v.run_id WHERE v.battery_name IS NOT NULL AND v.number_unscaled IS NOT NULL"
+        }
+      ]
+    },
+    {
+      "name": "cells_position_on_insert",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TRIGGER cells_position_on_insert BEFORE INSERT ON cells WHEN NEW.position > (SELECT cell_count FROM units WHERE id = NEW.unit_id) BEGIN SELECT RAISE (ABORT, 'cell position beyond the cells of its unit');END"
+        }
+      ]
+    },
+    {
+      "name": "cells_position_on_update",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TRIGGER cells_position_on_update BEFORE UPDATE OF position, unit_id ON cells WHEN NEW.position > (SELECT cell_count FROM units WHERE id = NEW.unit_id) BEGIN SELECT RAISE (ABORT, 'cell position beyond the cells of its unit');END"
+        }
+      ]
+    },
+    {
+      "name": "runs_closed_no_update",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TRIGGER runs_closed_no_update BEFORE UPDATE ON runs WHEN OLD.status IN ('completed', 'aborted') OR EXISTS (SELECT 1 FROM runs AS x WHERE x.id = NEW.id AND x.id <> OLD.id AND x.status IN ('completed', 'aborted')) BEGIN SELECT RAISE (ABORT, 'closed run is immutable: runs');END"
+        }
+      ]
+    },
+    {
+      "name": "runs_closed_no_delete",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TRIGGER runs_closed_no_delete BEFORE DELETE ON runs WHEN OLD.status IN ('completed', 'aborted') BEGIN SELECT RAISE (ABORT, 'closed run is immutable: runs');END"
+        }
+      ]
+    },
+    {
+      "name": "runs_closed_no_insert",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TRIGGER runs_closed_no_insert BEFORE INSERT ON runs WHEN EXISTS (SELECT 1 FROM runs AS x WHERE x.id = NEW.id AND x.status IN ('completed', 'aborted')) BEGIN SELECT RAISE (ABORT, 'closed run is immutable: runs');END"
+        }
+      ]
+    },
+    {
+      "name": "answers_closed_no_insert",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TRIGGER answers_closed_no_insert BEFORE INSERT ON answers WHEN (SELECT status FROM runs WHERE id = NEW.run_id) IN ('completed', 'aborted') OR EXISTS (SELECT 1 FROM answers AS x JOIN runs AS r ON r.id = x.run_id WHERE x.id = NEW.id AND r.status IN ('completed', 'aborted')) BEGIN SELECT RAISE (ABORT, 'closed run is immutable: answers');END"
+        }
+      ]
+    },
+    {
+      "name": "answers_closed_no_update",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TRIGGER answers_closed_no_update BEFORE UPDATE ON answers WHEN (SELECT status FROM runs WHERE id = OLD.run_id) IN ('completed', 'aborted') OR (SELECT status FROM runs WHERE id = NEW.run_id) IN ('completed', 'aborted') OR EXISTS (SELECT 1 FROM answers AS x JOIN runs AS r ON r.id = x.run_id WHERE x.id = NEW.id AND x.id <> OLD.id AND r.status IN ('completed', 'aborted')) BEGIN SELECT RAISE (ABORT, 'closed run is immutable: answers');END"
+        }
+      ]
+    },
+    {
+      "name": "answers_closed_no_delete",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TRIGGER answers_closed_no_delete BEFORE DELETE ON answers WHEN (SELECT status FROM runs WHERE id = OLD.run_id) IN ('completed', 'aborted') BEGIN SELECT RAISE (ABORT, 'closed run is immutable: answers');END"
+        }
+      ]
+    },
+    {
+      "name": "answer_values_closed_no_insert",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TRIGGER answer_values_closed_no_insert BEFORE INSERT ON answer_values WHEN (SELECT status FROM runs WHERE id = NEW.run_id) IN ('completed', 'aborted') OR EXISTS (SELECT 1 FROM answer_values AS x JOIN runs AS r ON r.id = x.run_id WHERE x.id = NEW.id AND r.status IN ('completed', 'aborted')) BEGIN SELECT RAISE (ABORT, 'closed run is immutable: answer_values');END"
+        }
+      ]
+    },
+    {
+      "name": "answer_values_closed_no_update",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TRIGGER answer_values_closed_no_update BEFORE UPDATE ON answer_values WHEN (SELECT status FROM runs WHERE id = OLD.run_id) IN ('completed', 'aborted') OR (SELECT status FROM runs WHERE id = NEW.run_id) IN ('completed', 'aborted') OR EXISTS (SELECT 1 FROM answer_values AS x JOIN runs AS r ON r.id = x.run_id WHERE x.id = NEW.id AND x.id <> OLD.id AND r.status IN ('completed', 'aborted')) BEGIN SELECT RAISE (ABORT, 'closed run is immutable: answer_values');END"
+        }
+      ]
+    },
+    {
+      "name": "answer_values_closed_no_delete",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TRIGGER answer_values_closed_no_delete BEFORE DELETE ON answer_values WHEN (SELECT status FROM runs WHERE id = OLD.run_id) IN ('completed', 'aborted') BEGIN SELECT RAISE (ABORT, 'closed run is immutable: answer_values');END"
+        }
+      ]
+    },
+    {
+      "name": "recorded_warnings_closed_no_insert",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TRIGGER recorded_warnings_closed_no_insert BEFORE INSERT ON recorded_warnings WHEN (SELECT status FROM runs WHERE id = NEW.run_id) IN ('completed', 'aborted') OR EXISTS (SELECT 1 FROM recorded_warnings AS x JOIN runs AS r ON r.id = x.run_id WHERE x.id = NEW.id AND r.status IN ('completed', 'aborted')) BEGIN SELECT RAISE (ABORT, 'closed run is immutable: recorded_warnings');END"
+        }
+      ]
+    },
+    {
+      "name": "recorded_warnings_closed_no_update",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TRIGGER recorded_warnings_closed_no_update BEFORE UPDATE ON recorded_warnings WHEN (SELECT status FROM runs WHERE id = OLD.run_id) IN ('completed', 'aborted') OR (SELECT status FROM runs WHERE id = NEW.run_id) IN ('completed', 'aborted') OR EXISTS (SELECT 1 FROM recorded_warnings AS x JOIN runs AS r ON r.id = x.run_id WHERE x.id = NEW.id AND x.id <> OLD.id AND r.status IN ('completed', 'aborted')) BEGIN SELECT RAISE (ABORT, 'closed run is immutable: recorded_warnings');END"
+        }
+      ]
+    },
+    {
+      "name": "recorded_warnings_closed_no_delete",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TRIGGER recorded_warnings_closed_no_delete BEFORE DELETE ON recorded_warnings WHEN (SELECT status FROM runs WHERE id = OLD.run_id) IN ('completed', 'aborted') BEGIN SELECT RAISE (ABORT, 'closed run is immutable: recorded_warnings');END"
+        }
+      ]
+    }
+  ]
+}

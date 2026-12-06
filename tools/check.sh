@@ -83,6 +83,20 @@ fi
 step "packages, exactly the versions of pubspec.lock"
 same_after "$F" pub get --enforce-lockfile -- pubspec.lock
 
+step "the database: its generated code, and the schema of each version kept in drift_schemas/"
+# The code of lib/data/db/schema.drift (docs/step-7/database.md). Its log is shown only when it fails.
+"$D" run build_runner build > build/build_runner.log 2>&1 || { cat build/build_runner.log; false; }
+# The schema of the current version must be the one kept for it: a change of the schema is a new
+# version, kept with its migration and its test ("Adding a schema version" in docs/step-7/database.md).
+rm -rf build/schema-dump
+"$D" run drift_dev schema dump lib/data/db/app_database.dart build/schema-dump/ > /dev/null
+for dumped in build/schema-dump/*.json; do
+  cmp "$dumped" "drift_schemas/app_database/$(basename "$dumped")" || { echo "the schema changed: add a version, see docs/step-7/database.md"; false; }
+done
+# The helpers of the migration tests, one per kept version.
+rm -rf test/data/db/generated && mkdir -p test/data/db/generated
+"$D" run drift_dev schema generate drift_schemas/app_database/ test/data/db/generated/ > /dev/null
+
 step "translations: generated, and every text exists in the five languages"
 "$F" gen-l10n > /dev/null
 test "$(jq 'length' build/untranslated.json)" = "0"
