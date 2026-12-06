@@ -48,6 +48,10 @@ Generated from cell-types.md by tools/content/sheet.py view. A reading copy: the
 | GR7 | level of the warning that a cell has no manufacture date, shown as long as the date is empty | info |  |  | Q4 |  |
 | GR8 | level of a failed step that is optional | warning |  |  |  |  |
 | GR9 | level of a failed step that is mandatory, which means every step that is not optional | critical |  |  |  |  |
+| GR10 | level of a timed test stopped before its duration, the pre-breathe included | warning |  |  |  |  |
+| GR11 | level of a positive check or a negative check whose time defined by the checklist is not reached | critical |  |  |  |  |
+| GR12 | level of the warning that a cell has no installation date | info |  |  |  |  |
+| GR13 | level of the warning when a solid state sensor reads 0 mV in air | critical |  |  |  |  |
 
 ## Questions for Arnaud: still open (4)
 

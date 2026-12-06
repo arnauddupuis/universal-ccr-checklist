@@ -3,7 +3,7 @@
 - Sheet: cell types
 - Format: 2
 - Version: 1
-- Last numbers: CT2 LV9 WD1 WP4 GR9 Q4
+- Last numbers: CT2 LV9 WD1 WP4 GR13 Q4
 - Removed: none
 
 ## Cell types
@@ -216,6 +216,30 @@
 - What: level of a failed step that is mandatory, which means every step that is not optional
 - Value: critical
   - Origin: REQ "A failed step is a warning if the step is optional and a critical warning if it is mandatory, which means every step that is not optional."
+- Arnaud:
+
+### General rule GR10
+- What: level of a timed test stopped before its duration, the pre-breathe included
+- Value: warning
+  - Origin: REQ "A timed test stopped before its duration is recorded and is a warning; this includes the pre-breathe."
+- Arnaud:
+
+### General rule GR11
+- What: level of a positive check or a negative check whose time defined by the checklist is not reached
+- Value: critical
+  - Origin: REQ "For the positive and negative checks, if the time defined by the checklist is not reached, it is a critical warning."
+- Arnaud:
+
+### General rule GR12
+- What: level of the warning that a cell has no installation date
+- Value: info
+  - Origin: REQ "A cell without an installation date gets a warning that says so. It is an info (blue): if the cell is too old, the linearity check will show it."
+- Arnaud:
+
+### General rule GR13
+- What: level of the warning when a solid state sensor reads 0 mV in air
+- Value: critical
+  - Origin: REQ "When a solid state sensor reads 0 mV in air, it is a critical warning: the potential causes are multiple (lack of power, faulty wiring, sensor failure, reversed polarity, etc.) but are all life threatening."
 - Arnaud:
 
 ## Questions for Arnaud
