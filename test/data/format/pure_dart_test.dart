@@ -86,13 +86,15 @@ void main() {
     });
   });
 
-  test('no number of a limit, a duration or a formula of a content sheet is '
+  test('no number of a limit, a duration, a formula or a count of cells of a '
+      'content sheet is '
       'written in lib/data/format', () {
     // The numbers are read from the lines of docs/content that give a
-    // limit, a duration, a general rule or a formula: the quoted printed
-    // words, and the decisions once their `? (Qn)` are removed. Whole
-    // numbers below 10 are left out: they are counts and indexes of the
-    // code everywhere.
+    // limit, a duration, a general rule, a formula or the numbers of cells:
+    // the quoted printed words, and the decisions once their `? (Qn)` are
+    // removed. A whole number below 10 is looked for only as an example of
+    // a message ("such as 3", "3" between quotes): such numbers are counts
+    // and indexes everywhere in the code.
     final number = RegExp(r'[0-9]*\.?[0-9]+');
     final numbers = <String>{};
     for (final sheet in Directory(
@@ -107,7 +109,7 @@ void main() {
       for (final line in sheet.readAsLinesSync()) {
         final m = RegExp(
           r'^\s*- (Printed limit|Printed duration|Limit|Limit V\d+|Duration|'
-          r'Value|Formula): (.*)$',
+          r'Value|Formula|Cells allowed|Cells by default): (.*)$',
         ).firstMatch(line);
         if (m == null) continue;
         final printed = m[1]!.startsWith('Printed');
@@ -116,9 +118,7 @@ void main() {
             ? (value.contains('"') ? value.substring(value.indexOf('"')) : '')
             : value.replaceAll(RegExp(r'\? \(Q\d+\)'), '');
         for (final n in number.allMatches(part)) {
-          final text = n[0]!;
-          if (!text.contains('.') && int.parse(text) < 10) continue;
-          numbers.add(text);
+          numbers.add(n[0]!);
         }
       }
     }
@@ -128,7 +128,14 @@ void main() {
         .whereType<File>()
         .map((f) => (f.path, f.readAsStringSync()));
     for (final n in numbers) {
-      final token = RegExp('(?<![0-9.])${RegExp.escape(n)}(?![0-9])');
+      final small = !n.contains('.') && int.parse(n) < 10;
+      final token = small
+          ? RegExp(
+              r'(such as |")'
+              '$n'
+              r'(?![0-9]|\.[0-9])',
+            )
+          : RegExp('(?<![0-9.])${RegExp.escape(n)}(?![0-9])');
       for (final (path, text) in code) {
         expect(token.hasMatch(text), isFalse, reason: '$n in $path');
       }

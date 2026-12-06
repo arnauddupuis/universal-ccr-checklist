@@ -346,13 +346,13 @@ class FormatReader {
   }
 
   /// Reads a whole number of at least [minimum]. A number written with a
-  /// point, such as 2.0, is refused.
+  /// point is refused.
   Read<int> whole(Object? value, String path, {int minimum = 0}) {
     if (value is! int) {
       fail(
         path,
         FormatMessage.mustBeWhole,
-        'Must be a whole number written without a point, such as 3.',
+        'Must be a whole number written without a point.',
       );
       return null;
     }

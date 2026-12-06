@@ -1734,9 +1734,17 @@ void main() {
           expect(e.message, isNotEmpty);
           expect(e.message.trim().endsWith('.'), isTrue, reason: e.message);
           expect(e.message.length, lessThan(400), reason: e.message);
+          // No internal name of the decoder, and no empty list printed.
+          expect(e.message, isNot(contains('"source ')), reason: e.message);
+          expect(e.message, isNot(contains(': .')), reason: e.message);
         }
       });
     }
+  });
+
+  test('a byte order mark is named in its message', () {
+    final errors = modelText('\uFEFF${jsonEncode(fullModelJson())}');
+    expect(errors.single.message, contains('byte order mark (U+FEFF)'));
   });
 
   test('every message of the decoder is produced by a malformed file', () {
