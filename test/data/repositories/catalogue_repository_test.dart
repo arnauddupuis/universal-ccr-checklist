@@ -1,0 +1,174 @@
+// The catalogue of what the application ships, read from the database
+// (docs/step-7/seeding.md, "What the home screen reads"). Every file is an
+// invented TEST FIXTURE (test/data/format/fixtures.dart).
+import 'package:flutter_test/flutter_test.dart';
+import 'package:universal_ccr_checklist/data/db/local_database.dart';
+import 'package:universal_ccr_checklist/data/format/format_model.dart';
+import 'package:universal_ccr_checklist/data/format/format_values.dart';
+import 'package:universal_ccr_checklist/data/repositories/catalogue_repository.dart';
+import 'package:universal_ccr_checklist/data/seeding/seeding.dart';
+import 'package:universal_ccr_checklist/data/seeding/shipped_content.dart';
+
+import '../db/support.dart' hide seed;
+import '../seeding/support.dart';
+
+Future<(LocalDatabase, CatalogueRepository)> _seeded(
+  List<ShippedFile> files,
+) async {
+  final db = await openIn(testFolder());
+  final content = decodeShippedFiles(files);
+  await seedShippedContent(db, content);
+  return (
+    db,
+    DatabaseCatalogueRepository(
+      database: db,
+      cellTypes: content.cellTypes,
+      appTexts: content.appTexts,
+    ),
+  );
+}
+
+void main() {
+  test(
+    'MOD-01b "Checklists are attached to a model.": each shipped model, '
+    'by its identifier, with its lists in the order of its file, their '
+    'titles and kinds as the file gives them, and the state of its sheet',
+    () async {
+      final (db, catalogue) = await _seeded(inventedFiles());
+      final models = await catalogue.shippedModels();
+      expect(models.map((m) => m.modelKey), ['mini', 'trial']);
+      final mini = models.first;
+      expect(mini.sheet, SheetStatus.sealed);
+      expect(mini.defaultLanguage, 'en');
+      final trial = models.last;
+      expect(trial.sheet, SheetStatus.draft);
+      expect(
+        trial.name,
+        Known(
+          LocalizedText({
+            'en': 'Invented rebreather',
+            'fr': 'Recycleur inventé',
+          }),
+        ),
+      );
+      expect(trial.lists.map((l) => l.listKey), [
+        'trial.L1',
+        'trial.L2',
+        'trial.L3',
+        'trial.L4',
+      ]);
+      expect(trial.lists.first.kind, const Known(ListKind.checklist));
+      expect(trial.lists[1].kind, const Known(ListKind.reminder));
+      expect(trial.lists[2].title, const Undecided<LocalizedText>('trial.Q22'));
+      expect(trial.lists[2].kind, const Undecided<ListKind>('trial.Q22'));
+      final stored = {
+        for (final d in await db.definitionsOf(
+          (await db.models()).singleWhere((m) => m.modelKey == 'trial').id,
+        ))
+          d.definitionKey: d.id,
+      };
+      expect(
+        trial.lists.map((l) => l.definitionId),
+        trial.lists.map((l) => stored[l.listKey]),
+      );
+      await db.close();
+    },
+  );
+
+  test('what is retired, an older version, and the models of the user are '
+      'not listed', () async {
+    final (db, catalogue) = await _seeded(inventedFiles());
+    await db.addModel(
+      NewModel(
+        modelKey: 'invented-user-model',
+        name: 'Invented model of the user',
+        origin: Origin.created,
+        cellCounts: {3},
+      ),
+    );
+    final content = decodeShippedFiles(
+      inventedFiles(
+        models: {
+          'trial.json': mutate(fullModelJson(), r'$.lists[3].version', 2),
+        },
+      ),
+    );
+    await seedShippedContent(db, content);
+    final models = await catalogue.shippedModels();
+    expect(models.map((m) => m.modelKey), ['trial']);
+    final lists = models.single.lists;
+    expect(lists.map((l) => l.listKey), [
+      'trial.L1',
+      'trial.L2',
+      'trial.L3',
+      'trial.L4',
+    ]);
+    final l4 = (await db.definitionsOf(
+      (await db.models()).singleWhere((m) => m.modelKey == 'trial').id,
+    )).singleWhere((d) => d.definitionKey == 'trial.L4' && d.version == '2');
+    expect(lists.last.definitionId, l4.id);
+    await db.close();
+  });
+
+  test('a stored list that cannot be read back, or that its body does not '
+      'hold, is a failure, never a list shown otherwise', () async {
+    final (db, catalogue) = await _seeded(inventedFiles());
+    final mini = (await db.models()).singleWhere((m) => m.modelKey == 'mini');
+    final definition = (await db.definitionsOf(mini.id)).single;
+    // The rows only: a body that no longer holds the list.
+    final rows = shippedRowsOf(decodeShippedFiles(inventedFiles()));
+    await db.writeShippedContent(
+      ShippedContentRows(
+        models: rows.models,
+        definitions: [
+          for (final d in rows.definitions)
+            d.definitionKey == definition.definitionKey
+                ? ShippedDefinitionRow(
+                    modelKey: d.modelKey,
+                    definitionKey: d.definitionKey,
+                    version: d.version,
+                    kind: d.kind,
+                    bodyJson: fileText(
+                      mutate(sealedModelJson(), r'$.lists[0].id', 'mini.L2'),
+                    ),
+                  )
+                : d,
+        ],
+        cellTypes: rows.cellTypes,
+        levels: rows.levels,
+      ),
+    );
+    await expectLater(
+      catalogue.shippedModels(),
+      throwsA(
+        isA<CatalogueException>()
+            .having((e) => e.definitionId, 'definition', definition.id)
+            .having((e) => '$e', 'text', contains('${definition.id}')),
+      ),
+    );
+    await db.writeShippedContent(
+      ShippedContentRows(
+        models: rows.models,
+        definitions: [
+          for (final d in rows.definitions)
+            d.definitionKey == definition.definitionKey
+                ? ShippedDefinitionRow(
+                    modelKey: d.modelKey,
+                    definitionKey: d.definitionKey,
+                    version: d.version,
+                    kind: d.kind,
+                    bodyJson: '{"invented": "not a model file"}',
+                  )
+                : d,
+        ],
+        cellTypes: rows.cellTypes,
+        levels: rows.levels,
+      ),
+    );
+    await expectLater(
+      catalogue.shippedModels(),
+      throwsA(isA<CatalogueException>()),
+    );
+    await db.close();
+  });
+}
