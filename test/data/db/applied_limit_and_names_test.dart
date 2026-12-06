@@ -6,6 +6,7 @@
 // Every value is an invented TEST FIXTURE (support.dart).
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/sqlite3.dart' as raw;
+import 'package:universal_ccr_checklist/core/dates/calendar_date.dart';
 import 'package:universal_ccr_checklist/core/numbers/exact_decimal.dart';
 import 'package:universal_ccr_checklist/data/db/local_database.dart';
 
@@ -73,9 +74,33 @@ void main() {
     );
     await db.abortRun(run, reason: null);
     expect(await db.verifyRunHash(run), isNull);
+    // The database refuses a change of the tolerance of a warning of the
+    // aborted run, on any connection: the distance, its scale, and whether
+    // a value exactly at the distance raises the level.
+    final tool = rawOpen(dir);
+    for (final change in [
+      'limit_distance_unscaled = 75',
+      'limit_distance_scale = 1',
+      'limit_distance_raises_level = 0',
+    ]) {
+      expect(
+        () =>
+            tool.execute('UPDATE recorded_warnings SET $change WHERE id = $id'),
+        throwsA(
+          isA<raw.SqliteException>().having(
+            (e) => e.extendedResultCode,
+            'code',
+            raw.SqlExtendedError.SQLITE_CONSTRAINT_TRIGGER,
+          ),
+        ),
+        reason: change,
+      );
+    }
+    expect((await db.warningsOf(run)).single, row);
+    expect(await db.verifyRunHash(run), isNull);
     // The distance is in the canonical form: changed behind the triggers,
     // the run no longer matches.
-    rawOpen(dir)
+    tool
       ..execute('DROP TRIGGER recorded_warnings_closed_no_update')
       ..execute(
         'UPDATE recorded_warnings SET limit_distance_raises_level = 0 '
@@ -182,15 +207,21 @@ void main() {
     );
     expect(await db.cellTypes(), hasLength(1));
     final run = await startInventedRun(db, s);
-    for (final field in [
-      RunTextField.diverName,
-      RunTextField.buddy,
-      RunTextField.location,
-    ]) {
-      await expectLater(
-        db.saveRunText(run, field, ''),
-        check,
-        reason: '$field',
+    // The schema refuses an empty name of the diver, buddy or place; the
+    // layer stores one as nothing (the test below).
+    for (final column in ['diver_name', 'buddy', 'location']) {
+      expect(
+        () =>
+            rawOpen(dir)
+                .execute("UPDATE runs SET $column = '' WHERE id = $run"),
+        throwsA(
+          isA<raw.SqliteException>().having(
+            (e) => e.extendedResultCode,
+            'code',
+            raw.SqlExtendedError.SQLITE_CONSTRAINT_CHECK,
+          ),
+        ),
+        reason: column,
       );
     }
     for (final limit in [
@@ -230,6 +261,42 @@ void main() {
         reason: statement,
       );
     }
+    await db.close();
+  });
+
+  test('an empty text given for the name of the diver, the location or the '
+      'buddy is stored as nothing (NULL), so that a screen that clears the '
+      'field is never refused (review of the correction round of part b, '
+      'database R-a)', () async {
+    final dir = testFolder();
+    final db = await openIn(dir);
+    final s = await seed(db);
+    final run = await db.startRun(
+      NewRun(
+        unitId: s.unitId,
+        definitionId: s.definitionId,
+        date: CalendarDate(2026, 1, 2),
+        origin: RunOrigin.app,
+        diverName: '',
+        cellTypesJson: inventedCellTypesJson,
+        appTextsJson: inventedAppTextsJson,
+      ),
+    );
+    expect((await db.run(run))!.diverName, isNull);
+    final fields = {
+      RunTextField.diverName: (RunRow r) => r.diverName,
+      RunTextField.location: (RunRow r) => r.location,
+      RunTextField.buddy: (RunRow r) => r.buddy,
+    };
+    for (final MapEntry(key: field, value: read) in fields.entries) {
+      await db.saveRunText(run, field, 'Invented text');
+      expect(read((await db.run(run))!), 'Invented text', reason: '$field');
+      await db.saveRunText(run, field, '');
+      expect(read((await db.run(run))!), isNull, reason: '$field');
+    }
+    // The notes keep an empty text as it is given.
+    await db.saveRunText(run, RunTextField.notes, '');
+    expect((await db.run(run))!.notes, '');
     await db.close();
   });
 }

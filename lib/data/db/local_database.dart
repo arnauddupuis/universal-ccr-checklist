@@ -849,7 +849,8 @@ class NewRun with _ValueEquality {
   /// How it is entered.
   final RunOrigin origin;
 
-  /// The diver's name, if known.
+  /// The diver's name, if known. An empty name is stored as nothing (NULL),
+  /// as null is.
   final String? diverName;
 
   /// The frozen copy of the cell types file it is judged with, as JSON text,
@@ -1676,7 +1677,9 @@ class ConnectionSettings with _ValueEquality {
 ///
 /// Every text that a method writes (a key, a name, a JSON text, a step or a
 /// value key, a battery name, a text of a run or of a value, a cause, a
-/// reason...) is stored and read back exactly as it is given, or refused: a
+/// reason...) is stored and read back exactly as it is given, or refused
+/// (one exception: an empty diver's name, location or buddy of a run is
+/// stored as nothing, [saveRunText] and [NewRun.diverName]): a
 /// text that holds half of a character (a lone UTF-16 surrogate, which UTF-8
 /// cannot encode and SQLite would store as U+FFFD), or that starts with
 /// U+FEFF (which SQLite stores but Dart's UTF-8 decoder drops when the text
@@ -1746,9 +1749,13 @@ abstract interface class LocalDatabase {
   /// [StateError] when there is no such level; an [ArgumentError], before
   /// anything is written, for a limit that is not a bound or a tolerance, a
   /// level whose limit is that of a part of a worksheet definition, a level
-  /// of a quantity that the file format does not know, and a unit that is
-  /// not one of the quantity of the level (docs/step-7/checklist-format.md,
-  /// "The cell types file").
+  /// of a quantity that the file format does not know, a unit that is not
+  /// one of the quantity of the level (docs/step-7/checklist-format.md,
+  /// "The cell types file"), and a number that the file format cannot write
+  /// (a sign, or more characters or digits than the format allows), so that
+  /// every edit can be frozen in a run. The edit is made for the place of
+  /// the level as the row holds it (what it applies to, its cell type, its
+  /// quantity), which the seeding then leaves as it is.
   Future<void> editLevel(int levelId, LevelLimit limit);
 
   /// Adds a cell. Throws a [ConstraintViolationException]: for a unit or a
@@ -1812,7 +1819,10 @@ abstract interface class LocalDatabase {
   /// The run in progress, or null.
   Future<RunRow?> runInProgress();
 
-  /// Saves one text field of a run in progress. Throws a
+  /// Saves one text field of a run in progress. An empty [text] given for
+  /// the diver's name, the location or the buddy is stored as nothing
+  /// (NULL), as null is, so that a screen that clears one of these fields
+  /// is never refused; the notes are stored as given. Throws a
   /// [ClosedRunException] for a completed or aborted run, a [StateError]
   /// when there is no such run.
   Future<void> saveRunText(int runId, RunTextField field, String? text);
@@ -1907,7 +1917,8 @@ abstract interface class LocalDatabase {
   /// it is written, or nothing (docs/step-7/seeding.md). Only what differs
   /// is written, by `INSERT` of a new row or `UPDATE` of an existing one,
   /// never by `REPLACE`, an upsert or `INSERT OR IGNORE`; a level that the
-  /// user edited keeps its edit; a shipped row that [rows] no longer holds
+  /// user edited keeps its edit and the place it was made for (only
+  /// `retired` follows [rows]); a shipped row that [rows] no longer holds
   /// is kept and marked retired; a number of cells or a hardware option
   /// that a model no longer allows is deleted only when no unit uses it.
   /// Throws a [StateError] when a model of the user holds the key of a

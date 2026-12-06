@@ -182,6 +182,33 @@ void main() {
         expect(seen.where((t) => t == en.homeDraftNotice).toSet(), {
           en.homeDraftNotice,
         });
+        // One notice under each model that is a draft, and none under the
+        // others (review of the correction round of part b, start-up D):
+        // each section is found by the key of its model, scrolled to.
+        final draftKeys = {for (final m in drafts) m.loaded.file.model.id};
+        if (scrollable.evaluate().isNotEmpty) {
+          tester.state<ScrollableState>(scrollable.first).position.jumpTo(0);
+          await tester.pumpAndSettle();
+        }
+        // The home screen lists the models by key.
+        final keys = [for (final m in content.models) m.loaded.file.model.id]
+          ..sort();
+        for (final key in keys) {
+          final section = find.byKey(ValueKey('model:$key'));
+          if (scrollable.evaluate().isNotEmpty) {
+            await tester.scrollUntilVisible(
+              section,
+              100,
+              scrollable: scrollable.first,
+            );
+          }
+          expect(section, findsOneWidget, reason: key);
+          expect(
+            find.descendant(of: section, matching: _notice),
+            findsNWidgets(draftKeys.contains(key) ? 1 : 0),
+            reason: key,
+          );
+        }
         if (undecidedTitles.isNotEmpty) {
           expect(seen, contains(en.homeTitleNotDecided));
         }

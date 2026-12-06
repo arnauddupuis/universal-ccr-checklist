@@ -15,11 +15,11 @@ import '../seeding/shipped_content.dart';
 /// from its own row").
 ///
 /// It builds the copies of the cell types file as it applies now and of the
-/// application texts file from the shipped [content] and the levels of
-/// [database] (`frozenCopiesOf`, which decodes what it built), starts the
-/// run, and reads the row back in the transaction that starts it: when the
-/// row does not decode through the one entry point (`decodeFrozenRun`),
-/// nothing of the run is kept. No other code of the application calls
+/// application texts file from the shipped [content] and the levels and the
+/// cell types of [database] (`frozenCopiesOf`, which decodes what it built),
+/// starts the run, and reads the row back in the transaction that starts
+/// it: when the row does not decode through the one entry point
+/// (`decodeFrozenRun`), nothing of the run is kept. No other code of the application calls
 /// `LocalDatabase.startRun` (a test reads the sources).
 class RunStarter {
   /// Starts the runs of [database], with the shipped [content] of this
@@ -49,7 +49,11 @@ class RunStarter {
     ClockTime? time,
     String? diverName,
   }) async {
-    final copies = frozenCopiesOf(content, await database.currentLevels());
+    final copies = frozenCopiesOf(
+      content,
+      await database.currentLevels(),
+      await database.cellTypes(),
+    );
     return database.startRun(
       NewRun(
         unitId: unitId,

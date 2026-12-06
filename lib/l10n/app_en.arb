@@ -58,6 +58,6 @@
   },
   "dataFailureText": "The application could not open its data. Nothing was deleted.",
   "@dataFailureText": {
-    "description": "Draft, not validated by Arnaud: new wording. The text of that screen. It is true by construction: the application never deletes, renames or creates again a database it cannot open (docs/step-7/seeding.md). It does not say \"or changed\": the screen is also shown when the data opened and was seeded but its lists could not be read, and when a first start created the file before its seeding failed."
+    "description": "Draft, not validated by Arnaud: new wording. The text of that screen. It means: the diver's units and records (their cells, runs and values) are not deleted. It is a draft for the sheet of the application's texts (docs/content/app-texts.md). What deletes nothing: the application never deletes, renames or creates again a database it cannot open (docs/step-7/seeding.md). It is not true of everything in the database: before the screen is shown, a start may have seeded the shipped content, which can delete a number of cells or a hardware option of a shipped model that no unit uses (review of the correction round of part b, start-up C). It does not say \"or changed\": the screen is also shown when the data opened and was seeded but its lists could not be read, and when a first start created the file before its seeding failed."
   }
 }

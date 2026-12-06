@@ -58,6 +58,6 @@
   },
   "dataFailureText": "Aplikacja nie mogła otworzyć swoich danych. Nic nie zostało usunięte.",
   "@dataFailureText": {
-    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). It means: the diver's units and records (their cells, runs and values) are not deleted. It is a draft for the sheet of the application's texts (docs/content/app-texts.md)."
   }
 }

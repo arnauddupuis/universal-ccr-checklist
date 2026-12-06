@@ -153,7 +153,9 @@ void main() {
       final kept = await levelOf(s.db, 'cell-types.LV1');
       expect(kept.edited, isTrue);
       expect(kept.limit, _edit());
-      expect(kept.quantity, 'ageFromInstallation');
+      // The row keeps the quantity the edit was made for (review of the
+      // correction round of part b, database B2).
+      expect(kept.quantity, 'millivoltsInAir');
       final frozen = _frozenLevel(await s.runAndRead(), 'cell-types.LV1');
       expect(_isTheUsers(frozen), isFalse);
       expect(frozen, s.content.cellTypes.levels.first);
@@ -197,6 +199,182 @@ void main() {
         (frozen.limit as format.BoundLimit).number,
         Known(ExactDecimal.parse('8.25')),
       );
+    });
+  });
+
+  group('an edit of a level belongs to the place it was made for (review of '
+      'the correction round of part b, database B2)', () {
+    final shippedLv1 =
+        (cellTypesJson()['levels']! as List).first as Map<String, Object?>;
+
+    /// The invented file with LV1 shipped for [cellType] and [quantity],
+    /// with its shipped limit.
+    List<ShippedFile> lv1For(Object? cellType, String quantity) =>
+        inventedFiles(
+          cellTypes: mutate(
+            mutate(cellTypesJson(), r'$.levels[0].cellType', cellType),
+            r'$.levels[0].quantity',
+            quantity,
+          ),
+        );
+
+    for (final (what, cellType, quantity) in [
+      ('in millivolts in oxygen', shippedLv1['cellType'], 'millivoltsInOxygen'),
+      ('for another cell type', 'cell-types.CT2', 'millivoltsInAir'),
+      ('for all cell types', 'all', 'millivoltsInAir'),
+    ]) {
+      test('a level edited in millivolts in air for its cell type, then '
+          'shipped $what: the row keeps the place of the edit, the run takes '
+          'the shipped level; shipped back at the place of the edit, the '
+          'edit applies again', () async {
+        final s = await _start();
+        final lv1 = await levelOf(s.db, 'cell-types.LV1');
+        expect(lv1.quantity, 'millivoltsInAir');
+        expect(lv1.scope, LevelScope.type);
+        await s.db.editLevel(lv1.id!, _edit());
+        final edited = await levelOf(s.db, 'cell-types.LV1');
+        expect(
+          _isTheUsers(_frozenLevel(await s.runAndRead(), 'cell-types.LV1')),
+          isTrue,
+        );
+        await s.reseed(lv1For(cellType, quantity));
+        // Only the place of the shipped level moved: the edit keeps its row
+        // and its place.
+        expect(await levelOf(s.db, 'cell-types.LV1'), edited);
+        final frozen = _frozenLevel(await s.runAndRead(), 'cell-types.LV1');
+        expect(_isTheUsers(frozen), isFalse);
+        expect(frozen, s.content.cellTypes.levels.first);
+        expect(frozen.quantity.wire, quantity);
+        // A second start with the same files writes nothing.
+        final (_, report) = await seedFiles(s.db, lv1For(cellType, quantity));
+        expect(report.isEmpty, isTrue);
+        await s.reseed(inventedFiles());
+        expect(await levelOf(s.db, 'cell-types.LV1'), edited);
+        final back = _frozenLevel(await s.runAndRead(), 'cell-types.LV1');
+        expect(_isTheUsers(back), isTrue);
+        expect(
+          (back.limit as format.BoundLimit).number,
+          Known(ExactDecimal.parse('8.25')),
+        );
+      });
+    }
+
+    test('an edit retired with its level, then shipped again at its place, '
+        'is no longer retired and applies again', () async {
+      final s = await _start();
+      final lv1 = await levelOf(s.db, 'cell-types.LV1');
+      await s.db.editLevel(lv1.id!, _edit());
+      await s.reseed(
+        inventedFiles(
+          cellTypes: mutate(
+            cellTypesJson(),
+            r'$.levels',
+            (cellTypesJson()['levels']! as List).skip(1).toList(),
+          ),
+        ),
+      );
+      expect((await levelOf(s.db, 'cell-types.LV1')).retired, isTrue);
+      await s.reseed(inventedFiles());
+      final again = await levelOf(s.db, 'cell-types.LV1');
+      expect(again.retired, isFalse);
+      expect(again.edited, isTrue);
+      expect(
+        _isTheUsers(_frozenLevel(await s.runAndRead(), 'cell-types.LV1')),
+        isTrue,
+      );
+    });
+  });
+
+  group('an edit that the checklist file format cannot write (review of the '
+      'correction round of part b, database B1)', () {
+    test('is refused by editLevel before anything is stored, with an error '
+        'that does not hold the number: a bound with a sign, a tolerance '
+        'whose distance or centre has a sign, and numbers with more '
+        'characters than the format allows; a run still starts', () async {
+      final s = await _start();
+      final lv1 = await levelOf(s.db, 'cell-types.LV1');
+      final before = await s.db.levels();
+      ToleranceLevel tolerance({
+        String centre = '9.00',
+        String distance = '1',
+      }) => ToleranceLevel(
+        level: WarningLevel.critical,
+        centre: ExactDecimal.parse(centre),
+        distance: ExactDecimal.parse(distance),
+        distanceRaisesLevel: true,
+        unit: 'mV',
+      );
+      // A scale that the database stores but that the format cannot write:
+      // 42 characters.
+      final tooLong = '0.${'0' * 39}1';
+      for (final limit in <LevelLimit>[
+        _edit(value: '-5'),
+        tolerance(distance: '-1'),
+        tolerance(centre: '-9'),
+        _edit(value: tooLong),
+        tolerance(distance: tooLong),
+      ]) {
+        await expectLater(
+          s.db.editLevel(lv1.id!, limit),
+          throwsA(
+            isA<ArgumentError>().having(
+              (e) => '$e',
+              'text',
+              isNot(contains(RegExp(r'-\d|0{39}'))),
+            ),
+          ),
+          reason: '$limit',
+        );
+      }
+      expect(await s.db.levels(), before);
+      expect(
+        _isTheUsers(_frozenLevel(await s.runAndRead(), 'cell-types.LV1')),
+        isFalse,
+      );
+    });
+
+    test('a stored edit that the format cannot write is reported by '
+        'frozenCopiesOf as a FrozenCopiesException, never a raw error, and '
+        'no run starts', () async {
+      final s = await _start();
+      final lv1 = await levelOf(s.db, 'cell-types.LV1');
+      final cellTypes = await s.db.cellTypes();
+      for (final limit in <LevelLimit>[
+        _edit(value: '-5'),
+        ToleranceLevel(
+          level: WarningLevel.critical,
+          centre: ExactDecimal.parse('9.00'),
+          distance: ExactDecimal.parse('-1'),
+          distanceRaisesLevel: true,
+          unit: 'mV',
+        ),
+      ]) {
+        // As another tool or an older version could have stored it.
+        final stored = CellTypeLevel(
+          id: lv1.id,
+          levelKey: lv1.levelKey,
+          scope: lv1.scope,
+          cellTypeId: lv1.cellTypeId,
+          quantity: lv1.quantity,
+          limit: limit,
+          edited: true,
+        );
+        expect(
+          () => frozenCopiesOf(s.content, [stored], cellTypes),
+          throwsA(
+            isA<FrozenCopiesException>()
+                .having((e) => e.notWritten, 'notWritten', isNotNull)
+                .having((e) => e.errors, 'errors', isEmpty)
+                .having(
+                  (e) => '$e',
+                  'text',
+                  isNot(contains(RegExp(r'-\d|0{39}'))),
+                ),
+          ),
+          reason: '$limit',
+        );
+      }
+      expect(await s.db.runInProgress(), isNull);
     });
   });
 
@@ -323,7 +501,7 @@ void main() {
       models: s.content.models,
     );
     expect(
-      () => frozenCopiesOf(broken, const []),
+      () => frozenCopiesOf(broken, const [], const []),
       throwsA(isA<FrozenCopiesException>()),
     );
     await expectLater(

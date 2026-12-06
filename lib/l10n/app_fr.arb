@@ -58,6 +58,6 @@
   },
   "dataFailureText": "L'application n'a pas pu ouvrir ses données. Rien n'a été supprimé.",
   "@dataFailureText": {
-    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent. It means: the diver's units and records (their cells, runs and values) are not deleted. It is a draft for the sheet of the application's texts (docs/content/app-texts.md)."
   }
 }

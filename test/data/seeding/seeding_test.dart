@@ -281,7 +281,11 @@ void main() {
         db,
         'trial',
       ))[('trial.L1', '2')]!;
-      final copies = frozenCopiesOf(content, await db.levels());
+      final copies = frozenCopiesOf(
+        content,
+        await db.levels(),
+        await db.cellTypes(),
+      );
       final runId = await db.startRun(
         NewRun(
           unitId: unit,
@@ -498,7 +502,11 @@ void main() {
       final unit = await db.addUnit(
         NewUnit(modelId: trial.id, name: 'Invented unit', cellCount: 2),
       );
-      final copies = frozenCopiesOf(content, await db.levels());
+      final copies = frozenCopiesOf(
+        content,
+        await db.levels(),
+        await db.cellTypes(),
+      );
       await db.startRun(
         NewRun(
           unitId: unit,
@@ -675,7 +683,11 @@ void main() {
       db,
       'trial',
     ))[('trial.L1', '2')]!;
-    final copies = frozenCopiesOf(content, await db.currentLevels());
+    final copies = frozenCopiesOf(
+      content,
+      await db.currentLevels(),
+      await db.cellTypes(),
+    );
     final starter = RunStarter(database: db, content: content);
     final runIds = <int>[];
     for (final aborted in [false, true]) {
@@ -852,7 +864,11 @@ void main() {
       return (await db.run(id))!;
     }
 
-    final copies = frozenCopiesOf(content, await db.levels());
+    final copies = frozenCopiesOf(
+      content,
+      await db.levels(),
+      await db.cellTypes(),
+    );
     for (final (cellTypes, appTexts) in [
       ('[]', copies.appTextsJson),
       (copies.cellTypesJson, '[]'),

@@ -14,6 +14,8 @@ import '../../core/dates/clock_time.dart';
 import '../../core/dates/parse_result.dart';
 import '../../core/numbers/exact_decimal.dart';
 import '../format/format_model.dart' show Quantity;
+import '../format/format_values.dart'
+    show isFormatDecimal, maxDecimalCharacters;
 import 'app_database.dart' hide BatteryValue;
 import 'local_database.dart';
 import 'manufacture_date.dart';
@@ -363,6 +365,24 @@ class DriftLocalDatabase implements LocalDatabase {
       );
     }
     _storableLevel('level', 'quantity', limit);
+    // Every number of the edit is one that the checklist file format can
+    // write and read back (no sign, no more characters than the format
+    // allows, digits that fit its integer: `isFormatDecimal`, the rule of the
+    // format itself), so that a run can freeze it (review of the correction
+    // round of part b, database B1). The error does not hold the number.
+    final numbers = switch (limit) {
+      BoundLevel(:final value) => [value],
+      ToleranceLevel(:final centre, :final distance) => [centre, distance],
+      PartLevel() || UndecidedLevel() => const <ExactDecimal>[],
+    };
+    if (!numbers.every(isFormatDecimal)) {
+      throw ArgumentError(
+        'a number that the checklist file format cannot write: no sign, at '
+            'most $maxDecimalCharacters characters, digits that fit a 64-bit '
+            'integer',
+        'limit',
+      );
+    }
     final row = await (_db.select(
       _db.cellTypeLevels,
     )..where((l) => l.id.equals(levelId))).getSingleOrNull();
@@ -575,7 +595,7 @@ class DriftLocalDatabase implements LocalDatabase {
             status: RunStatus.inProgress.storageName,
             runDate: run.date.format(),
             runTime: Value(run.time?.format()),
-            diverName: Value(run.diverName),
+            diverName: Value(run.diverName == '' ? null : run.diverName),
             origin: run.origin.storageName,
             definitionJson: definition.bodyJson,
             cellTypesJson: run.cellTypesJson,
@@ -627,7 +647,12 @@ class DriftLocalDatabase implements LocalDatabase {
   Future<void> saveRunText(int runId, RunTextField field, String? text) =>
       _write(() async {
         _storable(text, field.name);
-        final value = Value(text);
+        // An empty name, location or buddy is "nothing": a screen that
+        // clears the field stores NULL, never a refused empty text (review
+        // of the correction round of part b, database R-a).
+        final value = Value(
+          field != RunTextField.notes && text == '' ? null : text,
+        );
         await _updateRun(runId, switch (field) {
           RunTextField.diverName => RunsCompanion(diverName: value),
           RunTextField.notes => RunsCompanion(notes: value),
@@ -1512,7 +1537,8 @@ class DriftLocalDatabase implements LocalDatabase {
       }
     }
 
-    // The levels: a level that the user edited keeps its limit.
+    // The levels: a level that the user edited keeps its limit and its
+    // place.
     final oldLevels = {
       for (final l in await _db.select(_db.cellTypeLevels).get()) l.levelKey: l,
     };
@@ -1550,24 +1576,32 @@ class DriftLocalDatabase implements LocalDatabase {
         inserted++;
         continue;
       }
-      final edited = old.edited == 1;
+      final update = _db.update(_db.cellTypeLevels)
+        ..where((x) => x.id.equals(old.id));
+      // A level that the user edited keeps its edit and the place it was
+      // made for: what it applies to, its cell type and its quantity. Only
+      // `retired` follows the file. The edit applies to a run only while
+      // that place is the shipped one (`editApplies`, lib/data/seeding;
+      // review of the correction round of part b, database B2).
+      if (old.edited == 1) {
+        if (old.retired == 0) continue;
+        await update.write(const CellTypeLevelsCompanion(retired: Value(0)));
+        updated++;
+        continue;
+      }
       final samePlace =
           old.appliesTo == l.scope.storageName &&
           old.cellTypeId == cellTypeId &&
           old.quantity == l.quantity &&
           old.retired == 0;
-      if (samePlace && (edited || _levelLimit(old) == l.limit)) continue;
-      await (_db.update(
-        _db.cellTypeLevels,
-      )..where((x) => x.id.equals(old.id))).write(
-        edited
-            ? place
-            : _levelColumns(l.limit).copyWith(
-                appliesTo: place.appliesTo,
-                cellTypeId: place.cellTypeId,
-                quantity: place.quantity,
-                retired: place.retired,
-              ),
+      if (samePlace && _levelLimit(old) == l.limit) continue;
+      await update.write(
+        _levelColumns(l.limit).copyWith(
+          appliesTo: place.appliesTo,
+          cellTypeId: place.cellTypeId,
+          quantity: place.quantity,
+          retired: place.retired,
+        ),
       );
       updated++;
     }

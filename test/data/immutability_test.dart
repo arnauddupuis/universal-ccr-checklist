@@ -306,6 +306,7 @@ Future<RunsFixture> makeFixture() async {
       CellTypeLevel(
         levelKey: 'cell-types.LV1',
         scope: LevelScope.type,
+        cellTypeId: 1,
         quantity: 'millivoltsInAir',
         limit: BoundLevel(
           level: WarningLevel.warning,
@@ -315,6 +316,16 @@ Future<RunsFixture> makeFixture() async {
           unit: 'mV',
         ),
         edited: true,
+      ),
+    ],
+    // The edit is made for the cell type of LV1 in the invented file.
+    [
+      CellTypeRow(
+        id: 1,
+        typeKey: 'cell-types.CT1',
+        technology: CellTechnology.galvanic,
+        retired: false,
+        levels: const [],
       ),
     ],
   );

@@ -112,7 +112,7 @@ void main() {
     }
   }
 
-  test('CHK-37 a run in progress on a list that is retired meanwhile is still '
+  test('a run in progress on a list that is retired meanwhile is still '
       'completed, aborted or cancelled, and its model is retired with it '
       '"An aborted checklist is kept in the history and is immutable like a '
       'completed one."', () async {

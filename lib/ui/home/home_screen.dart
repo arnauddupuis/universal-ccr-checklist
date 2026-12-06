@@ -50,7 +50,10 @@ class HomeScreen extends StatelessWidget {
           ),
           HomeStatus.ready => ListView(
             padding: const EdgeInsets.symmetric(vertical: 8),
-            children: [for (final m in model.models) _ModelSection(model: m)],
+            children: [
+              for (final m in model.models)
+                _ModelSection(key: ValueKey('model:${m.modelKey}'), model: m),
+            ],
           ),
         },
       ),
@@ -70,7 +73,7 @@ String _inLanguage(BuildContext context, LocalizedText text, String fallback) {
 
 /// One model: its name, its draft notice, its lists.
 class _ModelSection extends StatelessWidget {
-  const _ModelSection({required this.model});
+  const _ModelSection({super.key, required this.model});
 
   final CatalogueModel model;
 

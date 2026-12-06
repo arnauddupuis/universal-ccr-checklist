@@ -20,12 +20,16 @@ const String databaseFileName = 'universal_ccr_checklist.sqlite';
 /// that ships with the application (package:sqlite3), in a background
 /// isolate.
 ///
-/// Every connection is set up by [configureConnection], which first refuses
-/// a file that this application must not open ([checkTheFile]: a
-/// [DatabaseFileRefusedException], nothing written), then throws when a
-/// setting does not take. A file that cannot be opened fails here, with a
-/// [DatabaseFailureException]; a file of an older version of the schema is
-/// upgraded here, and an upgrade that fails is rolled back and fails here.
+/// A file that this application must not open is refused first, on a
+/// connection of its own opened read-only, before the connection of the
+/// application opens the file ([checkTheFileReadOnly]: a
+/// [DatabaseFileRefusedException]; the file and its `-wal` are left as they
+/// were). Every connection of the application is then set up by
+/// [configureConnection], which checks the file once more ([checkTheFile])
+/// and throws when a setting does not take. A file that cannot be opened
+/// fails here, with a [DatabaseFailureException]; a file of an older version
+/// of the schema is upgraded here, and an upgrade that fails is rolled back
+/// and fails here.
 ///
 /// drift does not keep its prepared statements between two uses
 /// (`cachePreparedStatements: false`): a statement that failed while SQLite
@@ -51,6 +55,7 @@ Future<LocalDatabase> openLocalDatabase(
   if (temporaryDirectory != null) {
     sqlite3.tempDirectory = temporaryDirectory;
   }
+  await guardDatabase(() async => checkTheFileReadOnly(file));
   final db = AppDriftDatabase(
     NativeDatabase.createInBackground(
       file,
@@ -103,10 +108,16 @@ String schemaFingerprint(Database database) {
 ///   ([keptSchemaFingerprints]; [DatabaseFileProblem.schemaNotKept]): a
 ///   table dropped, a trigger changed by another tool.
 ///
-/// The file is left exactly as it was, and it is never deleted, renamed or
-/// created again: the caller says so and stops. It reads, and writes nothing.
-/// An empty file (no schema object, no version, and no identifier other than
-/// this application's) is created by the schema as usual.
+/// It only reads. The file is never deleted, renamed or created again: the
+/// caller says so and stops. Whether the file is left byte for byte as it
+/// was depends on the connection: [openLocalDatabase] runs it first on a
+/// connection opened read-only ([checkTheFileReadOnly]), which leaves the
+/// file and its `-wal` as they were; run again by [configureConnection] on
+/// a connection that can write, a refused file in WAL mode is checkpointed
+/// by SQLite when that connection closes (its `-wal` written into it, then
+/// removed), with the same content. An empty file (no schema object, no
+/// version, and no identifier other than this application's) is created by
+/// the schema as usual.
 void checkTheFile(Database database) {
   final int version;
   final int identifier;
@@ -158,6 +169,58 @@ void checkTheFile(Database database) {
       DatabaseFileProblem.schemaNotKept,
       'the schema of the file is not the kept schema of its version $version',
     );
+  }
+}
+
+/// The check of the file [file] ([checkTheFile]) on a connection of its own,
+/// opened read-only, before the connection of the application opens it
+/// (review of the correction round of part b, start-up A): a refused file
+/// keeps its bytes and its `-wal` as they were, also a `-wal` that holds
+/// changes not yet written into the file.
+///
+/// - A file that does not exist yet is not checked: the connection of the
+///   application creates it.
+/// - To read a file in WAL mode, SQLite opens its `-shm` (the index of the
+///   `-wal`) and may write it, and it creates an empty `-wal` when there is
+///   none. Once the read-only connection is closed, the `-shm` and the empty
+///   `-wal` that it created are deleted, so that nothing is left beside the
+///   file that was not there before; a `-shm` that was already there may
+///   have been written by SQLite. Only this process opens the file on
+///   Android.
+/// - What a read-only connection cannot do: roll back a transaction that
+///   another tool left half written in rollback journal mode (a hot
+///   journal), or rebuild the index of a `-wal` that it may not write
+///   (`SQLITE_READONLY_ROLLBACK`, `SQLITE_READONLY_RECOVERY`). Such a file
+///   is then checked by [configureConnection] on the connection of the
+///   application, after SQLite has made it whole, and not refused for that
+///   alone.
+/// - Any other error of SQLite passes on (a file locked by another
+///   connection, a folder that cannot be written), and the caller reports a
+///   failure of the database.
+void checkTheFileReadOnly(File file) {
+  if (!file.existsSync()) return;
+  final beside = [
+    for (final s in ['-wal', '-shm']) File('${file.path}$s'),
+  ];
+  final wasThere = [for (final f in beside) f.existsSync()];
+  try {
+    final database = sqlite3.open(file.path, mode: OpenMode.readOnly);
+    try {
+      checkTheFile(database);
+    } finally {
+      database.close();
+    }
+  } on SqliteException catch (e) {
+    if (e.extendedResultCode != SqlExtendedError.SQLITE_READONLY_ROLLBACK &&
+        e.extendedResultCode != SqlExtendedError.SQLITE_READONLY_RECOVERY) {
+      rethrow;
+    }
+  } finally {
+    final [wal, shm] = beside;
+    if (!wasThere[0] && wal.existsSync() && wal.lengthSync() == 0) {
+      wal.deleteSync();
+    }
+    if (!wasThere[1] && shm.existsSync()) shm.deleteSync();
   }
 }
 

@@ -41,20 +41,30 @@ class FrozenCopies {
   final String appTextsJson;
 }
 
-/// The frozen copies that [frozenCopiesOf] built do not decode: a run must
-/// not start with them, since it could never be read from its own row.
+/// The frozen copies that [frozenCopiesOf] built do not decode, or could
+/// not be written in the checklist file format: a run must not start with
+/// them, since it could never be read from its own row.
 final class FrozenCopiesException implements Exception {
   /// The copies were refused with their first [errors].
   FrozenCopiesException(List<FormatError> errors)
-    : errors = List.unmodifiable(errors.take(keptErrors));
+    : errors = List.unmodifiable(errors.take(keptErrors)),
+      notWritten = null;
+
+  /// The copies could not be written in the checklist file format: the
+  /// encoder refused what [frozenCopiesOf] gave it, for [notWritten].
+  FrozenCopiesException.notWritten(String this.notWritten) : errors = const [];
 
   /// The first errors of the decoder.
   final List<FormatError> errors;
 
+  /// Why the encoder refused the copies, or null when they were written and
+  /// the decoder refused them ([errors]).
+  final String? notWritten;
+
   @override
   String toString() =>
       'FrozenCopiesException('
-      '${errors.map((e) => '${e.path} ${e.id.name}').join('; ')})';
+      '${notWritten ?? errors.map((e) => '${e.path} ${e.id.name}').join('; ')})';
 }
 
 /// The levels of the shipped cell types file as they apply now, in its
@@ -62,6 +72,8 @@ final class FrozenCopiesException implements Exception {
 /// valid for the level as shipped ([editApplies]), the user's limit marked
 /// as edited (its source is `user` alone). [stored] are the levels of the
 /// database; a retired one is no longer shipped and applies to nothing.
+/// [cellTypes] are the cell types of the database, by which the cell type
+/// of a stored level is named as the file names it.
 ///
 /// This is the one place that says which edit applies: [frozenCopiesOf]
 /// freezes these levels in a run, and a screen that shows the levels as they
@@ -70,19 +82,21 @@ final class FrozenCopiesException implements Exception {
 List<CellLevel> appliedLevels(
   ShippedContent content,
   List<db.CellTypeLevel> stored,
+  List<db.CellTypeRow> cellTypes,
 ) {
+  final typeKeys = {for (final t in cellTypes) t.id: t.typeKey};
   final edits = {
     for (final level in stored)
-      if (level.edited && !level.retired) level.levelKey: level.limit,
+      if (level.edited && !level.retired) level.levelKey: level,
   };
   return [
     for (final level in content.cellTypes.levels)
       switch (edits[level.id]) {
-        final edit? when editApplies(level, edit) => CellLevel(
+        final edit? when editApplies(level, edit, typeKeys) => CellLevel(
           id: level.id,
           cellType: level.cellType,
           quantity: level.quantity,
-          limit: _editedLimit(edit),
+          limit: _editedLimit(edit.limit),
           questions: level.questions,
         ),
         _ => level,
@@ -93,17 +107,35 @@ List<CellLevel> appliedLevels(
 /// Whether the user's [edit] of a level is valid for [shipped], the level as
 /// the installed application ships it now, and so applies. The edit is kept
 /// in its row whatever the file says ("The user's edits of levels are kept,
-/// as edits"); it applies while the shipped limit is a bound, a tolerance
-/// or undecided (an edited level whose shipped value became undecided keeps
-/// the user's number), never the limit of a part of a worksheet definition,
-/// and while its unit is one of the shipped quantity (a sheet that changed
-/// the quantity of the level leaves the edit aside).
-bool editApplies(CellLevel shipped, db.LevelLimit edit) {
-  final unit = switch (edit) {
+/// as edits"), at the place it was made for: what it applies to, its cell
+/// type and its quantity, which the seeding leaves as they were when the
+/// user edited it (review of the correction round of part b, database B2).
+/// It applies while that place is the place of the shipped level (the same
+/// scope, the same cell type, named through [typeKeys], the cell types of
+/// the database by identifier, and the same quantity), while the shipped
+/// limit is a bound, a tolerance or undecided (an edited level whose shipped
+/// value became undecided keeps the user's number), never the limit of a
+/// part of a worksheet definition, and while its unit is one of the shipped
+/// quantity. Otherwise it is left aside, and the shipped level applies.
+bool editApplies(
+  CellLevel shipped,
+  db.CellTypeLevel edit,
+  Map<int, String> typeKeys,
+) {
+  final samePlace =
+      edit.quantity == shipped.quantity.wire &&
+      switch (shipped.cellType) {
+        Known(value: null) => edit.scope == db.LevelScope.all,
+        Known(:final value) =>
+          edit.scope == db.LevelScope.type &&
+              typeKeys[edit.cellTypeId] == value,
+        Undecided() => edit.scope == db.LevelScope.undecided,
+      };
+  final unit = switch (edit.limit) {
     db.BoundLevel(:final unit) || db.ToleranceLevel(:final unit) => unit,
     db.PartLevel() || db.UndecidedLevel() => null,
   };
-  if (unit == null) return false;
+  if (!samePlace || unit == null) return false;
   final form = switch (shipped.limit) {
     BoundLimit() || ToleranceLimit() || UndecidedLimit() => true,
     PartLimit() || NoLimit() => false,
@@ -111,40 +143,53 @@ bool editApplies(CellLevel shipped, db.LevelLimit edit) {
   return form && shipped.quantity.units.any((u) => u.wire == unit);
 }
 
-/// The copies a run takes when it starts, from the shipped [content] and the
-/// [stored] levels of the database ([appliedLevels]). A level the user
-/// edited that the application no longer ships is not in the file, as the
-/// shipped levels are not.
+/// The copies a run takes when it starts, from the shipped [content], the
+/// [stored] levels and the [cellTypes] of the database ([appliedLevels]). A
+/// level the user edited that the application no longer ships is not in
+/// the file, as the shipped levels are not.
 ///
 /// What it builds is decoded here, as `decodeFrozenRun` will decode it: the
 /// cell types file, the application texts file, and what one names in the
-/// other. Throws a [FrozenCopiesException] when they do not decode: a run
-/// must never start with copies that cannot be read back.
+/// other. Throws a [FrozenCopiesException], and nothing else, when they
+/// cannot be written in the checklist file format
+/// ([FrozenCopiesException.notWritten]: an edited number that the format
+/// cannot write, which `editLevel` refuses before it is stored) or do not
+/// decode: a run must never start with copies that cannot be read back.
 FrozenCopies frozenCopiesOf(
   ShippedContent content,
   List<db.CellTypeLevel> stored,
+  List<db.CellTypeRow> cellTypes,
 ) {
   final shipped = content.cellTypes;
-  final applied = CellTypesFile(
-    defaultLanguage: shipped.defaultLanguage,
-    sheet: shipped.sheet,
-    version: shipped.version,
-    cellTypes: shipped.cellTypes,
-    levels: appliedLevels(content, stored),
-    definitions: shipped.definitions,
-    generalRules: shipped.generalRules,
-  );
-  final copies = FrozenCopies(
-    cellTypesJson: formatJsonText(encodeCellTypesFile(applied)),
-    appTextsJson: content.appTextsText,
-  );
-  final cellTypes = decodeCellTypesFileText(copies.cellTypesJson);
+  final FrozenCopies copies;
+  try {
+    final applied = CellTypesFile(
+      defaultLanguage: shipped.defaultLanguage,
+      sheet: shipped.sheet,
+      version: shipped.version,
+      cellTypes: shipped.cellTypes,
+      levels: appliedLevels(content, stored, cellTypes),
+      definitions: shipped.definitions,
+      generalRules: shipped.generalRules,
+    );
+    copies = FrozenCopies(
+      cellTypesJson: formatJsonText(encodeCellTypesFile(applied)),
+      appTextsJson: content.appTextsText,
+    );
+  } on Error catch (e) {
+    // The model classes and the encoder throw an error for what the format
+    // cannot write; its value is left out, as a typed number may be in it.
+    throw FrozenCopiesException.notWritten(
+      e is ArgumentError ? '${e.name}: ${e.message}' : '${e.runtimeType}',
+    );
+  }
+  final cellTypesFile = decodeCellTypesFileText(copies.cellTypesJson);
   final appTexts = decodeAppTextsFileText(copies.appTextsJson);
-  if (cellTypes.file == null || appTexts.file == null) {
-    throw FrozenCopiesException([...cellTypes.errors, ...appTexts.errors]);
+  if (cellTypesFile.file == null || appTexts.file == null) {
+    throw FrozenCopiesException([...cellTypesFile.errors, ...appTexts.errors]);
   }
   final references = checkCellTypesReferences(
-    cellTypes.file!,
+    cellTypesFile.file!,
     appTexts: appTexts.file!,
   );
   if (references.isNotEmpty) throw FrozenCopiesException(references);

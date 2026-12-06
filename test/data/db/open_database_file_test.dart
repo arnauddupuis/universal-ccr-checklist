@@ -270,6 +270,176 @@ void main() {
     });
   });
 
+  group('the check runs on a connection opened read-only, before the '
+      'connection of the application: a refused file with a -wal that holds '
+      'changes not yet written into it keeps the bytes of both (review of '
+      'the correction round of part b, start-up A)', () {
+    /// Copies the file of [source] and its -wal, and its -shm when [shm],
+    /// into a new folder, while a connection holds them open with changes
+    /// in the -wal only: the files a phone leaves when the application stops
+    /// before a checkpoint.
+    File liveCopy(Directory source, {required bool shm}) {
+      final into = testFolder();
+      final from = databaseFile(source).path;
+      expect(File('$from-wal').lengthSync(), greaterThan(0));
+      for (final suffix in ['', '-wal', if (shm) '-shm']) {
+        File('$from$suffix').copySync('${databaseFile(into).path}$suffix');
+      }
+      return databaseFile(into);
+    }
+
+    /// Opens [file], expects it refused for [problem], with the file and its
+    /// -wal byte for byte as they were and no file added or removed beside
+    /// them; a -shm that was there may be written by SQLite.
+    Future<void> expectRefusedWithItsWal(
+      File file,
+      DatabaseFileProblem problem,
+    ) async {
+      final wal = File('${file.path}-wal');
+      final bytes = file.readAsBytesSync();
+      final walBytes = wal.readAsBytesSync();
+      final names = filesOf(file.parent).keys.toSet();
+      await expectLater(
+        openLocalDatabase(file),
+        throwsA(
+          isA<DatabaseFileRefusedException>().having(
+            (e) => e.problem,
+            'problem',
+            problem,
+          ),
+        ),
+      );
+      expect(file.readAsBytesSync(), bytes);
+      expect(wal.existsSync(), isTrue, reason: 'the -wal is kept');
+      expect(wal.readAsBytesSync(), walBytes);
+      expect(filesOf(file.parent).keys.toSet(), names);
+    }
+
+    for (final shm in [false, true]) {
+      test('the schema of this application with a table dropped in the -wal '
+          '(${shm ? 'with' : 'without'} its -shm)', () async {
+        final source = testFolder();
+        await databaseOfTheLayer(source);
+        final writer = raw.sqlite3.open(databaseFile(source).path)
+          ..execute('PRAGMA journal_mode = WAL')
+          ..execute('PRAGMA wal_autocheckpoint = 0')
+          ..execute('DROP TABLE answer_values');
+        addTearDown(writer.close);
+        await expectRefusedWithItsWal(
+          liveCopy(source, shm: shm),
+          DatabaseFileProblem.schemaNotKept,
+        );
+      });
+
+      test('a database of another application whose rows are in the -wal '
+          '(${shm ? 'with' : 'without'} its -shm)', () async {
+        final source = testFolder();
+        final writer = raw.sqlite3.open(databaseFile(source).path)
+          ..execute('PRAGMA journal_mode = WAL')
+          ..execute('PRAGMA wal_autocheckpoint = 0')
+          ..execute('CREATE TABLE invented_table (id INTEGER PRIMARY KEY)')
+          ..execute('INSERT INTO invented_table VALUES (7)');
+        addTearDown(writer.close);
+        await expectRefusedWithItsWal(
+          liveCopy(source, shm: shm),
+          DatabaseFileProblem.notThisApplication,
+        );
+      });
+    }
+
+    test('a file of this application whose -wal holds changes not yet '
+        'written into it opens, with them', () async {
+      final source = testFolder();
+      await databaseOfTheLayer(source);
+      final writer = raw.sqlite3.open(databaseFile(source).path)
+        ..execute('PRAGMA journal_mode = WAL')
+        ..execute('PRAGMA wal_autocheckpoint = 0')
+        ..execute("UPDATE units SET name = 'Invented in the wal'");
+      addTearDown(writer.close);
+      final db = await openLocalDatabase(liveCopy(source, shm: false));
+      expect((await db.units()).single.name, 'Invented in the wal');
+      await db.close();
+    });
+
+    test('a file of this application left with a transaction half written '
+        'by another tool in rollback journal mode (a hot journal), which a '
+        'read-only connection cannot roll back: the connection of the '
+        'application rolls it back, checks the file, and opens it', () async {
+      final source = testFolder();
+      await databaseOfTheLayer(source);
+      final from = databaseFile(source).path;
+      final tool = raw.sqlite3.open(from)
+        ..execute('PRAGMA journal_mode = DELETE')
+        ..execute('PRAGMA cache_size = 1')
+        ..execute('BEGIN')
+        ..execute('CREATE TABLE invented_half_written (x)')
+        ..execute(
+          'INSERT INTO invented_half_written SELECT randomblob(2000) FROM '
+          '(WITH RECURSIVE c(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM c '
+          'WHERE i < 200) SELECT i FROM c)',
+        );
+      final into = testFolder();
+      for (final suffix in ['', '-journal']) {
+        File('$from$suffix').copySync('${databaseFile(into).path}$suffix');
+      }
+      tool
+        ..execute('ROLLBACK')
+        ..close();
+      final file = databaseFile(into);
+      // The read-only connection cannot read it.
+      final readOnly = raw.sqlite3.open(file.path, mode: raw.OpenMode.readOnly);
+      expect(
+        () => readOnly.select('PRAGMA user_version'),
+        throwsA(
+          isA<raw.SqliteException>().having(
+            (e) => e.extendedResultCode,
+            'code',
+            raw.SqlExtendedError.SQLITE_READONLY_ROLLBACK,
+          ),
+        ),
+      );
+      readOnly.close();
+      final db = await openLocalDatabase(file);
+      expect(await db.models(), hasLength(1));
+      await db.close();
+      final check = raw.sqlite3.open(file.path);
+      addTearDown(check.close);
+      expect(
+        check
+            .select(
+              "SELECT count(*) AS n FROM sqlite_master "
+              "WHERE name = 'invented_half_written'",
+            )
+            .single['n'],
+        0,
+      );
+    });
+
+    test("the application's own file is accepted at the next start after a "
+        'tool ran ANALYZE, PRAGMA optimize and VACUUM on it: the statistics '
+        'tables of SQLite are not part of the schema (review of the '
+        'correction round of part b, start-up B)', () async {
+      final dir = testFolder();
+      final file = await databaseOfTheLayer(dir);
+      final tool = raw.sqlite3.open(file.path)
+        ..execute('ANALYZE')
+        ..execute('PRAGMA optimize')
+        ..execute('VACUUM');
+      expect(
+        tool
+            .select(
+              "SELECT name FROM sqlite_master WHERE name LIKE 'sqlite_stat%'",
+            )
+            .map((r) => r['name']),
+        contains('sqlite_stat1'),
+      );
+      tool.close();
+      final db = await openLocalDatabase(file);
+      expect(await db.models(), hasLength(1));
+      await db.close();
+    });
+  });
+
   test('a new file and an empty file are created as usual, and a file of '
       'the version of this application opens', () async {
     final dir = testFolder();
