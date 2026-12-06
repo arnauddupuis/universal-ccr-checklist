@@ -829,6 +829,44 @@ void main() {
         ).questions,
         ['x.Q1', 'x.Q2'],
       );
+      // The blocks of the cell types and texts files (check of the generated
+      // files, finding 2).
+      const twice = ['cell-types.Q1', 'cell-types.Q1'];
+      final makers = <String, Object Function()>{
+        'cell type': () => CellType(
+          id: 'cell-types.CT1',
+          name: const Undecided('cell-types.Q1'),
+          kind: const Undecided('cell-types.Q1'),
+          questions: twice,
+        ),
+        'level': () => CellLevel(
+          id: 'cell-types.LV1',
+          cellType: const Known(null),
+          quantity: Quantity.linearity,
+          limit: const PartLimit('cell-types.WP1'),
+          questions: twice,
+        ),
+        'definition': () => WorksheetDefinition(
+          id: 'cell-types.WD1',
+          what: 'x',
+          parts: const [],
+          questions: twice,
+        ),
+        'general rule': () => GeneralRule(
+          id: 'cell-types.GR1',
+          what: 'x',
+          value: const Undecided('cell-types.Q1'),
+          questions: twice,
+        ),
+        'application text': () => AppText(
+          id: 'app-texts.TX1',
+          text: const Undecided('app-texts.Q1'),
+          questions: const ['app-texts.Q1', 'app-texts.Q1'],
+        ),
+      };
+      for (final MapEntry(:key, :value) in makers.entries) {
+        expect(value, throwsArgumentError, reason: key);
+      }
     });
 
     test('only a file read as shipped keeps its sheet, so nothing else can '

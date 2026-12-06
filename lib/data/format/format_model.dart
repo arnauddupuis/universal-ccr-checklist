@@ -1155,12 +1155,17 @@ final class ToleranceLimit extends Limit {
 
 /// A printed limit that the application does not apply.
 final class NoLimit extends Limit {
-  /// No limit for the [printed] words.
-  NoLimit({required String super.printed, List<SourceRef> sources = const []})
-    : super(sources: List.unmodifiable(sources));
+  /// No limit for the [printed] words, on the [hardware] given, if any: a
+  /// value's limit may have a hardware condition, and a sheet can write one
+  /// under a `Limit V<n>: none` that decides a printed limit.
+  NoLimit({
+    required String super.printed,
+    super.hardware,
+    List<SourceRef> sources = const [],
+  }) : super(sources: List.unmodifiable(sources));
 
   @override
-  List<Object?> get props => [printed, sources];
+  List<Object?> get props => [printed, hardware, sources];
 }
 
 /// A limit that is not decided.
@@ -1504,7 +1509,13 @@ final class PartBody extends FormatValue {
 /// A part of a worksheet definition.
 final class WorksheetPart extends FormatValue {
   /// A part.
-  const WorksheetPart({required this.id, required this.body});
+  ///
+  /// Throws an [ArgumentError] when a question is named twice.
+  WorksheetPart({
+    required this.id,
+    required this.body,
+    List<String> questions = const [],
+  }) : questions = uniqueQuestions(questions);
 
   /// The identifier.
   final String id;
@@ -1512,8 +1523,11 @@ final class WorksheetPart extends FormatValue {
   /// What it holds.
   final PartBody body;
 
+  /// The open questions of the sheet that are not in a value, in a draft.
+  final List<String> questions;
+
   @override
-  List<Object?> get props => [id, body];
+  List<Object?> get props => [id, body, questions];
 }
 
 /// What a part holds.
@@ -1647,7 +1661,14 @@ final class CellTypesFile extends FormatFile {
 /// A cell type.
 final class CellType extends FormatValue {
   /// A cell type.
-  const CellType({required this.id, required this.name, required this.kind});
+  ///
+  /// Throws an [ArgumentError] when a question is named twice.
+  CellType({
+    required this.id,
+    required this.name,
+    required this.kind,
+    List<String> questions = const [],
+  }) : questions = uniqueQuestions(questions);
 
   /// The identifier.
   final String id;
@@ -1658,19 +1679,25 @@ final class CellType extends FormatValue {
   /// Galvanic or solid state.
   final Decided<CellKind> kind;
 
+  /// The open questions of the sheet that are not in a value, in a draft.
+  final List<String> questions;
+
   @override
-  List<Object?> get props => [id, name, kind];
+  List<Object?> get props => [id, name, kind, questions];
 }
 
 /// A level of a cell type.
 final class CellLevel extends FormatValue {
   /// A level.
-  const CellLevel({
+  ///
+  /// Throws an [ArgumentError] when a question is named twice.
+  CellLevel({
     required this.id,
     required this.cellType,
     required this.quantity,
     required this.limit,
-  });
+    List<String> questions = const [],
+  }) : questions = uniqueQuestions(questions);
 
   /// The identifier.
   final String id;
@@ -1684,20 +1711,27 @@ final class CellLevel extends FormatValue {
   /// The limit.
   final Limit limit;
 
+  /// The open questions of the sheet that are not in a value, in a draft.
+  final List<String> questions;
+
   @override
-  List<Object?> get props => [id, cellType, quantity, limit];
+  List<Object?> get props => [id, cellType, quantity, limit, questions];
 }
 
 /// A worksheet definition.
 final class WorksheetDefinition extends FormatValue {
   /// A definition.
+  ///
+  /// Throws an [ArgumentError] when a question is named twice.
   WorksheetDefinition({
     required this.id,
     required this.what,
     List<String> shows = const [],
     required List<WorksheetPart> parts,
+    List<String> questions = const [],
   }) : shows = List.unmodifiable(shows),
-       parts = List.unmodifiable(parts);
+       parts = List.unmodifiable(parts),
+       questions = uniqueQuestions(questions);
 
   /// The identifier.
   final String id;
@@ -1711,8 +1745,11 @@ final class WorksheetDefinition extends FormatValue {
   /// The parts, one per thing noted or computed for each sensor.
   final List<WorksheetPart> parts;
 
+  /// The open questions of the sheet that are not in a value, in a draft.
+  final List<String> questions;
+
   @override
-  List<Object?> get props => [id, what, shows, parts];
+  List<Object?> get props => [id, what, shows, parts, questions];
 }
 
 /// The value of a general rule.
@@ -1753,6 +1790,8 @@ final class LevelRuleValue extends RuleValue {
 /// A general rule: a value that belongs to no unit and no cell type.
 final class GeneralRule extends FormatValue {
   /// A general rule.
+  ///
+  /// Throws an [ArgumentError] when a question is named twice.
   GeneralRule({
     required this.id,
     required this.what,
@@ -1760,7 +1799,9 @@ final class GeneralRule extends FormatValue {
     this.kind,
     this.defaultFor,
     List<SourceRef> sources = const [],
-  }) : sources = List.unmodifiable(sources);
+    List<String> questions = const [],
+  }) : sources = List.unmodifiable(sources),
+       questions = uniqueQuestions(questions);
 
   /// The identifier, which the code names.
   final String id;
@@ -1777,11 +1818,22 @@ final class GeneralRule extends FormatValue {
   /// The role whose default duration this is.
   final StepRole? defaultFor;
 
-  /// Where it comes from.
+  /// Where it comes from: the origins of its value and of its kind.
   final List<SourceRef> sources;
 
+  /// The open questions of the sheet that are not in a value, in a draft.
+  final List<String> questions;
+
   @override
-  List<Object?> get props => [id, what, value, kind, defaultFor, sources];
+  List<Object?> get props => [
+    id,
+    what,
+    value,
+    kind,
+    defaultFor,
+    sources,
+    questions,
+  ];
 }
 
 // ------------------------------------------------------------- app texts
@@ -1809,11 +1861,15 @@ final class AppTextsFile extends FormatFile {
 /// A text the application writes itself.
 final class AppText extends FormatValue {
   /// A text.
+  ///
+  /// Throws an [ArgumentError] when a question is named twice.
   AppText({
     required this.id,
     required this.text,
     Map<String, String> placeholders = const {},
-  }) : placeholders = Map.unmodifiable(placeholders);
+    List<String> questions = const [],
+  }) : placeholders = Map.unmodifiable(placeholders),
+       questions = uniqueQuestions(questions);
 
   /// The identifier, which the code names.
   final String id;
@@ -1825,6 +1881,9 @@ final class AppText extends FormatValue {
   /// there.
   final Map<String, String> placeholders;
 
+  /// The open questions of the sheet that are not in a value, in a draft.
+  final List<String> questions;
+
   @override
-  List<Object?> get props => [id, text, placeholders];
+  List<Object?> get props => [id, text, placeholders, questions];
 }

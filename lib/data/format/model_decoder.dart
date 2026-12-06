@@ -168,34 +168,7 @@ final class _ModelReader {
       r.id(value, path, codes, define: true)?.$1;
 
   /// The open questions named on [o]: a draft only.
-  List<String>? _questions(FormatObject o) {
-    if (!o.has('questions')) return const [];
-    if (!r.isDraft) {
-      r.fail(
-        o.at('questions'),
-        FormatMessage.questionsOutsideDraft,
-        'Open questions are named only in a draft file: a file generated '
-        'from a sealed sheet, or made outside a sheet, has none.',
-      );
-      return null;
-    }
-    final questions = r.list(
-      o['questions'],
-      o.at('questions'),
-      (v, p) => r.id(v, p, const ['Q'])?.$1,
-      minimum: 1,
-    );
-    if (questions == null) return null;
-    if (questions.toSet().length != questions.length) {
-      r.fail(
-        o.at('questions'),
-        FormatMessage.questionTwice,
-        'A question is named twice.',
-      );
-      return null;
-    }
-    return questions;
-  }
+  List<String>? _questions(FormatObject o) => readQuestions(r, o);
 
   ModelHead? _model(Object? value, String path) {
     final o = r.object(

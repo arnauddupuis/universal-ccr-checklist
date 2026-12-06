@@ -139,8 +139,14 @@ AppText? _appText(FormatReader r, Object? value, String path) => r.clean(() {
       }
     }
   }
-  if (id == null || text == null) return null;
-  return AppText(id: id.$1, text: text, placeholders: placeholders);
+  final questions = readQuestions(r, o);
+  if (id == null || text == null || questions == null) return null;
+  return AppText(
+    id: id.$1,
+    text: text,
+    placeholders: placeholders,
+    questions: questions,
+  );
 });
 
 final class _CellTypesReader {
@@ -207,8 +213,11 @@ final class _CellTypesReader {
       o.at('kind'),
       (v, p) => r.word(v, p, CellKind.values),
     );
-    if (id == null || name == null || kind == null) return null;
-    return CellType(id: id.$1, name: name, kind: kind);
+    final questions = readQuestions(r, o);
+    if (id == null || name == null || kind == null || questions == null) {
+      return null;
+    }
+    return CellType(id: id.$1, name: name, kind: kind, questions: questions);
   });
 
   CellLevel? _level(Object? value, String path) => r.clean(() {
@@ -246,7 +255,10 @@ final class _CellTypesReader {
       o.at('limit'),
       LimitPlace(part: linearity),
     );
-    if (id == null || cellType == null || limit == null) return null;
+    final questions = readQuestions(r, o);
+    if (id == null || cellType == null || limit == null || questions == null) {
+      return null;
+    }
     final unit = limitUnit(limit);
     if (unit != null && !quantity.$1.units.contains(unit)) {
       r.fail(
@@ -262,6 +274,7 @@ final class _CellTypesReader {
       cellType: cellType,
       quantity: quantity.$1,
       limit: limit,
+      questions: questions,
     );
   });
 
@@ -281,7 +294,12 @@ final class _CellTypesReader {
       (v, p) => r.crossId(v, p, appTextsFileId, const ['TX'])?.$1,
     );
     final parts = r.list(o['parts'], o.at('parts'), _part, minimum: 1);
-    if (id == null || what == null || shows == null || parts == null) {
+    final questions = readQuestions(r, o);
+    if (id == null ||
+        what == null ||
+        shows == null ||
+        parts == null ||
+        questions == null) {
       return null;
     }
     final ids = {for (final p in parts) p.id};
@@ -307,6 +325,7 @@ final class _CellTypesReader {
       what: what.$1,
       shows: shows,
       parts: parts,
+      questions: questions,
     );
   });
 
@@ -317,8 +336,9 @@ final class _CellTypesReader {
     final body = readPartBody(r, o, cellTypesFileId, const [
       'WP',
     ], const LimitPlace());
-    if (id == null || body == null) return null;
-    return WorksheetPart(id: id.$1, body: body);
+    final questions = readQuestions(r, o);
+    if (id == null || body == null || questions == null) return null;
+    return WorksheetPart(id: id.$1, body: body, questions: questions);
   });
 
   GeneralRule? _rule(Object? value, String path) => r.clean(() {
@@ -374,8 +394,18 @@ final class _CellTypesReader {
       'kind',
       (v, p) => r.word(v, p, DurationKind.values),
     );
-    final sources = ruleValue is Undecided ? const <SourceRef>[] : r.sources(o);
-    if (id == null || what == null || ruleValue == null || defaultFor == null) {
+    // An undecided value has no origin (check 17, origin-on-qm, of the
+    // sheets), so no source is required then; the origins of a decided kind
+    // are still read.
+    final sources = ruleValue is Undecided && !o.has('sources')
+        ? const <SourceRef>[]
+        : r.sources(o);
+    final questions = readQuestions(r, o);
+    if (id == null ||
+        what == null ||
+        ruleValue == null ||
+        defaultFor == null ||
+        questions == null) {
       return null;
     }
     final role = defaultFor.$1;
@@ -406,6 +436,7 @@ final class _CellTypesReader {
       kind: kind,
       defaultFor: role,
       sources: sources,
+      questions: questions,
     );
   });
 

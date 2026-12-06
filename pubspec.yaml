@@ -74,6 +74,9 @@ flutter:
   # version of the format it describes.
   assets:
     - assets/format/universal-ccr-checklist-1.schema.json
+    # The checklist files, generated from the content sheets of docs/content by tools/check.sh
+    # (tools/content/generate.py); they are not committed (docs/step-7/decisions.md, D27).
+    - assets/checklists/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

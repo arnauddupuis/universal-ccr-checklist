@@ -321,6 +321,53 @@ final List<Case> cases = [
     r'$.model.questions',
     ['trial.Q23', 'trial.Q23'],
   ),
+  // The questions of the blocks of the cell types and texts sheets (check of
+  // the generated files, finding 2): in a draft only, none twice.
+  Case(
+    'open questions on a level of a sealed cell types file',
+    FormatMessage.questionsOutsideDraft,
+    r'$.levels[1].questions',
+    r'$.sheet',
+    sealedSheet('cell-types.md'),
+    decode: cells,
+    file: cellTypesJson,
+  ),
+  Case(
+    'open questions on an application text of a sealed file',
+    FormatMessage.questionsOutsideDraft,
+    r'$.texts[1].questions',
+    r'$.sheet',
+    sealedSheet('app-texts.md'),
+    decode: texts,
+    file: appTextsJson,
+  ),
+  const Case(
+    'an open question named twice on a part',
+    FormatMessage.questionTwice,
+    r'$.worksheetDefinitions[0].parts[0].questions',
+    r'$.worksheetDefinitions[0].parts[0].questions',
+    ['cell-types.Q5', 'cell-types.Q5'],
+    decode: cells,
+    file: cellTypesJson,
+  ),
+  const Case(
+    'an open question of another file on a general rule',
+    FormatMessage.badIdentifier,
+    r'$.generalRules[2].questions[0]',
+    r'$.generalRules[2].questions',
+    ['app-texts.Q5'],
+    decode: cells,
+    file: cellTypesJson,
+  ),
+  const Case(
+    'no open question in the list of a cell type',
+    FormatMessage.emptyList,
+    r'$.cellTypes[1].questions',
+    r'$.cellTypes[1].questions',
+    <Object?>[],
+    decode: cells,
+    file: cellTypesJson,
+  ),
   const Case(
     'no open question in a list of them',
     FormatMessage.emptyList,
@@ -1027,6 +1074,22 @@ final List<Case> cases = [
     '$_v2.limits[0]',
     '$_v2.limits[0]',
     {'part': 'cell-types.WP4'},
+  ),
+  // A limit "none" of a value may have a hardware condition (generator
+  // review M2); one that judges no value may not, as no other limit there.
+  const Case(
+    'a hardware condition on a limit "none" that judges no value',
+    FormatMessage.limitHardwareNotAllowed,
+    '$_row9.limitsWithoutValue[1].hardware',
+    '$_row9.limitsWithoutValue[1].hardware',
+    'always',
+  ),
+  const Case(
+    'a hardware condition of no form on a limit "none" of a value',
+    FormatMessage.hardwareWrongType,
+    '$_v2.limits[3].hardware',
+    '$_v2.limits[3].hardware',
+    7,
   ),
   const Case(
     'a hardware condition on a limit of a column',

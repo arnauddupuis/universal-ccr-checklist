@@ -39,7 +39,12 @@ Map<String, Object?> encodeCellTypesFile(CellTypesFile f) => {
   'version': f.version,
   'cellTypes': [
     for (final t in f.cellTypes)
-      {'id': t.id, 'name': _d(t.name, _text), 'kind': _d(t.kind, _wire)},
+      {
+        'id': t.id,
+        'name': _d(t.name, _text),
+        'kind': _d(t.kind, _wire),
+        ..._questions(t.questions),
+      },
   ],
   'levels': [
     for (final l in f.levels)
@@ -48,6 +53,7 @@ Map<String, Object?> encodeCellTypesFile(CellTypesFile f) => {
         'cellType': _d<String?>(l.cellType, (v) => v ?? 'all'),
         'quantity': l.quantity.wire,
         'limit': _limit(l.limit),
+        ..._questions(l.questions),
       },
   ],
   'worksheetDefinitions': [
@@ -57,8 +63,10 @@ Map<String, Object?> encodeCellTypesFile(CellTypesFile f) => {
         'what': d.what,
         if (d.shows.isNotEmpty) 'shows': d.shows,
         'parts': [
-          for (final p in d.parts) {'id': p.id, ..._body(p.body)},
+          for (final p in d.parts)
+            {'id': p.id, ..._body(p.body), ..._questions(p.questions)},
         ],
+        ..._questions(d.questions),
       },
   ],
   'generalRules': [
@@ -79,6 +87,7 @@ Map<String, Object?> encodeCellTypesFile(CellTypesFile f) => {
         if (r.kind != null) 'kind': _d(r.kind!, _wire),
         if (r.defaultFor != null) 'defaultFor': r.defaultFor!.wire,
         ..._sources(r.sources),
+        ..._questions(r.questions),
       },
   ],
 };
@@ -97,6 +106,7 @@ Map<String, Object?> encodeAppTextsFile(AppTextsFile f) => {
             for (final name in t.placeholders.keys.toList()..sort())
               name: t.placeholders[name],
           },
+        ..._questions(t.questions),
       },
   ],
 };
