@@ -61,6 +61,17 @@ GRULE_RE = re.compile(sheet.GRULE_VALUE)
 FORMULA_RE = {'WP': re.compile(sheet.formula_re(r'WP\d+')), 'C': re.compile(sheet.formula_re(r'C\d+'))}
 PLACEHOLDER_RE, PLACEHOLDER_FORM = sheet.PLACEHOLDER, sheet.PLACEHOLDER_FORM
 QN = re.compile(r'Q(\d+)')
+# An identifier of the sheets, of any code of sheet.py (CODES), whose number starts with a zero ("Q01", "LV01", "R0").
+# The format writes the number of an identifier from 1, without a zero in front (checklist-format.md, "What the
+# generator refuses"). The longest codes come first, and a letter or digit before the code ends no match, so that
+# "CT01" is never read as "T01" and "WP01" never as "P01".
+ZERO_CODES = sorted({c for codes in sheet.CODES.values() for c in codes}, key=lambda c: (-len(c), c))
+ZERO_IDENT = re.compile(r'(?<![A-Za-z0-9])(?:' + '|'.join(ZERO_CODES) + r')0\d*(?!\d)')
+# The keys whose value is not an identifier of the sheets: free text (sheet.is_free), the address of a source and
+# its item ("SAMPLE S1.7" is an item of a document, not a section), a file, a fingerprint, a general question, and
+# "Last numbers", which counts the numbers given ("M0": no Quote block yet), never names a block.
+NOT_IDENT_KEYS = ('Last numbers', 'Source', 'Printed', 'Item', 'Printed limit', 'Printed duration', 'File',
+                  'Transcription', 'Address', 'SHA-256', 'Waits for', 'History')
 
 WORDS = {'below': ('low', False), 'at or below': ('low', True), 'above': ('high', False), 'at or above': ('high', True)}
 ROLES = {'negative check': 'negativeCheck', 'positive check': 'positiveCheck', 'pre-breathe': 'preBreathe'}
@@ -114,6 +125,12 @@ def decimal_problem(text):
     if int(text.replace('.', '')) > MAX_SCALED_INT:
         return f'the digits of the number {text} do not fit a 64-bit integer'
     return None
+
+
+def quote_of(address):
+    """The Quote block that an address of the sheet names as a whole ("M2"), or "" (sheet.ADDRESS)."""
+    m = sheet.ADDRESS.fullmatch(address or '')
+    return m.group('m') if m is not None and m.group('m') is not None else ''
 
 
 def canonical_text(data):
@@ -237,11 +254,46 @@ class Generator:
         qs = self.questions([b.val('Questions')])
         return {'questions': qs} if qs else {}
 
+    def zero_identifiers(self):
+        """Refuses every identifier that the sheet writes with a zero in front ("Q01", "LV01", "{V07}"): the
+        identifier of a block, of a value or an option, and every reference to one, in a value, a marker "? (Qn)"
+        or a sub-line (checklist-format.md, "What the generator refuses"). The format has one spelling for an
+        identifier, its number from 1 without a zero in front: the decoder refuses any other."""
+        def look(text, line, where):
+            for found in dict.fromkeys(ZERO_IDENT.findall(text or '')):
+                self.refuse(line, f'{where} writes the identifier {found[:40]}{"…" if len(found) > 40 else ""} with a zero '
+                                  'in front: the format writes the number of an identifier from 1, without a zero in '
+                                  'front ("Q1", never "Q01")')
+        for b in self.s.blocks:
+            if b.btype == 'validation': continue
+            if b.btype in sheet.BLOCK_CODE: look(b.ident, b.n, 'the heading')
+            for l in b.lines:
+                if l.ident is not None and l.key != 'Placeholder': look(l.ident, l, f'"{l.key[:-2]} {l.ident}"')
+                if self.s.is_free(b, l):
+                    pass
+                elif l.key in NOT_IDENT_KEYS:
+                    # Its question markers ("Source: ? (Qn), <address>") and a Quote block as a whole address
+                    # ("Source: as printed, M2").
+                    v = l.value.split(', ', 1)[1] if l.key == 'Source' and ', ' in l.value else l.value
+                    look(' '.join([f'Q{n}' for n in sheet.QM_ANY.findall(sheet.outside(l.value))] + [quote_of(v)]),
+                         l, f'"{l.key}"')
+                else:
+                    look(sheet.outside(l.value), l, f'"{l.key}"')
+                for s in l.subs:
+                    if s.key == 'Hardware': look(s.value, s, '"Hardware"')
+                    elif s.key in ('Origin', 'Quote'):
+                        m = sheet.ORIGIN.fullmatch(s.value)
+                        if m is None: continue   # check 4 refused it already
+                        for g, form in (('bid', 'ANSWER {}'), ('q', 'ANSWER Q{}'), ('man', 'MANUAL {}'),
+                                        ('addr', 'PRINTED {}')):
+                            if m.group(g) is not None:
+                                look(form.format(quote_of(m.group(g)) if g == 'addr' else m.group(g)), s, f'"{s.key}"')
+
     def questions(self, values):
         """The questions named by the lines of values, each once, in the order of their numbers. A question is
-        named as the sheet writes it, in a list as in a marker (und): "sheet.py check" reads "Q1" and "Q01" as two
-        questions, so they are two here too, and a repeat is found by the text of the identifier. The order is by
-        the number, then by the text, read without int() (the digits may be many)."""
+        named as the sheet writes it, in a list as in a marker (und), and a repeat is found by the text of the
+        identifier. A question written with a zero in front ("Q01") is refused before (zero_identifiers). The
+        order is by the number, then by the text, read without int() (the digits may be many)."""
         found = set()
         for v in values:
             if v: found.update(QN.findall(v))
@@ -290,6 +342,10 @@ class Generator:
                 self.refuse(line, f'the placeholder {found.group(0)} is not a value or a column')
                 return found.group(0)
             cell, allowed = m.group('cell'), self.cells_allowed
+            if ZERO_IDENT.fullmatch(m.group('ident')):
+                self.refuse(line, f'the placeholder {found.group(0)} writes the identifier {m.group("ident")} with a zero '
+                                  'in front: the format writes the number of an identifier from 1, without a zero in '
+                                  'front ("{V7}", never "{V07}")')
             if cell is not None:
                 if len(cell) > 1 and cell.startswith('0'):
                     self.refuse(line, f'the placeholder {found.group(0)} writes its cell with a leading zero: the format '
@@ -745,6 +801,7 @@ class Generator:
             date, fp = v.val('Validated by Arnaud on'), v.val('Fingerprint')
             self.link = {'file': self.path.name, 'state': 'sealed', 'fingerprint': fp, 'validatedOn': date}
             self.problems += check_seal(s.data, (date, fp), s.validation_lines(), self.path.name)
+        self.zero_identifiers()
         data = {'unit': self.model_file, 'cell types': self.cell_types_file,
                 'application texts': self.app_texts_file}[s.kind]()
         if v is not None:

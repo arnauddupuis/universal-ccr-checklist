@@ -1,5 +1,5 @@
-"""Every number and every word of a limit, a level, a duration, a formula, a "Shown" and a general rule of each
-REAL sheet of docs/content is in the file that tools/content/generate.py writes for it, at the place of its
+"""Every number and every word of a limit, a level, a duration, a formula, a "Shown", a general rule and the Kind of a
+cell type of each REAL sheet of docs/content is in the file that tools/content/generate.py writes for it, at the place of its
 identifier; and the file holds no such number that the sheet does not write. Run from the repository root:
 
   python3 -I -B -m unittest discover -s tools/content/tests
@@ -75,6 +75,13 @@ GR_VALUE = re.compile(f'(?P<num>{NUMBER})(?: (?P<unit>{UNIT}))?|(?P<level>{LEVEL
 SIDES = {'below': ('low', False), 'at or below': ('low', True), 'above': ('high', False), 'at or above': ('high', True)}
 # "Role": "negative check → negativeCheck, positive check → positiveCheck, pre-breathe → preBreathe".
 ROLES = {'negative check': 'negativeCheck', 'positive check': 'positiveCheck', 'pre-breathe': 'preBreathe'}
+# "Cell type, Level, ...": "`Quantity` | `quantity`: `age from installation` → `ageFromInstallation`, `age from
+# manufacture` → `ageFromManufacture`, `millivolts in air` → `millivoltsInAir`, `millivolts in oxygen` →
+# `millivoltsInOxygen`, `linearity`"; the Kind of a cell type: "(`solid state` → `solidState`)"; "`Cell type` |
+# `cellType`: `all` → `"all"`" (and a CT<n> is an identifier of the file, "Identifiers").
+QUANTITIES = {'age from installation': 'ageFromInstallation', 'age from manufacture': 'ageFromManufacture',
+              'millivolts in air': 'millivoltsInAir', 'millivolts in oxygen': 'millivoltsInOxygen', 'linearity': 'linearity'}
+CELL_KINDS = {'galvanic': 'galvanic', 'solid state': 'solidState'}
 # "Three files": the identifier before the point of the cell types and application texts files.
 FILE_OF_SHEET = {'cell types': 'cell-types', 'application texts': 'app-texts'}
 # What the file writes beside a value of these lines and this test does not compare: the origins, the printed
@@ -82,19 +89,26 @@ FILE_OF_SHEET = {'cell types': 'cell-types', 'application texts': 'app-texts'}
 NOT_COMPARED = ('sources', 'printed', 'hardware')
 NUMBER_KEYS = ('number', 'centre', 'distance', 'decimals')
 
-# The keys of a line this reader reads, by the code of the identifier of the block it stands in, and where its
-# value goes in the object of that identifier: "list" when each line is one entry of a list of the file.
+# The keys of a line this reader reads, by the code of the identifier of the block it stands in, where its value
+# goes in the object of that identifier ("list" when each line is one entry of a list of the file), and the reader.
 READ = {
-    'R': {'Limit': ('limitsWithoutValue', 'list'), 'Duration': ('durations', 'list'), 'Rule': ('rules', 'list')},
-    'V': {'Limit': ('limits', 'list')},   # "Limit V<n>": the block is the value V<n> of the row
-    'LV': {'Limit': ('limit', 'one')},
-    'WP': {'Limit': ('limits', 'list'), 'Formula': ('formula', 'one'), 'Shown': ('shown', 'one')},
-    'C': {'Limit': ('limits', 'list'), 'Formula': ('formula', 'one'), 'Shown': ('shown', 'one')},
-    'W': {'Rule': ('rules', 'list')},
-    'GR': {'Value': ('value', 'one'), 'Kind': ('kind', 'one')},
+    'R': {'Limit': ('limitsWithoutValue', 'list', 'limit'), 'Duration': ('durations', 'list', 'duration'),
+          'Rule': ('rules', 'list', 'rule')},
+    'V': {'Limit': ('limits', 'list', 'limit')},   # "Limit V<n>": the block is the value V<n> of the row
+    'LV': {'Cell type': ('cellType', 'one', 'cell_type'), 'Quantity': ('quantity', 'one', 'quantity'),
+           'Limit': ('limit', 'one', 'limit')},
+    'WP': {'Limit': ('limits', 'list', 'limit'), 'Formula': ('formula', 'one', 'formula'), 'Shown': ('shown', 'one', 'shown')},
+    'C': {'Limit': ('limits', 'list', 'limit'), 'Formula': ('formula', 'one', 'formula'), 'Shown': ('shown', 'one', 'shown')},
+    'W': {'Rule': ('rules', 'list', 'rule')},
+    'GR': {'Value': ('value', 'one', 'gr_value'), 'Kind': ('kind', 'one', 'gr_kind'),
+           'Default for': ('defaultFor', 'one', 'default_for')},
+    'CT': {'Kind': ('kind', 'one', 'cell_kind')},
 }
-# Keys that carry a value of the file wherever they stand: none of them may be left unread.
-ALWAYS_READ = ('Limit', 'Duration', 'Formula', 'Rule')
+# Keys that carry a value of the file wherever they stand: none of them may be left unread. "Shown" in a Text block
+# of the application texts sheet is free text (FORMAT.md, "`Shown` in a Text block of `app-texts.md` ... hold free
+# text"): it is counted as read, and carries no value compared here.
+ALWAYS_READ = ('Limit', 'Duration', 'Formula', 'Rule', 'Shown')
+FREE_SHOWN = 'TX'
 HEADING = re.compile(r'#{1,4} (?:.* )?(?P<ident>[A-Z]+\d+)|#{1,4} .*')
 LINE = re.compile(r'- (?P<key>[A-Z][A-Za-z ]*?)(?: (?P<v>V\d+))?: (?P<value>.*)')
 
@@ -218,7 +232,26 @@ class SheetNumbers:
         self.form('general rule, a kind')
         return self.val(v)
 
-    READERS = {'Limit': 'limit', 'Rule': 'rule', 'Duration': 'duration', 'Formula': 'formula', 'Shown': 'shown'}
+    def words(self, v, table, form):
+        """A word of a table of checklist-format.md, or "? (Qn)"; a word of no table is not read."""
+        if not re.fullmatch(QM, v) and v not in table: raise Unread(v)
+        self.form(form)
+        return self.val(v, lambda x: table[x])
+
+    def default_for(self, v, code):
+        return self.words(v, ROLES, 'general rule, a default')
+
+    def quantity(self, v, code):
+        return self.words(v, QUANTITIES, 'level, a quantity')
+
+    def cell_kind(self, v, code):
+        return self.words(v, CELL_KINDS, 'cell type, a kind')
+
+    def cell_type(self, v, code):
+        if v == 'all': self.form('level, all cell types'); return 'all'
+        if not re.fullmatch(QM, v) and not re.fullmatch(r'CT\d+', v): raise Unread(v)
+        self.form('level, a cell type')
+        return self.val(v, lambda x: f'{self.m}.{x}')
 
     # ---------------------------------------------------------- the sheet, line by line
     def scan(self):
@@ -234,19 +267,21 @@ class SheetNumbers:
             owner = v if v else block
             code = re.fullmatch(r'([A-Z]+)\d+', owner).group(1)
             if v and key != 'Limit': continue   # Value V<n>, Label V<n>, Option V<n>: not read here
+            if key == 'Shown' and code == FREE_SHOWN:
+                self.read += 1
+                continue
             place = READ.get(code, {}).get(key)
             if place is None:
                 if key in ALWAYS_READ:
                     raise AssertionError(f'{self.path.name}:{n}: a "{key}" line in a block {owner} that this reader '
                                          'does not know: teach it where the file puts it')
                 continue
-            name = ('gr_value' if key == 'Value' else 'gr_kind') if code == 'GR' else self.READERS[key]
+            field, how, name = place
             try:
                 got = getattr(self, name)(value, code)
             except Unread:
                 raise AssertionError(f'{self.path.name}:{n}: this reader cannot read "{line}": teach it this form')
             if key in ALWAYS_READ: self.read += 1
-            field, how = place
             target = (f'{self.m}.{owner}', field)
             if how == 'list':
                 self.expected.setdefault(target, [])
@@ -257,7 +292,7 @@ class SheetNumbers:
 
 
 # ------------------------------------------------------------------ the file
-FIELDS_OF = {code: {f: how for f, how in keys.values()} for code, keys in READ.items()}
+FIELDS_OF = {code: {f: how for f, how, _ in keys.values()} for code, keys in READ.items()}
 
 
 def objects(data, out=None):
@@ -352,7 +387,7 @@ class RealSheetNumbers(unittest.TestCase):
                 self.assertEqual(differences(s, data), [])
                 found = json.dumps(list(s.expected.values()))
                 numbers += sum(found.count(f'"{k}": ') for k in NUMBER_KEYS)
-                print(f'\n{p.name}: {s.read} lines of Limit, Duration, Formula and Rule read; forms: '
+                print(f'\n{p.name}: {s.read} lines of Limit, Duration, Formula, Rule and Shown read; forms: '
                       f'{dict(sorted(s.forms.items()))}', file=sys.stderr)
         self.assertGreater(numbers, 0, 'no number of the real sheets was compared')
 
@@ -386,6 +421,17 @@ class RealSheetNumbers(unittest.TestCase):
             with self.assertRaises(AssertionError) as e:
                 SheetNumbers(p)
             self.assertIn('does not know', str(e.exception))
+            # "Shown" is in the plain count: in a block where the file carries none, it stops the test.
+            p.write_text('- Sheet: cell types\n\n### Cell type CT1\n- Shown: 1 decimals, cut\n', encoding='utf-8')
+            with self.assertRaises(AssertionError) as e:
+                SheetNumbers(p)
+            self.assertIn('does not know', str(e.exception))
+            for line in ('### Level LV1\n- Quantity: a sample word', '### Level LV1\n- Cell type: some', '### Cell type CT1\n- Kind: x',
+                         '### General rule GR1\n- Default for: x'):
+                p.write_text(f'- Sheet: cell types\n\n{line}\n', encoding='utf-8')
+                with self.assertRaises(AssertionError) as e:
+                    SheetNumbers(p)
+                self.assertIn('cannot read', str(e.exception), line)
 
 
 def places(data):
@@ -463,6 +509,31 @@ class FileFaults(unittest.TestCase):
                 with self.subTest(sheet=p.name, ident=ident):
                     self.assertNotEqual(differences(s, bad), [])
         self.assertGreater(seen, 0)
+
+    def test_a_change_of_what_a_level_judges_of_a_kind_or_of_a_default_is_found(self):
+        """The cell type and the quantity of a level, the Kind of a cell type and the role a general rule is the
+        default for (docs/step-7/reviews/m2-wave-2b/correction-review-generator.md, "Blocks the merge", 2): each
+        changed on the decoded file to every other word of the tables above, or to another cell type of the
+        file, or "all", or dropped, is a difference. No value is written: the words are those of
+        checklist-format.md, the cell types those of the file."""
+        seen = set()
+        for p in real_sheets():
+            s = SheetNumbers(p)
+            data = json.loads(gen.generate(p, ROOT))
+            cell_types = [c['id'] for c in data.get('cellTypes', [])]
+            choices = {('LV', 'cellType'): ['all'] + cell_types, ('LV', 'quantity'): list(QUANTITIES.values()),
+                       ('CT', 'kind'): list(CELL_KINDS.values()), ('GR', 'defaultFor'): list(ROLES.values())}
+            for ident, obj in objects(data).items():
+                for (code, field), words in choices.items():
+                    if code_of(ident) != code or field not in obj: continue
+                    for new in [w for w in words if w != obj[field]] + [None]:
+                        bad = copy.deepcopy(data)
+                        if new is None: del objects(bad)[ident][field]
+                        else: objects(bad)[ident][field] = new
+                        with self.subTest(sheet=p.name, ident=ident, field=field, new=new):
+                            self.assertNotEqual(differences(s, bad), [])
+                    seen.add((code, field))
+        self.assertEqual(seen, {('LV', 'cellType'), ('LV', 'quantity'), ('CT', 'kind'), ('GR', 'defaultFor')})
 
 
 if __name__ == '__main__':
