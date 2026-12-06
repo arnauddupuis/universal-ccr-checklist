@@ -26,20 +26,7 @@ Generated from app-texts.md by tools/content/sheet.py view. A reading copy: the 
 | TX18 | "Abort / Do not dive" | **proposed wording**<br>ANSWER Q18 | the button that confirms, on the second confirmation of the control that aborts (Q18 (e): "the button that confirms"; answer to Q18: "Q6. a) that's perfect.") |  |  |
 | TX19 | "Back to the checklist" | **proposed wording**<br>ANSWER Q18 | the button that goes back, on the second confirmation of the control that aborts (Q18 (f): "the button that goes back"; answer to Q18: "Q6. a) that's perfect.") |  |  |
 
-## Questions for Arnaud: still open (4)
-
-### Q22 (about TX7, TX8)
-
-(a) You said yes to "Aborted / Do not dive" on an aborted checklist in the list of past checklists (Q6 b). Is it also shown when one aborted checklist of the list is opened? Yes or no. (b) You said yes to the draft notice (TX8) on the past checklists of a unit that you have not validated (Q7 d). Is it also shown when one of these past checklists is opened? Yes or no.
-- REQ "List past checklists: each element of the list is clickable and shows a read-only representation of the checklist."
-- Arnaud: 
-
-### Q23 (about TX7, TX14)
-
-There are two ways to abort. During the checklist, the control "Abort / Do not dive" (TX14) opens a second confirmation, "Abort this checklist?". At the end, the final confirmation has a button "Aborted / Do not dive", offered first when the checklist has a critical warning. Does touching that button of the final confirmation abort at once, or does it also open "Abort this checklist?" with its reason field?
-- REQ "A second confirmation is a must have, to avoid aborting by mistake, and a reason can be given (optional)."
-- REQ "When a checklist has a critical warning, the final confirmation says so and offers "Aborted / Do not dive" first."
-- Arnaud: 
+## Questions for Arnaud: still open (1)
 
 ### Q24 (about TX4, TX7)
 
@@ -48,15 +35,10 @@ You chose (a) of Q19: the question is written on the big button, and a second to
 - REQ "When a checklist has a critical warning, the final confirmation says so and offers "Aborted / Do not dive" first."
 - ANSWER P11
 - ANSWER P12
-- Arnaud: 
+- Answered, and "? (Q24)" is still written in: TX4
+- Arnaud: "Yes." (chat, 2026-12-05)
 
-### Q25 (about TX10, TX11)
-
-To Q20 (a) and (b), "do these words stay with the FX CCR tables, or do they need other words there?", you answered "a) yes. b) yes." The main session reads: the words of TX10 and TX11 stay as they are with the FX CCR tables. Is that right: yes or no?
-- REQ "The FX CCR tables add a PO2 table, a tolerance (+/- 2 mV, +/- 0.05) instead of a percentage, and a row after calibration."
-- Arnaud: 
-
-## Questions for Arnaud: answered (21)
+## Questions for Arnaud: answered (24)
 
 | Question | About | His answer |
 |---|---|---|
@@ -81,3 +63,6 @@ To Q20 (a) and (b), "do these words stay with the FX CCR tables, or do they need
 | Q19 | TX4 | "a)" (chat, 2026-12-05) |
 | Q20 | TX10, TX11 | "a) yes. b) yes. c) yes." (chat, 2026-12-05) |
 | Q21 | TX9 | "a) yes. b) yes" (chat, 2026-12-05) |
+| Q22 | TX7, TX8 | "a) yes. b) yes" (chat, 2026-12-05) |
+| Q23 | TX7, TX14 | "it also open "Abort this checklist?" with its reason field." (chat, 2026-12-05) |
+| Q25 | TX10, TX11 | "Yes" (chat, 2026-12-05) |

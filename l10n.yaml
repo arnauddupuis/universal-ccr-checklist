@@ -5,11 +5,10 @@ arb-dir: lib/l10n
 template-arb-file: app_en.arb
 output-localization-file: app_localizations.dart
 # English first: Flutter falls back to the first supported locale when the
-# device asks for a language the application does not have. That fall back
-# is the present behaviour and is not decided: decision D13 of
-# docs/step-7/decisions.md, question U12 of docs/step-7/questions-for-arnaud.md.
-# REQUIREMENTS.md, "Languages": "English by default"; "The application
-# follows the language of the phone."
+# device asks for a language the application does not have. REQUIREMENTS.md,
+# "Languages": "English by default"; "The application follows the language
+# of the phone." Arnaud's answer to question U12 of
+# docs/step-7/questions-for-arnaud.md: "Yes, English is the default."
 preferred-supported-locales: [en]
 nullable-getter: false
 format: true

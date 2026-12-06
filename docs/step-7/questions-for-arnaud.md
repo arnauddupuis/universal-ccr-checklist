@@ -146,15 +146,19 @@ Where the labels come from: K = GitHub and tools; N = the sheets of 2026-12-04; 
 
 **W7. The place of the sentence on capital letters.** You said yes to "A new line: Wording of the application: a sentence always starts with a capital letter, in the whole application." In REQUIREMENTS.md it is not a new line: it is on line 105, "**Wording:** the spelling mistakes of the paper forms are corrected. A sentence always starts with a capital letter, in the whole application." A new line would move the number of every line after it, and the sheets and the lists cite lines by number. Is that place right, or do you want it as its own line under "Languages"?
 
-- Arnaud:
+- Arnaud: "ok." (chat, 2026-12-05)
 
 **U12. A language that we do not have.** REQUIREMENTS.md now says "English by default" and "The application follows the language of the phone." On a phone set to a language that the application does not have, Italian for example, is the application in English? Today it is (decision D13).
 
-- Arnaud:
+- Arnaud: "Yes, English is the default." (chat, 2026-12-05)
 
 **U13. The disclaimer when Android has stopped the application.** REQUIREMENTS.md now says that the disclaimer "is not shown again when the application loses focus and comes back from the background, even hours later." That holds while the application is still running. When it stays in the background for a long time, Android can stop it to free memory; when the diver comes back, the application then starts again from the beginning. If the box "Do not show anymore" was not ticked, the disclaimer is shown again in that case. (a) That is fine: a restart is a start. (b) It must not be shown again in that case either. a or b?
 
 - Arnaud: "a" (chat, 2026-12-05)
+
+**U14. The disclaimer when Android closes only the screen of the application.** Seen on the device on 2026-12-05 ([m0-device-run.md](m0-device-run.md), step 9b). Android can close the screen of the application and keep the application in memory; a developer setting, "Don't keep activities", makes it do so every time. Coming back, the application starts again from its first screen, and the disclaimer is shown again if "Do not show anymore" was not ticked. It is the same result as in U13, where you answered "a". Is that fine here too? Yes or no.
+
+- Arnaud:
 
 ## Part 2: needed soon (milestones M2 and M3)
 

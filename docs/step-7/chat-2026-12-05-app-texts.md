@@ -78,6 +78,20 @@ It answered U13, which was sent to him after the review of the tests (the words 
 U13. a
 ```
 
+## His fifth chat message
+
+It answered the questions left open in `docs/step-7/last-message-to-arnaud.md` at commit `ac756ff` (Q22 to Q25 of the sheet, W7, U12). F12 was asked in the same message and is not answered. It ended with "continue".
+
+```
+Q22. a) yes. b) yes
+Q23. it also open "Abort this checklist?" with its reason field.
+Q24. Yes.
+Q25. Yes
+W7. ok.
+U12. Yes, English is the default.
+continue
+```
+
 ## How "Q6. a) that's perfect." is read
 
 As his acceptance of the six texts sent under "Q6 (a)": that label held all six, and he was shown no other letters. On the sheet these texts are (a) to (f) of question Q18, which was written after the message above, and they are the blocks TX14 to TX19. The field and the two buttons belong to the second confirmation because the message lists them under "Its second confirmation". Each block still waits for his `ok`.

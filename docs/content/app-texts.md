@@ -322,14 +322,14 @@
 - About: TX7, TX8
 - Question: (a) You said yes to "Aborted / Do not dive" on an aborted checklist in the list of past checklists (Q6 b). Is it also shown when one aborted checklist of the list is opened? Yes or no. (b) You said yes to the draft notice (TX8) on the past checklists of a unit that you have not validated (Q7 d). Is it also shown when one of these past checklists is opened? Yes or no.
   - Quote: REQ "List past checklists: each element of the list is clickable and shows a read-only representation of the checklist."
-- Arnaud:
+- Arnaud: "a) yes. b) yes" (chat, 2026-12-05)
 
 ### Q23
 - About: TX7, TX14
 - Question: There are two ways to abort. During the checklist, the control "Abort / Do not dive" (TX14) opens a second confirmation, "Abort this checklist?". At the end, the final confirmation has a button "Aborted / Do not dive", offered first when the checklist has a critical warning. Does touching that button of the final confirmation abort at once, or does it also open "Abort this checklist?" with its reason field?
   - Quote: REQ "A second confirmation is a must have, to avoid aborting by mistake, and a reason can be given (optional)."
   - Quote: REQ "When a checklist has a critical warning, the final confirmation says so and offers "Aborted / Do not dive" first."
-- Arnaud:
+- Arnaud: "it also open "Abort this checklist?" with its reason field." (chat, 2026-12-05)
 
 ### Q24
 - About: TX4, TX7
@@ -338,10 +338,10 @@
   - Quote: REQ "When a checklist has a critical warning, the final confirmation says so and offers "Aborted / Do not dive" first."
   - Quote: ANSWER P11
   - Quote: ANSWER P12
-- Arnaud:
+- Arnaud: "Yes." (chat, 2026-12-05)
 
 ### Q25
 - About: TX10, TX11
 - Question: To Q20 (a) and (b), "do these words stay with the FX CCR tables, or do they need other words there?", you answered "a) yes. b) yes." The main session reads: the words of TX10 and TX11 stay as they are with the FX CCR tables. Is that right: yes or no?
   - Quote: REQ "The FX CCR tables add a PO2 table, a tolerance (+/- 2 mV, +/- 0.05) instead of a percentage, and a row after calibration."
-- Arnaud:
+- Arnaud: "Yes" (chat, 2026-12-05)

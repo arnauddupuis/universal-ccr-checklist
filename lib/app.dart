@@ -46,10 +46,10 @@ class UniversalCcrChecklistApp extends StatelessWidget {
   /// Creates the application on [settings], logging to [log], in [locale]
   /// if given, else in the language of the device; a language the
   /// application does not have falls back to English. REQUIREMENTS.md,
-  /// "Languages": "The application follows the language of the phone." The
-  /// fall back to English for a language the application does not have is
-  /// the present behaviour and is not decided yet (decision D13 of
-  /// `docs/step-7/decisions.md`).
+  /// "Languages": "English by default"; "The application follows the
+  /// language of the phone." The fall back to English is Arnaud's answer to
+  /// question U12 of `docs/step-7/questions-for-arnaud.md`: "Yes, English is
+  /// the default."
   ///
   /// A read of [settings] at start that takes longer than
   /// [settingsReadTimeLimit] counts as failed (see `SettingsRepository`).

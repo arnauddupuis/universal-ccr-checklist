@@ -154,16 +154,20 @@ void main() {
     });
   }
 
-  testWidgets('present behaviour, not decided (D13, U12): a device in an '
-      'unsupported language gets English', (tester) async {
+  // PLAT-13. REQUIREMENTS.md, "Languages": "English by default"; Arnaud's
+  // answer to U12, 2026-12-05: "Yes, English is the default."
+  testWidgets('a device in an unsupported language gets English', (
+    tester,
+  ) async {
     tester.platformDispatcher.localesTestValue = <Locale>[_unsupported];
     addTearDown(tester.platformDispatcher.clearLocalesTestValue);
     await startApp(tester, InMemorySettingsStore());
     await _expectLanguage(tester, _languages['en']!);
   });
 
-  testWidgets('present behaviour, not decided (D13, U12): an unsupported '
-      'chosen language falls back to English', (tester) async {
+  testWidgets('an unsupported chosen language falls back to English', (
+    tester,
+  ) async {
     await startApp(tester, InMemorySettingsStore(), locale: _unsupported);
     await _expectLanguage(tester, _languages['en']!);
   });
