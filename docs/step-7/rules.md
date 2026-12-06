@@ -94,12 +94,12 @@ One value, `RunJudgementInput`. Each field is named with the class and field it 
 | `cellTypes` | `CellTypesFile` | `FrozenRun.cellTypes`: the cell types file **as it applied to the run**: its cell types, its levels (an edited level stands there with the one source `user`, `frozen_copies.dart`, `appliedLevels`), its worksheet definitions, its general rules |
 | `date` | `CalendarDate` | `RunRow.date`: the date of the run, which the diver may edit (REQUIREMENTS.md L167); never the clock |
 | `hardwareOptions` | `Set<String>` | `RunRow.unitHardwareOptions`: the option keys of the unit as the run froze them (database.md, "What a closed run freezes"). Decision A lists "the run's decoded frozen copies" with, in brackets, the files only; this copy of the run is needed for the limits and rows that depend on hardware (R6), and is named here as an input so that it is not a hidden one |
-| `answers` | list of `RunAnswer` {`answerId` int, `stepKey` String, `state` one of `notAnswered`, `passed`, `failed`, `skipped`} | `AnswerRow.id`, `AnswerRow.stepKey`, `AnswerRow.state` (`StepState`) |
+| `answers` | list of `RunAnswer` {`answerId` int, `stepKey` String, `state` one of `notAnswered`, `passed`, `failed`, `skipped`, `held` `Duration?`} | `AnswerRow.id`, `AnswerRow.stepKey`, `AnswerRow.state` (`StepState`), `AnswerRow.held` (the time a test was really held, R11) |
 | `values` | list of `RunValue` {`valueId` int, `answerId` int, `stepKey`, `valueKey`, `subject` (a cell id, a battery name, or none), `number` `ExactDecimal?`, `cellTypeKey` String?} | `AnswerValueRow.id`, `.answerId`, `.stepKey`, `.valueKey`, `.subject` (`CellSubject.cellId`, `BatterySubject.name`, `NoSubject`), `.number`, `.cellAtWriting?.typeKey` |
 | `cells` | map from a cell id to `RunCell` {`cellId`, `position` int, `installationDate` `CalendarDate?`, `manufacture` `MonthDate?` = {`year`, `month`, `day` int?}} | `CellRow.id`, `.position`, `.installationDate`, `.manufactureDate` (`ManufactureDate.year`, `.month`, `.day`) |
 
 - **Which type judges a cell value:** the type that the value froze when it was written (`AnswerValueRow.cellAtWriting.typeKey`, database.md, "What a closed run freezes"), never the cell's type of today. The dates of a cell are not frozen, by decision 17 of database.md ("a corrected date is the truth about the cell"): the rules read `CellRow` dates as they are when the run is judged.
-- **Not an input:** the kind of a cell type (`galvanic`, `solidState`). The rules never read it: which levels apply to a cell is said by the file, by the cell type each level names (R4). The application texts file, the hash, the status of the run, its origin, the diver's name, the notes, the time held by a timer (`AnswerRow.held`, see open point O7), and the text of a value (`AnswerValueRow.text`: a number half typed is not a number, so it is judged as missing).
+- **Not an input:** the kind of a cell type (`galvanic`, `solidState`). The rules never read it: which levels apply to a cell is said by the file, by the cell type each level names (R4). The application texts file, the hash, the status of the run, its origin, the diver's name, the notes, when a timer started (`AnswerRow.timerStartedAt`), and the text of a value (`AnswerValueRow.text`: a number half typed is not a number, so it is judged as missing).
 - **How a value typed in a worksheet column is stored** (no code does it yet; milestones M5 and M6 write it, and the adapter reads it so): a column filled by the diver is saved with `saveValue(runId, <the key of the row whose fills names the column>, <the column id>, subject: CellSubject(cellId), number: …)`. A computed column or part is never stored (plan, "Numbers": "A computed value such as the linearity is not stored as a rounded number: the two readings are stored."): the rules compute it (R8). This is a proposal of this stage (Decisions taken, 9.7).
 
 ### 2.3 Output
@@ -157,6 +157,7 @@ Reasons of `notJudged`, a closed list:
 | `unitsDiffer` | a limit or a rule whose unit is not the unit of what it judges (checklist-format.md, "Accepted today, to decide") |
 | `secondNotInRun` | the second value of a rule is not a value of this run (another list) |
 | `cellsDoNotPair` | a rule between a value per cell and a value that is not |
+| `heldBelowMinimum` | a step was held for less than the minimum of one of its durations: no sentence says what that is (open point O7), so it is shown and never recorded |
 | `generalRuleMissing` | a general rule that the code names (2.5) is not in the file |
 | `generalRuleForm` | that general rule has a value of another form than the rule needs (a level where a number is needed, a unit where none is allowed, a number that is not whole) |
 
@@ -319,7 +320,7 @@ Worksheets: `trial.W1`, definition WD21, columns C1 (WP21), C2 (WP22), C3 (WP23)
 
 Cells of the unit (invented): `cell 1` of type CT21 at position 1, `cell 2` of type CT22 at position 2. Unless a row says otherwise, both are installed 2024-06-01 and manufactured 2024-05-10, and the date of the run is 2024-06-15: no age level is raised or near, so the tables of R1 to R6 and R8 to R12 give the whole result of `judgeRun`, ages included. Each value of a row is about the cell the row names; a row that names no cell is about no cell, or about a battery for V3.
 
-In the tables, "none" means no warning and nothing "not judged"; a warning is written `level / cause / key`. A row gives the **whole** result of `judgeRun` for its input: a test asserts the lists equal, not that they contain the row.
+In the tables, "none" means no warning and nothing "not judged"; a warning is written `level / cause / key`. A row gives the **whole** result of `judgeRun` for its input: a test asserts the lists equal, not that they contain the row. A "not judged" entry that gives no key has the key of the limit, level, rule or general rule that the row's input makes undecided or cannot apply (2.3, `what`), and is about the value, the answer or the cell of that input; one that gives no `wouldRaise` has `wouldRaise` false.
 
 ### R1. A value against a bound
 
@@ -429,7 +430,7 @@ Edges: exactly at the distance raises only when `distanceRaises`; exactly at the
 
 **The rule.**
 1. **The quantity of what is judged.** A value of type `cellMillivoltsInAir`, or a column whose part (or own body) holds `cellMillivoltsInAir`: `millivoltsInAir`. The same for oxygen: `millivoltsInOxygen`. A computed part or column holding `linearity`: `linearity` (R8). The age quantities are judged per cell (R7). A value of type `number` in mV, even per cell, is judged by its own limits only: no level judges it.
-2. **The levels that apply to a value about a cell** are the levels of that quantity whose `cellType` is the type key that the value froze, or `null` (all). A level whose `cellType` is undecided: "not judged" with its question, for every value of its quantity about a cell, when it would raise (R5).
+2. **The levels that apply to a value about a cell** are the levels of that quantity whose `cellType` is the type key that the value froze, or `null` (all). A level whose `cellType` is undecided: "not judged" with its question, for every value of its quantity about a cell that has a number (R5).
 3. **The kind of a cell type is never read.** Which levels apply to a solid state sensor is said by the file, by the cell type each level names; a level written for the galvanic type does not judge a solid state cell because it names the galvanic type, not because the code knows what galvanic means.
 4. **A value of a cell quantity about no cell** (`NoSubject`): the levels cannot be chosen; "not judged", reason `noCell`, when a level of that quantity exists; the checklist's limits still judge it.
 5. **A type key that the frozen file does not have:** `cellTypeUnknown`; the checklist's limits still judge it.
@@ -451,14 +452,14 @@ Arnaud confirmed this reading (plan, "Follow-ups answered on 2026-12-04, fourth 
 | R4.1 | CELL-07a | V1 = 37.69 about cell 1 (CT21) | warning / valueLimit / `cell-types.LV24` |
 | R4.2 | CELL-30 | V1 = 37.69 about cell 2 (CT22) | none: no millivolt level names CT22 |
 | R4.3 | CELL-31 | V1 = 30.0 about cell 2 (CT22) | warning / valueLimit / `trial.V1#limits[0]` |
-| R4.4 | CELL-29 | V2 (oxygen) = 52.25 about cell 1 | warning / valueLimit / `cell-types.LV26`, numberRaises true |
-| R4.5 | CELL-29 | V2 = 52.25 about cell 2 | none |
+| R4.4 | CELL-07a | V2 (oxygen) = 52.25 about cell 1 | warning / valueLimit / `cell-types.LV26`, numberRaises true |
+| R4.5 | CELL-30 | V2 = 52.25 about cell 2 | none |
 | R4.6 | CELL-07a | LV24's `cellType` made `all`; V1 = 37.69 about cell 2 | warning / valueLimit / `cell-types.LV24` |
 | R4.7 | CELL-07a | CT21's kind made `solidState` (LV23 to LV26 still name CT21); V1 = 37.69 about cell 1 | warning / valueLimit / `cell-types.LV24`: the kind is not read |
 | R4.8 | CELL-07c | LV24's `cellType` made undecided (`cell-types.Q24`); V1 = 37.69 about cell 2 | not judged `cell-types.LV24`, question `cell-types.Q24`, wouldRaise false (the answer CT21 raises nothing for cell 2) |
 | R4.9 | CELL-07c | the same; V1 = 45 about cell 2 | not judged `cell-types.LV24`, question `cell-types.Q24`, wouldRaise false (R5: an undecided level is never applied) |
-| R4.10 | CELL-07a | V1 = 37.69 about no cell (`NoSubject`) | not judged, reason `noCell`; and the checklist's limits judge it: none |
-| R4.11 | CELL-07a | V1 = 37.69 about a cell whose frozen type key is `cell-types.CT99` | not judged, reason `cellTypeUnknown` |
+| R4.10 | CELL-07a | V1 = 37.69 about no cell (`NoSubject`) | one entry: not judged `trial.V1`, reason `noCell`, about the value, wouldRaise false; the checklist's limits judge it and raise nothing |
+| R4.11 | CELL-07a | V1 = 37.69 about a cell whose frozen type key is `cell-types.CT99` (a cell 3 of the unit, default dates) | one entry: not judged `trial.V1`, reason `cellTypeUnknown`, about the value and cell 3, wouldRaise false; no age is judged for cell 3 |
 | R4.12 | CELL-07c | a value of type `number`, mV, per cell, = 30.0, about cell 1, no limit | none: no level judges a `number` |
 | R4.13 | CELL-07a | column C1 (part WP21, `cellMillivoltsInAir`) = 37.69 for cell 1, filled at R8 | warning / valueLimit / `cell-types.LV24`, about the value (`trial.R8`, `trial.C1`, cell 1) |
 | R4.14 | CELL-28 | C1 = 20.66, C3 = 34.34 for cell 2 (CT22) | critical / computedLimit / `cell-types.WP24#limits[0]` (R8) |
@@ -656,9 +657,9 @@ The worksheet W1 of "trial", definition WD21 (WP22 divides by 0.37; WP24 is show
 | R9.11 | MC | V5 = 184.0, V6 = 184.5 | none |
 | R9.12 | MC | `equalRaises` made true; V5 = 184.0, V6 = 184 | warning / answersRule / `trial.R6#rules[0]`, numberRaises true |
 | R9.13 | MC | V5 empty, V6 = 183.5 | none |
-| R9.14 | MC | the rule's `second` a value of another list of the file | not judged, reason `secondNotInRun` |
+| R9.14 | MC | the rule's `second` made a value `trial.V9` of another list `trial.L2` of the file; V6 = 183.5 | not judged `trial.R6#rules[0]`, reason `secondNotInRun`, about V6 |
 | R9.15 | MC | the rule's `side` undecided (`trial.Q33`); V5 = 184.0, V6 = 183.5 | not judged `trial.R6#rules[0]`, question `trial.Q33`, wouldRaise false |
-| R9.16 | MC | V5 in bar and V6's unit made `V` | not judged, reason `unitsDiffer` |
+| R9.16 | MC | V6's unit made `V`; V5 = 184.0, V6 = 183.5 | not judged `trial.R6#rules[0]`, reason `unitsDiffer`, about V6 |
 
 ### R10. A failed step
 
@@ -699,7 +700,7 @@ The worksheet W1 of "trial", definition WD21 (WP22 divides by 0.37; WP24 is show
 3. **A `DefaultDuration`:** the general rule whose `defaultFor` is the role of the row (for a row with several roles, its `forRole`); its number and unit, its `kind`; "keep going" from the row's `keepGoing`, never on a maximum. Where it came from: the identifier of that general rule.
 4. **Not decided:** an undecided duration, number, unit, kind or `keepGoing`, a row role that is undecided, or the general rule's value or kind undecided: the question. No general rule for the role: `generalRuleMissing`; its value not a number above zero in `s` or `min`: `generalRuleForm`.
 5. **The most conservative of two durations** (L103) is decided on the sheet, which writes one duration per role; the function never compares two durations.
-6. **No warning** comes from a duration: whether a test held for less than a minimum is a warning is not said (open point O7).
+6. **No warning** comes from a duration. A step whose answer holds a time held (`held`) below the minimum of one of its durations, resolved as above, gives a "not judged" entry, reason `heldBelowMinimum`, `what` the key of the row: no sentence says whether it is a warning (open point O7), so the screen shows it and nothing is recorded. A duration that is not decided gives nothing here (its own result is the question).
 
 | # | Requirement | Input (invented) | Expected |
 |---|---|---|---|
@@ -715,6 +716,15 @@ The worksheet W1 of "trial", definition WD21 (WP22 divides by 0.37; WP24 is show
 | R11.10 | FIELD-10 | a row with roles negative and positive, `default, keep going no, for negative check` and `13 s, minimum, keep going yes, for positive check`; asked for the positive check | 13 s, minimum, offered |
 | R11.11 | FIELD-10 | the same, asked for the negative check | 47 s, maximum, not offered, from `cell-types.GR21` |
 | R11.12 | FIELD-10 | GR22's value made `4` without unit | not decided, reason `generalRuleForm` |
+
+The next rows are results of `judgeRun` (rule 6); they name no requirement (open point O7; the time held is FIELD-45, of M6).
+
+| # | Requirement | Input (invented) | Expected |
+|---|---|---|---|
+| R11.13 | none | R11 (positive check, default 4 min minimum) passed, held 3 min 59 s | not judged `trial.R11`, reason `heldBelowMinimum`, about the answer of R11 |
+| R11.14 | none | R11 passed, held 4 min | none |
+| R11.15 | none | R10 (negative check, default 47 s maximum) passed, held 30 s | none: a maximum has no minimum |
+| R11.16 | none | R11 passed, no time held | none |
 
 ### R12. A limit to confirm and a value to record
 
@@ -737,7 +747,7 @@ The worksheet W1 of "trial", definition WD21 (WP22 divides by 0.37; WP24 is show
 
 ## 4. Requirements of M3 that are not a judgement
 
-What M3 can prove of each in `lib/rules` or in the files, and what is left to which milestone. No rule is stretched to cover them.
+What M3 can prove of each in `lib/rules` or in the files, and what is left to which milestone. No rule is stretched to cover them. **Each line is one test that stage 2 or 3 writes, naming its requirement beside its sentence** (PLAT-12, FIELD-06, LIN-09 and LIN-14 are named by no row of section 3, so without these tests `tools/gate.py M3` would not find them).
 
 | ID | Sentence | What M3 proves | Left to |
 |---|---|---|---|
@@ -798,20 +808,20 @@ Each is a place where a sentence can be read two ways, or says nothing. What the
 
 | | The point | Reading 1 | Reading 2 | What the code does meanwhile |
 |---|---|---|---|---|
-| O1 | The linearity from the theoretical value as shown or exact. L116: "Divide the actual millivolts by the theoretical value." The draft leaves the display of the theoretical value open (Q3 of the sheet). | The exact theoretical value enters; one cut at the end (plan, "Numbers": "the two readings are stored"; `ExactDecimal.divideCut`: "multiply first, then divide once"). | The theoretical value as shown enters, as on paper. | Reading 1, an engineering reading of the plan; not a question for Arnaud while Q3 only asks how the value is shown. The domain-checker reads this. |
+| O1 | The linearity from the theoretical value as shown or exact. L116: "Divide the actual millivolts by the theoretical value." The draft leaves the display of the theoretical value open (Q3 of the sheet). | The exact theoretical value enters; one cut at the end (plan, "Numbers": "the two readings are stored"; `ExactDecimal.divideCut`: "multiply first, then divide once"). | The theoretical value as shown enters, as on paper. | Reading 1. For a low limit of the linearity it is the reading that warns at least as much as a theoretical value shown cut: a cut divisor is never above the exact one, so the quotient from it is never below the exact quotient. With a theoretical value shown rounded, which of the two warns more depends on the readings (F19). The draft's linearity limit is low (WP4). |
 | O2 | The missing manufacture date of a solid state sensor (Q4 of the sheet). L135: "When a cell has no manufacture date, the warning from the manufacture date cannot be shown: a warning tells the user that the cell is missing its manufacture date". | Every cell ("a cell"). | Only a cell whose type has a warning from its manufacture date (L147 is under "Galvanic cells"). | Reading 1, which warns more (an info in the draft). |
 | O3 | A millivolt limit of a checklist that comes from neither the form nor the manual (a source `requirements`, `arnaud`, `proposed` or `user`), for a solid state sensor. L151: "a millivolt range printed by the model's checklist or manual does". | It applies: the format gives no cell type on a limit of a value. | It does not apply to a solid state sensor, as Arnaud's own levels do not. | Reading 1, which warns more. No sheet has such a limit today. In "Questions for Arnaud". |
 | O4 | `shown: rounded`. No sentence gives a rounding mode (half up, half even). | | | "Not judged", `roundingNotDefined`, for a limit or a rule that needs it. No part of the draft is rounded. Question F19 of the general list covers the computed values other than the linearity. |
 | O5 | A cell without installation date (cells created on demand for a past checklist, R2 of Arnaud's list, open; L170). REQUIREMENTS.md gives a warning for a missing manufacture date only. | No warning. | An info, as for the manufacture date. | "Not judged", `noInstallationDate`, shown by the screen, recorded nowhere. R2 is not asked now (handoff). |
 | O6 | A row or a value whose hardware is undecided. | Shown and judged. | Not shown, so not judged. | Its values are judged (reading 1, which warns more); a limit with an undecided hardware follows R5. What the screen shows is question F9. |
-| O7 | A timed test held for less than its minimum (`AnswerRow.held`). L92: "The time a test was really held is recorded." Nothing says it is a warning. | No warning. | A warning. | No warning and nothing "not judged": the time held is not an input. In "Questions for Arnaud". |
+| O7 | A timed test held for less than its minimum (`AnswerRow.held`). L92: "The time a test was really held is recorded." Nothing says it is a warning. | No warning. | A warning. | "Not judged", reason `heldBelowMinimum` (R11, rule 6), shown and never recorded. In "Questions for Arnaud". |
 | O8 | Whether the linearity limit applies to a type that no linearity level names (Q1 of the sheet, F14 (a)). L142: "**linearity health** (optional)."; L151: "the age limit and the 75% linearity limit always apply." | The part's own limit applies to every cell. | Only the types that a linearity level names. | Reading 1, which warns more; with the draft (LV9 names `all`) both readings give the same result. |
 | O9 | A value typed on a step that is then skipped. | Judged. | Not judged, the step being "not applicable". | Judged (reading 1, which warns more). Whether such a value is kept is M5. |
 | O10 | A reading of zero in air: the linearity cannot be computed. A galvanic cell is then critical by its millivolt level; a solid state sensor, which has no millivolt level, gets no warning unless the checklist prints a range. | No warning beyond the millivolt limits. | A critical warning, as a linearity below the limit. | "Not judged", `zeroDivisor` (R8.6), never recorded. In "Questions for Arnaud". |
 | O11 | The level of a value that two limits raise at the same highest level: which limit the record names. | | | An engineering choice (Decisions taken, 9.4): the checklist's first. The level is the same either way. |
 | O12 | A limit with an undecided part, when every answer of that part gives the same outcome (a value far below a low bound whose edge alone is undecided). Decision C: "the result says "not judged", with the question that it waits for." | "Not judged", as decision C is written. | Judged: the outcome does not depend on the answer, so no default is chosen; it warns more. | Reading 1 (R5), as decision C is written; `wouldRaise` tells the screen that every answer raises. Reading 2 is proposed to the main session; if it is taken, R5.4, R5.6, R5.8, R5.13, R4.9, R6.5 and R10.7 change, and a recorded warning may hold a limit whose edge flag is null. |
-| O13 | The edge of an age limit. L146: "A cell past its age limit is a warning."; L151: "A solid state sensor past its limit is a warning."; L179: "an info (blue) during that month, then a warning (orange) at the limit." | On the limit date (L179, "at the limit"). | After the limit date ("past"). | The rule reads `numberRaises` from the file. The draft writes "at or above" for LV1, LV2 and LV7 (reading 1, which warns a day earlier), and section 5 asserts it. |
-| O14 | "The most conservative of the two applies" (L143) between a checklist's range and a cell type's levels. | Each limit judges with its own level; the value takes the highest level raised (R3). | The two are merged: the stricter bound with the higher level. | Reading 1, which gives the result of the example of L143. Reading 2 warns more for some values (a value between the two low ends would take the higher level) and is not what the example shows; not asked, since the example decides the case it shows. |
+| O13 | The edge of an age limit. L146: "A cell past its age limit is a warning."; L151: "A solid state sensor past its limit is a warning."; L179: "an info (blue) during that month, then a warning (orange) at the limit." | On the limit date (L179, "at the limit"). | After the limit date ("past"). | The rule reads `numberRaises` from the file: no reading is chosen by the code. The draft writes "at or above" for LV1, LV2 and LV7 (reading 1, which warns more: a day earlier), and section 5 asserts the draft until Arnaud answers. In "Questions for Arnaud". |
+| O14 | "The most conservative of the two applies" (L143) between a checklist's range and a cell type's levels. | Each limit judges with its own level; the value takes the highest level raised (R3). | The two are merged: the stricter bound with the higher level. | Reading 1. L148 rules reading 2 out: L148: "The same levels apply to galvanic cells on all models: different levels per model make no sense." A merge would give a cell type's level another bound on each model whose checklist prints a range. Reading 1 also gives the result of the example of L143. Settled by these two sentences; not a question. |
 
 ## 8. What the draft sheet leaves undecided
 
