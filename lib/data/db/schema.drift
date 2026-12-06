@@ -160,13 +160,12 @@ CREATE TABLE runs (
   location TEXT,
   buddy TEXT,
   definition_json TEXT NOT NULL CHECK (json_valid(definition_json)),
-  cell_types_json TEXT CHECK (cell_types_json IS NULL OR json_valid(cell_types_json)),
+  cell_types_json TEXT NOT NULL CHECK (json_valid(cell_types_json)),
   altered INTEGER NOT NULL CHECK (altered IN (0, 1)),
   content_hash TEXT CHECK (content_hash IS NULL OR length(content_hash) > 0),
   started_at INTEGER NOT NULL,
   last_changed_at INTEGER NOT NULL,
-  CHECK (status = 'in_progress' OR content_hash IS NOT NULL),
-  CHECK (status = 'in_progress' OR cell_types_json IS NOT NULL)
+  CHECK (status = 'in_progress' OR content_hash IS NOT NULL)
 ) STRICT AS RunRecord;
 
 -- Never more than one checklist in progress.

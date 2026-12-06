@@ -65,9 +65,10 @@ Future<bool> _foreignKeysOn(GeneratedDatabase db) async =>
 /// keeping every row, as a step of [upgradeSchema]: drift's `alterTable`
 /// (the 12 steps of https://www.sqlite.org/lang_altertable.html#otheralter).
 ///
-/// Every view is dropped first: `alterTable` "does not reliably handle views"
-/// (migration.dart, lines 156-157). [recreateTriggersAndViews] must end the
-/// migration.
+/// Every view is dropped first, so as not to rest on how `alterTable` keeps
+/// them (it sets `legacy_alter_table` around the rename, lines 259-300, and
+/// its doc says it "does not reliably handle views", lines 156-157).
+/// [recreateTriggersAndViews] must end the migration.
 Future<void> rebuildTable(Migrator m, TableInfo table) async {
   for (final view in m.database.allSchemaEntities.whereType<ViewInfo>()) {
     await m.drop(view);

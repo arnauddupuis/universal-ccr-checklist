@@ -49,12 +49,18 @@ class _RebuildingRuns extends AppDriftDatabase {
   );
 }
 
-/// Every row of every run table of the file [file], and the text of every
+/// Every row of every table of the file [file], and the text of every
 /// trigger, view and index, in a stable order.
 Map<String, List<String>> snapshot(File file) {
   final db = raw.sqlite3.open(file.path);
   try {
-    final tables = runTables(db).toList()..sort();
+    final tables = [
+      for (final r in db.select(
+        "SELECT name FROM sqlite_master WHERE type = 'table' "
+        "AND name NOT LIKE 'sqlite_%' ORDER BY name",
+      ))
+        r['name'] as String,
+    ];
     return {
       for (final t in tables)
         t: [
@@ -70,6 +76,32 @@ Map<String, List<String>> snapshot(File file) {
           '${r['type']} ${r['name']}: ${r['sql']}',
       ],
     };
+  } finally {
+    db.close();
+  }
+}
+
+/// The names of the entries of [type] in the schema of the file [file].
+List<String> schemaNames(File file, String type) {
+  final db = raw.sqlite3.open(file.path);
+  try {
+    return [
+      for (final r in db.select(
+        'SELECT name FROM sqlite_master WHERE type = ? ORDER BY name',
+        [type],
+      ))
+        r['name'] as String,
+    ];
+  } finally {
+    db.close();
+  }
+}
+
+/// The rows of `PRAGMA foreign_key_check` in the file [file].
+int brokenForeignKeys(File file) {
+  final db = raw.sqlite3.open(file.path);
+  try {
+    return db.select('PRAGMA foreign_key_check').length;
   } finally {
     db.close();
   }
@@ -198,11 +230,14 @@ void main() {
     expect(snapshot(file), before);
   });
 
-  test('a migration that leaves a row pointing to nothing is rolled back, '
+  test('CHK-14 CHK-37 a migration that leaves a row pointing to nothing is '
+      'rolled back: no row of any table changed, nothing points to nothing, '
       'and the foreign keys are on again', () async {
     final f = await makeFixture();
     final file = databaseFile(f.dir);
     final before = snapshot(file);
+    expect(before['units'], isNotEmpty);
+    expect(brokenForeignKeys(file), 0);
     final db = AppDriftDatabase(
       NativeDatabase(file, setup: configureConnection),
     );
@@ -226,6 +261,45 @@ void main() {
         .getSingle();
     expect(foreignKeys.data.values.single, 1);
     await db.close();
+    expect(brokenForeignKeys(file), 0);
+    expect(snapshot(file), before);
+  });
+
+  test('CHK-14 CHK-37 a migration whose step fails in the middle, after a '
+      'table was rebuilt, is rolled back: the view, every trigger and every '
+      'row of every table are still there, and the foreign keys are on '
+      'again', () async {
+    final f = await makeFixture();
+    final file = databaseFile(f.dir);
+    final before = snapshot(file);
+    final triggers = schemaNames(file, 'trigger');
+    expect(triggers, isNotEmpty);
+    expect(schemaNames(file, 'view'), ['battery_values']);
+    final db = AppDriftDatabase(
+      NativeDatabase(file, setup: configureConnection),
+    );
+    await expectLater(
+      upgradeSchema(db, () async {
+        await rebuildTable(db.createMigrator(), db.runs);
+        throw StateError('an invented step that fails');
+      }),
+      throwsA(
+        isA<StateError>().having(
+          (e) => e.message,
+          'message',
+          'an invented step that fails',
+        ),
+      ),
+    );
+    final foreignKeys = await db
+        .customSelect('PRAGMA foreign_keys')
+        .getSingle();
+    expect(foreignKeys.data.values.single, 1);
+    await db.close();
+    expect(schemaNames(file, 'view'), ['battery_values']);
+    expect(schemaNames(file, 'trigger'), triggers);
+    expect(schemaNames(file, 'table'), isNot(contains('tmp_for_copy_runs')));
+    expect(brokenForeignKeys(file), 0);
     expect(snapshot(file), before);
   });
 

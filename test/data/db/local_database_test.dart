@@ -360,6 +360,7 @@ void main() {
               date: CalendarDate(2026, 1, 2),
               origin: RunOrigin.app,
               definitionJson: inventedDefinitionJson,
+              cellTypesJson: inventedCellTypesJson,
             ),
           ),
           throwsConstraint(ConstraintKind.rule),
@@ -373,6 +374,7 @@ void main() {
             date: CalendarDate(2026, 1, 2),
             origin: RunOrigin.app,
             definitionJson: inventedDefinitionJson,
+            cellTypesJson: inventedCellTypesJson,
           ),
         ),
         throwsConstraint(ConstraintKind.foreignKey),
@@ -385,6 +387,7 @@ void main() {
             date: CalendarDate(2026, 1, 2),
             origin: RunOrigin.app,
             definitionJson: inventedDefinitionJson,
+            cellTypesJson: inventedCellTypesJson,
           ),
         ),
         throwsStateError,
@@ -625,6 +628,7 @@ void main() {
           date: CalendarDate(2026, 1, 2),
           origin: RunOrigin.app,
           definitionJson: inventedDefinitionJson,
+          cellTypesJson: inventedCellTypesJson,
         ),
       );
       expect((await db.run(runId))!.altered, isTrue);
@@ -653,9 +657,11 @@ void main() {
       await db.close();
     });
 
-    test('a run is not completed nor aborted without the frozen copy of its '
-        'cell-type levels', () async {
-      final db = await openIn(testFolder());
+    test('CHK-33 "The diver can abort at any moment." (REQUIREMENTS.md, '
+        '"Checklists"): a run takes the frozen copy of its cell-type levels '
+        'when it starts, so it can be aborted at once', () async {
+      final dir = testFolder();
+      final db = await openIn(dir);
       final s = await seed(db);
       final runId = await db.startRun(
         NewRun(
@@ -664,17 +670,32 @@ void main() {
           date: CalendarDate(2026, 1, 2),
           origin: RunOrigin.app,
           definitionJson: inventedDefinitionJson,
+          cellTypesJson: inventedCellTypesJson,
         ),
       );
-      await expectLater(
-        db.completeRun(runId, contentHash: 'h'),
-        throwsConstraint(ConstraintKind.check),
+      await db.abortRun(runId, reason: null, contentHash: 'h');
+      final run = (await db.run(runId))!;
+      expect(run.status, RunStatus.aborted);
+      expect(run.cellTypesJson, inventedCellTypesJson);
+      // The copy is never left out, not even while the run is in progress.
+      final other = await startInventedRun(db, s);
+      final file = raw.sqlite3.open(databaseFile(dir).path);
+      addTearDown(file.close);
+      expect(
+        () => file.execute(
+          'UPDATE runs SET cell_types_json = NULL WHERE id = ?',
+          [other],
+        ),
+        throwsA(
+          isA<raw.SqliteException>().having(
+            (e) => e.extendedResultCode,
+            'extendedResultCode',
+            raw.SqlExtendedError.SQLITE_CONSTRAINT_NOTNULL,
+          ),
+        ),
       );
-      await expectLater(
-        db.abortRun(runId, reason: null, contentHash: 'h'),
-        throwsConstraint(ConstraintKind.check),
-      );
-      expect((await db.run(runId))!.status, RunStatus.inProgress);
+      expect((await db.run(other))!.cellTypesJson, inventedCellTypesJson);
+      await db.completeRun(other, contentHash: 'h');
       await db.close();
     });
 
@@ -1098,6 +1119,57 @@ void main() {
       await startInventedRun(db, s);
       await db.close();
     });
+    test('REQUIREMENTS.md, "Checklists": "a cancelled checklist is not '
+        'recorded": a cancel that fails at its last delete leaves the run '
+        'whole, with its answers, values and warnings', () async {
+      final dir = testFolder();
+      final db = await openIn(dir);
+      final s = await seed(db);
+      final runId = await startInventedRun(db, s);
+      final valueId = await db.saveValue(
+        runId,
+        'invented.R1',
+        'mv',
+        subject: CellSubject(s.cellId),
+        number: ExactDecimal.parse('1'),
+      );
+      await db.saveStepState(runId, 'invented.R2', StepState.passed);
+      await db.recordWarning(
+        NewWarning(
+          runId: runId,
+          level: WarningLevel.info,
+          cause: 'c',
+          answerValueId: valueId,
+        ),
+      );
+      final run = await db.run(runId);
+      final answers = await db.answersOf(runId);
+      final values = await db.valuesOf(runId);
+      final warnings = await db.warningsOf(runId);
+      expect(answers, isNotEmpty);
+      expect(values, isNotEmpty);
+      expect(warnings, isNotEmpty);
+      // An invented trigger, a TEST FIXTURE, refuses the delete of the run,
+      // the last delete of a cancel.
+      final file = raw.sqlite3.open(databaseFile(dir).path);
+      addTearDown(file.close);
+      file.execute(
+        'CREATE TRIGGER invented_refuse_run_delete BEFORE DELETE ON runs '
+        "BEGIN SELECT RAISE(ABORT, 'invented refusal'); END",
+      );
+      await expectLater(
+        db.cancelRun(runId),
+        throwsConstraint(ConstraintKind.rule),
+      );
+      expect(await db.run(runId), run);
+      expect(await db.answersOf(runId), answers);
+      expect(await db.valuesOf(runId), values);
+      expect(await db.warningsOf(runId), warnings);
+      file.execute('DROP TRIGGER invented_refuse_run_delete');
+      await db.cancelRun(runId);
+      expect(await db.run(runId), isNull);
+      await db.close();
+    });
   });
 
   group('errors', () {
@@ -1468,6 +1540,7 @@ void main() {
           date: CalendarDate(2026, 1, 2),
           origin: RunOrigin.app,
           definitionJson: '{}',
+          cellTypesJson: '[]',
         );
         expect(
           run,
@@ -1477,6 +1550,7 @@ void main() {
             date: CalendarDate(2026, 1, 2),
             origin: RunOrigin.app,
             definitionJson: '{}',
+            cellTypesJson: '[]',
           ),
         );
         expect(

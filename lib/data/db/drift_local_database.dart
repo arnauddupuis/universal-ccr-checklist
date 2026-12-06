@@ -448,7 +448,7 @@ class DriftLocalDatabase implements LocalDatabase {
             diverName: Value(run.diverName),
             origin: run.origin.storageName,
             definitionJson: run.definitionJson,
-            cellTypesJson: Value(run.cellTypesJson),
+            cellTypesJson: run.cellTypesJson,
             altered: definition.altered,
             startedAt: now,
             lastChangedAt: now,

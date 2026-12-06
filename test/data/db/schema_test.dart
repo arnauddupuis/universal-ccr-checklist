@@ -275,8 +275,9 @@ void rules() {
 
     const insert =
         'INSERT INTO runs (unit_id, definition_id, status, run_date, origin, '
-        "definition_json, altered, started_at, last_changed_at) VALUES (?, ?, "
-        "'in_progress', '2026-01-02', 'app', '{}', ?, 0, 0)";
+        'definition_json, cell_types_json, altered, started_at, '
+        "last_changed_at) VALUES (?, ?, 'in_progress', '2026-01-02', 'app', "
+        "'{}', '[]', ?, 0, 0)";
     final reminder = definition(s.modelId, 'reminder', 0);
     final ofOtherModel = definition(otherModel, 'checklist', 0);
     final altered = definition(s.modelId, 'checklist', 1);

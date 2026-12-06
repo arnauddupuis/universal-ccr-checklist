@@ -638,17 +638,18 @@ class DefinitionRow extends NewDefinition {
 @immutable
 class NewRun with _ValueEquality {
   /// A run of [definitionId] on [unitId]; [definitionJson] is the frozen copy
-  /// of the definition, and [cellTypesJson] that of the cell-type levels, if
-  /// given now.
+  /// of the definition, and [cellTypesJson] that of the cell-type levels,
+  /// both taken when the run starts, so that it can always be completed or
+  /// aborted.
   const NewRun({
     required this.unitId,
     required this.definitionId,
     required this.date,
     required this.origin,
     required this.definitionJson,
+    required this.cellTypesJson,
     this.time,
     this.diverName,
-    this.cellTypesJson,
   });
 
   /// Its unit.
@@ -673,9 +674,9 @@ class NewRun with _ValueEquality {
   final String definitionJson;
 
   /// The frozen copy of the cell-type levels it is judged with, as JSON text
-  /// (an empty array when its checklist has none). A run cannot be completed
-  /// or aborted without it.
-  final String? cellTypesJson;
+  /// (an empty array when its checklist has none), taken when the run
+  /// starts.
+  final String cellTypesJson;
 
   @override
   List<Object?> get _fields => [
@@ -754,9 +755,8 @@ class RunRow with _ValueEquality {
   /// The frozen copy of the definition.
   final String definitionJson;
 
-  /// The frozen copy of the cell-type levels; never null once the run is
-  /// completed or aborted.
-  final String? cellTypesJson;
+  /// The frozen copy of the cell-type levels, taken when the run started.
+  final String cellTypesJson;
 
   /// Whether its definition was altered by the user from a shipped one,
   /// copied from the definition when the run started.

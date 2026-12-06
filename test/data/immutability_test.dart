@@ -521,7 +521,7 @@ void main() {
   });
 
   test('CHK-14 CHK-37 a run is not closed without the frozen copy of its '
-      'cell-type levels', () async {
+      'cell-type levels, which every run holds from its start', () async {
     final f = await makeFixture();
     final db = rawOpen(f.dir);
     for (final status in _closed) {
@@ -534,8 +534,8 @@ void main() {
         throwsA(
           isA<raw.SqliteException>().having(
             (e) => e.extendedResultCode,
-            'SQLITE_CONSTRAINT_CHECK',
-            275,
+            'extendedResultCode',
+            raw.SqlExtendedError.SQLITE_CONSTRAINT_NOTNULL,
           ),
         ),
       );
@@ -543,8 +543,7 @@ void main() {
     expect(
       db
           .select(
-            "SELECT count(*) AS n FROM runs WHERE status <> 'in_progress' "
-            'AND cell_types_json IS NULL',
+            'SELECT count(*) AS n FROM runs WHERE cell_types_json IS NULL',
           )
           .single['n'],
       0,
@@ -855,17 +854,71 @@ void main() {
       }, allowed),
       isEmpty,
     );
-    // Inside lib/data/db, the migration file is imported by the drift
-    // database only, when a version 2 needs it.
-    final importers = [
-      for (final f in Directory('lib/data/db').listSync().whereType<File>())
-        if (f.readAsStringSync().contains("'schema_upgrade.dart'")) f.path,
-    ];
+    // The migration file is imported by the drift database only, when a
+    // version 2 needs it: each import of lib/ is resolved, inside
+    // lib/data/db too.
+    expect(schemaUpgradeImporters(files), isEmpty);
+    for (final directive in [
+      "import 'schema_upgrade.dart';",
+      'import "schema_upgrade.dart";',
+      "import './schema_upgrade.dart';",
+      "import 'package:universal_ccr_checklist/data/db/schema_upgrade.dart';",
+      "export 'schema_upgrade.dart' show upgradeSchema;",
+    ]) {
+      expect(
+        schemaUpgradeImporters({
+          'lib/data/db/drift_local_database.dart': directive,
+        }),
+        hasLength(1),
+        reason: directive,
+      );
+      expect(
+        schemaUpgradeImporters({'lib/data/db/app_database.dart': directive}),
+        isEmpty,
+        reason: directive,
+      );
+    }
     expect(
-      importers.where((p) => p != 'lib/data/db/app_database.dart'),
-      isEmpty,
+      schemaUpgradeImporters({
+        'lib/ui/x.dart': "import '../data/db/schema_upgrade.dart';",
+      }),
+      hasLength(1),
     );
   });
+}
+
+/// Each file of lib/ in [files] (path to source), other than
+/// lib/data/db/app_database.dart, that imports or exports
+/// lib/data/db/schema_upgrade.dart.
+List<String> schemaUpgradeImporters(Map<String, String> files) => [
+  for (final MapEntry(key: path, value: source) in files.entries)
+    if (path != 'lib/data/db/app_database.dart')
+      for (final (uri, resolved) in libraryImports(path, source))
+        if (resolved == 'lib/data/db/schema_upgrade.dart') '$path: $uri',
+];
+
+/// Each import or export of a file of this package in [source], the file at
+/// [path]: its URI, and its path from the root of the project. A relative
+/// URI is resolved against the folder of its file, a package URI against
+/// lib/.
+List<(String, String)> libraryImports(String path, String source) {
+  final directive = RegExp(
+    r'''^\s*(?:import|export)\s+['"]([^'"]+)['"]''',
+    multiLine: true,
+  );
+  const package = 'package:universal_ccr_checklist/';
+  return [
+    for (final m in directive.allMatches(source))
+      if (!m[1]!.startsWith('dart:') &&
+          (!m[1]!.startsWith('package:') || m[1]!.startsWith(package)))
+        (
+          m[1]!,
+          (m[1]!.startsWith(package)
+                  ? Uri.parse('lib/${m[1]!.substring(package.length)}')
+                  : Uri.parse(path).resolve(m[1]!))
+              .path,
+        ),
+  ];
 }
 
 /// Each import or export, in [files] (path to source) outside lib/data/db,
@@ -875,22 +928,10 @@ List<String> databaseImportsOutside(
   Map<String, String> files,
   Set<String> allowed,
 ) {
-  final directive = RegExp(
-    r'''^\s*(?:import|export)\s+['"]([^'"]+)['"]''',
-    multiLine: true,
-  );
-  const package = 'package:universal_ccr_checklist/';
   final offenders = <String>[];
   for (final MapEntry(key: path, value: source) in files.entries) {
     if (path.startsWith('lib/data/db/')) continue;
-    for (final m in directive.allMatches(source)) {
-      final uri = m[1]!;
-      if (uri.startsWith('dart:')) continue;
-      if (uri.startsWith('package:') && !uri.startsWith(package)) continue;
-      final target = uri.startsWith(package)
-          ? Uri.parse('lib/${uri.substring(package.length)}')
-          : Uri.parse(path).resolve(uri);
-      final resolved = target.path;
+    for (final (uri, resolved) in libraryImports(path, source)) {
       if (!resolved.startsWith('lib/data/db/')) continue;
       final name = resolved.substring(resolved.lastIndexOf('/') + 1);
       if (!allowed.contains(name)) offenders.add('$path: $uri');

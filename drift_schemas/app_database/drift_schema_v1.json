@@ -940,8 +940,8 @@
             "name": "cell_types_json",
             "getter_name": "cellTypesJson",
             "moor_type": "string",
-            "nullable": true,
-            "customConstraints": "CHECK (cell_types_json IS NULL OR json_valid(cell_types_json))",
+            "nullable": false,
+            "customConstraints": "NOT NULL CHECK (json_valid(cell_types_json))",
             "default_dart": null,
             "default_client_dart": null,
             "dsl_features": []
@@ -990,8 +990,7 @@
         "is_virtual": false,
         "without_rowid": false,
         "constraints": [
-          "CHECK(status = 'in_progress' OR content_hash IS NOT NULL)",
-          "CHECK(status = 'in_progress' OR cell_types_json IS NOT NULL)"
+          "CHECK(status = 'in_progress' OR content_hash IS NOT NULL)"
         ],
         "strict": true
       }
@@ -2005,7 +2004,7 @@
       "sql": [
         {
           "dialect": "sqlite",
-          "sql": "CREATE TABLE IF NOT EXISTS \"runs\" (\"id\" INTEGER NOT NULL PRIMARY KEY, \"unit_id\" INTEGER NOT NULL REFERENCES units(id), \"definition_id\" INTEGER NOT NULL REFERENCES checklist_definitions(id), \"status\" TEXT NOT NULL CHECK (status IN ('in_progress', 'completed', 'aborted')), \"abort_reason\" TEXT CHECK (abort_reason IS NULL OR status = 'aborted'), \"run_date\" TEXT NOT NULL CHECK (run_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND run_date >= '0001-01-01' AND date(run_date) IS run_date), \"run_time\" TEXT CHECK (run_time IS NULL OR(run_time GLOB '[0-9][0-9]:[0-9][0-9]' AND run_time < '24:00' AND time(run_time || ':00') IS run_time || ':00')), \"diver_name\" TEXT, \"origin\" TEXT NOT NULL CHECK (origin IN ('app', 'typed', 'scanned')), \"notes\" TEXT, \"location\" TEXT, \"buddy\" TEXT, \"definition_json\" TEXT NOT NULL CHECK (json_valid(definition_json)), \"cell_types_json\" TEXT CHECK (cell_types_json IS NULL OR json_valid(cell_types_json)), \"altered\" INTEGER NOT NULL CHECK (altered IN (0, 1)), \"content_hash\" TEXT CHECK (content_hash IS NULL OR length(content_hash) > 0), \"started_at\" INTEGER NOT NULL, \"last_changed_at\" INTEGER NOT NULL, CHECK(status = 'in_progress' OR content_hash IS NOT NULL), CHECK(status = 'in_progress' OR cell_types_json IS NOT NULL)) STRICT;"
+          "sql": "CREATE TABLE IF NOT EXISTS \"runs\" (\"id\" INTEGER NOT NULL PRIMARY KEY, \"unit_id\" INTEGER NOT NULL REFERENCES units(id), \"definition_id\" INTEGER NOT NULL REFERENCES checklist_definitions(id), \"status\" TEXT NOT NULL CHECK (status IN ('in_progress', 'completed', 'aborted')), \"abort_reason\" TEXT CHECK (abort_reason IS NULL OR status = 'aborted'), \"run_date\" TEXT NOT NULL CHECK (run_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND run_date >= '0001-01-01' AND date(run_date) IS run_date), \"run_time\" TEXT CHECK (run_time IS NULL OR(run_time GLOB '[0-9][0-9]:[0-9][0-9]' AND run_time < '24:00' AND time(run_time || ':00') IS run_time || ':00')), \"diver_name\" TEXT, \"origin\" TEXT NOT NULL CHECK (origin IN ('app', 'typed', 'scanned')), \"notes\" TEXT, \"location\" TEXT, \"buddy\" TEXT, \"definition_json\" TEXT NOT NULL CHECK (json_valid(definition_json)), \"cell_types_json\" TEXT NOT NULL CHECK (json_valid(cell_types_json)), \"altered\" INTEGER NOT NULL CHECK (altered IN (0, 1)), \"content_hash\" TEXT CHECK (content_hash IS NULL OR length(content_hash) > 0), \"started_at\" INTEGER NOT NULL, \"last_changed_at\" INTEGER NOT NULL, CHECK(status = 'in_progress' OR content_hash IS NOT NULL)) STRICT;"
         }
       ]
     },
