@@ -31,6 +31,9 @@ import 'package:universal_ccr_checklist/data/db/drift_local_database.dart';
 import 'package:universal_ccr_checklist/data/db/local_database.dart';
 import 'package:universal_ccr_checklist/data/db/open_local_database.dart';
 import 'package:universal_ccr_checklist/data/db/schema_upgrade.dart';
+import 'package:universal_ccr_checklist/data/format/format_model.dart'
+    show SourceKind;
+import 'package:universal_ccr_checklist/data/seeding/frozen_copies.dart';
 
 import 'db/generated/schema.dart';
 import 'db/run_hash_storage_test.dart' show readByTheDocument;
@@ -208,6 +211,29 @@ int brokenForeignKeys(File file) {
   }
 }
 
+/// Each of the [count] closed runs of [db] is read from its own row, through
+/// the one entry point of a model file, with the files it froze
+/// (docs/step-7/seeding.md, "What a run freezes").
+Future<void> expectEveryClosedRunDecodes(LocalDatabase db, int count) async {
+  final closed = [
+    for (final unit in await db.units())
+      for (final run in await db.runsOf(unit.id))
+        if (run.status != RunStatus.inProgress) run,
+  ];
+  expect(closed, hasLength(count));
+  for (final run in closed) {
+    final frozen = decodeFrozenRun(run);
+    expect(frozen.list.id, run.definitionKey);
+    expect(
+      frozen.cellTypes.levels.any(
+        (l) => l.limit.sources.any((s) => s.kind == SourceKind.user),
+      ),
+      isTrue,
+      reason: 'a level the user edited, marked as edited',
+    );
+  }
+}
+
 void main() {
   final verifier = SchemaVerifier(GeneratedHelper());
 
@@ -241,6 +267,7 @@ void main() {
       // the check of the content: the columns may differ between versions.
       final db = await openIn(dir);
       await expectEveryHashMatches(db, 2);
+      await expectEveryClosedRunDecodes(db, 2);
       await db.close();
       expectEveryHashedFieldHolds(file);
       final drift = AppDriftDatabase(

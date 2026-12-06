@@ -6,6 +6,9 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:universal_ccr_checklist/app.dart';
+import 'package:universal_ccr_checklist/data/format/format_model.dart'
+    show SheetStatus;
+import 'package:universal_ccr_checklist/data/repositories/catalogue_repository.dart';
 import 'package:universal_ccr_checklist/l10n/app_localizations.dart';
 import 'package:universal_ccr_checklist/startup/application_data.dart';
 import 'package:universal_ccr_checklist/theme/app_theme.dart';
@@ -86,8 +89,8 @@ Future<void> _meetsTheGuidelines(WidgetTester tester) async {
 void main() {
   final en = lookupAppLocalizations(const Locale('en'));
 
-  testWidgets('MOD-01b MOD-03 each model, and under it its lists by their '
-      'titles, in the order of its file, with their kind', (tester) async {
+  testWidgets('each model, and under it its lists by their titles, in the '
+      'order of its file, with their kind', (tester) async {
     await _startOnHome(tester);
     expect(find.byType(HomeScreen), findsOneWidget);
     final names = [
@@ -153,22 +156,30 @@ void main() {
     );
   });
 
-  testWidgets('a model with no sheet state other than sealed carries the '
-      'notice too: a draft is never shown as validated', (tester) async {
-    await _startOnHome(
-      tester,
-      data: FixedApplicationData(
-        catalogue: FixedCatalogue([inventedCatalogue().last]),
-      ),
-    );
-    expect(_notice, findsNothing);
-    await _startOnHome(
-      tester,
-      data: FixedApplicationData(
-        catalogue: FixedCatalogue([inventedCatalogue().first]),
-      ),
-    );
-    expect(_notice, findsOneWidget);
+  testWidgets('only a sealed sheet has no notice: a draft, and a file with '
+      'no sheet, carry it', (tester) async {
+    for (final (sheet, notices) in [
+      (SheetStatus.sealed, 0),
+      (SheetStatus.draft, 1),
+      (SheetStatus.none, 1),
+    ]) {
+      final model = inventedCatalogue().last;
+      await _startOnHome(
+        tester,
+        data: FixedApplicationData(
+          catalogue: FixedCatalogue([
+            CatalogueModel(
+              modelKey: model.modelKey,
+              name: model.name,
+              defaultLanguage: model.defaultLanguage,
+              sheet: sheet,
+              lists: model.lists,
+            ),
+          ]),
+        ),
+      );
+      expect(_notice, findsNWidgets(notices), reason: sheet.name);
+    }
   });
 
   testWidgets('a title in the language of the application when the file '

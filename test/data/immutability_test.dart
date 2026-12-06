@@ -21,7 +21,11 @@ import 'package:universal_ccr_checklist/core/dates/calendar_date.dart';
 import 'package:universal_ccr_checklist/core/numbers/exact_decimal.dart';
 import 'package:universal_ccr_checklist/data/db/local_database.dart';
 
+import 'package:universal_ccr_checklist/data/seeding/frozen_copies.dart';
+import 'package:universal_ccr_checklist/data/seeding/shipped_content.dart';
+
 import 'db/support.dart';
+import 'seeding/support.dart' show fileText, inventedFiles, userModelJson;
 
 const _closed = ['completed', 'aborted'];
 const _marker = 'closed run is immutable';
@@ -251,25 +255,50 @@ Future<RunsFixture> makeFixture() async {
     () => fixedNow().add(Duration(seconds: seconds++)),
   );
   final s = await seed(db);
+  // The closed runs can be read from their own rows (docs/step-7/seeding.md,
+  // "What a run freezes"): a created model file of a user as the body of
+  // their definition, and the invented cell types and texts files as they
+  // apply after the user edited a level.
   final created = await db.addDefinition(
     NewDefinition(
       modelId: s.modelId,
-      definitionKey: 'invented-model.predive',
+      definitionKey: 'mini.L1',
       version: '1',
       kind: DefinitionKind.checklist,
       origin: Origin.created,
       altered: true,
       copiedFromId: s.definitionId,
-      bodyJson: '{"invented": "altered fixture"}',
+      bodyJson: fileText(userModelJson()),
     ),
   );
-  final completed = await closedRun(
+  final copies = frozenCopiesOf(
+    decodeShippedFiles(inventedFiles(models: const {})),
+    [
+      CellTypeLevel(
+        levelKey: 'cell-types.LV1',
+        scope: LevelScope.type,
+        quantity: 'millivoltsInAir',
+        limit: BoundLevel(
+          level: WarningLevel.warning,
+          side: LimitSide.low,
+          numberRaisesLevel: true,
+          value: ExactDecimal.parse('8.25'),
+          unit: 'mV',
+        ),
+        edited: true,
+      ),
+    ],
+  );
+  Future<int> closed({required bool aborted}) => closedRun(
     db,
     s,
-    aborted: false,
+    aborted: aborted,
     definitionId: created,
+    cellTypesJson: copies.cellTypesJson,
+    appTextsJson: copies.appTextsJson,
   );
-  final aborted = await closedRun(db, s, aborted: true, definitionId: created);
+  final completed = await closed(aborted: false);
+  final aborted = await closed(aborted: true);
   final open = await startInventedRun(db, s);
   await db.saveStepState(open, 'invented.R1', StepState.passed);
   final v = await db.saveValue(
@@ -1031,6 +1060,10 @@ List<String> bypassFindings(Map<String, String> sources) {
       "select('SELECT count(*) FROM sqlite_master;')",
     ],
     'lib/data/db/drift_local_database.dart': [r"customSelect('PRAGMA $name')"],
+    // The version written in the transaction that creates a new file.
+    'lib/data/db/app_database.dart': [
+      r"customStatement('PRAGMA user_version = $currentSchemaVersion;')",
+    ],
     'lib/data/db/schema_upgrade.dart': [
       "customStatement('PRAGMA foreign_keys = OFF;')",
       "customSelect('PRAGMA foreign_key_check;')",

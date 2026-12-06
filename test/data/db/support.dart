@@ -183,7 +183,9 @@ const String inventedClosedAppTextsJson =
 /// Where a field has a value that a default would also give, the run holds
 /// another one (review of the corrections, N3): it is typed from paper, its
 /// copy of the levels is not empty, and it runs [definitionId] when given (a
-/// created, altered definition in `makeFixture`). Its closing instant comes
+/// created, altered definition in `makeFixture`). Its frozen copies of the
+/// cell types and application texts files are [cellTypesJson] and
+/// [appTextsJson] (`makeFixture` gives copies that decode). Its closing instant comes
 /// after its start only on a database whose clock moves (`makeFixture`).
 /// Returns its identifier.
 Future<int> closedRun(
@@ -191,6 +193,8 @@ Future<int> closedRun(
   Seeded s, {
   required bool aborted,
   int? definitionId,
+  String cellTypesJson = inventedLevelsJson,
+  String appTextsJson = inventedClosedAppTextsJson,
 }) async {
   final runId = await db.startRun(
     NewRun(
@@ -200,8 +204,8 @@ Future<int> closedRun(
       time: ClockTime(3, 4),
       origin: RunOrigin.typed,
       diverName: 'Invented diver',
-      cellTypesJson: inventedLevelsJson,
-      appTextsJson: inventedClosedAppTextsJson,
+      cellTypesJson: cellTypesJson,
+      appTextsJson: appTextsJson,
     ),
   );
   await db.saveRunText(runId, RunTextField.notes, 'Invented notes');

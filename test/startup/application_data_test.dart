@@ -7,6 +7,7 @@
 // file is an invented TEST FIXTURE.
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/sqlite3.dart' as raw;
 import 'package:universal_ccr_checklist/core/log/app_log.dart';
@@ -75,6 +76,32 @@ DatabaseApplicationData _data(
 }
 
 void main() {
+  group('the folders of the database on the phone', () {
+    const channel = MethodChannel('plugins.flutter.io/path_provider');
+    TestWidgetsFlutterBinding.ensureInitialized();
+
+    test('the file in the application support directory, the temporary '
+        'files of SQLite in the cache directory', () async {
+      final calls = <String>[];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            calls.add(call.method);
+            return '/invented/${call.method}';
+          });
+      addTearDown(
+        () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, null),
+      );
+      final folders = await const ApplicationSupportDatabaseLocation().find();
+      expect(folders.data.path, '/invented/getApplicationSupportDirectory');
+      expect(folders.temporary.path, '/invented/getApplicationCacheDirectory');
+      expect(calls, [
+        'getApplicationSupportDirectory',
+        'getApplicationCacheDirectory',
+      ]);
+    });
+  });
+
   test('DATA-05 "The data needs to be saved locally on the device as a '
       'sqlite or json database.": the database is opened in the folder '
       'given, created when it does not exist, and seeded; the catalogue '
@@ -196,6 +223,23 @@ void main() {
         DataStage.shippedFiles,
         'ShippedFilesException',
       );
+    });
+
+    test('a shipped file that the decoder refuses at the first start: no '
+        'database file is created', () async {
+      final location = TemporaryDatabaseLocation(_temporaryFolder());
+      await expectFailure(
+        location,
+        inventedFiles(
+          models: {
+            'trial.json': mutate(fullModelJson(), r'$.lists[0].version', '2'),
+          },
+        ),
+        DataStage.shippedFiles,
+        'ShippedFilesException',
+      );
+      expect(location.data.existsSync(), isFalse);
+      expect(location.file.existsSync(), isFalse);
     });
 
     test('a seeding that the database refuses', () async {

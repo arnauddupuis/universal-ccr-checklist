@@ -29,10 +29,6 @@ class StartedApplication {
     this.data,
   );
 
-  /// The application that [startApplication] started last, or null. A test
-  /// that starts the application through `main` closes its data through it.
-  static StartedApplication? latest;
-
   /// The error handlers installed at start. The application keeps them for
   /// its whole life; a test that starts the application calls
   /// [ErrorHandlers.restore] before it ends, so that it can start the
@@ -115,7 +111,12 @@ StartedApplication startApplication({
   final log = DeferredLog(clock: clock);
   final ready = Completer<void>();
   final logAttached = Completer<void>();
-  late final DatabaseApplicationData data;
+  final data = DatabaseApplicationData(
+    location: databaseLocation,
+    shippedFiles: shippedFiles ?? AssetShippedFiles(rootBundle),
+    log: log,
+    now: databaseClock,
+  );
   final handlers = runWithErrorHandlers(
     log: log,
     debugMode: debugMode,
@@ -135,12 +136,6 @@ StartedApplication startApplication({
           ).whenComplete(logAttached.complete),
         );
         log.log(LogLevel.info, 'Application started');
-        data = DatabaseApplicationData(
-          location: databaseLocation,
-          shippedFiles: shippedFiles ?? AssetShippedFiles(rootBundle),
-          log: log,
-          now: databaseClock,
-        );
         runApp(
           UniversalCcrChecklistApp(
             settings: settings,
@@ -155,7 +150,7 @@ StartedApplication startApplication({
       }
     },
   );
-  return StartedApplication.latest = StartedApplication._(
+  return StartedApplication._(
     handlers,
     log,
     ready.future,

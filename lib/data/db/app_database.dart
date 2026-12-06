@@ -23,4 +23,19 @@ class AppDriftDatabase extends _$AppDriftDatabase {
   /// (docs/step-7/database.md, "Adding a schema version").
   @override
   int get schemaVersion => currentSchemaVersion;
+
+  /// A new file is created in one transaction, which also writes its
+  /// schema version: a creation that stops half way (the phone dies) leaves
+  /// an empty file, created again at the next start, never tables without a
+  /// version, which `checkTheFile` refuses as a database of another
+  /// application. drift writes the version only after `onCreate`, outside
+  /// it (`_runMigrations` in drift 2.35.4,
+  /// lib/src/runtime/executor/helpers/engines.dart, lines 557 to 563).
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (m) => transaction(() async {
+      await m.createAll();
+      await customStatement('PRAGMA user_version = $currentSchemaVersion;');
+    }),
+  );
 }
