@@ -3,7 +3,7 @@
 - Sheet: application texts
 - Format: 2
 - Version: 1
-- Last numbers: TX19 Q25
+- Last numbers: TX19 Q27
 - Removed: none
 
 ## Texts
@@ -15,7 +15,8 @@
   - Origin: REQ "CCR divers life are in danger if the checklist is not completed correctly."
   - Origin: REQ "**Out of range or failed item:** warn and record. The application does not block: ultimately the diver is responsible for diving its unit or not."
   - Origin: REQ "A critical warning is recorded but does not prevent the checklist from finishing."
-- Shown: the disclaimer, when the application starts (REQUIREMENTS.md, line 11); not shown again when the application comes back from the background, also when it comes back hours later, still running (his line on TX1, now on its History line: "it does not show every time the app loose focus and comes back from the background"; answer to Q2: "No, it's going to be a huge pain in the butt to have that kind of reminder every few hours."; REQUIREMENTS.md, line 11: "It is not shown again when the application loses focus and comes back from the background, even hours later."); with the box of TX2 and the button of TX3; the "Accept" button blocks the application until it is accepted (REQUIREMENTS.md, line 11); it stays on until the diver touches "Accept" (his line on TX1, now on its History line: "it remains on until the diver click on "Accept""; REQUIREMENTS.md, line 11: "It remains on until the diver clicks on "Accept".")
+- Shown: the disclaimer, when the application starts (REQUIREMENTS.md, line 11); not shown again when the application comes back from the background, also when it comes back hours later, still running (his line on TX1, now on its History line: "it does not show every time the app loose focus and comes back from the background"; answer to Q2: "No, it's going to be a huge pain in the butt to have that kind of reminder every few hours."; REQUIREMENTS.md, line 11: "It is not shown again when the application loses focus and comes back from the background, even hours later."); shown again when Android has stopped the application in the background and the diver comes back, if "Do not show anymore" was not ticked (answer to U13 of the general list, docs/step-7/questions-for-arnaud.md: "a", to the chat words: "But when the application stays in the background for a long time, Android can stop it to free memory; coming back is then a new start, and the disclaimer is shown again if "Do not show anymore" was not ticked. (a) That is fine: a restart is a start."); with the box of TX2 and the button of TX3; the "Accept" button blocks the application until it is accepted (REQUIREMENTS.md, line 11); it stays on until the diver touches "Accept" (his line on TX1, now on its History line: "it remains on until the diver click on "Accept""; REQUIREMENTS.md, line 11: "It remains on until the diver clicks on "Accept".")
+- Questions: Q27
 - History: 2026-12-05, the Shown line was rewritten with his answer to Q2 and the Questions line was removed, Arnaud: "No. It shows when the application starts and it remains on until the diver click on "Accept". But it does not show every time the app loose focus and comes back from the background."
 - Arnaud:
 
@@ -38,7 +39,7 @@
 - Text: "Are you certain that you correctly checked everything (need I remind you that your life depends on it)?"
   - Origin: REQ "When the diver is done, before marking the checklist as complete, we need to have a big button that forces the question "Are you certain that you correctly checked everything (need I remind you that your life depends on it)?". When the user clicks it, we mark the checklist as completed."
   - Origin: ANSWER Q4
-- Shown: the final question, before the checklist is marked as completed (REQUIREMENTS.md, line 171: "When the diver is done, before marking the checklist as complete, we need to have a big button that forces the question"); the plan is kept as it was (answer to Q16: "Sorry it's my misunderstanding: keep the original plan."): plan, default P11: "The big button shows the question of CHK-10; a second touch completes. No press-and-hold, no delay." (CHK-10 is this question); plan, default P12: "The confirmation lists, above the question, the recorded warnings, the failed steps and the skipped steps, which include the optional steps left unanswered (A2). Its buttons are named after the outcome ("Mark as completed", "Aborted / Do not dive")."; the question is written on the big button, and a second touch on the same button completes (answer to Q19: "a)", to option (a) of Q19: "the question is written on the big button, and a second touch on the same button completes"); his answer to Q19 says where the question is written; it does not say whether the list of P12 is still shown above the question, nor whether a button named "Mark as completed" remains: that is ? (Q24); the button "Aborted / Do not dive" of the final confirmation is also in REQUIREMENTS.md, line 174: "When a checklist has a critical warning, the final confirmation says so and offers "Aborted / Do not dive" first."
+- Shown: the final question, before the checklist is marked as completed (REQUIREMENTS.md, line 171: "When the diver is done, before marking the checklist as complete, we need to have a big button that forces the question"); where the question is written was answered in three steps: first, his answer to Q12, "written above the buttons of the final confirmation." (first History line), then his answer to Q16: "Sorry it's my misunderstanding: keep the original plan." (plan, default P11: "The big button shows the question of CHK-10; a second touch completes. No press-and-hold, no delay."; CHK-10 is this question); then the question is written on the big button, and a second touch on the same button completes (answer to Q19: "a)", to the chat words: "(a) The question is written on the big button, and a second touch on the same button completes."); then the final confirmation (answer to Q24: "Yes.", to the chat words: "(1) At the end of the checklist: the big button, with your question on it. (2) First touch: the final confirmation opens, with the list of warnings, failed steps and skipped steps; under it the same big button, and a button "Aborted / Do not dive", which comes first when there is a critical warning. (3) Second touch on the big button: completed. No button named "Mark as completed"."); the list is also in default P12 of the plan, "The confirmation lists, above the question, the recorded warnings, the failed steps and the skipped steps, which include the optional steps left unanswered (A2). Its buttons are named after the outcome ("Mark as completed", "Aborted / Do not dive").", a default that he accepted with the others (plan, "Proposed defaults": "Arnaud accepted them on 2026-12-04 ("The defaults stand")") and that his answer to Q16 names ("keep the original plan"); the chat words of Q24 did not show him "recorded", "above the question" nor the optional steps left unanswered (A2); the button "Mark as completed" of P12 was dropped by his "Yes." to "No button named "Mark as completed"." (Q24); the button "Aborted / Do not dive" of the final confirmation is also in REQUIREMENTS.md, line 174: "When a checklist has a critical warning, the final confirmation says so and offers "Aborted / Do not dive" first."
 - History: 2026-12-05, the Shown line was rewritten with his answer to Q12 and Q16 was added to the Questions line, Arnaud: "Text validated (although I wonder if the correct spelling is not "depends" in that case?), written above the buttons of the final confirmation."
 - History: 2026-12-05, he confirmed the text in the chat and the Shown line was then rewritten with his answer to Q19, Arnaud: "TX4. Yes it's ok for me."
 - Arnaud:
@@ -62,8 +63,8 @@
 ### Text TX7
 - Text: "Aborted / Do not dive"
   - Origin: REQ "A checklist can also end with an "Aborted / Do not dive" outcome."
-- Shown: the name of the outcome; a button of the final confirmation, offered first when the checklist has a critical warning (REQUIREMENTS.md: "the final confirmation says so and offers "Aborted / Do not dive" first"; plan, default P12: "Its buttons are named after the outcome"); on an aborted checklist in the list of past checklists (answer to Q6 (b): "yes these words"); the words on the control that aborts a checklist and on its second confirmation are other texts: TX14 to TX19 (answer to Q18: "Q6. a) that's perfect.")
-- Questions: Q22, Q23, Q24
+- Shown: the name of the outcome; a button of the final confirmation, under its list, with the same big button (TX4), offered first when the checklist has a critical warning (REQUIREMENTS.md, line 174: "the final confirmation says so and offers "Aborted / Do not dive" first"; answer to Q24: "Yes.", to the chat words: "under it the same big button, and a button "Aborted / Do not dive", which comes first when there is a critical warning"); touching that button of the final confirmation also opens "Abort this checklist?" (TX15) with its reason field (TX17) (answer to Q23: "it also open "Abort this checklist?" with its reason field.", to the chat words: "at the end, the final confirmation has a button "Aborted / Do not dive". Does touching it abort at once, or does it also open "Abort this checklist?" with its reason field?"); on an aborted checklist in the list of past checklists (answer to Q6 (b): "yes these words"); also when one aborted checklist is opened (answer to Q22 (a), to the chat words: "(a) is "Aborted / Do not dive" also shown when one aborted checklist is opened?": "a) yes."); the words on the control that aborts a checklist and on its second confirmation are other texts: TX14 to TX19 (answer to Q18: "Q6. a) that's perfect.")
+- Questions: Q26
 - History: 2026-12-05, the Shown line was rewritten with his answer to Q6 and its open part is written with the number of Q18, Arnaud: "I think it's the only place"
 - Arnaud:
 
@@ -71,8 +72,7 @@
 - Text: "Draft, not validated: do not use it for a dive"
   - Origin: PROPOSED
   - Origin: REQ "On a unit that I have not validated yet, the application shows a visible notice, for example "Draft, not validated: do not use it for a dive"."
-- Shown: a visible notice on a unit that Arnaud has not validated yet, in the builds for the testers (plan, A32 (c): "on a unit he has not validated yet, a test build shows a visible notice that it is a draft and must not be used for a dive"); on which screens (answer to Q7: "a) yes. For the others same."; his earlier answers, on the last History line of Q7: "b) no. c) yes. d) yes."): (a) the screen of the unit: yes ("a) yes."); (b) the top of every checklist of that unit while it runs: no; (c) the reminders of that unit: yes; (d) its past checklists, the words of the two chat messages he answered ("(d) its past checklists"): yes; whether the notice is also shown when one past checklist is opened was not asked in the chat, where (d) did not have the words of the Question line of Q7, "in the list and when one is opened"; the position of the notice on each screen is chosen by the main session until he tries the application (same History line: "I'll leave the decision to you and will circle back when I can try the application.")
-- Questions: Q22
+- Shown: a visible notice on a unit that Arnaud has not validated yet, in the builds for the testers (plan, A32 (c): "on a unit he has not validated yet, a test build shows a visible notice that it is a draft and must not be used for a dive"); on which screens (answer to Q7: "a) yes. For the others same."; his earlier answers, on the last History line of Q7: "b) no. c) yes. d) yes."): (a) the screen of the unit: yes ("a) yes."); (b) the top of every checklist of that unit while it runs: no; (c) the reminders of that unit: yes; (d) its past checklists, the words of the two chat messages he answered ("(d) its past checklists"): yes; also when one past checklist of that unit is opened (answer to Q22 (b), asked in the chat as "(b) Is the draft notice also shown when one past checklist of a draft unit is opened?": "b) yes"); the position of the notice on each screen is chosen by the main session until he tries the application (same History line: "I'll leave the decision to you and will circle back when I can try the application.")
 - History: 2026-12-05, the Shown line was rewritten with his answers to Q7 and the Questions line now names Q22, Arnaud: "I'm not sure"
 - Arnaud:
 
@@ -80,7 +80,7 @@
 - Text: "This translation was not checked by a human diver."
   - Origin: PROPOSED
   - Origin: REQ "I validate the English and the French; the other languages are reviewed by independent agents, and the application says in those languages that the translation was not checked by a human diver."
-- Shown: only in Spanish, German and Polish (plan, A29 (c): "the application says, in Spanish, German and Polish, that the translation was not checked by a human diver"); where and when: answer to Q8, "A warning when the user select the language. If we use its phone language, a dismissible toast inside the application on the main screen."; the application follows the language of the phone (answer to Q17: "The application does follow the language of the phone."; REQUIREMENTS.md, line 38: "The application follows the language of the phone."); the warning when the language is selected is "a line of text under the choice", "colored as information level" (answer to Q17 (b) and (c)); whether the toast is shown again after it is dismissed: answer to Q17 (a), to "Once the diver has dismissed the toast, is it shown again at the next start of the application, or never again?": "a) no."; a dismissed toast never comes back (answer to Q21 (a), to "Does it mean that a dismissed toast never comes back? Yes or no.": "a) yes."); the toast is blue too (answer to Q21 (b), asked in the chat as "(b) Is the toast blue too?": "b) yes"; the Question line of Q21 writes it "Is the toast in that colour too?")
+- Shown: only in Spanish, German and Polish (plan, A29 (c): "the application says, in Spanish, German and Polish, that the translation was not checked by a human diver"); where and when: answer to Q8, "A warning when the user select the language. If we use its phone language, a dismissible toast inside the application on the main screen."; the application follows the language of the phone (answer to Q17: "The application does follow the language of the phone."; REQUIREMENTS.md, line 38: "The application follows the language of the phone."); the warning when the language is selected is "a line of text under the choice", "colored as information level" (answer to Q17 (b) and (c)); whether the toast is shown again after it is dismissed: answer to Q17 (a), to the chat words "(a) once the toast is dismissed, is it shown again at the next start, or never again?": "a) no."; a dismissed toast never comes back (answer to Q21 (a), to the chat words "(a) your "no": a dismissed toast never comes back, yes or no?": "a) yes."); the toast is blue too (answer to Q21 (b), asked in the chat as "(b) Is the toast blue too?": "b) yes"; the Question line of Q21 writes it "Is the toast in that colour too?")
 - History: 2026-12-05, the Shown line was rewritten with his answer to Q8 and the part still open is written with the number of Q17, Arnaud: "A warning when the user select the language. If we use its phone language, a dismissible toast inside the application on the main screen."
 - Arnaud:
 
@@ -88,8 +88,7 @@
 - Text: "The linearity worksheet assumes a correct calibration of the O2 sensors."
   - Origin: PROPOSED
   - Origin: REQ "A warning saying that the linearity worksheet assumes a correct calibration of the O2 sensors is enough."
-- Shown: a warning shown as a small line below the table (his line on TX10, now on its History line: "I'm thinking of a small line below the table."; answer to Q9 (c): "yes it is"), with every linearity worksheet (same line: "With every linearity worksheet we display.") and with every table, the two tables of the FX CCR included (answer to Q9 (a): "yes with every table whatever the model"); "in blue" (answer to Q9 (d)); with the FX CCR tables, Q20 (a) asked: "TX10 says "The linearity worksheet assumes a correct calibration of the O2 sensors.": do these words stay with the FX CCR tables, or do they need other words there?", and he answered: "a) yes."
-- Questions: Q25
+- Shown: a warning shown as a small line below the table (his line on TX10, now on its History line: "I'm thinking of a small line below the table."; answer to Q9 (c): "yes it is"), with every linearity worksheet (same line: "With every linearity worksheet we display.") and with every table, the two tables of the FX CCR included (answer to Q9 (a): "yes with every table whatever the model"); "in blue" (answer to Q9 (d)); with the FX CCR tables, Q20 (a) asked in the chat, after "both are now shown with the FX CCR tables, which give a tolerance, not a linearity.": "(a) "The linearity worksheet assumes a correct calibration of the O2 sensors.": do these words stay there, or other words?", and he answered: "a) yes."; the words stay as they are with the FX CCR tables (answer to Q25: "Yes", to the chat words: "to "do these words stay with the FX CCR tables, or other words?" you answered "yes" for TX10 and TX11. I read: the words stay as they are. Yes or no?")
 - History: 2026-12-05, the Shown line was rewritten with his answer to Q9, Arnaud: "With every linearity worksheet we display. I'm thinking of a small line below the table."
 - Arnaud:
 
@@ -97,8 +96,7 @@
 - Text: "This result is the linearity of the cell up to 1.0 bar at the surface. It is not a proof that the cell will read a setpoint of 1.2 or 1.3 correctly during the dive: current limiting cannot be checked before the dive."
   - Origin: PROPOSED
   - Origin: REQ "The application presents the result as the linearity of the cell up to 1.0 bar at the surface. It is not a proof that the cell will read a setpoint of 1.2 or 1.3 correctly during the dive: current limiting cannot be checked before the dive (`docs/step-3/report.md`, 4.6)."
-- Shown: with the result of each linearity worksheet; also with the tables of the FX CCR (answer to Q9 (b), to "(1) TX11 is also shown with the tables of the FX CCR; (2) you validate this text here; (3) both?": "both"); with the FX CCR tables, Q20 (b) asked: "TX11 starts with "This result is the linearity of the cell up to 1.0 bar at the surface.": the same question." (the question of Q20 (a): "do these words stay with the FX CCR tables, or do they need other words there?"), and he answered: "b) yes."; as a small line below the table, in blue, like TX10 (answer to Q20 (c), to "Is TX11 shown like TX10, as a small line below the table and in blue?": "c) yes.")
-- Questions: Q25
+- Shown: with the result of each linearity worksheet; also with the tables of the FX CCR (answer to Q9 (b), to the chat words "(b) Your "yes" on TX11: yes to "also shown with the FX CCR tables", yes to "I validate this text", or both?": "both"); with the FX CCR tables, Q20 (b) asked in the chat: "(b) "This result is the linearity of the cell up to 1.0 bar at the surface.": the same question." (the question of Q20 (a) in the chat: "do these words stay there, or other words?"), and he answered: "b) yes."; as a small line below the table, in blue, like TX10 (answer to Q20 (c), to the chat words "(c) Is TX11 shown like TX10, a small blue line below the table?": "c) yes."); the words stay as they are with the FX CCR tables (answer to Q25: "Yes", to the chat words: "to "do these words stay with the FX CCR tables, or other words?" you answered "yes" for TX10 and TX11. I read: the words stay as they are. Yes or no?")
 - History: 2026-12-05, the Shown line was rewritten with his answer to Q9, Arnaud: "yes"
 - Arnaud:
 
@@ -114,7 +112,7 @@
 - Text: "This part of the screen could not be shown."
   - Origin: PROPOSED
   - Origin: ANSWER Q13
-- Shown: the sentence is kept (answer to Q13: "Keep the sentence.") for what the Question line of Q13 describes: "Where: anywhere in the application, in place of one part of a screen. Why: a bug of ours.", "the error is written in the local log" and "It is never shown when the code has no bug."; no sentence of REQUIREMENTS.md asks for this text, and question U8 of the general list, still open, names it; the conditions below are those of the code written by an agent in milestone M0, not words of Arnaud or of REQUIREMENTS.md: in a release build, in place of a part of a screen that failed to build (lib/core/errors/error_handlers.dart: "When [debugMode] is false and [releaseErrorWidget] is given, it replaces `ErrorWidget.builder`, so that a part of the screen that failed to build shows that widget"; lib/startup/start_up.dart: "In a release build a part of the screen that fails to build shows [TranslatedBrokenPart]."); not in a debug build (lib/core/errors/error_handlers.dart: "In debug, Flutter's own red error widget stays."); in the language of the application, or in English where no language is known (lib/startup/start_up.dart: "A [BrokenPart] with its text in the language of the application, or in English where no language is known (above the application widget)."); the error is written in the log by the handler (lib/core/errors/broken_part.dart: "the error itself has already been logged by the framework handler")
+- Shown: the sentence is kept (answer to Q13: "Keep the sentence.") for what the chat message he answered describes: "Where: anywhere, in place of one part of a screen. Why: a bug of ours." and "the error goes to the local log"; no sentence of REQUIREMENTS.md asks for this text, and question U8 of the general list, still open, names it; the conditions below are those of the code written by an agent in milestone M0, not words of Arnaud or of REQUIREMENTS.md: in a release build, in place of a part of a screen that failed to build (lib/core/errors/error_handlers.dart: "When [debugMode] is false and [releaseErrorWidget] is given, it replaces `ErrorWidget.builder`, so that a part of the screen that failed to build shows that widget"; lib/startup/start_up.dart: "In a release build a part of the screen that fails to build shows [TranslatedBrokenPart]."); not in a debug build (lib/core/errors/error_handlers.dart: "In debug, Flutter's own red error widget stays."); in the language of the application, or in English where no language is known (lib/startup/start_up.dart: "A [BrokenPart] with its text in the language of the application, or in English where no language is known (above the application widget)."); the error is written in the log by the handler (lib/core/errors/broken_part.dart: "the error itself has already been logged by the framework handler")
 - History: 2026-12-05, the Shown line was rewritten with his answer to Q13 and the text got the origin of that answer, Arnaud: "Where and why would it be shown?"
 - Arnaud:
 
@@ -122,43 +120,45 @@
 - Text: "Abort / Do not dive"
   - Origin: PROPOSED
   - Origin: ANSWER Q18
-- Shown: the control that aborts a checklist, reachable during the whole checklist (Q18 (a): "the control that aborts, reachable during the whole checklist"; answer to Q18: "Q6. a) that's perfect."); the diver can abort at any moment (REQUIREMENTS.md, line 173: "The diver can abort at any moment."); its second confirmation is TX15 to TX19 (REQUIREMENTS.md, line 173: "A second confirmation is a must have, to avoid aborting by mistake, and a reason can be given (optional).")
-- Questions: Q23
+- Shown: the control that aborts a checklist, reachable during the whole checklist (answer to Q18: "Q6. a) that's perfect.", to the chat words: "The button that aborts, reachable during the whole checklist"); the diver can abort at any moment (REQUIREMENTS.md, line 173: "The diver can abort at any moment."); its second confirmation is TX15 to TX19 (REQUIREMENTS.md, line 173: "A second confirmation is a must have, to avoid aborting by mistake, and a reason can be given (optional).")
 - Arnaud:
 
 ### Text TX15
 - Text: "Abort this checklist?"
   - Origin: PROPOSED
   - Origin: ANSWER Q18
-- Shown: the title of the second confirmation of the control that aborts (TX14) (Q18 (b): "the title of its second confirmation"; answer to Q18: "Q6. a) that's perfect."); REQUIREMENTS.md, line 173: "A second confirmation is a must have, to avoid aborting by mistake, and a reason can be given (optional)."
+- Shown: the title of the second confirmation of the control that aborts (TX14) (answer to Q18: "Q6. a) that's perfect.", to the chat words: "Its second confirmation:" and "title:"); REQUIREMENTS.md, line 173: "A second confirmation is a must have, to avoid aborting by mistake, and a reason can be given (optional)."; also opened by the button "Aborted / Do not dive" of the final confirmation (TX7) (answer to Q23: "it also open "Abort this checklist?" with its reason field.")
 - Arnaud:
 
 ### Text TX16
 - Text: "It is recorded as "Aborted / Do not dive" and can no longer be changed."
   - Origin: PROPOSED
   - Origin: ANSWER Q18
-- Shown: a line under the title (TX15) of the second confirmation of the control that aborts (Q18 (c): "a line under the title"; answer to Q18: "Q6. a) that's perfect."); what it says of an aborted checklist is in REQUIREMENTS.md, line 173: "An aborted checklist is kept in the history and is immutable like a completed one."; what immutable means is in REQUIREMENTS.md, line 175: "it can be neither modified nor deleted (in the first version at least)"; "Aborted / Do not dive" in it is the name of the outcome (TX7)
+- Shown: a line of the second confirmation of the control that aborts (answer to Q18: "Q6. a) that's perfect.", to the chat words: "Its second confirmation:" and "one line:"); that it stands under the title (TX15) is a reading of the main session, written in the Question line of Q18 ("a line under the title"); he was not shown it (chat file: Q18 "was written after the message above", and "he was shown no other letters"); what it says of an aborted checklist is in REQUIREMENTS.md, line 173: "An aborted checklist is kept in the history and is immutable like a completed one."; what immutable means is in REQUIREMENTS.md, line 175: "it can be neither modified nor deleted (in the first version at least)"; "Aborted / Do not dive" in it is the name of the outcome (TX7)
+- Questions: Q26
 - Arnaud:
 
 ### Text TX17
 - Text: "Reason (optional)"
   - Origin: PROPOSED
   - Origin: ANSWER Q18
-- Shown: the field of the reason, on the second confirmation of the control that aborts (Q18 (d): "the field"; answer to Q18: "Q6. a) that's perfect."); the reason is optional (REQUIREMENTS.md, line 173: "a reason can be given (optional)")
+- Shown: the field of the reason, on the second confirmation of the control that aborts (answer to Q18: "Q6. a) that's perfect.", to the chat words: "Its second confirmation:" and "a field:"); also on the screen opened by the button "Aborted / Do not dive" of the final confirmation (TX7) (answer to Q23: "it also open "Abort this checklist?" with its reason field."); the reason is optional (REQUIREMENTS.md, line 173: "a reason can be given (optional)")
 - Arnaud:
 
 ### Text TX18
 - Text: "Abort / Do not dive"
   - Origin: PROPOSED
   - Origin: ANSWER Q18
-- Shown: the button that confirms, on the second confirmation of the control that aborts (Q18 (e): "the button that confirms"; answer to Q18: "Q6. a) that's perfect.")
+- Shown: one of the two buttons of the second confirmation of the control that aborts (answer to Q18: "Q6. a) that's perfect.", to the chat words: "Its second confirmation:" and "two buttons:"); that it is the button that confirms is a reading of the main session, written in the Question line of Q18 ("the button that confirms"); he was not shown it (chat file: Q18 "was written after the message above", and "he was shown no other letters")
+- Questions: Q26
 - Arnaud:
 
 ### Text TX19
 - Text: "Back to the checklist"
   - Origin: PROPOSED
   - Origin: ANSWER Q18
-- Shown: the button that goes back, on the second confirmation of the control that aborts (Q18 (f): "the button that goes back"; answer to Q18: "Q6. a) that's perfect.")
+- Shown: one of the two buttons of the second confirmation of the control that aborts (answer to Q18: "Q6. a) that's perfect.", to the chat words: "Its second confirmation:" and "two buttons:"); that it is the button that goes back is a reading of the main session, written in the Question line of Q18 ("the button that goes back"); he was not shown it (chat file: Q18 "was written after the message above", and "he was shown no other letters")
+- Questions: Q26
 - Arnaud:
 
 ## Questions for Arnaud
@@ -345,3 +345,16 @@
 - Question: To Q20 (a) and (b), "do these words stay with the FX CCR tables, or do they need other words there?", you answered "a) yes. b) yes." The main session reads: the words of TX10 and TX11 stay as they are with the FX CCR tables. Is that right: yes or no?
   - Quote: REQ "The FX CCR tables add a PO2 table, a tolerance (+/- 2 mV, +/- 0.05) instead of a percentage, and a row after calibration."
 - Arnaud: "Yes" (chat, 2026-12-05)
+
+### Q26
+- About: TX7, TX16, TX18, TX19
+- Question: To Q23 you answered that the button "Aborted / Do not dive" of the final confirmation also opens "Abort this checklist?" with its reason field. Is it the same screen as during the checklist, whole: its line "It is recorded as "Aborted / Do not dive" and can no longer be changed." (TX16) and its two buttons "Abort / Do not dive" (TX18) and "Back to the checklist" (TX19)? Yes or no.
+  - Quote: REQ "A second confirmation is a must have, to avoid aborting by mistake, and a reason can be given (optional)."
+- Arnaud:
+
+### Q27
+- About: TX1
+- Question: On a device, Android was made to close only the screen of the application and to keep the application in memory. Coming back, the application starts again from its first screen and shows the disclaimer again if "Do not show anymore" was not ticked. Is that fine, as when Android has stopped the application (your answer "a" to U13)? This is question U14 of the general list.
+  - Quote: REQ "It is not shown again when the application loses focus and comes back from the background, even hours later."
+- Waits for: U14
+- Arnaud:

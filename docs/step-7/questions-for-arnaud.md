@@ -160,6 +160,10 @@ Where the labels come from: K = GitHub and tools; N = the sheets of 2026-12-04; 
 
 - Arnaud:
 
+**W8. Line 171 of REQUIREMENTS.md and the two touches.** Line 171 says of the big button: "When the user clicks it, we mark the checklist as completed." Your yes to Q24 of the sheet of the application's texts gives two touches: the first opens the final confirmation, the second completes. Proposed, in place of that sentence: `A first touch on it opens the final confirmation; a second touch marks the checklist as completed.` Yes, or your words?
+
+- Arnaud:
+
 ## Part 2: needed soon (milestones M2 and M3)
 
 **R2. Cells created for a past checklist.** Your Sidewinder has cells installed on 2026-10-01 in the application. You type a paper checklist dated 2026-03-15. The application creates cells for that date. Which installation date do they get: the date of the checklist, no date, or a date you type?
@@ -226,6 +230,9 @@ These are listed so that nothing is lost. Each is asked when its sheet or its ga
 - **After Q15 of the sheet of the application's texts** (the two closing lines are shown for "a scanned paper list" dated "the same day as the scan"): for a picture picked from the gallery, which day is the day of the scan; which date is compared, the one written on the paper or the date field after the review; and how a past checklist typed by hand is told from a run whose date was edited. At the milestone of the import (M7 and the import milestones of the plan).
 - **After Q21 of the sheet of the application's texts** ("a dismissed toast never comes back"): does that still hold when the language of the phone changes to another language that no diver checked, from Spanish to German for example? At the milestone of the settings (M4).
 - **After "The application follows the language of the phone."** (REQUIREMENTS.md, "Languages"): when the language of the phone is changed while the application runs, does the application change language at once, or at its next start? The test of today proves the language at start only. At the milestone of the settings (M4).
+- **After Q22 (b) of the sheet of the application's texts** (the draft notice is shown when a past checklist of a draft unit is opened): a past checklist was run while its unit was a draft, and he has since validated the unit; is the notice still shown on that past checklist? At the milestone of the history (M7).
+- **After Q24 of that sheet** (the final confirmation: a list, the big button, "Aborted / Do not dive"): can the diver leave the final confirmation and go back to the checklist without completing or aborting, for example to correct a step that it lists? At M7.
+- **Texts of the final confirmation that are still to write**, for him to validate on that sheet (his answer to F7): the words that say that the checklist has a critical warning (REQUIREMENTS.md, line 174: "the final confirmation says so"), the headings of its lists of warnings, failed steps and skipped steps, and whether "Back to the checklist" (TX19) is right when the abort was started from the final confirmation. With the other texts of M7.
 - The 22 other points that the new reading sends to the content sheets are in [requirements-findings.md](requirements-findings.md), section 4.
 
 ## Not asked: decided by the main session
