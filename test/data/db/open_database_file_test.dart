@@ -8,6 +8,8 @@ import 'dart:typed_data';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:universal_ccr_checklist/data/db/app_database.dart';
+import 'package:universal_ccr_checklist/data/db/drift_local_database.dart'
+    show guardDatabase;
 import 'package:sqlite3/sqlite3.dart' as raw;
 import 'package:universal_ccr_checklist/data/db/local_database.dart';
 import 'package:universal_ccr_checklist/data/db/open_local_database.dart';
@@ -84,6 +86,25 @@ Future<File> databaseOfTheLayer(Directory dir) async {
   await seed(db);
   await db.close();
   return databaseFile(dir);
+}
+
+/// Every row of every table of [file], by table, read by a raw connection
+/// that is closed again.
+Map<String, List<List<Object?>>> _everyRow(File file) {
+  final db = raw.sqlite3.open(file.path);
+  try {
+    return {
+      for (final t in db.select(
+        "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name",
+      ))
+        t['name'] as String: [
+          for (final r in db.select('SELECT * FROM "${t['name']}" ORDER BY 1'))
+            r.values,
+        ],
+    };
+  } finally {
+    db.close();
+  }
 }
 
 void main() {
@@ -450,6 +471,126 @@ void main() {
             DatabaseFileProblem.schemaNotKept,
           ),
         ),
+      );
+    });
+
+    test('an accepted file in WAL mode: the -shm that the check created is '
+        'left for the connection of the application, which opens the file '
+        'with every committed row and, once closed, leaves nothing beside it '
+        'that was not there before (review of the second correction round '
+        'of part b, start-up, finding 1)', () async {
+      final dir = testFolder();
+      final file = await databaseOfTheLayer(dir);
+      final names = filesOf(dir).keys.toSet();
+      expect(names, {databaseFileName}, reason: 'closed cleanly');
+      final rows = _everyRow(file);
+      checkTheFileReadOnly(file);
+      expect(
+        filesOf(dir).keys,
+        contains('$databaseFileName-shm'),
+        reason: 'not deleted after an accepted file',
+      );
+      final db = await openLocalDatabase(file);
+      expect(await db.models(), hasLength(1));
+      await db.close();
+      expect(filesOf(dir).keys.toSet(), names);
+      expect(_everyRow(file), rows);
+    });
+
+    test('a second connection that opens an accepted file during its check '
+        'and writes after it: its rows are kept (review of the second '
+        'correction round of part b, start-up, finding 1)', () async {
+      final dir = testFolder();
+      final file = await databaseOfTheLayer(dir);
+      final names = filesOf(dir).keys.toSet();
+      raw.Database? second;
+      checkTheFileReadOnly(
+        file,
+        check: (database) {
+          checkTheFile(database);
+          second = raw.sqlite3.open(file.path)
+            ..execute('PRAGMA journal_mode = WAL');
+        },
+      );
+      addTearDown(() => second?.close());
+      second!.execute("UPDATE units SET name = 'Invented by a second one'");
+      final db = await openLocalDatabase(file);
+      expect((await db.units()).single.name, 'Invented by a second one');
+      await db.close();
+      second!.close();
+      second = null;
+      expect(filesOf(dir).keys.toSet(), names);
+      final again = await openLocalDatabase(file);
+      expect((await again.units()).single.name, 'Invented by a second one');
+      await again.close();
+    });
+
+    test('a -wal whose index the read-only connection cannot rebuild '
+        '(SQLITE_READONLY_RECOVERY) is a failure of the database, the file '
+        'and its -wal as they were; only a hot journal '
+        '(SQLITE_READONLY_ROLLBACK) is left to the connection of the '
+        'application (review of the second correction round of part b, '
+        'start-up, finding 2)', () async {
+      // SQLite gives this code only when it cannot write the -shm, which no
+      // test of this machine reached (the review): the check given to the
+      // read-only connection throws it, after SQLite has opened the file.
+      final source = testFolder();
+      await databaseOfTheLayer(source);
+      final writer = raw.sqlite3.open(databaseFile(source).path)
+        ..execute('PRAGMA journal_mode = WAL')
+        ..execute('PRAGMA wal_autocheckpoint = 0')
+        ..execute('DROP TABLE answer_values');
+      addTearDown(writer.close);
+      final into = testFolder();
+      final from = databaseFile(source).path;
+      for (final suffix in ['', '-wal']) {
+        File('$from$suffix').copySync('${databaseFile(into).path}$suffix');
+      }
+      final file = databaseFile(into);
+      final wal = File('${file.path}-wal');
+      final bytes = file.readAsBytesSync();
+      final walBytes = wal.readAsBytesSync();
+      final names = filesOf(into).keys.toSet();
+      // The check reads the file, as checkTheFile does, then throws.
+      void Function(raw.Database) throwing(int code) => (database) {
+        expect(database.userVersion, isNonZero);
+        throw raw.SqliteException(
+          extendedResultCode: code,
+          message: 'invented by the test',
+        );
+      };
+      await expectLater(
+        guardDatabase(
+          () async => checkTheFileReadOnly(
+            file,
+            check: throwing(raw.SqlExtendedError.SQLITE_READONLY_RECOVERY),
+          ),
+        ),
+        throwsA(isA<DatabaseFailureException>()),
+      );
+      expect(file.readAsBytesSync(), bytes);
+      expect(wal.readAsBytesSync(), walBytes);
+      // A failure deletes nothing: the -shm that the read-only connection
+      // created stays beside the file.
+      expect(filesOf(into).keys.toSet(), {...names, '$databaseFileName-shm'});
+      // At the next start the file is refused, with its -wal: the -wal was
+      // never written into the file.
+      await expectLater(
+        openLocalDatabase(file),
+        throwsA(
+          isA<DatabaseFileRefusedException>().having(
+            (e) => e.problem,
+            'problem',
+            DatabaseFileProblem.schemaNotKept,
+          ),
+        ),
+      );
+      expect(file.readAsBytesSync(), bytes);
+      expect(wal.readAsBytesSync(), walBytes);
+      // A hot journal is not a failure here.
+      checkTheFileReadOnly(
+        file,
+        check: throwing(raw.SqlExtendedError.SQLITE_READONLY_ROLLBACK),
       );
     });
 

@@ -290,6 +290,46 @@ void main() {
       );
     });
 
+    test(
+      'a level edited for its cell type, and one edited for all cell '
+      'types, then shipped with its cell type undecided: each edit is left '
+      'aside and the run takes the shipped level (review of the second '
+      'correction round of part b, seeding and start-up, finding 5)',
+      () async {
+        // How the invented file writes a cell type that the sheet leaves
+        // undecided: as it ships LV4.
+        final undecided =
+            ((cellTypesJson()['levels']! as List)[3]
+                as Map<String, Object?>)['cellType'];
+        for (final (cellType, scope) in [
+          (shippedLv1['cellType'], LevelScope.type),
+          ('all', LevelScope.all),
+        ]) {
+          final s = await _start();
+          expect(
+            (await levelOf(s.db, 'cell-types.LV4')).scope,
+            LevelScope.undecided,
+          );
+          await s.reseed(lv1For(cellType, 'millivoltsInAir'));
+          final lv1 = await levelOf(s.db, 'cell-types.LV1');
+          expect(lv1.scope, scope);
+          expect(lv1.quantity, 'millivoltsInAir');
+          await s.db.editLevel(lv1.id!, _edit());
+          expect(
+            _isTheUsers(_frozenLevel(await s.runAndRead(), 'cell-types.LV1')),
+            isTrue,
+          );
+          final edited = await levelOf(s.db, 'cell-types.LV1');
+          // Only the cell type moves; the quantity stays.
+          await s.reseed(lv1For(undecided, 'millivoltsInAir'));
+          expect(await levelOf(s.db, 'cell-types.LV1'), edited);
+          final frozen = _frozenLevel(await s.runAndRead(), 'cell-types.LV1');
+          expect(_isTheUsers(frozen), isFalse, reason: '$scope');
+          expect(frozen, s.content.cellTypes.levels.first);
+        }
+      },
+    );
+
     test('an edit retired with its level, then shipped again at its place, '
         'is no longer retired and applies again', () async {
       final s = await _start();

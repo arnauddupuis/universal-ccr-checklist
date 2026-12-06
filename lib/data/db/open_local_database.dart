@@ -24,7 +24,7 @@ const String databaseFileName = 'universal_ccr_checklist.sqlite';
 /// connection of its own opened read-only, before the connection of the
 /// application opens the file ([checkTheFileReadOnly]: a
 /// [DatabaseFileRefusedException]; the file and its `-wal` are left as they
-/// were). Every connection of the application is then set up by
+/// were, but for a hot journal, which SQLite rolls back first). Every connection of the application is then set up by
 /// [configureConnection], which checks the file once more ([checkTheFile])
 /// and throws when a setting does not take. A file that cannot be opened
 /// fails here, with a [DatabaseFailureException]; a file of an older version
@@ -112,7 +112,9 @@ String schemaFingerprint(Database database) {
 /// caller says so and stops. Whether the file is left byte for byte as it
 /// was depends on the connection: [openLocalDatabase] runs it first on a
 /// connection opened read-only ([checkTheFileReadOnly]), which leaves the
-/// file and its `-wal` as they were; run again by [configureConnection] on
+/// file and its `-wal` as they were (a file left with a hot journal is
+/// checked on the connection of the application only, after SQLite has
+/// rolled the journal back into it); run again by [configureConnection] on
 /// a connection that can write, a refused file in WAL mode is checkpointed
 /// by SQLite when that connection closes (its `-wal` written into it, then
 /// removed), with the same content. An empty file (no schema object, no
@@ -182,22 +184,36 @@ void checkTheFile(Database database) {
 ///   application creates it.
 /// - To read a file in WAL mode, SQLite opens its `-shm` (the index of the
 ///   `-wal`) and may write it, and it creates an empty `-wal` when there is
-///   none. Once the read-only connection is closed, the `-shm` and the empty
-///   `-wal` that it created are deleted, so that nothing is left beside the
-///   file that was not there before; a `-shm` that was already there may
-///   have been written by SQLite. Only this process opens the file on
-///   Android.
+///   none. When the file is refused, the `-shm` and the empty `-wal` that
+///   the read-only connection created are deleted once it is closed, so
+///   that nothing is left beside a refused file that was not there before;
+///   a `-shm` that was already there may have been written by SQLite. When
+///   the file is accepted, they are left: the connection of the application
+///   opens the file next, and SQLite removes them when that connection
+///   closes. A connection that opened the file in between then never loses
+///   the name of the `-wal` it writes (review of the second correction round
+///   of part b, start-up, finding 1). An error of SQLite that passes on
+///   deletes nothing either.
 /// - What a read-only connection cannot do: roll back a transaction that
-///   another tool left half written in rollback journal mode (a hot
-///   journal), or rebuild the index of a `-wal` that it may not write
-///   (`SQLITE_READONLY_ROLLBACK`, `SQLITE_READONLY_RECOVERY`). Such a file
-///   is then checked by [configureConnection] on the connection of the
-///   application, after SQLite has made it whole, and not refused for that
-///   alone.
-/// - Any other error of SQLite passes on (a file locked by another
-///   connection, a folder that cannot be written), and the caller reports a
-///   failure of the database.
-void checkTheFileReadOnly(File file) {
+///   another tool left half written in rollback journal mode (a hot journal,
+///   `SQLITE_READONLY_ROLLBACK`). Such a file is then checked by
+///   [configureConnection] on the connection of the application, after
+///   SQLite has rolled it back, and not refused for that alone; the
+///   rollback writes the file, before anything of ours is.
+/// - Any other error of SQLite passes on, and the caller reports a failure
+///   of the database, the file untouched: a file locked by another
+///   connection, a folder that cannot be written, and a `-wal` whose index
+///   the read-only connection cannot rebuild (`SQLITE_READONLY_RECOVERY`).
+///   The connection of the application would rebuild that index, but would
+///   also write the `-wal` of a file that it then refuses into the file when
+///   it closes (review of the second correction round of part b, start-up,
+///   finding 2).
+///
+/// [check] is [checkTheFile]; only the tests give another one.
+void checkTheFileReadOnly(
+  File file, {
+  void Function(Database database) check = checkTheFile,
+}) {
   if (!file.existsSync()) return;
   final beside = [
     for (final s in ['-wal', '-shm']) File('${file.path}$s'),
@@ -206,21 +222,21 @@ void checkTheFileReadOnly(File file) {
   try {
     final database = sqlite3.open(file.path, mode: OpenMode.readOnly);
     try {
-      checkTheFile(database);
+      check(database);
     } finally {
       database.close();
     }
-  } on SqliteException catch (e) {
-    if (e.extendedResultCode != SqlExtendedError.SQLITE_READONLY_ROLLBACK &&
-        e.extendedResultCode != SqlExtendedError.SQLITE_READONLY_RECOVERY) {
-      rethrow;
-    }
-  } finally {
+  } on DatabaseFileRefusedException {
     final [wal, shm] = beside;
     if (!wasThere[0] && wal.existsSync() && wal.lengthSync() == 0) {
       wal.deleteSync();
     }
     if (!wasThere[1] && shm.existsSync()) shm.deleteSync();
+    rethrow;
+  } on SqliteException catch (e) {
+    if (e.extendedResultCode != SqlExtendedError.SQLITE_READONLY_ROLLBACK) {
+      rethrow;
+    }
   }
 }
 
