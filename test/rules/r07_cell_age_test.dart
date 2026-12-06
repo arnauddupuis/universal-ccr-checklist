@@ -821,6 +821,27 @@ void main() {
       ['nj cell-types.LV21/noInstallationDate @R1.V1 c1'],
       line: r'''| R7.51 | CELL-10 | the same file; cell 1 with no installation date | not judged `cell-types.LV21`, reason `noInstallationDate`, as for a decided level (R7.9): the cell type is not what is missing | `nj cell-types.LV21/noInstallationDate @R1.V1 c1` |''',
     ),
+    row(
+      'R7.52',
+      'M4',
+      nearing,
+      (t, r) {
+        t.levelLimit(
+          'LV21',
+          lv21Limit(
+            level: const Known(WarningLevel.warning),
+            side: const Undecided('cell-types.Q66'),
+          ),
+        );
+        r71(t, r);
+        r.date = d('2024-02-28');
+      },
+      [
+        'warning/cellAgeNearing/cell-types.LV21 @R1.V1 c1',
+        'nj cell-types.LV21/cell-types.Q66 raise @R1.V1 c1',
+      ],
+      line: r'''| R7.52 | M4 | LV21 made a warning, its `side` undecided (`cell-types.Q66`); cell 1 installed 2023-07-31; run 2024-02-28 | warning / cellAgeNearing / `cell-types.LV21`: a low side reaches the level (a warning, the first answer worked out), a high side gives the time before (a warning); at equal levels the time before is recorded, whatever the order of the answers (decision D37 (c)); and not judged `cell-types.LV21`, question `cell-types.Q66`, wouldRaise true | `warning/cellAgeNearing/cell-types.LV21 @R1.V1 c1`; `nj cell-types.LV21/cell-types.Q66 raise @R1.V1 c1` |''',
+    ),
   ]);
 
   group('the calendar of decision E', () {
