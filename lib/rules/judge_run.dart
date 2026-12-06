@@ -473,20 +473,21 @@ final class _RunJudge {
     // The cell type of the level is undecided: judged where every answer
     // gives the same result (decision D36 (1); rules.md, R4 and R5). A
     // level not raised gives nothing whatever type it names.
+    // A level raised is not judged: a recorded warning holds no undecided
+    // part but the edge of its limit.
     if (check is LimitNotRaised || check is LimitNotApplicable) return null;
     final everyAnswerApplies = input.cellTypes.cellTypes.every(
       (t) => t.id == typeKey,
     );
-    if (everyAnswerApplies && check is LimitRaised) {
-      return [(level.id, check)];
-    }
     return [
       (
         level.id,
         LimitUnjudged(
           WaitsFor((level.cellType as Undecided<String?>).question),
           wouldRaise:
-              everyAnswerApplies && check is LimitUnjudged && check.wouldRaise,
+              everyAnswerApplies &&
+              (check is LimitRaised ||
+                  (check is LimitUnjudged && check.wouldRaise)),
         ),
       ),
     ];

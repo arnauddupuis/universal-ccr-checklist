@@ -12,6 +12,7 @@ import 'package:universal_ccr_checklist/data/format/format_values.dart';
 import 'package:universal_ccr_checklist/data/format/model_decoder.dart';
 import 'package:universal_ccr_checklist/data/format/shared_decoders.dart';
 import 'package:universal_ccr_checklist/core/numbers/exact_decimal.dart';
+import 'package:universal_ccr_checklist/rules/durations.dart';
 import 'package:universal_ccr_checklist/rules/general_rules.dart';
 import 'package:universal_ccr_checklist/rules/judge_run.dart';
 import 'package:universal_ccr_checklist/rules/judgement.dart';
@@ -190,6 +191,73 @@ void main() {
       }
     }
     expect(met, isPositive);
+  });
+
+  test('On the shipped files, a duration whose only open part is "keep '
+      'going" is the number, the unit and the kind of the file, with "keep '
+      'going" not decided, whatever role is asked while the role of its row '
+      'is open; and a check asked for a role that its row does not have has '
+      'no duration (rules.md, R11)', () {
+    var open = 0;
+    var other = 0;
+    for (final model in models) {
+      for (final list in model.lists) {
+        for (final row in rowsOf(list)) {
+          final single = row.durations.singleOrNull;
+          if (single is TimedDuration &&
+              single.forRole == null &&
+              single.keepGoing is Undecided<bool> &&
+              single.number.isKnown &&
+              single.unit.isKnown &&
+              single.kind.isKnown) {
+            open++;
+            final kind = single.kind.valueOrNull!;
+            final maximum = kind == DurationKind.maximum;
+            final expected = ResolvedDuration(
+              number: single.number.valueOrNull!,
+              unit: single.unit.valueOrNull!,
+              kind: kind,
+              keepGoing: maximum ? KeepGoing.notOffered : KeepGoing.notDecided,
+              keepGoingQuestion: maximum
+                  ? null
+                  : (single.keepGoing as Undecided<bool>).question,
+            );
+            expect(resolveDuration(row, null, cellTypes), expected);
+            final roleOpen = row.roles.any((r) => r is Undecided<StepRole>);
+            for (final role in StepRole.values) {
+              if (!roleOpen && !row.roles.contains(Known<StepRole>(role))) {
+                continue;
+              }
+              expect(
+                resolveDuration(row, role, cellTypes),
+                expected,
+                reason: '${row.id} asked for ${role.wire}',
+              );
+            }
+          }
+          final roles = {
+            for (final r in row.roles)
+              if (r is Known<StepRole>) r.value,
+          };
+          if (roles.length != row.roles.length) continue;
+          for (final (has, asked) in [
+            (StepRole.negativeCheck, StepRole.positiveCheck),
+            (StepRole.positiveCheck, StepRole.negativeCheck),
+          ]) {
+            if (!roles.contains(has) || roles.contains(asked)) continue;
+            other++;
+            expect(
+              resolveDuration(row, asked, cellTypes),
+              const NoDuration(),
+              reason: '${row.id} asked for ${asked.wire}',
+            );
+          }
+        }
+      }
+    }
+    // Not empty loops: the drafts have such rows today.
+    expect(open, isPositive);
+    expect(other, isPositive);
   });
 
   for (final model in models) {

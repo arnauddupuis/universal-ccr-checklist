@@ -108,6 +108,27 @@ void main() {
       [],
       line: r'''| R6.7 | FIELD-04 | row R5 with hardware `trial.O1` present, and the run has no option; V5 = 184.0, V6 = 183.5 | none: the rule of R6 compares V6 with V5, which does not apply | none |''',
     ),
+    RuleRow(
+      'R6.8',
+      'FIELD-04',
+      field04,
+      (t, r) {
+        t.v4Limits = [
+          ToleranceLimit(
+            level: const Known(WarningLevel.critical),
+            centre: Known(n('8.15')),
+            distance: Known(n('0.45')),
+            distanceRaises: const Known(false),
+            unit: const Known(FormatUnit.bar),
+            hardware: const Undecided('trial.Q56'),
+            sources: src(SourceKind.manual),
+          ),
+        ];
+        r.value('R4', 'V4', '8.7');
+      },
+      ['nj trial.V4#limits[0]/trial.Q56 @R4.V4'],
+      line: r'''| R6.8 | FIELD-04 | V4's tolerance with hardware undecided (`trial.Q56`); V4 = 8.7 | not judged `trial.V4#limits[0]`, question `trial.Q56`: raised where it applies, nothing where it does not | `nj trial.V4#limits[0]/trial.Q56 @R4.V4` |''',
+    ),
   ]);
 }
 

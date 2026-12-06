@@ -333,9 +333,30 @@ void main() {
         ];
       },
       positive,
+      '13 s minimum offered row',
+      rowId: 'R12',
+      line: r'''| R11.25 | FIELD-10 | a row whose one role is undecided (`trial.Q50`), with `13 s, minimum, keep going yes`; asked for the positive check | 13 s, minimum, offered, from the row: the role asked may be the row's, and the row's one duration given without a role is its duration whatever the answer | `13 s minimum offered row` |''',
+    ),
+    DurationRow(
+      'R11.26',
+      'FIELD-10',
+      field10,
+      (t) {
+        t.extraRows = [
+          ChecklistRow(
+            id: 'trial.R12',
+            kind: const Known(RowKind.step),
+            text: [txt('Invented step')],
+            tick: const Known(Tick.mandatory),
+            roles: const [Undecided('trial.Q50')],
+            durations: [DefaultDuration(keepGoing: const Known(true))],
+          ),
+        ];
+      },
+      positive,
       'not decided trial.Q50',
       rowId: 'R12',
-      line: r'''| R11.25 | FIELD-10 | a row whose one role is undecided (`trial.Q50`), with `13 s, minimum, keep going yes`; asked for the positive check | not decided, question `trial.Q50` (the role asked may be the row's) | `not decided trial.Q50` |''',
+      line: r'''| R11.26 | FIELD-10 | the same row with `default, keep going yes`; asked for the positive check | not decided, question `trial.Q50`: a default needs the role | `not decided trial.Q50` |''',
     ),
   ];
 

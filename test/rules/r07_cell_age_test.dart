@@ -48,6 +48,18 @@ BoundLimit edgeUndecided() => BoundLimit(
   sources: src(SourceKind.requirements),
 );
 
+/// LV21 with its hardware condition left undecided by the invented
+/// question cell-types.Q55.
+BoundLimit hardwareUndecided() => BoundLimit(
+  level: const Known(WarningLevel.critical),
+  side: const Known(LimitSide.high),
+  numberRaises: const Known(true),
+  number: Known(n('7')),
+  unit: const Known(FormatUnit.months),
+  hardware: const Undecided('cell-types.Q55'),
+  sources: src(SourceKind.requirements),
+);
+
 void main() {
   /// The values of every row: V1 = 45 about each cell.
   void both(Run r) {
@@ -612,6 +624,41 @@ void main() {
       ['nj cell-types.LV21/cell-types.Q54 $lv21'],
       line: r'''| R7.40 | CELL-11a | LV21's `cellType` made undecided (`cell-types.Q54`); cell 1 installed 2023-07-31; run 2024-02-29 | not judged `cell-types.LV21`, question `cell-types.Q54`: the level is reached, and an answer that names CT22 would raise nothing | `nj cell-types.LV21/cell-types.Q54 @R1.V1 c1` |''',
     ),
+    row(
+      'R7.41',
+      'CELL-11a',
+      cell11a,
+      (t, r) {
+        t.levelLimit('LV21', hardwareUndecided());
+        r71(t, r);
+        r.date = d('2024-02-29');
+      },
+      ['nj cell-types.LV21/cell-types.Q55 $lv21'],
+      line: r'''| R7.41 | CELL-11a | LV21's hardware made undecided (`cell-types.Q55`); cell 1 installed 2023-07-31; run 2024-02-29 | not judged `cell-types.LV21`, question `cell-types.Q55`: reached where it applies, nothing where it does not | `nj cell-types.LV21/cell-types.Q55 @R1.V1 c1` |''',
+    ),
+    row(
+      'R7.42',
+      'CELL-11a',
+      cell11a,
+      (t, r) {
+        t.levelLimit('LV21', hardwareUndecided());
+        r71(t, r);
+        r.date = d('2023-09-01');
+      },
+      [],
+      line: r'''| R7.42 | CELL-11a | the same; run 2023-09-01 | none: neither reached nor near, whether it applies or not | none |''',
+    ),
+    row(
+      'R7.43',
+      'CELL-12',
+      cell12,
+      (t, r) {
+        t.levels.remove('cell-types.LV28');
+        r.dates(2, manufacture: const MonthDate(2023, 2, 31));
+      },
+      [],
+      line: r'''| R7.43 | CELL-12 | LV28 removed (CT22 has no level of the age from manufacture); cell 2 manufactured 2023-02-31 | none: no level would read that date | none |''',
+    ),
   ]);
 
   group('the calendar of decision E', () {
@@ -661,6 +708,24 @@ void main() {
       expect(past.warnings, isEmpty);
       expect(later.warnings.single.cause, WarningCause.cellAge);
       expect(later.warnings.single.place, const RunPlace(cellId: 1));
+    });
+
+    test('judgeCellAge with a type key that the file does not have says so, '
+        'once, and judges nothing (rules.md, R7, rule 11)', () {
+      final judged = judgeCellAge(
+        Run.cell(1, 1, installed: '2020-01-01'),
+        'cell-types.CT99',
+        Trial().cellTypes(),
+        d('2024-06-15'),
+      );
+      expect(judged.warnings, isEmpty);
+      expect(judged.notJudged, [
+        const NotJudged(
+          place: RunPlace(cellId: 1),
+          what: null,
+          why: Because(NotJudgedReason.cellTypeUnknown),
+        ),
+      ]);
     });
   });
 }

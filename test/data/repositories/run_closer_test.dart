@@ -21,6 +21,7 @@ import 'package:universal_ccr_checklist/data/seeding/frozen_copies.dart';
 import 'package:universal_ccr_checklist/data/seeding/seeding.dart';
 import 'package:universal_ccr_checklist/data/seeding/shipped_content.dart';
 import 'package:universal_ccr_checklist/rules/judge_run.dart';
+import 'package:universal_ccr_checklist/rules/run_input.dart';
 
 import '../../rules/support/trial.dart' as trial;
 import '../db/support.dart' show openLocalDatabaseAt, testFolder;
@@ -610,6 +611,55 @@ void main() {
       ['invented', 'failedStep'],
     );
     expect(await u.db.verifyRunHash(run), isNull);
+  });
+
+  test('runCellOf maps a cell of the database to the cell of the rules: its '
+      'identifier, its position, its installation date, and its manufacture '
+      'date with or without its day', () async {
+    final u = await _unit();
+    final types = {for (final t in await u.db.cellTypes()) t.typeKey: t.id};
+    final unit = await u.db.addUnit(
+      NewUnit(
+        modelId: (await u.db.models()).single.id,
+        name: 'Invented unit 2',
+        cellCount: 2,
+      ),
+    );
+    final withDay = await u.db.addCell(
+      NewCell(
+        unitId: unit,
+        cellTypeId: types['cell-types.CT21']!,
+        position: 1,
+        installationDate: CalendarDate(2024, 6, 1),
+        manufactureDate: ManufactureDate.day(CalendarDate(2024, 5, 10)),
+      ),
+    );
+    final noDay = await u.db.addCell(
+      NewCell(
+        unitId: unit,
+        cellTypeId: types['cell-types.CT22']!,
+        position: 2,
+        manufactureDate: ManufactureDate.month(2023, 11),
+      ),
+    );
+    final cells = {for (final c in await u.db.cellsOf(unit)) c.id: c};
+    expect(
+      runCellOf(cells[withDay]!),
+      RunCell(
+        cellId: withDay,
+        position: 1,
+        installationDate: CalendarDate(2024, 6, 1),
+        manufacture: const MonthDate(2024, 5, 10),
+      ),
+    );
+    expect(
+      runCellOf(cells[noDay]!),
+      RunCell(
+        cellId: noDay,
+        position: 2,
+        manufacture: const MonthDate(2023, 11),
+      ),
+    );
   });
 
   test('no code of the application closes a run or records a warning but '

@@ -133,13 +133,19 @@ DurationResolution resolveDuration(
   final hasRole =
       role != null &&
       row.roles.any((r) => r is Known<StepRole> && r.value == role);
+  final durations = row.durations;
   if (role != null && !hasRole) {
     final undecided = firstQuestion(row.roles);
-    return undecided == null
-        ? const NoDuration()
-        : DurationNotDecided(WaitsFor(undecided));
+    if (undecided == null) return const NoDuration();
+    // A role of the row is undecided, so the role asked may be its own. The
+    // row's one duration given without a role is its duration whatever the
+    // answer; a default needs the role.
+    final single = durations.singleOrNull;
+    if (single is TimedDuration && single.forRole == null) {
+      return _timed(single);
+    }
+    return DurationNotDecided(WaitsFor(undecided));
   }
-  final durations = row.durations;
   StepDuration? chosen;
   final single = durations.singleOrNull;
   if (single != null && single.forRole == null) {
@@ -161,16 +167,7 @@ DurationResolution resolveDuration(
     case UndecidedDuration(:final question):
       return DurationNotDecided(WaitsFor(question));
     case TimedDuration():
-      final question = firstQuestion([chosen.number, chosen.unit, chosen.kind]);
-      if (question != null) return DurationNotDecided(WaitsFor(question));
-      final kind = chosen.kind.valueOrNull!;
-      return ResolvedDuration(
-        number: chosen.number.valueOrNull!,
-        unit: chosen.unit.valueOrNull!,
-        kind: kind,
-        keepGoing: _keepGoing(kind, chosen.keepGoing),
-        keepGoingQuestion: _keepGoingQuestion(kind, chosen.keepGoing),
-      );
+      return _timed(chosen);
     case DefaultDuration(:final keepGoing):
       final forRole = chosen.forRole ?? role ?? _singleRole(row);
       if (forRole == null) {
@@ -180,6 +177,21 @@ DurationResolution resolveDuration(
       }
       return _fromGeneralRule(forRole, cellTypes, keepGoing);
   }
+}
+
+/// A duration given by the row: its number, unit and kind, or the question
+/// of the first of them that is undecided.
+DurationResolution _timed(TimedDuration d) {
+  final question = firstQuestion([d.number, d.unit, d.kind]);
+  if (question != null) return DurationNotDecided(WaitsFor(question));
+  final kind = d.kind.valueOrNull!;
+  return ResolvedDuration(
+    number: d.number.valueOrNull!,
+    unit: d.unit.valueOrNull!,
+    kind: kind,
+    keepGoing: _keepGoing(kind, d.keepGoing),
+    keepGoingQuestion: _keepGoingQuestion(kind, d.keepGoing),
+  );
 }
 
 DurationResolution _fromGeneralRule(

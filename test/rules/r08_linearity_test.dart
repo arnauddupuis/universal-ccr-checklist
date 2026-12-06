@@ -86,6 +86,21 @@ void Function(RunJudgement, Trial, Run) shows(
 
 const _wp24 = 'cell-types.WP24#limits[0]';
 
+/// An invented level LV31 of the linearity, warning when below 61.51 %,
+/// naming [type].
+CellLevel lv31(Decided<String?> type) => CellLevel(
+  id: 'cell-types.LV31',
+  cellType: type,
+  quantity: Quantity.linearity,
+  limit: bound(
+    WarningLevel.warning,
+    LimitSide.low,
+    false,
+    '61.51',
+    FormatUnit.percent,
+  ),
+);
+
 /// [b] with the parts given in place of its own.
 PartBody withBody(
   PartBody b, {
@@ -482,6 +497,71 @@ void main() {
       },
       ['nj -/notInDefinition @R8.C1 c2'],
       line: r'''| R8.27 | LIN-01 | the part of column C1 made `cell-types.WP99`, which WD21 does not have; 20.66, 34.34, cell 2 | not judged, `what` null, reason `notInDefinition`, about C1 of R8; no linearity (its reading in air is not known) | `nj -/notInDefinition @R8.C1 c2` |''',
+    ),
+    RuleRow(
+      'R8.28',
+      'LIN-01',
+      lin01,
+      (t, r) {
+        t.w1Definition = const Known('cell-types.WD99');
+        r.value('R8', 'C1', '20.66', cell: 2);
+      },
+      ['nj -/notInDefinition @R8.C1 c2'],
+      line: r'''| R8.28 | LIN-01 | the definition of W1 made `cell-types.WD99`, which the file does not have; C1 = 20.66, cell 2 | not judged, `what` null, reason `notInDefinition`, about C1 of R8 | `nj -/notInDefinition @R8.C1 c2` |''',
+    ),
+    RuleRow(
+      'R8.29',
+      'LIN-10',
+      lin10,
+      (t, r) {
+        t.levels['cell-types.LV31'] = lv31(const Undecided('cell-types.Q57'));
+        readings(r, '20.66', '34.34', 2);
+      },
+      [
+        'critical/computedLimit/$_wp24 @R9.C3 c2',
+        'nj cell-types.LV31/cell-types.Q57 @R9.C3 c2',
+      ],
+      line: r'''| R8.29 | LIN-10 | a level LV31 added: `linearity`, warning when below 61.51 %, its `cellType` undecided (`cell-types.Q57`); 20.66, 34.34, cell 2 | critical / computedLimit / `cell-types.WP24#limits[0]`, and not judged `cell-types.LV31`, question `cell-types.Q57` (61.499 raises it, under the answers that name CT22) | `critical/computedLimit/cell-types.WP24#limits[0] @R9.C3 c2`; `nj cell-types.LV31/cell-types.Q57 @R9.C3 c2` |''',
+    ),
+    RuleRow(
+      'R8.30',
+      'LIN-10',
+      lin10,
+      (t, r) {
+        t.levels['cell-types.LV31'] = lv31(const Undecided('cell-types.Q57'));
+        readings(r, '20.72', '34.45', 2);
+      },
+      [],
+      line: r'''| R8.30 | LIN-10 | the same; 20.72, 34.45, cell 2 | none: 61.517 raises LV31 under no answer | none |''',
+    ),
+    RuleRow(
+      'R8.31',
+      'CELL-17',
+      cell17,
+      (t, r) {
+        t.levelType('LV29', const Undecided('cell-types.Q58'));
+        readings(r, '20.66', '34.34', 2);
+      },
+      ['critical/computedLimit/$_wp24 @R9.C3 c2'],
+      line: r'''| R8.31 | CELL-17 | LV29's `cellType` made undecided (`cell-types.Q58`); 20.66, 34.34, cell 2 | critical / computedLimit / `cell-types.WP24#limits[0]`, and nothing not judged: the part's own limit judges every cell (open point O8), whatever type LV29 names | `critical/computedLimit/cell-types.WP24#limits[0] @R9.C3 c2` |''',
+    ),
+    RuleRow(
+      'R8.32',
+      'LIN-10',
+      lin10,
+      (t, r) {
+        t.changePart(
+          'WP24',
+          (b) => withBody(b, holds: const Undecided('cell-types.Q44')),
+        );
+        t.levels['cell-types.LV31'] = lv31(const Known(null));
+        readings(r, '20.66', '34.34', 2);
+      },
+      [
+        'nj $_wp24/cell-types.Q44 @R9.C3 c2',
+        'nj cell-types.LV31/cell-types.Q44 @R9.C3 c2',
+      ],
+      line: r'''| R8.32 | LIN-10 | WP24's `holds` made undecided (`cell-types.Q44`), and a level LV31 added for all types: `linearity`, warning when below 61.51 %; 20.66, 34.34, cell 2 | not judged `cell-types.WP24#limits[0]` and not judged `cell-types.LV31`, both question `cell-types.Q44`: a part that may hold the linearity brings the linearity levels | `nj cell-types.WP24#limits[0]/cell-types.Q44 @R9.C3 c2`; `nj cell-types.LV31/cell-types.Q44 @R9.C3 c2` |''',
     ),
   ]);
 

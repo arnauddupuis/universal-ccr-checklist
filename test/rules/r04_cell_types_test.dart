@@ -241,6 +241,21 @@ void main() {
       ['nj -/cellTypeUnknown @R2.V2 c1'],
       line: r'''| R4.18 | CELL-07a | LV26 removed; V2 = 58.3 about cell 1, a value that froze no type | one entry: not judged, `what` null, reason `cellTypeUnknown`, about V2 and cell 1 | `nj -/cellTypeUnknown @R2.V2 c1` |''',
     ),
+    RuleRow(
+      'R4.19',
+      'CELL-07c',
+      cell07c,
+      (t, r) {
+        t.kinds.remove('cell-types.CT22');
+        t.levelType('LV24', const Undecided('cell-types.Q24'));
+        r.value('R1', 'V1', '37.69', cell: 1);
+      },
+      [
+        'info/valueLimit/cell-types.LV23 @R1.V1 c1',
+        'nj cell-types.LV24/cell-types.Q24 raise @R1.V1 c1',
+      ],
+      line: r'''| R4.19 | CELL-07c | the file with one cell type, CT21; LV24's `cellType` made undecided (`cell-types.Q24`); V1 = 37.69 about cell 1 | info / valueLimit / `cell-types.LV23` (decided), and not judged `cell-types.LV24`, question `cell-types.Q24`, wouldRaise true: every answer raises it, but a recorded warning holds no undecided part but its edge, so it is not recorded | `info/valueLimit/cell-types.LV23 @R1.V1 c1`; `nj cell-types.LV24/cell-types.Q24 raise @R1.V1 c1` |''',
+    ),
   ]);
 }
 
