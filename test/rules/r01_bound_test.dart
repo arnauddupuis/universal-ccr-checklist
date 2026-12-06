@@ -1,0 +1,181 @@
+// R1 of docs/step-7/rules.md: a value against a bound. Every number is an
+// invented fixture (test/rules/support/trial.dart); each row names its
+// requirement beside the sentence of REQUIREMENTS.md it quotes.
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:universal_ccr_checklist/core/numbers/exact_decimal.dart';
+import 'package:universal_ccr_checklist/data/format/format_model.dart';
+import 'package:universal_ccr_checklist/rules/judgement.dart';
+import 'package:universal_ccr_checklist/rules/limits.dart';
+
+import 'support/trial.dart';
+
+const field04 =
+    'L87: "**Out of range or failed item:** warn and record. The application '
+    'does not block: ultimately the diver is responsible for diving its unit '
+    'or not."';
+const field39 =
+    'L88: "a value outside a range printed by a checklist is a warning also '
+    'for battery voltages, intermediate pressures and PO2."';
+const field40 =
+    'L88: "If the manufacturer\'s manual says that diving is "prohibited" '
+    'outside the limit, it is a critical warning (red)."';
+const cell09 =
+    'L143: "A value outside the range printed by a checklist is a warning."';
+
+void main() {
+  runTable('R1, a value against a bound', [
+    RuleRow('R1.1', 'CELL-09', cell09, (t, r) {
+      r.value('R1', 'V1', '30.56', cell: 2);
+    }, []),
+    RuleRow('R1.2', 'CELL-09', cell09, (t, r) {
+      r.value('R1', 'V1', '30.55', cell: 2);
+    }, []),
+    RuleRow('R1.3', 'CELL-09', cell09, (t, r) {
+      r.value('R1', 'V1', '30.550', cell: 2);
+    }, []),
+    RuleRow(
+      'R1.4',
+      'CELL-09',
+      cell09,
+      (t, r) => r.value('R1', 'V1', '30.549', cell: 2),
+      ['warning/valueLimit/trial.V1#limits[0] @R1.V1 c2'],
+      check: (j, t, r) {
+        final l = j.warnings.single.limit;
+        expect(l.form, LimitForm.bound);
+        expect(l.side, LimitSide.low);
+        expect(l.number, n('30.55'));
+        expect(l.numberRaises, isFalse);
+        expect(l.unit, FormatUnit.millivolts);
+      },
+    ),
+    RuleRow('R1.5', 'CELL-09', cell09, (t, r) {
+      r.value('R1', 'V1', '30.5', cell: 2);
+    }, ['warning/valueLimit/trial.V1#limits[0] @R1.V1 c2']),
+    RuleRow('R1.6', 'CELL-09', cell09, (t, r) {
+      r.value('R1', 'V1', '52.60', cell: 2);
+    }, []),
+    RuleRow(
+      'R1.7',
+      'CELL-09',
+      cell09,
+      (t, r) => r.value('R1', 'V1', '52.61', cell: 2),
+      ['warning/valueLimit/trial.V1#limits[1] @R1.V1 c2'],
+      check: (j, t, r) {
+        expect(j.warnings.single.limit.side, LimitSide.high);
+        expect(j.warnings.single.limit.number, n('52.6'));
+      },
+    ),
+    RuleRow('R1.8', 'CELL-09', cell09, (t, r) {
+      r.value('R1', 'V1', null, cell: 2);
+    }, []),
+    RuleRow(
+      'R1.9',
+      'CELL-09',
+      cell09,
+      (t, r) {
+        t.v1Limits = [
+          bound(
+            WarningLevel.warning,
+            LimitSide.low,
+            true,
+            '30.55',
+            FormatUnit.millivolts,
+          ),
+          t.v1Limits[1],
+        ];
+        r.value('R1', 'V1', '30.55', cell: 2);
+      },
+      ['warning/valueLimit/trial.V1#limits[0] @R1.V1 c2'],
+      check: (j, t, r) => expect(j.warnings.single.limit.numberRaises, isTrue),
+    ),
+    RuleRow(
+      'R1.10',
+      'FIELD-39',
+      field39,
+      (t, r) => r.value('R3', 'V3', '6.34', battery: true),
+      ['warning/valueLimit/trial.V3#limits[0] @R3.V3 B1'],
+      check: (j, t, r) =>
+          expect(j.warnings.single.limit.source, SourceKind.printed),
+    ),
+    RuleRow('R1.11', 'FIELD-39', field39, (t, r) {
+      r.value('R3', 'V3', '6.35', battery: true);
+    }, []),
+    RuleRow('R1.12', 'FIELD-40', field40, (t, r) {
+      t.v3Limits = [
+        bound(
+          WarningLevel.critical,
+          LimitSide.low,
+          false,
+          '6.35',
+          FormatUnit.volts,
+        ),
+      ];
+      r.value('R3', 'V3', '6.34', battery: true);
+    }, ['critical/valueLimit/trial.V3#limits[0] @R3.V3 B1']),
+    RuleRow(
+      'R1.13',
+      'FIELD-04',
+      field04,
+      (t, r) => r.value('R3', 'V3', '6.34', battery: true),
+      ['warning/valueLimit/trial.V3#limits[0] @R3.V3 B1'],
+      check: (j, t, r) {
+        final w = j.warnings.single;
+        expect(w.level, WarningLevel.warning);
+        expect(w.cause, WarningCause.valueLimit);
+        expect(w.cause.wire, 'valueLimit');
+        expect(
+          w.place,
+          RunPlace(
+            answerId: r.values.single.answerId,
+            valueId: r.values.single.valueId,
+            stepKey: 'trial.R3',
+            valueKey: 'trial.V3',
+            batteryName: 'trial.B1',
+          ),
+        );
+        expect(
+          w.limit,
+          AppliedLimitSpec(
+            key: 'trial.V3#limits[0]',
+            form: LimitForm.bound,
+            side: LimitSide.low,
+            number: n('6.35'),
+            numberRaises: false,
+            unit: FormatUnit.volts,
+            source: SourceKind.printed,
+          ),
+        );
+        expect(w.limit.number!.unscaled, BigInt.from(635));
+        expect(w.limit.number!.scale, 2);
+        expect(w.limit.editedByUser, isFalse);
+        expect(w.limit.distance, isNull);
+      },
+    ),
+    RuleRow('R1.14', 'FIELD-04', field04, (t, r) {
+      r.value('R1', 'V1', '-1.5', cell: 2);
+    }, ['warning/valueLimit/trial.V1#limits[0] @R1.V1 c2']),
+  ]);
+
+  group('the comparisons of a bound', () {
+    test('are exact whatever the scales, and never rounded', () {
+      expect(
+        boundRaises(n('30.549'), LimitSide.low, n('30.55'), false),
+        isTrue,
+      );
+      expect(
+        boundRaises(n('30.5500'), LimitSide.low, n('30.55'), false),
+        isFalse,
+      );
+      expect(boundRaises(n('30.55'), LimitSide.low, n('30.55'), true), isTrue);
+      expect(
+        boundRaises(n('52.601'), LimitSide.high, n('52.6'), false),
+        isTrue,
+      );
+      expect(
+        boundRaises(ExactDecimal.zero, LimitSide.high, n('0.0'), false),
+        isFalse,
+      );
+    });
+  });
+}

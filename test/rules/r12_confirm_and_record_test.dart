@@ -1,0 +1,51 @@
+// R12 of docs/step-7/rules.md: a limit to confirm and a value to record.
+// Every number is an invented fixture (test/rules/support/trial.dart).
+
+import 'package:universal_ccr_checklist/rules/run_input.dart';
+
+import 'support/trial.dart';
+
+const field23 =
+    'L102: "when a step has a limit to confirm and a value to record (the '
+    'Sidewinder battery voltage, the Symbios "GF O2 Sensor" cell with its '
+    '">2.6v"), ticking is mandatory and writing the value is optional."';
+
+void main() {
+  void v3(Run r, String? value) => r.value('R3', 'V3', value, battery: true);
+
+  runTable('R12, a limit to confirm and a value to record', [
+    RuleRow('R12.1', 'FIELD-23', field23, (t, r) {
+      r.answer('R3', AnswerState.passed);
+      v3(r, null);
+    }, []),
+    RuleRow('R12.2', 'FIELD-23', field23, (t, r) {
+      r.answer('R3', AnswerState.passed);
+      v3(r, '6.3');
+    }, ['warning/valueLimit/trial.V3#limits[0] @R3.V3 B1']),
+    RuleRow('R12.3', 'FIELD-23', field23, (t, r) {
+      r.answer('R3', AnswerState.passed);
+      v3(r, '6.4');
+    }, []),
+    RuleRow('R12.4', 'FIELD-23', field23, (t, r) {
+      r.answer('R3', AnswerState.failed);
+      v3(r, null);
+    }, ['warning/failedStep/cell-types.GR9 @R3']),
+    RuleRow(
+      'R12.5',
+      'FIELD-23',
+      field23,
+      (t, r) {
+        r.answer('R3', AnswerState.failed);
+        v3(r, '6.3');
+      },
+      [
+        'warning/failedStep/cell-types.GR9 @R3',
+        'warning/valueLimit/trial.V3#limits[0] @R3.V3 B1',
+      ],
+    ),
+    RuleRow('R12.6', 'FIELD-23', field23, (t, r) {
+      r.answer('R3', AnswerState.notAnswered);
+      v3(r, '6.3');
+    }, ['warning/valueLimit/trial.V3#limits[0] @R3.V3 B1']),
+  ]);
+}

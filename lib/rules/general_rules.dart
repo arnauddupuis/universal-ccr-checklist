@@ -1,0 +1,129 @@
+/// The general rules of the cell types file that the code names
+/// (docs/step-7/rules.md, 2.5), and how they are read.
+///
+/// A general rule has no key that says what it is: the format gives its
+/// identifier as "the name the code uses" (checklist-format.md, "General
+/// rules"). Only the identifiers are written here, never a value: every
+/// value is read from the file, and a rule that is absent, undecided or of
+/// another form is reported where it is needed, never replaced by a default.
+library;
+
+import '../core/numbers/exact_decimal.dart';
+import '../data/format/format_model.dart';
+import '../data/format/format_values.dart';
+import 'calendar.dart';
+import 'judgement.dart';
+
+/// How long before an age level its nearing warning starts
+/// (REQUIREMENTS.md, "Checklists", the sentence on the cells nearing their
+/// end of life).
+const String nearingTimeRule = 'cell-types.GR4';
+
+/// The level of that nearing warning (the same sentence).
+const String nearingLevelRule = 'cell-types.GR5';
+
+/// The day of the month from which a manufacture date without day counts
+/// (REQUIREMENTS.md, "O2 cells": "When the date has no day, the limit counts
+/// from the [day of the rule] of that month.").
+const String manufactureDayRule = 'cell-types.GR6';
+
+/// The level of the warning that a cell has no manufacture date
+/// (REQUIREMENTS.md, "O2 cells", the sentence on a missing manufacture date).
+const String missingManufactureLevelRule = 'cell-types.GR7';
+
+/// The level of a failed optional step. REQUIREMENTS.md, "Fields": "A
+/// failed step is a warning if the step is optional".
+const String failedOptionalLevelRule = 'cell-types.GR8';
+
+/// The level of a failed mandatory step. REQUIREMENTS.md, "Fields": "and a
+/// critical warning if it is mandatory, which means every step that is not
+/// optional."
+const String failedMandatoryLevelRule = 'cell-types.GR9';
+
+/// A general rule read for a use: its value, or why it cannot be used.
+sealed class RuleRead<T> {
+  const RuleRead();
+}
+
+/// The rule [rule] gives [value].
+final class RuleUsable<T> extends RuleRead<T> {
+  /// Usable.
+  const RuleUsable(this.value, this.rule);
+
+  /// The value, in the form the use needs.
+  final T value;
+
+  /// The rule it came from.
+  final GeneralRule rule;
+}
+
+/// The rule cannot be used: [question] or [reason].
+final class RuleNotUsable<T> extends RuleRead<T> {
+  /// Not usable.
+  const RuleNotUsable({this.question, this.reason});
+
+  /// The question its value waits for.
+  final String? question;
+
+  /// Otherwise, why.
+  final NotJudgedReason? reason;
+}
+
+/// The general rule [id] of [file], or null.
+GeneralRule? generalRuleById(CellTypesFile file, String id) {
+  for (final rule in file.generalRules) {
+    if (rule.id == id) return rule;
+  }
+  return null;
+}
+
+RuleRead<T> _read<T>(
+  CellTypesFile file,
+  String id,
+  T? Function(RuleValue value) form,
+) {
+  final rule = generalRuleById(file, id);
+  if (rule == null) {
+    return const RuleNotUsable(reason: NotJudgedReason.generalRuleMissing);
+  }
+  final value = rule.value;
+  if (value is Undecided<RuleValue>) {
+    return RuleNotUsable(question: value.question);
+  }
+  final read = form(value.valueOrNull!);
+  if (read == null) {
+    return const RuleNotUsable(reason: NotJudgedReason.generalRuleForm);
+  }
+  return RuleUsable(read, rule);
+}
+
+/// The general rule [id] of [file], read as a warning level.
+RuleRead<WarningLevel> readLevelRule(CellTypesFile file, String id) =>
+    _read(file, id, (v) => v is LevelRuleValue ? v.level : null);
+
+/// The general rule [id] of [file], read as a whole number of months or of
+/// years.
+RuleRead<CalendarCount> readCountRule(CellTypesFile file, String id) =>
+    _read(file, id, (v) {
+      if (v is! NumberRuleValue) return null;
+      final unit = v.unit;
+      if (unit == null) return null;
+      return CalendarCount.of(v.number, unit);
+    });
+
+/// The general rule [id] of [file], read as a whole number of one or more,
+/// without unit.
+RuleRead<BigInt> readWholeRule(CellTypesFile file, String id) =>
+    _read(file, id, (v) {
+      if (v is! NumberRuleValue || v.unit != null) return null;
+      final whole = wholeNumber(v.number);
+      if (whole == null || whole < BigInt.one) return null;
+      return whole;
+    });
+
+/// [number] as a whole number, or null when it has decimals that are not
+/// zero.
+BigInt? wholeNumber(ExactDecimal number) {
+  final cut = number.cut(ExactDecimal.zero.scale);
+  return cut == number ? cut.unscaled : null;
+}

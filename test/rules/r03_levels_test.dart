@@ -1,0 +1,102 @@
+// R3 of docs/step-7/rules.md: three levels, several limits on one value,
+// and the most conservative of two. Every number is an invented fixture
+// (test/rules/support/trial.dart).
+
+import 'package:universal_ccr_checklist/data/format/format_model.dart';
+
+import 'support/trial.dart';
+
+const field05 =
+    'L89: "**Warning levels:** there are three levels, info (in blue for '
+    'example), warning (in orange) and critical warning (in red)."';
+const cell08 =
+    'L143: "When a checklist gives its own range for a value and the cell '
+    'type has its own levels, the most conservative of the two applies."';
+const cell09 =
+    'L143: "A value outside the range printed by a checklist is a warning."';
+
+void main() {
+  void air(Run r, String value, [int cell = 1]) =>
+      r.value('R1', 'V1', value, cell: cell);
+
+  runTable('R3, three levels and the most conservative of two', [
+    RuleRow('R3.1', 'FIELD-05', field05, (t, r) => air(r, '45'), []),
+    RuleRow('R3.2', 'FIELD-05', field05, (t, r) => air(r, '41.3'), []),
+    RuleRow('R3.3', 'FIELD-05', field05, (t, r) => air(r, '41.29'), [
+      'info/valueLimit/cell-types.LV23 @R1.V1 c1',
+    ]),
+    RuleRow('R3.4', 'FIELD-05', field05, (t, r) => air(r, '37.7'), [
+      'info/valueLimit/cell-types.LV23 @R1.V1 c1',
+    ]),
+    RuleRow('R3.5', 'FIELD-05', field05, (t, r) => air(r, '37.69'), [
+      'warning/valueLimit/cell-types.LV24 @R1.V1 c1',
+    ]),
+    RuleRow('R3.6', 'FIELD-05', field05, (t, r) => air(r, '33.1'), [
+      'warning/valueLimit/cell-types.LV24 @R1.V1 c1',
+    ]),
+    RuleRow('R3.7', 'FIELD-05', field05, (t, r) => air(r, '33.09'), [
+      'critical/valueLimit/cell-types.LV25 @R1.V1 c1',
+    ]),
+    RuleRow('R3.8', 'CELL-08', cell08, (t, r) => air(r, '31.0'), [
+      'critical/valueLimit/cell-types.LV25 @R1.V1 c1',
+    ]),
+    RuleRow('R3.9', 'CELL-08', cell08, (t, r) => air(r, '30.54'), [
+      'critical/valueLimit/cell-types.LV25 @R1.V1 c1',
+    ]),
+    RuleRow('R3.10', 'CELL-09', cell09, (t, r) => air(r, '52.61'), [
+      'warning/valueLimit/trial.V1#limits[1] @R1.V1 c1',
+    ]),
+    RuleRow('R3.11', 'CELL-08', cell08, (t, r) {
+      t.v1Limits = [
+        bound(
+          WarningLevel.critical,
+          LimitSide.low,
+          false,
+          '30.55',
+          FormatUnit.millivolts,
+        ),
+        t.v1Limits[1],
+      ];
+      air(r, '30.0');
+    }, ['critical/valueLimit/trial.V1#limits[0] @R1.V1 c1']),
+    RuleRow('R3.12', 'CELL-08', cell08, (t, r) => air(r, '30.0', 2), [
+      'warning/valueLimit/trial.V1#limits[0] @R1.V1 c2',
+    ]),
+    RuleRow(
+      'R3.13',
+      'FIELD-05',
+      field05,
+      (t, r) {
+        t.levelLimit('LV23', const UndecidedLimit('cell-types.Q23'));
+        air(r, '33.09');
+      },
+      [
+        'critical/valueLimit/cell-types.LV25 @R1.V1 c1',
+        'nj cell-types.LV23/cell-types.Q23 @R1.V1 c1',
+      ],
+    ),
+    RuleRow('R3.14', 'FIELD-05', field05, (t, r) {
+      t.levelLimit(
+        'LV23',
+        bound(
+          WarningLevel.critical,
+          LimitSide.low,
+          false,
+          '41.3',
+          FormatUnit.millivolts,
+        ),
+      );
+      t.levelLimit(
+        'LV25',
+        bound(
+          WarningLevel.info,
+          LimitSide.low,
+          false,
+          '33.1',
+          FormatUnit.millivolts,
+        ),
+      );
+      air(r, '33.09');
+    }, ['critical/valueLimit/cell-types.LV23 @R1.V1 c1']),
+  ]);
+}

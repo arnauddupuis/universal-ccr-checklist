@@ -1,0 +1,82 @@
+// R2 of docs/step-7/rules.md: a value against a tolerance. Every number is
+// an invented fixture (test/rules/support/trial.dart).
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:universal_ccr_checklist/data/format/format_model.dart';
+import 'package:universal_ccr_checklist/data/format/format_values.dart';
+import 'package:universal_ccr_checklist/rules/judgement.dart';
+import 'package:universal_ccr_checklist/rules/limits.dart';
+
+import 'support/trial.dart';
+
+const field39 =
+    'L88: "a value outside a range printed by a checklist is a warning also '
+    'for battery voltages, intermediate pressures and PO2."';
+const field40 =
+    'L88: "If the manufacturer\'s manual says that diving is "prohibited" '
+    'outside the limit, it is a critical warning (red)."';
+
+void main() {
+  runTable('R2, a value against a tolerance', [
+    RuleRow('R2.1', 'FIELD-40', field40, (t, r) {
+      r.value('R4', 'V4', '8.6');
+    }, []),
+    RuleRow(
+      'R2.2',
+      'FIELD-40',
+      field40,
+      (t, r) => r.value('R4', 'V4', '8.61'),
+      ['critical/valueLimit/trial.V4#limits[0] @R4.V4'],
+      check: (j, t, r) {
+        final l = j.warnings.single.limit;
+        expect(l.form, LimitForm.tolerance);
+        expect(l.number, n('8.15'));
+        expect(l.distance, n('0.45'));
+        expect(l.distanceRaises, isFalse);
+        expect(l.side, isNull);
+        expect(l.numberRaises, isNull);
+        expect(l.unit, FormatUnit.bar);
+        expect(l.source, SourceKind.manual);
+      },
+    ),
+    RuleRow('R2.3', 'FIELD-40', field40, (t, r) {
+      r.value('R4', 'V4', '7.7');
+    }, []),
+    RuleRow('R2.4', 'FIELD-40', field40, (t, r) {
+      r.value('R4', 'V4', '7.69');
+    }, ['critical/valueLimit/trial.V4#limits[0] @R4.V4']),
+    RuleRow('R2.5', 'FIELD-39', field39, (t, r) {
+      r.value('R4', 'V4', '8.15');
+    }, []),
+    RuleRow(
+      'R2.6',
+      'FIELD-39',
+      field39,
+      (t, r) {
+        t.v4Limits = [
+          ToleranceLimit(
+            level: const Known(WarningLevel.critical),
+            centre: Known(n('8.15')),
+            distance: Known(n('0.45')),
+            distanceRaises: const Known(true),
+            unit: const Known(FormatUnit.bar),
+            sources: src(SourceKind.manual),
+          ),
+        ];
+        r.value('R4', 'V4', '8.6');
+      },
+      ['critical/valueLimit/trial.V4#limits[0] @R4.V4'],
+      check: (j, t, r) =>
+          expect(j.warnings.single.limit.distanceRaises, isTrue),
+    ),
+    RuleRow('R2.7', 'FIELD-39', field39, (t, r) {
+      r.value('R4', 'V4', '8.600');
+    }, []),
+  ]);
+
+  test('a tolerance is exact on both sides of its centre', () {
+    expect(toleranceRaises(n('7.70'), n('8.15'), n('0.45'), false), isFalse);
+    expect(toleranceRaises(n('7.699'), n('8.15'), n('0.45'), false), isTrue);
+    expect(toleranceRaises(n('8.6'), n('8.15'), n('0.45'), true), isTrue);
+  });
+}
