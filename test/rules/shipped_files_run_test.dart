@@ -19,6 +19,7 @@ import 'package:universal_ccr_checklist/core/numbers/exact_decimal.dart';
 import 'package:universal_ccr_checklist/core/dates/calendar_date.dart';
 import 'package:universal_ccr_checklist/rules/computed.dart';
 import 'package:universal_ccr_checklist/rules/durations.dart';
+import 'package:universal_ccr_checklist/rules/cell_age.dart';
 import 'package:universal_ccr_checklist/rules/events.dart';
 import 'package:universal_ccr_checklist/rules/general_rules.dart';
 import 'package:universal_ccr_checklist/rules/judge_run.dart';
@@ -36,6 +37,21 @@ const field35 =
 const field39 =
     'L88: "a value outside a range printed by a checklist is a warning also '
     'for battery voltages, intermediate pressures and PO2."';
+const field57 =
+    'L92: "A timed test stopped before its duration is recorded and is a '
+    'warning; this includes the pre-breathe."';
+const field58 =
+    'L92: "For the positive and negative checks, if the time defined by the '
+    'checklist is not reached, it is a critical warning."';
+const cell33 =
+    'L135: "A cell without an installation date gets a warning that says so. '
+    'It is an info (blue): if the cell is too old, the linearity check will '
+    'show it."';
+const cell34 =
+    'L151: "When a solid state sensor reads 0 mV in air, it is a critical '
+    'warning: the potential causes are multiple (lack of power, faulty '
+    'wiring, sensor failure, reversed polarity, etc.) but are all life '
+    'threatening."';
 
 void main() {
   final cellTypes = decodeCellTypesFileText(
@@ -265,6 +281,190 @@ void main() {
     expect(other, isPositive);
   });
 
+  // The real Sidewinder file: its negative check, its positive check and its
+  // pre-breathe, whose role the sheet leaves open (decision D39 (1) and (2)).
+  // The times held are invented fixtures; each duration is the one that the
+  // file gives the row, read by resolveDuration.
+  final sidewinder = models.firstWhere((m) => m.model.id == 'sidewinder');
+  ChecklistList listOf(String rowId) =>
+      sidewinder.lists.firstWhere((l) => rowsOf(l).any((r) => r.id == rowId));
+  ChecklistRow rowOf(String rowId) =>
+      rowsOf(listOf(rowId)).singleWhere((r) => r.id == rowId);
+  List<String> heldFor(String rowId, Duration held) => summarise(
+    judgeRun(
+      RunJudgementInput(
+        list: listOf(rowId),
+        model: sidewinder,
+        cellTypes: cellTypes,
+        date: d('2024-06-15'),
+        answers: [
+          RunAnswer(
+            answerId: 1,
+            stepKey: rowId,
+            state: AnswerState.passed,
+            held: held,
+          ),
+        ],
+      ),
+    ),
+  ).where((e) => e.contains('GR10') || e.contains('GR11')).toList();
+  Duration durationOf(String rowId, StepRole? role) => (resolveDuration(
+    rowOf(rowId),
+    role,
+    cellTypes,
+  ) as ResolvedDuration).asDuration!;
+
+  test('FIELD-58 $field58 On the real Sidewinder file, the negative check '
+      'R35 held 40 s and the positive check R37 held 2 min 59 s, each below '
+      'its duration, are each one critical warning; held exactly their '
+      'durations, nothing (decision D39 (1) and (2))', () {
+    expectQuoted(field58);
+    for (final (rowId, role, short) in [
+      ('sidewinder.R35', StepRole.negativeCheck, const Duration(seconds: 40)),
+      (
+        'sidewinder.R37',
+        StepRole.positiveCheck,
+        const Duration(minutes: 2, seconds: 59),
+      ),
+    ]) {
+      final duration = durationOf(rowId, role);
+      expect(short < duration, isTrue, reason: rowId);
+      expect(heldFor(rowId, short), [
+        'critical/timedTestStopped/cell-types.GR11 @$rowId',
+      ]);
+      expect(heldFor(rowId, duration), isEmpty, reason: rowId);
+    }
+  });
+
+  test('FIELD-57 $field57 On the real Sidewinder file, the pre-breathe R46, '
+      'whose role the sheet leaves open (sidewinder.Q27), held 3 min of its '
+      'duration, records the level of a timed test, the lowest that every '
+      'answer of its role gives, and "is it higher?" waits for Q27 (decision '
+      'D37 (c)); held exactly its duration, nothing', () {
+    expectQuoted(field57);
+    const rowId = 'sidewinder.R46';
+    final duration = durationOf(rowId, StepRole.preBreathe);
+    const short = Duration(minutes: 3);
+    expect(short < duration, isTrue);
+    expect(rowOf(rowId).roles.single, isA<Undecided<StepRole>>());
+    expect(heldFor(rowId, short), [
+      'warning/timedTestStopped/cell-types.GR10 @$rowId',
+      'nj cell-types.GR11/sidewinder.Q27 raise @$rowId',
+    ]);
+    expect(heldFor(rowId, duration), isEmpty);
+    expect(
+      heldFor(rowId, duration - const Duration(microseconds: 1)),
+      hasLength(2),
+    );
+  });
+
+  test('CELL-33 $cell33 With the shipped cell types file, a cell of each type '
+      'without installation date gets the info, once, and no level of its age '
+      'from installation is judged or left not judged', () {
+    expectQuoted(cell33);
+    for (final type in [galvanic, solid]) {
+      final judged = judgeCellAge(
+        RunCell(cellId: 1, position: 1, manufacture: MonthDate(2024, 5, 10)),
+        type,
+        cellTypes,
+        d('2024-06-15'),
+      );
+      expect(judged.warnings.map(summary), [
+        'info/cellInstallationDateMissing/cell-types.GR12 @- c1',
+      ], reason: type);
+      final fromInstallation = {
+        for (final l in cellTypes.levels)
+          if (l.quantity == Quantity.ageFromInstallation) l.id,
+      };
+      expect(fromInstallation, isNotEmpty);
+      expect(
+        judged.notJudged.where((n) => fromInstallation.contains(n.what)),
+        isEmpty,
+        reason: type,
+      );
+    }
+  });
+
+  test('CELL-34 $cell34 On the real Sidewinder file, every reading in air of '
+      'the solid state sensor typed 0 is one critical warning, about that '
+      'cell; a galvanic cell at 0, or any cell at 0.01, gets nothing from it; '
+      'its linearity still cannot be computed', () {
+    expectQuoted(cell34);
+    // What is the reading in air: a value of a row that holds the millivolts
+    // in air, or a column of a worksheet whose part holds them.
+    final airParts = {
+      for (final def in cellTypes.definitions)
+        for (final part in def.parts)
+          if (part.body.holds?.valueOrNull?.type ==
+              const Known(PartType.cellMillivoltsInAir))
+            part.id,
+    };
+    final airKeys = {
+      for (final l in sidewinder.lists)
+        for (final r in rowsOf(l))
+          for (final v in r.values?.valueOrNull ?? const <RowValue>[])
+            if (v.type == const Known(ValueType.cellMillivoltsInAir)) v.id,
+      for (final w in sidewinder.worksheets)
+        for (final c in w.columns)
+          if (airParts.contains(c.part?.valueOrNull)) c.id,
+    };
+    expect(airKeys, isNotEmpty);
+    for (final list in sidewinder.lists) {
+      for (final (numbers, solidZero) in [
+        (const ['0'], true),
+        (const ['0.00'], true),
+        (const ['0.01'], false),
+      ]) {
+        final input = wholeRun(
+          model: sidewinder,
+          list: list,
+          cellTypes: cellTypes,
+          date: d('2024-06-15'),
+          numbers: numbers,
+          cells: cells,
+          state: AnswerState.passed,
+        );
+        final judged = judgeRun(input);
+        final zero = judged.warnings
+            .where((w) => w.cause == WarningCause.solidStateReadsZero)
+            .toList();
+        final airOfSolid = [
+          for (final v in input.values)
+            if (v.subject == const AboutCell(2) && airKeys.contains(v.valueKey))
+              v.valueId,
+        ];
+        for (final w in zero) {
+          expect(w.place.cellId, 2, reason: '${list.id} $numbers');
+          expect(w.level, WarningLevel.critical);
+          expect(w.limit.key, 'cell-types.GR13');
+        }
+        if (!solidZero) expect(zero, isEmpty);
+        // Each typed value of the air of the solid state sensor has one.
+        if (solidZero) {
+          for (final id in airOfSolid) {
+            expect(
+              zero.where((w) => w.place.valueId == id),
+              hasLength(1),
+              reason: '${list.id} value $id',
+            );
+          }
+        }
+        if (solidZero && list.id == listOf('sidewinder.R35').id) {
+          expect(zero, isNotEmpty, reason: list.id);
+          // The linearity of that cell cannot be computed: not judged.
+          expect(
+            judged.notJudged.where(
+              (n) =>
+                  n.place.cellId == 2 &&
+                  n.reason == NotJudgedReason.zeroDivisor,
+            ),
+            isNotEmpty,
+          );
+        }
+      }
+    }
+  });
+
   /// The whole runs of [list] of [model] with [file], on three dates and
   /// two states of the steps, each compared with the oracle [undecidedMet];
   /// [shipped] for the files as generated, which leave limits undecided
@@ -304,8 +504,31 @@ void main() {
               (found[n.what!] ??= {}).add(n.question!);
             }
           }
-          final expected = undecidedMet(model, list, file, cells, input);
+          final (expected, nothing) = undecidedMet(
+            model,
+            list,
+            file,
+            cells,
+            input,
+          );
           printOnFailure('expected $expected, found $found');
+          // A recorded warning is one that every answer gives: none carries
+          // the key of a limit, for the same value or cell, under which some
+          // answer of its open parts gives nothing (decision D37 (a), (d)).
+          for (final w in judged.warnings) {
+            if (!_isLimitKey(w.limit.key, file)) continue;
+            final byCell = {
+              WarningCause.computedLimit,
+              WarningCause.cellAge,
+              WarningCause.cellAgeNearing,
+            }.contains(w.cause);
+            final place = byCell ? 'c${w.place.cellId}' : 'v${w.place.valueId}';
+            expect(
+              nothing,
+              isNot(contains('${w.limit.key}@$place')),
+              reason: summary(w),
+            );
+          }
           expect(found.keys.toSet(), expected.keys.toSet());
           for (final MapEntry(:key, value: questions) in found.entries) {
             expect(expected[key], containsAll(questions), reason: key);
@@ -392,6 +615,13 @@ void main() {
             ..['side'] = 'low'
             ..['numberRaises'] = false,
         ),
+        (
+          'its hardware open, its side low and its edge decided',
+          (Map<String, Object?> l, Object asked) => l
+            ..['hardware'] = asked
+            ..['side'] = 'low'
+            ..['numberRaises'] = false,
+        ),
       ]) {
         final json = jsonDecode(text);
         var changed = 0;
@@ -468,6 +698,10 @@ void main() {
     // give.
     test('the variants decode, and there are some of each kind', () {
       expect(variants.keys.where((k) => k.contains('side alone')), isNotEmpty);
+      expect(
+        variants.keys.where((k) => k.contains('hardware open')),
+        isNotEmpty,
+      );
       expect(variants.keys.where((k) => k.contains('cellType')), isNotEmpty);
     });
     for (final MapEntry(key: name, value: (modelText, typesText))
@@ -624,7 +858,7 @@ Object? _rule(CellTypesFile file, String id) =>
 /// printed limits of the rows. The value of a computed part is the one of
 /// computePart and shownForLimits (their arithmetic has its own test, R8);
 /// the judgement of what is open is written here.
-Map<String, Set<String>> undecidedMet(
+(Map<String, Set<String>>, Set<String>) undecidedMet(
   ModelFile model,
   ChecklistList list,
   CellTypesFile cellTypes,
@@ -632,6 +866,9 @@ Map<String, Set<String>> undecidedMet(
   RunJudgementInput input,
 ) {
   final out = <String, Set<String>>{};
+  // `key@v<value id>` or `key@c<cell id>`: some answer of the open parts of
+  // the limit or level gives nothing for that value or that cell.
+  final nothing = <String>{};
   void met(String key, Iterable<Object?> sources) =>
       (out[key] ??= {}).addAll(questionsIn(sources));
   final rows = {for (final r in rowsOf(list)) r.id: r};
@@ -648,18 +885,22 @@ Map<String, Set<String>> undecidedMet(
   ];
 
   /// [limit] named [key] against the numbers [judged], each with the
-  /// answers of the cell type of its level.
+  /// answers of the cell type of its level and where it is (`v<value id>`
+  /// or `c<cell id>`).
   void judge(
     String key,
     Limit limit,
-    Iterable<(ExactDecimal, List<bool>)> judged,
+    Iterable<(ExactDecimal, List<bool>, String)> judged,
     Decided<FormatUnit?> unit, [
     Decided<String?>? type,
   ]) {
-    for (final (value, types) in judged) {
+    for (final (value, types, place) in judged) {
       final outcomes = _outcomes(limit, value, unit, types);
       if (outcomes == null || outcomes.length > 1) {
         met(key, [limit, unit, type]);
+      }
+      if (outcomes != null && outcomes.contains('-')) {
+        nothing.add('$key@$place');
       }
     }
   }
@@ -667,7 +908,7 @@ Map<String, Set<String>> undecidedMet(
   /// The numbers of [values] about cells, with the answers of [type] for
   /// the type of each cell; a value of a type the file does not have is
   /// not judged by a level (cellTypeUnknown).
-  Iterable<(ExactDecimal, List<bool>)> byCell(
+  Iterable<(ExactDecimal, List<bool>, String)> byCell(
     Iterable<RunValue> values,
     Decided<String?> type,
   ) sync* {
@@ -679,7 +920,7 @@ Map<String, Set<String>> undecidedMet(
         continue;
       }
       final answers = _typeAnswers(type, typeKey, cellTypes);
-      if (answers.contains(true)) yield (v.number!, answers);
+      if (answers.contains(true)) yield (v.number!, answers, 'v${v.valueId}');
     }
   }
 
@@ -711,7 +952,7 @@ Map<String, Set<String>> undecidedMet(
       final values = valuesAt(row.id, value.id);
       for (final (i, limit) in value.limits.indexed) {
         judge('${value.id}#limits[$i]', limit, [
-          for (final v in values) (v.number!, const [true]),
+          for (final v in values) (v.number!, const [true], 'v${v.valueId}'),
         ], value.unit);
       }
       levels(
@@ -762,7 +1003,7 @@ Map<String, Set<String>> undecidedMet(
         ];
         for (final (i, limit) in body.limits.indexed) {
           judge('${p.id}#limits[$i]', limit, [
-            for (final v in values) (v.number!, const [true]),
+            for (final v in values) (v.number!, const [true], 'v${v.valueId}'),
           ], unit);
         }
         levels(
@@ -785,13 +1026,13 @@ Map<String, Set<String>> undecidedMet(
           for (final l in levelsOf(Quantity.linearity))
             if (l.limit is! PartLimit) l,
       ];
-      final shown = <(ExactDecimal, String?)>[];
-      for (final t in typed.values) {
+      final shown = <(ExactDecimal, String?, int)>[];
+      for (final MapEntry(key: cellId, value: t) in typed.entries) {
         final computation = computePart(p.id, bodies, t);
         if (computation is! Computed) continue;
         final s = shownForLimits(computation, body);
         if (s is ShownNumber) {
-          shown.add((s.value, t.values.first.cellTypeKey));
+          shown.add((s.value, t.values.first.cellTypeKey, cellId));
         } else if (s is ComputationNotDone && s.why.question != null) {
           for (final (i, limit) in body.limits.indexed) {
             met('${p.id}#limits[$i]', [limit, body]);
@@ -803,7 +1044,8 @@ Map<String, Set<String>> undecidedMet(
       }
       for (final (i, limit) in body.limits.indexed) {
         judge('${p.id}#limits[$i]', limit, [
-          for (final (value, _) in shown) (value, const [true]),
+          for (final (value, _, cellId) in shown)
+            (value, const [true], 'c$cellId'),
         ], unit);
       }
       for (final l in partLevels) {
@@ -811,12 +1053,12 @@ Map<String, Set<String>> undecidedMet(
           l.id,
           l.limit,
           [
-            for (final (value, typeKey) in shown)
+            for (final (value, typeKey, cellId) in shown)
               if (typeKey != null &&
                   cellTypes.cellTypes.any((t) => t.id == typeKey))
                 if (_typeAnswers(l.cellType, typeKey, cellTypes)
                     case final answers when answers.contains(true))
-                  (value, answers),
+                  (value, answers, 'c$cellId'),
           ],
           unit,
           l.cellType,
@@ -829,7 +1071,16 @@ Map<String, Set<String>> undecidedMet(
   // start of the cell, judged on the date of the run under every answer.
   final date = input.date;
   final nearing = _rule(cellTypes, 'cell-types.GR4');
-  final nearingLevel = _rule(cellTypes, 'cell-types.GR5');
+  // The levels of the time before: one, or the three when the sheet left
+  // GR5 open (decision D39 (6)); none when it cannot be read.
+  final gr5 = cellTypes.generalRules
+      .where((g) => g.id == 'cell-types.GR5')
+      .firstOrNull;
+  final nearingLevels = switch (gr5?.value) {
+    Undecided() => WarningLevel.values,
+    Known(value: LevelRuleValue(:final level)) => [level],
+    _ => const <WarningLevel>[],
+  };
   final day = _rule(cellTypes, 'cell-types.GR6');
   final ageRules = [
     for (final g in cellTypes.generalRules)
@@ -838,16 +1089,15 @@ Map<String, Set<String>> undecidedMet(
   ];
   for (final q in [Quantity.ageFromInstallation, Quantity.ageFromManufacture]) {
     for (final l in levelsOf(q)) {
-      for (final c in cells.values) {
+      for (final MapEntry(key: cellId, value: c) in cells.entries) {
         final types = _typeAnswers(l.cellType, c.typeKey, cellTypes);
         if (!types.contains(true)) continue;
         void expectAge() => met(l.id, [l.limit, l.cellType, ...ageRules]);
         final CalendarDate start;
         if (q == Quantity.ageFromInstallation) {
-          if (c.installed == null) {
-            if (types.contains(false)) expectAge();
-            continue;
-          }
+          // No installation date: the info of GR12, and no level of this
+          // age has anything to judge (decision D39 (4)).
+          if (c.installed == null) continue;
           start = c.installed!;
         } else {
           final m = c.manufacture;
@@ -912,13 +1162,15 @@ Map<String, Set<String>> undecidedMet(
                     final ahead =
                         nearing.number.unscaled.toInt() *
                         (nearing.unit == FormatUnit.years ? 12 : 1);
-                    outcomes.add(
-                      date.isBefore(_addMonths(limitDate, -ahead))
-                          ? '-'
-                          : nearingLevel is LevelRuleValue
-                          ? 'near ${nearingLevel.level.wire}'
-                          : 'cannot tell',
-                    );
+                    if (date.isBefore(_addMonths(limitDate, -ahead))) {
+                      outcomes.add('-');
+                    } else if (nearingLevels.isEmpty) {
+                      outcomes.add('cannot tell');
+                    } else {
+                      outcomes.addAll([
+                        for (final n in nearingLevels) 'near ${n.wire}',
+                      ]);
+                    }
                   }
                 }
               }
@@ -928,8 +1180,9 @@ Map<String, Set<String>> undecidedMet(
         if (outcomes.length > 1 || outcomes.contains('cannot tell')) {
           expectAge();
         }
+        if (outcomes.contains('-')) nothing.add('${l.id}@c$cellId');
       }
     }
   }
-  return out;
+  return (out, nothing);
 }
