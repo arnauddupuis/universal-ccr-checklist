@@ -633,20 +633,20 @@ class DefinitionRow extends NewDefinition {
   List<Object?> get _fields => [id, ...super._fields];
 }
 
-/// A run to start (plan, "Data model": Run). Its altered mark is not given:
-/// it is copied from its definition.
+/// A run to start (plan, "Data model": Run). Neither the frozen copy of its
+/// checklist nor its altered mark is given: both are copied from its
+/// definition when it starts (default P26 of the plan: "a run in progress
+/// finishes on the version it started with").
 @immutable
 class NewRun with _ValueEquality {
-  /// A run of [definitionId] on [unitId]; [definitionJson] is the frozen copy
-  /// of the definition, and [cellTypesJson] that of the cell-type levels,
-  /// both taken when the run starts, so that it can always be completed or
-  /// aborted.
+  /// A run of [definitionId] on [unitId]; [cellTypesJson] is the frozen copy
+  /// of the cell-type levels, taken when the run starts, so that it can
+  /// always be completed or aborted.
   const NewRun({
     required this.unitId,
     required this.definitionId,
     required this.date,
     required this.origin,
-    required this.definitionJson,
     required this.cellTypesJson,
     this.time,
     this.diverName,
@@ -670,9 +670,6 @@ class NewRun with _ValueEquality {
   /// The diver's name, if known.
   final String? diverName;
 
-  /// The frozen copy of the definition it is run with.
-  final String definitionJson;
-
   /// The frozen copy of the cell-type levels it is judged with, as JSON text
   /// (an empty array when its checklist has none), taken when the run
   /// starts.
@@ -686,7 +683,6 @@ class NewRun with _ValueEquality {
     time,
     origin,
     diverName,
-    definitionJson,
     cellTypesJson,
   ];
 }
@@ -756,7 +752,7 @@ class RunRow with _ValueEquality {
   /// The dive buddy.
   final String? buddy;
 
-  /// The frozen copy of the definition.
+  /// The frozen copy of the definition: its body when the run started.
   final String definitionJson;
 
   /// The frozen copy of the cell-type levels, taken when the run started.
@@ -1252,6 +1248,13 @@ class ConnectionSettings with _ValueEquality {
 /// identifier of a row that does not exist throws a [StateError] where it
 /// says so; a number that does not fit the database is an [ArgumentError],
 /// thrown before anything is written.
+///
+/// Every text that a method writes (a key, a name, a JSON text, a step or a
+/// value key, a battery name, a text of a run or of a value, a cause, a
+/// reason...) is stored exactly as it is given, or refused: a text that holds
+/// half of a character (a lone UTF-16 surrogate, which UTF-8 cannot encode
+/// and SQLite would store as U+FFFD) is an [ArgumentError], thrown before
+/// anything is written, so that what a diver typed is never silently changed.
 abstract interface class LocalDatabase {
   /// Adds a model with its numbers of cells and hardware options. Throws a
   /// [ConstraintViolationException] for a key that exists already
@@ -1327,12 +1330,15 @@ abstract interface class LocalDatabase {
   Future<List<DefinitionRow>> definitionsOf(int modelId);
 
   /// Starts a run, in progress, with the copies of what it shows of its
-  /// definition (the altered mark, the origin) and of its unit (the number
-  /// of cells, the hardware options), taken here from those rows, never
-  /// from the caller. Throws a [RunAlreadyInProgressException] when another
+  /// definition (its body, the altered mark, the origin) and of its unit (the
+  /// number of cells, the hardware options), taken here from those rows,
+  /// never from the caller; the copy of the cell-type levels is the
+  /// caller's ([NewRun.cellTypesJson]). Throws a [RunAlreadyInProgressException] when another
   /// run is in progress; a [StateError] when the definition or the unit does
   /// not exist; a [ConstraintViolationException] ([ConstraintKind.rule]) for
-  /// a definition that is a reminder or of another model than the unit's.
+  /// a definition that is a reminder or of another model than the unit's,
+  /// and when rows that a run deleted behind the triggers left are under the
+  /// key the new run would take (it never takes them over).
   Future<int> startRun(NewRun run);
 
   /// The run [id], or null.
@@ -1369,8 +1375,10 @@ abstract interface class LocalDatabase {
   /// Saves one value of one step: one transaction. A step not answered yet
   /// gets its answer, not answered. Returns the identifier of the value.
   /// Throws as [saveRunText]; also a [ConstraintViolationException] for a
-  /// cell that does not exist ([ConstraintKind.foreignKey]) or a cell of
-  /// another unit ([ConstraintKind.rule]); nothing is then written.
+  /// cell that does not exist ([ConstraintKind.foreignKey]), a cell of
+  /// another unit, or a cell at a position beyond the number of cells that
+  /// the run froze when it started ([ConstraintKind.rule]); nothing is then
+  /// written.
   Future<int> saveValue(
     int runId,
     String stepKey,
@@ -1389,9 +1397,11 @@ abstract interface class LocalDatabase {
   Future<int> recordWarning(NewWarning warning);
 
   /// Marks the run as completed. The hash of its content is computed here,
-  /// in the transaction that closes it, never given by the caller
+  /// in the transaction that closes it, never given by the caller, and read
+  /// back in that transaction: a run closed here always matches its hash
   /// (docs/step-7/database.md, "The hash of a closed run"). Throws as
-  /// [saveRunText].
+  /// [saveRunText]; a [StateError] if the database does not hold what was
+  /// hashed, and the run then stays in progress.
   Future<void> completeRun(int runId);
 
   /// Marks the run as aborted, with an optional reason; its hash is computed
@@ -1418,12 +1428,17 @@ abstract interface class LocalDatabase {
   /// Checks the hash of the completed or aborted run [runId] against its
   /// content: null when it matches, else what differs. Changes nothing. A
   /// run that says it is in progress but holds a hash or its form (a closed
-  /// run set back behind the triggers) is checked too. Throws a [StateError]
-  /// when there is no such run, or when it is in progress with no hash.
+  /// run set back behind the triggers) is checked too. A run whose content
+  /// cannot be read (bytes that are not UTF-8, a frozen copy that is not
+  /// what it must be) is a mismatch with no computed hash, never an error.
+  /// Throws a [StateError] when there is no such run, or when it is in
+  /// progress with no hash; a [LocalDatabaseException] only for a failure of
+  /// the database itself.
   Future<RunHashMismatch?> verifyRunHash(int runId);
 
   /// Checks the hash of every run that [verifyRunHash] checks: how many were
-  /// checked, and those that do not match. Changes nothing.
+  /// checked, and those that do not match. A run that cannot be read is one
+  /// mismatch, and the others are still checked. Changes nothing.
   Future<RunHashReport> verifyClosedRunHashes();
 
   /// The settings of the connection, read from SQLite.

@@ -139,7 +139,8 @@ CREATE TABLE checklist_definitions (
 -- of the cell-type levels it is judged with (an empty JSON array when its checklist has no cell
 -- level, never NULL), the altered mark and the origin of its definition, the number of cells and
 -- the hardware options of its unit (a JSON array of option keys, sorted). A trigger holds each
--- copy equal to its row when the run starts. A completed or aborted run, and only such a run,
+-- copy but that of the levels equal to its row when the run starts, and another keeps it while the
+-- run is in progress. A completed or aborted run, and only such a run,
 -- carries the SHA-256 of its content and the version of the canonical form it was computed on
 -- (docs/step-7/database.md, "The hash of a closed run").
 CREATE TABLE runs (
@@ -187,6 +188,10 @@ CREATE TABLE runs (
 -- Never more than one checklist in progress.
 CREATE UNIQUE INDEX runs_one_in_progress ON runs (status) WHERE status = 'in_progress';
 
+-- The lookups of the triggers on what a run points to: the runs of a unit and of a definition.
+CREATE INDEX runs_of_a_unit ON runs (unit_id);
+CREATE INDEX runs_of_a_definition ON runs (definition_id);
+
 -- The answer to one step of a run: one of four states, and for a timed step the instant its timer
 -- started and the time the test was really held (plan, "Data model": Answer).
 CREATE TABLE answers (
@@ -230,6 +235,10 @@ CREATE TABLE answer_values (
 CREATE UNIQUE INDEX answer_values_one_per_subject
   ON answer_values (answer_id, value_key, ifnull(cell_id, 0), ifnull(battery_name, ''));
 
+-- The lookups of the triggers: the values about a cell, the values of a run.
+CREATE INDEX answer_values_of_a_cell ON answer_values (cell_id);
+CREATE INDEX answer_values_of_a_run ON answer_values (run_id);
+
 -- A warning recorded in a run: its level, the cause, and the limit applied with where it came
 -- from (plan, "Data model": Recorded warning; "A run says which limits judged it").
 CREATE TABLE recorded_warnings (
@@ -253,6 +262,9 @@ CREATE TABLE recorded_warnings (
   FOREIGN KEY (answer_id, run_id) REFERENCES answers (id, run_id),
   FOREIGN KEY (answer_value_id, run_id) REFERENCES answer_values (id, run_id)
 ) STRICT AS RecordedWarningRecord;
+
+-- The lookup of the trigger that refuses a new run on the rows of another: the warnings of a run.
+CREATE INDEX recorded_warnings_of_a_run ON recorded_warnings (run_id);
 
 -- The series of values recorded for each battery of a unit, oldest first (plan, "Data model":
 -- Battery). A view: any SQLite tool that opens the file can read it. Only completed and aborted
@@ -318,13 +330,15 @@ BEGIN
   SELECT RAISE(ABORT, 'run without the altered mark of its definition');
 END;
 
--- A run starts with the copies of what it shows of its definition and of its unit: the origin of
--- the definition (shipped, created, imported), the number of cells of the unit and its hardware
--- options, the same set of keys, each once. The steps that depend on hardware and the millivolt
--- blanks of a past run are read from these copies, never from the unit, which may change.
+-- A run starts with the copies of what it shows of its definition and of its unit: the body of
+-- the definition, exactly (plan, default P26: "a run in progress finishes on the version it
+-- started with"), its origin (shipped, created, imported), the number of cells of the unit and its
+-- hardware options, the same set of keys, each once. The steps that depend on hardware and the
+-- millivolt blanks of a past run are read from these copies, never from the unit, which may change.
 CREATE TRIGGER runs_start_with_the_copies_of_their_definition_and_unit BEFORE INSERT ON runs
   WHEN EXISTS (SELECT 1 FROM checklist_definitions d
-               WHERE d.id = NEW.definition_id AND d.origin <> NEW.definition_origin)
+               WHERE d.id = NEW.definition_id
+                 AND (d.origin <> NEW.definition_origin OR d.body_json IS NOT NEW.definition_json))
     OR EXISTS (SELECT 1 FROM units u
                WHERE u.id = NEW.unit_id AND u.cell_count <> NEW.unit_cell_count)
     OR json_array_length(NEW.unit_hardware_options_json)
@@ -338,15 +352,39 @@ BEGIN
   SELECT RAISE(ABORT, 'run without the copies of its definition and of its unit');
 END;
 
--- What a run is of, on which unit, and the copies it started with never change.
-CREATE TRIGGER runs_keep_their_unit_and_definition BEFORE UPDATE OF unit_id, definition_id, altered,
-  definition_origin, unit_cell_count, unit_hardware_options_json ON runs
-  WHEN NEW.unit_id IS NOT OLD.unit_id OR NEW.definition_id IS NOT OLD.definition_id
-    OR NEW.altered IS NOT OLD.altered OR NEW.definition_origin IS NOT OLD.definition_origin
-    OR NEW.unit_cell_count IS NOT OLD.unit_cell_count
-    OR NEW.unit_hardware_options_json IS NOT OLD.unit_hardware_options_json
+-- The key of a run in progress, what it is of, on which unit, and the copies it started with never
+-- change (the copy of the cell-type levels excepted: decision D23 leaves it to milestones M4 and
+-- M5). On every update, with no list of columns, so that UPDATE runs SET rowid = ... is seen too.
+-- A completed or aborted run is the business of the triggers of immutability.
+CREATE TRIGGER runs_keep_their_unit_and_definition BEFORE UPDATE ON runs
+  WHEN OLD.status = 'in_progress'
+    AND (NEW.id IS NOT OLD.id
+         OR NEW.unit_id IS NOT OLD.unit_id OR NEW.definition_id IS NOT OLD.definition_id
+         OR NEW.definition_json IS NOT OLD.definition_json
+         OR NEW.altered IS NOT OLD.altered OR NEW.definition_origin IS NOT OLD.definition_origin
+         OR NEW.unit_cell_count IS NOT OLD.unit_cell_count
+         OR NEW.unit_hardware_options_json IS NOT OLD.unit_hardware_options_json)
 BEGIN
-  SELECT RAISE(ABORT, 'run keeps its unit, its definition and its altered mark');
+  SELECT RAISE(ABORT, 'run keeps its unit, its definition, its key and the copies it started with');
+END;
+
+-- A new run never takes the key of a run in progress: REPLACE INTO runs would delete that run and
+-- insert it again, checked against its new unit only, over its answers and values. A closed run
+-- is the business of the triggers of immutability. An identifier that SQLite chooses is -1 here.
+CREATE TRIGGER runs_take_no_key_of_another BEFORE INSERT ON runs
+  WHEN EXISTS (SELECT 1 FROM runs x WHERE x.id = NEW.id AND x.status = 'in_progress')
+BEGIN
+  SELECT RAISE(ABORT, 'run under the key of another run or of its rows');
+END;
+
+-- Nor the rows that a run gone behind the triggers left under its key. After the insert, when the
+-- key that SQLite chose is known.
+CREATE TRIGGER runs_take_no_rows_of_another AFTER INSERT ON runs
+  WHEN EXISTS (SELECT 1 FROM answers a WHERE a.run_id = NEW.id)
+    OR EXISTS (SELECT 1 FROM answer_values v WHERE v.run_id = NEW.id)
+    OR EXISTS (SELECT 1 FROM recorded_warnings w WHERE w.run_id = NEW.id)
+BEGIN
+  SELECT RAISE(ABORT, 'run under the key of another run or of its rows');
 END;
 
 -- A value is about a cell of the unit of its run (MOD-02b: "Its O2 cells and its checklist history
@@ -367,7 +405,9 @@ BEGIN
 END;
 
 -- A value about a cell carries the position of the cell and the key and kind of its type as they
--- are when the value is written. A cell that does not exist is left to the foreign key.
+-- are when the value is inserted, or when its cell or one of these copies is updated (an update of
+-- its number or its text alone keeps the copy it holds). A cell that does not exist is left to the
+-- foreign key.
 CREATE TRIGGER answer_values_copy_of_its_cell_on_insert BEFORE INSERT ON answer_values
   WHEN EXISTS (SELECT 1 FROM cells c WHERE c.id = NEW.cell_id)
     AND NOT EXISTS (SELECT 1 FROM cells c JOIN cell_types t ON t.id = c.cell_type_id
@@ -387,6 +427,24 @@ CREATE TRIGGER answer_values_copy_of_its_cell_on_update BEFORE UPDATE OF cell_id
                       AND t.technology IS NEW.cell_technology)
 BEGIN
   SELECT RAISE(ABORT, 'value without the position and the type of its cell');
+END;
+
+-- A value of a run in progress is about a cell at a position that the run has: within the number
+-- of cells it froze when it started. (Which rule holds the copies of the cells of one run
+-- together is left to milestone M4: docs/step-7/database.md.)
+CREATE TRIGGER answer_values_cell_within_its_run_on_insert BEFORE INSERT ON answer_values
+  WHEN NEW.cell_position > (SELECT unit_cell_count FROM runs
+                            WHERE id = NEW.run_id AND status = 'in_progress')
+BEGIN
+  SELECT RAISE(ABORT, 'value about a cell beyond the cells of its run');
+END;
+
+CREATE TRIGGER answer_values_cell_within_its_run_on_update BEFORE UPDATE OF cell_position, run_id
+  ON answer_values
+  WHEN NEW.cell_position > (SELECT unit_cell_count FROM runs
+                            WHERE id = NEW.run_id AND status = 'in_progress')
+BEGIN
+  SELECT RAISE(ABORT, 'value about a cell beyond the cells of its run');
 END;
 
 -- What a run points to stays: its unit, its definition, the cell of each of its values, and the

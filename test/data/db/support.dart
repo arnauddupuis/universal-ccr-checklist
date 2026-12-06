@@ -143,20 +143,33 @@ Future<int> startInventedRun(LocalDatabase db, Seeded s) => db.startRun(
     time: ClockTime(3, 4),
     origin: RunOrigin.app,
     diverName: 'Invented diver',
-    definitionJson: inventedDefinitionJson,
     cellTypesJson: inventedCellTypesJson,
   ),
 );
 
-/// A run of [s] with an answer, two values and a warning, then completed
-/// ([aborted] false) or aborted. Returns its identifier.
+/// A run of [s] that holds a value in every field of the canonical form of
+/// its hash (docs/step-7/database.md, "Fields of version 1"): its texts, a
+/// timer and the time held, a value about a cell, a value about a battery
+/// with a number and a text, and a warning about the answer and the value
+/// with a whole limit edited by the user; then completed ([aborted] false)
+/// or aborted, with a reason. So that a migration that loses any field of a
+/// closed run changes its hash. Returns its identifier.
 Future<int> closedRun(
   LocalDatabase db,
   Seeded s, {
   required bool aborted,
 }) async {
   final runId = await startInventedRun(db, s);
+  await db.saveRunText(runId, RunTextField.notes, 'Invented notes');
+  await db.saveRunText(runId, RunTextField.location, 'Invented location');
+  await db.saveRunText(runId, RunTextField.buddy, 'Invented buddy');
   await db.saveStepState(runId, 'invented.R1', StepState.passed);
+  await db.saveStepTimer(
+    runId,
+    'invented.R1',
+    startedAt: DateTime.utc(2026, 1, 2, 3, 0),
+    held: const Duration(seconds: 61),
+  );
   final valueId = await db.saveValue(
     runId,
     'invented.R1',
@@ -170,6 +183,7 @@ Future<int> closedRun(
     'voltage',
     subject: const BatterySubject('invented battery'),
     number: ExactDecimal.parse('3.4'),
+    text: 'Invented text',
   );
   final answers = await db.answersOf(runId);
   await db.recordWarning(
@@ -179,6 +193,15 @@ Future<int> closedRun(
       cause: 'invented-cause',
       answerId: answers.first.id,
       answerValueId: valueId,
+      limit: AppliedLimit(
+        limitKey: 'invented-limit',
+        side: LimitSide.low,
+        value: ExactDecimal.parse('7.25'),
+        unit: 'mV',
+        numberRaisesLevel: true,
+        source: 'user',
+        editedByUser: true,
+      ),
     ),
   );
   if (aborted) {

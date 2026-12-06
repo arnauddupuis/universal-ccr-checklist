@@ -1055,6 +1055,34 @@
       "references": [
         9
       ],
+      "type": "index",
+      "data": {
+        "on": 9,
+        "name": "runs_of_a_unit",
+        "sql": "CREATE INDEX runs_of_a_unit ON runs (unit_id);",
+        "unique": false,
+        "columns": []
+      }
+    },
+    {
+      "id": 12,
+      "references": [
+        9
+      ],
+      "type": "index",
+      "data": {
+        "on": 9,
+        "name": "runs_of_a_definition",
+        "sql": "CREATE INDEX runs_of_a_definition ON runs (definition_id);",
+        "unique": false,
+        "columns": []
+      }
+    },
+    {
+      "id": 13,
+      "references": [
+        9
+      ],
       "type": "table",
       "data": {
         "name": "answers",
@@ -1155,11 +1183,11 @@
       }
     },
     {
-      "id": 12,
+      "id": 14,
       "references": [
         9,
         7,
-        11
+        13
       ],
       "type": "table",
       "data": {
@@ -1334,13 +1362,13 @@
       }
     },
     {
-      "id": 13,
+      "id": 15,
       "references": [
-        12
+        14
       ],
       "type": "index",
       "data": {
-        "on": 12,
+        "on": 14,
         "name": "answer_values_one_per_subject",
         "sql": "CREATE UNIQUE INDEX answer_values_one_per_subject\n  ON answer_values (answer_id, value_key, ifnull(cell_id, 0), ifnull(battery_name, ''));",
         "unique": true,
@@ -1348,11 +1376,39 @@
       }
     },
     {
-      "id": 14,
+      "id": 16,
+      "references": [
+        14
+      ],
+      "type": "index",
+      "data": {
+        "on": 14,
+        "name": "answer_values_of_a_cell",
+        "sql": "CREATE INDEX answer_values_of_a_cell ON answer_values (cell_id);",
+        "unique": false,
+        "columns": []
+      }
+    },
+    {
+      "id": 17,
+      "references": [
+        14
+      ],
+      "type": "index",
+      "data": {
+        "on": 14,
+        "name": "answer_values_of_a_run",
+        "sql": "CREATE INDEX answer_values_of_a_run ON answer_values (run_id);",
+        "unique": false,
+        "columns": []
+      }
+    },
+    {
+      "id": 18,
       "references": [
         9,
-        11,
-        12
+        13,
+        14
       ],
       "type": "table",
       "data": {
@@ -1525,10 +1581,24 @@
       }
     },
     {
-      "id": 15,
+      "id": 19,
       "references": [
-        12,
-        11,
+        18
+      ],
+      "type": "index",
+      "data": {
+        "on": 18,
+        "name": "recorded_warnings_of_a_run",
+        "sql": "CREATE INDEX recorded_warnings_of_a_run ON recorded_warnings (run_id);",
+        "unique": false,
+        "columns": []
+      }
+    },
+    {
+      "id": 20,
+      "references": [
+        14,
+        13,
         9
       ],
       "type": "view",
@@ -1641,7 +1711,7 @@
       }
     },
     {
-      "id": 16,
+      "id": 21,
       "references": [
         7,
         3
@@ -1658,7 +1728,7 @@
       }
     },
     {
-      "id": 17,
+      "id": 22,
       "references": [
         7,
         3
@@ -1675,7 +1745,7 @@
       }
     },
     {
-      "id": 18,
+      "id": 23,
       "references": [
         3,
         7
@@ -1692,7 +1762,7 @@
       }
     },
     {
-      "id": 19,
+      "id": 24,
       "references": [
         3,
         7
@@ -1709,7 +1779,7 @@
       }
     },
     {
-      "id": 20,
+      "id": 25,
       "references": [
         9,
         8,
@@ -1728,7 +1798,7 @@
       }
     },
     {
-      "id": 21,
+      "id": 26,
       "references": [
         9,
         8
@@ -1745,7 +1815,7 @@
       }
     },
     {
-      "id": 22,
+      "id": 27,
       "references": [
         9,
         8,
@@ -1762,11 +1832,11 @@
           4
         ],
         "name": "runs_start_with_the_copies_of_their_definition_and_unit",
-        "sql": "CREATE TRIGGER runs_start_with_the_copies_of_their_definition_and_unit BEFORE INSERT ON runs\n  WHEN EXISTS (SELECT 1 FROM checklist_definitions d\n               WHERE d.id = NEW.definition_id AND d.origin <> NEW.definition_origin)\n    OR EXISTS (SELECT 1 FROM units u\n               WHERE u.id = NEW.unit_id AND u.cell_count <> NEW.unit_cell_count)\n    OR json_array_length(NEW.unit_hardware_options_json)\n       <> (SELECT count(*) FROM unit_hardware_options WHERE unit_id = NEW.unit_id)\n    OR EXISTS (SELECT 1 FROM json_each(NEW.unit_hardware_options_json) j WHERE j.type <> 'text')\n    OR EXISTS (SELECT 1 FROM unit_hardware_options o\n               WHERE o.unit_id = NEW.unit_id\n                 AND NOT EXISTS (SELECT 1 FROM json_each(NEW.unit_hardware_options_json) j\n                                 WHERE j.value = o.option_key))\nBEGIN\n  SELECT RAISE(ABORT, 'run without the copies of its definition and of its unit');\nEND;"
+        "sql": "CREATE TRIGGER runs_start_with_the_copies_of_their_definition_and_unit BEFORE INSERT ON runs\n  WHEN EXISTS (SELECT 1 FROM checklist_definitions d\n               WHERE d.id = NEW.definition_id\n                 AND (d.origin <> NEW.definition_origin OR d.body_json IS NOT NEW.definition_json))\n    OR EXISTS (SELECT 1 FROM units u\n               WHERE u.id = NEW.unit_id AND u.cell_count <> NEW.unit_cell_count)\n    OR json_array_length(NEW.unit_hardware_options_json)\n       <> (SELECT count(*) FROM unit_hardware_options WHERE unit_id = NEW.unit_id)\n    OR EXISTS (SELECT 1 FROM json_each(NEW.unit_hardware_options_json) j WHERE j.type <> 'text')\n    OR EXISTS (SELECT 1 FROM unit_hardware_options o\n               WHERE o.unit_id = NEW.unit_id\n                 AND NOT EXISTS (SELECT 1 FROM json_each(NEW.unit_hardware_options_json) j\n                                 WHERE j.value = o.option_key))\nBEGIN\n  SELECT RAISE(ABORT, 'run without the copies of its definition and of its unit');\nEND;"
       }
     },
     {
-      "id": 23,
+      "id": 28,
       "references": [
         9
       ],
@@ -1777,21 +1847,57 @@
           9
         ],
         "name": "runs_keep_their_unit_and_definition",
-        "sql": "CREATE TRIGGER runs_keep_their_unit_and_definition BEFORE UPDATE OF unit_id, definition_id, altered,\n  definition_origin, unit_cell_count, unit_hardware_options_json ON runs\n  WHEN NEW.unit_id IS NOT OLD.unit_id OR NEW.definition_id IS NOT OLD.definition_id\n    OR NEW.altered IS NOT OLD.altered OR NEW.definition_origin IS NOT OLD.definition_origin\n    OR NEW.unit_cell_count IS NOT OLD.unit_cell_count\n    OR NEW.unit_hardware_options_json IS NOT OLD.unit_hardware_options_json\nBEGIN\n  SELECT RAISE(ABORT, 'run keeps its unit, its definition and its altered mark');\nEND;"
+        "sql": "CREATE TRIGGER runs_keep_their_unit_and_definition BEFORE UPDATE ON runs\n  WHEN OLD.status = 'in_progress'\n    AND (NEW.id IS NOT OLD.id\n         OR NEW.unit_id IS NOT OLD.unit_id OR NEW.definition_id IS NOT OLD.definition_id\n         OR NEW.definition_json IS NOT OLD.definition_json\n         OR NEW.altered IS NOT OLD.altered OR NEW.definition_origin IS NOT OLD.definition_origin\n         OR NEW.unit_cell_count IS NOT OLD.unit_cell_count\n         OR NEW.unit_hardware_options_json IS NOT OLD.unit_hardware_options_json)\nBEGIN\n  SELECT RAISE(ABORT, 'run keeps its unit, its definition, its key and the copies it started with');\nEND;"
       }
     },
     {
-      "id": 24,
+      "id": 29,
       "references": [
-        12,
+        9
+      ],
+      "type": "trigger",
+      "data": {
+        "on": 9,
+        "references_in_body": [
+          9
+        ],
+        "name": "runs_take_no_key_of_another",
+        "sql": "CREATE TRIGGER runs_take_no_key_of_another BEFORE INSERT ON runs\n  WHEN EXISTS (SELECT 1 FROM runs x WHERE x.id = NEW.id AND x.status = 'in_progress')\nBEGIN\n  SELECT RAISE(ABORT, 'run under the key of another run or of its rows');\nEND;"
+      }
+    },
+    {
+      "id": 30,
+      "references": [
+        9,
+        13,
+        14,
+        18
+      ],
+      "type": "trigger",
+      "data": {
+        "on": 9,
+        "references_in_body": [
+          9,
+          13,
+          14,
+          18
+        ],
+        "name": "runs_take_no_rows_of_another",
+        "sql": "CREATE TRIGGER runs_take_no_rows_of_another AFTER INSERT ON runs\n  WHEN EXISTS (SELECT 1 FROM answers a WHERE a.run_id = NEW.id)\n    OR EXISTS (SELECT 1 FROM answer_values v WHERE v.run_id = NEW.id)\n    OR EXISTS (SELECT 1 FROM recorded_warnings w WHERE w.run_id = NEW.id)\nBEGIN\n  SELECT RAISE(ABORT, 'run under the key of another run or of its rows');\nEND;"
+      }
+    },
+    {
+      "id": 31,
+      "references": [
+        14,
         7,
         9
       ],
       "type": "trigger",
       "data": {
-        "on": 12,
+        "on": 14,
         "references_in_body": [
-          12,
+          14,
           7,
           9
         ],
@@ -1800,17 +1906,17 @@
       }
     },
     {
-      "id": 25,
+      "id": 32,
       "references": [
-        12,
+        14,
         7,
         9
       ],
       "type": "trigger",
       "data": {
-        "on": 12,
+        "on": 14,
         "references_in_body": [
-          12,
+          14,
           7,
           9
         ],
@@ -1819,17 +1925,17 @@
       }
     },
     {
-      "id": 26,
+      "id": 33,
       "references": [
-        12,
+        14,
         7,
         5
       ],
       "type": "trigger",
       "data": {
-        "on": 12,
+        "on": 14,
         "references_in_body": [
-          12,
+          14,
           7,
           5
         ],
@@ -1838,17 +1944,17 @@
       }
     },
     {
-      "id": 27,
+      "id": 34,
       "references": [
-        12,
+        14,
         7,
         5
       ],
       "type": "trigger",
       "data": {
-        "on": 12,
+        "on": 14,
         "references_in_body": [
-          12,
+          14,
           7,
           5
         ],
@@ -1857,7 +1963,41 @@
       }
     },
     {
-      "id": 28,
+      "id": 35,
+      "references": [
+        14,
+        9
+      ],
+      "type": "trigger",
+      "data": {
+        "on": 14,
+        "references_in_body": [
+          14,
+          9
+        ],
+        "name": "answer_values_cell_within_its_run_on_insert",
+        "sql": "CREATE TRIGGER answer_values_cell_within_its_run_on_insert BEFORE INSERT ON answer_values\n  WHEN NEW.cell_position > (SELECT unit_cell_count FROM runs\n                            WHERE id = NEW.run_id AND status = 'in_progress')\nBEGIN\n  SELECT RAISE(ABORT, 'value about a cell beyond the cells of its run');\nEND;"
+      }
+    },
+    {
+      "id": 36,
+      "references": [
+        14,
+        9
+      ],
+      "type": "trigger",
+      "data": {
+        "on": 14,
+        "references_in_body": [
+          14,
+          9
+        ],
+        "name": "answer_values_cell_within_its_run_on_update",
+        "sql": "CREATE TRIGGER answer_values_cell_within_its_run_on_update BEFORE UPDATE OF cell_position, run_id\n  ON answer_values\n  WHEN NEW.cell_position > (SELECT unit_cell_count FROM runs\n                            WHERE id = NEW.run_id AND status = 'in_progress')\nBEGIN\n  SELECT RAISE(ABORT, 'value about a cell beyond the cells of its run');\nEND;"
+      }
+    },
+    {
+      "id": 37,
       "references": [
         3,
         9
@@ -1874,7 +2014,7 @@
       }
     },
     {
-      "id": 29,
+      "id": 38,
       "references": [
         3,
         9
@@ -1891,7 +2031,7 @@
       }
     },
     {
-      "id": 30,
+      "id": 39,
       "references": [
         3,
         9
@@ -1908,58 +2048,58 @@
       }
     },
     {
-      "id": 31,
+      "id": 40,
       "references": [
         7,
-        12
+        14
       ],
       "type": "trigger",
       "data": {
         "on": 7,
         "references_in_body": [
           7,
-          12
+          14
         ],
         "name": "cells_pointed_no_delete",
         "sql": "CREATE TRIGGER cells_pointed_no_delete BEFORE DELETE ON cells\n  WHEN EXISTS (SELECT 1 FROM answer_values v WHERE v.cell_id = OLD.id)\nBEGIN\n  SELECT RAISE(ABORT, 'row that a run points to: cells');\nEND;"
       }
     },
     {
-      "id": 32,
+      "id": 41,
       "references": [
         7,
-        12
+        14
       ],
       "type": "trigger",
       "data": {
         "on": 7,
         "references_in_body": [
           7,
-          12
+          14
         ],
         "name": "cells_pointed_no_insert",
         "sql": "CREATE TRIGGER cells_pointed_no_insert BEFORE INSERT ON cells\n  WHEN EXISTS (SELECT 1 FROM answer_values v WHERE v.cell_id = NEW.id)\nBEGIN\n  SELECT RAISE(ABORT, 'row that a run points to: cells');\nEND;"
       }
     },
     {
-      "id": 33,
+      "id": 42,
       "references": [
         7,
-        12
+        14
       ],
       "type": "trigger",
       "data": {
         "on": 7,
         "references_in_body": [
           7,
-          12
+          14
         ],
         "name": "cells_pointed_no_update",
         "sql": "CREATE TRIGGER cells_pointed_no_update BEFORE UPDATE ON cells\n  WHEN (NEW.id IS NOT OLD.id\n        AND EXISTS (SELECT 1 FROM answer_values v WHERE v.cell_id IN (OLD.id, NEW.id)))\n    OR (NEW.unit_id IS NOT OLD.unit_id\n        AND EXISTS (SELECT 1 FROM answer_values v WHERE v.cell_id = OLD.id))\nBEGIN\n  SELECT RAISE(ABORT, 'row that a run points to: cells');\nEND;"
       }
     },
     {
-      "id": 34,
+      "id": 43,
       "references": [
         8,
         9
@@ -1976,7 +2116,7 @@
       }
     },
     {
-      "id": 35,
+      "id": 44,
       "references": [
         8,
         9
@@ -1993,7 +2133,7 @@
       }
     },
     {
-      "id": 36,
+      "id": 45,
       "references": [
         8,
         9
@@ -2010,7 +2150,7 @@
       }
     },
     {
-      "id": 37,
+      "id": 46,
       "references": [
         0,
         3,
@@ -2029,7 +2169,7 @@
       }
     },
     {
-      "id": 38,
+      "id": 47,
       "references": [
         0,
         3,
@@ -2048,7 +2188,7 @@
       }
     },
     {
-      "id": 39,
+      "id": 48,
       "references": [
         0,
         3,
@@ -2067,7 +2207,7 @@
       }
     },
     {
-      "id": 40,
+      "id": 49,
       "references": [
         9
       ],
@@ -2082,7 +2222,7 @@
       }
     },
     {
-      "id": 41,
+      "id": 50,
       "references": [
         9
       ],
@@ -2097,7 +2237,7 @@
       }
     },
     {
-      "id": 42,
+      "id": 51,
       "references": [
         9
       ],
@@ -2112,16 +2252,16 @@
       }
     },
     {
-      "id": 43,
+      "id": 52,
       "references": [
-        11,
+        13,
         9
       ],
       "type": "trigger",
       "data": {
-        "on": 11,
+        "on": 13,
         "references_in_body": [
-          11,
+          13,
           9
         ],
         "name": "answers_closed_no_insert",
@@ -2129,16 +2269,16 @@
       }
     },
     {
-      "id": 44,
+      "id": 53,
       "references": [
-        11,
+        13,
         9
       ],
       "type": "trigger",
       "data": {
-        "on": 11,
+        "on": 13,
         "references_in_body": [
-          11,
+          13,
           9
         ],
         "name": "answers_closed_no_update",
@@ -2146,16 +2286,16 @@
       }
     },
     {
-      "id": 45,
+      "id": 54,
       "references": [
-        11,
+        13,
         9
       ],
       "type": "trigger",
       "data": {
-        "on": 11,
+        "on": 13,
         "references_in_body": [
-          11,
+          13,
           9
         ],
         "name": "answers_closed_no_delete",
@@ -2163,54 +2303,54 @@
       }
     },
     {
-      "id": 46,
+      "id": 55,
       "references": [
-        12,
+        14,
         9,
-        11
+        13
       ],
       "type": "trigger",
       "data": {
-        "on": 12,
+        "on": 14,
         "references_in_body": [
-          12,
+          14,
           9,
-          11
+          13
         ],
         "name": "answer_values_closed_no_insert",
         "sql": "CREATE TRIGGER answer_values_closed_no_insert BEFORE INSERT ON answer_values\n  WHEN (SELECT status FROM runs WHERE id = NEW.run_id) IN ('completed', 'aborted')\n    OR (SELECT r.status FROM answers a JOIN runs r ON r.id = a.run_id\n        WHERE a.id = NEW.answer_id) IN ('completed', 'aborted')\n    OR EXISTS (SELECT 1 FROM answer_values x JOIN runs r ON r.id = x.run_id\n               WHERE x.id = NEW.id AND r.status IN ('completed', 'aborted'))\nBEGIN\n  SELECT RAISE(ABORT, 'closed run is immutable: answer_values');\nEND;"
       }
     },
     {
-      "id": 47,
+      "id": 56,
       "references": [
-        12,
+        14,
         9,
-        11
+        13
       ],
       "type": "trigger",
       "data": {
-        "on": 12,
+        "on": 14,
         "references_in_body": [
-          12,
+          14,
           9,
-          11
+          13
         ],
         "name": "answer_values_closed_no_update",
         "sql": "CREATE TRIGGER answer_values_closed_no_update BEFORE UPDATE ON answer_values\n  WHEN (SELECT status FROM runs WHERE id = OLD.run_id) IN ('completed', 'aborted')\n    OR (SELECT status FROM runs WHERE id = NEW.run_id) IN ('completed', 'aborted')\n    OR (SELECT r.status FROM answers a JOIN runs r ON r.id = a.run_id\n        WHERE a.id = NEW.answer_id) IN ('completed', 'aborted')\n    OR EXISTS (SELECT 1 FROM answer_values x JOIN runs r ON r.id = x.run_id\n               WHERE x.id = NEW.id AND x.id <> OLD.id AND r.status IN ('completed', 'aborted'))\nBEGIN\n  SELECT RAISE(ABORT, 'closed run is immutable: answer_values');\nEND;"
       }
     },
     {
-      "id": 48,
+      "id": 57,
       "references": [
-        12,
+        14,
         9
       ],
       "type": "trigger",
       "data": {
-        "on": 12,
+        "on": 14,
         "references_in_body": [
-          12,
+          14,
           9
         ],
         "name": "answer_values_closed_no_delete",
@@ -2218,58 +2358,58 @@
       }
     },
     {
-      "id": 49,
+      "id": 58,
       "references": [
-        14,
+        18,
         9,
-        11,
-        12
+        13,
+        14
       ],
       "type": "trigger",
       "data": {
-        "on": 14,
+        "on": 18,
         "references_in_body": [
-          14,
+          18,
           9,
-          11,
-          12
+          13,
+          14
         ],
         "name": "recorded_warnings_closed_no_insert",
         "sql": "CREATE TRIGGER recorded_warnings_closed_no_insert BEFORE INSERT ON recorded_warnings\n  WHEN (SELECT status FROM runs WHERE id = NEW.run_id) IN ('completed', 'aborted')\n    OR (SELECT r.status FROM answers a JOIN runs r ON r.id = a.run_id\n        WHERE a.id = NEW.answer_id) IN ('completed', 'aborted')\n    OR (SELECT r.status FROM answer_values v JOIN runs r ON r.id = v.run_id\n        WHERE v.id = NEW.answer_value_id) IN ('completed', 'aborted')\n    OR EXISTS (SELECT 1 FROM recorded_warnings x JOIN runs r ON r.id = x.run_id\n               WHERE x.id = NEW.id AND r.status IN ('completed', 'aborted'))\nBEGIN\n  SELECT RAISE(ABORT, 'closed run is immutable: recorded_warnings');\nEND;"
       }
     },
     {
-      "id": 50,
+      "id": 59,
       "references": [
-        14,
+        18,
         9,
-        11,
-        12
+        13,
+        14
       ],
       "type": "trigger",
       "data": {
-        "on": 14,
+        "on": 18,
         "references_in_body": [
-          14,
+          18,
           9,
-          11,
-          12
+          13,
+          14
         ],
         "name": "recorded_warnings_closed_no_update",
         "sql": "CREATE TRIGGER recorded_warnings_closed_no_update BEFORE UPDATE ON recorded_warnings\n  WHEN (SELECT status FROM runs WHERE id = OLD.run_id) IN ('completed', 'aborted')\n    OR (SELECT status FROM runs WHERE id = NEW.run_id) IN ('completed', 'aborted')\n    OR (SELECT r.status FROM answers a JOIN runs r ON r.id = a.run_id\n        WHERE a.id = NEW.answer_id) IN ('completed', 'aborted')\n    OR (SELECT r.status FROM answer_values v JOIN runs r ON r.id = v.run_id\n        WHERE v.id = NEW.answer_value_id) IN ('completed', 'aborted')\n    OR EXISTS (SELECT 1 FROM recorded_warnings x JOIN runs r ON r.id = x.run_id\n               WHERE x.id = NEW.id AND x.id <> OLD.id AND r.status IN ('completed', 'aborted'))\nBEGIN\n  SELECT RAISE(ABORT, 'closed run is immutable: recorded_warnings');\nEND;"
       }
     },
     {
-      "id": 51,
+      "id": 60,
       "references": [
-        14,
+        18,
         9
       ],
       "type": "trigger",
       "data": {
-        "on": 14,
+        "on": 18,
         "references_in_body": [
-          14,
+          18,
           9
         ],
         "name": "recorded_warnings_closed_no_delete",
@@ -2378,6 +2518,24 @@
       ]
     },
     {
+      "name": "runs_of_a_unit",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE INDEX runs_of_a_unit ON runs (unit_id)"
+        }
+      ]
+    },
+    {
+      "name": "runs_of_a_definition",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE INDEX runs_of_a_definition ON runs (definition_id)"
+        }
+      ]
+    },
+    {
       "name": "answers",
       "sql": [
         {
@@ -2405,11 +2563,38 @@
       ]
     },
     {
+      "name": "answer_values_of_a_cell",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE INDEX answer_values_of_a_cell ON answer_values (cell_id)"
+        }
+      ]
+    },
+    {
+      "name": "answer_values_of_a_run",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE INDEX answer_values_of_a_run ON answer_values (run_id)"
+        }
+      ]
+    },
+    {
       "name": "recorded_warnings",
       "sql": [
         {
           "dialect": "sqlite",
           "sql": "CREATE TABLE IF NOT EXISTS \"recorded_warnings\" (\"id\" INTEGER NOT NULL PRIMARY KEY, \"run_id\" INTEGER NOT NULL REFERENCES runs(id), \"answer_id\" INTEGER, \"answer_value_id\" INTEGER, \"level\" TEXT NOT NULL CHECK (level IN ('info', 'warning', 'critical')), \"cause\" TEXT NOT NULL CHECK (length(cause) > 0), \"limit_key\" TEXT, \"limit_side\" TEXT CHECK (limit_side IS NULL OR limit_side IN ('low', 'high')), \"limit_unscaled\" INTEGER, \"limit_scale\" INTEGER CHECK (limit_scale IS NULL OR limit_scale >= 0), \"limit_unit\" TEXT, \"limit_number_raises_level\" INTEGER CHECK (limit_number_raises_level IS NULL OR limit_number_raises_level IN (0, 1)), \"limit_source\" TEXT, \"limit_edited_by_user\" INTEGER NOT NULL CHECK (limit_edited_by_user IN (0, 1)), CHECK((limit_unscaled IS NULL)=(limit_scale IS NULL)), FOREIGN KEY(answer_id, run_id)REFERENCES answers(id, run_id), FOREIGN KEY(answer_value_id, run_id)REFERENCES answer_values(id, run_id)) STRICT;"
+        }
+      ]
+    },
+    {
+      "name": "recorded_warnings_of_a_run",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE INDEX recorded_warnings_of_a_run ON recorded_warnings (run_id)"
         }
       ]
     },
@@ -2481,7 +2666,7 @@
       "sql": [
         {
           "dialect": "sqlite",
-          "sql": "CREATE TRIGGER runs_start_with_the_copies_of_their_definition_and_unit BEFORE INSERT ON runs WHEN EXISTS (SELECT 1 FROM checklist_definitions AS d WHERE d.id = NEW.definition_id AND d.origin <> NEW.definition_origin) OR EXISTS (SELECT 1 FROM units AS u WHERE u.id = NEW.unit_id AND u.cell_count <> NEW.unit_cell_count) OR json_array_length(NEW.unit_hardware_options_json) <> (SELECT count(*) FROM unit_hardware_options WHERE unit_id = NEW.unit_id) OR EXISTS (SELECT 1 FROM json_each(NEW.unit_hardware_options_json)AS j WHERE j.type <> 'text') OR EXISTS (SELECT 1 FROM unit_hardware_options AS o WHERE o.unit_id = NEW.unit_id AND NOT EXISTS (SELECT 1 FROM json_each(NEW.unit_hardware_options_json)AS j WHERE j.value = o.option_key)) BEGIN SELECT RAISE (ABORT, 'run without the copies of its definition and of its unit');END"
+          "sql": "CREATE TRIGGER runs_start_with_the_copies_of_their_definition_and_unit BEFORE INSERT ON runs WHEN EXISTS (SELECT 1 FROM checklist_definitions AS d WHERE d.id = NEW.definition_id AND(d.origin <> NEW.definition_origin OR d.body_json IS NOT NEW.definition_json)) OR EXISTS (SELECT 1 FROM units AS u WHERE u.id = NEW.unit_id AND u.cell_count <> NEW.unit_cell_count) OR json_array_length(NEW.unit_hardware_options_json) <> (SELECT count(*) FROM unit_hardware_options WHERE unit_id = NEW.unit_id) OR EXISTS (SELECT 1 FROM json_each(NEW.unit_hardware_options_json)AS j WHERE j.type <> 'text') OR EXISTS (SELECT 1 FROM unit_hardware_options AS o WHERE o.unit_id = NEW.unit_id AND NOT EXISTS (SELECT 1 FROM json_each(NEW.unit_hardware_options_json)AS j WHERE j.value = o.option_key)) BEGIN SELECT RAISE (ABORT, 'run without the copies of its definition and of its unit');END"
         }
       ]
     },
@@ -2490,7 +2675,25 @@
       "sql": [
         {
           "dialect": "sqlite",
-          "sql": "CREATE TRIGGER runs_keep_their_unit_and_definition BEFORE UPDATE OF unit_id, definition_id, altered, definition_origin, unit_cell_count, unit_hardware_options_json ON runs WHEN NEW.unit_id IS NOT OLD.unit_id OR NEW.definition_id IS NOT OLD.definition_id OR NEW.altered IS NOT OLD.altered OR NEW.definition_origin IS NOT OLD.definition_origin OR NEW.unit_cell_count IS NOT OLD.unit_cell_count OR NEW.unit_hardware_options_json IS NOT OLD.unit_hardware_options_json BEGIN SELECT RAISE (ABORT, 'run keeps its unit, its definition and its altered mark');END"
+          "sql": "CREATE TRIGGER runs_keep_their_unit_and_definition BEFORE UPDATE ON runs WHEN OLD.status = 'in_progress' AND(NEW.id IS NOT OLD.id OR NEW.unit_id IS NOT OLD.unit_id OR NEW.definition_id IS NOT OLD.definition_id OR NEW.definition_json IS NOT OLD.definition_json OR NEW.altered IS NOT OLD.altered OR NEW.definition_origin IS NOT OLD.definition_origin OR NEW.unit_cell_count IS NOT OLD.unit_cell_count OR NEW.unit_hardware_options_json IS NOT OLD.unit_hardware_options_json)BEGIN SELECT RAISE (ABORT, 'run keeps its unit, its definition, its key and the copies it started with');END"
+        }
+      ]
+    },
+    {
+      "name": "runs_take_no_key_of_another",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TRIGGER runs_take_no_key_of_another BEFORE INSERT ON runs WHEN EXISTS (SELECT 1 FROM runs AS x WHERE x.id = NEW.id AND x.status = 'in_progress') BEGIN SELECT RAISE (ABORT, 'run under the key of another run or of its rows');END"
+        }
+      ]
+    },
+    {
+      "name": "runs_take_no_rows_of_another",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TRIGGER runs_take_no_rows_of_another AFTER INSERT ON runs WHEN EXISTS (SELECT 1 FROM answers AS a WHERE a.run_id = NEW.id) OR EXISTS (SELECT 1 FROM answer_values AS v WHERE v.run_id = NEW.id) OR EXISTS (SELECT 1 FROM recorded_warnings AS w WHERE w.run_id = NEW.id) BEGIN SELECT RAISE (ABORT, 'run under the key of another run or of its rows');END"
         }
       ]
     },
@@ -2527,6 +2730,24 @@
         {
           "dialect": "sqlite",
           "sql": "CREATE TRIGGER answer_values_copy_of_its_cell_on_update BEFORE UPDATE OF cell_id, cell_position, cell_type_key, cell_technology ON answer_values WHEN EXISTS (SELECT 1 FROM cells AS c WHERE c.id = NEW.cell_id) AND NOT EXISTS (SELECT 1 FROM cells AS c JOIN cell_types AS t ON t.id = c.cell_type_id WHERE c.id = NEW.cell_id AND c.position IS NEW.cell_position AND t.type_key IS NEW.cell_type_key AND t.technology IS NEW.cell_technology) BEGIN SELECT RAISE (ABORT, 'value without the position and the type of its cell');END"
+        }
+      ]
+    },
+    {
+      "name": "answer_values_cell_within_its_run_on_insert",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TRIGGER answer_values_cell_within_its_run_on_insert BEFORE INSERT ON answer_values WHEN NEW.cell_position > (SELECT unit_cell_count FROM runs WHERE id = NEW.run_id AND status = 'in_progress') BEGIN SELECT RAISE (ABORT, 'value about a cell beyond the cells of its run');END"
+        }
+      ]
+    },
+    {
+      "name": "answer_values_cell_within_its_run_on_update",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TRIGGER answer_values_cell_within_its_run_on_update BEFORE UPDATE OF cell_position, run_id ON answer_values WHEN NEW.cell_position > (SELECT unit_cell_count FROM runs WHERE id = NEW.run_id AND status = 'in_progress') BEGIN SELECT RAISE (ABORT, 'value about a cell beyond the cells of its run');END"
         }
       ]
     },

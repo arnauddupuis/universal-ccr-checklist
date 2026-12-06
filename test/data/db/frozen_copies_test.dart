@@ -99,7 +99,6 @@ void main() {
         definitionId: definitionId,
         date: CalendarDate(2026, 1, 2),
         origin: RunOrigin.app,
-        definitionJson: inventedDefinitionJson,
         cellTypesJson: inventedCellTypesJson,
       ),
     );
@@ -131,7 +130,6 @@ void main() {
           definitionId: definitionId,
           date: CalendarDate(2026, 1, 2),
           origin: RunOrigin.app,
-          definitionJson: inventedDefinitionJson,
           cellTypesJson: inventedCellTypesJson,
         ),
       );
@@ -282,9 +280,14 @@ void main() {
 
     test('a run is refused with a copy that is not that of its definition '
         'and of its unit', () {
-      db.execute("DELETE FROM runs WHERE status = 'in_progress'", const []);
+      // The run in progress is cancelled, rows first: a new run never takes
+      // over the rows of another.
+      db
+        ..execute('DELETE FROM answers WHERE run_id = $open')
+        ..execute('DELETE FROM runs WHERE id = $open');
       // Every copy right, but the one given.
       String insert({
+        String body = "'$inventedDefinitionJson'",
         String origin = "'shipped'",
         String count = '3',
         String options = '\'["invented-option"]\'',
@@ -293,9 +296,13 @@ void main() {
           'origin, definition_json, cell_types_json, altered, '
           'definition_origin, unit_cell_count, unit_hardware_options_json, '
           "started_at, last_changed_at) VALUES (${s.unitId}, "
-          "${s.definitionId}, 'in_progress', '2026-01-02', 'app', '{}', "
+          "${s.definitionId}, 'in_progress', '2026-01-02', 'app', $body, "
           "'[]', 0, $origin, $count, $options, 0, 0)";
       for (final wrong in [
+        // The body of the definition, exactly: not another body, not the
+        // same JSON written otherwise.
+        insert(body: "'{}'"),
+        insert(body: '\'{"invented":"fixture"}\''),
         insert(origin: "'imported'"),
         insert(count: '4'),
         insert(options: "'[]'"),
@@ -309,6 +316,7 @@ void main() {
       db.execute(insert());
       final run = db.lastInsertRowId;
       for (final change in [
+        "definition_json = '{}'",
         "definition_origin = 'created'",
         'unit_cell_count = 4',
         "unit_hardware_options_json = '[]'",

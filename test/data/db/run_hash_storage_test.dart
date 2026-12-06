@@ -359,6 +359,135 @@ void main() {
     await layer.close();
   });
 
+  test('CHK-37 a run that cannot be read (bytes that are not UTF-8 in a text '
+      'of the run, of one of its rows, or inside a frozen copy) is a mismatch '
+      'with no computed hash: the verification does not throw, the other run '
+      'is still checked, and the layer goes on', () async {
+    final f = await makeFixture();
+    final layer = await openIn(f.dir);
+    final db = behindTheTriggers(f);
+    expect(f.completed, lessThan(f.aborted));
+    final stored = db.select('SELECT content_hash FROM runs WHERE id = ?', [
+      f.completed,
+    ]).single['content_hash'];
+    const notUtf8 = "CAST(x'ff' AS TEXT)";
+    for (final (table, column, where) in [
+      ('runs', 'notes', 'id = ?'),
+      ('runs', 'status', 'id = ?'),
+      ('runs', 'cell_types_json', 'id = ?'),
+      ('runs', 'definition_json', 'id = ?'),
+      ('answer_values', 'text_value', 'run_id = ? AND text_value IS NOT NULL'),
+      ('answers', 'step_key', "run_id = ? AND step_key = 'invented.R1'"),
+    ]) {
+      final what = '$table.$column';
+      final old = db.select(
+        'SELECT id, "$column" AS v FROM "$table" WHERE '
+        '$where',
+        [f.completed],
+      );
+      expect(old, isNotEmpty, reason: what);
+      db.execute('UPDATE "$table" SET "$column" = $notUtf8 WHERE $where', [
+        f.completed,
+      ]);
+      final expected = RunHashMismatch(
+        runId: f.completed,
+        storedHash: stored as String,
+        storedForm: 1,
+        computedHash: null,
+      );
+      final report = await layer.verifyClosedRunHashes();
+      expect(report.checkedRuns, 2, reason: what);
+      expect(report.mismatches, [expected], reason: what);
+      expect(await layer.verifyRunHash(f.completed), expected, reason: what);
+      expect(await layer.verifyRunHash(f.aborted), isNull, reason: what);
+      expect((await layer.run(f.aborted))!.status, RunStatus.aborted);
+      for (final r in old) {
+        db.execute('UPDATE "$table" SET "$column" = ? WHERE id = ?', [
+          r['v'],
+          r['id'],
+        ]);
+      }
+      expect(await layer.verifyRunHash(f.completed), isNull, reason: what);
+    }
+    await layer.close();
+  });
+
+  test('the identifiers of what a run points to (its unit, its definition, '
+      'the cell of a value) are in the canonical form: numbering one of them '
+      'again, every pointer followed, is found; the identifiers of the rows '
+      'of the run tables are not: numbering them again is not seen', () async {
+    // What each statement numbers again, and whether the hash sees it.
+    final cases = <(String, bool, List<String>)>[
+      (
+        'the unit',
+        true,
+        [
+          'UPDATE units SET id = id + 100',
+          'UPDATE unit_hardware_options SET unit_id = unit_id + 100',
+          'UPDATE cells SET unit_id = unit_id + 100',
+          'UPDATE runs SET unit_id = unit_id + 100',
+        ],
+      ),
+      (
+        'the definition',
+        true,
+        [
+          'UPDATE checklist_definitions SET id = id + 100',
+          'UPDATE runs SET definition_id = definition_id + 100',
+        ],
+      ),
+      (
+        'the cell',
+        true,
+        [
+          'UPDATE cells SET id = id + 100',
+          'UPDATE answer_values SET cell_id = cell_id + 100',
+        ],
+      ),
+      (
+        'the runs',
+        false,
+        [
+          'UPDATE runs SET id = id + 100',
+          'UPDATE answers SET run_id = run_id + 100',
+          'UPDATE answer_values SET run_id = run_id + 100',
+          'UPDATE recorded_warnings SET run_id = run_id + 100',
+        ],
+      ),
+      (
+        'the answers',
+        false,
+        [
+          'UPDATE answers SET id = id + 100',
+          'UPDATE answer_values SET answer_id = answer_id + 100',
+          'UPDATE recorded_warnings SET answer_id = answer_id + 100',
+        ],
+      ),
+      (
+        'the values',
+        false,
+        [
+          'UPDATE answer_values SET id = id + 100',
+          'UPDATE recorded_warnings SET answer_value_id = answer_value_id + 100',
+        ],
+      ),
+      ('the warnings', false, ['UPDATE recorded_warnings SET id = id + 100']),
+    ];
+    for (final (what, seen, statements) in cases) {
+      final f = await makeFixture();
+      final db = behindTheTriggers(f);
+      for (final statement in statements) {
+        db.execute(statement);
+      }
+      expect(db.select('PRAGMA foreign_key_check'), isEmpty, reason: what);
+      final layer = await openIn(f.dir);
+      final report = await layer.verifyClosedRunHashes();
+      expect(report.checkedRuns, 2, reason: what);
+      expect(report.mismatches, hasLength(seen ? 2 : 0), reason: what);
+      await layer.close();
+    }
+  });
+
   test('CHK-37 a closed run set back to in progress behind the triggers is '
       'still checked while it holds its hash; with its hash removed too, '
       'only the count of the runs checked shows it', () async {

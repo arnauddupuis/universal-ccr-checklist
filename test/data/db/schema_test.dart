@@ -280,7 +280,8 @@ void rules() {
         'definition_json, cell_types_json, altered, definition_origin, '
         'unit_cell_count, unit_hardware_options_json, started_at, '
         "last_changed_at) VALUES (?, ?, 'in_progress', '2026-01-02', 'app', "
-        "'{}', '[]', ?, (SELECT origin FROM checklist_definitions WHERE id = "
+        '(SELECT body_json FROM checklist_definitions WHERE id = ?2), '
+        "'[]', ?, (SELECT origin FROM checklist_definitions WHERE id = "
         '?2), 3, \'["invented-option"]\', 0, 0)';
     final reminder = definition(s.modelId, 'reminder', 0);
     final ofOtherModel = definition(otherModel, 'checklist', 0);

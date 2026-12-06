@@ -79,7 +79,6 @@ Future<int> startRunOn(
     date: date,
     time: time,
     origin: RunOrigin.typed,
-    definitionJson: inventedDefinitionJson,
     cellTypesJson: inventedCellTypesJson,
   ),
 );
@@ -359,7 +358,6 @@ void main() {
               definitionId: definition,
               date: CalendarDate(2026, 1, 2),
               origin: RunOrigin.app,
-              definitionJson: inventedDefinitionJson,
               cellTypesJson: inventedCellTypesJson,
             ),
           ),
@@ -373,7 +371,6 @@ void main() {
             definitionId: s.definitionId,
             date: CalendarDate(2026, 1, 2),
             origin: RunOrigin.app,
-            definitionJson: inventedDefinitionJson,
             cellTypesJson: inventedCellTypesJson,
           ),
         ),
@@ -386,7 +383,6 @@ void main() {
             definitionId: 999,
             date: CalendarDate(2026, 1, 2),
             origin: RunOrigin.app,
-            definitionJson: inventedDefinitionJson,
             cellTypesJson: inventedCellTypesJson,
           ),
         ),
@@ -627,7 +623,6 @@ void main() {
           definitionId: copy,
           date: CalendarDate(2026, 1, 2),
           origin: RunOrigin.app,
-          definitionJson: inventedDefinitionJson,
           cellTypesJson: inventedCellTypesJson,
         ),
       );
@@ -672,7 +667,6 @@ void main() {
           definitionId: s.definitionId,
           date: CalendarDate(2026, 1, 2),
           origin: RunOrigin.app,
-          definitionJson: inventedDefinitionJson,
           cellTypesJson: inventedCellTypesJson,
         ),
       );
@@ -1544,7 +1538,6 @@ void main() {
           definitionId: 1,
           date: CalendarDate(2026, 1, 2),
           origin: RunOrigin.app,
-          definitionJson: '{}',
           cellTypesJson: '[]',
         );
         expect(
@@ -1554,7 +1547,6 @@ void main() {
             definitionId: 1,
             date: CalendarDate(2026, 1, 2),
             origin: RunOrigin.app,
-            definitionJson: '{}',
             cellTypesJson: '[]',
           ),
         );

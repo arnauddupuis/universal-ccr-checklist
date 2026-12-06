@@ -3,10 +3,12 @@
 //
 // The plan, "Technical choices", Immutability: "each run stores a hash of
 // its content and a frozen copy of the checklist and limits it was run
-// with". REQUIREMENTS.md, "Checklists": CHK-37 "An aborted checklist is kept
-// in the history and is immutable like a completed one." The hash is what
-// finds a record that changed after it was closed: a field that can change
-// without changing the hash is a hole.
+// with". The hash is what finds a record that changed after it was closed:
+// a field that can change without changing the hash is a hole. These tests
+// prove that the function is sensitive to every field, not that a record is
+// immutable (that is test/data/immutability_test.dart, and the tests of the
+// hash in the database, run_hash_storage_test.dart): they name no
+// requirement.
 //
 // Every value here is an invented TEST FIXTURE: no limit, level, duration or
 // text of a real rebreather.
@@ -321,9 +323,7 @@ void main() {
     expect(changeOfEachField.keys.toList(), runHashFieldsV1);
   });
 
-  test('CHK-37 "An aborted checklist is kept in the history and is immutable '
-      'like a completed one.": a change of any field of the canonical form '
-      'changes the hash', () {
+  test('a change of any field of the canonical form changes the hash', () {
     final base = runContentHash(inventedRun());
     expect(base, matches(RegExp(r'^[0-9a-f]{64}$')));
     final seen = {base};

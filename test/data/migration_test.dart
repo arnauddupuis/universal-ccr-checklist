@@ -13,8 +13,12 @@
 // A migration must keep every row of a completed or aborted run as it was.
 //
 // The schema of each version is kept in drift_schemas/; tools/check.sh
-// generates test/data/db/generated/ from it. Every value is an invented TEST
-// FIXTURE (db/support.dart).
+// generates test/data/db/generated/ from it. A file of each version, written
+// by the code of that version with a completed and an aborted run whose
+// hashes that code stored, is kept in test/data/db/kept/ (written once by
+// test/data/db/kept/kept_file_test.dart on request, never by a run of the
+// tests).
+// Every value is an invented TEST FIXTURE (db/support.dart).
 import 'dart:io';
 
 import 'package:drift/drift.dart';
@@ -29,9 +33,10 @@ import 'package:universal_ccr_checklist/data/db/open_local_database.dart';
 import 'package:universal_ccr_checklist/data/db/schema_upgrade.dart';
 
 import 'db/generated/schema.dart';
+import 'db/run_hash_storage_test.dart' show readByTheDocument;
 import 'db/support.dart';
 import 'immutability_test.dart'
-    show RunsFixture, expectRefused, makeFixture, rawOpen, runTables;
+    show expectRefused, makeFixture, rawOpen, runTables;
 
 /// The database of this version, seen as a next version whose migration
 /// rebuilds the table `runs` the way docs/step-7/database.md says: what a
@@ -91,22 +96,62 @@ Future<void> expectEveryHashMatches(LocalDatabase db, int closedRuns) async {
   expect(report.mismatches, isEmpty);
 }
 
-/// A file of version [version] holding a completed, an aborted and an open
-/// run, each with answers, values and warnings. Today only the current
-/// version can be written, by the layer itself; when version 2 comes, the
-/// file of version 1 must be written in the SQL of version 1 (with
-/// `verifier.schemaAt(1)`), and this function fails until it is.
-Future<RunsFixture> fixtureOfVersion(int version) async {
-  final current = AppDriftDatabase(NativeDatabase.memory());
-  final currentVersion = current.schemaVersion;
-  await current.close();
-  if (version != currentVersion) {
+/// The kept file of version [version]: a completed, an aborted and an open
+/// run, each with answers, values and warnings, written by the code of that
+/// version, which also stored the hashes (docs/step-7/database.md, "Adding a
+/// schema version"). Copied into a folder of the test, so that the kept file
+/// itself is never opened. Fails when no file is kept for [version].
+Directory keptFileOfVersion(int version) {
+  final kept = File('test/data/db/kept/closed_runs_v$version.sqlite');
+  if (!kept.existsSync()) {
     fail(
-      'no file of version $version with closed runs: write it in the SQL '
-      'of that version (docs/step-7/database.md, "Adding a schema version")',
+      'no kept file of version $version: write it with the code of that '
+      'version (docs/step-7/database.md, "Adding a schema version")',
     );
   }
-  return makeFixture();
+  final dir = testFolder();
+  kept.copySync(databaseFile(dir).path);
+  return dir;
+}
+
+/// Expects every hashed field (the columns of the table "Fields of version
+/// 1" of database.md) to hold a value in at least one row of each completed
+/// and aborted run of [file], but the reason of an abort in a completed run,
+/// which a CHECK keeps empty: a migration that loses any field of a closed
+/// run then changes its hash. Not every row: a value is about a cell or a
+/// battery, never both. Expects one completed and one aborted run.
+void expectEveryHashedFieldHolds(File file) {
+  final db = raw.sqlite3.open(file.path);
+  try {
+    final closed = db.select(
+      "SELECT id, status FROM runs WHERE status IN ('completed', 'aborted') "
+      'ORDER BY id',
+    );
+    expect(closed.map((r) => r['status']), ['completed', 'aborted']);
+    final columns = readByTheDocument();
+    expect(columns, isNotEmpty);
+    for (final run in closed) {
+      for (final column in columns) {
+        if (column == 'runs.abort_reason' && run['status'] == 'completed') {
+          continue;
+        }
+        final [table, name] = column.split('.');
+        final key = table == 'runs' ? 'id' : 'run_id';
+        final filled = db.select(
+          'SELECT count(*) AS n FROM "$table" WHERE $key = ? '
+          'AND "$name" IS NOT NULL',
+          [run['id']],
+        );
+        expect(
+          filled.single['n'],
+          greaterThan(0),
+          reason: '$column is NULL in the ${run['status']} run ${run['id']}',
+        );
+      }
+    }
+  } finally {
+    db.close();
+  }
 }
 
 /// The names of the entries of [type] in the schema of the file [file].
@@ -154,17 +199,27 @@ void main() {
       await db.close();
     });
 
-    test('CHK-37 a database of version $version holding a completed and an '
-        'aborted run upgrades to the current schema, and the hash of every '
-        'closed run still matches', () async {
-      final f = await fixtureOfVersion(version);
+    test('CHK-37 the kept file of version $version, holding a completed and '
+        'an aborted run whose hashes the code of version $version stored, '
+        'upgrades to the current schema: every hashed field still holds a '
+        'value, and the hash of every closed run, never computed again, still '
+        'matches', () async {
+      final dir = keptFileOfVersion(version);
+      final file = databaseFile(dir);
+      final before = raw.sqlite3.open(file.path);
+      expect(before.userVersion, version);
+      before.close();
       // Opening the file runs the migration from its version. The hash is
       // the check of the content: the columns may differ between versions.
-      final db = await openIn(f.dir);
+      final db = await openIn(dir);
       await expectEveryHashMatches(db, 2);
       await db.close();
-      final drift = AppDriftDatabase(NativeDatabase.memory());
-      final rawFile = raw.sqlite3.open(databaseFile(f.dir).path);
+      expectEveryHashedFieldHolds(file);
+      final drift = AppDriftDatabase(
+        NativeDatabase(file, setup: configureConnection),
+      );
+      await drift.validateDatabaseSchema();
+      final rawFile = raw.sqlite3.open(file.path);
       expect(rawFile.userVersion, drift.schemaVersion);
       rawFile.close();
       await drift.close();
@@ -209,6 +264,7 @@ void main() {
       'again', () async {
     final f = await makeFixture();
     final file = databaseFile(f.dir);
+    expectEveryHashedFieldHolds(file);
     final before = snapshot(file);
     expect(before['runs'], hasLength(3));
     expect(before['answer_values'], isNotEmpty);
@@ -257,6 +313,7 @@ void main() {
     final layer = DriftLocalDatabase(upgraded);
     await expectEveryHashMatches(layer, 2);
     await layer.close();
+    expectEveryHashedFieldHolds(file);
 
     // drift wrote the table again, under its own name.
     expect(rootPage(), isNot(runsBefore));
