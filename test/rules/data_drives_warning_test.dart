@@ -7,7 +7,11 @@
 // and each number of a formula, one number (or level, or kind) is changed
 // in a copy in memory, by a fixed step, in both directions; the judgement of
 // values placed just on each side of the old and of the new number must
-// move with it. Each probe first asserts the judgement with the file as
+// move with it. Each level and each limit of a part is also changed into
+// every other level, into the other side, and into the other answer of
+// whether its number itself raises it: the warning must take the level, the
+// side and the edge of the copy, and a value exactly on the number must
+// follow the edge. Each probe first asserts the judgement with the file as
 // shipped, so that a code that ignores the file fails, and a rule that kept
 // the old number somewhere fails after the change. A level, a rule or a
 // part limit for which no probe exists fails here: a new kind of value in
@@ -68,16 +72,58 @@ CellTypesFile _copy(
   generalRules: rules ?? file.generalRules,
 );
 
-BoundLimit _withNumber(BoundLimit b, ExactDecimal number) => BoundLimit(
-  level: b.level,
-  side: b.side,
-  numberRaises: b.numberRaises,
-  number: Known(number),
+/// [b] with the parts given in place of its own.
+BoundLimit _with(
+  BoundLimit b, {
+  ExactDecimal? number,
+  WarningLevel? level,
+  LimitSide? side,
+  bool? numberRaises,
+}) => BoundLimit(
+  level: level == null ? b.level : Known(level),
+  side: side == null ? b.side : Known(side),
+  numberRaises: numberRaises == null ? b.numberRaises : Known(numberRaises),
+  number: number == null ? b.number : Known(number),
   unit: b.unit,
   printed: b.printed,
   hardware: b.hardware,
   sources: b.sources,
 );
+
+/// Every change of [b] that a probe makes in the copy: its number one step
+/// up and one step down, its level into every other level, its side into
+/// the other one, and whether its number itself raises it into the other
+/// answer. The first is [b] as shipped.
+List<BoundLimit> _changes(BoundLimit b) {
+  final n = b.number.valueOrNull!;
+  final level = b.level.valueOrNull!;
+  final side = b.side.valueOrNull!;
+  return [
+    b,
+    _with(b, number: n + _step(n)),
+    _with(b, number: n - _step(n)),
+    for (final other in WarningLevel.values)
+      if (other != level) _with(b, level: other),
+    _with(b, side: side == LimitSide.low ? LimitSide.high : LimitSide.low),
+    _with(b, numberRaises: !b.numberRaises.valueOrNull!),
+  ];
+}
+
+/// Whether [v] raises [b], as the probe reads the bound: below its number
+/// (low) or above it (high), or equal to it when its number raises it.
+bool _raises(ExactDecimal v, BoundLimit b) {
+  final n = b.number.valueOrNull!;
+  final equal = v == n && b.numberRaises.valueOrNull!;
+  return b.side.valueOrNull! == LimitSide.low ? v < n || equal : v > n || equal;
+}
+
+/// The same for a date [d] and a limit date [limit].
+bool _reached(DateTime d, DateTime limit, BoundLimit b) {
+  final equal = d.isAtSameMomentAs(limit) && b.numberRaises.valueOrNull!;
+  return b.side.valueOrNull! == LimitSide.low
+      ? d.isBefore(limit) || equal
+      : d.isAfter(limit) || equal;
+}
 
 CellLevel _withLimit(CellLevel l, Limit limit) => CellLevel(
   id: l.id,
@@ -219,7 +265,6 @@ void main() {
     final type = level.cellType.valueOrNull ?? galvanic;
     final b = level.limit as BoundLimit;
     final n = b.number.valueOrNull!;
-    final side = b.side.valueOrNull!;
     // Only this level judges this reading of this type in the copy.
     final alone = _copy(
       file,
@@ -231,27 +276,40 @@ void main() {
             l,
       ],
     );
-    for (final changed in [n, n + _step(n), n - _step(n)]) {
+    for (final changed in _changes(b)) {
       final f = _copy(
         alone,
         levels: [
           for (final l in alone.levels)
-            l.id == level.id ? _withLimit(l, _withNumber(b, changed)) : l,
+            l.id == level.id ? _withLimit(l, changed) : l,
         ],
       );
-      for (final at in {n, changed}) {
-        for (final v in [at - _eps(n), at + _eps(n)]) {
-          final raised = reading(f, type, level.quantity, v).any(
-            (w) =>
-                w.limit.key == level.id &&
-                w.level == b.level.valueOrNull &&
-                w.cause == WarningCause.valueLimit,
-          );
+      final m = changed.number.valueOrNull!;
+      for (final at in {n, m}) {
+        for (final v in [at - _eps(n), at, at + _eps(n)]) {
+          final raised = reading(f, type, level.quantity, v)
+              .where(
+                (w) =>
+                    w.limit.key == level.id &&
+                    w.cause == WarningCause.valueLimit,
+              )
+              .toList();
+          final reason = '${level.id} changed to $changed, a reading of $v';
           expect(
             raised,
-            _beyond(v, side, changed),
-            reason: '${level.id} at $changed, a reading of $v',
+            hasLength(_raises(v, changed) ? 1 : 0),
+            reason: reason,
           );
+          for (final w in raised) {
+            expect(w.level, changed.level.valueOrNull, reason: reason);
+            expect(w.limit.side, changed.side.valueOrNull, reason: reason);
+            expect(w.limit.number, m, reason: reason);
+            expect(
+              w.limit.numberRaises,
+              changed.numberRaises.valueOrNull,
+              reason: reason,
+            );
+          }
         }
       }
     }
@@ -260,9 +318,8 @@ void main() {
   void probeAge(CellLevel level) {
     final type = level.cellType.valueOrNull ?? galvanic;
     final b = level.limit as BoundLimit;
-    final n = b.number.valueOrNull!;
     final unit = b.unit.valueOrNull!;
-    final count = int.parse('$n');
+    final count = int.parse('${b.number.valueOrNull!}');
     final manufacture = level.quantity == Quantity.ageFromManufacture;
     final cell = RunCell(
       cellId: 1,
@@ -272,31 +329,40 @@ void main() {
           ? MonthDate(_start.year, _start.month, _start.day)
           : null,
     );
-    for (final changed in [count, count + 1, count - 1]) {
+    for (final changed in _changes(b)) {
       final f = _copy(
         file,
         levels: [
           for (final l in file.levels)
-            l.id == level.id
-                ? _withLimit(l, _withNumber(b, ExactDecimal.fromInt(changed)))
-                : l,
+            l.id == level.id ? _withLimit(l, changed) : l,
         ],
       );
-      final limit = _plus(_start, changed, unit);
-      for (final at in {count, changed}) {
+      final now = int.parse('${changed.number.valueOrNull!}');
+      final limit = _plus(_start, now, unit);
+      for (final at in {count, now}) {
         final atLimit = _plus(_start, at, unit);
-        for (final d in [atLimit.subtract(_day), atLimit.add(_day)]) {
-          final raised = judgeCellAge(cell, type, f, _date(d)).warnings.any(
-            (w) =>
-                w.limit.key == level.id &&
-                w.cause == WarningCause.cellAge &&
-                w.level == b.level.valueOrNull,
-          );
+        for (final d in [atLimit.subtract(_day), atLimit, atLimit.add(_day)]) {
+          final raised = judgeCellAge(cell, type, f, _date(d)).warnings
+              .where(
+                (w) =>
+                    w.limit.key == level.id && w.cause == WarningCause.cellAge,
+              )
+              .toList();
+          final reason = '${level.id} changed to $changed, judged on $d';
           expect(
             raised,
-            d.isAfter(limit),
-            reason: '${level.id} at $changed $unit, judged on $d',
+            hasLength(_reached(d, limit, changed) ? 1 : 0),
+            reason: reason,
           );
+          for (final w in raised) {
+            expect(w.level, changed.level.valueOrNull, reason: reason);
+            expect(w.limit.side, changed.side.valueOrNull, reason: reason);
+            expect(
+              w.limit.numberRaises,
+              changed.numberRaises.valueOrNull,
+              reason: reason,
+            );
+          }
         }
       }
     }
@@ -305,26 +371,37 @@ void main() {
   void probeLinearityLimit(Limit limit) {
     final b = limit as BoundLimit;
     final n = b.number.valueOrNull!;
-    final side = b.side.valueOrNull!;
-    for (final changed in [n, n + _step(n), n - _step(n)]) {
+    for (final changed in _changes(b)) {
       final f = _withPart(
         file,
         parts.linearity.id,
-        (body) => _body(body, limits: [_withNumber(b, changed)]),
+        (body) => _body(body, limits: [changed]),
       );
-      for (final at in {n, changed}) {
-        for (final v in [at - _eps(n), at + _eps(n)]) {
-          final raised = linearityOf(f, airForHundred(f), v).warnings.any(
-            (w) =>
-                w.limit.key == linearityKey &&
-                w.cause == WarningCause.computedLimit &&
-                w.level == b.level.valueOrNull,
-          );
+      final m = changed.number.valueOrNull!;
+      for (final at in {n, m}) {
+        for (final v in [at - _eps(n), at, at + _eps(n)]) {
+          final raised = linearityOf(f, airForHundred(f), v).warnings
+              .where(
+                (w) =>
+                    w.limit.key == linearityKey &&
+                    w.cause == WarningCause.computedLimit,
+              )
+              .toList();
+          final reason = 'the linearity limit changed to $changed, $v';
           expect(
             raised,
-            _beyond(v, side, changed),
-            reason: 'the linearity limit at $changed, a linearity of $v',
+            hasLength(_raises(v, changed) ? 1 : 0),
+            reason: reason,
           );
+          for (final w in raised) {
+            expect(w.level, changed.level.valueOrNull, reason: reason);
+            expect(w.limit.side, changed.side.valueOrNull, reason: reason);
+            expect(
+              w.limit.numberRaises,
+              changed.numberRaises.valueOrNull,
+              reason: reason,
+            );
+          }
         }
       }
     }
