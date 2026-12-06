@@ -4,7 +4,7 @@ Started on 2026-12-05, during milestone M0. One list for every question that wai
 
 "I do not know" is a valid answer: the point then stays open. Silence accepts nothing.
 
-Where the labels come from: K = GitHub and tools; N = the sheets of 2026-12-04; R = the new reading of REQUIREMENTS.md ([requirements-findings.md](requirements-findings.md), which gives the quotes behind each R); U = the interface, raised by the reviewers of the first code; F = the content sheets: how they are validated, and rules that concern every unit ([FORMAT.md](../content/FORMAT.md) says how a sheet waits for one of these answers); W = sentences of REQUIREMENTS.md that are stale or unclear.
+Where the labels come from: K = GitHub and tools; N = the sheets of 2026-12-04; R = the new reading of REQUIREMENTS.md ([requirements-findings.md](requirements-findings.md), which gives the quotes behind each R); U = the interface, raised by the reviewers of the first code; F = the content sheets: how they are validated, and rules that concern every unit ([FORMAT.md](../content/FORMAT.md) says how a sheet waits for one of these answers); W = sentences of REQUIREMENTS.md that are stale or unclear; J = the rules that judge a run (milestone M3, [rules.md](rules.md), "Open points").
 
 ## Part 1: needed now (milestone M0 and the first content sheet)
 
@@ -233,6 +233,22 @@ Where the labels come from: K = GitHub and tools; N = the sheets of 2026-12-04; 
 
 - Arnaud:
 
+### The rules that judge a run (milestone M3)
+
+Raised by the rules of M3 on 2026-12-06 and not sent to you yet: they wait for one batch with the questions of the sheets (decision D20). Until you answer, the application records nothing for these cases; what it does meanwhile is in [rules.md](rules.md), "Open points" (O7, O10, O5).
+
+**J1. A timed test stopped early.** You wrote: "The time a test was really held is recorded." A timed test is stopped before the duration that its checklist gives, for example a positive check held for less than its 3 minutes. Is the time only recorded, or does it also raise a warning? If a warning: info, warning or critical?
+
+- Arnaud:
+
+**J2. A solid state sensor that reads 0 mV in air.** You wrote: "the age limit and the 75% linearity limit always apply." When a solid state sensor reads 0 mV in air, its linearity cannot be computed (the reading in air is the divisor). What does the application do then: no warning, or a warning? If a warning: info, warning or critical?
+
+- Arnaud:
+
+**J4. A cell without an installation date.** You wrote: "When a cell has no manufacture date, the warning from the manufacture date cannot be shown: a warning tells the user that the cell is missing its manufacture date, and it stays as long as the date is empty. It is an info (blue)." Does a cell without an installation date get a warning? If so, at which level? (It goes with R2, above: the cells created for a past checklist.)
+
+- Arnaud:
+
 ## Part 3: asked later, on a content sheet or at a gate
 
 These are listed so that nothing is lost. Each is asked when its sheet or its gate comes.
@@ -243,6 +259,7 @@ These are listed so that nothing is lost. Each is asked when its sheet or its ga
 - **F5.** Symbios, "O₂ Sensors Manufacture Date": typed at each run, or shown from the cells of the unit? On the Symbios sheet.
 - **F13.** If a field with a depth, a weight or a pressure in psi is kept from the KISS checklist, which unit? On the Sidewinder sheet.
 - **F15.** rEvo: "Negative test (start)" and, six lines lower, "Negative test ok?": which row carries the timer? On the rEvo sheet.
+- **J3.** You wrote: "a millivolt range printed by the model's checklist or manual does" (apply to a solid state sensor). When a diver has edited such a printed millivolt limit of a checklist, does the edited limit still apply to a solid state sensor? On the Symbios sheet, the first model with solid state sensors. (A millivolt limit of a checklist that neither its form nor its manual prints is not asked: your sentences decide that it does not apply: "if it does not, we use the 75% threshold by default".)
 - **After Q15 of the sheet of the application's texts** (the two closing lines are shown for "a scanned paper list" dated "the same day as the scan"): for a picture picked from the gallery, which day is the day of the scan; which date is compared, the one written on the paper or the date field after the review; and how a past checklist typed by hand is told from a run whose date was edited. At the milestone of the import (M7 and the import milestones of the plan).
 - **After Q21 of the sheet of the application's texts** ("a dismissed toast never comes back"): does that still hold when the language of the phone changes to another language that no diver checked, from Spanish to German for example? At the milestone of the settings (M4).
 - **After "The application follows the language of the phone."** (REQUIREMENTS.md, "Languages"): when the language of the phone is changed while the application runs, does the application change language at once, or at its next start? The test of today proves the language at start only. At the milestone of the settings (M4).
