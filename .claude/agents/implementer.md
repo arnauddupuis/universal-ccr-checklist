@@ -25,7 +25,7 @@ Where the plan marks a point as open, or disagrees with your task or with REQUIR
 
 1. Before any change, run `git branch --show-current` and `git merge-base --is-ancestor main HEAD`. If the first prints `main`, or the second does not exit 0, you are not in a worktree that holds the local `main`: stop, say which check failed, and print `git log --oneline -1` and `git rev-parse main`.
 2. Run every command in one Bash call that starts with `cd <absolute path of your worktree> &&`. A working directory set in one call is not kept for the next.
-3. When the Flutter project exists, run `/home/arnaud/Local_Installs/flutter/bin/flutter pub get` first: a new worktree has no packages.
+3. When the Flutter project exists, run `/home/arnaud/Local_Installs/flutter/bin/flutter pub get` first: a new worktree has no packages. It has no generated code either: `tools/check.sh` regenerates all of it. To analyse or test before that, run the commands of its step "the database" (when the project has `lib/data/db`) and `flutter gen-l10n`.
 4. Write the tests with the code, inside the files of your task.
 5. Run `tools/check.sh`. Fix your own code until it exits 0, within the rules below, or report why it does not. If it does not run the integration tests on the Linux target, run them too.
 

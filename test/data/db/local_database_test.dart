@@ -657,7 +657,10 @@ void main() {
       await db.close();
     });
 
-    test('CHK-33 "The diver can abort at any moment." (REQUIREMENTS.md, '
+    // The number of this requirement is left out on purpose: it belongs to
+    // milestone M7 (the screens), and tools/gate.py counts a requirement as
+    // proven wherever a test names it. This test proves the storage side only.
+    test('"The diver can abort at any moment." (REQUIREMENTS.md, '
         '"Checklists"): a run takes the frozen copy of its cell-type levels '
         'when it starts, so it can be aborted at once', () async {
       final dir = testFolder();
