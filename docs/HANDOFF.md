@@ -163,9 +163,11 @@ In progress when this was written (check each before relying on it; `git worktre
 
 ### Next
 
-1. **The content sheets (MC).** First his next answers on the sheet of the application's texts ("Do this first"); the Sidewinder sheet does not wait for them. Then the Sidewinder sheet, then the cell types sheet: one `content-drafter` per sheet, then one `domain-checker`, then one correction, then the view to Arnaud; no more rounds than that before he has read it. Give each drafter the points of [step-7/requirements-findings.md](step-7/requirements-findings.md), section 4, for its sheet, and check first that every general question it will meet is on Arnaud's list (F1, F2, F6, F16, F17, F18 are; the kind of the 3 minute default of the positive check is asked on the cell types sheet).
-2. **M1, the measurement of the import** (gate 3): a throwaway harness on a device with the two candidate engines, scored on the confirmed sheets (the six of step 2 and the two of 2026-12-04). First put the two new sheets into the reference data. Dismiss the lock screen of a cloud device before any test (`adb shell wm dismiss-keyguard`, `svc power stayon true`): the first device run lost a test to it.
-3. **M2, the data layer: its second wave** (see "Do this first"). M-3 of the findings is decided (D21); R2 stays open and blocks nothing; R3 (a depth inside a text, with the Imperial setting) comes with the units of depth of FORMAT.md.
+"Milestone M2 has met its gate", above, says what is next and what each later milestone inherits from M2. In short:
+
+1. **M3, the rules and the shipped cell types** (it can start now: it reads its values from the generated files, and needs no answer of Arnaud to be built). The plan gives it a `domain-checker` beside the reviewers.
+2. **M1, the measurement of the import** (gate 3): a throwaway harness on a device with the two candidate engines, scored on the confirmed sheets (the six of step 2 and the two of 2026-12-04). First put the two new sheets into the reference data. Its harness is a package of its own: the dependencies of the recognition engines must not enter the `pubspec.lock` of the application, which is pinned. Dismiss the lock screen of a cloud device before any test (`adb shell wm dismiss-keyguard`, `svc power stayon true`). At its end, a build that Arnaud tests on a real phone: run the durable saving test on it too (decision D34).
+3. **The content sheets (MC).** The Sidewinder draft and the sheet of the application's texts are in Arnaud's hands; the cell types draft is committed and was not sent to him (decision D20: its questions wait until he asks). The next sheets are those of the other units, in the order of the plan; each will meet the agenda of FORMAT.md above.
 
 The application ID is `io.github.arnauddupuis.universalccrchecklist` (A35 a). It is permanent after the first upload to Play; `tools/check.sh` checks it.
 
