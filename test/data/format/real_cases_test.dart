@@ -445,7 +445,8 @@ Map<String, Object?> cellCasesJson() => {
 /// hardware and undecided parts, the four rules, R7's role, tick, duration
 /// and printed durations, and the `Fills: W2 C3, C4` of R12. CHANGED: the
 /// texts; R12 keeps only its tick and its fills. LEFT OUT: `Limit V3: none`,
-/// which a file writes only with printed words; the `Shown` line of C3, a
+/// which a file writes only with printed words (docs/step-7/
+/// checklist-format.md, "Limits": `"none": true`, `printed` (required)); the `Shown` line of C3, a
 /// part filled by the diver, which the decoder refuses and no check of the
 /// sheets does (docs/step-7/checklist-format.md, "Refused by the decoder and
 /// by no check of the sheets"); the other blocks; and worksheet W3, which
