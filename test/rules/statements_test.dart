@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:universal_ccr_checklist/core/numbers/exact_decimal.dart';
 import 'package:universal_ccr_checklist/data/format/format_model.dart';
 import 'package:universal_ccr_checklist/data/format/format_values.dart';
+import 'package:universal_ccr_checklist/rules/computed.dart';
 import 'package:universal_ccr_checklist/rules/judge_run.dart';
 
 import 'support/trial.dart';
@@ -106,6 +107,16 @@ void main() {
         ..value('R8', 'C1', air, cell: 2)
         ..value('R9', 'C3', oxygen, cell: 2);
       final expected = ExactDecimal.fromBigInt(cut(air, oxygen), 3);
+      final computed = computePart('cell-types.WP24', t.parts, {
+        'cell-types.WP21': r.values[0],
+        'cell-types.WP23': r.values[1],
+      });
+      final shown = shownForLimits(
+        computed as Computed,
+        t.parts['cell-types.WP24']!,
+      );
+      expect((shown as ShownNumber).value, expected, reason: '$air $oxygen');
+      expect(shown.value.toString(), expected.toString());
       final judged = judgeRun(r.input(t));
       final raised = expected < ExactDecimal.parse('61.5');
       expect(judged.warnings.length, raised ? 1 : 0, reason: '$air $oxygen');

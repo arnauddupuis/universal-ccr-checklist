@@ -108,8 +108,9 @@ DurationResolution resolveDuration(
 ) {
   final durations = row.durations;
   StepDuration? chosen;
-  if (durations.length == 1 && durations.single.forRole == null) {
-    chosen = durations.single;
+  final single = durations.singleOrNull;
+  if (single != null && single.forRole == null) {
+    chosen = single;
   } else {
     for (final d in durations) {
       if (d.forRole == role) chosen = d;

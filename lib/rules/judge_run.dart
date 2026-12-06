@@ -88,6 +88,9 @@ final class _RunJudge {
   final List<_Placed<NotJudged>> _notJudged = [];
   int _seq = 0;
 
+  /// The cause given to an order that only compares places.
+  static final int _anyCause = WarningCause.valueLimit.index;
+
   late final List<ChecklistRow> _rows = [
     ...input.list.headers,
     for (final section in input.list.sections) ...section.rows,
@@ -295,7 +298,8 @@ final class _RunJudge {
     if (subject is! AboutCell) return;
     final first = _firstValueOfCell[subject.cellId];
     if (first == null ||
-        _orderOfValue(v, 0).compareTo(_orderOfValue(first, 0)) < 0) {
+        _orderOfValue(v, _anyCause).compareTo(_orderOfValue(first, _anyCause)) <
+            0) {
       _firstValueOfCell[subject.cellId] = v;
     }
     (_typesOfCell[subject.cellId] ??= {}).add(v.cellTypeKey);
@@ -954,7 +958,8 @@ final class _RunJudge {
       if (cell == null) continue;
       final types = _typesOfCell[cellId] ?? const <String?>{};
       final place = _placeOfValue(first);
-      if (types.length > 1) {
+      final frozen = types.toList();
+      if (frozen.any((type) => type != frozen.first)) {
         _unjudged(
           NotJudged(
             place: place,
