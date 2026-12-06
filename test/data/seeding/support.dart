@@ -42,6 +42,40 @@ List<ShippedFile> inventedFiles({
     ShippedFile(key, utf8.encode(fileText(value))),
 ];
 
+/// A cell types file with nothing undecided, INVENTED, in the state
+/// [sealed] or draft: one cell type, no level, no worksheet definition, no
+/// general rule.
+Map<String, Object?> decidedCellTypesJson({required bool sealed}) => {
+  ...head(
+    'cellTypes',
+    sheet: sealed ? sealedSheet('cell-types.md') : draftSheet('cell-types.md'),
+  ),
+  'version': 1,
+  'cellTypes': [
+    {
+      'id': 'cell-types.CT1',
+      'name': txt('Invented galvanic type'),
+      'kind': 'galvanic',
+    },
+  ],
+  'levels': <Object?>[],
+  'worksheetDefinitions': <Object?>[],
+  'generalRules': <Object?>[],
+};
+
+/// An application texts file with nothing undecided, INVENTED, in the state
+/// [sealed] or draft.
+Map<String, Object?> decidedAppTextsJson({required bool sealed}) => {
+  ...head(
+    'appTexts',
+    sheet: sealed ? sealedSheet('app-texts.md') : draftSheet('app-texts.md'),
+  ),
+  'version': 1,
+  'texts': [
+    {'id': 'app-texts.TX1', 'text': txt('Invented notice.')},
+  ],
+};
+
 /// Shipped files read from a list given by the test.
 class GivenShippedFiles implements ShippedFileSource {
   /// The files [files].

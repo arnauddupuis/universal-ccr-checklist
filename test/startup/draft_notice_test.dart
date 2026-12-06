@@ -33,39 +33,6 @@ import 'start_up_data_test.dart' show startOnData, temporaryFolder;
 
 final Finder _notice = find.byKey(const Key('draftNotice'));
 
-/// A cell types file with nothing undecided, INVENTED, in the state
-/// [sealed] or draft.
-Map<String, Object?> _decidedCellTypes({required bool sealed}) => {
-  ...head(
-    'cellTypes',
-    sheet: sealed ? sealedSheet('cell-types.md') : draftSheet('cell-types.md'),
-  ),
-  'version': 1,
-  'cellTypes': [
-    {
-      'id': 'cell-types.CT1',
-      'name': txt('Invented galvanic type'),
-      'kind': 'galvanic',
-    },
-  ],
-  'levels': <Object?>[],
-  'worksheetDefinitions': <Object?>[],
-  'generalRules': <Object?>[],
-};
-
-/// An application texts file with nothing undecided, INVENTED, in the state
-/// [sealed] or draft.
-Map<String, Object?> _decidedTexts({required bool sealed}) => {
-  ...head(
-    'appTexts',
-    sheet: sealed ? sealedSheet('app-texts.md') : draftSheet('app-texts.md'),
-  ),
-  'version': 1,
-  'texts': [
-    {'id': 'app-texts.TX1', 'text': txt('Invented notice.')},
-  ],
-};
-
 /// The files of assets/checklists/, as the application ships them.
 List<ShippedFile> _shippedOnDisk() {
   final files = [
@@ -79,6 +46,32 @@ List<ShippedFile> _shippedOnDisk() {
 
 void main() {
   final en = lookupAppLocalizations(const Locale('en'));
+
+  testWidgets('a model whose own sheet is a draft, over a sealed cell types '
+      'file and a sealed application texts file: the notice', (tester) async {
+    final location = TemporaryDatabaseLocation(temporaryFolder());
+    final data = await startOnData(
+      tester,
+      location,
+      inventedFiles(
+        cellTypes: decidedCellTypesJson(sealed: true),
+        appTexts: decidedAppTextsJson(sealed: true),
+        models: {
+          'mini.json': mutate(
+            sealedModelJson(),
+            r'$.sheet',
+            draftSheet('mini.md'),
+          ),
+        },
+      ),
+    );
+    try {
+      expect(find.text('Invented small rebreather'), findsOneWidget);
+      expect(_notice, findsOneWidget);
+    } finally {
+      await tester.runAsync(data.close);
+    }
+  });
 
   for (final (cellTypesSealed, textsSealed) in [
     (false, true),
@@ -96,8 +89,8 @@ void main() {
         tester,
         location,
         inventedFiles(
-          cellTypes: _decidedCellTypes(sealed: cellTypesSealed),
-          appTexts: _decidedTexts(sealed: textsSealed),
+          cellTypes: decidedCellTypesJson(sealed: cellTypesSealed),
+          appTexts: decidedAppTextsJson(sealed: textsSealed),
           models: {'mini.json': sealedModelJson()},
         ),
       );

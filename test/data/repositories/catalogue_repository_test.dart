@@ -34,6 +34,50 @@ Future<(LocalDatabase, CatalogueRepository)> _seeded(
 
 void main() {
   test(
+    'the notice of a draft unless the model, the cell types and the '
+    'application texts files are all sealed (review of part b, start-up 1): '
+    'over sealed shared files, a sealed model has none, a model whose own '
+    'sheet is a draft has it; over a draft shared file, a sealed model has '
+    'it (a shipped file that names no sheet is refused by the decoder)',
+    () async {
+      Future<bool> notice(
+        Map<String, Object?> model, {
+        bool cellTypesSealed = true,
+        bool textsSealed = true,
+      }) async {
+        final (db, catalogue) = await _seeded(
+          inventedFiles(
+            cellTypes: decidedCellTypesJson(sealed: cellTypesSealed),
+            appTexts: decidedAppTextsJson(sealed: textsSealed),
+            models: {'mini.json': model},
+          ),
+        );
+        final listed = (await catalogue.shippedModels()).single;
+        await db.close();
+        return listed.showsDraftNotice;
+      }
+
+      expect(await notice(sealedModelJson()), isFalse);
+      expect(
+        await notice(
+          mutate(sealedModelJson(), r'$.sheet', draftSheet('mini.md')),
+        ),
+        isTrue,
+      );
+      expect(
+        () => decodeShippedFiles(
+          inventedFiles(
+            models: {'mini.json': sealedModelJson()..remove('sheet')},
+          ),
+        ),
+        throwsA(isA<ShippedFilesException>()),
+      );
+      expect(await notice(sealedModelJson(), cellTypesSealed: false), isTrue);
+      expect(await notice(sealedModelJson(), textsSealed: false), isTrue);
+    },
+  );
+
+  test(
     'MOD-01b "Checklists are attached to a model.": each shipped model, '
     'by its identifier, with its lists in the order of its file, their '
     'titles and kinds as the file gives them, and the state of its sheet',
