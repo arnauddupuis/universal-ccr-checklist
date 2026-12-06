@@ -55,6 +55,28 @@ const Map<String, String> whole = {
   'U+FEFF at the end': 'Invented reason\uFEFF',
 };
 
+/// [text] with every ASCII letter replaced by the next one (z by a): a text
+/// of the same length, with its surrogates and U+FEFF at the same places.
+String twinOf(String text) => String.fromCharCodes([
+  for (final c in text.codeUnits)
+    if (c >= 0x61 && c <= 0x7A)
+      0x61 + (c - 0x61 + 1) % 26
+    else if (c >= 0x41 && c <= 0x5A)
+      0x41 + (c - 0x41 + 1) % 26
+    else
+      c,
+]);
+
+/// The error that [write] fails with; fails the test when it succeeds.
+Future<Object> _errorOf(Future<Object?> write) async {
+  try {
+    await write;
+  } on Object catch (e) {
+    return e;
+  }
+  fail('the write was not refused');
+}
+
 /// Refused with an [ArgumentError] about [name] that never holds the text
 /// [bad], nor the visible part of it that every invented text starts with
 /// (decision D7: what a diver typed stays out of errors and logs).
@@ -84,7 +106,7 @@ void main() {
     );
     final answer = (await db.answersOf(run)).single.id;
     for (final MapEntry(key: what, value: bad) in halves.entries) {
-      final writes = <String, Future<Object?> Function()>{
+      Map<String, Future<Object?> Function()> writesOf(String bad) => {
         'modelKey': () => db.addModel(
           NewModel(
             modelKey: bad,
@@ -210,10 +232,18 @@ void main() {
         'run cellTypesJson': 'cellTypesJson',
       };
       final before = everything(rawOpen(dir));
-      for (final MapEntry(key: field, value: write) in writes.entries) {
+      final twins = writesOf(twinOf(bad));
+      for (final MapEntry(key: field, value: write) in writesOf(bad).entries) {
         await expectLater(
           write(),
           _refusedText(names[field] ?? field, bad),
+          reason: '$field, $what',
+        );
+        // The same refusal for a text that differs in every letter: the
+        // error holds no part of the text (review of the corrections, N5).
+        expect(
+          '${await _errorOf(twins[field]!())}',
+          '${await _errorOf(write())}',
           reason: '$field, $what',
         );
       }
