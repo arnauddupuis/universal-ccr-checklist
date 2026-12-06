@@ -2,16 +2,25 @@
 
 State of the project for a session that starts with no memory of the previous ones. Read [CLAUDE.md](../CLAUDE.md) and [REQUIREMENTS.md](../REQUIREMENTS.md) first; this file only adds what they do not say.
 
-Last updated: 2026-12-05 (the clock of this machine, US Pacific time), in step 7: milestone M0 has met its gate and keeps it; Arnaud answered the sheet of the application's texts in five rounds and REQUIREMENTS.md follows his answers; he said "continue", and the first draft of the Sidewinder sheet is in his hands with 38 questions; next the cell types sheet, then M1 and M2.
+Last updated: 2026-12-05 (the clock of this machine, US Pacific time), in step 7: milestone M0 has met its gate and keeps it; Arnaud answered the sheet of the application's texts in five rounds and REQUIREMENTS.md follows his answers; the first draft of the Sidewinder sheet is in his hands with 38 questions, which made him ask when development starts; milestone M2 was started at once (decision D20).
 
 ## Do this first
 
-1. Run `git status`, `git diff`, `git log --oneline -15`, `git worktree list` and `git branch`. **Arnaud edits `docs/content/app-texts.md` himself,** and he may have edited `docs/step-7/questions-for-arnaud.md` too. Read his changes with `git diff`, never overwrite them, and do not commit a file he is editing before he says he has finished. Nothing was left running by the last session.
-2. Read, whole: CLAUDE.md, REQUIREMENTS.md, and the plan, [step-5/plan.md](step-5/plan.md). The plan is longer than one read: read it in two parts, so that you do not miss its end, where "Validation", "Open" and "Corrections of 2026-12-05" are (that last part has a second paragraph, added after his answers on the sheet).
-3. Read [step-7/last-message-to-arnaud.md](step-7/last-message-to-arnaud.md): it is the last message he got: the first draft of the Sidewinder sheet with its 38 questions. Still open from the message before it: his `ok` on the 19 texts of the application, F12, U14 (Q27 of the texts sheet waits for it), Q26 of that sheet, and W8. If he has not answered, show it to him again and ask where his answers stand. Do not ask again anything that is in "Answers from Arnaud" of the plan or that is already on his list.
-4. Read the rest of this file, then go on with "Next". Tell Arnaud in a few lines what you start with and how many agents you launch.
+**Arnaud is tired of questions (2026-12-05): "how many more thousand questions must you ask before we start developing a freaking checklist application???" Decision D20 is the rule now: develop; decide presentation and behaviour yourself and record it in `docs/step-7/decisions.md`; ask him only about diving content, in one batch per unit, when he wants it. Do not open a session with a list of questions, and do not show him the last message again unless he asks.**
 
-### The two sheets that are in his hands
+1. Run `git status`, `git diff`, `git log --oneline -15`, `git worktree list` and `git branch`. Arnaud edits `docs/content/*.md` and `docs/step-7/questions-for-arnaud.md` himself: read his changes with `git diff`, never overwrite them. **Milestone M2 was started: see "Pending" just below; worktrees and branches of implementers may exist.**
+2. Read, whole: CLAUDE.md, REQUIREMENTS.md, and the plan, [step-5/plan.md](step-5/plan.md), in two parts (its end holds "Validation", "Open" and "Corrections of 2026-12-05", which has a second paragraph).
+3. Read the rest of this file, then go on with "Next". Tell Arnaud in a few lines what you start with and how many agents you launch.
+
+### Pending when this was written: milestone M2, first wave
+
+Two `implementer` agents were working, each in its own worktree and branch (`git worktree list`): one on the database (`lib/data/db`, the schema of the plan's data model, immutability triggers, migrations, the durable write; it owns `pubspec.yaml` in this wave and adds the code generation step to `tools/check.sh`), one on the checklist file format (`lib/data/format`, the validator, the JSON Schema, `docs/step-7/checklist-format.md`). Their briefs are the script `m2-data-layer-wave-1` of that session.
+
+When they have reported: for each branch, give a `reviewer` a detached checkout of its last commit (and a `domain-checker` is not needed: no domain value is in this wave); correct through the same implementer in its worktree (merge `main` into the branch first); then merge one branch at a time into `main` and run `tools/check.sh` after each merge. Record the "Decisions taken" of each report in `docs/step-7/decisions.md`. Then the second wave: the generator from the content sheets to the checklist files (with `test/data/format_test.dart`, which encodes every draft sheet), the repositories and the seeding of shipped definitions, the hash and the frozen copy of a run with the hash checks of the migration test, and the device test that times a durable save. The gate of M2 is in [step-7/gates.md](step-7/gates.md).
+
+Then M1 (the measurement of the paper import: first put the two sheets of 2026-12-04 into the reference data) and M3.
+
+### The two sheets that are in his hands (they wait for him; they block no development)
 
 - **`docs/content/app-texts.md`:** its `Shown` lines are short plain statements since `f2ec67c` (decision D19; one `content-drafter`, two `domain-checker` agents, one correction). The 19 texts were sent to him in the chat for his `ok` (the last message but one: `git show 1ba4443:docs/step-7/last-message-to-arnaud.md`). F12 decides whether an `ok` in the chat counts. TX1 waits for U14, TX7, TX16, TX18 and TX19 for Q26, TX4 for W8.
 - **`docs/content/sidewinder.md`, a first draft** (`ee0cc5f`; one `content-drafter`, one `domain-checker` with 22 findings, one correction, not checked a second time): 49 rows, 38 questions, 6 proposed merges, none decided. The merged list and the 38 questions were sent to him in the chat (the last message). **No more rounds of agents on it before he has answered.** When he answers: record his words by script, one `content-drafter` in the blocks whose `Arnaud:` line is empty, the two checks, the reading copy `docs/step-7/views/sidewinder.view.md`, `tools/check.sh`, one commit; keep his chat message in a file of `docs/step-7/`, as `chat-2026-12-05-app-texts.md` does.
