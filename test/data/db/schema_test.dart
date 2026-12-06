@@ -35,6 +35,25 @@ void main() {
     }
   });
 
+  test('the lookups of the triggers on what a run points to, and on the key '
+      'of a new run, read an index, never every row of the history', () {
+    for (final (table, column) in [
+      ('runs', 'unit_id'),
+      ('runs', 'definition_id'),
+      ('answer_values', 'cell_id'),
+      ('answers', 'run_id'),
+      ('answer_values', 'run_id'),
+      ('recorded_warnings', 'run_id'),
+    ]) {
+      final plan = db
+          .select('EXPLAIN QUERY PLAN SELECT 1 FROM $table WHERE $column = 1')
+          .map((r) => r['detail'] as String)
+          .join('; ');
+      expect(plan, contains('USING'), reason: '$table.$column: $plan');
+      expect(plan, isNot(startsWith('SCAN')), reason: '$table.$column: $plan');
+    }
+  });
+
   test('no column is a floating point number (plan, row "Numbers": typed '
       'values are exact decimals, stored as scaled integers)', () {
     for (final t in tables()) {

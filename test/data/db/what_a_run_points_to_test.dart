@@ -366,6 +366,30 @@ void main() {
       expect(everything(db), leftBehind);
     });
 
+    test('MOD-02b ($mode) a run in progress that holds no answer yet cannot be '
+        'moved to another unit by REPLACE INTO runs either', () async {
+      final f = await makeFixture();
+      final db = rawOpen(f.dir);
+      final o = addOthers(db, f);
+      _setMode(db, foreignKeys, recursive);
+      final s = f.s;
+      cancel(db, f.open);
+      db.execute(
+        'INSERT INTO runs ($_runColumns) ${runOf(s.unitId, s.definitionId)}',
+      );
+      final run = db.lastInsertRowId;
+      final before = everything(db);
+      for (final verb in ['REPLACE', 'INSERT OR REPLACE']) {
+        expectRefusedBy(
+          db,
+          '$verb INTO runs ($_runColumns) '
+          '${runOf(o.unitId, s.definitionId, id: run)}',
+          _otherKey,
+        );
+      }
+      expect(everything(db), before);
+    });
+
     test('($mode) a value of a run in progress is about a cell within the '
         'number of cells that the run froze when it started', () async {
       final f = await makeFixture();
