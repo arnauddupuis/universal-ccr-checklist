@@ -413,11 +413,9 @@ final class _RunJudge {
               if (short.contains(stoppedCheckLevelRule)) stoppedCheckLevelRule,
               if (short.contains(stoppedTestLevelRule)) stoppedTestLevelRule,
             ],
-            // A duration left open may be short too (decision D37 (c)).
-            open: [
-              for (final o in notDecided)
-                if (o.why is WaitsFor) o,
-            ],
+            // A duration not decided may be short too (decision D37 (c)):
+            // its question, or why it cannot be read.
+            open: notDecided,
           );
         }
         final first = notDecided.firstOrNull;

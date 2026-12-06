@@ -850,6 +850,37 @@ void main() {
       ['warning/timedTestStopped/cell-types.GR11 @R12'],
       line: r'''| R11.53 | FIELD-58 | the row R12 with two roles undecided (`trial.Q50`, `trial.Q58`), `13 s, minimum`, passed, held 12 s | warning / timedTestStopped / `cell-types.GR11`, and nothing not judged: no answer names one role twice (the format: "none twice"), so every answer holds a check (before: info / `cell-types.GR10`, from the answer pre-breathe twice) | `warning/timedTestStopped/cell-types.GR11 @R12` |''',
     ),
+    RuleRow(
+      'R11.55',
+      'FIELD-58',
+      field58,
+      (t, r) {
+        r12(
+          t,
+          roles: const [StepRole.negativeCheck, StepRole.positiveCheck],
+          openRole: 'trial.Q50',
+          moreOpenRoles: const ['trial.Q58'],
+        );
+        r.answer('R12', AnswerState.passed, held: const Duration(seconds: 12));
+      },
+      ['warning/timedTestStopped/cell-types.GR11 @R12'],
+      line: r'''| R11.55 | FIELD-58 | the row R12 with the roles negative and positive decided and two roles undecided (`trial.Q50`, `trial.Q58`), `13 s, minimum`, passed, held 12 s | warning / timedTestStopped / `cell-types.GR11`, and nothing not judged: one role is left for two open roles, so no answer names each role once (a file the format refuses), and every answer is judged; the checks give GR11, the higher level; the function never throws | `warning/timedTestStopped/cell-types.GR11 @R12` |''',
+    ),
+    RuleRow(
+      'R11.56',
+      'FIELD-58',
+      field58,
+      (t, r) {
+        t.generalRules.remove('cell-types.GR21');
+        checkAndPreBreathe(t);
+        r.answer('R12', AnswerState.passed, held: const Duration(seconds: 12));
+      },
+      [
+        'info/timedTestStopped/cell-types.GR10 @R12',
+        'nj cell-types.GR11/generalRuleMissing raise @R12',
+      ],
+      line: r'''| R11.56 | FIELD-58 | GR21 absent from the file (the default of the negative check); the row of R11.47 at the levels of F, held 12 s | info / timedTestStopped / `cell-types.GR10`: the pre-breathe is short; and not judged `cell-types.GR11`, reason `generalRuleMissing`, wouldRaise true: the check may be short too, and its level is higher (decision 9.48) | `info/timedTestStopped/cell-types.GR10 @R12`; `nj cell-types.GR11/generalRuleMissing raise @R12` |''',
+    ),
   ]);
 
   test('a duration is returned in the unit the file gives', () {
