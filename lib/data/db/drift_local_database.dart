@@ -779,87 +779,111 @@ class DriftLocalDatabase implements LocalDatabase {
   ///
   /// This is the one reader of the hash: a later version of the schema
   /// changes how it reads its columns, never the canonical form.
+  ///
+  /// Every text is read as its bytes and decoded here, once SQLite has
+  /// finished stepping (`_rowsOf`): bytes that are not UTF-8 then fail
+  /// in Dart, never in the middle of a statement, which would be left half
+  /// read and would hold the file (review of the corrections, N2).
   Future<HashedRun?> _hashedRun(
     int runId, {
     ({String status, String? reason, int at})? closing,
   }) async {
-    final run = await (_db.select(
-      _db.runs,
-    )..where((r) => r.id.equals(runId))).getSingleOrNull();
+    final r = _db.runs;
+    final a = _db.answers;
+    final v = _db.answerValues;
+    final w = _db.recordedWarnings;
+    final run = (await _rowsOf(r, r.id.equals(runId))).singleOrNull;
     if (run == null) return null;
-    final answers = await (_db.select(
-      _db.answers,
-    )..where((a) => a.runId.equals(runId))).get();
-    final values = await (_db.select(
-      _db.answerValues,
-    )..where((v) => v.runId.equals(runId))).get();
-    final warnings = await (_db.select(
-      _db.recordedWarnings,
-    )..where((w) => w.runId.equals(runId))).get();
+    final answers = await _rowsOf(a, a.runId.equals(runId));
+    final values = await _rowsOf(v, v.runId.equals(runId));
+    final warnings = await _rowsOf(w, w.runId.equals(runId));
     return HashedRun(
-      unitId: run.unitId,
-      definitionId: run.definitionId,
-      status: closing?.status ?? run.status,
-      abortReason: closing == null ? run.abortReason : closing.reason,
-      date: run.runDate,
-      time: run.runTime,
-      diverName: run.diverName,
-      origin: run.origin,
-      notes: run.notes,
-      location: run.location,
-      buddy: run.buddy,
-      definitionJson: run.definitionJson,
-      cellTypesJson: run.cellTypesJson,
-      altered: run.altered,
-      definitionOrigin: run.definitionOrigin,
-      unitCellCount: run.unitCellCount,
-      unitHardwareOptions: _texts(run.unitHardwareOptionsJson),
-      startedAt: run.startedAt,
-      lastChangedAt: closing?.at ?? run.lastChangedAt,
+      unitId: run.integer(r.unitId)!,
+      definitionId: run.integer(r.definitionId)!,
+      status: closing?.status ?? run.text(r.status)!,
+      abortReason: closing == null ? run.text(r.abortReason) : closing.reason,
+      date: run.text(r.runDate)!,
+      time: run.text(r.runTime),
+      diverName: run.text(r.diverName),
+      origin: run.text(r.origin)!,
+      notes: run.text(r.notes),
+      location: run.text(r.location),
+      buddy: run.text(r.buddy),
+      definitionJson: run.text(r.definitionJson)!,
+      cellTypesJson: run.text(r.cellTypesJson)!,
+      altered: run.integer(r.altered)!,
+      definitionOrigin: run.text(r.definitionOrigin)!,
+      unitCellCount: run.integer(r.unitCellCount)!,
+      unitHardwareOptions: _texts(run.text(r.unitHardwareOptionsJson)!),
+      startedAt: run.integer(r.startedAt)!,
+      lastChangedAt: closing?.at ?? run.integer(r.lastChangedAt)!,
       answers: [
-        for (final a in answers)
+        for (final row in answers)
           HashedAnswer(
-            id: a.id,
-            stepKey: a.stepKey,
-            state: a.state,
-            timerStartedAt: a.timerStartedAt,
-            heldMs: a.heldMs,
+            id: row.integer(a.id)!,
+            stepKey: row.text(a.stepKey)!,
+            state: row.text(a.state)!,
+            timerStartedAt: row.integer(a.timerStartedAt),
+            heldMs: row.integer(a.heldMs),
           ),
       ],
       values: [
-        for (final v in values)
+        for (final row in values)
           HashedValue(
-            id: v.id,
-            answerId: v.answerId,
-            valueKey: v.valueKey,
-            cellId: v.cellId,
-            cellPosition: v.cellPosition,
-            cellTypeKey: v.cellTypeKey,
-            cellTechnology: v.cellTechnology,
-            batteryName: v.batteryName,
-            numberUnscaled: v.numberUnscaled,
-            numberScale: v.numberScale,
-            text: v.textValue,
+            id: row.integer(v.id)!,
+            answerId: row.integer(v.answerId)!,
+            valueKey: row.text(v.valueKey)!,
+            cellId: row.integer(v.cellId),
+            cellPosition: row.integer(v.cellPosition),
+            cellTypeKey: row.text(v.cellTypeKey),
+            cellTechnology: row.text(v.cellTechnology),
+            batteryName: row.text(v.batteryName),
+            numberUnscaled: row.integer(v.numberUnscaled),
+            numberScale: row.integer(v.numberScale),
+            text: row.text(v.textValue),
           ),
       ],
       warnings: [
-        for (final w in warnings)
+        for (final row in warnings)
           HashedWarning(
-            answerId: w.answerId,
-            answerValueId: w.answerValueId,
-            level: w.level,
-            cause: w.cause,
-            limitKey: w.limitKey,
-            limitSide: w.limitSide,
-            limitUnscaled: w.limitUnscaled,
-            limitScale: w.limitScale,
-            limitUnit: w.limitUnit,
-            limitNumberRaisesLevel: w.limitNumberRaisesLevel,
-            limitSource: w.limitSource,
-            limitEditedByUser: w.limitEditedByUser,
+            answerId: row.integer(w.answerId),
+            answerValueId: row.integer(w.answerValueId),
+            level: row.text(w.level)!,
+            cause: row.text(w.cause)!,
+            limitKey: row.text(w.limitKey),
+            limitSide: row.text(w.limitSide),
+            limitUnscaled: row.integer(w.limitUnscaled),
+            limitScale: row.integer(w.limitScale),
+            limitUnit: row.text(w.limitUnit),
+            limitNumberRaisesLevel: row.integer(w.limitNumberRaisesLevel),
+            limitSource: row.text(w.limitSource),
+            limitEditedByUser: row.integer(w.limitEditedByUser)!,
           ),
       ],
     );
+  }
+
+  /// The rows of [table] that [where] keeps, with every column, each text
+  /// read as its bytes (`CAST(... AS BLOB)`), so that SQLite hands over
+  /// bytes and nothing is decoded while it steps.
+  Future<List<_StoredRow>> _rowsOf(
+    TableInfo<Table, Object?> table,
+    Expression<bool> where,
+  ) async {
+    final bytes = <String, Expression<Uint8List>>{};
+    final columns = <Expression<Object>>[
+      for (final column in table.$columns)
+        if (column is GeneratedColumn<String>)
+          bytes[column.name] = column.cast<Uint8List>(DriftSqlType.blob)
+        else
+          column,
+    ];
+    final rows =
+        await (_db.selectOnly(table)
+              ..addColumns(columns)
+              ..where(where))
+            .get();
+    return [for (final row in rows) _StoredRow(row, bytes)];
   }
 
   @override
@@ -925,18 +949,14 @@ class DriftLocalDatabase implements LocalDatabase {
     int? storedForm;
     String? computed;
     try {
+      final hash = _db.runs.contentHash.cast<Uint8List>(DriftSqlType.blob);
       final row =
           await (_db.selectOnly(_db.runs)
-                ..addColumns([_db.runs.contentHashForm])
+                ..addColumns([_db.runs.contentHashForm, hash])
                 ..where(_db.runs.id.equals(runId)))
               .getSingle();
       storedForm = row.read(_db.runs.contentHashForm);
-      final hash =
-          await (_db.selectOnly(_db.runs)
-                ..addColumns([_db.runs.contentHash])
-                ..where(_db.runs.id.equals(runId)))
-              .getSingle();
-      storedHash = hash.read(_db.runs.contentHash);
+      storedHash = _decodeStored(row.read(hash));
       if (storedForm == currentRunHashForm) {
         computed = runContentHash((await _hashedRun(runId))!);
       }
@@ -1171,13 +1191,60 @@ bool _isFailureOfSqlite(Object error) =>
     (error is DriftRemoteException ? error.remoteCause : error)
         is SqliteException;
 
-/// Throws an [ArgumentError], before anything is written, when [text] holds
-/// half of a character: a lone UTF-16 surrogate, which UTF-8 cannot encode,
-/// so that SQLite would store U+FFFD in its place and the text would be
-/// changed without a word. The text itself is not put in the error: a diver
-/// typed it. [name] says which text it is.
+/// A row read by `_rowsOf`: its integers as SQLite gives them, its texts
+/// as their stored bytes, decoded only when asked.
+final class _StoredRow {
+  _StoredRow(this._row, this._bytes);
+
+  final TypedResult _row;
+  final Map<String, Expression<Uint8List>> _bytes;
+
+  int? integer(GeneratedColumn<int> column) => _row.read(column);
+
+  /// The text of [column] exactly as stored; a [FormatException] when its
+  /// bytes are not UTF-8.
+  String? text(GeneratedColumn<String> column) =>
+      _decodeStored(_row.read(_bytes[column.name]!));
+}
+
+/// The byte order mark, U+FEFF, as a character and as UTF-8.
+const String _byteOrderMark = '﻿';
+const List<int> _byteOrderMarkUtf8 = [0xEF, 0xBB, 0xBF];
+
+/// The text whose UTF-8 bytes are [bytes], exactly: a [FormatException] when
+/// they are not UTF-8. Dart's decoder drops one leading U+FEFF; it is put
+/// back, so that a text stored with one is read as it is stored.
+String? _decodeStored(Uint8List? bytes) {
+  if (bytes == null) return null;
+  final text = utf8.decode(bytes);
+  final leadingMark =
+      bytes.length >= _byteOrderMarkUtf8.length &&
+      bytes[0] == _byteOrderMarkUtf8[0] &&
+      bytes[1] == _byteOrderMarkUtf8[1] &&
+      bytes[2] == _byteOrderMarkUtf8[2];
+  return leadingMark ? '$_byteOrderMark$text' : text;
+}
+
+/// Throws an [ArgumentError], before anything is written, when [text] cannot
+/// be stored and read back exactly as it is given:
+/// - it holds half of a character, a lone UTF-16 surrogate, which UTF-8
+///   cannot encode, so that SQLite would store U+FFFD in its place;
+/// - it starts with U+FEFF, which SQLite stores but which Dart's UTF-8
+///   decoder, the one that reads every text of the database, drops when the
+///   text is read back (review of the corrections, N1).
+///
+/// Either way the text would be changed without a word. The text itself is
+/// not put in the error: a diver typed it (decision D7). [name] says which
+/// text it is.
 void _storable(String? text, String name) {
   if (text == null) return;
+  if (text.startsWith(_byteOrderMark)) {
+    throw ArgumentError(
+      'starts with U+FEFF (a byte order mark), which the database cannot '
+      'give back as it is',
+      name,
+    );
+  }
   for (var i = 0; i < text.length; i++) {
     final unit = text.codeUnitAt(i);
     if (unit < 0xD800 || unit > 0xDFFF) continue;

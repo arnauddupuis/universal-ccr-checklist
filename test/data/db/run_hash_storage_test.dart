@@ -412,6 +412,109 @@ void main() {
     await layer.close();
   });
 
+  test('CHK-37 after the verification met a run that it cannot read, the '
+      'last one it lists, the layer still writes once another connection has '
+      'written: no statement is left half read', () async {
+    final f = await makeFixture();
+    final layer = await openIn(f.dir);
+    final db = behindTheTriggers(f);
+    // The aborted run is the last one that the verification lists: no sound
+    // run is read after it, which would reset a statement left half read.
+    final listed = db
+        .select(
+          "SELECT id FROM runs WHERE status <> 'in_progress' "
+          'OR content_hash IS NOT NULL ORDER BY id',
+        )
+        .map((r) => r['id'] as int)
+        .toList();
+    expect(listed.last, f.aborted);
+    var n = 0;
+    for (final (table, column, where) in [
+      ('runs', 'notes', 'id = ?'),
+      ('runs', 'content_hash', 'id = ?'),
+      ('recorded_warnings', 'cause', 'run_id = ?'),
+    ]) {
+      final what = '$table.$column';
+      db.execute(
+        "UPDATE \"$table\" SET \"$column\" = CAST(x'ff' AS TEXT) WHERE $where",
+        [f.aborted],
+      );
+      for (final verify in <Future<Object?> Function()>[
+        layer.verifyClosedRunHashes,
+        () => layer.verifyRunHash(f.aborted),
+      ]) {
+        await verify();
+        // Another connection writes, then the layer writes.
+        db.execute('UPDATE units SET name = ? WHERE id = ?', [
+          'Invented name ${n++}',
+          f.s.unitId,
+        ]);
+        await layer.saveRunText(f.open, RunTextField.notes, 'Invented $n');
+      }
+      final report = await layer.verifyClosedRunHashes();
+      expect(report.checkedRuns, 2, reason: what);
+      expect(report.mismatches.map((m) => m.runId), [f.aborted], reason: what);
+      expect(report.mismatches.single.computedHash, isNull, reason: what);
+    }
+    db.execute('UPDATE units SET name = ? WHERE id = ?', [
+      'Invented last name',
+      f.s.unitId,
+    ]);
+    await layer.completeRun(f.open);
+    final report = await layer.verifyClosedRunHashes();
+    expect(report.checkedRuns, 3);
+    expect(report.mismatches.map((m) => m.runId), [f.aborted]);
+    expect(await layer.verifyRunHash(f.open), isNull);
+    await layer.close();
+  });
+
+  test('CHK-37 a U+FEFF put in front of a text of a closed run behind the '
+      'triggers is found: the verification reads every text as it is '
+      'stored', () async {
+    final f = await makeFixture();
+    final layer = await openIn(f.dir);
+    final db = behindTheTriggers(f);
+    for (final (table, column) in [
+      ('runs', 'notes'),
+      ('answer_values', 'text_value'),
+      ('recorded_warnings', 'cause'),
+    ]) {
+      final what = '$table.$column';
+      final key = table == 'runs' ? 'id' : 'run_id';
+      db.execute(
+        "UPDATE \"$table\" SET \"$column\" = CAST(x'efbbbf' AS TEXT) || "
+        '"$column" WHERE $key = ? AND "$column" IS NOT NULL',
+        [f.completed],
+      );
+      final mismatch = await layer.verifyRunHash(f.completed);
+      expect(mismatch, isNotNull, reason: what);
+      expect(mismatch!.computedHash, isNotNull, reason: what);
+      db.execute(
+        'UPDATE "$table" SET "$column" = substr("$column", 2) '
+        'WHERE $key = ? AND "$column" IS NOT NULL',
+        [f.completed],
+      );
+      expect(await layer.verifyRunHash(f.completed), isNull, reason: what);
+    }
+    await layer.close();
+  });
+
+  test('a failure of SQLite itself while the runs are checked (a run table '
+      'dropped behind the triggers) is thrown, not reported as a mismatch '
+      'of every run', () async {
+    final f = await makeFixture();
+    final layer = await openIn(f.dir);
+    behindTheTriggers(f).execute('DROP TABLE recorded_warnings');
+    final failure = isA<DatabaseFailureException>().having(
+      (e) => e.message,
+      'message',
+      contains('no such table'),
+    );
+    await expectLater(layer.verifyClosedRunHashes(), throwsA(failure));
+    await expectLater(layer.verifyRunHash(f.completed), throwsA(failure));
+    await layer.close();
+  });
+
   test('the identifiers of what a run points to (its unit, its definition, '
       'the cell of a value) are in the canonical form: numbering one of them '
       'again, every pointer followed, is found; the identifiers of the rows '
@@ -433,6 +536,8 @@ void main() {
         true,
         [
           'UPDATE checklist_definitions SET id = id + 100',
+          'UPDATE checklist_definitions '
+              'SET copied_from_id = copied_from_id + 100',
           'UPDATE runs SET definition_id = definition_id + 100',
         ],
       ),

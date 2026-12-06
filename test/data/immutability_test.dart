@@ -222,12 +222,41 @@ class RunsFixture {
 
 /// A database file with a completed run, an aborted run and a run in
 /// progress, each with an answer, values and a warning. Closed afterwards.
+/// The kept file of the schema is this file (db/kept/kept_file_test.dart).
+///
+/// The closed runs hold no default value where a default could stand
+/// (review of the corrections, N3): they run a created definition that the
+/// user altered from the shipped one, they are typed from paper with a copy
+/// of the levels that is not empty (`closedRun`), and the clock of the
+/// database moves one invented second at each reading, so that each run
+/// closes after it started.
 Future<RunsFixture> makeFixture() async {
   final dir = testFolder();
-  final db = await openIn(dir);
+  var seconds = 0;
+  final db = await openLocalDatabaseAt(
+    dir,
+    () => fixedNow().add(Duration(seconds: seconds++)),
+  );
   final s = await seed(db);
-  final completed = await closedRun(db, s, aborted: false);
-  final aborted = await closedRun(db, s, aborted: true);
+  final created = await db.addDefinition(
+    NewDefinition(
+      modelId: s.modelId,
+      definitionKey: 'invented-model.predive',
+      version: '1',
+      kind: DefinitionKind.checklist,
+      origin: Origin.created,
+      altered: true,
+      copiedFromId: s.definitionId,
+      bodyJson: '{"invented": "altered fixture"}',
+    ),
+  );
+  final completed = await closedRun(
+    db,
+    s,
+    aborted: false,
+    definitionId: created,
+  );
+  final aborted = await closedRun(db, s, aborted: true, definitionId: created);
   final open = await startInventedRun(db, s);
   await db.saveStepState(open, 'invented.R1', StepState.passed);
   final v = await db.saveValue(

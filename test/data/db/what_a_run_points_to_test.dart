@@ -673,6 +673,18 @@ void main() {
       'still be deleted', () async {
     final f = await makeFixture();
     final db = rawOpen(f.dir)..execute('PRAGMA foreign_keys = ON');
+    const tables = ['cells', 'units', 'checklist_definitions', 'models'];
+    int count(String t) =>
+        db.select('SELECT count(*) AS n FROM "$t"').single['n'] as int;
+    // The rows of the fixture, which runs point to: the shipped definition
+    // and the created one copied from it, one of each of the others.
+    final before = {for (final t in tables) t: count(t)};
+    expect(before, {
+      'cells': 1,
+      'units': 1,
+      'checklist_definitions': 2,
+      'models': 1,
+    });
     final o = addOthers(db, f);
     db
       ..execute('DELETE FROM cells WHERE id = ${o.cellId}')
@@ -682,12 +694,8 @@ void main() {
         'DELETE FROM checklist_definitions WHERE id = ${o.definitionId}',
       )
       ..execute('DELETE FROM models WHERE id = ${o.modelId}');
-    for (final t in ['cells', 'units', 'checklist_definitions', 'models']) {
-      expect(
-        db.select('SELECT count(*) AS n FROM "$t"').single['n'],
-        1,
-        reason: t,
-      );
+    for (final t in tables) {
+      expect(count(t), before[t], reason: t);
     }
   });
 }

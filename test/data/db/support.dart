@@ -147,19 +147,45 @@ Future<int> startInventedRun(LocalDatabase db, Seeded s) => db.startRun(
   ),
 );
 
+/// An invented frozen copy of the cell-type levels that is not empty, for
+/// the closed runs of [closedRun]: invented keys and numbers, in no format
+/// that the application reads (this layer never reads it).
+const String inventedLevelsJson =
+    '[{"invented-type":"invented-type","levels":'
+    '[{"invented-level":"invented-level","value":"7.25"}]}]';
+
 /// A run of [s] that holds a value in every field of the canonical form of
 /// its hash (docs/step-7/database.md, "Fields of version 1"): its texts, a
 /// timer and the time held, a value about a cell, a value about a battery
-/// with a number and a text, and a warning about the answer and the value
-/// with a whole limit edited by the user; then completed ([aborted] false)
-/// or aborted, with a reason. So that a migration that loses any field of a
-/// closed run changes its hash. Returns its identifier.
+/// with a number and a text, a warning about the answer and the value with a
+/// whole limit edited by the user and a warning of another level on the
+/// other side; then completed ([aborted] false) or aborted, with a reason.
+/// So that a migration that loses any field of a closed run changes its
+/// hash.
+///
+/// Where a field has a value that a default would also give, the run holds
+/// another one (review of the corrections, N3): it is typed from paper, its
+/// copy of the levels is not empty, and it runs [definitionId] when given (a
+/// created, altered definition in `makeFixture`). Its closing instant comes
+/// after its start only on a database whose clock moves (`makeFixture`).
+/// Returns its identifier.
 Future<int> closedRun(
   LocalDatabase db,
   Seeded s, {
   required bool aborted,
+  int? definitionId,
 }) async {
-  final runId = await startInventedRun(db, s);
+  final runId = await db.startRun(
+    NewRun(
+      unitId: s.unitId,
+      definitionId: definitionId ?? s.definitionId,
+      date: CalendarDate(2026, 1, 2),
+      time: ClockTime(3, 4),
+      origin: RunOrigin.typed,
+      diverName: 'Invented diver',
+      cellTypesJson: inventedLevelsJson,
+    ),
+  );
   await db.saveRunText(runId, RunTextField.notes, 'Invented notes');
   await db.saveRunText(runId, RunTextField.location, 'Invented location');
   await db.saveRunText(runId, RunTextField.buddy, 'Invented buddy');
@@ -201,6 +227,23 @@ Future<int> closedRun(
         numberRaisesLevel: true,
         source: 'user',
         editedByUser: true,
+      ),
+    ),
+  );
+  await db.recordWarning(
+    NewWarning(
+      runId: runId,
+      level: WarningLevel.critical,
+      cause: 'invented-other-cause',
+      answerId: answers.first.id,
+      limit: AppliedLimit(
+        limitKey: 'invented-other-limit',
+        side: LimitSide.high,
+        value: ExactDecimal.parse('12.5'),
+        unit: 'V',
+        numberRaisesLevel: false,
+        source: 'printed',
+        editedByUser: false,
       ),
     ),
   );

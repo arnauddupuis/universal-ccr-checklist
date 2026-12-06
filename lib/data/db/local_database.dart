@@ -1251,10 +1251,13 @@ class ConnectionSettings with _ValueEquality {
 ///
 /// Every text that a method writes (a key, a name, a JSON text, a step or a
 /// value key, a battery name, a text of a run or of a value, a cause, a
-/// reason...) is stored exactly as it is given, or refused: a text that holds
-/// half of a character (a lone UTF-16 surrogate, which UTF-8 cannot encode
-/// and SQLite would store as U+FFFD) is an [ArgumentError], thrown before
-/// anything is written, so that what a diver typed is never silently changed.
+/// reason...) is stored and read back exactly as it is given, or refused: a
+/// text that holds half of a character (a lone UTF-16 surrogate, which UTF-8
+/// cannot encode and SQLite would store as U+FFFD), or that starts with
+/// U+FEFF (which SQLite stores but Dart's UTF-8 decoder drops when the text
+/// is read back), is an [ArgumentError], thrown before anything is written,
+/// so that what a diver typed is never silently changed. The error does not
+/// hold the text.
 abstract interface class LocalDatabase {
   /// Adds a model with its numbers of cells and hardware options. Throws a
   /// [ConstraintViolationException] for a key that exists already

@@ -120,6 +120,10 @@ Directory keptFileOfVersion(int version) {
 /// which a CHECK keeps empty: a migration that loses any field of a closed
 /// run then changes its hash. Not every row: a value is about a cell or a
 /// battery, never both. Expects one completed and one aborted run.
+///
+/// Also expects each closed run to hold, where a default could stand, a
+/// value that no default gives (review of the corrections, N3): a migration
+/// that writes the default of such a field then changes the hash too.
 void expectEveryHashedFieldHolds(File file) {
   final db = raw.sqlite3.open(file.path);
   try {
@@ -128,6 +132,30 @@ void expectEveryHashedFieldHolds(File file) {
       'ORDER BY id',
     );
     expect(closed.map((r) => r['status']), ['completed', 'aborted']);
+    for (final run in closed) {
+      final r = db.select(
+        'SELECT altered, definition_origin, origin, cell_types_json, '
+        'started_at, last_changed_at, '
+        '(SELECT count(DISTINCT level) FROM recorded_warnings '
+        '  WHERE run_id = runs.id) AS levels, '
+        '(SELECT count(DISTINCT limit_side) FROM recorded_warnings '
+        '  WHERE run_id = runs.id) AS sides '
+        'FROM runs WHERE id = ?',
+        [run['id']],
+      ).single;
+      final what = 'the ${run['status']} run ${run['id']}';
+      expect(r['altered'], 1, reason: '$what: altered');
+      expect(r['definition_origin'], isNot('shipped'), reason: what);
+      expect(r['origin'], isNot('app'), reason: what);
+      expect(r['cell_types_json'], isNot('[]'), reason: what);
+      expect(
+        r['last_changed_at'],
+        greaterThan(r['started_at'] as int),
+        reason: '$what: closed after its start',
+      );
+      expect(r['levels'], greaterThan(1), reason: '$what: levels');
+      expect(r['sides'], 2, reason: '$what: sides');
+    }
     final columns = readByTheDocument();
     expect(columns, isNotEmpty);
     for (final run in closed) {
