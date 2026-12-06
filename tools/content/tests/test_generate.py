@@ -3,9 +3,12 @@
   python3 -I -B -m unittest discover -s tools/content/tests
 
 The sheets of the fixtures folder are INVENTED (see test_sheet.py): no text, number or rule in them is about
-diving. "The workable sample" is a copy of fixtures/sample-unit.md with two edits made by these tests: the
-"Shown" line of the column C3, filled by the diver, is taken out, and the worksheet W3 gets one column, C6,
-filled by the row R14. As it stands, the sample is refused by the generator for both (tests below).
+diving. "The workable sample" is a copy of fixtures/sample-unit.md with edits made by these tests: the "Shown" line of
+the column C3, filled by the diver, is taken out, and the worksheet W3 gets one column, C6, filled by the row
+R14 (as it stands, the sample is refused by the generator for both, tests below); and three forms that no
+other sheet has are added: a tolerance "or more" and a tolerance whose number has more digits than a binary
+floating point number holds (V2), a worksheet "Printed limit" with its "Rule" (W2), a column "Limit: none"
+after a printed limit (C3), and a "MANUAL" origin on a duration (R7). test/data/format/draft_sheets_test.dart makes the same edits.
 
 The real sheets of docs/content are generated too, and only properties that no answer of Arnaud changes are
 asserted on them: they are generated, their state is the state of the sheet, no "? (Qn)" is written as a
@@ -46,7 +49,26 @@ def workable(text):
                       '- Duration: none\n- Hardware: always\n',
                 '- Source: as printed, SAMPLE S1.7\n- Step: mandatory\n- Value: none\n- Limit: none\n'
                 '- Duration: none\n- Hardware: always\n- Fills: W3 C6\n')
-    return once(text, '- About: W3, C2, C4\n', '- About: W3, C2, C4, C6\n')
+    text = once(text, '- About: W3, C2, C4\n', '- About: W3, C2, C4, C6\n')
+    return added_forms(text)
+
+
+def added_forms(text):
+    """Three forms of the format that no other sheet has (see the docstring)."""
+    text = once(text, '- Duration: 11 min, minimum, keep going yes\n  - Origin: PRINTED SAMPLE S1.2 "sample wait 11"\n',
+                '- Duration: 11 min, minimum, keep going yes\n  - Origin: PRINTED SAMPLE S1.2 "sample wait 11"\n'
+                '  - Origin: MANUAL M2\n')
+    text = once(text, '- Limit V2: ? (Q2) when ? (Q2) 7 ? (Q2)\n  - Origin: PROPOSED\n',
+                '- Limit V2: ? (Q2) when ? (Q2) 7 ? (Q2)\n  - Origin: PROPOSED\n'
+                '- Limit V2: critical when 7 bar or more from 11 bar\n  - Origin: PROPOSED\n'
+                '- Limit V2: info when more than 0.1234567890123456789 bar from 7 bar\n  - Origin: PROPOSED\n')
+    text = once(text, '- Definition: printed table\n- Rule: warning when C3 at or above C4\n',
+                '- Definition: printed table\n- Printed limit: SAMPLE S1.2 "(sample bound 7)"\n'
+                '- Rule: info when C3 more than 7 mV from C4\n  - Origin: PROPOSED\n'
+                '- Rule: warning when C3 at or above C4\n')
+    return once(text, '- Limit: info when below 7 mV\n  - Origin: PROPOSED\n- Arnaud:\n',
+                '- Limit: info when below 7 mV\n  - Origin: PROPOSED\n'
+                '- Printed limit: SAMPLE S1.2 "(sample bound 7)"\n- Limit: none\n  - Origin: PROPOSED\n- Arnaud:\n')
 
 
 class Folder:
@@ -161,13 +183,18 @@ class UnitSheet(unittest.TestCase):
         w = find(self.data, f'{P}.W2')
         self.assertEqual(w['definition'], 'printedTable')
         self.assertIsNone(w['title'])
-        self.assertEqual(w['rules'], [{'level': 'warning', 'first': f'{P}.C3', 'side': 'high', 'equalRaises': True,
-                                       'second': f'{P}.C4', 'sources': SRC}])
+        # Both Rule lines follow the Printed limit: both decide it.
+        self.assertEqual(w['rules'], [
+            {'level': 'info', 'first': f'{P}.C3', 'second': f'{P}.C4', 'distance': '7', 'distanceRaises': False,
+             'unit': 'mV', 'printed': '(sample bound 7)', 'sources': SRC},
+            {'level': 'warning', 'first': f'{P}.C3', 'side': 'high', 'equalRaises': True, 'second': f'{P}.C4',
+             'printed': '(sample bound 7)', 'sources': SRC}])
         c3, c4, c5 = w['columns']
         self.assertEqual(c3, {'id': f'{P}.C3', 'label': en('Beta'), 'filled': 'diver',
                               'holds': {'type': 'number', 'unit': 'mV', 'required': True},
                               'limits': [{'level': 'info', 'side': 'low', 'numberRaises': False, 'number': '7',
-                                          'unit': 'mV', 'printed': '(sample bound 7)', 'sources': SRC}]})
+                                          'unit': 'mV', 'printed': '(sample bound 7)', 'sources': SRC},
+                                         {'none': True, 'printed': '(sample bound 7)', 'sources': SRC}]})
         self.assertEqual(c4, {'id': f'{P}.C4', 'label': und(9), 'filled': 'application',
                               'holds': {'type': 'linearity', 'unit': '%'},
                               'formula': {'dividend': f'{P}.C3', 'divisor': {'number': '7'}, 'sources': SRC},
@@ -205,7 +232,11 @@ class UnitSheet(unittest.TestCase):
             'limits': [{'level': 'warning', 'side': 'high', 'numberRaises': False, 'number': '7', 'unit': 'bar',
                         'printed': '(sample bound 7)', 'hardware': {'notOption': f'{P}.O1'}, 'sources': [printed]},
                        {'level': und(2), 'side': und(2), 'numberRaises': und(2), 'number': '7', 'unit': und(2),
-                        'printed': '(sample bound 7)', 'sources': SRC}]})
+                        'printed': '(sample bound 7)', 'sources': SRC},
+                       {'level': 'critical', 'centre': '11', 'distance': '7', 'distanceRaises': True, 'unit': 'bar',
+                        'printed': '(sample bound 7)', 'sources': SRC},
+                       {'level': 'info', 'centre': '7', 'distance': '0.1234567890123456789', 'distanceRaises': False,
+                        'unit': 'bar', 'printed': '(sample bound 7)', 'sources': SRC}]})
         # Limit V3: none, after no printed limit: no entry.
         self.assertEqual(v3, {'id': f'{P}.V3', 'type': 'battery', 'battery': f'{P}.B1', 'unit': 'V', 'required': False,
                               'label': None})
@@ -224,7 +255,9 @@ class UnitSheet(unittest.TestCase):
              'unit': 'V', 'sources': SRC}])
         self.assertEqual(r['printedDurations'], ['sample wait 11', 'sample wait 17'])
         self.assertEqual(r['durations'], [{'number': '11', 'unit': 'min', 'kind': 'minimum', 'keepGoing': True,
-                                           'sources': [{'kind': 'printed', 'reference': 'SAMPLE S1.2 "sample wait 11"'}]}])
+                                           'sources': [{'kind': 'printed', 'reference': 'SAMPLE S1.2 "sample wait 11"'},
+                                                       {'kind': 'manual',
+                                                        'reference': 'M2, sample page two, invented for the tests'}]}])
         self.assertEqual(r['hardware'], {'option': f'{P}.O1'})
         self.assertEqual(list(r), ['id', 'kind', 'text', 'tick', 'roles', 'values', 'rules', 'durations',
                                    'printedDurations', 'hardware'])
@@ -233,7 +266,11 @@ class UnitSheet(unittest.TestCase):
         r = find(self.data, f'{P}.R8')
         self.assertEqual(r['text'], en(f'Sample step three with {{{P}.C1}}, {{{P}.C2.2}} and {{{P}.V5.2}}'))
         self.assertEqual(r['roles'], ['negativeCheck', 'positiveCheck'])
-        self.assertEqual(r['values'][0]['perCell'], True)
+        self.assertEqual(r['values'], [{
+            'id': f'{P}.V5', 'type': 'cellMillivoltsInAir', 'unit': 'mV', 'required': True, 'perCell': True,
+            'label': en('Sample cells'),
+            'limits': [{'level': 'info', 'side': 'low', 'numberRaises': True, 'number': '23', 'unit': 'mV',
+                        'sources': SRC}]}])
         self.assertEqual(r['durations'], [
             {'default': True, 'keepGoing': False, 'for': 'negativeCheck', 'sources': SRC},
             {'number': und(3), 'unit': 's', 'kind': 'maximum', 'keepGoing': False, 'for': 'positiveCheck',
@@ -253,6 +290,12 @@ class UnitSheet(unittest.TestCase):
     def test_whole_undecided_parts(self):
         r = find(self.data, f'{P}.R12')
         self.assertEqual(r['roles'], [und(4)])
+        self.assertEqual(r['values'][1], {
+            'id': f'{P}.V7', 'type': 'cellMillivoltsInOxygen', 'unit': 'mV', 'required': True, 'perCell': True,
+            'label': None, 'limits': [{'level': 'critical', 'side': 'low', 'numberRaises': False, 'number': '41',
+                                       'unit': 'mV', 'sources': SRC}]})
+        self.assertEqual(r['values'][0], {'id': f'{P}.V6', 'type': 'date', 'unit': None, 'required': True,
+                                          'perCell': True, 'label': en('Sample date')})
         self.assertEqual(r['values'][2], {'id': f'{P}.V8', 'type': und(4), 'unit': und(4), 'required': und(4),
                                           'label': und(4), 'limits': [und(4)]})
         self.assertEqual(r['hardware'], und(4))
@@ -268,7 +311,8 @@ class UnitSheet(unittest.TestCase):
     def test_other_rows(self):
         self.assertEqual(find(self.data, f'{P}.R16'), {'id': f'{P}.R16', 'kind': 'worksheet',
                                                        'hardware': {'option': f'{P}.O1'}, 'worksheet': f'{P}.W1'})
-        self.assertEqual(find(self.data, f'{P}.R15')['parent'], f'{P}.R14')
+        self.assertEqual(find(self.data, f'{P}.R15'), {'id': f'{P}.R15', 'kind': 'note', 'parent': f'{P}.R14',
+                                                       'text': en('Sample quoted sentence of the other document.')})
         self.assertEqual(find(self.data, f'{P}.R20')['kind'], 'reminder')
         # Place: ? (Q6): a question that is not in a value.
         self.assertEqual(find(self.data, f'{P}.R19')['questions'], [f'{P}.Q6'])
@@ -291,6 +335,10 @@ class CellTypesAndTexts(unittest.TestCase):
         self.assertEqual(list(d), ['format', 'formatVersion', 'kind', 'defaultLanguage', 'sheet', 'version', 'cellTypes',
                                    'levels', 'worksheetDefinitions', 'generalRules'])
         self.assertEqual((d['kind'], d['version'], d['sheet']), ('cellTypes', 1, {'file': 'cell-types.md', 'state': 'draft'}))
+        self.assertEqual(d['cellTypes'][0], {'id': f'{C}.CT1', 'name': en('Sample cell type one'), 'kind': 'galvanic'})
+        self.assertEqual(d['levels'][0], {'id': f'{C}.LV1', 'cellType': f'{C}.CT1', 'quantity': 'millivoltsInAir',
+                                          'limit': {'level': 'info', 'side': 'low', 'numberRaises': False, 'number': '7',
+                                                    'unit': 'mV', 'sources': SRC}})
         self.assertEqual(d['cellTypes'][1:], [
             {'id': f'{C}.CT2', 'name': und(1, C), 'kind': 'solidState'},
             {'id': f'{C}.CT3', 'name': en('Sample cell type three'), 'kind': und(1, C)}])
@@ -344,6 +392,16 @@ class CellTypesAndTexts(unittest.TestCase):
                       {'id': f'{A}.TX2', 'text': en('Sample text with {limit} inside'),
                        'placeholders': {'limit': 'a sample value, invented for the tests'}},
                       {'id': f'{A}.TX3', 'text': und(1, A)}]})
+
+
+class Placeholders(unittest.TestCase):
+    def test_the_placeholders_of_a_text_sorted_by_name(self):
+        with Folder() as f:
+            f.replace('app-texts.md', '"Sample text with {limit} inside"', '"Sample text with {limit} inside {alpha}"')
+            f.replace('app-texts.md', '- Placeholder {limit}: a sample value, invented for the tests\n',
+                      '- Placeholder {limit}: a sample value, invented for the tests\n'
+                      '- Placeholder {alpha}: a second sample value, invented for the tests\n')
+            self.assertEqual(list(f.json('app-texts.md')['texts'][1]['placeholders']), ['alpha', 'limit'])
 
 
 class RealSheets(unittest.TestCase):
@@ -565,6 +623,23 @@ class Sealed(unittest.TestCase):
             self.assertEqual(list((f.path / 'out').iterdir()), [])
             self.sealed(f)
             self.assertIn('"state": "sealed"', f.generate('sample-sealable.md', sealed_only=True))
+
+    def test_sealed_only_on_the_command_line(self):
+        with Folder() as f:
+            def run(*args):
+                return subprocess.run([sys.executable, '-I', '-B', str(GENERATOR), *args, '--questions', str(QUESTIONS)],
+                                      cwd=ROOT, capture_output=True, text=True)
+            out = f.path / 'small.json'
+            r = run('sheet', str(f.path / 'sample-sealable.md'), str(out), '--sealed-only')
+            self.assertEqual(r.returncode, 1)
+            self.assertIn('--sealed-only refuses drafts', r.stdout)
+            self.assertFalse(out.exists())
+            r = run('folder', str(f.path), str(f.path / 'o'), '--sealed-only')
+            self.assertEqual((r.returncode, list((f.path / 'o').iterdir())), (1, []))
+            self.sealed(f)
+            r = run('sheet', str(f.path / 'sample-sealable.md'), str(out), '--sealed-only')
+            self.assertEqual(r.returncode, 0, r.stdout)
+            self.assertEqual(json.loads(out.read_text(encoding='utf-8'))['sheet']['state'], 'sealed')
 
     def test_an_unsealed_sheet_is_a_draft_again(self):
         with Folder() as f:

@@ -31,7 +31,11 @@ import 'fixtures.dart';
 const sheetsFolder = 'docs/content';
 const filesFolder = 'assets/checklists';
 const fixtures = 'tools/content/tests/fixtures';
-const generator = 'tools/content/generate.py';
+
+/// The generator; a copy with a deliberate fault can be run instead, as
+/// tools/content/tests/test_generate.py allows.
+final generator =
+    Platform.environment['GENERATE_UNDER_TEST'] ?? 'tools/content/generate.py';
 
 /// The sheets of a folder: every Markdown file but FORMAT.md and
 /// VALIDATIONS.md (tools/content/sheet.py, NOT_SHEETS).
@@ -186,6 +190,12 @@ void main() {
           'cell-types.md' => cellTypes!,
           _ => decodeModel(sheet, text, appTexts, cellTypes),
         };
+        if (cellTypes != null) {
+          expect(
+            checkCellTypesReferences(cellTypes, appTexts: appTexts),
+            isEmpty,
+          );
+        }
         expect(file.sheet!.file, sheet);
         final status = statusOfSheet('$sheetsFolder/$sheet');
         // ignore: avoid_print
@@ -404,9 +414,16 @@ void main() {
     test('the sample unit, without what the decoder refuses, is decoded '
         'through the one entry point', () async {
       copySheets();
-      // Two edits of the copy, invented for this test: the display rule of
-      // the column C3 filled by the diver is taken out, and the worksheet W3
-      // gets one column, filled by the row R14.
+      // Edits of the copy, invented for this test, the same as those of
+      // tools/content/tests/test_generate.py ("the workable sample"): the
+      // display rule of the column C3 filled by the diver is taken out, and
+      // the worksheet W3 gets one column, filled by the row R14; and forms
+      // that no other sheet has are added, so that their order of keys is
+      // held by the round trip below: a tolerance "or more", a tolerance
+      // whose number has more digits than a binary floating point number
+      // holds, a worksheet "Printed limit" with its "Rule", a column
+      // "Limit: none" after a printed limit, a "MANUAL" origin, and two
+      // placeholders of an application text out of the order of their names.
       final path = '${dir.path}/sample-unit.md';
       var t = File(path).readAsStringSync();
       String once(String text, String a, String b) {
@@ -431,7 +448,51 @@ void main() {
             '- Fills: W3 C6\n',
       );
       t = once(t, '- About: W3, C2, C4\n', '- About: W3, C2, C4, C6\n');
+      t = once(
+        t,
+        '  - Origin: PRINTED SAMPLE S1.2 "sample wait 11"\n',
+        '  - Origin: PRINTED SAMPLE S1.2 "sample wait 11"\n'
+            '  - Origin: MANUAL M2\n',
+      );
+      t = once(
+        t,
+        '- Limit V2: ? (Q2) when ? (Q2) 7 ? (Q2)\n  - Origin: PROPOSED\n',
+        '- Limit V2: ? (Q2) when ? (Q2) 7 ? (Q2)\n  - Origin: PROPOSED\n'
+            '- Limit V2: critical when 7 bar or more from 11 bar\n'
+            '  - Origin: PROPOSED\n'
+            '- Limit V2: info when more than 0.1234567890123456789 bar from '
+            '7 bar\n  - Origin: PROPOSED\n',
+      );
+      t = once(
+        t,
+        '- Definition: printed table\n',
+        '- Definition: printed table\n'
+            '- Printed limit: SAMPLE S1.2 "(sample bound 7)"\n'
+            '- Rule: info when C3 more than 7 mV from C4\n'
+            '  - Origin: PROPOSED\n',
+      );
+      t = once(
+        t,
+        '- Limit: info when below 7 mV\n  - Origin: PROPOSED\n- Arnaud:\n',
+        '- Limit: info when below 7 mV\n  - Origin: PROPOSED\n'
+            '- Printed limit: SAMPLE S1.2 "(sample bound 7)"\n'
+            '- Limit: none\n  - Origin: PROPOSED\n- Arnaud:\n',
+      );
       File(path).writeAsStringSync(t);
+      final texts = '${dir.path}/app-texts.md';
+      var a = File(texts).readAsStringSync();
+      a = once(
+        a,
+        '"Sample text with {limit} inside"',
+        '"Sample text with {limit} inside {alpha}"',
+      );
+      a = once(
+        a,
+        '- Placeholder {limit}: a sample value, invented for the tests\n',
+        '- Placeholder {limit}: a sample value, invented for the tests\n'
+            '- Placeholder {alpha}: a second sample value, invented\n',
+      );
+      File(texts).writeAsStringSync(a);
       final appTexts = decodeAppTexts(await generated('app-texts.md'));
       final cellTypes = decodeCellTypes(await generated('cell-types.md'));
       final model = decodeModel(
@@ -442,6 +503,15 @@ void main() {
       );
       expect(model.sheetStatus, SheetStatus.draft);
       expect(model.lists, hasLength(3));
+      // The invented decimal of more digits than a double holds is read
+      // exactly.
+      final v2 = model.lists[0].sections[0].rows[1].values!.valueOrNull![0];
+      final tolerance = v2.limits.whereType<ToleranceLimit>().last;
+      expect(
+        canonicalDecimal(tolerance.distance.valueOrNull!),
+        '0.1234567890123456789',
+      );
+      expect(appTexts.texts[1].placeholders.keys, ['alpha', 'limit']);
     });
   });
 
