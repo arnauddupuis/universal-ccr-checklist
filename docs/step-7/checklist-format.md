@@ -390,7 +390,7 @@ Each may have `for` (a role of the row, on a row with several durations) and `so
 
 **Parts:** `id` (`cell-types.WP<n>`), then the keys below, then `questions` (optional, in a draft only).
 
-**A part that holds a `linearity` is the quotient of its formula shown as a percentage.** FORMAT.md, "Worksheet definition" (line 749 on 2026-12-05): "A `linearity` holds the quotient of its formula and is shown as a percentage (REQUIREMENTS.md: "The coefficient is shown as a percentage with 2 decimals"): its limit is written in `%`." So the `formula` of such a part gives the quotient (`WP3 divided by WP2`), the application shows it as a percentage, its `shown` (decimals, cut or rounded) applies to that percentage, and its `limits` in `%` judge that percentage. The code of milestones M3 and M6 reads it here.
+**A part that holds a `linearity` is the quotient of its formula shown as a percentage.** FORMAT.md, "The cell types sheet", "The linearity worksheet" (line 749 on 2026-12-05), on `Holds`: "A `linearity` holds the quotient of its formula and is shown as a percentage (REQUIREMENTS.md: "The coefficient is shown as a percentage with 2 decimals"): its limit is written in `%`." So the `formula` of such a part gives the quotient (`WP3 divided by WP2`), the application shows it as a percentage, its `shown` (decimals, cut or rounded) applies to that percentage, and its `limits` in `%` judge that percentage. The code of milestones M3 and M6 reads it here.
 
 | Key | Required | Value |
 |---|---|---|

@@ -214,7 +214,7 @@ class Generator:
     # -------------------------------------------------- small values
     def und(self, v):
         """The marker of the format for a value "? (Qn)" of the sheet."""
-        return {'undecided': f'{self.m}.Q{re.fullmatch(r"\? \(Q(\d+)\)", v).group(1)}'}
+        return {'undecided': f'{self.m}.Q{sheet.QM_ANY.fullmatch(v).group(1)}'}
 
     def dec(self, v, known):
         return self.und(v) if sheet.is_qm(v) else known(v)
@@ -764,18 +764,24 @@ def failure(path, e):
 
 def generate_folder(folder, out_dir, root='.', questions=None, sealed_only=False, out=sys.stdout):
     out_dir = pathlib.Path(out_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
-    for old in out_dir.glob('*.json'): old.unlink()
+    try:
+        out_dir.mkdir(parents=True, exist_ok=True)
+        for old in out_dir.glob('*.json'):
+            if old.is_file(): old.unlink()
+    except OSError as e:
+        print(f'{out_dir}: the folder of the files cannot be prepared ({type(e).__name__}: {e})', file=out)
+        return 1
     failed = 0
     for p in sheets_of(folder):
+        target = out_dir / (p.stem + '.json')
         try:
             text = generate(p, root, questions, sealed_only)
+            target.write_text(text, encoding='utf-8')
         except Refused as e:
             print(e.message(), file=out); failed = 1; continue
-        except Exception as e:   # a fault of the generator: the sheet is named, every other sheet is still tried
+        except Exception as e:   # a fault on this sheet: it is named, every other sheet is still tried
             print(failure(p, e), file=out); failed = 1; continue
-        (out_dir / (p.stem + '.json')).write_text(text, encoding='utf-8')
-        print(f'{out_dir / (p.stem + ".json")}: written from {p}', file=out)
+        print(f'{target}: written from {p}', file=out)
     return failed
 
 
@@ -792,11 +798,11 @@ def main(argv):
     if len(args) == 3 and args[0] == 'sheet':
         try:
             text = generate(args[1], '.', questions, sealed_only)
+            pathlib.Path(args[2]).write_text(text, encoding='utf-8')
         except Refused as e:
             print(e.message()); return 1
         except Exception as e:
             print(failure(args[1], e)); return 1
-        pathlib.Path(args[2]).write_text(text, encoding='utf-8')
         print(f'{args[2]}: written from {args[1]}')
         return 0
     if len(args) == 3 and args[0] == 'folder':

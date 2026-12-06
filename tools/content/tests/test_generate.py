@@ -771,8 +771,10 @@ class FolderMode(unittest.TestCase):
 
 class CorrectionRound(unittest.TestCase):
     """The findings of the reviews of M2, second wave, part a (docs/step-7/reviews/m2-wave-2a): the generator
-    review (M1 to M4, S1, S3) and the check of the generated files (1, 2). Each case was first run against the
-    generator as reviewed, and failed there."""
+    review (M1 to M4, S1, S3) and the check of the generated files (1, 2). The cases of M1, M3, M4, S1 and of
+    the findings 1 and 2 fail on the generator as reviewed (b5ffa93); the cases of S3, of a plain "none" with
+    Hardware and of one question named twice pin what it already did (each fails when its refusal is taken
+    out of a copy of the generator)."""
     refused, case = Refusals.refused, Refusals.case
 
     # ---------------------------------------------------------------- M1
@@ -830,6 +832,27 @@ class CorrectionRound(unittest.TestCase):
             self.assertFalse((f.path / 'ct.json').exists())
 
     # ---------------------------------------------------------------- M4
+    def test_m3_a_file_that_cannot_be_written(self):
+        """The folder of the files holds a folder where one file goes: that sheet is named, the others written."""
+        with Folder() as f:
+            out = f.path / 'out'
+            (out / 'cell-types.json').mkdir(parents=True)
+            printed = io.StringIO()
+            self.assertEqual(gen.generate_folder(f.path, out, ROOT, QUESTIONS, out=printed), 1)
+            self.assertIn(f'{f.path / "cell-types.md"}: refused: the generator failed on this sheet (IsADirectoryError',
+                          printed.getvalue())
+            self.assertTrue((out / 'sample-unit.json').is_file())
+            r = subprocess.run([sys.executable, '-I', '-B', str(GENERATOR), 'sheet', str(f.path / 'app-texts.md'),
+                                str(out / 'cell-types.json'), '--questions', str(QUESTIONS)], cwd=ROOT,
+                               capture_output=True, text=True)
+            self.assertEqual(r.returncode, 1)
+            self.assertNotIn('Traceback', r.stderr)
+            self.assertIn('refused: the generator failed on this sheet (IsADirectoryError', r.stdout)
+            printed = io.StringIO()
+            (f.path / 'a-file').write_text('', encoding='utf-8')
+            self.assertEqual(gen.generate_folder(f.path, f.path / 'a-file' / 'out', ROOT, QUESTIONS, out=printed), 1)
+            self.assertIn('the folder of the files cannot be prepared', printed.getvalue())
+
     def test_m4_the_patterns_are_those_of_sheet_py(self):
         for mine, theirs in ((gen.LIMIT_RE, sheet.LIMIT), (gen.ROW_RULE_RE, sheet.rule_re(r'V\d+')),
                              (gen.COLUMN_RULE_RE, sheet.rule_re(r'C\d+')), (gen.DURATION_RE, sheet.DURATION),
@@ -842,6 +865,9 @@ class CorrectionRound(unittest.TestCase):
         # The other names of generate.py that could hold a grammar of their own: none is left.
         for name in ('NUM', 'UNIT', 'LEVEL', 'WORD', 'ROLE', 'TYPE', 'QM'):
             self.assertFalse(hasattr(gen, name), name)
+        # No pattern written in generate.py reads a "? (Qn)" or a form of a line: only sheet.py's.
+        source = GENERATOR.read_text(encoding='utf-8')
+        self.assertNotIn(r'\? \(Q', source)
 
     def test_m4_sheet_py_checks_a_line_with_the_same_patterns(self):
         grammar = inspect.getsource(sheet.Sheet.grammar)
@@ -929,7 +955,12 @@ class CorrectionRound(unittest.TestCase):
             f.replace('sample-unit.md', '- Page: sample page two, invented for the tests', '- Page: sample page two, \u202e invented')
             self.refused(f, 'sample-unit.md', f.line_of('sample-unit.md', '  - Origin: MANUAL M2'),
                          'the reference of an origin: it holds a character that overrides the direction')
-        for kind, words in (('Printed limit', 'the printed words'), ('Printed duration', 'the printed duration')):
+        # Each refusal is looked for on its own line: a limit of a value, a limit of a column, a rule of a
+        # worksheet, a printed duration.
+        for at, words in (('- Limit V2: warning when above 7 bar', 'the printed words'),
+                          ('- Limit: info when below 7 mV', 'the printed words'),
+                          ('- Rule: warning when C3 at or above C4', 'the printed words'),
+                          ('- Printed duration: SAMPLE S1.2 "sample wait 11"', 'the printed duration')):
             with Folder() as f:
                 g = gen.Generator(f.path / 'sample-unit.md', ROOT, QUESTIONS)
                 address, check = g.s.address, g.s.check
@@ -943,7 +974,8 @@ class CorrectionRound(unittest.TestCase):
                 g.s.check = checked_then_changed
                 with self.assertRaises(gen.Refused) as e:
                     g.generate()
-                self.assertIn(f'{words}: it holds a character that overrides the direction', e.exception.message(), kind)
+                self.assertIn(f'{f.path / "sample-unit.md"}:{f.line_of("sample-unit.md", at)}: refused: {words}: it holds a '
+                              'character that overrides the direction', e.exception.message(), at)
 
     # ---------------------------------------------------------------- the generated files, 1 and 2
     def test_files_1_the_origins_of_the_kind_of_a_general_rule(self):
