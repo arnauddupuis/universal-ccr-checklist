@@ -2,6 +2,7 @@
 // with a default (decision C of milestone M3). Every number and question is
 // an invented fixture (test/rules/support/trial.dart).
 
+import 'package:flutter_test/flutter_test.dart';
 import 'package:universal_ccr_checklist/data/format/format_model.dart';
 import 'package:universal_ccr_checklist/data/format/format_values.dart';
 
@@ -135,3 +136,10 @@ void main() {
     ),
   ]);
 }
+
+/// One test per row of a decision table.
+void runTable(String title, List<RuleRow> rows) => group(title, () {
+  for (final row in rows) {
+    test(rowTitle(row), () => runRow(row));
+  }
+});

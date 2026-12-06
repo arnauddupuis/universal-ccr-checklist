@@ -2,6 +2,7 @@
 // and the most conservative of two. Every number is an invented fixture
 // (test/rules/support/trial.dart).
 
+import 'package:flutter_test/flutter_test.dart';
 import 'package:universal_ccr_checklist/data/format/format_model.dart';
 
 import 'support/trial.dart';
@@ -100,3 +101,10 @@ void main() {
     }, ['critical/valueLimit/cell-types.LV23 @R1.V1 c1']),
   ]);
 }
+
+/// One test per row of a decision table.
+void runTable(String title, List<RuleRow> rows) => group(title, () {
+  for (final row in rows) {
+    test(rowTitle(row), () => runRow(row));
+  }
+});

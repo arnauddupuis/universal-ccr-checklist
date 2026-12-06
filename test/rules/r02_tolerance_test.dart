@@ -80,3 +80,10 @@ void main() {
     expect(toleranceRaises(n('8.6'), n('8.15'), n('0.45'), true), isTrue);
   });
 }
+
+/// One test per row of a decision table.
+void runTable(String title, List<RuleRow> rows) => group(title, () {
+  for (final row in rows) {
+    test(rowTitle(row), () => runRow(row));
+  }
+});

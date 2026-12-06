@@ -155,3 +155,10 @@ void main() {
     }, ['nj $r6/unitsDiffer @R6.V6']),
   ]);
 }
+
+/// One test per row of a decision table.
+void runTable(String title, List<RuleRow> rows) => group(title, () {
+  for (final row in rows) {
+    test(rowTitle(row), () => runRow(row));
+  }
+});

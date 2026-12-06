@@ -223,6 +223,14 @@ void main() {
       '4 min minimum notGiven cell-types.GR22',
       rowId: 'R11',
     ),
+    DurationRow(
+      'R11.19',
+      'FIELD-10',
+      field10,
+      (t) => t.r10Durations = [DefaultDuration(keepGoing: const Known(true))],
+      negative,
+      '47 s maximum notOffered cell-types.GR21',
+    ),
   ];
 
   group('R11, durations', () {
@@ -275,3 +283,10 @@ void main() {
     );
   });
 }
+
+/// One test per row of a decision table.
+void runTable(String title, List<RuleRow> rows) => group(title, () {
+  for (final row in rows) {
+    test(rowTitle(row), () => runRow(row));
+  }
+});

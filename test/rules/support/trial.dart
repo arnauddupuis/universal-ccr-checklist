@@ -743,26 +743,27 @@ List<String> summarise(RunJudgement j) => [
   ...j.notJudged.map(summaryNotJudged),
 ];
 
-/// Runs the rows of one decision table, one test each.
-void runTable(String title, List<RuleRow> rows) {
-  group(title, () {
-    for (final row in rows) {
-      final named = switch (row.requirement) {
-        'M4' || 'MC' || 'none' => '',
-        final id => ' $id',
-      };
-      test('${row.id}$named ${row.sentence}', () {
-        expectQuoted(row.sentence);
-        final t = Trial();
-        final r = Run();
-        row.setup(t, r);
-        final judgement = judgeRun(r.input(t));
-        expect(summarise(judgement), row.expected);
-        row.check?.call(judgement, t, r);
-        expect(judgeRun(r.input(t)), judgement, reason: 'the same twice');
-      });
-    }
-  });
+/// The title of the test of [row]: its number, its requirement when it is
+/// one of milestone M3, and the sentence it quotes.
+String rowTitle(RuleRow row) {
+  final named = switch (row.requirement) {
+    'M4' || 'MC' || 'none' => '',
+    final id => ' $id',
+  };
+  return '${row.id}$named ${row.sentence}';
+}
+
+/// The body of the test of [row]: the sentence is quoted word for word, and
+/// judgeRun gives the whole expected result, the same twice.
+void runRow(RuleRow row) {
+  expectQuoted(row.sentence);
+  final t = Trial();
+  final r = Run();
+  row.setup(t, r);
+  final judgement = judgeRun(r.input(t));
+  expect(summarise(judgement), row.expected);
+  row.check?.call(judgement, t, r);
+  expect(judgeRun(r.input(t)), judgement, reason: 'the same twice');
 }
 
 final List<String> _requirements = File('REQUIREMENTS.md').readAsLinesSync();

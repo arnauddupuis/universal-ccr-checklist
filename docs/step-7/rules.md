@@ -515,7 +515,7 @@ R5.15: a printed limit that judges no typed number (FORMAT.md, "A printed limit 
 
 **Keys:** `Limit.hardware` (`AlwaysHardware`, `OptionHardware(option, present)`, undecided), `RowValue.hardware`, `ChecklistRow.hardware`; the run's `hardwareOptions`.
 
-**The rule.** A limit, a value or a row applies when its hardware is absent, `always`, an option the run froze with `present` true, or an option it did not freeze with `present` false. A value of a row or of a value that does not apply is not judged, and gives nothing (the screen does not show it; if one is in the run anyway, it is left alone). An undecided hardware on a limit makes the limit undecided: R5. An undecided hardware on a row or on a value: its values are judged with their limits, as the screen shows such a row (the reading that warns more; open point O6).
+**The rule.** A limit, a value or a row applies when its hardware is absent, `always`, an option the run froze with `present` true, or an option it did not freeze with `present` false. A row without hardware follows its parent. A value of a row or of a value that does not apply is not judged, and gives nothing (the screen does not show it; if one is in the run anyway, it is left alone); nor is a rule between two answers of which one does not apply. An undecided hardware on a limit makes the limit undecided: R5. An undecided hardware on a row or on a value: its values are judged with their limits, as the screen shows such a row (the reading that warns more; open point O6).
 
 | # | Requirement | Input (invented) | Expected |
 |---|---|---|---|
@@ -611,6 +611,8 @@ Cells: cell 1 of type CT21 (LV21, LV22), cell 2 of type CT22 (LV27, LV28). GR4 =
 7. **No result.** A missing input: no result, nothing (decision C). A divisor that is zero (a reading of zero in air): no result, "not judged", reason `zeroDivisor`; the reading of zero itself is judged by its own limits and levels (plan, "Follow-ups answered on 2026-12-03", A4 (b): "a saved 0.0 is a recorded measurement (a critical warning, a zero on the charts, no linearity)").
 8. **No upper limit unless the file gives one:** a result above one hundred per cent raises nothing unless a limit of the file says so (L124: "no rule for a result above 100%").
 9. **What is not computed here:** the oxygen purity (LIN-14) and any other correction: nothing enters the computation but the readings and the numbers of the file.
+10. **Every part that the application computes is judged**, for every cell that has a reading in the worksheet, also a part that no column of the model's worksheet shows: its limits and the levels that name it are on the part (the reading that warns more).
+11. **A column whose part, or whose `filled` or `holds`, is undecided:** a number typed in it is "not judged", `what` null, with the question.
 
 The worksheet W1 of "trial", definition WD21 (WP22 divides by 0.37; WP24 is shown with 3 decimals, cut; critical when below 61.5 %). Readings are columns C1 (air, at R8) and C3 (oxygen, at R9) of one cell. The exact values were computed with Python's `fractions` in the scratch folder of this stage (`lin.py`); the test computes them again with its own exact arithmetic.
 
@@ -738,6 +740,7 @@ Two sentences of L86 and one of L93 are about the states, not about a warning, a
 | R11.12 | FIELD-10 | GR22's value made `4` without unit | not decided, reason `generalRuleForm` |
 | R11.17 | FIELD-10 | R10 (role negative check) with no duration; asked for the negative check | 47 s, maximum, keep going not offered, from `cell-types.GR21` |
 | R11.18 | FIELD-10 | R11 (role positive check) with no duration; asked for the positive check | 4 min, minimum, keep going not given, from `cell-types.GR22` |
+| R11.19 | FIELD-10 | R10 with `default, keep going yes` (GR21 stays a maximum) | 47 s, maximum, keep going not offered, from `cell-types.GR21`: never offered on a maximum (L91) |
 
 The next rows are results of `judgeRun` (rule 6); they name no requirement (open point O7; the time held is FIELD-45, of M6).
 
