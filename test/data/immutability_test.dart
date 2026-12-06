@@ -667,8 +667,8 @@ void main() {
           ),
           () => db.saveRunText(runId, RunTextField.notes, 'changed'),
           () => db.saveRunDateTime(runId, CalendarDate(2020, 1, 1), null),
-          () => db.completeRun(runId, contentHash: 'other'),
-          () => db.abortRun(runId, reason: 'other', contentHash: 'other'),
+          () => db.completeRun(runId),
+          () => db.abortRun(runId, reason: 'other'),
           () => db.cancelRun(runId),
         ];
         for (final write in writes) {
@@ -762,6 +762,8 @@ void main() {
       'valuesOf',
       'warningsOf',
       'batteryValues',
+      'verifyRunHash',
+      'verifyClosedRunHashes',
       'connectionSettings',
       'close',
     ]);
@@ -855,8 +857,8 @@ void main() {
       isEmpty,
     );
     // The migration file is imported by the drift database only, when a
-    // version 2 needs it: each import of lib/ is resolved, inside
-    // lib/data/db too.
+    // version 2 needs it, and exported by no file, that one included: each
+    // import and export of lib/ is resolved, inside lib/data/db too.
     expect(schemaUpgradeImporters(files), isEmpty);
     for (final directive in [
       "import 'schema_upgrade.dart';",
@@ -874,7 +876,19 @@ void main() {
       );
       expect(
         schemaUpgradeImporters({'lib/data/db/app_database.dart': directive}),
-        isEmpty,
+        directive.startsWith('export') ? hasLength(1) : isEmpty,
+        reason: directive,
+      );
+    }
+    for (final directive in [
+      "export 'schema_upgrade.dart';",
+      "export './schema_upgrade.dart' hide rebuildTable;",
+      'export "package:universal_ccr_checklist/data/db/schema_upgrade.dart";',
+      "  export 'schema_upgrade.dart';",
+    ]) {
+      expect(
+        schemaUpgradeImporters({'lib/data/db/app_database.dart': directive}),
+        hasLength(1),
         reason: directive,
       );
     }
@@ -887,36 +901,45 @@ void main() {
   });
 }
 
-/// Each file of lib/ in [files] (path to source), other than
-/// lib/data/db/app_database.dart, that imports or exports
-/// lib/data/db/schema_upgrade.dart.
+/// Each directive of lib/ in [files] (path to source) that names
+/// lib/data/db/schema_upgrade.dart, except an import by
+/// lib/data/db/app_database.dart: every export of it, by any file, and every
+/// import by any other file.
 List<String> schemaUpgradeImporters(Map<String, String> files) => [
   for (final MapEntry(key: path, value: source) in files.entries)
-    if (path != 'lib/data/db/app_database.dart')
-      for (final (uri, resolved) in libraryImports(path, source))
-        if (resolved == 'lib/data/db/schema_upgrade.dart') '$path: $uri',
+    for (final (uri, resolved, isExport) in libraryDirectives(path, source))
+      if (resolved == 'lib/data/db/schema_upgrade.dart' &&
+          (isExport || path != 'lib/data/db/app_database.dart'))
+        '$path: $uri',
 ];
 
 /// Each import or export of a file of this package in [source], the file at
 /// [path]: its URI, and its path from the root of the project. A relative
 /// URI is resolved against the folder of its file, a package URI against
 /// lib/.
-List<(String, String)> libraryImports(String path, String source) {
+List<(String, String)> libraryImports(String path, String source) => [
+  for (final (uri, resolved, _) in libraryDirectives(path, source))
+    (uri, resolved),
+];
+
+/// As [libraryImports], with whether each directive is an export.
+List<(String, String, bool)> libraryDirectives(String path, String source) {
   final directive = RegExp(
-    r'''^\s*(?:import|export)\s+['"]([^'"]+)['"]''',
+    r'''^\s*(import|export)\s+['"]([^'"]+)['"]''',
     multiLine: true,
   );
   const package = 'package:universal_ccr_checklist/';
   return [
     for (final m in directive.allMatches(source))
-      if (!m[1]!.startsWith('dart:') &&
-          (!m[1]!.startsWith('package:') || m[1]!.startsWith(package)))
+      if (!m[2]!.startsWith('dart:') &&
+          (!m[2]!.startsWith('package:') || m[2]!.startsWith(package)))
         (
-          m[1]!,
-          (m[1]!.startsWith(package)
-                  ? Uri.parse('lib/${m[1]!.substring(package.length)}')
-                  : Uri.parse(path).resolve(m[1]!))
+          m[2]!,
+          (m[2]!.startsWith(package)
+                  ? Uri.parse('lib/${m[2]!.substring(package.length)}')
+                  : Uri.parse(path).resolve(m[2]!))
               .path,
+          m[1] == 'export',
         ),
   ];
 }
