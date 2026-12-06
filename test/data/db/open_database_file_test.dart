@@ -415,6 +415,44 @@ void main() {
       );
     });
 
+    test('a file that must be refused, left with a hot journal: the check '
+        'on the connection of the application refuses it, after SQLite has '
+        'rolled the journal back', () async {
+      final source = testFolder();
+      await databaseOfTheLayer(source);
+      final from = databaseFile(source).path;
+      final tool = raw.sqlite3.open(from)
+        ..execute('PRAGMA journal_mode = DELETE')
+        // Committed: the schema is no longer the kept one.
+        ..execute('CREATE TABLE invented_more (x)')
+        ..execute('PRAGMA cache_size = 1')
+        ..execute('BEGIN')
+        ..execute(
+          'INSERT INTO invented_more SELECT randomblob(2000) FROM '
+          '(WITH RECURSIVE c(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM c '
+          'WHERE i < 200) SELECT i FROM c)',
+        );
+      final into = testFolder();
+      for (final suffix in ['', '-journal']) {
+        File('$from$suffix').copySync('${databaseFile(into).path}$suffix');
+      }
+      tool
+        ..execute('ROLLBACK')
+        ..close();
+      // The rollback of the journal writes the file: only the refusal is
+      // asserted.
+      await expectLater(
+        openLocalDatabase(databaseFile(into)),
+        throwsA(
+          isA<DatabaseFileRefusedException>().having(
+            (e) => e.problem,
+            'problem',
+            DatabaseFileProblem.schemaNotKept,
+          ),
+        ),
+      );
+    });
+
     test("the application's own file is accepted at the next start after a "
         'tool ran ANALYZE, PRAGMA optimize and VACUUM on it: the statistics '
         'tables of SQLite are not part of the schema (review of the '

@@ -259,6 +259,37 @@ void main() {
       });
     }
 
+    test('a level edited for a cell type that the sheet leaves undecided '
+        'applies while it is shipped for an undecided type; shipped for a '
+        'cell type, it is left aside', () async {
+      final s = await _start();
+      final lv4 = await levelOf(s.db, 'cell-types.LV4');
+      expect(lv4.scope, LevelScope.undecided);
+      await s.db.editLevel(lv4.id!, _edit());
+      expect(
+        _isTheUsers(_frozenLevel(await s.runAndRead(), 'cell-types.LV4')),
+        isTrue,
+      );
+      await s.reseed(
+        inventedFiles(
+          cellTypes: mutate(
+            cellTypesJson(),
+            r'$.levels[3].cellType',
+            'cell-types.CT1',
+          ),
+        ),
+      );
+      expect(
+        _isTheUsers(_frozenLevel(await s.runAndRead(), 'cell-types.LV4')),
+        isFalse,
+      );
+      await s.reseed(inventedFiles());
+      expect(
+        _isTheUsers(_frozenLevel(await s.runAndRead(), 'cell-types.LV4')),
+        isTrue,
+      );
+    });
+
     test('an edit retired with its level, then shipped again at its place, '
         'is no longer retired and applies again', () async {
       final s = await _start();

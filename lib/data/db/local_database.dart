@@ -270,8 +270,10 @@ enum DatabaseFileProblem {
 }
 
 /// A database file was not opened, and nothing was written to it: it is
-/// left exactly as it was (docs/step-7/database.md, "The file and its
-/// connection"). The file is never deleted, renamed or created again.
+/// left byte for byte as it was, with its `-wal` (docs/step-7/database.md,
+/// "The file and its connection", which says what SQLite may write in a
+/// `-shm` that was already there). The file is never deleted, renamed or
+/// created again.
 final class DatabaseFileRefusedException extends LocalDatabaseException {
   /// A file refused for [problem]; [message] says it without any content of
   /// the file.
@@ -1727,9 +1729,13 @@ abstract interface class LocalDatabase {
   });
 
   /// Every cell type with the levels that apply to it alone, by identifier.
+  /// A level that the user edited stands at the place the edit was made
+  /// for, which may no longer be the place of the shipped level
+  /// (docs/step-7/seeding.md, "Which read judges a value").
   Future<List<CellTypeRow>> cellTypes();
 
-  /// The levels that apply to the cell type [cellTypeId] alone.
+  /// The levels that apply to the cell type [cellTypeId] alone; an edited
+  /// level at the place the edit was made for, as [cellTypes] says.
   Future<List<CellTypeLevel>> levelsOf(int cellTypeId);
 
   /// Every level of the cell types, whatever it applies to, by identifier,
@@ -1738,8 +1744,10 @@ abstract interface class LocalDatabase {
 
   /// The levels of the cell types that the installed application ships now,
   /// by identifier: [levels] without the retired ones. A level that the user
-  /// edited holds the edit, which applies to a run only while it is valid
-  /// for the level as shipped (docs/step-7/seeding.md, "Which read judges a
+  /// edited holds the edit at the place it was made for (what it applies
+  /// to, its cell type, its quantity), which may no longer be the place of
+  /// the shipped level; the edit applies to a run only while it is valid for
+  /// the level as shipped (docs/step-7/seeding.md, "Which read judges a
   /// value").
   Future<List<CellTypeLevel>> currentLevels();
 
