@@ -40,6 +40,28 @@ const String failedOptionalLevelRule = 'cell-types.GR8';
 /// optional."
 const String failedMandatoryLevelRule = 'cell-types.GR9';
 
+/// The level of a timed test stopped before its duration, the pre-breathe
+/// included. REQUIREMENTS.md, "Fields": "A timed test stopped before its
+/// duration is recorded and is a warning; this includes the pre-breathe."
+const String stoppedTestLevelRule = 'cell-types.GR10';
+
+/// The level of a positive check or a negative check whose time defined by
+/// the checklist is not reached, in place of [stoppedTestLevelRule]
+/// (decision D39 (2)). REQUIREMENTS.md, "Fields": "For the positive and
+/// negative checks, if the time defined by the checklist is not reached, it
+/// is a critical warning."
+const String stoppedCheckLevelRule = 'cell-types.GR11';
+
+/// The level of the warning that a cell has no installation date.
+/// REQUIREMENTS.md, "O2 cells": "A cell without an installation date gets a
+/// warning that says so."
+const String missingInstallationLevelRule = 'cell-types.GR12';
+
+/// The level of the warning when a solid state sensor reads zero in air.
+/// REQUIREMENTS.md, "O2 cells": "When a solid state sensor reads 0 mV in
+/// air, it is a critical warning".
+const String solidStateZeroLevelRule = 'cell-types.GR13';
+
 /// A general rule read for a use: its value, or why it cannot be used.
 sealed class RuleRead<T> extends FormatValue {
   const RuleRead();
@@ -105,10 +127,6 @@ RuleRead<T> _read<T>(
   }
   return RuleUsable(read, rule);
 }
-
-/// The general rule [id] of [file], read as a warning level.
-RuleRead<WarningLevel> readLevelRule(CellTypesFile file, String id) =>
-    _read(file, id, (v) => v is LevelRuleValue ? v.level : null);
 
 /// The general rule [id] of [file], read as a whole number of months or of
 /// years.

@@ -106,7 +106,15 @@ void main() {
             expect(w.limit.distance, isNotNull);
           case LimitForm.none:
             expect(w.limit.number, isNull);
-            expect(w.place.valueId == null, w.cause == WarningCause.failedStep);
+            // A failed step and a time held are about an answer; every
+            // other warning of this form is about a value.
+            expect(
+              w.place.valueId == null,
+              {
+                WarningCause.failedStep,
+                WarningCause.timedTestStopped,
+              }.contains(w.cause),
+            );
         }
       }
     }
@@ -116,6 +124,10 @@ void main() {
     failedOptionalLevelRule,
     failedMandatoryLevelRule,
     missingManufactureLevelRule,
+    stoppedTestLevelRule,
+    stoppedCheckLevelRule,
+    missingInstallationLevelRule,
+    solidStateZeroLevelRule,
   };
 
   test('everything not judged waits for a question of the files, or says '
@@ -130,9 +142,7 @@ void main() {
         final what = n.what;
         // A general rule that the code names may be absent from the file:
         // the entry then names it all the same.
-        if (what != null &&
-            n.reason != NotJudgedReason.heldBelowMinimum &&
-            !namedRules.contains(what)) {
+        if (what != null && !namedRules.contains(what)) {
           expect(
             resolveKey(what, model, cellTypes),
             isNotNull,

@@ -5,6 +5,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:universal_ccr_checklist/data/format/format_model.dart';
 import 'package:universal_ccr_checklist/data/format/format_values.dart';
+import 'package:universal_ccr_checklist/rules/judgement.dart';
 
 import 'support/trial.dart';
 
@@ -29,6 +30,11 @@ const cell31 =
     'does"';
 const cell32 =
     'L151: "the age limit and the 75% linearity limit always apply."';
+const cell34 =
+    'L151: "When a solid state sensor reads 0 mV in air, it is a critical '
+    'warning: the potential causes are multiple (lack of power, faulty '
+    'wiring, sensor failure, reversed polarity, etc.) but are all life '
+    'threatening."';
 
 void main() {
   runTable('R4, which levels apply to a cell', [
@@ -102,7 +108,7 @@ void main() {
         r.value('R1', 'V1', '37.69', cell: 1);
       },
       ['warning/valueLimit/cell-types.LV24 @R1.V1 c1'],
-      line: r'''| R4.7 | CELL-07a | CT21's kind made `solidState` (LV23 to LV26 still name CT21); V1 = 37.69 about cell 1 | warning / valueLimit / `cell-types.LV24`: the kind is not read | `warning/valueLimit/cell-types.LV24 @R1.V1 c1` |''',
+      line: r'''| R4.7 | CELL-07a | CT21's kind made `solidState` (LV23 to LV26 still name CT21); V1 = 37.69 about cell 1 | warning / valueLimit / `cell-types.LV24`: the kind does not choose the levels (it is read only for a reading of zero in air, R4.28) | `warning/valueLimit/cell-types.LV24 @R1.V1 c1` |''',
     ),
     RuleRow(
       'R4.8',
@@ -276,6 +282,172 @@ void main() {
         'nj cell-types.LV24/cell-types.Q65 raise @R1.V1 c1',
       ],
       line: r'''| R4.20 | CELL-07a | LV24's `level` made undecided (`cell-types.Q65`); V1 = 37.69 about cell 1 | info / valueLimit / `cell-types.LV23`: LV23 raises info and LV24 at least info, and at equal levels the first in the order of the file is recorded; and not judged `cell-types.LV24`, question `cell-types.Q65`, wouldRaise true (decision D37 (c)) | `info/valueLimit/cell-types.LV23 @R1.V1 c1`; `nj cell-types.LV24/cell-types.Q65 raise @R1.V1 c1` |''',
+    ),
+    RuleRow(
+      'R4.21',
+      'CELL-34',
+      cell34,
+      (t, r) {
+        r.value('R1', 'V1', '0', cell: 2);
+      },
+      [
+        'warning/valueLimit/trial.V1#limits[0] @R1.V1 c2',
+        'warning/solidStateReadsZero/cell-types.GR13 @R1.V1 c2',
+      ],
+      check: (j, t, r) {
+        final w = j.warnings.last;
+        expect(w.limit.form, LimitForm.none);
+        expect(w.limit.number, isNull);
+        expect(w.place.valueId, isNotNull);
+      },
+      line: r'''| R4.21 | CELL-34 | V1 = 0 about cell 2 (CT22, of the kind solid state) | warning / valueLimit / `trial.V1#limits[0]` (the range of the checklist), and warning / solidStateReadsZero / `cell-types.GR13` (the level of GR13 in F), form none, about the same value: two things judged (decision D39 (3) and (5)) | `warning/valueLimit/trial.V1#limits[0] @R1.V1 c2`; `warning/solidStateReadsZero/cell-types.GR13 @R1.V1 c2` |''',
+    ),
+    RuleRow(
+      'R4.22',
+      'CELL-34',
+      cell34,
+      (t, r) {
+        r.value('R1', 'V1', '0.00', cell: 2);
+      },
+      [
+        'warning/valueLimit/trial.V1#limits[0] @R1.V1 c2',
+        'warning/solidStateReadsZero/cell-types.GR13 @R1.V1 c2',
+      ],
+      line: r'''| R4.22 | CELL-34 | V1 = 0.00 (scale 2) about cell 2 | the same two warnings: zero is a value, whatever its decimals | `warning/valueLimit/trial.V1#limits[0] @R1.V1 c2`; `warning/solidStateReadsZero/cell-types.GR13 @R1.V1 c2` |''',
+    ),
+    RuleRow(
+      'R4.23',
+      'CELL-34',
+      cell34,
+      (t, r) {
+        r.value('R1', 'V1', '0.01', cell: 2);
+      },
+      ['warning/valueLimit/trial.V1#limits[0] @R1.V1 c2'],
+      line: r'''| R4.23 | CELL-34 | V1 = 0.01 about cell 2 | warning / valueLimit / `trial.V1#limits[0]` only: 0.01 is not zero | `warning/valueLimit/trial.V1#limits[0] @R1.V1 c2` |''',
+    ),
+    RuleRow(
+      'R4.24',
+      'CELL-34',
+      cell34,
+      (t, r) {
+        r.value('R1', 'V1', '-0.5', cell: 2);
+      },
+      ['warning/valueLimit/trial.V1#limits[0] @R1.V1 c2'],
+      line: r'''| R4.24 | CELL-34 | V1 = -0.5 about cell 2 | warning / valueLimit / `trial.V1#limits[0]` only: a negative number is not zero (decision D39 (3)) | `warning/valueLimit/trial.V1#limits[0] @R1.V1 c2` |''',
+    ),
+    RuleRow(
+      'R4.25',
+      'CELL-34',
+      cell34,
+      (t, r) {
+        r.value('R1', 'V1', '0', cell: 1);
+      },
+      ['critical/valueLimit/cell-types.LV25 @R1.V1 c1'],
+      line: r'''| R4.25 | CELL-34 | V1 = 0 about cell 1 (CT21, of the kind galvanic) | critical / valueLimit / `cell-types.LV25` only: the levels of its type judge a galvanic cell, as before, and nothing comes from GR13 | `critical/valueLimit/cell-types.LV25 @R1.V1 c1` |''',
+    ),
+    RuleRow(
+      'R4.26',
+      'CELL-34',
+      cell34,
+      (t, r) {
+        r.value('R2', 'V2', '0', cell: 2);
+      },
+      [],
+      line: r'''| R4.26 | CELL-34 | V2 (the reading in oxygen) = 0 about cell 2 | none: GR13 judges the reading in air only | none |''',
+    ),
+    RuleRow(
+      'R4.27',
+      'CELL-34',
+      cell34,
+      (t, r) {
+        t.openKinds['cell-types.CT22'] = 'cell-types.Q76';
+        r.value('R1', 'V1', '0', cell: 2);
+      },
+      [
+        'warning/valueLimit/trial.V1#limits[0] @R1.V1 c2',
+        'nj cell-types.GR13/cell-types.Q76 @R1.V1 c2',
+      ],
+      line: r'''| R4.27 | CELL-34 | CT22's kind made undecided (`cell-types.Q76`); V1 = 0 about cell 2 | warning / valueLimit / `trial.V1#limits[0]`, and not judged `cell-types.GR13`, question `cell-types.Q76`, wouldRaise false: a solid state sensor raises GR13, a galvanic cell does not (decision D37 (d)) | `warning/valueLimit/trial.V1#limits[0] @R1.V1 c2`; `nj cell-types.GR13/cell-types.Q76 @R1.V1 c2` |''',
+    ),
+    RuleRow(
+      'R4.28',
+      'CELL-34',
+      cell34,
+      (t, r) {
+        t.kinds['cell-types.CT21'] = CellKind.solidState;
+        r.value('R1', 'V1', '0', cell: 1);
+      },
+      [
+        'critical/valueLimit/cell-types.LV25 @R1.V1 c1',
+        'warning/solidStateReadsZero/cell-types.GR13 @R1.V1 c1',
+      ],
+      line: r'''| R4.28 | CELL-34 | CT21's kind made `solidState` (LV23 to LV26 still name CT21); V1 = 0 about cell 1 | critical / valueLimit / `cell-types.LV25` (the levels are chosen by the type each names, not by its kind), and warning / solidStateReadsZero / `cell-types.GR13`: GR13 reads the kind of the type | `critical/valueLimit/cell-types.LV25 @R1.V1 c1`; `warning/solidStateReadsZero/cell-types.GR13 @R1.V1 c1` |''',
+    ),
+    RuleRow(
+      'R4.29',
+      'CELL-34',
+      cell34,
+      (t, r) {
+        r.value('R8', 'C1', '0', cell: 2);
+      },
+      ['warning/solidStateReadsZero/cell-types.GR13 @R8.C1 c2'],
+      line: r'''| R4.29 | CELL-34 | column C1 (part WP21, the millivolts in air of the worksheet) = 0 for cell 2, filled at R8; no reading in oxygen | warning / solidStateReadsZero / `cell-types.GR13`, about the value (`trial.R8`, `trial.C1`, cell 2) | `warning/solidStateReadsZero/cell-types.GR13 @R8.C1 c2` |''',
+    ),
+    RuleRow(
+      'R4.30',
+      'CELL-34',
+      cell34,
+      (t, r) {
+        r.cells[3] = Run.cell(3, 3);
+        r.value('R1', 'V1', '0', cell: 3, typeKey: 'cell-types.CT99');
+      },
+      [
+        'warning/valueLimit/trial.V1#limits[0] @R1.V1 c3',
+        'nj -/cellTypeUnknown @R1.V1 c3',
+      ],
+      line: r'''| R4.30 | CELL-34 | V1 = 0 about a cell 3 of the unit (default dates) whose frozen type key is `cell-types.CT99` | warning / valueLimit / `trial.V1#limits[0]`, and one entry not judged, `what` null, reason `cellTypeUnknown`: GR13 is never applied without the kind of the type | `warning/valueLimit/trial.V1#limits[0] @R1.V1 c3`; `nj -/cellTypeUnknown @R1.V1 c3` |''',
+    ),
+    RuleRow(
+      'R4.31',
+      'CELL-34',
+      cell34,
+      (t, r) {
+        t.ruleValue('GR13', const Undecided('cell-types.Q77'));
+        r.value('R1', 'V1', '0', cell: 2);
+      },
+      [
+        'warning/valueLimit/trial.V1#limits[0] @R1.V1 c2',
+        'info/solidStateReadsZero/cell-types.GR13 @R1.V1 c2',
+        'nj cell-types.GR13/cell-types.Q77 raise @R1.V1 c2',
+      ],
+      line: r'''| R4.31 | CELL-34 | GR13 undecided (`cell-types.Q77`); V1 = 0 about cell 2 | warning / valueLimit / `trial.V1#limits[0]`; info / solidStateReadsZero / `cell-types.GR13`, and not judged `cell-types.GR13`, question `cell-types.Q77`, wouldRaise true (decisions D39 (6) and D37 (c)) | `warning/valueLimit/trial.V1#limits[0] @R1.V1 c2`; `info/solidStateReadsZero/cell-types.GR13 @R1.V1 c2`; `nj cell-types.GR13/cell-types.Q77 raise @R1.V1 c2` |''',
+    ),
+    RuleRow(
+      'R4.32',
+      'CELL-34',
+      cell34,
+      (t, r) {
+        t.generalRules.remove('cell-types.GR13');
+        r.value('R1', 'V1', '0', cell: 2);
+      },
+      [
+        'warning/valueLimit/trial.V1#limits[0] @R1.V1 c2',
+        'nj cell-types.GR13/generalRuleMissing @R1.V1 c2',
+      ],
+      line: r'''| R4.32 | CELL-34 | GR13 absent from the file; V1 = 0 about cell 2 | warning / valueLimit / `trial.V1#limits[0]`, and not judged `cell-types.GR13`, reason `generalRuleMissing` | `warning/valueLimit/trial.V1#limits[0] @R1.V1 c2`; `nj cell-types.GR13/generalRuleMissing @R1.V1 c2` |''',
+    ),
+    RuleRow(
+      'R4.33',
+      'CELL-34',
+      cell34,
+      (t, r) {
+        for (final id in ['LV23', 'LV24', 'LV25']) {
+          t.levels.remove('cell-types.$id');
+        }
+        r.value('R1', 'V1', '0');
+      },
+      ['warning/valueLimit/trial.V1#limits[0] @R1.V1', 'nj -/noCell @R1.V1'],
+      line: r'''| R4.33 | CELL-34 | LV23, LV24 and LV25 removed (no level of the millivolts in air); V1 = 0 about no cell | warning / valueLimit / `trial.V1#limits[0]`, and not judged, `what` null, reason `noCell`: a reading of zero in air needs the kind of the type of its cell | `warning/valueLimit/trial.V1#limits[0] @R1.V1`; `nj -/noCell @R1.V1` |''',
     ),
   ]);
 }

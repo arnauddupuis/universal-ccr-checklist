@@ -411,6 +411,8 @@ Each may have `for` (a role of the row, on a row with several durations) and `so
 
 **General rules:** `id` (`cell-types.GR<n>`, the name the code uses), `what` (plain words, never shown), `value` (`{"number": decimal, "unit": unit}`, `{"number": decimal}`, `{"level": level}`, or undecided), `kind` (`minimum`, `maximum` or undecided: with `defaultFor`, and only then), `defaultFor` (`negativeCheck` or `positiveCheck`, at most one rule each; its value is a number in `s` or `min`, above zero), `sources` (the origins of its value and of its kind; at least one unless the value is undecided, and read also then), `questions` (optional, in a draft only).
 
+The general rules that the rules of milestone M3 name by `id` are listed in [rules.md](rules.md), 2.5: since decision D39, `GR4` to `GR13`, of which `GR10` to `GR13` are the levels of a timed test stopped before its duration, of a positive or negative check whose time is not reached, of a cell without installation date and of a solid state sensor that reads zero in air. A general rule whose value is a level and that a draft leaves undecided is judged under its three answers (decision D39 (6)).
+
 ## The application texts file
 
 | Key | Required | Value |

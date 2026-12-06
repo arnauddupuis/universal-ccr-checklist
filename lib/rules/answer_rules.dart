@@ -5,6 +5,7 @@ library;
 import '../core/numbers/exact_decimal.dart';
 import '../data/format/format_model.dart';
 import '../data/format/format_values.dart';
+import 'events.dart';
 import 'general_rules.dart';
 import 'judgement.dart';
 import 'limits.dart';
@@ -117,6 +118,14 @@ LimitCheck judgeAnswerRule(
 /// is a warning if the step is optional and a critical warning if it is
 /// mandatory; the two levels are general rules of the file). Nothing for an
 /// answer that is not failed, or a row without a tick.
+///
+/// A tick that the sheet has not decided (decisions D36 (1) and D37;
+/// rules.md, R10): a failed step with a tick is optional or mandatory, so
+/// every answer gives one of the two levels: the lower is recorded, by its
+/// general rule (the optional one when they are equal), and whether it is
+/// the higher one is not judged, with the question of the tick. A general
+/// rule of the two whose level the sheet left open has the three levels for
+/// answers (decision D39 (6)), and its question is named.
 RunJudgement judgeFailedStep(
   ChecklistRow row,
   RunAnswer answer,
@@ -126,92 +135,24 @@ RunJudgement judgeFailedStep(
   if (answer.state != AnswerState.failed || tick == null) {
     return RunJudgement();
   }
-  final place = RunPlace(answerId: answer.answerId, stepKey: row.id);
-  if (tick is Undecided<Tick>) return _undecidedTick(tick, place, cellTypes);
-  final ruleId = switch (tick.valueOrNull!) {
-    Tick.mandatory => failedMandatoryLevelRule,
-    Tick.optional => failedOptionalLevelRule,
-    Tick.none => null,
+  final ruleOfTick = {
+    Tick.mandatory: failedMandatoryLevelRule,
+    Tick.optional: failedOptionalLevelRule,
   };
-  if (ruleId == null) return RunJudgement();
-  return switch (readLevelRule(cellTypes, ruleId)) {
-    RuleNotUsable(:final why) => RunJudgement(
-      notJudged: [NotJudged(place: place, what: ruleId, why: why)],
-    ),
-    RuleUsable(:final value, :final rule) => RunJudgement(
-      warnings: [_failed(value, rule, place)],
-    ),
-  };
-}
-
-JudgedWarning _failed(WarningLevel level, GeneralRule rule, RunPlace place) =>
-    JudgedWarning(
-      level: level,
-      cause: WarningCause.failedStep,
-      place: place,
-      limit: AppliedLimitSpec(
-        key: rule.id,
-        form: LimitForm.none,
-        source: recordedSource(rule.sources),
-        editedByUser: editedByUser(rule.sources),
-      ),
-    );
-
-/// A failed step whose tick the sheet has not decided (decision D36 (1),
-/// and decision D37: one enumeration for every open part; rules.md, R10).
-/// A failed step with a tick is optional or mandatory, so every answer
-/// gives one of the two levels: the lower is recorded, by its general rule
-/// (the optional one when they are equal), and whether it is the higher one
-/// is not judged, with the question of the tick. When either level cannot
-/// be read, nothing is recorded.
-RunJudgement _undecidedTick(
-  Undecided<Tick> tick,
-  RunPlace place,
-  CellTypesFile cellTypes,
-) {
-  final every = everyAnswer<RuleUsable<WarningLevel>>(
-    parts: [
-      OpenPart(tick.question, const [
-        failedOptionalLevelRule,
-        failedMandatoryLevelRule,
-      ]),
-    ],
-    outcomeOf: (answer) {
-      final [ruleId as String] = answer;
-      return switch (readLevelRule(cellTypes, ruleId)) {
-        RuleNotUsable(:final why) => CannotTell(why),
-        final RuleUsable<WarningLevel> usable => Raises(usable),
-      };
-    },
-    same: (a, b) => a.value == b.value,
-    lower: (a, b) => lowerLevel(a.value, b.value),
-  );
-  switch (every.outcome) {
-    case Raises<RuleUsable<WarningLevel>>(value: final lower):
-      final higher = every.mayBeHigher;
-      return RunJudgement(
-        warnings: [_failed(lower.value, lower.rule, place)],
-        notJudged: [
-          if (higher != null)
-            NotJudged(
-              place: place,
-              what: every.raised
-                  .firstWhere((r) => r.rule.id != lower.rule.id)
-                  .rule
-                  .id,
-              why: higher,
-              wouldRaise: true,
-            ),
-        ],
-      );
-    case CannotTell<RuleUsable<WarningLevel>>(:final why):
-      return RunJudgement(
-        notJudged: [
-          NotJudged(place: place, what: failedOptionalLevelRule, why: why),
-        ],
-      );
-    case RaisesNothing<RuleUsable<WarningLevel>>():
-      // A failed step with a tick raises a level under every answer.
-      return RunJudgement();
+  if (tick is Known<Tick> && ruleOfTick[tick.value] == null) {
+    return RunJudgement();
   }
+  return judgeEvent(
+    place: RunPlace(answerId: answer.answerId, stepKey: row.id),
+    cause: WarningCause.failedStep,
+    cellTypes: cellTypes,
+    rules: const [failedOptionalLevelRule, failedMandatoryLevelRule],
+    parts: [
+      OpenPart.of(tick, const [Tick.optional, Tick.mandatory]),
+    ],
+    ruleOf: (answer) {
+      final [ticked as Tick] = answer;
+      return EventAnswer.raises(ruleOfTick[ticked]!);
+    },
+  );
 }

@@ -151,11 +151,6 @@ String? firstQuestion(Iterable<Decided<Object?>?> parts) {
   return null;
 }
 
-/// The values a decided part may take: its own, or every [all] when it is
-/// undecided.
-List<T> candidates<T>(Decided<T> part, List<T> all) =>
-    part is Known<T> ? [part.value] : all;
-
 const List<bool> _bothBooleans = [false, true];
 
 // ------------------------------------------------- every answer (D37)
@@ -165,17 +160,26 @@ const List<bool> _bothBooleans = [false, true];
 /// left open has every answer it can take and the [question] it waits for.
 final class OpenPart extends FormatValue {
   /// A part with [answers]; [question] null when it is decided.
-  const OpenPart(this.question, this.answers);
+  const OpenPart(this.question, this.answers) : ofGeneralRule = false;
 
   /// The part [part] of a file, whose answers are [all] when it is open.
   OpenPart.of(Decided<Object?> part, List<Object?> all)
     : question = part is Undecided<Object?> ? part.question : null,
-      answers = part is Known<Object?> ? [part.value] : all;
+      answers = part is Known<Object?> ? [part.value] : all,
+      ofGeneralRule = false;
 
   /// Whether a limit applies, by [applies] (true, false, or null when its
   /// part is open, then [question] gives its question).
   OpenPart.gate(bool? applies, this.question)
-    : answers = applies == null ? _bothBooleans : [applies];
+    : answers = applies == null ? _bothBooleans : [applies],
+      ofGeneralRule = false;
+
+  /// The value of a general rule whose value is a level ([answers]: its one
+  /// level, or the three levels when the sheet left it open, [question]
+  /// then its question; decision D39 (6)). When its answers raise
+  /// different levels, its question is always named ([EveryAnswer.alsoHigher]).
+  const OpenPart.generalRule(this.question, this.answers)
+    : ofGeneralRule = true;
 
   /// The question that the part waits for, or null when it is decided.
   final String? question;
@@ -183,8 +187,11 @@ final class OpenPart extends FormatValue {
   /// Every answer the part can take.
   final List<Object?> answers;
 
+  /// Whether the part is the level of a general rule.
+  final bool ofGeneralRule;
+
   @override
-  List<Object?> get props => [question, answers];
+  List<Object?> get props => [question, answers, ofGeneralRule];
 }
 
 /// Whether [level] applies to a cell of type [typeKey] in [file], under
@@ -244,8 +251,14 @@ final class CannotTell<T> extends AnswerOutcome<T> {
 
 /// What every answer of the open parts shares (decision D37).
 final class EveryAnswer<T> extends FormatValue {
-  /// The [outcome] that is judged, with [mayBeHigher] and [raised].
-  const EveryAnswer(this.outcome, {this.mayBeHigher, this.raised = const []});
+  /// The [outcome] that is judged, with [mayBeHigher], [alsoHigher] and
+  /// [raised].
+  const EveryAnswer(
+    this.outcome, {
+    this.mayBeHigher,
+    this.alsoHigher = const [],
+    this.raised = const [],
+  });
 
   /// Nothing (no answer raises anything), the warning recorded (every
   /// answer raises it, or the lowest of what they raise), or not judged
@@ -256,11 +269,17 @@ final class EveryAnswer<T> extends FormatValue {
   /// the part whose answer may make it higher.
   final Why? mayBeHigher;
 
+  /// Then, beside [mayBeHigher], the question of every other part that is
+  /// the level of a general rule ([OpenPart.generalRule]) and whose answers
+  /// may make it higher, in the order of the parts (rules.md, decision
+  /// 9.40).
+  final List<WaitsFor> alsoHigher;
+
   /// Then every warning that an answer raises, in the order of the answers.
   final List<T> raised;
 
   @override
-  List<Object?> get props => [outcome, mayBeHigher, raised];
+  List<Object?> get props => [outcome, mayBeHigher, alsoHigher, raised];
 }
 
 /// The one enumeration of decision D37: [outcomeOf] gives what each answer
@@ -274,11 +293,16 @@ final class EveryAnswer<T> extends FormatValue {
 /// higher. (d) Some answers raise and others do not, or one of them cannot
 /// tell: not judged, with the question of the part whose answers differ,
 /// the first in the order of [parts].
+///
+/// [allowed], when given, keeps only the answers it accepts (an answer that
+/// the format refuses is no answer); when it accepts none, every answer is
+/// kept, so that there is always one.
 EveryAnswer<T> everyAnswer<T>({
   required List<OpenPart> parts,
   required AnswerOutcome<T> Function(List<Object?> answer) outcomeOf,
   required bool Function(T a, T b) same,
   required bool Function(T a, T b) lower,
+  bool Function(List<Object?> answer)? allowed,
 }) {
   var answers = <List<Object?>>[const []];
   for (final part in parts) {
@@ -287,6 +311,17 @@ EveryAnswer<T> everyAnswer<T>({
         for (final value in part.answers) [...answer, value],
     ];
   }
+  if (allowed != null) {
+    final kept = answers.where(allowed).toList();
+    if (kept.isNotEmpty) answers = kept;
+  }
+  // The question named when no single part changes the outcome by itself
+  // (answers kept by [allowed] may differ in two parts at once): the first
+  // open part.
+  final firstOpen = parts
+      .map((p) => p.question)
+      .whereType<String>()
+      .firstOrNull;
   final outcomes = [for (final answer in answers) outcomeOf(answer)];
   bool alike(AnswerOutcome<T> a, AnswerOutcome<T> b) => switch ((a, b)) {
     (Raises<T>(value: final x), Raises<T>(value: final y)) => same(x, y),
@@ -295,13 +330,28 @@ EveryAnswer<T> everyAnswer<T>({
   final first = outcomes.first;
   if (outcomes.every((o) => alike(o, first))) return EveryAnswer(first);
   if (outcomes.every((o) => o is Raises<T>)) {
-    final why = WaitsFor(_differingPart(parts, answers, outcomes, alike)!);
+    final why = WaitsFor(
+      _differingPart(parts, answers, outcomes, alike) ?? firstOpen!,
+    );
     final raised = [for (final o in outcomes) (o as Raises<T>).value];
     var lowest = raised.first;
     for (final r in raised) {
       if (lower(r, lowest)) lowest = r;
     }
-    return EveryAnswer(Raises(lowest), mayBeHigher: why, raised: raised);
+    return EveryAnswer(
+      Raises(lowest),
+      mayBeHigher: why,
+      // One entry for one question, also when two general rules share it.
+      alsoHigher: {
+        for (final (k, part) in parts.indexed)
+          if (part.ofGeneralRule &&
+              part.question != null &&
+              part.question != why.question &&
+              _changes(k, answers, outcomes, alike))
+            WaitsFor(part.question!),
+      }.toList(),
+      raised: raised,
+    );
   }
   // Some answers raise and others do not: the question of the part that
   // decides whether anything is raised, before one that only changes the
@@ -312,7 +362,8 @@ EveryAnswer<T> everyAnswer<T>({
     CannotTell(
       WaitsFor(
         _differingPart(parts, answers, outcomes, sameKind) ??
-            _differingPart(parts, answers, outcomes, alike)!,
+            _differingPart(parts, answers, outcomes, alike) ??
+            firstOpen!,
       ),
     ),
   );
@@ -329,21 +380,33 @@ String? _differingPart<T>(
   for (final (k, part) in parts.indexed) {
     final question = part.question;
     if (question == null) continue;
-    final byOthers = <String, AnswerOutcome<T>>{};
-    for (final (i, answer) in answers.indexed) {
-      final others = [
-        for (final (j, value) in answer.indexed)
-          if (j != k) '$value',
-      ].join('|');
-      final seen = byOthers[others];
-      if (seen == null) {
-        byOthers[others] = outcomes[i];
-      } else if (!alike(seen, outcomes[i])) {
-        return question;
-      }
-    }
+    if (_changes(k, answers, outcomes, alike)) return question;
   }
   return null;
+}
+
+/// Whether the answers of the part at [k] change the outcome ([alike]
+/// false), the answers of the other parts being the same.
+bool _changes<T>(
+  int k,
+  List<List<Object?>> answers,
+  List<AnswerOutcome<T>> outcomes,
+  bool Function(AnswerOutcome<T>, AnswerOutcome<T>) alike,
+) {
+  final byOthers = <String, AnswerOutcome<T>>{};
+  for (final (i, answer) in answers.indexed) {
+    final others = [
+      for (final (j, value) in answer.indexed)
+        if (j != k) '$value',
+    ].join('|');
+    final seen = byOthers[others];
+    if (seen == null) {
+      byOthers[others] = outcomes[i];
+    } else if (!alike(seen, outcomes[i])) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /// Whether the level [a] is lower than [b], in the order of the levels.

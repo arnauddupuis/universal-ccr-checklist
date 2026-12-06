@@ -17,7 +17,12 @@ const field10 =
     'duration for the negative or the positive check, the default is 60 '
     'seconds for the negative check, as a maximum, and 3 minutes for the '
     'positive check."';
-const held = 'L92: "The time a test was really held is recorded."';
+const field57 =
+    'L92: "A timed test stopped before its duration is recorded and is a '
+    'warning; this includes the pre-breathe."';
+const field58 =
+    'L92: "For the positive and negative checks, if the time defined by the '
+    'checklist is not reached, it is a critical warning."';
 
 /// One row of the table of [resolveDuration].
 class DurationRow {
@@ -72,11 +77,63 @@ TimedDuration timed(
   sources: src(SourceKind.printed),
 );
 
+/// A row R12 added to the list: [roles] decided, [openRole] the question
+/// of a role left open (and [moreOpenRoles], of more), with one duration of
+/// 13 s, a minimum, unless [durations] says otherwise.
+void r12(
+  Trial t, {
+  List<StepRole> roles = const [],
+  String? openRole,
+  List<String> moreOpenRoles = const [],
+  Decided<Tick> tick = const Known(Tick.mandatory),
+  List<StepDuration>? durations,
+}) {
+  t.extraRows = [
+    ChecklistRow(
+      id: 'trial.R12',
+      kind: const Known(RowKind.step),
+      text: [txt('Invented step')],
+      tick: tick,
+      roles: [
+        for (final role in roles) Known(role),
+        if (openRole != null) Undecided(openRole),
+        for (final question in moreOpenRoles) Undecided(question),
+      ],
+      durations: durations ?? [timed('13', DurationKind.minimum, true)],
+    ),
+  ];
+}
+
 void main() {
   const negative = StepRole.negativeCheck;
   const positive = StepRole.positiveCheck;
   const min = DurationKind.minimum;
   const max = DurationKind.maximum;
+
+  /// The row R12 with the roles negative check and pre-breathe: the
+  /// default of the negative check (GR21, 47 s, a maximum), or [negative]
+  /// in its place, and 20 s, a minimum, for the pre-breathe, or
+  /// [preBreathe] in its place.
+  void checkAndPreBreathe(
+    Trial t, {
+    StepDuration? negative,
+    StepDuration? preBreathe,
+  }) => r12(
+    t,
+    roles: const [StepRole.negativeCheck, StepRole.preBreathe],
+    durations: [
+      negative ??
+          DefaultDuration(
+            keepGoing: const Known(false),
+            forRole: StepRole.negativeCheck,
+          ),
+      preBreathe ??
+          timed('20', DurationKind.minimum, true, forRole: StepRole.preBreathe),
+    ],
+  );
+
+  void level(Trial t, String rule, WarningLevel level) =>
+      t.ruleValue(rule, Known(LevelRuleValue(level)));
 
   void twoRoles(Trial t) {
     t.extraRows = [
@@ -358,6 +415,30 @@ void main() {
       rowId: 'R12',
       line: r'''| R11.26 | FIELD-10 | the same row with `default, keep going yes`; asked for the positive check | not decided, question `trial.Q50`: a default needs the role | `not decided trial.Q50` |''',
     ),
+    DurationRow(
+      'R11.54',
+      'FIELD-10',
+      field10,
+      (t) => r12(t, roles: const [StepRole.preBreathe], durations: const []),
+      StepRole.preBreathe,
+      'none',
+      rowId: 'R12',
+      line: r'''| R11.54 | FIELD-10 | the row R12 with the role `preBreathe` and no duration; asked for the pre-breathe | no duration: the default of a general rule is for the negative and the positive check only (rule 1; the format gives `defaultFor` these two roles only; before: not decided, reason `generalRuleMissing`) | `none` |''',
+    ),
+    DurationRow(
+      'R11.65',
+      'FIELD-10',
+      field10,
+      (t) => r12(
+        t,
+        roles: const [StepRole.negativeCheck, StepRole.preBreathe],
+        durations: [DefaultDuration(keepGoing: const Known(false))],
+      ),
+      StepRole.preBreathe,
+      'none',
+      rowId: 'R12',
+      line: r'''| R11.65 | FIELD-10 | the row R12 with the roles negative check and pre-breathe and one `default, keep going no` without `for` (the row of R11.57); asked for the pre-breathe | no duration: the one `default` is the check's, since a pre-breathe takes no default (rule 1), as for the time held (R11.57), so that a timer and the record of the row agree (before: not decided, reason `generalRuleMissing`) | `none` |''',
+    ),
   ];
 
   group('R11, durations', () {
@@ -377,11 +458,11 @@ void main() {
     }
   });
 
-  runTable('R11, the time a test was held (open point O7)', [
+  runTable('R11, a timed test stopped before its duration', [
     RuleRow(
       'R11.13',
-      'none',
-      held,
+      'FIELD-58',
+      field58,
       (t, r) {
         r.answer(
           'R11',
@@ -389,38 +470,588 @@ void main() {
           held: const Duration(minutes: 3, seconds: 59),
         );
       },
-      ['nj trial.R11/heldBelowMinimum @R11'],
-      line: r'''| R11.13 | none | R11 (positive check, default 4 min minimum) passed, held 3 min 59 s | not judged `trial.R11`, reason `heldBelowMinimum`, about the answer of R11 | `nj trial.R11/heldBelowMinimum @R11` |''',
+      ['warning/timedTestStopped/cell-types.GR11 @R11'],
+      line: r'''| R11.13 | FIELD-58 | R11 (positive check, default 4 min minimum) passed, held 3 min 59 s | warning / timedTestStopped / `cell-types.GR11` (the level of GR11 in F), form none, about the answer of R11 | `warning/timedTestStopped/cell-types.GR11 @R11` |''',
     ),
     RuleRow(
       'R11.14',
-      'none',
-      held,
+      'FIELD-58',
+      field58,
       (t, r) {
         r.answer('R11', AnswerState.passed, held: const Duration(minutes: 4));
       },
       [],
-      line: r'''| R11.14 | none | R11 passed, held 4 min | none | none |''',
+      line: r'''| R11.14 | FIELD-58 | R11 passed, held 4 min | none: a time held equal to the duration has reached it | none |''',
     ),
     RuleRow(
       'R11.15',
-      'none',
-      held,
+      'FIELD-58',
+      field58,
       (t, r) {
         r.answer('R10', AnswerState.passed, held: const Duration(seconds: 29));
       },
-      [],
-      line: r'''| R11.15 | none | R10 (negative check, default 47 s maximum) passed, held 29 s | none: a maximum has no minimum | none |''',
+      ['warning/timedTestStopped/cell-types.GR11 @R10'],
+      line: r'''| R11.15 | FIELD-58 | R10 (negative check, default 47 s maximum) passed, held 29 s | warning / timedTestStopped / `cell-types.GR11`: the duration is a maximum, and it is not reached (decision D39 (1)) | `warning/timedTestStopped/cell-types.GR11 @R10` |''',
     ),
     RuleRow(
       'R11.16',
-      'none',
-      held,
+      'FIELD-57',
+      field57,
       (t, r) {
         r.answer('R11', AnswerState.passed);
       },
       [],
-      line: r'''| R11.16 | none | R11 passed, no time held | none | none |''',
+      line: r'''| R11.16 | FIELD-57 | R11 passed, no time held | none: the timer is offered, not imposed (decision D39 (1)) | none |''',
+    ),
+    RuleRow(
+      'R11.27',
+      'FIELD-58',
+      field58,
+      (t, r) {
+        r.answer('R10', AnswerState.passed, held: const Duration(seconds: 47));
+      },
+      [],
+      line: r'''| R11.27 | FIELD-58 | R10 passed, held 47 s | none: held exactly its duration | none |''',
+    ),
+    RuleRow(
+      'R11.28',
+      'FIELD-58',
+      field58,
+      (t, r) {
+        r.answer(
+          'R10',
+          AnswerState.passed,
+          held: const Duration(seconds: 46, milliseconds: 999),
+        );
+      },
+      ['warning/timedTestStopped/cell-types.GR11 @R10'],
+      line: r'''| R11.28 | FIELD-58 | R10 passed, held 46.999 s | warning / timedTestStopped / `cell-types.GR11`: compared exactly | `warning/timedTestStopped/cell-types.GR11 @R10` |''',
+    ),
+    RuleRow(
+      'R11.29',
+      'FIELD-58',
+      field58,
+      (t, r) {
+        r.answer('R10', AnswerState.passed, held: const Duration(seconds: 50));
+      },
+      [],
+      line: r'''| R11.29 | FIELD-58 | R10 passed, held 50 s | none: longer than its duration, it was not stopped before it | none |''',
+    ),
+    RuleRow(
+      'R11.30',
+      'FIELD-58',
+      field58,
+      (t, r) {
+        r.answer('R11', AnswerState.passed, held: const Duration(minutes: 6));
+      },
+      [],
+      line: r'''| R11.30 | FIELD-58 | R11 passed, held 6 min | none | none |''',
+    ),
+    RuleRow(
+      'R11.31',
+      'FIELD-57',
+      field57,
+      (t, r) {
+        r12(t);
+        r.answer('R12', AnswerState.passed, held: const Duration(seconds: 12));
+      },
+      ['info/timedTestStopped/cell-types.GR10 @R12'],
+      line: r'''| R11.31 | FIELD-57 | a row R12 with no role and `13 s, minimum, keep going yes`, passed, held 12 s | info / timedTestStopped / `cell-types.GR10` (the level of GR10 in F): a timed test that is neither check | `info/timedTestStopped/cell-types.GR10 @R12` |''',
+    ),
+    RuleRow(
+      'R11.32',
+      'FIELD-57',
+      field57,
+      (t, r) {
+        r12(
+          t,
+          roles: const [StepRole.preBreathe],
+          tick: const Known(Tick.optional),
+        );
+        r.answer('R12', AnswerState.passed, held: const Duration(seconds: 12));
+      },
+      ['info/timedTestStopped/cell-types.GR10 @R12'],
+      line: r'''| R11.32 | FIELD-57 | the row R12 with the role `preBreathe`, its tick optional, `13 s, minimum`, passed, held 12 s | info / timedTestStopped / `cell-types.GR10`: the pre-breathe takes the level of the other timed tests | `info/timedTestStopped/cell-types.GR10 @R12` |''',
+    ),
+    RuleRow(
+      'R11.33',
+      'FIELD-58',
+      field58,
+      (t, r) {
+        r.answer('R11', AnswerState.failed, held: const Duration(minutes: 3));
+      },
+      [
+        'warning/failedStep/cell-types.GR9 @R11',
+        'warning/timedTestStopped/cell-types.GR11 @R11',
+      ],
+      line: r'''| R11.33 | FIELD-58 | R11 failed, held 3 min | two warnings: warning / failedStep / `cell-types.GR9` and warning / timedTestStopped / `cell-types.GR11`: a failed step and its time held are judged apart, as a failed step and its values | `warning/failedStep/cell-types.GR9 @R11`; `warning/timedTestStopped/cell-types.GR11 @R11` |''',
+    ),
+    RuleRow(
+      'R11.34',
+      'FIELD-58',
+      field58,
+      (t, r) {
+        r12(t, openRole: 'trial.Q50');
+        r.answer('R12', AnswerState.passed, held: const Duration(seconds: 12));
+      },
+      [
+        'info/timedTestStopped/cell-types.GR10 @R12',
+        'nj cell-types.GR11/trial.Q50 raise @R12',
+      ],
+      line: r'''| R11.34 | FIELD-58 | the row R12 with its one role undecided (`trial.Q50`), `13 s, minimum`, passed, held 12 s | info / timedTestStopped / `cell-types.GR10`: a pre-breathe gives GR10 (info), a negative or positive check GR11 (a warning), and the lower is recorded (decision D37 (c)); and not judged `cell-types.GR11`, question `trial.Q50`, wouldRaise true | `info/timedTestStopped/cell-types.GR10 @R12`; `nj cell-types.GR11/trial.Q50 raise @R12` |''',
+    ),
+    RuleRow(
+      'R11.35',
+      'FIELD-58',
+      field58,
+      (t, r) {
+        r12(
+          t,
+          roles: const [StepRole.negativeCheck],
+          durations: [UndecidedDuration('trial.Q35')],
+        );
+        r.answer('R12', AnswerState.passed, held: const Duration(seconds: 5));
+      },
+      ['nj cell-types.GR11/trial.Q35 @R12'],
+      line: r'''| R11.35 | FIELD-58 | the row R12 with the role `negativeCheck` and its duration undecided (`trial.Q35`), passed, held 5 s | not judged `cell-types.GR11`, question `trial.Q35`: the duration it would be compared with is not decided | `nj cell-types.GR11/trial.Q35 @R12` |''',
+    ),
+    RuleRow(
+      'R11.36',
+      'FIELD-58',
+      field58,
+      (t, r) {
+        r12(
+          t,
+          roles: const [StepRole.negativeCheck],
+          durations: [UndecidedDuration('trial.Q35')],
+        );
+        r.answer('R12', AnswerState.passed);
+      },
+      [],
+      line: r'''| R11.36 | FIELD-58 | the same row, passed, no time held | none | none |''',
+    ),
+    RuleRow(
+      'R11.37',
+      'FIELD-58',
+      field58,
+      (t, r) {
+        t.ruleValue('GR11', const Undecided('cell-types.Q74'));
+        r.answer('R10', AnswerState.passed, held: const Duration(seconds: 29));
+      },
+      [
+        'info/timedTestStopped/cell-types.GR11 @R10',
+        'nj cell-types.GR11/cell-types.Q74 raise @R10',
+      ],
+      line: r'''| R11.37 | FIELD-58 | GR11 undecided (`cell-types.Q74`); R10 passed, held 29 s | info / timedTestStopped / `cell-types.GR11`, and not judged `cell-types.GR11`, question `cell-types.Q74`, wouldRaise true (decisions D39 (6) and D37 (c)) | `info/timedTestStopped/cell-types.GR11 @R10`; `nj cell-types.GR11/cell-types.Q74 raise @R10` |''',
+    ),
+    RuleRow(
+      'R11.38',
+      'FIELD-58',
+      field58,
+      (t, r) {
+        t.generalRules.remove('cell-types.GR11');
+        r.answer('R10', AnswerState.passed, held: const Duration(seconds: 29));
+      },
+      ['nj cell-types.GR11/generalRuleMissing @R10'],
+      line: r'''| R11.38 | FIELD-58 | GR11 absent from the file; R10 passed, held 29 s | not judged `cell-types.GR11`, reason `generalRuleMissing` | `nj cell-types.GR11/generalRuleMissing @R10` |''',
+    ),
+    RuleRow(
+      'R11.39',
+      'FIELD-57',
+      field57,
+      (t, r) {
+        t.ruleValue('GR10', const Undecided('cell-types.Q75'));
+        r12(t, openRole: 'trial.Q50');
+        r.answer('R12', AnswerState.passed, held: const Duration(seconds: 12));
+      },
+      [
+        'info/timedTestStopped/cell-types.GR10 @R12',
+        'nj cell-types.GR11/trial.Q50 raise @R12',
+        'nj cell-types.GR10/cell-types.Q75 raise @R12',
+      ],
+      line: r'''| R11.39 | FIELD-57 | GR10 undecided (`cell-types.Q75`); the row R12 with its one role undecided (`trial.Q50`), `13 s, minimum`, passed, held 12 s | info / timedTestStopped / `cell-types.GR10`; not judged `cell-types.GR11`, question `trial.Q50`, and not judged `cell-types.GR10`, question `cell-types.Q75`, both wouldRaise true (decisions 9.34 and 9.40) | `info/timedTestStopped/cell-types.GR10 @R12`; `nj cell-types.GR11/trial.Q50 raise @R12`; `nj cell-types.GR10/cell-types.Q75 raise @R12` |''',
+    ),
+    RuleRow(
+      'R11.40',
+      'FIELD-58',
+      field58,
+      (t, r) {
+        t.ruleKind('GR21', const Undecided('cell-types.Q30'));
+        r.answer('R10', AnswerState.passed, held: const Duration(seconds: 29));
+      },
+      ['warning/timedTestStopped/cell-types.GR11 @R10'],
+      line: r'''| R11.40 | FIELD-58 | GR21's kind undecided (`cell-types.Q30`); R10 passed, held 29 s | warning / timedTestStopped / `cell-types.GR11`: 29 s is below the 47 s of GR21 whether it is a minimum or a maximum, so both answers of its kind give the warning (decision D39 (1): "whatever the kind of that duration"; before: not judged, question `cell-types.Q30`) | `warning/timedTestStopped/cell-types.GR11 @R10` |''',
+    ),
+    RuleRow(
+      'R11.41',
+      'FIELD-58',
+      field58,
+      (t, r) {
+        twoRoles(t);
+        r.answer('R12', AnswerState.passed, held: const Duration(seconds: 20));
+      },
+      ['warning/timedTestStopped/cell-types.GR11 @R12'],
+      line: r'''| R11.41 | FIELD-58 | a row R12 with the roles negative and positive, `default, keep going no, for negative check` and `13 s, minimum, keep going yes, for positive check`; passed, held 20 s | one warning / timedTestStopped / `cell-types.GR11`: 20 s does not reach the 47 s of the negative check, and reaches the 13 s of the positive one | `warning/timedTestStopped/cell-types.GR11 @R12` |''',
+    ),
+    RuleRow(
+      'R11.42',
+      'FIELD-58',
+      field58,
+      (t, r) {
+        r.answer('R11', AnswerState.skipped, held: const Duration(minutes: 1));
+      },
+      ['warning/timedTestStopped/cell-types.GR11 @R11'],
+      line: r'''| R11.42 | FIELD-58 | R11 skipped, held 1 min | warning / timedTestStopped / `cell-types.GR11`: a time held is judged whatever the state of the step | `warning/timedTestStopped/cell-types.GR11 @R11` |''',
+    ),
+    RuleRow(
+      'R11.43',
+      'FIELD-58',
+      field58,
+      (t, r) {
+        r12(t, roles: StepRole.values, openRole: 'trial.Q50');
+        r.answer('R12', AnswerState.passed, held: const Duration(seconds: 12));
+      },
+      ['warning/timedTestStopped/cell-types.GR11 @R12'],
+      line: r'''| R11.43 | FIELD-58 | the row R12 with the three roles decided and a fourth role undecided (`trial.Q50`), `13 s, minimum`, passed, held 12 s | warning / timedTestStopped / `cell-types.GR11`, and nothing not judged: every answer of the open role is a role the row already has, and the checks give GR11; the function never throws | `warning/timedTestStopped/cell-types.GR11 @R12` |''',
+    ),
+    RuleRow(
+      'R11.44',
+      'FIELD-58',
+      field58,
+      (t, r) {
+        t.ruleKind('GR21', const Undecided('cell-types.Q30'));
+        r.answer('R10', AnswerState.passed, held: const Duration(seconds: 47));
+      },
+      [],
+      line: r'''| R11.44 | FIELD-58 | GR21's kind undecided (`cell-types.Q30`); R10 passed, held 47 s | none: at or above its number, neither kind gives the warning (decision D39 (1)) | none |''',
+    ),
+    RuleRow(
+      'R11.45',
+      'FIELD-58',
+      field58,
+      (t, r) {
+        r12(
+          t,
+          roles: const [StepRole.negativeCheck],
+          durations: [
+            TimedDuration(
+              number: Known(n('13')),
+              unit: const Known(DurationUnit.seconds),
+              kind: const Undecided('trial.Q57'),
+              keepGoing: const Known(false),
+              sources: src(SourceKind.printed),
+            ),
+          ],
+        );
+        r.answer('R12', AnswerState.passed, held: const Duration(seconds: 12));
+      },
+      ['warning/timedTestStopped/cell-types.GR11 @R12'],
+      line: r'''| R11.45 | FIELD-58 | the row R12 with the role `negativeCheck` and `13 s`, its kind undecided (`trial.Q57`), passed, held 12 s | warning / timedTestStopped / `cell-types.GR11`: below its number, whether a minimum or a maximum (decision D39 (1)) | `warning/timedTestStopped/cell-types.GR11 @R12` |''',
+    ),
+    RuleRow(
+      'R11.46',
+      'FIELD-58',
+      field58,
+      (t, r) {
+        r12(
+          t,
+          roles: const [StepRole.negativeCheck],
+          durations: [
+            TimedDuration(
+              number: Known(n('13')),
+              unit: const Known(DurationUnit.seconds),
+              kind: const Undecided('trial.Q57'),
+              keepGoing: const Known(false),
+              sources: src(SourceKind.printed),
+            ),
+          ],
+        );
+        r.answer('R12', AnswerState.passed, held: const Duration(seconds: 13));
+      },
+      [],
+      line: r'''| R11.46 | FIELD-58 | the same row, held 13 s | none: held its number, whatever its kind | none |''',
+    ),
+    RuleRow(
+      'R11.47',
+      'FIELD-57',
+      field57,
+      (t, r) {
+        level(t, 'GR10', WarningLevel.critical);
+        checkAndPreBreathe(t);
+        r.answer('R12', AnswerState.passed, held: const Duration(seconds: 12));
+      },
+      ['critical/timedTestStopped/cell-types.GR10 @R12'],
+      line: r'''| R11.47 | FIELD-57 | GR10 made critical; a row R12 with the roles negative check and pre-breathe, `default, keep going no, for negative check` and `20 s, minimum, keep going yes, for pre-breathe`; passed, held 12 s | critical / timedTestStopped / `cell-types.GR10`: both roles are short, and the higher of their levels is recorded, here that of GR10 (rule 6; before: the warning of GR11) | `critical/timedTestStopped/cell-types.GR10 @R12` |''',
+    ),
+    RuleRow(
+      'R11.48',
+      'FIELD-58',
+      field58,
+      (t, r) {
+        level(t, 'GR10', WarningLevel.warning);
+        t.ruleValue('GR11', const Undecided('cell-types.Q74'));
+        checkAndPreBreathe(t);
+        r.answer('R12', AnswerState.passed, held: const Duration(seconds: 12));
+      },
+      [
+        'warning/timedTestStopped/cell-types.GR10 @R12',
+        'nj cell-types.GR11/cell-types.Q74 raise @R12',
+      ],
+      line: r'''| R11.48 | FIELD-58 | GR10 made a warning, GR11 undecided (`cell-types.Q74`); the row of R11.47, held 12 s | warning / timedTestStopped / `cell-types.GR10`: under each answer of GR11 the higher of the two levels, so at least the warning of GR10 (at GR11 info, GR10 is recorded); and not judged `cell-types.GR11`, question `cell-types.Q74`, wouldRaise true (before: info / `cell-types.GR11`) | `warning/timedTestStopped/cell-types.GR10 @R12`; `nj cell-types.GR11/cell-types.Q74 raise @R12` |''',
+    ),
+    RuleRow(
+      'R11.49',
+      'FIELD-58',
+      field58,
+      (t, r) {
+        checkAndPreBreathe(
+          t,
+          negative: const UndecidedDuration(
+            'trial.Q35',
+            forRole: StepRole.negativeCheck,
+          ),
+        );
+        r.answer('R12', AnswerState.passed, held: const Duration(seconds: 12));
+      },
+      [
+        'info/timedTestStopped/cell-types.GR10 @R12',
+        'nj cell-types.GR11/trial.Q35 raise @R12',
+      ],
+      line: r'''| R11.49 | FIELD-58 | the row of R11.47, the duration of the negative check undecided (`trial.Q35`), held 12 s | info / timedTestStopped / `cell-types.GR10`: the pre-breathe is short; and not judged `cell-types.GR11`, question `trial.Q35`, wouldRaise true: the check may be short too, and its level is higher (decision D37 (c); before: the warning alone) | `info/timedTestStopped/cell-types.GR10 @R12`; `nj cell-types.GR11/trial.Q35 raise @R12` |''',
+    ),
+    RuleRow(
+      'R11.50',
+      'FIELD-58',
+      field58,
+      (t, r) {
+        level(t, 'GR10', WarningLevel.warning);
+        checkAndPreBreathe(
+          t,
+          negative: const UndecidedDuration(
+            'trial.Q35',
+            forRole: StepRole.negativeCheck,
+          ),
+        );
+        r.answer('R12', AnswerState.passed, held: const Duration(seconds: 12));
+      },
+      ['warning/timedTestStopped/cell-types.GR10 @R12'],
+      line: r'''| R11.50 | FIELD-58 | GR10 made a warning; the row of R11.49, held 12 s | warning / timedTestStopped / `cell-types.GR10`, and nothing not judged: the check, a warning too, cannot make it higher, so every answer gives this level | `warning/timedTestStopped/cell-types.GR10 @R12` |''',
+    ),
+    RuleRow(
+      'R11.51',
+      'FIELD-57',
+      field57,
+      (t, r) {
+        r12(t, roles: const [StepRole.preBreathe], durations: const []);
+        r.answer('R12', AnswerState.passed, held: const Duration(seconds: 12));
+      },
+      [],
+      line: r'''| R11.51 | FIELD-57 | the row R12 with the role `preBreathe` and no duration, passed, held 12 s | none: rule 1 gives a default to the two checks only, so the pre-breathe has no duration to stop before (before: not judged `cell-types.GR10`, reason `generalRuleMissing`) | none |''',
+    ),
+    RuleRow(
+      'R11.52',
+      'FIELD-58',
+      field58,
+      (t, r) {
+        r12(t, openRole: 'trial.Q50', durations: const []);
+        r.answer('R12', AnswerState.passed, held: const Duration(minutes: 5));
+      },
+      [],
+      line: r'''| R11.52 | FIELD-58 | the row R12 with its one role undecided (`trial.Q50`) and no duration, passed, held 5 min | none: a pre-breathe has no duration, and 5 min reaches the 47 s of GR21 and the 4 min of GR22, so no answer gives anything (before: not judged) | none |''',
+    ),
+    RuleRow(
+      'R11.53',
+      'FIELD-58',
+      field58,
+      (t, r) {
+        r12(t, openRole: 'trial.Q50', moreOpenRoles: const ['trial.Q58']);
+        r.answer('R12', AnswerState.passed, held: const Duration(seconds: 12));
+      },
+      ['warning/timedTestStopped/cell-types.GR11 @R12'],
+      line: r'''| R11.53 | FIELD-58 | the row R12 with two roles undecided (`trial.Q50`, `trial.Q58`), `13 s, minimum`, passed, held 12 s | warning / timedTestStopped / `cell-types.GR11`, and nothing not judged: no answer names one role twice (the format: "none twice"), so every answer holds a check (before: info / `cell-types.GR10`, from the answer pre-breathe twice) | `warning/timedTestStopped/cell-types.GR11 @R12` |''',
+    ),
+    RuleRow(
+      'R11.55',
+      'FIELD-58',
+      field58,
+      (t, r) {
+        r12(
+          t,
+          roles: const [StepRole.negativeCheck, StepRole.positiveCheck],
+          openRole: 'trial.Q50',
+          moreOpenRoles: const ['trial.Q58'],
+        );
+        r.answer('R12', AnswerState.passed, held: const Duration(seconds: 12));
+      },
+      ['warning/timedTestStopped/cell-types.GR11 @R12'],
+      line: r'''| R11.55 | FIELD-58 | the row R12 with the roles negative and positive decided and two roles undecided (`trial.Q50`, `trial.Q58`), `13 s, minimum`, passed, held 12 s | warning / timedTestStopped / `cell-types.GR11`, and nothing not judged: one role is left for two open roles, so no answer names each role once (a shape that a draft may hold: the decoder refuses only a role written twice), and every answer is judged, each taking the higher level of its short roles; the checks give GR11, the higher level; the function never throws | `warning/timedTestStopped/cell-types.GR11 @R12` |''',
+    ),
+    RuleRow(
+      'R11.56',
+      'FIELD-58',
+      field58,
+      (t, r) {
+        t.generalRules.remove('cell-types.GR21');
+        checkAndPreBreathe(t);
+        r.answer('R12', AnswerState.passed, held: const Duration(seconds: 12));
+      },
+      [
+        'info/timedTestStopped/cell-types.GR10 @R12',
+        'nj cell-types.GR11/generalRuleMissing raise @R12',
+      ],
+      line: r'''| R11.56 | FIELD-58 | GR21 absent from the file (the default of the negative check); the row of R11.47 at the levels of F, held 12 s | info / timedTestStopped / `cell-types.GR10`: the pre-breathe is short; and not judged `cell-types.GR11`, reason `generalRuleMissing`, wouldRaise true: the check may be short too, and its level is higher (decision 9.48) | `info/timedTestStopped/cell-types.GR10 @R12`; `nj cell-types.GR11/generalRuleMissing raise @R12` |''',
+    ),
+    RuleRow(
+      'R11.57',
+      'FIELD-58',
+      field58,
+      (t, r) {
+        level(t, 'GR10', WarningLevel.critical);
+        r12(
+          t,
+          roles: const [StepRole.negativeCheck, StepRole.preBreathe],
+          durations: [DefaultDuration(keepGoing: const Known(false))],
+        );
+        r.answer('R12', AnswerState.passed, held: const Duration(seconds: 12));
+      },
+      ['warning/timedTestStopped/cell-types.GR11 @R12'],
+      line: r'''| R11.57 | FIELD-58 | GR10 made critical; the row R12 with the roles negative check and pre-breathe and one `default, keep going no` without `for`, passed, held 12 s | warning / timedTestStopped / `cell-types.GR11`, and nothing not judged: 12 s does not reach the 47 s of GR21, the default of the negative check; the pre-breathe takes no default (rule 1), so it has no duration to stop before and nothing that could make the warning higher | `warning/timedTestStopped/cell-types.GR11 @R12` |''',
+    ),
+    RuleRow(
+      'R11.58',
+      'FIELD-58',
+      field58,
+      (t, r) {
+        t.generalRules.remove('cell-types.GR11');
+        checkAndPreBreathe(
+          t,
+          negative: const UndecidedDuration(
+            'trial.Q35',
+            forRole: StepRole.negativeCheck,
+          ),
+        );
+        r.answer('R12', AnswerState.passed, held: const Duration(seconds: 12));
+      },
+      [
+        'info/timedTestStopped/cell-types.GR10 @R12',
+        'nj cell-types.GR11/trial.Q35 raise @R12',
+      ],
+      line: r'''| R11.58 | FIELD-58 | GR11 absent from the file; the row of R11.49 (the duration of the negative check undecided, `trial.Q35`), held 12 s | info / timedTestStopped / `cell-types.GR10`: the pre-breathe is short; and not judged `cell-types.GR11`, question `trial.Q35`, wouldRaise true: under the answers where the check is short, its level cannot be told (decision D37 (d)), so the warning recorded is not the level of every answer (decision 9.48; before: the warning alone) | `info/timedTestStopped/cell-types.GR10 @R12`; `nj cell-types.GR11/trial.Q35 raise @R12` |''',
+    ),
+    RuleRow(
+      'R11.59',
+      'FIELD-57',
+      field57,
+      (t, r) {
+        t.generalRules.remove('cell-types.GR10');
+        checkAndPreBreathe(
+          t,
+          preBreathe: const UndecidedDuration(
+            'trial.Q37',
+            forRole: StepRole.preBreathe,
+          ),
+        );
+        r.answer('R12', AnswerState.passed, held: const Duration(seconds: 12));
+      },
+      [
+        'warning/timedTestStopped/cell-types.GR11 @R12',
+        'nj cell-types.GR10/trial.Q37 raise @R12',
+      ],
+      line: r'''| R11.59 | FIELD-57 | GR10 absent from the file; the row of R11.47 with the duration of the pre-breathe undecided (`trial.Q37`), held 12 s | warning / timedTestStopped / `cell-types.GR11`: the negative check is short (the 47 s of GR21); and not judged `cell-types.GR10`, question `trial.Q37`, wouldRaise true: the mirror of R11.58 (decision 9.48; before: the warning alone) | `warning/timedTestStopped/cell-types.GR11 @R12`; `nj cell-types.GR10/trial.Q37 raise @R12` |''',
+    ),
+    RuleRow(
+      'R11.60',
+      'FIELD-58',
+      field58,
+      (t, r) {
+        t.generalRules.remove('cell-types.GR10');
+        level(t, 'GR11', WarningLevel.critical);
+        checkAndPreBreathe(
+          t,
+          preBreathe: const UndecidedDuration(
+            'trial.Q37',
+            forRole: StepRole.preBreathe,
+          ),
+        );
+        r.answer('R12', AnswerState.passed, held: const Duration(seconds: 12));
+      },
+      [
+        'critical/timedTestStopped/cell-types.GR11 @R12',
+        'nj cell-types.GR10/trial.Q37 raise @R12',
+      ],
+      line: r'''| R11.60 | FIELD-58 | GR11 made critical; the file and the row of R11.59, held 12 s | critical / timedTestStopped / `cell-types.GR11`; and not judged `cell-types.GR10`, question `trial.Q37`, wouldRaise true, also at the highest level: under the answers where the pre-breathe is short, its rule cannot be read and nothing can be told (a short role whose general rule cannot be read is not judged, rule 6), so the critical warning is not what every answer gives (decision 9.48) | `critical/timedTestStopped/cell-types.GR11 @R12`; `nj cell-types.GR10/trial.Q37 raise @R12` |''',
+    ),
+    RuleRow(
+      'R11.61',
+      'FIELD-10',
+      field10,
+      (t, r) {
+        r12(t, roles: const [StepRole.negativeCheck], durations: const []);
+        r.answer('R12', AnswerState.passed, held: const Duration(seconds: 12));
+      },
+      ['warning/timedTestStopped/cell-types.GR11 @R12'],
+      line: r'''| R11.61 | FIELD-10 | the row R12 with the role `negativeCheck` and no duration, passed, held 12 s | warning / timedTestStopped / `cell-types.GR11`: with no duration, the negative check takes the default of its general rule (the 47 s of GR21; rule 1), and 12 s does not reach it (decision D39 (1): "also when the duration is the default of a general rule") | `warning/timedTestStopped/cell-types.GR11 @R12` |''',
+    ),
+    RuleRow(
+      'R11.62',
+      'FIELD-10',
+      field10,
+      (t, r) {
+        r12(t, roles: const [StepRole.positiveCheck], durations: const []);
+        r.answer('R12', AnswerState.passed, held: const Duration(seconds: 12));
+      },
+      ['warning/timedTestStopped/cell-types.GR11 @R12'],
+      line: r'''| R11.62 | FIELD-10 | the row R12 with the role `positiveCheck` and no duration, passed, held 12 s | warning / timedTestStopped / `cell-types.GR11`: with no duration, the positive check takes the default of its general rule (the 4 min of GR22; rule 1), and 12 s does not reach it | `warning/timedTestStopped/cell-types.GR11 @R12` |''',
+    ),
+    RuleRow(
+      'R11.63',
+      'FIELD-58',
+      field58,
+      (t, r) {
+        level(t, 'GR10', WarningLevel.warning);
+        checkAndPreBreathe(t);
+        r.answer('R12', AnswerState.passed, held: const Duration(seconds: 12));
+      },
+      ['warning/timedTestStopped/cell-types.GR11 @R12'],
+      line: r'''| R11.63 | FIELD-58 | GR10 made a warning, as GR11; the row of R11.47, held 12 s | warning / timedTestStopped / `cell-types.GR11`: both roles are short at equal levels, and the check's rule keeps the key (rule 6; decision 9.43) | `warning/timedTestStopped/cell-types.GR11 @R12` |''',
+    ),
+    RuleRow(
+      'R11.64',
+      'FIELD-57',
+      field57,
+      (t, r) {
+        r12(
+          t,
+          roles: const [
+            StepRole.negativeCheck,
+            StepRole.positiveCheck,
+            StepRole.preBreathe,
+          ],
+          durations: [
+            const UndecidedDuration(
+              'trial.Q35',
+              forRole: StepRole.negativeCheck,
+            ),
+            const UndecidedDuration(
+              'trial.Q36',
+              forRole: StepRole.positiveCheck,
+            ),
+            timed(
+              '20',
+              DurationKind.minimum,
+              true,
+              forRole: StepRole.preBreathe,
+            ),
+          ],
+        );
+        r.answer('R12', AnswerState.passed, held: const Duration(seconds: 12));
+      },
+      [
+        'info/timedTestStopped/cell-types.GR10 @R12',
+        'nj cell-types.GR11/trial.Q35 raise @R12',
+        'nj cell-types.GR11/trial.Q36 raise @R12',
+      ],
+      line: r'''| R11.64 | FIELD-57 | the row R12 with the roles negative check, positive check and pre-breathe, the durations of the two checks undecided (`trial.Q35`, `trial.Q36`) and `20 s, minimum, keep going yes, for pre-breathe`; passed, held 12 s | info / timedTestStopped / `cell-types.GR10`: the pre-breathe is short; and not judged `cell-types.GR11` twice, wouldRaise true, question `trial.Q35` and question `trial.Q36`: one entry for each question, also when two questions share one general rule (decision 9.48) | `info/timedTestStopped/cell-types.GR10 @R12`; `nj cell-types.GR11/trial.Q35 raise @R12`; `nj cell-types.GR11/trial.Q36 raise @R12` |''',
     ),
   ]);
 

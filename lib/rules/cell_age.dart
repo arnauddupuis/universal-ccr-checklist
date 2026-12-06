@@ -8,6 +8,7 @@ library;
 import '../core/dates/calendar_date.dart';
 import '../data/format/format_model.dart';
 import 'calendar.dart';
+import 'events.dart';
 import 'general_rules.dart';
 import 'judgement.dart';
 import 'limits.dart';
@@ -25,8 +26,9 @@ const List<Quantity> ageQuantities = [
 /// judged. Every entry is about the cell only; the caller says which value
 /// it is attached to.
 ///
-/// A [typeKey] that is not a cell type of [cellTypes] gives one entry not
-/// judged, `cellTypeUnknown`, and nothing else.
+/// A [typeKey] that is not a cell type of [cellTypes] gives the warnings of
+/// a missing date, which do not depend on the type ([judgeMissingDates]),
+/// and one entry not judged, `cellTypeUnknown`, for its ages.
 RunJudgement judgeCellAge(
   RunCell cell,
   String typeKey,
@@ -36,8 +38,11 @@ RunJudgement judgeCellAge(
 }) {
   final place = RunPlace(cellId: cell.cellId);
   if (!cellTypes.cellTypes.any((t) => t.id == typeKey)) {
+    final dates = judgeMissingDates(cell, cellTypes);
     return RunJudgement(
+      warnings: dates.warnings,
       notJudged: [
+        ...dates.notJudged,
         NotJudged(
           place: place,
           what: null,
@@ -62,21 +67,13 @@ RunJudgement judgeCellAge(
             (level, type),
     ];
     final manufacture = quantity == Quantity.ageFromManufacture;
-    if (manufacture && cell.manufacture == null) {
-      _missingManufacture(cellTypes, place, warnings, unjudged);
-      continue;
-    }
-    if (!manufacture && cell.installationDate == null) {
-      for (final (level, type) in levels) {
-        // A level that may name another type of the file waits for its
-        // cell type; one that applies under every answer has no date.
-        unjudged(
-          level.id,
-          type.answers.contains(false)
-              ? WaitsFor(type.question!)
-              : const Because(NotJudgedReason.noInstallationDate),
-        );
-      }
+    final missing = _missingDate(cell, quantity, cellTypes);
+    if (missing != null) {
+      // A cell without the date of this age: the warning that says so,
+      // whatever its type, and no level of this age has anything to judge
+      // (decision D39 (4); rules.md, R7, rules 6 and 7).
+      warnings.addAll(missing.warnings);
+      notJudged.addAll(missing.notJudged);
       continue;
     }
     final start = manufacture
@@ -99,10 +96,10 @@ RunJudgement judgeCellAge(
         hardwareOptions,
       );
       switch (verdict) {
-        case (final _Candidate candidate, final Why? mayBeHigher):
+        case (final _Candidate candidate, final List<Why> mayBeHigher):
           candidates.add(candidate);
-          if (mayBeHigher != null) {
-            unjudged(level.id, mayBeHigher, wouldRaise: true);
+          for (final why in mayBeHigher) {
+            unjudged(level.id, why, wouldRaise: true);
           }
         case LimitUnjudged(:final why):
           unjudged(level.id, why);
@@ -123,6 +120,50 @@ RunJudgement judgeCellAge(
     }
   }
   return RunJudgement(warnings: warnings, notJudged: notJudged);
+}
+
+/// The warnings that [cell] has no installation date (`GR12`) and no
+/// manufacture date (`GR7`), in that order, with what of them is not
+/// judged: from the dates of the cell alone, **whatever its type**, also a
+/// type that the file does not have or two types frozen by its values
+/// (decision D39 (4): "A cell without an installation date gets its info
+/// whatever its type"; rules.md, R7, rules 6, 7, 10 and 11).
+RunJudgement judgeMissingDates(RunCell cell, CellTypesFile cellTypes) {
+  final warnings = <JudgedWarning>[];
+  final notJudged = <NotJudged>[];
+  for (final quantity in ageQuantities) {
+    final missing = _missingDate(cell, quantity, cellTypes);
+    if (missing == null) continue;
+    warnings.addAll(missing.warnings);
+    notJudged.addAll(missing.notJudged);
+  }
+  return RunJudgement(warnings: warnings, notJudged: notJudged);
+}
+
+/// The warning that [cell] has no date to count [quantity] from, or null
+/// when it has one.
+RunJudgement? _missingDate(
+  RunCell cell,
+  Quantity quantity,
+  CellTypesFile cellTypes,
+) {
+  final (rule, cause) = quantity == Quantity.ageFromManufacture
+      ? (missingManufactureLevelRule, WarningCause.cellManufactureDateMissing)
+      : (
+          missingInstallationLevelRule,
+          WarningCause.cellInstallationDateMissing,
+        );
+  final missing = quantity == Quantity.ageFromManufacture
+      ? cell.manufacture == null
+      : cell.installationDate == null;
+  if (!missing) return null;
+  return judgeEvent(
+    place: RunPlace(cellId: cell.cellId),
+    cause: cause,
+    cellTypes: cellTypes,
+    rules: [rule],
+    ruleOf: (_) => EventAnswer.raises(rule),
+  );
 }
 
 /// The start of an age: a date, or why it is not known.
@@ -278,11 +319,16 @@ Object? _judgeLevel(
   );
   final limitDate = addCount(startDate, count);
 
+  // The level of the time before, a general rule (decision D39 (6): three
+  // answers when the sheet left it open).
+  final nearingLevel = LevelRule.of(cellTypes, nearingLevelRule);
+
   /// What the level gives under one answer of its open parts.
   AnswerOutcome<_Candidate> outcome(
     WarningLevel reached,
     LimitSide side,
     bool numberRaises,
+    WarningLevel? nearing,
   ) {
     final raised = switch (side) {
       LimitSide.high =>
@@ -314,14 +360,17 @@ Object? _judgeLevel(
     }
     // The level of the time before is needed only inside that time; it is
     // the general rule's, whatever the level of the limit.
-    return switch (readLevelRule(cellTypes, nearingLevelRule)) {
-      RuleNotUsable(:final why) => CannotTell(why),
-      RuleUsable(:final value) => Raises((
-        level: value,
-        cause: WarningCause.cellAgeNearing,
-        spec: spec,
-      )),
-    };
+    final unusable = nearingLevel.unusable;
+    if (unusable != null || nearing == null) {
+      return CannotTell(
+        unusable ?? const Because(NotJudgedReason.generalRuleForm),
+      );
+    }
+    return Raises((
+      level: nearing,
+      cause: WarningCause.cellAgeNearing,
+      spec: spec,
+    ));
   }
 
   final every = everyAnswer<_Candidate>(
@@ -331,6 +380,7 @@ Object? _judgeLevel(
       OpenPart.of(bound.numberRaises, _bothBooleans),
       OpenPart.gate(hardware, hardwareQuestion(bound.hardware)),
       type,
+      nearingLevel.part,
     ],
     outcomeOf: (answer) {
       final [
@@ -339,9 +389,10 @@ Object? _judgeLevel(
         edge as bool,
         applies as bool,
         typed as bool,
+        nearing as WarningLevel?,
       ] = answer;
       return applies && typed
-          ? outcome(reached, side, edge)
+          ? outcome(reached, side, edge, nearing)
           : const RaisesNothing();
     },
     same: (a, b) => a == b,
@@ -349,33 +400,10 @@ Object? _judgeLevel(
   );
   return switch (every.outcome) {
     RaisesNothing<_Candidate>() => null,
-    Raises<_Candidate>(:final value) => (value, every.mayBeHigher),
+    Raises<_Candidate>(:final value) => (
+      value,
+      <Why>[?every.mayBeHigher, ...every.alsoHigher],
+    ),
     CannotTell<_Candidate>(:final why) => LimitUnjudged(why),
   };
-}
-
-void _missingManufacture(
-  CellTypesFile cellTypes,
-  RunPlace place,
-  List<JudgedWarning> warnings,
-  void Function(String?, Why, {bool wouldRaise}) unjudged,
-) {
-  switch (readLevelRule(cellTypes, missingManufactureLevelRule)) {
-    case RuleNotUsable(:final why):
-      unjudged(missingManufactureLevelRule, why);
-    case RuleUsable(:final value, :final rule):
-      warnings.add(
-        JudgedWarning(
-          level: value,
-          cause: WarningCause.cellManufactureDateMissing,
-          place: place,
-          limit: AppliedLimitSpec(
-            key: rule.id,
-            form: LimitForm.none,
-            source: recordedSource(rule.sources),
-            editedByUser: editedByUser(rule.sources),
-          ),
-        ),
-      );
-  }
 }

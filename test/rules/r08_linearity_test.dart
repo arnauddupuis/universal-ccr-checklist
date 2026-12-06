@@ -176,8 +176,11 @@ void main() {
       (t, r) {
         readings(r, '0', '34.34', 2);
       },
-      ['nj $_wp24/zeroDivisor @R9.C3 c2'],
-      line: r'''| R8.6 | LIN-05 | 0, 34.34, cell 2 | not judged `cell-types.WP24#limits[0]`, reason `zeroDivisor` | `nj cell-types.WP24#limits[0]/zeroDivisor @R9.C3 c2` |''',
+      [
+        'warning/solidStateReadsZero/cell-types.GR13 @R8.C1 c2',
+        'nj $_wp24/zeroDivisor @R9.C3 c2',
+      ],
+      line: r'''| R8.6 | LIN-05 | 0, 34.34, cell 2 | not judged `cell-types.WP24#limits[0]`, reason `zeroDivisor`: the linearity still cannot be computed; and warning / solidStateReadsZero / `cell-types.GR13` on C1 of R8, since cell 2 is of the kind solid state (decision D39 (3), R4.29) | `warning/solidStateReadsZero/cell-types.GR13 @R8.C1 c2`; `nj cell-types.WP24#limits[0]/zeroDivisor @R9.C3 c2` |''',
     ),
     RuleRow(
       'R8.7',
@@ -600,6 +603,45 @@ void main() {
         'nj cell-types.LV31/cell-types.Q67 raise @R9.C3 c2',
       ],
       line: r'''| R8.34 | LIN-10 | a level LV31 added for all types: `linearity`, below 61.51 %, its `level` undecided (`cell-types.Q67`); 20.66, 34.34, cell 2 | critical / computedLimit / `cell-types.WP24#limits[0]`, and not judged `cell-types.LV31`, question `cell-types.Q67`, wouldRaise true: 61.499 raises LV31 at info at least (decision D37 (c)), below the critical limit of the part | `critical/computedLimit/cell-types.WP24#limits[0] @R9.C3 c2`; `nj cell-types.LV31/cell-types.Q67 raise @R9.C3 c2` |''',
+    ),
+    RuleRow(
+      'R8.35',
+      'LIN-10',
+      lin10,
+      (t, r) {
+        // A part of WD21 that the diver fills, that no column shows, with a
+        // limit in per cent; LV31 brings that limit to the linearity.
+        t.parts['cell-types.WP25'] = PartBody(
+          filled: const Known(FilledBy.diver),
+          holds: const Known(
+            Holds(
+              type: Known(PartType.number),
+              unit: Known(FormatUnit.percent),
+            ),
+          ),
+          limits: [
+            bound(
+              WarningLevel.warning,
+              LimitSide.low,
+              false,
+              '61.51',
+              FormatUnit.percent,
+            ),
+          ],
+        );
+        t.levels['cell-types.LV31'] = CellLevel(
+          id: 'cell-types.LV31',
+          cellType: const Undecided('cell-types.Q78'),
+          quantity: Quantity.linearity,
+          limit: const PartLimit('cell-types.WP25'),
+        );
+        readings(r, '20.66', '34.34', 2);
+      },
+      [
+        'critical/computedLimit/cell-types.WP24#limits[0] @R9.C3 c2',
+        'nj cell-types.WP25#limits[0]/cell-types.Q78 @R9.C3 c2',
+      ],
+      line: r'''| R8.35 | LIN-10 | a part WP25 added, filled by the diver and shown by no column, with a limit `[0]` warning when below 61.51 %; a level LV31 added: `linearity`, part `cell-types.WP25`, its `cellType` undecided (`cell-types.Q78`), in the file of two types; 20.66, 34.34, cell 2 | critical / computedLimit / `cell-types.WP24#limits[0]`, and not judged `cell-types.WP25#limits[0]`, question `cell-types.Q78`: 61.499 raises the limit of WP25 under the answers that name CT22 or all, and nothing under CT21 (decision D37 (d)); the cell type of a level that names another part's limits is read (review of D37, N4) | `critical/computedLimit/cell-types.WP24#limits[0] @R9.C3 c2`; `nj cell-types.WP25#limits[0]/cell-types.Q78 @R9.C3 c2` |''',
     ),
   ]);
 

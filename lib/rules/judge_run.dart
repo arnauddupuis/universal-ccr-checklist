@@ -13,6 +13,8 @@ import 'answer_rules.dart';
 import 'cell_age.dart';
 import 'computed.dart';
 import 'durations.dart';
+import 'events.dart';
+import 'general_rules.dart';
 import 'judgement.dart';
 import 'limits.dart';
 import 'run_input.dart';
@@ -349,33 +351,101 @@ final class _RunJudge {
     );
   }
 
+  /// A timed test stopped before its duration (decision D39 (1) and (2);
+  /// rules.md, R11, rule 6): a time held recorded for the row, below the
+  /// duration that the checklist gives one of its roles (a minimum or a
+  /// maximum, whatever its kind, the default of a general rule included).
+  /// One warning for the row: the highest level among its short roles,
+  /// [stoppedCheckLevelRule] for the positive or the negative check and
+  /// [stoppedTestLevelRule] otherwise, the check's at equal levels. No time
+  /// held: nothing. A role that the sheet left open takes every role of the
+  /// format that the row does not already have, never one role twice
+  /// (decision D37). A duration left open beside a short role is a question
+  /// of "is it higher?" when its role would raise a higher level.
   void _judgeHeld(ChecklistRow row, RunAnswer answer) {
     final held = answer.held;
     if (held == null) return;
-    final roles = [
+    final known = [
       for (final r in row.roles)
         if (r is Known<StepRole>) r.value,
     ];
-    final resolved = [
-      for (final role in roles.isEmpty ? <StepRole?>[null] : roles)
-        resolveDuration(row, role, input.cellTypes),
+    // The roles that an open role may still be; a row that already has
+    // every role (a file that repeats one) keeps them all, so that a part
+    // never has no answer.
+    final left = [
+      for (final role in _openRoleAnswers)
+        if (!known.contains(role)) role,
     ];
-    for (final d in resolved) {
-      if (d is! ResolvedDuration || d.kind != DurationKind.minimum) continue;
-      final minimum = d.asDuration;
-      if (minimum != null && held < minimum) {
-        _unjudged(
-          NotJudged(
-            place: _placeOfRow(row),
-            what: row.id,
-            why: const Because(NotJudgedReason.heldBelowMinimum),
-          ),
-          _orderOfRow(row),
-        );
-        return;
-      }
+    final open = [
+      for (final r in row.roles)
+        if (r is Undecided<StepRole>)
+          OpenPart(r.question, left.isEmpty ? _openRoleAnswers : left),
+    ];
+    final judged = judgeEvent(
+      place: _placeOfRow(row),
+      cause: WarningCause.timedTestStopped,
+      cellTypes: input.cellTypes,
+      rules: const [stoppedTestLevelRule, stoppedCheckLevelRule],
+      parts: open,
+      // Two open roles never name the same role ("none twice").
+      allowed: (answer) => answer.toSet().length == answer.length,
+      ruleOf: (answer) {
+        final roles = <StepRole?>[...known, ...answer.cast<StepRole>()];
+        final short = <String>{};
+        final notDecided = <EventOpen>[];
+        for (final role in roles.isEmpty ? const <StepRole?>[null] : roles) {
+          final rule = _checks.contains(role)
+              ? stoppedCheckLevelRule
+              : stoppedTestLevelRule;
+          switch (timeToReachAs(row, role, input.cellTypes)) {
+            case ReachDuration d when !d.reachedBy(held):
+              short.add(rule);
+            case ReachNotDecided(:final why):
+              notDecided.add((rule: rule, why: why));
+            default:
+              break;
+          }
+        }
+        if (short.isNotEmpty) {
+          return EventAnswer.highest(
+            [
+              // The level of a check comes first at equal levels.
+              if (short.contains(stoppedCheckLevelRule)) stoppedCheckLevelRule,
+              if (short.contains(stoppedTestLevelRule)) stoppedTestLevelRule,
+            ],
+            // A duration not decided may be short too (decision D37 (c)):
+            // its question, or why it cannot be read.
+            open: notDecided,
+          );
+        }
+        final first = notDecided.firstOrNull;
+        return first == null
+            ? const EventAnswer.nothing()
+            : EventAnswer.cannotTell(first.rule, first.why);
+      },
+    );
+    for (final w in judged.warnings) {
+      _warn(w, _orderOfRow(row));
+    }
+    for (final n in judged.notJudged) {
+      _unjudged(n, _orderOfRow(row));
     }
   }
+
+  /// The roles of the positive and the negative check, whose time not
+  /// reached takes the level of [stoppedCheckLevelRule].
+  static const Set<StepRole?> _checks = {
+    StepRole.negativeCheck,
+    StepRole.positiveCheck,
+  };
+
+  /// The answers of a role left open, in this order: at equal levels the
+  /// first is recorded, the pre-breathe being the test of the lower claim.
+  static const List<StepRole> _openRoleAnswers = [
+    StepRole.preBreathe,
+    StepRole.negativeCheck,
+    StepRole.positiveCheck,
+  ];
 
   // --------------------------------------------------- typed numbers
 
@@ -410,8 +480,13 @@ final class _RunJudge {
         _orderOfValue(v, WarningCause.valueLimit),
       );
     }
+    // A reading of zero in air may be that of a solid state sensor
+    // (decision D39 (3)): its cell type must then be known.
+    final zeroInAir = quantity == Quantity.millivoltsInAir && number.isZero;
     if (quantity != null) {
-      checks.addAll(_levelChecks(v, quantity, number, unit, place));
+      checks.addAll(
+        _levelChecks(v, quantity, number, unit, place, zeroInAir: zeroInAir),
+      );
     }
     _emit(
       checks,
@@ -419,6 +494,41 @@ final class _RunJudge {
       place,
       (cause) => _orderOfValue(v, cause),
     );
+    if (zeroInAir) _judgeZeroInAir(v, place);
+  }
+
+  /// A solid state sensor that reads zero in air (decision D39 (3);
+  /// rules.md, R4, rule 7): only a cell whose type is of the kind solid state, only
+  /// the reading in air, only a value that is zero. Its own thing judged, as
+  /// a failed step and its values are two (decision D39 (5)): the limits and
+  /// levels of the value judge it beside. A kind that the sheet left open is
+  /// judged under both kinds (decision D37); a type that the file does not
+  /// have was said by [_levelChecks].
+  void _judgeZeroInAir(RunValue v, RunPlace place) {
+    if (v.subject is! AboutCell) return;
+    final type = input.cellTypes.cellTypes
+        .where((t) => t.id == v.cellTypeKey)
+        .firstOrNull;
+    if (type == null) return;
+    final judged = judgeEvent(
+      place: place,
+      cause: WarningCause.solidStateReadsZero,
+      cellTypes: input.cellTypes,
+      rules: const [solidStateZeroLevelRule],
+      parts: [OpenPart.of(type.kind, CellKind.values)],
+      ruleOf: (answer) {
+        final [kind as CellKind] = answer;
+        return kind == CellKind.solidState
+            ? EventAnswer.raises(solidStateZeroLevelRule)
+            : const EventAnswer.nothing();
+      },
+    );
+    for (final w in judged.warnings) {
+      _warn(w, _orderOfValue(v, w.cause));
+    }
+    for (final n in judged.notJudged) {
+      _unjudged(n, _orderOfValue(v, WarningCause.solidStateReadsZero));
+    }
   }
 
   /// Whether the frozen file has the cell type [typeKey].
@@ -429,18 +539,23 @@ final class _RunJudge {
   /// for a value, and not again for the age of its cell.
   final Set<int> _unknownTypeSaid = {};
 
+  /// The checks of the levels of [quantity] for [v]; when no level can
+  /// choose them, or when a reading of zero in air needs the type of its
+  /// cell ([zeroInAir]), says once why: no cell, or a type that the file
+  /// does not have.
   List<_Check> _levelChecks(
     RunValue v,
     Quantity quantity,
     ExactDecimal number,
     Decided<FormatUnit?> unit,
-    RunPlace place,
-  ) {
+    RunPlace place, {
+    required bool zeroInAir,
+  }) {
     final levels = [
       for (final level in input.cellTypes.levels)
         if (level.quantity == quantity) level,
     ];
-    if (levels.isEmpty) return const [];
+    if (levels.isEmpty && !zeroInAir) return const [];
     final subject = v.subject;
     final typeKey = v.cellTypeKey;
     final reason = subject is! AboutCell
@@ -1016,10 +1131,24 @@ final class _RunJudge {
         unjudged(NotJudgedReason.cellNotInInput);
         continue;
       }
+
+      /// The warnings of a missing date, from the dates of the cell alone,
+      /// whatever its type (decision D39 (4); rules.md, R7, rules 6 and 7).
+      void missingDates() {
+        final dates = judgeMissingDates(cell, input.cellTypes);
+        for (final w in dates.warnings) {
+          _warn(w.at(place), _orderOfValue(first, w.cause));
+        }
+        for (final n in dates.notJudged) {
+          _unjudged(n.at(place), _orderOfValue(first, WarningCause.cellAge));
+        }
+      }
+
       final types = _typesOfCell[cellId] ?? const <String?>{};
       final frozen = types.toList();
       if (frozen.any((type) => type != frozen.first)) {
         unjudged(NotJudgedReason.cellTypesDiffer);
+        missingDates();
         continue;
       }
       final typeKey = types.firstOrNull;
@@ -1028,6 +1157,7 @@ final class _RunJudge {
         if (_unknownTypeSaid.add(cellId)) {
           unjudged(NotJudgedReason.cellTypeUnknown);
         }
+        missingDates();
         continue;
       }
       final ages = judgeCellAge(

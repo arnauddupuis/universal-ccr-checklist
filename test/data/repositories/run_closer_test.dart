@@ -368,8 +368,13 @@ void main() {
   test('a run with no out of range value and nothing failed closes with no '
       'warning; what is not judged is never recorded and does not stop the '
       'closing', () async {
-    // Cell 2 has no installation date: its age is not judged.
-    final u = await _unit(installCell2: false);
+    // Cell 2 has no installation date, and the invented file has no rule
+    // for the level of the warning that says so (decision D39 (4)): that
+    // warning is not judged.
+    final u = await _unit(
+      installCell2: false,
+      files: trial.Trial()..generalRules.remove('cell-types.GR12'),
+    );
     final run = await u.start(CalendarDate(2024, 6, 15));
     await u.value(run, 'R1', 'V1', '45', cell: u.cell1);
     await u.value(run, 'R1', 'V1', '45', cell: u.cell2);
