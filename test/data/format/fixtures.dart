@@ -7,6 +7,11 @@
 
 import 'dart:convert';
 
+import 'package:universal_ccr_checklist/data/format/format_error.dart';
+import 'package:universal_ccr_checklist/data/format/format_model.dart';
+import 'package:universal_ccr_checklist/data/format/model_decoder.dart';
+import 'package:universal_ccr_checklist/data/format/shared_decoders.dart';
+
 /// An invented text in English and French.
 Map<String, Object?> txt(String en, [String? fr]) => {'en': en, 'fr': ?fr};
 
@@ -57,6 +62,7 @@ Map<String, Object?> fullModelJson() => {
     'batteries': [
       {'id': 'trial.B1', 'name': txt('Invented battery')},
     ],
+    'questions': ['trial.Q23'],
   },
   'sources': [
     {
@@ -270,6 +276,7 @@ Map<String, Object?> fullModelJson() => {
               ],
               'hardware': 'always',
               'shows': ['app-texts.TX2'],
+              'questions': ['trial.Q24', 'trial.Q25'],
             },
             {
               'id': 'trial.R7',
@@ -567,6 +574,7 @@ Map<String, Object?> fullModelJson() => {
             },
             {'id': 'trial.R22', 'kind': 'note', 'text': und('trial.Q20')},
           ],
+          'questions': ['trial.Q26'],
         },
         {
           'id': 'trial.S2',
@@ -593,7 +601,7 @@ Map<String, Object?> fullModelJson() => {
                       'numberRaises': false,
                       'number': '70',
                       'unit': 'mV',
-                      'sources': src(),
+                      'sources': src('user'),
                     },
                   ],
                 },
@@ -603,6 +611,7 @@ Map<String, Object?> fullModelJson() => {
           ],
         },
       ],
+      'questions': ['trial.Q27'],
     },
     {
       'id': 'trial.L2',
@@ -645,6 +654,29 @@ Map<String, Object?> fullModelJson() => {
           'title': txt('Invented other section'),
           'rows': [
             {'id': 'trial.R27', 'kind': 'note', 'text': txt('Invented text')},
+          ],
+        },
+      ],
+    },
+    {
+      'id': 'trial.L4',
+      'title': txt('Invented second checklist'),
+      'kind': 'checklist',
+      'version': 1,
+      'madeFrom': ['KEYA'],
+      'sections': [
+        {
+          'id': 'trial.S5',
+          'title': null,
+          'rows': [
+            {
+              'id': 'trial.R28',
+              'kind': 'step',
+              'text': txt('Invented step of the second checklist'),
+              'tick': 'mandatory',
+              'values': <Object?>[],
+              'hardware': 'always',
+            },
           ],
         },
       ],
@@ -839,6 +871,7 @@ Map<String, Object?> cellTypesJson() => {
           'formula': {
             'dividend': 'cell-types.WP1',
             'divisor': {'number': '0.3'},
+            'sources': src(),
           },
           'shown': {'decimals': 1, 'rounding': 'rounded'},
         },
@@ -989,3 +1022,21 @@ Map<String, Object?> mutate(
   }
   return out;
 }
+
+/// The invented cell types file, decoded.
+CellTypesFile cellTypesFile() => decodeCellTypesFile(cellTypesJson()).file!;
+
+/// The invented application texts file, decoded.
+AppTextsFile appTextsFile() => decodeAppTextsFile(appTextsJson()).file!;
+
+/// Decodes a model file of [origin] through the one entry point, with the
+/// invented cell types and application texts files.
+FormatResult<LoadedModelFile> decodeWithFiles(
+  Map<String, Object?> json, {
+  ChecklistOrigin origin = ChecklistOrigin.shipped,
+}) => decodeModelFile(
+  json,
+  origin: origin,
+  cellTypes: cellTypesFile(),
+  appTexts: appTextsFile(),
+);

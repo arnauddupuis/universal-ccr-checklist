@@ -9,6 +9,7 @@ library;
 
 import 'format_error.dart';
 import 'format_model.dart';
+import 'format_reader.dart';
 
 /// The errors of [model] against the [cellTypes] and [appTexts] files the
 /// application holds. The paths are those of the model file.
@@ -20,17 +21,23 @@ List<FormatError> checkModelReferences(
   final errors = <FormatError>[];
   final texts = {for (final t in appTexts.texts) t.id};
   final definitions = {for (final d in cellTypes.definitions) d.id: d};
-  void missing(String path, String what, String id) => errors.add(
-    FormatError(
-      path,
-      FormatErrorKind.unknownReference,
-      '"$id" names no $what of the files of the application.',
-    ),
-  );
+  void missing(String path, FormatMessage message, String what, String id) =>
+      errors.add(
+        FormatError(
+          path,
+          message,
+          '${showValue(id)} names no $what of the files of the application.',
+        ),
+      );
   void shows(List<String> ids, String path) {
     for (var i = 0; i < ids.length; i++) {
       if (!texts.contains(ids[i])) {
-        missing('$path.shows[$i]', 'application text', ids[i]);
+        missing(
+          '$path.shows[$i]',
+          FormatMessage.textMissingAcross,
+          'application text',
+          ids[i],
+        );
       }
     }
   }
@@ -43,14 +50,24 @@ List<FormatError> checkModelReferences(
     if (id == null) continue;
     final definition = definitions[id];
     if (definition == null) {
-      missing('$path.definition', 'worksheet definition', id);
+      missing(
+        '$path.definition',
+        FormatMessage.definitionMissingAcross,
+        'worksheet definition',
+        id,
+      );
       continue;
     }
     final parts = {for (final p in definition.parts) p.id};
     for (var j = 0; j < w.columns.length; j++) {
       final part = w.columns[j].part?.valueOrNull;
       if (part != null && !parts.contains(part)) {
-        missing('$path.columns[$j].part', 'part of $id', part);
+        missing(
+          '$path.columns[$j].part',
+          FormatMessage.partMissingAcross,
+          'part of $id',
+          part,
+        );
       }
     }
   }
@@ -87,7 +104,7 @@ List<FormatError> checkModelReferences(
             errors.add(
               FormatError(
                 dp,
-                FormatErrorKind.defaultWithoutRole,
+                FormatMessage.defaultMissingAcross,
                 'The cell types file has no default duration for '
                 '"${role.wire}".',
               ),
@@ -97,7 +114,7 @@ List<FormatError> checkModelReferences(
             errors.add(
               FormatError(
                 '$dp.keepGoing',
-                FormatErrorKind.maximumKeepsGoing,
+                FormatMessage.defaultKeepsGoingAcross,
                 'The default duration of "${role.wire}" is a maximum, and a '
                     'maximum never offers "keep going". Write "keepGoing": false.',
               ),
@@ -123,9 +140,9 @@ List<FormatError> checkCellTypesReferences(
         if (!texts.contains(cellTypes.definitions[i].shows[j]))
           FormatError(
             '\$.worksheetDefinitions[$i].shows[$j]',
-            FormatErrorKind.unknownReference,
-            '"${cellTypes.definitions[i].shows[j]}" names no application '
-                'text of the files of the application.',
+            FormatMessage.definitionTextMissingAcross,
+            '${showValue(cellTypes.definitions[i].shows[j])} names no '
+                'application text of the files of the application.',
           ),
   ];
 }

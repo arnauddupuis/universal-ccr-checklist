@@ -23,8 +23,10 @@ final RegExp fingerprintPattern = RegExp(r'^sha256:[0-9a-f]{64}$');
 /// The grammar of a date.
 final RegExp datePattern = RegExp(r'^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
 
-/// Parses [text] as JSON, after the checks of length and of keys written
-/// twice; adds the errors to [errors] and returns null when it cannot.
+/// Parses [text] as JSON; adds the errors to [errors] and returns null when
+/// it cannot. Before any other work it refuses a text longer than
+/// [maxLength], a text that starts with a byte order mark, and a text that
+/// nests deeper than [maxFormatDepth]; after parsing, a key written twice.
 Object? parseFormatText(
   String text,
   List<FormatError> errors, {
@@ -34,9 +36,31 @@ Object? parseFormatText(
     errors.add(
       FormatError(
         r'$',
-        FormatErrorKind.tooLarge,
+        FormatMessage.tooLarge,
         'The file holds ${text.length} characters; at most $maxLength are '
             'accepted.',
+      ),
+    );
+    return null;
+  }
+  if (text.startsWith('\uFEFF')) {
+    errors.add(
+      const FormatError(
+        r'$',
+        FormatMessage.byteOrderMark,
+        'The file starts with a byte order mark (U+FEFF), which JSON does '
+            'not allow: save the file without it.',
+      ),
+    );
+    return null;
+  }
+  if (nestsDeeperThan(text, maxFormatDepth)) {
+    errors.add(
+      const FormatError(
+        r'$',
+        FormatMessage.tooDeep,
+        'The file nests objects and lists deeper than $maxFormatDepth '
+            'levels; a file of this format never does.',
       ),
     );
     return null;
@@ -48,8 +72,8 @@ Object? parseFormatText(
     errors.add(
       FormatError(
         r'$',
-        FormatErrorKind.notJson,
-        'The file is not valid JSON: ${e.message}'
+        FormatMessage.notJson,
+        'The file is not valid JSON: ${cutText(e.message)}'
             '${e.offset == null ? '' : ' (at character ${e.offset})'}.',
       ),
     );
@@ -59,7 +83,7 @@ Object? parseFormatText(
     errors.add(
       FormatError(
         path,
-        FormatErrorKind.duplicateKey,
+        FormatMessage.duplicateKey,
         'This key is written twice in its object; JSON keeps only the last '
         'one. Write it once.',
       ),
@@ -79,13 +103,13 @@ FormatObject? readHead(
   Set<String> required,
 ) {
   if (json is! Map<String, Object?>) {
-    r.fail(r'$', FormatErrorKind.wrongType, 'A file is a JSON object {…}.');
+    r.fail(r'$', FormatMessage.fileNotObject, 'A file is a JSON object {…}.');
     return null;
   }
   if (json['format'] != formatName) {
     r.fail(
       r'$.format',
-      FormatErrorKind.notThisFormat,
+      FormatMessage.notThisFormat,
       'This is not a file of this application: its key "format" must be '
           '"$formatName".',
     );
@@ -95,18 +119,18 @@ FormatObject? readHead(
   if (version is! int || version != formatVersion) {
     r.fail(
       r'$.formatVersion',
-      FormatErrorKind.unsupportedVersion,
+      FormatMessage.unsupportedVersion,
       'This application reads version $formatVersion of the format; this '
-          'file says ${jsonEncode(json['formatVersion'])}.',
+          'file says ${showValue(json['formatVersion'])}.',
     );
     return null;
   }
   if (json['kind'] != kind.wire) {
     r.fail(
       r'$.kind',
-      FormatErrorKind.wrongFileKind,
+      FormatMessage.wrongFileKind,
       'A file of kind "${kind.wire}" is expected here; this file says '
-          '${jsonEncode(json['kind'])}.',
+          '${showValue(json['kind'])}.',
     );
     return null;
   }
@@ -116,7 +140,7 @@ FormatObject? readHead(
   if (language is! String || !formatLanguages.contains(language)) {
     r.fail(
       o.at('defaultLanguage'),
-      FormatErrorKind.notAllowedWord,
+      FormatMessage.badDefaultLanguage,
       'The default language must be one of: ${formatLanguages.join(', ')}.',
     );
     return null;
@@ -125,9 +149,23 @@ FormatObject? readHead(
   return o;
 }
 
-/// Reads the key `sheet` of [o].
-SheetLink? readSheet(FormatReader r, FormatObject o) {
-  if (!o.has('sheet')) return null;
+/// Reads the key `sheet` of [o]. When [required] (a shipped file) and the
+/// key is absent, the file is refused: a file shipped with the application
+/// is generated from a content sheet (plan, gate 1), and only a sealed
+/// sheet may ever count as validated by Arnaud.
+SheetLink? readSheet(FormatReader r, FormatObject o, {required bool required}) {
+  if (!o.has('sheet')) {
+    if (required) {
+      r.fail(
+        o.path,
+        FormatMessage.sheetMissing,
+        'The key "sheet" is missing: a file shipped with the application is '
+        'generated from a content sheet, and says whether it is a draft or '
+        'sealed.',
+      );
+    }
+    return null;
+  }
   return r.clean(() {
     final s = r.object(
       o['sheet'],
@@ -141,20 +179,25 @@ SheetLink? readSheet(FormatReader r, FormatObject o) {
       s.at('file'),
       sheetFilePattern,
       'the name of a content sheet, such as "sidewinder.md"',
+      FormatMessage.sheetFileForm,
     );
     final state = r.word(s['state'], s.at('state'), SheetState.values);
     if (file == null || state == null) return null;
     if (state.$1 == SheetState.draft) {
-      r.forbid(s, const [
-        'fingerprint',
-        'validatedOn',
-      ], 'in a draft: a draft has no seal');
+      r.forbid(
+        s,
+        const ['fingerprint', 'validatedOn'],
+        'in a draft: a draft has no seal',
+        FormatMessage.draftWithSeal,
+      );
       return SheetLink(file: file.$1, state: state.$1);
     }
-    if (!r.need(s, const [
-      'fingerprint',
-      'validatedOn',
-    ], 'for a sealed sheet')) {
+    if (!r.need(
+      s,
+      const ['fingerprint', 'validatedOn'],
+      'for a sealed sheet',
+      FormatMessage.sealWithoutFingerprint,
+    )) {
       return null;
     }
     final fingerprint = r.formed(
@@ -162,17 +205,19 @@ SheetLink? readSheet(FormatReader r, FormatObject o) {
       s.at('fingerprint'),
       fingerprintPattern,
       '"sha256:" and 64 hexadecimal digits in small letters',
+      FormatMessage.fingerprintForm,
     );
     final date = r.formed(
       s['validatedOn'],
       s.at('validatedOn'),
       datePattern,
       'a date YYYY-MM-DD',
+      FormatMessage.dateForm,
     );
     if (date != null && !isRealDate(date.$1)) {
       r.fail(
         s.at('validatedOn'),
-        FormatErrorKind.badForm,
+        FormatMessage.notCalendarDate,
         '"${date.$1}" is not a date of the calendar.',
       );
     }
@@ -216,7 +261,7 @@ Decided<Hardware>? readHardware(FormatReader r, Object? value, String path) =>
       }
       r.fail(
         p,
-        FormatErrorKind.wrongType,
+        FormatMessage.hardwareWrongType,
         'Must be "always", {"option": …} or {"notOption": …}.',
       );
       return null;
@@ -257,13 +302,18 @@ Limit? readLimit(
   LimitPlace place,
 ) => r.clean(() {
   if (value is! Map<String, Object?>) {
-    r.fail(path, FormatErrorKind.wrongType, 'A limit is an object {…}.');
+    r.fail(path, FormatMessage.limitNotObject, 'A limit is an object {…}.');
     return null;
   }
   String? printed(FormatObject o) {
     if (!o.has('printed')) return null;
     if (!place.printed) {
-      r.forbid(o, const ['printed'], 'here: no printed limit is read here');
+      r.forbid(
+        o,
+        const ['printed'],
+        'here: no printed limit is read here',
+        FormatMessage.printedNotAllowed,
+      );
       return null;
     }
     return r.string(o['printed'], o.at('printed'))?.$1;
@@ -272,7 +322,12 @@ Limit? readLimit(
   Decided<Hardware>? hardware(FormatObject o) {
     if (!o.has('hardware')) return null;
     if (!place.hardware) {
-      r.forbid(o, const ['hardware'], 'on this limit');
+      r.forbid(
+        o,
+        const ['hardware'],
+        'on this limit',
+        FormatMessage.limitHardwareNotAllowed,
+      );
       return null;
     }
     return readHardware(r, o['hardware'], o.at('hardware'));
@@ -292,14 +347,14 @@ Limit? readLimit(
     if (!place.none) {
       r.fail(
         path,
-        FormatErrorKind.notAllowedHere,
+        FormatMessage.noneNotAllowed,
         '{"none": true} is allowed only after a printed limit of a row or '
         'of a worksheet column.',
       );
       return null;
     }
     if (o['none'] != true) {
-      r.fail(o.at('none'), FormatErrorKind.wrongType, 'Must be true.');
+      r.fail(o.at('none'), FormatMessage.noneNotTrue, 'Must be true.');
     }
     final p = printed(o);
     final s = r.sources(o);
@@ -311,7 +366,7 @@ Limit? readLimit(
     if (!place.part) {
       r.fail(
         path,
-        FormatErrorKind.notAllowedHere,
+        FormatMessage.partLimitNotAllowed,
         'A limit that names a part is allowed only on a level of quantity '
         '"linearity".',
       );
@@ -325,7 +380,7 @@ Limit? readLimit(
   if (!place.numbers) {
     r.fail(
       path,
-      FormatErrorKind.notAllowedHere,
+      FormatMessage.numberLimitNotAllowed,
       'A limit that judges a number belongs to the limits of the value it '
       'judges: here only {"none": true, …} or an undecided limit is allowed.',
     );
@@ -421,7 +476,7 @@ AnswerRule? readRule(
   List<String> codes,
 ) => r.clean(() {
   if (value is! Map<String, Object?>) {
-    r.fail(path, FormatErrorKind.wrongType, 'A rule is an object {…}.');
+    r.fail(path, FormatMessage.ruleNotObject, 'A rule is an object {…}.');
     return null;
   }
   String? printed(FormatObject o) =>
@@ -529,7 +584,11 @@ StepDuration? readDuration(
   String path,
 ) => r.clean(() {
   if (value is! Map<String, Object?>) {
-    r.fail(path, FormatErrorKind.wrongType, 'A duration is an object {…}.');
+    r.fail(
+      path,
+      FormatMessage.durationNotObject,
+      'A duration is an object {…}.',
+    );
     return null;
   }
   StepRole? forRole(FormatObject o) =>
@@ -550,7 +609,7 @@ StepDuration? readDuration(
     );
     if (o == null) return null;
     if (o['default'] != true) {
-      r.fail(o.at('default'), FormatErrorKind.wrongType, 'Must be true.');
+      r.fail(o.at('default'), FormatMessage.defaultNotTrue, 'Must be true.');
     }
     final keep = r.decided(o['keepGoing'], o.at('keepGoing'), r.boolean);
     final f = forRole(o);
@@ -586,7 +645,7 @@ StepDuration? readDuration(
   if (number.valueOrNull?.isZero ?? false) {
     r.fail(
       o.at('number'),
-      FormatErrorKind.zeroNumber,
+      FormatMessage.zeroDuration,
       'A duration must be longer than zero.',
     );
     return null;
@@ -594,7 +653,7 @@ StepDuration? readDuration(
   if (kind.valueOrNull == DurationKind.maximum && keep.valueOrNull == true) {
     r.fail(
       o.at('keepGoing'),
-      FormatErrorKind.maximumKeepsGoing,
+      FormatMessage.maximumKeepsGoing,
       'A maximum never offers "keep going" (REQUIREMENTS.md: "Where a '
       'duration is a maximum, the possibility to keep going is not '
       'offered."). Write "keepGoing": false.',
@@ -621,7 +680,9 @@ PartBody? readPartBody(
   List<String> codes,
   LimitPlace place,
 ) => r.clean(() {
-  if (!r.need(o, const ['filled'], 'here')) return null;
+  if (!r.need(o, const ['filled'], 'here', FormatMessage.partWithoutFilled)) {
+    return null;
+  }
   final filled = r.decided(
     o['filled'],
     o.at('filled'),
@@ -630,24 +691,49 @@ PartBody? readPartBody(
   if (filled == null) return null;
   final by = filled.valueOrNull;
   if (by == FilledBy.printed) {
-    r.forbid(o, const [
-      'holds',
-      'formula',
-      'shown',
-    ], 'on a line that the form prints already filled');
-    r.need(o, const ['content'], 'on a line that the form prints');
+    r.forbid(
+      o,
+      const ['holds', 'formula', 'shown'],
+      'on a line that the form prints already filled',
+      FormatMessage.printedPartKeys,
+    );
+    r.need(
+      o,
+      const ['content'],
+      'on a line that the form prints',
+      FormatMessage.printedPartWithoutContent,
+    );
   } else {
-    r.forbid(o, const ['content'], 'unless "filled" is "printed"');
-    if (by != null) r.need(o, const ['holds'], 'unless "filled" is "printed"');
+    r.forbid(
+      o,
+      const ['content'],
+      'unless "filled" is "printed"',
+      FormatMessage.contentNotPrinted,
+    );
+    if (by != null) {
+      r.need(
+        o,
+        const ['holds'],
+        'unless "filled" is "printed"',
+        FormatMessage.partWithoutHolds,
+      );
+    }
   }
   if (by == FilledBy.diver) {
-    r.forbid(o, const ['formula', 'shown'], 'on a part filled by the diver');
+    r.forbid(
+      o,
+      const ['formula', 'shown'],
+      'on a part filled by the diver',
+      FormatMessage.diverPartComputed,
+    );
   }
   if (by == FilledBy.application) {
-    r.need(o, const [
-      'formula',
-      'shown',
-    ], 'on a part filled by the application');
+    r.need(
+      o,
+      const ['formula', 'shown'],
+      'on a part filled by the application',
+      FormatMessage.computedPartWithoutFormula,
+    );
   }
   final content = r.decidedAt(o, 'content', r.text);
   final holds = r.decidedAt(o, 'holds', (v, p) {
@@ -664,12 +750,19 @@ PartBody? readPartBody(
       (v, p) => v == null ? (null,) : r.word(v, p, FormatUnit.values),
     );
     if (by == FilledBy.diver) {
-      r.need(h, const ['required'], 'on a part filled by the diver');
+      r.need(
+        h,
+        const ['required'],
+        'on a part filled by the diver',
+        FormatMessage.diverPartWithoutRequired,
+      );
     } else if (by != null) {
-      r.forbid(h, const [
-        'required',
-        'maxDecimals',
-      ], 'unless the diver fills the part');
+      r.forbid(
+        h,
+        const ['required', 'maxDecimals'],
+        'unless the diver fills the part',
+        FormatMessage.requiredNotDiver,
+      );
     }
     final required = r.decidedAt(h, 'required', r.boolean);
     final max = h.has('maxDecimals')
@@ -699,7 +792,7 @@ PartBody? readPartBody(
       if (n.$1.isZero) {
         r.fail(
           d!.at('number'),
-          FormatErrorKind.zeroNumber,
+          FormatMessage.zeroDivisor,
           'A formula never divides by zero.',
         );
         return null;
@@ -709,7 +802,10 @@ PartBody? readPartBody(
       part = r.crossId(divisor, f.at('divisor'), file, codes)?.$1;
       if (part == null) return null;
     }
-    final s = f.has('sources') ? r.sources(f) : const <SourceRef>[];
+    // A formula has an origin, unless it is undecided: FORMAT.md, table
+    // "Part", Formula "Origin: yes, unless QM", checked by check 17
+    // (`needed`) of the sheets.
+    final s = r.sources(f);
     if (dividend == null) return null;
     return (
       Formula(
@@ -732,20 +828,28 @@ PartBody? readPartBody(
     if (decimals == null || rounding == null) return null;
     return (Shown(decimals: decimals, rounding: rounding),);
   });
-  final limits = r.listAt(o, 'limits', (v, p) => readLimit(r, v, p, place));
+  final unitKnown = holds?.valueOrNull?.unit.isKnown ?? false;
   final unit = holds?.valueOrNull?.unit.valueOrNull;
-  for (var i = 0; i < limits.length; i++) {
-    final lu = limitUnit(limits[i]);
-    if (lu != null && holds?.valueOrNull?.unit.isKnown == true && lu != unit) {
+  final limits = r.listAt(o, 'limits', (v, p) {
+    final limit = readLimit(r, v, p, place);
+    final lu = limit == null ? null : limitUnit(limit);
+    if (lu != null && unitKnown && lu != unit) {
       r.fail(
-        '${o.at('limits')}[$i].unit',
-        FormatErrorKind.unitMismatch,
-        'The limit is in ${lu.wire}, but the part holds '
-            '${unit?.wire ?? 'no unit'}: write the limit in the unit of what it '
-            'judges.',
+        '$p.unit',
+        unit == null
+            ? FormatMessage.partLimitUnitNone
+            : FormatMessage.partLimitUnit,
+        unit == null
+            ? 'The limit is in ${lu.wire}, but the part holds a number '
+                  'without unit: a limit judges a number in its own unit.'
+            : 'The limit is in ${lu.wire}, but the part holds ${unit.wire}: '
+                  'write the limit in the unit of what it judges.',
       );
+      return null;
     }
-  }
+    return limit;
+  });
+  if (limits == null) return null;
   return PartBody(
     filled: filled,
     content: content,

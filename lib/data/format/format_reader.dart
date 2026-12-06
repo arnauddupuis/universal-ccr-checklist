@@ -2,6 +2,10 @@
 /// words, decimals, whole numbers, identifiers, undecided markers and the
 /// errors with their paths.
 ///
+/// No value of a file is ever written whole into a message or a path: a
+/// value is described by its type, a string or a key is cut to
+/// [shownCharacters] characters ([showValue], [showKey]).
+///
 /// Pure Dart: no Flutter import.
 library;
 
@@ -9,6 +13,60 @@ import '../../core/numbers/exact_decimal.dart';
 import 'format_error.dart';
 import 'format_model.dart';
 import 'format_values.dart';
+
+/// The largest number of characters of a string of the file that a message
+/// or a path repeats.
+const int shownCharacters = 40;
+
+/// [text] cut to [shownCharacters] characters, with "…" when it was cut, and
+/// with each character that cannot be shown safely written as its code.
+String cutText(String text) {
+  var end = text.length;
+  final cut = end > shownCharacters;
+  if (cut) {
+    end = shownCharacters;
+    // Never split a surrogate pair.
+    if ((text.codeUnitAt(end - 1) & 0xFC00) == 0xD800) end--;
+  }
+  final out = StringBuffer();
+  for (var i = 0; i < end; i++) {
+    final c = text.codeUnitAt(i);
+    final high = (c & 0xFC00) == 0xD800;
+    final low = (c & 0xFC00) == 0xDC00;
+    final paired =
+        (high && i + 1 < end && (text.codeUnitAt(i + 1) & 0xFC00) == 0xDC00) ||
+        (low && i > 0 && (text.codeUnitAt(i - 1) & 0xFC00) == 0xD800);
+    final unsafe =
+        c < 0x20 ||
+        (c >= 0x7F && c <= 0x9F) ||
+        (c >= 0x202A && c <= 0x202E) ||
+        (c >= 0x2066 && c <= 0x2069) ||
+        ((high || low) && !paired);
+    if (unsafe) {
+      out.write('U+${c.toRadixString(16).toUpperCase().padLeft(4, '0')}');
+    } else {
+      out.writeCharCode(c);
+    }
+  }
+  if (cut) out.write('…');
+  return out.toString();
+}
+
+/// A value of the file as a message shows it: its type for a list or an
+/// object, the scalar itself, a string between quotes; never more than about
+/// [shownCharacters] characters.
+String showValue(Object? value) => switch (value) {
+  null => 'null',
+  bool() || int() => '$value',
+  double() => cutText('$value'),
+  String() => '"${cutText(value)}"',
+  List() => 'a list',
+  Map() => 'an object',
+  _ => 'a value',
+};
+
+/// A key of the file as a path shows it, cut like [cutText].
+String showKey(String key) => cutText(key);
 
 /// A JSON object being read, with its path.
 final class FormatObject {
@@ -28,7 +86,7 @@ final class FormatObject {
   Object? operator [](String key) => map[key];
 
   /// The path of [key].
-  String at(String key) => '$path.$key';
+  String at(String key) => '$path.${showKey(key)}';
 }
 
 /// The result of a read that may give a null value: null when the read
@@ -42,6 +100,7 @@ class FormatReader {
     required this.fileId,
     required this.isDraft,
     required this.requireSources,
+    required this.keepSources,
     required this.defaultLanguage,
   });
 
@@ -51,12 +110,16 @@ class FormatReader {
   /// Whether the file is a draft, so that undecided values are allowed.
   bool isDraft;
 
-  /// Whether limits, rules and durations must give their sources: true for
-  /// a shipped file. In any other file the sources are read and not kept,
-  /// and [droppedSources] says that some were given.
+  /// Whether limits, rules, durations and formulas must give their sources:
+  /// true for a shipped file.
   final bool requireSources;
 
-  /// Whether a file that is not shipped gave sources, which were not kept.
+  /// Whether the sources are kept: true for a shipped and for a created
+  /// file. In an imported file they are read and not kept, and
+  /// [droppedSources] says that some were given.
+  final bool keepSources;
+
+  /// Whether a file whose sources are not kept gave sources.
   bool droppedSources = false;
 
   /// The language every text must hold.
@@ -68,9 +131,12 @@ class FormatReader {
   /// Every identifier given, with the path where it was given.
   final Map<String, String> ids = {};
 
+  /// [fileId] as a message shows it.
+  String get shownFileId => cutText(fileId);
+
   /// Adds an error.
-  void fail(String path, FormatErrorKind kind, String message) =>
-      errors.add(FormatError(path, kind, message));
+  void fail(String path, FormatMessage id, String message) =>
+      errors.add(FormatError(path, id, message));
 
   /// Runs [read] and returns its value when it added no error.
   T? clean<T extends Object>(T? Function() read) {
@@ -88,7 +154,7 @@ class FormatReader {
     Set<String> required = const {},
   }) {
     if (value is! Map<String, Object?>) {
-      fail(path, FormatErrorKind.wrongType, 'Must be an object {…}.');
+      fail(path, FormatMessage.mustBeObject, 'Must be an object {…}.');
       return null;
     }
     final allowed = formatObjectKeys[definition]!;
@@ -96,9 +162,9 @@ class FormatReader {
     for (final key in value.keys) {
       if (!allowed.contains(key)) {
         fail(
-          '$path.$key',
-          FormatErrorKind.unknownKey,
-          'Unknown key "$key". The keys allowed here are: '
+          '$path.${showKey(key)}',
+          FormatMessage.unknownKey,
+          'Unknown key ${showValue(key)}. The keys allowed here are: '
               '${(allowed.toList()..sort()).join(', ')}.',
         );
         ok = false;
@@ -106,39 +172,42 @@ class FormatReader {
     }
     for (final key in required) {
       if (!value.containsKey(key)) {
-        fail(path, FormatErrorKind.missingKey, 'The key "$key" is missing.');
+        fail(path, FormatMessage.missingKey, 'The key "$key" is missing.');
         ok = false;
       }
     }
     return ok ? FormatObject(value, path) : null;
   }
 
-  /// Refuses each of [keys] that [o] has, because [why].
-  bool forbid(FormatObject o, Iterable<String> keys, String why) {
+  /// Refuses each of [keys] that [o] has, because [why], with the message
+  /// [id].
+  bool forbid(
+    FormatObject o,
+    Iterable<String> keys,
+    String why,
+    FormatMessage id,
+  ) {
     var ok = true;
     for (final key in keys) {
       if (o.has(key)) {
-        fail(
-          o.at(key),
-          FormatErrorKind.notAllowedHere,
-          'The key "$key" is not allowed $why.',
-        );
+        fail(o.at(key), id, 'The key "$key" is not allowed $why.');
         ok = false;
       }
     }
     return ok;
   }
 
-  /// Asks for each of [keys] in [o], because [why].
-  bool need(FormatObject o, Iterable<String> keys, String why) {
+  /// Asks for each of [keys] in [o], because [why], with the message [id].
+  bool need(
+    FormatObject o,
+    Iterable<String> keys,
+    String why,
+    FormatMessage id,
+  ) {
     var ok = true;
     for (final key in keys) {
       if (!o.has(key)) {
-        fail(
-          o.path,
-          FormatErrorKind.missingKey,
-          'The key "$key" is missing: it is required $why.',
-        );
+        fail(o.path, id, 'The key "$key" is missing: it is required $why.');
         ok = false;
       }
     }
@@ -154,7 +223,7 @@ class FormatReader {
     if (!isDraft) {
       fail(
         path,
-        FormatErrorKind.undecidedOutsideDraft,
+        FormatMessage.undecidedOutsideDraft,
         'Undecided values are allowed only in a draft file: a file '
         'generated from a sealed sheet, or made outside a sheet, decides '
         'every value.',
@@ -162,15 +231,15 @@ class FormatReader {
       return null;
     }
     if (value is! String) {
-      fail(path, FormatErrorKind.wrongType, 'Must be a string.');
+      fail(path, FormatMessage.mustBeString, 'Must be a string.');
       return null;
     }
     if (!isBlockId(value, fileId, const ['Q'])) {
       fail(
         path,
-        FormatErrorKind.badIdentifier,
-        '"$value" is not a question of this file: write $fileId.Q and its '
-        'number.',
+        FormatMessage.notAQuestion,
+        '${showValue(value)} is not a question of this file: write '
+        '$shownFileId.Q and its number.',
       );
       return null;
     }
@@ -200,27 +269,68 @@ class FormatReader {
     Read<T> Function(Object? value, String path) read,
   ) => o.has(key) ? decided(o[key], o.at(key), read) : null;
 
-  /// Reads a string that is not empty.
+  /// Reads a string that shows something and holds no character that
+  /// cannot be shown safely.
   Read<String> string(Object? value, String path) {
     if (value is! String) {
-      fail(path, FormatErrorKind.wrongType, 'Must be a string.');
+      fail(path, FormatMessage.mustBeString, 'Must be a string.');
       return null;
     }
-    if (value.trim().isEmpty) {
-      fail(path, FormatErrorKind.badText, 'Must not be empty.');
+    final bad = forbiddenCharacter(value);
+    if (bad != null) {
+      final (kind, code) = bad;
+      final at = 'U+${code.toRadixString(16).toUpperCase().padLeft(4, '0')}';
+      switch (kind) {
+        case ForbiddenCharacter.control:
+          fail(
+            path,
+            FormatMessage.controlCharacter,
+            'The text holds the control character $at, which cannot be '
+            'shown: remove it. A text may hold a line feed.',
+          );
+        case ForbiddenCharacter.loneSurrogate:
+          fail(
+            path,
+            FormatMessage.loneSurrogate,
+            'The text holds $at, half of a character without its other '
+            'half: write the whole character.',
+          );
+        case ForbiddenCharacter.directionOverride:
+          fail(
+            path,
+            FormatMessage.directionOverride,
+            'The text holds $at, which overrides the direction of the text '
+            'and can show it reversed: remove it.',
+          );
+      }
+      return null;
+    }
+    if (showsNothing(value)) {
+      fail(
+        path,
+        FormatMessage.emptyText,
+        'Must not be empty: it holds no character that shows.',
+      );
       return null;
     }
     return (value,);
   }
 
-  /// Reads a string of the form [pattern], described by [form].
-  Read<String> formed(Object? value, String path, RegExp pattern, String form) {
+  /// Reads a string of the form [pattern], described by [form], with the
+  /// message [id].
+  Read<String> formed(
+    Object? value,
+    String path,
+    RegExp pattern,
+    String form,
+    FormatMessage id,
+  ) {
     if (value is! String) {
-      fail(path, FormatErrorKind.wrongType, 'Must be a string.');
+      fail(path, FormatMessage.mustBeString, 'Must be a string.');
       return null;
     }
     if (!pattern.hasMatch(value)) {
-      fail(path, FormatErrorKind.badForm, '"$value" is not $form.');
+      fail(path, id, '${showValue(value)} is not $form.');
       return null;
     }
     return (value,);
@@ -229,7 +339,7 @@ class FormatReader {
   /// Reads true or false.
   Read<bool> boolean(Object? value, String path) {
     if (value is! bool) {
-      fail(path, FormatErrorKind.wrongType, 'Must be true or false.');
+      fail(path, FormatMessage.mustBeBoolean, 'Must be true or false.');
       return null;
     }
     return (value,);
@@ -241,7 +351,7 @@ class FormatReader {
     if (value is! int) {
       fail(
         path,
-        FormatErrorKind.wrongType,
+        FormatMessage.mustBeWhole,
         'Must be a whole number written without a point, such as 3.',
       );
       return null;
@@ -249,7 +359,7 @@ class FormatReader {
     if (value < minimum) {
       fail(
         path,
-        FormatErrorKind.outOfRange,
+        FormatMessage.belowMinimum,
         'Must be $minimum or more; it is $value.',
       );
       return null;
@@ -260,15 +370,15 @@ class FormatReader {
   /// Reads one of the words of [values].
   Read<T> word<T extends WireEnum>(Object? value, String path, List<T> values) {
     if (value is! String) {
-      fail(path, FormatErrorKind.wrongType, 'Must be a string.');
+      fail(path, FormatMessage.mustBeString, 'Must be a string.');
       return null;
     }
     final found = enumByWire(values, value);
     if (found == null) {
       fail(
         path,
-        FormatErrorKind.notAllowedWord,
-        '"$value" is not allowed here. Write one of: '
+        FormatMessage.wordNotAllowed,
+        '${showValue(value)} is not allowed here. Write one of: '
         '${values.map((v) => '"${v.wire}"').join(', ')}.',
       );
       return null;
@@ -276,22 +386,37 @@ class FormatReader {
     return (found,);
   }
 
-  /// Reads a number of the domain: an exact decimal string.
+  /// Reads a number of the domain: an exact decimal string, refused before
+  /// it is parsed when it is longer than [maxDecimalCharacters], and refused
+  /// when its digits do not fit the 64-bit integer of the database.
+  ///
+  /// The string is read with `ExactDecimal.parse` of lib/core/numbers after
+  /// the grammar of [canonicalDecimalPattern]; never with a `double`.
   Read<ExactDecimal> decimal(Object? value, String path) {
     if (value is num) {
       fail(
         path,
-        FormatErrorKind.notExactDecimal,
-        'Write the number $value as a string, such as "1.25": a JSON number '
-        'is read as a binary floating point number, which is not exact.',
+        FormatMessage.decimalAsNumber,
+        'Write the number ${showValue(value)} as a string, such as "12.75": '
+        'a JSON number is read as a binary floating point number, which is '
+        'not exact.',
       );
       return null;
     }
     if (value is! String) {
       fail(
         path,
-        FormatErrorKind.wrongType,
-        'Must be a decimal number in a string, such as "1.25".',
+        FormatMessage.decimalNotString,
+        'Must be a decimal number in a string, such as "12.75".',
+      );
+      return null;
+    }
+    if (value.length > maxDecimalCharacters) {
+      fail(
+        path,
+        FormatMessage.decimalTooLong,
+        'The decimal ${showValue(value)} has ${value.length} characters; a '
+        'decimal of this format has at most $maxDecimalCharacters.',
       );
       return null;
     }
@@ -299,10 +424,20 @@ class FormatReader {
     if (parsed == null) {
       fail(
         path,
-        FormatErrorKind.notExactDecimal,
-        '"$value" is not an exact decimal of this format: digits, then '
-        'optionally a point and digits that do not end with 0, with no sign '
-        'and no 0 in front of a whole number ("0.3", "7", "12.75").',
+        FormatMessage.decimalGrammar,
+        '${showValue(value)} is not an exact decimal of this format: digits, '
+        'then optionally a point and digits that do not end with 0, with no '
+        'sign and no 0 in front of a whole number ("0.3", "7", "12.75").',
+      );
+      return null;
+    }
+    if (!parsed.fitsScaledInt(parsed.scale)) {
+      fail(
+        path,
+        FormatMessage.decimalTooLarge,
+        '${showValue(value)} has too many digits: without its point, they '
+        'must fit the 64-bit integer in which the application stores a '
+        'number.',
       );
       return null;
     }
@@ -327,16 +462,17 @@ class FormatReader {
     bool define = false,
   }) {
     if (value is! String) {
-      fail(path, FormatErrorKind.wrongType, 'Must be a string.');
+      fail(path, FormatMessage.mustBeString, 'Must be a string.');
       return null;
     }
     if (!isBlockId(value, file, codes)) {
+      final shown = cutText(file);
       fail(
         path,
-        FormatErrorKind.badIdentifier,
-        '"$value" is not an identifier of this place: write '
-        '${codes.map((c) => '$file.$c').join(' or ')} and a number, '
-        'such as $file.${codes.first}1.',
+        FormatMessage.badIdentifier,
+        '${showValue(value)} is not an identifier of this place: write '
+        '${codes.map((c) => '$shown.$c').join(' or ')} and a number, '
+        'such as $shown.${codes.first}1.',
       );
       return null;
     }
@@ -350,16 +486,18 @@ class FormatReader {
     if (earlier != null) {
       fail(
         path,
-        FormatErrorKind.duplicateIdentifier,
-        'The identifier "$value" is already given at $earlier.',
+        FormatMessage.identifierTwice,
+        'The identifier ${showValue(value)} is already given at $earlier.',
       );
     } else {
       ids[value] = path;
     }
   }
 
-  /// Reads a list, each element with [read]; the elements that fail are
-  /// left out, and their errors kept.
+  /// Reads a list, each element with [read] at its own path. Returns null
+  /// when the list cannot be read or when one element or more failed (their
+  /// errors are kept), so that no check of the whole list runs on a list
+  /// that lost elements.
   List<T>? list<T extends Object>(
     Object? value,
     String path,
@@ -367,42 +505,47 @@ class FormatReader {
     int minimum = 0,
   }) {
     if (value is! List<Object?>) {
-      fail(path, FormatErrorKind.wrongType, 'Must be a list […].');
+      fail(path, FormatMessage.mustBeList, 'Must be a list […].');
       return null;
     }
     if (value.length < minimum) {
       fail(
         path,
-        FormatErrorKind.wrongCount,
-        'Must hold at least $minimum element${minimum == 1 ? '' : 's'}.',
+        minimum == 1 ? FormatMessage.emptyList : FormatMessage.tooFewElements,
+        minimum == 1
+            ? 'Must hold at least one element.'
+            : 'Must hold at least $minimum elements.',
       );
       return null;
     }
     final out = <T>[];
+    var complete = true;
     for (var i = 0; i < value.length; i++) {
       final element = read(value[i], '$path[$i]');
-      if (element != null) out.add(element);
+      if (element == null) {
+        complete = false;
+      } else {
+        out.add(element);
+      }
     }
-    return out;
+    return complete ? out : null;
   }
 
-  /// Reads the optional list [key] of [o]; an absent key is an empty list.
-  List<T> listAt<T extends Object>(
+  /// Reads the optional list [key] of [o]: an absent key is an empty list,
+  /// and null is returned as by [list].
+  List<T>? listAt<T extends Object>(
     FormatObject o,
     String key,
     T? Function(Object? value, String path) read, {
     int minimum = 0,
-  }) {
-    if (!o.has(key)) return <T>[];
-    return list(o[key], o.at(key), read, minimum: minimum) ?? <T>[];
-  }
+  }) => o.has(key) ? list(o[key], o.at(key), read, minimum: minimum) : <T>[];
 
   /// Reads a text: one entry per language, the default language among them.
   Read<LocalizedText> text(Object? value, String path) {
     if (value is! Map<String, Object?>) {
       fail(
         path,
-        FormatErrorKind.wrongType,
+        FormatMessage.mustBeText,
         'Must be a text: an object with one entry per language, such as '
         '{"en": "…"}.',
       );
@@ -413,10 +556,10 @@ class FormatReader {
     for (final MapEntry(:key, value: entry) in value.entries) {
       if (!formatLanguages.contains(key)) {
         fail(
-          '$path.$key',
-          FormatErrorKind.unknownLanguage,
-          '"$key" is not a language of the application. Write one of: '
-              '${formatLanguages.join(', ')}.',
+          '$path.${showKey(key)}',
+          FormatMessage.unknownLanguage,
+          '${showValue(key)} is not a language of the application. Write one '
+              'of: ${formatLanguages.join(', ')}.',
         );
         ok = false;
         continue;
@@ -431,7 +574,7 @@ class FormatReader {
     if (ok && !entries.containsKey(defaultLanguage)) {
       fail(
         path,
-        FormatErrorKind.badText,
+        FormatMessage.textWithoutDefaultLanguage,
         'The text has no entry in "$defaultLanguage", the default language '
         'of the file.',
       );
@@ -444,8 +587,8 @@ class FormatReader {
   Read<LocalizedText?> textOrNone(Object? value, String path) =>
       value == null ? (null,) : text(value, path);
 
-  /// Reads the sources of a limit, a rule or a duration; a shipped file
-  /// gives at least one.
+  /// Reads the sources of a limit, a rule, a duration or a formula. A
+  /// shipped file gives at least one; an imported file's are not kept.
   List<SourceRef> sources(FormatObject o) {
     final refs = listAt(o, 'sources', (v, p) {
       final s = object(v, p, 'sourceRef', required: {'kind'});
@@ -457,14 +600,15 @@ class FormatReader {
       if (kind == null || reference == null) return null;
       return SourceRef(kind.$1, reference.$1);
     });
-    if (!requireSources) {
+    if (refs == null) return const [];
+    if (!keepSources) {
       if (refs.isNotEmpty) droppedSources = true;
       return const [];
     }
-    if (refs.isEmpty) {
+    if (requireSources && refs.isEmpty) {
       fail(
         o.path,
-        FormatErrorKind.missingSource,
+        FormatMessage.missingSource,
         'A shipped file gives at least one source here: "sources": '
         '[{"kind": …}].',
       );

@@ -10,8 +10,9 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:universal_ccr_checklist/data/format/format_values.dart';
+import 'package:universal_ccr_checklist/data/format/format_error.dart';
 import 'package:universal_ccr_checklist/data/format/format_model.dart';
+import 'package:universal_ccr_checklist/data/format/format_values.dart';
 import 'package:universal_ccr_checklist/data/format/model_decoder.dart';
 import 'package:universal_ccr_checklist/data/format/shared_decoders.dart';
 
@@ -32,6 +33,64 @@ final class SubsetValidator {
     'description',
     r'$defs',
   };
+
+  /// Every keyword this validator checks.
+  static const keywords = {
+    r'$ref',
+    'anyOf',
+    'type',
+    'const',
+    'enum',
+    'pattern',
+    'minLength',
+    'maxLength',
+    'minimum',
+    'minItems',
+    'minProperties',
+    'items',
+    'required',
+    'propertyNames',
+    'properties',
+    'additionalProperties',
+  };
+
+  /// Visits every schema inside [schema], and throws on a keyword that this
+  /// validator does not check.
+  static void walk(Object? schema, String path) {
+    if (schema is bool) return;
+    if (schema is! Map<String, Object?>) {
+      throw StateError('$path is not a schema');
+    }
+    for (final MapEntry(:key, :value) in schema.entries) {
+      if (annotations.contains(key) && key != r'$defs') continue;
+      if (!keywords.contains(key) && key != r'$defs') {
+        throw StateError(
+          'the validator of this test does not know "$key" '
+          'at $path',
+        );
+      }
+      switch (key) {
+        case r'$defs' || 'properties':
+          for (final MapEntry(key: k, value: v)
+              in (value! as Map<String, Object?>).entries) {
+            walk(v, '$path/$key/$k');
+          }
+        case 'anyOf':
+          final list = value! as List;
+          for (var i = 0; i < list.length; i++) {
+            walk(list[i], '$path/anyOf/$i');
+          }
+        case 'items' || 'propertyNames' || 'additionalProperties':
+          walk(value, '$path/$key');
+      }
+    }
+  }
+
+  /// Whether [value] is an integer as JSON Schema 2020-12 counts it: a
+  /// number with no fractional part, also when it is written 1000.0.
+  static bool isInteger(Object? value) =>
+      value is int ||
+      (value is double && value.isFinite && value == value.truncateToDouble());
 
   /// The paths where [value] breaks [schema]; empty when it is valid.
   List<String> validate(
@@ -60,7 +119,7 @@ final class SubsetValidator {
             'object' => value is Map,
             'array' => value is List,
             'string' => value is String,
-            'integer' => value is int,
+            'integer' => isInteger(value),
             'boolean' => value is bool,
             'null' => value == null,
             _ => throw StateError('unknown type $rule'),
@@ -75,8 +134,12 @@ final class SubsetValidator {
             out.add('$path: "$value" does not match $rule');
           }
         case 'minLength':
-          if (value is String && value.length < (rule as int)) {
+          if (value is String && value.runes.length < (rule as int)) {
             out.add('$path: shorter than $rule');
+          }
+        case 'maxLength':
+          if (value is String && value.runes.length > (rule as int)) {
+            out.add('$path: longer than $rule');
           }
         case 'minimum':
           if (value is num && value < (rule as num)) {
@@ -149,19 +212,42 @@ void main() {
   final validator = SubsetValidator(schema);
   final defs = schema[r'$defs'] as Map<String, Object?>;
 
-  test('the schema is JSON Schema 2020-12 and every keyword it uses is '
-      'checked by this test', () {
+  test('the schema is JSON Schema 2020-12 and every keyword it uses, at '
+      'every depth, is checked by this test', () {
     expect(schema[r'$schema'], 'https://json-schema.org/draft/2020-12/schema');
-    // Walks every rule of every definition: an unknown keyword throws.
-    for (final def in defs.values) {
-      validator.validate(
-        <String, Object?>{},
-        def as Map<String, Object?>,
-        r'$',
-      );
-      validator.validate(<Object?>[], def, r'$');
-      validator.validate('x', def, r'$');
-    }
+    SubsetValidator.walk(schema, '#');
+    // The walk goes down into "properties" and "items": an unknown keyword
+    // there is found.
+    expect(
+      () => SubsetValidator.walk({
+        r'$defs': {
+          'a': {
+            'properties': {
+              'b': {
+                'items': {'multipleOf': 2},
+              },
+            },
+          },
+        },
+      }, '#'),
+      throwsStateError,
+    );
+  });
+
+  test('the validator counts integers as JSON Schema does: 1000.0 is an '
+      'integer for the schema, and the decoder refuses it (a difference by '
+      'design, see the specification)', () {
+    expect(SubsetValidator.isInteger(1000.0), isTrue);
+    expect(SubsetValidator.isInteger(2.5), isFalse);
+    final json = mutate(fullModelJson(), r'$.model.cellsAllowed[1]', 4.0);
+    expect(validator.check(json), isEmpty);
+    expect(
+      decodeModelFileAlone(
+        json,
+        origin: ChecklistOrigin.shipped,
+      ).errors.single.id,
+      FormatMessage.mustBeWhole,
+    );
   });
 
   test('the schema names every key the decoder knows, and no other', () {
@@ -185,15 +271,10 @@ void main() {
       cellTypesJson(),
       appTextsJson(),
     ];
+    expect(decodeWithFiles(fullModelJson()).isAccepted, isTrue);
+    expect(decodeWithFiles(sealedModelJson()).isAccepted, isTrue);
     expect(
-      decodeModelFile(
-        fullModelJson(),
-        origin: ChecklistOrigin.shipped,
-      ).isAccepted,
-      isTrue,
-    );
-    expect(
-      decodeModelFile(
+      decodeWithFiles(
         userModelJson(),
         origin: ChecklistOrigin.created,
       ).isAccepted,
@@ -245,6 +326,15 @@ void main() {
       mutate(cellTypesJson(), r'$.generalRules[0].defaultFor', 'preBreathe'),
       mutate(appTextsJson(), r'$.texts[0].placeholders', {'Limit': 'x'}),
       mutate(appTextsJson(), r'$.format', 'other'),
+      mutate(fullModelJson(), r'$.model.name.en', 'a\u202Eb'),
+      mutate(fullModelJson(), r'$.model.name.en', 'a\u0000b'),
+      mutate(
+        fullModelJson(),
+        r'$.lists[0].sections[0].rows[0].values[0].limits[0].number',
+        '1${'0' * 40}',
+      ),
+      mutate(fullModelJson(), r'$.lists[0].questions', <Object?>[]),
+      mutate(appTextsJson(), r'$.sheet', remove),
     ];
     for (final json in refused) {
       expect(validator.check(json), isNotEmpty);

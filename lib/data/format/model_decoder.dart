@@ -3,8 +3,9 @@
 /// It reads the file in two passes: the first reads every object, its keys,
 /// types, words, decimals and identifiers; the second, run only when the
 /// first found nothing, checks what ties the objects together (references,
-/// placeholders, units, ticks of sub-steps). It returns the file, or every
-/// error found, each with its path.
+/// placeholders, units, ticks of sub-steps). [decodeModelFile] then checks
+/// what the file names in the cell types file and in the application texts
+/// file. It returns the file, or every error found, each with its path.
 ///
 /// Where a checklist comes from is never read from the file: the caller
 /// gives it (plan, "Data model": "A checklist read from an imported file is
@@ -13,31 +14,63 @@
 /// Pure Dart: no Flutter import.
 library;
 
+import 'cross_file_check.dart';
 import 'format_error.dart';
 import 'format_model.dart';
 import 'format_parts.dart';
 import 'format_reader.dart';
 import 'format_values.dart';
 
-/// Decodes the JSON [text] of a model file of [origin]. A text longer than
-/// [maxLength] characters is refused before it is parsed.
+/// Decodes the JSON [text] of a model file of [origin], and checks what it
+/// names in [cellTypes] and [appTexts], the files the application holds. A
+/// text longer than [maxLength] characters is refused before it is parsed.
 FormatResult<LoadedModelFile> decodeModelFileText(
   String text, {
   required ChecklistOrigin origin,
+  required CellTypesFile cellTypes,
+  required AppTextsFile appTexts,
   int? maxLength,
 }) {
   final errors = <FormatError>[];
   final json = parseFormatText(text, errors, maxLength: maxLength);
   if (errors.isNotEmpty) return FormatResult.refused(errors);
-  return decodeModelFile(json, origin: origin);
+  return decodeModelFile(
+    json,
+    origin: origin,
+    cellTypes: cellTypes,
+    appTexts: appTexts,
+  );
 }
 
-/// Decodes a model file already parsed from JSON, of [origin].
+/// Decodes a model file already parsed from JSON, of [origin], and checks
+/// what it names in [cellTypes] and [appTexts], the files the application
+/// holds. This is the one entry point of a model file.
 ///
 /// For a file that is not [ChecklistOrigin.shipped], the key `sheet` is
 /// checked and not kept: such a file is never a draft or a validated sheet,
-/// and a notice says so.
+/// and a notice says so. A shipped file must name its sheet.
 FormatResult<LoadedModelFile> decodeModelFile(
+  Object? json, {
+  required ChecklistOrigin origin,
+  required CellTypesFile cellTypes,
+  required AppTextsFile appTexts,
+}) {
+  final result = decodeModelFileAlone(json, origin: origin);
+  final loaded = result.file;
+  if (loaded == null) return result;
+  final errors = checkModelReferences(
+    loaded.file,
+    cellTypes: cellTypes,
+    appTexts: appTexts,
+  );
+  if (errors.isNotEmpty) return FormatResult.refused(List.unmodifiable(errors));
+  return result;
+}
+
+/// Decodes a model file WITHOUT checking what it names in the cell types
+/// and application texts files: use [decodeModelFile], unless those checks
+/// run after it, as in a tool that has no such files yet.
+FormatResult<LoadedModelFile> decodeModelFileAlone(
   Object? json, {
   required ChecklistOrigin origin,
 }) {
@@ -45,15 +78,17 @@ FormatResult<LoadedModelFile> decodeModelFile(
     fileId: '',
     isDraft: false,
     requireSources: origin == ChecklistOrigin.shipped,
+    keepSources: origin != ChecklistOrigin.imported,
     defaultLanguage: 'en',
   );
-  final file = _ModelReader(r, origin).read(json);
-  if (r.errors.isNotEmpty || file == null) {
+  final read = _ModelReader(r, origin).read(json);
+  if (r.errors.isNotEmpty || read == null) {
     return FormatResult.refused(List.unmodifiable(r.errors));
   }
+  final (file, notices, dropped) = read;
   return FormatResult.accepted(
-    LoadedModelFile(file.$1, origin),
-    notices: file.$2,
+    LoadedModelFile(file, origin, droppedSheet: dropped),
+    notices: List.unmodifiable(notices),
   );
 }
 
@@ -63,7 +98,10 @@ final class _ModelReader {
   final FormatReader r;
   final ChecklistOrigin origin;
 
-  (ModelFile, List<FormatError>)? read(Object? json) {
+  /// The source keys given, with the path where each was given.
+  final Map<String, String> sourceKeys = {};
+
+  (ModelFile, List<FormatError>, SheetState?)? read(Object? json) {
     final o = readHead(r, json, FileKind.model, 'modelFile', const {
       'format',
       'formatVersion',
@@ -76,14 +114,17 @@ final class _ModelReader {
     });
     if (o == null) return null;
     final notices = <FormatError>[];
-    var sheet = readSheet(r, o);
-    if (o.has('sheet') && origin != ChecklistOrigin.shipped) {
+    var sheet = readSheet(r, o, required: origin == ChecklistOrigin.shipped);
+    SheetState? dropped;
+    if (sheet != null && origin != ChecklistOrigin.shipped) {
+      dropped = sheet.state;
       notices.add(
         FormatError(
           o.at('sheet'),
-          FormatErrorKind.ignoredSheet,
+          FormatMessage.ignoredSheet,
           'A file that is not shipped with the application is never a '
-          'content sheet, draft or validated: its key "sheet" was not kept.',
+          'content sheet: its key "sheet", which says "${dropped.wire}", was '
+          'not kept.',
         ),
       );
       sheet = null;
@@ -91,11 +132,15 @@ final class _ModelReader {
     r.isDraft = sheet?.state == SheetState.draft;
     final model = _model(o['model'], o.at('model'));
     if (model == null) return null;
-    final sources = r.list(o['sources'], o.at('sources'), _source) ?? [];
-    final worksheets =
-        r.list(o['worksheets'], o.at('worksheets'), _worksheet) ?? [];
-    final lists = r.list(o['lists'], o.at('lists'), _list, minimum: 1) ?? [];
-    if (r.errors.isNotEmpty) return null;
+    final sources = r.list(o['sources'], o.at('sources'), _source);
+    final worksheets = r.list(o['worksheets'], o.at('worksheets'), _worksheet);
+    final lists = r.list(o['lists'], o.at('lists'), _list, minimum: 1);
+    if (r.errors.isNotEmpty ||
+        sources == null ||
+        worksheets == null ||
+        lists == null) {
+      return null;
+    }
     final file = ModelFile(
       defaultLanguage: r.defaultLanguage,
       sheet: sheet,
@@ -109,18 +154,48 @@ final class _ModelReader {
       notices.add(
         const FormatError(
           r'$',
-          FormatErrorKind.ignoredSources,
-          'A file that is not shipped with the application does not say '
-              'where its limits come from: the "sources" of its limits, rules '
-              'and durations were not kept.',
+          FormatMessage.ignoredSources,
+          'A file imported by the user does not say where its limits come '
+              'from: the "sources" of its limits, rules, durations and '
+              'formulas were not kept.',
         ),
       );
     }
-    return (file, notices);
+    return (file, notices, dropped);
   }
 
   String? _define(Object? value, String path, List<String> codes) =>
       r.id(value, path, codes, define: true)?.$1;
+
+  /// The open questions named on [o]: a draft only.
+  List<String>? _questions(FormatObject o) {
+    if (!o.has('questions')) return const [];
+    if (!r.isDraft) {
+      r.fail(
+        o.at('questions'),
+        FormatMessage.questionsOutsideDraft,
+        'Open questions are named only in a draft file: a file generated '
+        'from a sealed sheet, or made outside a sheet, has none.',
+      );
+      return null;
+    }
+    final questions = r.list(
+      o['questions'],
+      o.at('questions'),
+      (v, p) => r.id(v, p, const ['Q'])?.$1,
+      minimum: 1,
+    );
+    if (questions == null) return null;
+    if (questions.toSet().length != questions.length) {
+      r.fail(
+        o.at('questions'),
+        FormatMessage.questionTwice,
+        'A question is named twice.',
+      );
+      return null;
+    }
+    return questions;
+  }
 
   ModelHead? _model(Object? value, String path) {
     final o = r.object(
@@ -136,12 +211,13 @@ final class _ModelReader {
       modelIdPattern,
       'the identifier of a model: small ASCII letters, digits and hyphens, '
       'starting with a letter',
+      FormatMessage.modelIdForm,
     );
     if (id == null) return null;
     if (id.$1 == cellTypesFileId || id.$1 == appTextsFileId) {
       r.fail(
         o.at('id'),
-        FormatErrorKind.badIdentifier,
+        FormatMessage.modelIdReserved,
         '"${id.$1}" is the identifier of another file of the format: give '
         'the model another identifier.',
       );
@@ -157,18 +233,22 @@ final class _ModelReader {
         final counts = r.list(v, p, (e, q) => r.whole(e, q, minimum: 1)?.$1);
         if (counts == null) return null;
         if (counts.isEmpty) {
-          r.fail(p, FormatErrorKind.wrongCount, 'Give at least one number.');
+          r.fail(
+            p,
+            FormatMessage.cellsAllowedEmpty,
+            'Give at least one number.',
+          );
           return null;
         }
         if (counts.toSet().length != counts.length) {
           r.fail(
             p,
-            FormatErrorKind.wrongCount,
+            FormatMessage.cellsAllowedTwice,
             'A number of cells is given twice.',
           );
           return null;
         }
-        return (List<int>.unmodifiable(counts),);
+        return (counts,);
       });
       final byDefault = r.decided(
         o['cellsByDefault'],
@@ -177,13 +257,21 @@ final class _ModelReader {
       );
       final options = r.listAt(o, 'options', (v, p) => _named(v, p, 'O'));
       final batteries = r.listAt(o, 'batteries', (v, p) => _named(v, p, 'B'));
-      if (name == null || allowed == null || byDefault == null) return null;
+      final questions = _questions(o);
+      if (name == null ||
+          allowed == null ||
+          byDefault == null ||
+          options == null ||
+          batteries == null ||
+          questions == null) {
+        return null;
+      }
       final counts = allowed.valueOrNull;
       final count = byDefault.valueOrNull;
       if (counts != null && count != null && !counts.contains(count)) {
         r.fail(
           o.at('cellsByDefault'),
-          FormatErrorKind.unknownReference,
+          FormatMessage.cellsByDefaultNotAllowed,
           '$count is not one of the numbers of "cellsAllowed".',
         );
         return null;
@@ -195,6 +283,7 @@ final class _ModelReader {
         cellsByDefault: byDefault,
         options: options,
         batteries: batteries,
+        questions: questions,
       );
     });
   }
@@ -220,7 +309,7 @@ final class _ModelReader {
     if (key is! String || !RegExp(r'^[A-Z]{3,}$').hasMatch(key)) {
       r.fail(
         o.at('key'),
-        FormatErrorKind.badIdentifier,
+        FormatMessage.sourceKeyForm,
         'The key of a source is three capital letters or more, letters '
         'only, such as "PROTEC".',
       );
@@ -229,12 +318,21 @@ final class _ModelReader {
     if (key == 'GENERAL') {
       r.fail(
         o.at('key'),
-        FormatErrorKind.badIdentifier,
+        FormatMessage.sourceKeyReserved,
         '"GENERAL" is reserved by the content sheets: choose another key.',
       );
       return null;
     }
-    r.defineId('source $key', o.at('key'));
+    final earlier = sourceKeys[key];
+    if (earlier != null) {
+      r.fail(
+        o.at('key'),
+        FormatMessage.sourceKeyTwice,
+        'The source key ${showValue(key)} is already given at $earlier.',
+      );
+      return null;
+    }
+    sourceKeys[key] = o.at('key');
     final document = r.decided(o['document'], o.at('document'), r.text);
     final revision = r.decided<LocalizedText?>(
       o['revision'],
@@ -245,7 +343,7 @@ final class _ModelReader {
     return SourceDocument(key: key, document: document, revision: revision);
   });
 
-  List<String> _shows(FormatObject o) => r.listAt(
+  List<String>? _shows(FormatObject o) => r.listAt(
     o,
     'shows',
     (v, p) => r.crossId(v, p, appTextsFileId, const ['TX'])?.$1,
@@ -271,23 +369,32 @@ final class _ModelReader {
     final shows = _shows(o);
     if (definition == null) return null;
     final printed = definition.isKnown && definition.valueOrNull == null;
-    final columns =
-        r.list(
-          o['columns'],
-          o.at('columns'),
-          (v, p) => _column(v, p, printed),
-          minimum: 1,
-        ) ??
-        [];
+    final columns = r.list(
+      o['columns'],
+      o.at('columns'),
+      (v, p) => _column(v, p, printed),
+      minimum: 1,
+    );
     if (!printed) {
-      r.forbid(o, const ['rules'], 'unless the worksheet is a printed table');
+      r.forbid(
+        o,
+        const ['rules'],
+        'unless the worksheet is a printed table',
+        FormatMessage.rulesNotPrintedTable,
+      );
     }
     final rules = r.listAt(
       o,
       'rules',
       (v, p) => readRule(r, v, p, const ['C']),
     );
-    if (id == null || title == null) return null;
+    if (id == null ||
+        title == null ||
+        shows == null ||
+        columns == null ||
+        rules == null) {
+      return null;
+    }
     return Worksheet(
       id: id,
       title: title,
@@ -313,8 +420,18 @@ final class _ModelReader {
             'shown',
             'limits',
           ];
-          r.forbid(o, own, 'on a column of a worksheet that has a definition');
-          if (!r.need(o, const ['part'], 'with a worksheet definition')) {
+          r.forbid(
+            o,
+            own,
+            'on a column of a worksheet that has a definition',
+            FormatMessage.ownKeysWithDefinition,
+          );
+          if (!r.need(
+            o,
+            const ['part'],
+            'with a worksheet definition',
+            FormatMessage.columnWithoutPart,
+          )) {
             return null;
           }
           final part = r.decided(
@@ -325,7 +442,12 @@ final class _ModelReader {
           if (id == null || label == null || part == null) return null;
           return WorksheetColumn(id: id, label: label, part: part);
         }
-        r.forbid(o, const ['part'], 'on a column of a printed table');
+        r.forbid(
+          o,
+          const ['part'],
+          'on a column of a printed table',
+          FormatMessage.partOnPrintedTable,
+        );
         final body = readPartBody(r, o, r.fileId, const [
           'C',
         ], const LimitPlace(none: true, printed: true));
@@ -349,36 +471,57 @@ final class _ModelReader {
       (v, p) => r.word(v, p, ListKind.values),
     );
     final version = r.whole(o['version'], o.at('version'), minimum: 1);
-    final madeFrom =
-        r.list(o['madeFrom'], o.at('madeFrom'), (v, p) => r.string(v, p)?.$1) ??
-        [];
+    final madeFrom = r.list(
+      o['madeFrom'],
+      o.at('madeFrom'),
+      (v, p) => r.string(v, p)?.$1,
+    );
     if (kind == null) return null;
     final reminder = kind.valueOrNull == ListKind.reminder;
     if (kind.valueOrNull == ListKind.checklist) {
-      r.forbid(o, const ['shownAfter'], 'on a checklist: only on a reminder');
+      r.forbid(
+        o,
+        const ['shownAfter'],
+        'on a checklist: only on a reminder',
+        FormatMessage.shownAfterOnChecklist,
+      );
     }
-    if (reminder) r.need(o, const ['shownAfter'], 'on a reminder list');
+    if (reminder) {
+      r.need(
+        o,
+        const ['shownAfter'],
+        'on a reminder list',
+        FormatMessage.reminderWithoutShownAfter,
+      );
+    }
     final shownAfter = r.decidedAt(
       o,
       'shownAfter',
       (v, p) => r
           .list(v, p, (e, q) => r.id(e, q, const ['L'])?.$1, minimum: 1)
-          .let((l) => l == null ? null : (List<String>.unmodifiable(l),)),
+          .let((l) => l == null ? null : (l,)),
     );
     final headers = r.listAt(
       o,
       'headers',
       (v, p) => _row(v, p, header: true, reminder: reminder),
     );
-    final sections =
-        r.list(
-          o['sections'],
-          o.at('sections'),
-          (v, p) => _section(v, p, reminder),
-          minimum: 1,
-        ) ??
-        [];
-    if (id == null || title == null || version == null) return null;
+    final sections = r.list(
+      o['sections'],
+      o.at('sections'),
+      (v, p) => _section(v, p, reminder),
+      minimum: 1,
+    );
+    final questions = _questions(o);
+    if (id == null ||
+        title == null ||
+        version == null ||
+        madeFrom == null ||
+        headers == null ||
+        sections == null ||
+        questions == null) {
+      return null;
+    }
     return ChecklistList(
       id: id,
       title: title,
@@ -388,6 +531,7 @@ final class _ModelReader {
       shownAfter: shownAfter,
       headers: headers,
       sections: sections,
+      questions: questions,
     );
   });
 
@@ -401,16 +545,17 @@ final class _ModelReader {
     if (o == null) return null;
     final id = _define(o['id'], o.at('id'), const ['S']);
     final title = r.decided(o['title'], o.at('title'), r.textOrNone);
-    final rows =
-        r.list(
-          o['rows'],
-          o.at('rows'),
-          (v, p) => _row(v, p, header: false, reminder: reminder),
-          minimum: 1,
-        ) ??
-        [];
-    if (id == null || title == null) return null;
-    return Section(id: id, title: title, rows: rows);
+    final rows = r.list(
+      o['rows'],
+      o.at('rows'),
+      (v, p) => _row(v, p, header: false, reminder: reminder),
+      minimum: 1,
+    );
+    final questions = _questions(o);
+    if (id == null || title == null || rows == null || questions == null) {
+      return null;
+    }
+    return Section(id: id, title: title, rows: rows, questions: questions);
   });
 
   static const _tickKeys = [
@@ -442,7 +587,7 @@ final class _ModelReader {
     if (header && k != RowKind.header) {
       r.fail(
         o.at('kind'),
-        FormatErrorKind.notAllowedHere,
+        FormatMessage.notHeaderInHeaders,
         'Only rows of kind "header" stand in "headers".',
       );
       return null;
@@ -450,7 +595,7 @@ final class _ModelReader {
     if (!header && k == RowKind.header) {
       r.fail(
         o.at('kind'),
-        FormatErrorKind.notAllowedHere,
+        FormatMessage.headerInSection,
         'A row of kind "header" stands in the "headers" of its list.',
       );
       return null;
@@ -459,7 +604,7 @@ final class _ModelReader {
         (k == RowKind.step || k == RowKind.worksheet || k == RowKind.header)) {
       r.fail(
         o.at('kind'),
-        FormatErrorKind.notAllowedHere,
+        FormatMessage.kindInReminderList,
         'A reminder list is text only: its rows are reminders, notes or '
         'sub-steps.',
       );
@@ -469,7 +614,7 @@ final class _ModelReader {
     final parent = o.has('parent')
         ? r.id(o['parent'], o.at('parent'), const ['R'])?.$1
         : null;
-    final text = _text(o, k);
+    final text = _text(o);
     final field = o.has('field')
         ? r.word(o['field'], o.at('field'), HeaderField.values)?.$1
         : null;
@@ -477,7 +622,7 @@ final class _ModelReader {
     if (k == RowKind.step && tick?.valueOrNull == Tick.none) {
       r.fail(
         o.at('tick'),
-        FormatErrorKind.notAllowedWord,
+        FormatMessage.stepTickNone,
         'A step always has a tick: "none" is only for a sub-step.',
       );
     }
@@ -492,29 +637,37 @@ final class _ModelReader {
         _tickKeys.skip(1),
         'on a sub-step without a tick of its own: write it on the row that '
         'holds the tick',
+        FormatMessage.tickKeyOnSubStepWithoutTick,
       );
     }
     if (hasTick) {
-      r.need(o, const ['values', 'hardware'], 'on a row with a tick');
+      r.need(
+        o,
+        const ['values', 'hardware'],
+        'on a row with a tick',
+        FormatMessage.tickRowWithoutValuesOrHardware,
+      );
     }
     final roles = r.listAt(
       o,
       'roles',
       (v, p) => r.decided(v, p, (e, q) => r.word(e, q, StepRole.values)),
     );
-    if (roles.toSet().length != roles.length) {
+    if (roles != null && roles.toSet().length != roles.length) {
       r.fail(
         o.at('roles'),
-        FormatErrorKind.wrongCount,
+        FormatMessage.roleTwice,
         'A role is written twice.',
       );
     }
-    final known = {for (final role in roles) role.valueOrNull};
+    final known = <StepRole?>{
+      for (final role in roles ?? const <Decided<StepRole>>[]) role.valueOrNull,
+    };
     if (known.contains(StepRole.preBreathe) &&
         tick?.valueOrNull == Tick.mandatory) {
       r.fail(
         o.at('tick'),
-        FormatErrorKind.mandatoryPreBreathe,
+        FormatMessage.mandatoryPreBreathe,
         'A pre-breathe may stay unticked (REQUIREMENTS.md: "The step can '
         'stay unticked when the checklist is completed"): its tick is '
         '"optional".',
@@ -525,7 +678,7 @@ final class _ModelReader {
       'values',
       (v, p) => r
           .list(v, p, (e, q) => _value(e, q, header: header))
-          .let((l) => l == null ? null : (List<RowValue>.unmodifiable(l),)),
+          .let((l) => l == null ? null : (l,)),
     );
     if (header) _headerValues(o, field, values);
     final hasValues = values?.valueOrNull?.isNotEmpty ?? false;
@@ -539,7 +692,7 @@ final class _ModelReader {
       if (limit != null && hasValues && limit.printed == null) {
         r.fail(
           p,
-          FormatErrorKind.missingKey,
+          FormatMessage.limitWithoutValueNeedsPrinted,
           'On a row that has values, a limit without a value decides a '
           'printed limit: the key "printed" is missing.',
         );
@@ -552,8 +705,11 @@ final class _ModelReader {
       'rules',
       (v, p) => readRule(r, v, p, const ['V']),
     );
-    final durations = r.listAt(o, 'durations', (v, p) => readDuration(r, v, p));
-    _checkDurations(o, durations, known);
+    final durations = r.listAt(o, 'durations', (v, p) {
+      final d = readDuration(r, v, p);
+      return d == null ? null : _checkDuration(d, p, known);
+    });
+    if (durations != null) _checkDurations(o, durations);
     final printedDurations = r.listAt(
       o,
       'printedDurations',
@@ -567,7 +723,19 @@ final class _ModelReader {
         ? r.id(o['worksheet'], o.at('worksheet'), const ['W'])?.$1
         : null;
     final shows = _shows(o);
-    if (id == null) return null;
+    final questions = _questions(o);
+    if (id == null ||
+        text == null ||
+        roles == null ||
+        without == null ||
+        rules == null ||
+        durations == null ||
+        printedDurations == null ||
+        fills == null ||
+        shows == null ||
+        questions == null) {
+      return null;
+    }
     return ChecklistRow(
       id: id,
       kind: kind,
@@ -585,6 +753,7 @@ final class _ModelReader {
       fills: fills,
       worksheet: worksheet,
       shows: shows,
+      questions: questions,
     );
   });
 
@@ -608,38 +777,66 @@ final class _ModelReader {
       null => {'parent', 'text', 'hardware', 'shows'},
     };
     final present = o.map.keys.where(
-      (key) => key != 'id' && key != 'kind' && !allowed.contains(key),
+      (key) =>
+          key != 'id' &&
+          key != 'kind' &&
+          key != 'questions' &&
+          formatObjectKeys['row']!.contains(key) &&
+          !allowed.contains(key),
     );
-    r.forbid(o, present, 'on a row of $what');
+    r.forbid(o, present, 'on a row of $what', FormatMessage.keyNotForKind);
     if (reminder) {
-      r.forbid(o, const [
-        ..._tickKeys,
-        'fills',
-      ], 'in a reminder list, which is text only');
+      r.forbid(
+        o,
+        const [..._tickKeys, 'fills'],
+        'in a reminder list, which is text only',
+        FormatMessage.tickKeyInReminderList,
+      );
     }
-    if (k == RowKind.step) r.need(o, const ['tick'], 'on a step');
-    if (k == RowKind.subStep) r.need(o, const ['parent'], 'on a sub-step');
-    if (k == RowKind.header) r.need(o, const ['field'], 'on a header row');
+    if (k == RowKind.step) {
+      r.need(o, const ['tick'], 'on a step', FormatMessage.stepWithoutTick);
+    }
+    if (k == RowKind.subStep) {
+      r.need(
+        o,
+        const ['parent'],
+        'on a sub-step',
+        FormatMessage.subStepWithoutParent,
+      );
+    }
+    if (k == RowKind.header) {
+      r.need(
+        o,
+        const ['field'],
+        'on a header row',
+        FormatMessage.headerWithoutField,
+      );
+    }
     if (k == RowKind.worksheet) {
-      r.need(o, const ['worksheet'], 'on a worksheet row');
+      r.need(
+        o,
+        const ['worksheet'],
+        'on a worksheet row',
+        FormatMessage.worksheetRowWithoutWorksheet,
+      );
+    } else {
+      r.need(o, const ['text'], 'on a row', FormatMessage.rowWithoutText);
     }
-    if (k != RowKind.worksheet) r.need(o, const ['text'], 'on a row');
   }
 
-  List<Decided<LocalizedText>> _text(FormatObject o, RowKind? k) {
+  List<Decided<LocalizedText>>? _text(FormatObject o) {
     if (!o.has('text')) return const [];
     final value = o['text'];
     if (value is List<Object?>) {
       return r.list(
-            value,
-            o.at('text'),
-            (v, p) => r.decided(v, p, r.text),
-            minimum: 2,
-          ) ??
-          const [];
+        value,
+        o.at('text'),
+        (v, p) => r.decided(v, p, r.text),
+        minimum: 2,
+      );
     }
     final one = r.decided(value, o.at('text'), r.text);
-    return one == null ? const [] : [one];
+    return one == null ? null : [one];
   }
 
   void _headerValues(
@@ -648,66 +845,87 @@ final class _ModelReader {
     Decided<List<RowValue>>? values,
   ) {
     if (field != HeaderField.other) {
-      r.forbid(o, const ['values'], 'on a header row unless "field" is other');
+      r.forbid(
+        o,
+        const ['values'],
+        'on a header row unless "field" is other',
+        FormatMessage.headerValueNotOther,
+      );
+      return;
+    }
+    if (!o.has('values')) {
+      r.fail(
+        o.path,
+        FormatMessage.headerOtherWithoutValue,
+        'A header row of field "other" has exactly one value: the key '
+        '"values" is missing.',
+      );
       return;
     }
     final count = values?.valueOrNull?.length;
-    if (!o.has('values') || (count != null && count != 1)) {
+    if (count != null && count != 1) {
       r.fail(
-        o.path,
-        FormatErrorKind.wrongCount,
-        'A header row of field "other" has exactly one value.',
+        o.at('values'),
+        FormatMessage.headerOtherOneValue,
+        'A header row of field "other" has exactly one value; this one has '
+        '$count.',
       );
     }
   }
 
-  void _checkDurations(
-    FormatObject o,
-    List<StepDuration> durations,
+  /// The checks of one duration [d], at [path], of a row with [roles].
+  StepDuration? _checkDuration(
+    StepDuration d,
+    String path,
     Set<StepRole?> roles,
   ) {
+    var ok = true;
+    if (d.forRole != null && !roles.contains(d.forRole)) {
+      r.fail(
+        '$path.for',
+        FormatMessage.durationForUnknownRole,
+        'The row has no role "${d.forRole!.wire}".',
+      );
+      ok = false;
+    }
+    if (d is DefaultDuration) {
+      final role = d.forRole;
+      final known = role != null
+          ? role != StepRole.preBreathe
+          : roles.contains(StepRole.negativeCheck) ||
+                roles.contains(StepRole.positiveCheck);
+      if (!known) {
+        r.fail(
+          path,
+          FormatMessage.defaultWithoutRole,
+          'The default duration exists only for a negative or a positive '
+          'check: give the row that role, or write the duration.',
+        );
+        ok = false;
+      }
+    }
+    return ok ? d : null;
+  }
+
+  /// The checks of the whole list of durations, run only when every
+  /// duration was read.
+  void _checkDurations(FormatObject o, List<StepDuration> durations) {
+    if (durations.length == 1 && durations.single.forRole != null) {
+      r.fail(
+        '${o.at('durations')}[0].for',
+        FormatMessage.oneDurationWithFor,
+        'A row with one duration does not say which role it is for.',
+      );
+    }
     if (durations.length > 1) {
       final fors = durations.map((d) => d.forRole).toList();
       if (fors.contains(null) || fors.toSet().length != fors.length) {
         r.fail(
           o.at('durations'),
-          FormatErrorKind.wrongCount,
+          FormatMessage.severalDurationsFor,
           'A row with several durations gives each one a different "for": '
           'the role it is for.',
         );
-      }
-    }
-    for (var i = 0; i < durations.length; i++) {
-      final d = durations[i];
-      final path = '${o.at('durations')}[$i]';
-      if (durations.length == 1 && d.forRole != null) {
-        r.fail(
-          '$path.for',
-          FormatErrorKind.notAllowedHere,
-          'A row with one duration does not say which role it is for.',
-        );
-      }
-      if (d.forRole != null && !roles.contains(d.forRole)) {
-        r.fail(
-          '$path.for',
-          FormatErrorKind.unknownReference,
-          'The row has no role "${d.forRole!.wire}".',
-        );
-      }
-      if (d is DefaultDuration) {
-        final role = d.forRole;
-        final ok = role != null
-            ? role != StepRole.preBreathe
-            : roles.contains(StepRole.negativeCheck) ||
-                  roles.contains(StepRole.positiveCheck);
-        if (!ok) {
-          r.fail(
-            path,
-            FormatErrorKind.defaultWithoutRole,
-            'The default duration exists only for a negative or a positive '
-            'check: give the row that role, or write the duration.',
-          );
-        }
       }
     }
   }
@@ -726,114 +944,155 @@ final class _ModelReader {
     return Fill(worksheet: worksheet.$1, columns: columns);
   });
 
-  RowValue? _value(Object? value, String path, {required bool header}) =>
-      r.clean(() {
-        final o = r.object(
-          value,
-          path,
-          'value',
-          required: {'id', 'type', 'unit', 'required'},
+  RowValue? _value(
+    Object? value,
+    String path, {
+    required bool header,
+  }) => r.clean(() {
+    final o = r.object(
+      value,
+      path,
+      'value',
+      required: {'id', 'type', 'unit', 'required'},
+    );
+    if (o == null) return null;
+    final id = _define(o['id'], o.at('id'), const ['V']);
+    final type = r.decided(
+      o['type'],
+      o.at('type'),
+      (v, p) => r.word(v, p, ValueType.values),
+    );
+    final unit = r.decided<FormatUnit?>(
+      o['unit'],
+      o.at('unit'),
+      (v, p) => v == null ? (null,) : r.word(v, p, FormatUnit.values),
+    );
+    final required = r.decided(o['required'], o.at('required'), r.boolean);
+    final perCell = o.has('perCell')
+        ? r.boolean(o['perCell'], o.at('perCell'))?.$1
+        : false;
+    if (type == null || unit == null || perCell == null) return null;
+    final t = type.valueOrNull;
+    if (t == ValueType.battery) {
+      r.need(
+        o,
+        const ['battery'],
+        'on a value of type "battery"',
+        FormatMessage.batteryValueWithoutBattery,
+      );
+    } else if (t != null) {
+      r.forbid(
+        o,
+        const ['battery'],
+        'unless the type is "battery"',
+        FormatMessage.batteryOnOtherType,
+      );
+    }
+    final battery = o.has('battery')
+        ? r.id(o['battery'], o.at('battery'), const ['B'])?.$1
+        : null;
+    _checkTypeUnit(o, t, unit);
+    if (t != null) _checkPerCell(o, t, perCell);
+    if (header) {
+      r.forbid(
+        o,
+        const ['label'],
+        'on a header row, whose text is it',
+        FormatMessage.labelOnHeaderValue,
+      );
+      // FORMAT.md, check 29 (`header`): "A `header` row never has a
+      // `Limit`, `Rule` or `Duration` line" (tools/content/sheet.py,
+      // check_29).
+      r.forbid(
+        o,
+        const ['limits'],
+        'on the value of a header row, which never has a limit '
+        '(FORMAT.md, check 29)',
+        FormatMessage.limitsOnHeaderValue,
+      );
+    } else {
+      r.need(o, const ['label'], 'on a value', FormatMessage.valueWithoutLabel);
+    }
+    final label = r.decidedAt(o, 'label', r.textOrNone);
+    if (t != ValueType.choice && t != null) {
+      r.forbid(
+        o,
+        const ['options'],
+        'unless the type is "choice"',
+        FormatMessage.optionsNotChoice,
+      );
+    }
+    final options = r.listAt(o, 'options', (v, p) => _option(v, p, id ?? ''));
+    if (t == ValueType.choice && options != null && options.length < 2) {
+      r.fail(
+        o.path,
+        FormatMessage.choiceFewOptions,
+        'A choice has two options or more.',
+      );
+    }
+    if (t != null && !t.isNumeric) {
+      r.forbid(
+        o,
+        const ['maxDecimals'],
+        'unless the value is a number',
+        FormatMessage.maxDecimalsNotNumber,
+      );
+    }
+    final max = o.has('maxDecimals')
+        ? r.whole(o['maxDecimals'], o.at('maxDecimals'))
+        : (null,);
+    final hardware = o.has('hardware')
+        ? readHardware(r, o['hardware'], o.at('hardware'))
+        : null;
+    final limits = r.listAt(o, 'limits', (v, p) {
+      final limit = readLimit(
+        r,
+        v,
+        p,
+        LimitPlace(
+          none: true,
+          printed: true,
+          hardware: true,
+          numbers: t == null || t.isNumeric,
+        ),
+      );
+      final lu = limit == null ? null : limitUnit(limit);
+      if (lu != null && unit.isKnown && lu != unit.valueOrNull) {
+        final u = unit.valueOrNull;
+        r.fail(
+          '$p.unit',
+          u == null ? FormatMessage.limitUnitNone : FormatMessage.limitUnit,
+          u == null
+              ? 'The limit is in ${lu.wire}, but the value has no unit: a '
+                    'limit judges a number in the unit of its value.'
+              : 'The limit is in ${lu.wire}, but the value is in '
+                    '${u.wire}: write the limit in the unit of its value.',
         );
-        if (o == null) return null;
-        final id = _define(o['id'], o.at('id'), const ['V']);
-        final type = r.decided(
-          o['type'],
-          o.at('type'),
-          (v, p) => r.word(v, p, ValueType.values),
-        );
-        final unit = r.decided<FormatUnit?>(
-          o['unit'],
-          o.at('unit'),
-          (v, p) => v == null ? (null,) : r.word(v, p, FormatUnit.values),
-        );
-        final required = r.decided(o['required'], o.at('required'), r.boolean);
-        final perCell = o.has('perCell')
-            ? r.boolean(o['perCell'], o.at('perCell'))?.$1
-            : false;
-        if (type == null || unit == null || perCell == null) return null;
-        final t = type.valueOrNull;
-        if (t == ValueType.battery) {
-          r.need(o, const ['battery'], 'on a value of type "battery"');
-        } else if (t != null) {
-          r.forbid(o, const ['battery'], 'unless the type is "battery"');
-        }
-        final battery = o.has('battery')
-            ? r.id(o['battery'], o.at('battery'), const ['B'])?.$1
-            : null;
-        _checkTypeUnit(o, t, unit);
-        if (t != null) _checkPerCell(o, t, perCell);
-        if (header) {
-          r.forbid(o, const ['label'], 'on a header row, whose text is it');
-        } else {
-          r.need(o, const ['label'], 'on a value');
-        }
-        final label = r.decidedAt(o, 'label', r.textOrNone);
-        if (t != ValueType.choice && t != null) {
-          r.forbid(o, const ['options'], 'unless the type is "choice"');
-        }
-        final options = r.listAt(
-          o,
-          'options',
-          (v, p) => _option(v, p, id ?? ''),
-        );
-        if (t == ValueType.choice && options.length < 2) {
-          r.fail(
-            o.path,
-            FormatErrorKind.wrongCount,
-            'A choice has two options or more.',
-          );
-        }
-        if (t != null && !t.isNumeric) {
-          r.forbid(o, const ['maxDecimals'], 'unless the value is a number');
-        }
-        final max = o.has('maxDecimals')
-            ? r.whole(o['maxDecimals'], o.at('maxDecimals'))
-            : (null,);
-        final hardware = o.has('hardware')
-            ? readHardware(r, o['hardware'], o.at('hardware'))
-            : null;
-        final limits = r.listAt(
-          o,
-          'limits',
-          (v, p) => readLimit(
-            r,
-            v,
-            p,
-            LimitPlace(
-              none: true,
-              printed: true,
-              hardware: true,
-              numbers: t == null || t.isNumeric,
-            ),
-          ),
-        );
-        for (var i = 0; i < limits.length; i++) {
-          final lu = limitUnit(limits[i]);
-          if (lu != null && unit.isKnown && lu != unit.valueOrNull) {
-            r.fail(
-              '${o.at('limits')}[$i].unit',
-              FormatErrorKind.unitMismatch,
-              'The limit is in ${lu.wire}, but the value is in '
-                  '${unit.valueOrNull?.wire ?? 'no unit'}: write the limit in '
-                  'the unit of its value.',
-            );
-          }
-        }
-        if (id == null || required == null || max == null) return null;
-        return RowValue(
-          id: id,
-          type: type,
-          battery: battery,
-          unit: unit,
-          required: required,
-          perCell: perCell,
-          label: label,
-          options: options,
-          maxDecimals: max.$1,
-          hardware: hardware,
-          limits: limits,
-        );
-      });
+        return null;
+      }
+      return limit;
+    });
+    if (id == null ||
+        required == null ||
+        max == null ||
+        options == null ||
+        limits == null) {
+      return null;
+    }
+    return RowValue(
+      id: id,
+      type: type,
+      battery: battery,
+      unit: unit,
+      required: required,
+      perCell: perCell,
+      label: label,
+      options: options,
+      maxDecimals: max.$1,
+      hardware: hardware,
+      limits: limits,
+    );
+  });
 
   void _checkTypeUnit(FormatObject o, ValueType? t, Decided<FormatUnit?> unit) {
     if (t == null || !unit.isKnown) return;
@@ -848,7 +1107,7 @@ final class _ModelReader {
     if (!ok) {
       r.fail(
         o.at('unit'),
-        FormatErrorKind.unitMismatch,
+        FormatMessage.typeUnit,
         'A value of type "${t.wire}" cannot be in '
         '${u == null ? 'no unit' : u.wire}.',
       );
@@ -861,14 +1120,19 @@ final class _ModelReader {
         t == ValueType.cellMillivoltsInOxygen;
     final never =
         t == ValueType.choice || t == ValueType.text || t == ValueType.battery;
-    if ((must && !perCell) || (never && perCell)) {
+    if (must && !perCell) {
       r.fail(
         o.at('perCell'),
-        FormatErrorKind.notAllowedHere,
-        must
-            ? 'The millivolts of the cells are always one value per cell: '
-                  'write "perCell": true.'
-            : 'A value of type "${t.wire}" is never one value per cell.',
+        FormatMessage.millivoltsNotPerCell,
+        'The millivolts of the cells are always one value per cell: write '
+        '"perCell": true.',
+      );
+    }
+    if (never && perCell) {
+      r.fail(
+        o.at('perCell'),
+        FormatMessage.neverPerCell,
+        'A value of type "${t.wire}" is never one value per cell.',
       );
     }
   }
@@ -884,9 +1148,9 @@ final class _ModelReader {
             )) {
           r.fail(
             o.at('id'),
-            FormatErrorKind.badIdentifier,
+            FormatMessage.optionIdForm,
             'The identifier of an option is the identifier of its value, a '
-            'point and a small letter, such as "$valueId.a".',
+            'point and a small letter, such as "${cutText(valueId)}.a".',
           );
           return null;
         }
@@ -945,11 +1209,8 @@ final class _ModelChecks {
     }
   }
 
-  void _missing(String path, String what, String id) => r.fail(
-    path,
-    FormatErrorKind.unknownReference,
-    '"$id" names no $what of this file.',
-  );
+  void _missing(String path, FormatMessage id, String what, String name) =>
+      r.fail(path, id, '${showValue(name)} names no $what of this file.');
 
   void _lists() {
     final sources = {for (final s in file.sources) s.key};
@@ -959,20 +1220,30 @@ final class _ModelChecks {
       final path = '\$.lists[$i]';
       for (var j = 0; j < list.madeFrom.length; j++) {
         if (!sources.contains(list.madeFrom[j])) {
-          _missing('$path.madeFrom[$j]', 'source', list.madeFrom[j]);
+          _missing(
+            '$path.madeFrom[$j]',
+            FormatMessage.madeFromMissing,
+            'source',
+            list.madeFrom[j],
+          );
         }
       }
       final after = list.shownAfter?.valueOrNull ?? const <String>[];
       for (var j = 0; j < after.length; j++) {
         final target = lists[after[j]];
         if (target == null) {
-          _missing('$path.shownAfter[$j]', 'list', after[j]);
+          _missing(
+            '$path.shownAfter[$j]',
+            FormatMessage.shownAfterMissing,
+            'list',
+            after[j],
+          );
         } else if (target.kind.valueOrNull == ListKind.reminder) {
           r.fail(
             '$path.shownAfter[$j]',
-            FormatErrorKind.unknownReference,
-            '"${after[j]}" is a reminder: a reminder is shown after a '
-                'checklist.',
+            FormatMessage.shownAfterReminder,
+            '${showValue(after[j])} is a reminder: a reminder is shown after '
+                'a checklist.',
           );
         }
       }
@@ -983,8 +1254,9 @@ final class _ModelChecks {
           if (parent != null && !seen.contains(parent)) {
             r.fail(
               '${rowPaths[row.id]}.parent',
-              FormatErrorKind.unknownReference,
-              '"$parent" is not a row before this one in its section.',
+              FormatMessage.parentNotBefore,
+              '${showValue(parent)} is not a row before this one in its '
+                  'section.',
             );
           }
           seen.add(row.id);
@@ -992,6 +1264,10 @@ final class _ModelChecks {
       }
     }
   }
+
+  /// The unit of a column of a printed table, when it is known.
+  static Decided<FormatUnit?>? _columnUnit(WorksheetColumn c) =>
+      c.own?.holds?.valueOrNull?.unit;
 
   void _worksheets() {
     for (var i = 0; i < file.worksheets.length; i++) {
@@ -1003,20 +1279,96 @@ final class _ModelChecks {
         if (formula == null) continue;
         final fp = '$path.columns[$j].formula';
         if (!columns.containsKey(formula.dividend)) {
-          _missing('$fp.dividend', 'column of ${w.id}', formula.dividend);
+          _missing(
+            '$fp.dividend',
+            FormatMessage.formulaColumnMissing,
+            'column of ${w.id}',
+            formula.dividend,
+          );
         }
         final divisor = formula.divisorPart;
         if (divisor != null && !columns.containsKey(divisor)) {
-          _missing('$fp.divisor', 'column of ${w.id}', divisor);
+          _missing(
+            '$fp.divisor',
+            FormatMessage.formulaColumnMissing,
+            'column of ${w.id}',
+            divisor,
+          );
         }
       }
       for (var j = 0; j < w.rules.length; j++) {
-        final rule = w.rules[j];
-        for (final (key, id) in _ruleIds(rule)) {
-          if (!columns.containsKey(id)) {
-            _missing('$path.rules[$j].$key', 'column of ${w.id}', id);
-          }
-        }
+        _worksheetRule(w, columns, w.rules[j], '$path.rules[$j]');
+      }
+    }
+  }
+
+  /// The checks of a rule between two columns of the printed table [w].
+  ///
+  /// The units, a column compared with itself and a printed column are
+  /// refused here, as the correction of finding M5 of the review of M2,
+  /// wave 1 (docs/step-7/reviews/m2-wave-1/review-format-decoder.md) asks.
+  /// No check of the sheets refuses them: FORMAT.md, check 30 (`columns`),
+  /// asks only that both identifiers are columns of the worksheet. They are
+  /// listed in docs/step-7/checklist-format.md, "Refused by the decoder and
+  /// by no check of the sheets".
+  void _worksheetRule(
+    Worksheet w,
+    Map<String, WorksheetColumn> columns,
+    AnswerRule rule,
+    String path,
+  ) {
+    var ok = true;
+    for (final (key, id) in _ruleIds(rule)) {
+      if (!columns.containsKey(id)) {
+        _missing(
+          '$path.$key',
+          FormatMessage.ruleColumnMissing,
+          'column of ${w.id}',
+          id,
+        );
+        ok = false;
+        continue;
+      }
+      if (columns[id]!.own?.filled.valueOrNull == FilledBy.printed) {
+        r.fail(
+          '$path.$key',
+          FormatMessage.ruleOnPrintedColumn,
+          '${showValue(id)} is printed already filled on the form: a rule '
+              'compares two answers.',
+        );
+        ok = false;
+      }
+    }
+    if (!ok) return;
+    final (first, second) = _pair(rule);
+    if (first == null || second == null) return;
+    if (first == second) {
+      r.fail(
+        '$path.second',
+        FormatMessage.ruleSameColumn,
+        'A rule compares two different columns; this one compares '
+            '${showValue(first)} with itself.',
+      );
+      return;
+    }
+    final a = _columnUnit(columns[first]!);
+    final b = _columnUnit(columns[second]!);
+    if (a != null && b != null && a.isKnown && b.isKnown) {
+      if (a.valueOrNull != b.valueOrNull) {
+        r.fail(
+          path,
+          FormatMessage.ruleColumnUnits,
+          'The rule compares two columns of different units.',
+        );
+      } else if (rule is ToleranceRule &&
+          rule.unit.isKnown &&
+          rule.unit.valueOrNull != a.valueOrNull) {
+        r.fail(
+          '$path.unit',
+          FormatMessage.ruleColumnToleranceUnit,
+          'The tolerance is in ${rule.unit.valueOrNull!.wire}, but the '
+              'columns are in ${a.valueOrNull?.wire ?? 'no unit'}.',
+        );
       }
     }
   }
@@ -1029,6 +1381,16 @@ final class _ModelChecks {
       if (second.valueOrNull case final id?) ('second', id),
     ],
     UndecidedRule() => const [],
+  };
+
+  /// The two identifiers of a rule, each null when it is undecided.
+  static (String?, String?) _pair(AnswerRule rule) => switch (rule) {
+    CompareRule(:final first, :final second) ||
+    ToleranceRule(
+      :final first,
+      :final second,
+    ) => (first.valueOrNull, second.valueOrNull),
+    UndecidedRule() => (null, null),
   };
 
   /// The row and its ancestors through `parent`, for a sub-step; the row
@@ -1065,6 +1427,7 @@ final class _ModelChecks {
       if (hw is OptionHardware && !options.contains(hw.option)) {
         _missing(
           '$p.${hw.present ? 'option' : 'notOption'}',
+          FormatMessage.hardwareOptionMissing,
           'hardware option',
           hw.option,
         );
@@ -1077,7 +1440,7 @@ final class _ModelChecks {
       if (top.valueOrNull == RowKind.step && row.tick == null) {
         r.fail(
           path,
-          FormatErrorKind.missingKey,
+          FormatMessage.subStepTickMissing,
           'The key "tick" is missing: a sub-step under a step says whether '
           'it has its own tick ("none" when it has not).',
         );
@@ -1085,7 +1448,7 @@ final class _ModelChecks {
       if (top.isKnown && top.valueOrNull != RowKind.step && row.tick != null) {
         r.fail(
           '$path.tick',
-          FormatErrorKind.notAllowedHere,
+          FormatMessage.tickNotUnderStep,
           'Only a sub-step under a step has a tick.',
         );
       }
@@ -1096,7 +1459,12 @@ final class _ModelChecks {
       final vp = '$path.values[$i]';
       hardware(v.hardware, '$vp.hardware');
       if (v.battery != null && !batteries.contains(v.battery)) {
-        _missing('$vp.battery', 'battery', v.battery!);
+        _missing(
+          '$vp.battery',
+          FormatMessage.batteryMissing,
+          'battery',
+          v.battery!,
+        );
       }
       for (var j = 0; j < v.limits.length; j++) {
         hardware(v.limits[j].hardware, '$vp.limits[$j].hardware');
@@ -1112,26 +1480,41 @@ final class _ModelChecks {
       if (!seen.add(fill.worksheet)) {
         r.fail(
           '$fp.worksheet',
-          FormatErrorKind.duplicateIdentifier,
-          'The row names the worksheet "${fill.worksheet}" in two fills: '
-              'write its columns in one.',
+          FormatMessage.fillsTwice,
+          'The row names the worksheet ${showValue(fill.worksheet)} in two '
+              'fills: write its columns in one.',
         );
       }
       final w = worksheets[fill.worksheet];
       if (w == null) {
-        _missing('$fp.worksheet', 'worksheet', fill.worksheet);
+        _missing(
+          '$fp.worksheet',
+          FormatMessage.fillWorksheetMissing,
+          'worksheet',
+          fill.worksheet,
+        );
         continue;
       }
       final columns = {for (final c in w.columns) c.id};
       for (var j = 0; j < fill.columns.length; j++) {
         if (!columns.contains(fill.columns[j])) {
-          _missing('$fp.columns[$j]', 'column of ${w.id}', fill.columns[j]);
+          _missing(
+            '$fp.columns[$j]',
+            FormatMessage.fillColumnMissing,
+            'column of ${w.id}',
+            fill.columns[j],
+          );
         }
       }
     }
     final ws = row.worksheet;
     if (ws != null && !worksheets.containsKey(ws)) {
-      _missing('$path.worksheet', 'worksheet', ws);
+      _missing(
+        '$path.worksheet',
+        FormatMessage.worksheetRowMissing,
+        'worksheet',
+        ws,
+      );
     }
     _placeholders(row, path);
   }
@@ -1140,34 +1523,32 @@ final class _ModelChecks {
     final own = {
       for (final v in row.values?.valueOrNull ?? const <RowValue>[]) v.id,
     };
-    final (first, second) = switch (rule) {
-      CompareRule(:final first, :final second) ||
-      ToleranceRule(
-        :final first,
-        :final second,
-      ) => (first.valueOrNull, second.valueOrNull),
-      UndecidedRule() => (null, null),
-    };
+    final (first, second) = _pair(rule);
     if (first == null || second == null) {
       // An undecided identifier: the other one is still checked.
       final known = first ?? second;
       if (known != null && !values.containsKey(known)) {
-        _missing('$path.${first == null ? 'second' : 'first'}', 'value', known);
+        _missing(
+          '$path.${first == null ? 'second' : 'first'}',
+          FormatMessage.ruleValueMissing,
+          'value',
+          known,
+        );
       }
       return;
     }
     if (!own.contains(first)) {
       r.fail(
         '$path.first',
-        FormatErrorKind.unknownReference,
-        '"$first" is not a value of this row: a rule is written on the row '
-            'of the value it names first.',
+        FormatMessage.ruleFirstNotOnRow,
+        '${showValue(first)} is not a value of this row: a rule is written '
+            'on the row of the value it names first.',
       );
       return;
     }
     final other = values[second];
     if (other == null) {
-      _missing('$path.second', 'value', second);
+      _missing('$path.second', FormatMessage.ruleValueMissing, 'value', second);
       return;
     }
     final a = values[first]!.unit;
@@ -1175,7 +1556,7 @@ final class _ModelChecks {
     if (a.isKnown && b.isKnown && a.valueOrNull != b.valueOrNull) {
       r.fail(
         path,
-        FormatErrorKind.unitMismatch,
+        FormatMessage.ruleUnits,
         'The rule compares two values of different units.',
       );
     }
@@ -1185,7 +1566,7 @@ final class _ModelChecks {
         rule.unit.valueOrNull != a.valueOrNull) {
       r.fail(
         '$path.unit',
-        FormatErrorKind.unitMismatch,
+        FormatMessage.ruleToleranceUnit,
         'The tolerance is in ${rule.unit.valueOrNull!.wire}, but the values '
             'are in ${a.valueOrNull?.wire ?? 'no unit'}.',
       );
@@ -1212,50 +1593,64 @@ final class _ModelChecks {
       '^${RegExp.escape(file.model.id)}\\.(V|C)([1-9][0-9]*)'
       r'(?:\.([1-9][0-9]*))?$',
     );
+    final m = cutText(file.model.id);
     for (var i = 0; i < row.text.length; i++) {
       final text = row.text[i].valueOrNull;
       if (text == null) continue;
       final tp = row.text.length == 1 ? '$path.text' : '$path.text[$i]';
+      final dp = '$tp.${file.defaultLanguage}';
       List<String> names(String s) =>
           _braces.allMatches(s).map((m) => m.group(1)!).toList()..sort();
       final reference = names(text[file.defaultLanguage]!);
       for (final MapEntry(:key, :value) in text.entries.entries) {
-        if (!deepEquals(names(value), reference)) {
+        if (deepEquals(names(value), reference)) continue;
+        if (reference.isEmpty) {
           r.fail(
             '$tp.$key',
-            FormatErrorKind.badPlaceholder,
+            FormatMessage.placeholdersDifferNone,
+            'The text in "${file.defaultLanguage}" has no placeholder; the '
+                'text in "$key" may have none either.',
+          );
+        } else {
+          r.fail(
+            '$tp.$key',
+            FormatMessage.placeholdersDiffer,
             'The placeholders of this language are not those of '
-                '"${file.defaultLanguage}": ${reference.join(', ')}.',
+                '"${file.defaultLanguage}": '
+                '${reference.map((n) => '{${cutText(n)}}').join(', ')}.',
           );
         }
       }
       for (final name in reference.toSet()) {
-        final m = grammar.firstMatch(name);
-        if (m == null) {
+        final shown = '{${cutText(name)}}';
+        final match = grammar.firstMatch(name);
+        if (match == null) {
           r.fail(
-            '$tp.${file.defaultLanguage}',
-            FormatErrorKind.badPlaceholder,
-            '{$name} is not a placeholder of a value or a column of this '
-                'file, such as {${file.model.id}.V1} or {${file.model.id}.V2.1}.',
+            dp,
+            FormatMessage.placeholderForm,
+            '$shown is not a placeholder of a value or a column of this '
+            'file, such as {$m.V1} or {$m.V2.1}.',
           );
           continue;
         }
-        final id = '${file.model.id}.${m.group(1)}${m.group(2)}';
-        final cell = m.group(3) == null ? null : int.parse(m.group(3)!);
-        if (maxCells != null && cell != null && cell > maxCells) {
+        final id = '${file.model.id}.${match.group(1)}${match.group(2)}';
+        final cell = match.group(3) == null ? null : int.tryParse(match[3]!);
+        if (maxCells != null &&
+            match.group(3) != null &&
+            (cell == null || cell > maxCells)) {
           r.fail(
-            '$tp.${file.defaultLanguage}',
-            FormatErrorKind.badPlaceholder,
-            '{$name} names cell $cell; a unit of this model has at most '
-                '$maxCells.',
+            dp,
+            FormatMessage.placeholderCellBeyond,
+            '$shown names a cell past the cells of this model: a unit of '
+            'this model has at most $maxCells.',
           );
         }
-        if (m.group(1) == 'C') {
+        if (match.group(1) == 'C') {
           if (!columns.contains(id)) {
             r.fail(
-              '$tp.${file.defaultLanguage}',
-              FormatErrorKind.badPlaceholder,
-              '{$name} names a column that this row does not fill.',
+              dp,
+              FormatMessage.placeholderColumnNotFilled,
+              '$shown names a column that this row does not fill.',
             );
           }
           continue;
@@ -1263,19 +1658,28 @@ final class _ModelChecks {
         final v = valuesHere[id];
         if (v == null) {
           r.fail(
-            '$tp.${file.defaultLanguage}',
-            FormatErrorKind.badPlaceholder,
-            '{$name} names no value of this row'
-                '${row.kind.valueOrNull == RowKind.subStep ? ' or of the rows above it' : ''}.',
+            dp,
+            row.kind.valueOrNull == RowKind.subStep
+                ? FormatMessage.placeholderNoValueAbove
+                : FormatMessage.placeholderNoValue,
+            row.kind.valueOrNull == RowKind.subStep
+                ? '$shown names no value of this row or of the rows above '
+                      'it.'
+                : '$shown names no value of this row.',
           );
-        } else if (v.perCell != (cell != null)) {
+        } else if (v.perCell && match.group(3) == null) {
           r.fail(
-            '$tp.${file.defaultLanguage}',
-            FormatErrorKind.badPlaceholder,
-            v.perCell
-                ? '{$name}: "$id" is one value per cell; write {$id.1} for '
-                      'the first cell.'
-                : '{$name}: "$id" is not one value per cell; write {$id}.',
+            dp,
+            FormatMessage.placeholderWithoutCell,
+            '$shown is one value per cell; write {${cutText(id)}.1} for the '
+            'first cell.',
+          );
+        } else if (!v.perCell && match.group(3) != null) {
+          r.fail(
+            dp,
+            FormatMessage.placeholderCellOfOneValue,
+            '$shown names a cell of a value that is not one value per cell; '
+            'write {${cutText(id)}}.',
           );
         }
       }
@@ -1295,9 +1699,9 @@ final class _ModelChecks {
         if (!printed && !filled.contains(c.id)) {
           r.fail(
             '\$.worksheets[$i].columns[$j]',
-            FormatErrorKind.notFilled,
-            'No row fills the column "${c.id}": add it to the "fills" of '
-                'the row where it is filled.',
+            FormatMessage.columnNotFilled,
+            'No row fills the column ${showValue(c.id)}: add it to the '
+                '"fills" of the row where it is filled.',
           );
         }
       }

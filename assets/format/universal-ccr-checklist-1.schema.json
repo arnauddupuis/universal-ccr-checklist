@@ -24,10 +24,17 @@
         "pl"
       ]
     },
+    "freeText": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[^\\u0000-\\u0009\\u000B-\\u001F\\u007F-\\u009F\\u202A-\\u202E\\u2066-\\u2069]*$",
+      "description": "A text of the file: not empty, no control character but the line feed, no character that overrides or isolates the direction of the text. The decoder also refuses a lone surrogate and a text that shows nothing."
+    },
     "decimal": {
       "type": "string",
       "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]*[1-9])?$",
-      "description": "An exact decimal: digits, then optionally a point and digits that do not end with 0; no sign; no 0 in front of a whole number but 0 itself."
+      "description": "An exact decimal: digits, then optionally a point and digits that do not end with 0; no sign; no 0 in front of a whole number but 0 itself; at most 40 characters. The decoder also refuses a decimal whose digits do not fit a 64-bit integer.",
+      "maxLength": 40
     },
     "text": {
       "type": "object",
@@ -37,8 +44,7 @@
         "$ref": "#/$defs/language"
       },
       "additionalProperties": {
-        "type": "string",
-        "minLength": 1
+        "$ref": "#/$defs/freeText"
       }
     },
     "question": {
@@ -204,7 +210,8 @@
         "cellTypes",
         "levels",
         "worksheetDefinitions",
-        "generalRules"
+        "generalRules",
+        "sheet"
       ],
       "additionalProperties": false
     },
@@ -243,7 +250,8 @@
         "kind",
         "defaultLanguage",
         "version",
-        "texts"
+        "texts",
+        "sheet"
       ],
       "additionalProperties": false
     },
@@ -330,6 +338,14 @@
           "items": {
             "$ref": "#/$defs/namedThing"
           }
+        },
+        "questions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/question"
+          },
+          "description": "The open questions of the sheet that are not in a value; in a draft only, which the decoder checks."
         }
       },
       "required": [
@@ -643,6 +659,14 @@
             "$ref": "#/$defs/section"
           },
           "minItems": 1
+        },
+        "questions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/question"
+          },
+          "description": "The open questions of the sheet that are not in a value; in a draft only, which the decoder checks."
         }
       },
       "required": [
@@ -685,6 +709,14 @@
             "$ref": "#/$defs/row"
           },
           "minItems": 1
+        },
+        "questions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/question"
+          },
+          "description": "The open questions of the sheet that are not in a value; in a draft only, which the decoder checks."
         }
       },
       "required": [
@@ -821,8 +853,7 @@
         "printedDurations": {
           "type": "array",
           "items": {
-            "type": "string",
-            "minLength": 1
+            "$ref": "#/$defs/freeText"
           }
         },
         "hardware": {
@@ -840,6 +871,14 @@
         },
         "shows": {
           "$ref": "#/$defs/shows"
+        },
+        "questions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/question"
+          },
+          "description": "The open questions of the sheet that are not in a value; in a draft only, which the decoder checks."
         }
       },
       "required": [
@@ -1053,12 +1092,12 @@
             "manual",
             "requirements",
             "arnaud",
-            "proposed"
+            "proposed",
+            "user"
           ]
         },
         "reference": {
-          "type": "string",
-          "minLength": 1
+          "$ref": "#/$defs/freeText"
         }
       },
       "required": [
@@ -1142,8 +1181,7 @@
           ]
         },
         "printed": {
-          "type": "string",
-          "minLength": 1
+          "$ref": "#/$defs/freeText"
         },
         "hardware": {
           "$ref": "#/$defs/hardware"
@@ -1218,8 +1256,7 @@
           ]
         },
         "printed": {
-          "type": "string",
-          "minLength": 1
+          "$ref": "#/$defs/freeText"
         },
         "hardware": {
           "$ref": "#/$defs/hardware"
@@ -1247,8 +1284,7 @@
           "const": true
         },
         "printed": {
-          "type": "string",
-          "minLength": 1
+          "$ref": "#/$defs/freeText"
         },
         "sources": {
           "type": "array",
@@ -1270,8 +1306,7 @@
           "$ref": "#/$defs/question"
         },
         "printed": {
-          "type": "string",
-          "minLength": 1
+          "$ref": "#/$defs/freeText"
         },
         "hardware": {
           "$ref": "#/$defs/hardware"
@@ -1367,8 +1402,7 @@
           ]
         },
         "printed": {
-          "type": "string",
-          "minLength": 1
+          "$ref": "#/$defs/freeText"
         },
         "sources": {
           "type": "array",
@@ -1452,8 +1486,7 @@
           ]
         },
         "printed": {
-          "type": "string",
-          "minLength": 1
+          "$ref": "#/$defs/freeText"
         },
         "sources": {
           "type": "array",
@@ -1479,8 +1512,7 @@
           "$ref": "#/$defs/question"
         },
         "printed": {
-          "type": "string",
-          "minLength": 1
+          "$ref": "#/$defs/freeText"
         }
       },
       "required": [
@@ -1842,8 +1874,7 @@
           "pattern": "^cell-types\\.WD[1-9][0-9]*$"
         },
         "what": {
-          "type": "string",
-          "minLength": 1
+          "$ref": "#/$defs/freeText"
         },
         "shows": {
           "$ref": "#/$defs/shows"
@@ -1945,8 +1976,7 @@
           "pattern": "^cell-types\\.GR[1-9][0-9]*$"
         },
         "what": {
-          "type": "string",
-          "minLength": 1
+          "$ref": "#/$defs/freeText"
         },
         "value": {
           "anyOf": [
@@ -2048,8 +2078,7 @@
             "pattern": "^[a-z][a-z0-9_]*$"
           },
           "additionalProperties": {
-            "type": "string",
-            "minLength": 1
+            "$ref": "#/$defs/freeText"
           }
         }
       },

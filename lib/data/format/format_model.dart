@@ -47,19 +47,24 @@ enum FileKind implements WireEnum {
 
 /// Where a checklist comes from (plan, "Data model", Checklist definition:
 /// "Origin (shipped, created, imported)"). It is never read from a file: the
-/// caller of the decoder gives it.
-enum ChecklistOrigin {
+/// caller of the decoder gives it. [wire] is the word the database stores.
+enum ChecklistOrigin implements WireEnum {
   /// Installed with the application.
-  shipped,
+  shipped('shipped'),
 
   /// Made by the user in the application.
-  created,
+  created('created'),
 
   /// Read from a file the user imported.
-  imported,
+  imported('imported');
+
+  const ChecklistOrigin(this.wire);
+  @override
+  final String wire;
 }
 
-/// The state of the content sheet a file was generated from.
+/// The state of the content sheet a file was generated from, as the file
+/// writes it.
 enum SheetState implements WireEnum {
   /// Not sealed: the file is a draft.
   draft('draft'),
@@ -68,6 +73,24 @@ enum SheetState implements WireEnum {
   sealed('sealed');
 
   const SheetState(this.wire);
+  @override
+  final String wire;
+}
+
+/// The state of the sheet behind a loaded file: one of three cases, never a
+/// boolean. Only [sealed] may ever count as validated by Arnaud. What the
+/// application shows for each case is not decided by the format.
+enum SheetStatus implements WireEnum {
+  /// Generated from a sheet that Arnaud sealed.
+  sealed('sealed'),
+
+  /// Generated from a sheet that is not sealed.
+  draft('draft'),
+
+  /// Not generated from a sheet: a checklist created or imported by the user.
+  none('none');
+
+  const SheetStatus(this.wire);
   @override
   final String wire;
 }
@@ -282,7 +305,10 @@ enum SourceKind implements WireEnum {
   arnaud('arnaud'),
 
   /// A proposal that Arnaud accepted or not, on the sheet.
-  proposed('proposed');
+  proposed('proposed'),
+
+  /// Written or changed by the user, whatever the origin of the checklist.
+  user('user');
 
   const SourceKind(this.wire);
   @override
@@ -419,12 +445,23 @@ enum Quantity implements WireEnum {
 final class SheetLink extends FormatValue {
   /// A link to [file] in [state]; [fingerprint] and [validatedOn] exactly
   /// when sealed.
-  const SheetLink({
+  ///
+  /// Throws an [ArgumentError] when a sealed link lacks one of them or a
+  /// draft link has one: the encoder could not write it back.
+  SheetLink({
     required this.file,
     required this.state,
     this.fingerprint,
     this.validatedOn,
-  });
+  }) {
+    final sealed = state == SheetState.sealed;
+    if (sealed != (fingerprint != null) || sealed != (validatedOn != null)) {
+      throw ArgumentError(
+        'a sheet has a fingerprint and a date of validation exactly when it '
+        'is sealed',
+      );
+    }
+  }
 
   /// The name of the sheet in docs/content, for example `sidewinder.md`.
   final String file;
@@ -453,8 +490,13 @@ sealed class FormatFile extends FormatValue {
   /// gave, and always null in a file that is not shipped.
   final SheetLink? sheet;
 
-  /// Whether this file is a draft: generated from a sheet that is not sealed.
-  bool get isDraft => sheet?.state == SheetState.draft;
+  /// The state of the sheet behind this file. Only [SheetStatus.sealed] may
+  /// ever count as validated by Arnaud.
+  SheetStatus get sheetStatus => switch (sheet?.state) {
+    SheetState.sealed => SheetStatus.sealed,
+    SheetState.draft => SheetStatus.draft,
+    null => SheetStatus.none,
+  };
 }
 
 /// A model file: a rebreather model, its sources, worksheets and lists.
@@ -497,8 +539,9 @@ final class ModelFile extends FormatFile {
 /// A model file as the application holds it: the file and the origin that
 /// the caller gave.
 final class LoadedModelFile extends FormatValue {
-  /// [file], of [origin].
-  const LoadedModelFile(this.file, this.origin);
+  /// [file], of [origin]; [droppedSheet] is the state of the sheet the file
+  /// named and that was not kept, because the file is not shipped.
+  const LoadedModelFile(this.file, this.origin, {this.droppedSheet});
 
   /// The file.
   final ModelFile file;
@@ -506,8 +549,18 @@ final class LoadedModelFile extends FormatValue {
   /// Where it comes from, given by the caller, never read from the file.
   final ChecklistOrigin origin;
 
+  /// The state that the key "sheet" of a file that is not shipped gave, and
+  /// that was not kept; null when the file named no sheet. A file the user
+  /// imports that says "draft" keeps this mark, so that milestone M8 can
+  /// decide what such an import shows.
+  final SheetState? droppedSheet;
+
+  /// The state of the sheet behind the file: [SheetStatus.none] for a file
+  /// that is not shipped.
+  SheetStatus get sheetStatus => file.sheetStatus;
+
   @override
-  List<Object?> get props => [file, origin];
+  List<Object?> get props => [file, origin, droppedSheet];
 }
 
 /// The model of a model file.
@@ -516,12 +569,15 @@ final class ModelHead extends FormatValue {
   ModelHead({
     required this.id,
     required this.name,
-    required this.cellsAllowed,
+    required Decided<List<int>> cellsAllowed,
     required this.cellsByDefault,
     required List<NamedThing> options,
     required List<NamedThing> batteries,
-  }) : options = List.unmodifiable(options),
-       batteries = List.unmodifiable(batteries);
+    List<String> questions = const [],
+  }) : cellsAllowed = frozenList(cellsAllowed),
+       options = List.unmodifiable(options),
+       batteries = List.unmodifiable(batteries),
+       questions = List.unmodifiable(questions);
 
   /// The permanent identifier, never shown to the diver.
   final String id;
@@ -541,6 +597,9 @@ final class ModelHead extends FormatValue {
   /// The batteries of a unit.
   final List<NamedThing> batteries;
 
+  /// The open questions of the sheet that are not in a value, in a draft.
+  final List<String> questions;
+
   @override
   List<Object?> get props => [
     id,
@@ -549,8 +608,14 @@ final class ModelHead extends FormatValue {
     cellsByDefault,
     options,
     batteries,
+    questions,
   ];
 }
+
+/// [d] with its list copied and made unmodifiable, so that a model never
+/// shares a list with the code that built it.
+Decided<List<T>> frozenList<T>(Decided<List<T>> d) =>
+    d is Known<List<T>> ? Known<List<T>>(List<T>.unmodifiable(d.value)) : d;
 
 /// A hardware option or a battery: an identifier and a name.
 final class NamedThing extends FormatValue {
@@ -598,12 +663,15 @@ final class ChecklistList extends FormatValue {
     required this.kind,
     required this.version,
     required List<String> madeFrom,
-    this.shownAfter,
+    Decided<List<String>>? shownAfter,
     required List<ChecklistRow> headers,
     required List<Section> sections,
+    List<String> questions = const [],
   }) : madeFrom = List.unmodifiable(madeFrom),
+       shownAfter = shownAfter == null ? null : frozenList(shownAfter),
        headers = List.unmodifiable(headers),
-       sections = List.unmodifiable(sections);
+       sections = List.unmodifiable(sections),
+       questions = List.unmodifiable(questions);
 
   /// The identifier.
   final String id;
@@ -629,6 +697,9 @@ final class ChecklistList extends FormatValue {
   /// The sections, in order.
   final List<Section> sections;
 
+  /// The open questions of the sheet that are not in a value, in a draft.
+  final List<String> questions;
+
   @override
   List<Object?> get props => [
     id,
@@ -639,6 +710,7 @@ final class ChecklistList extends FormatValue {
     shownAfter,
     headers,
     sections,
+    questions,
   ];
 }
 
@@ -649,7 +721,9 @@ final class Section extends FormatValue {
     required this.id,
     required this.title,
     required List<ChecklistRow> rows,
-  }) : rows = List.unmodifiable(rows);
+    List<String> questions = const [],
+  }) : rows = List.unmodifiable(rows),
+       questions = List.unmodifiable(questions);
 
   /// The identifier.
   final String id;
@@ -660,8 +734,11 @@ final class Section extends FormatValue {
   /// The rows, in order.
   final List<ChecklistRow> rows;
 
+  /// The open questions of the sheet that are not in a value, in a draft.
+  final List<String> questions;
+
   @override
-  List<Object?> get props => [id, title, rows];
+  List<Object?> get props => [id, title, rows, questions];
 }
 
 /// The hardware a row, a value or a limit needs.
@@ -720,7 +797,7 @@ final class ChecklistRow extends FormatValue {
     this.field,
     this.tick,
     List<Decided<StepRole>> roles = const [],
-    this.values,
+    Decided<List<RowValue>>? values,
     List<Limit> limitsWithoutValue = const [],
     List<AnswerRule> rules = const [],
     List<StepDuration> durations = const [],
@@ -729,14 +806,17 @@ final class ChecklistRow extends FormatValue {
     List<Fill> fills = const [],
     this.worksheet,
     List<String> shows = const [],
+    List<String> questions = const [],
   }) : text = List.unmodifiable(text),
        roles = List.unmodifiable(roles),
+       values = values == null ? null : frozenList(values),
        limitsWithoutValue = List.unmodifiable(limitsWithoutValue),
        rules = List.unmodifiable(rules),
        durations = List.unmodifiable(durations),
        printedDurations = List.unmodifiable(printedDurations),
        fills = List.unmodifiable(fills),
-       shows = List.unmodifiable(shows);
+       shows = List.unmodifiable(shows),
+       questions = List.unmodifiable(questions);
 
   /// The identifier.
   final String id;
@@ -788,6 +868,10 @@ final class ChecklistRow extends FormatValue {
   /// The application texts shown with the row.
   final List<String> shows;
 
+  /// The open questions of the sheet that are not in a value, in a draft:
+  /// whether the row exists, its place, how it stands for its source.
+  final List<String> questions;
+
   @override
   List<Object?> get props => [
     id,
@@ -806,6 +890,7 @@ final class ChecklistRow extends FormatValue {
     fills,
     worksheet,
     shows,
+    questions,
   ];
 }
 
@@ -930,12 +1015,13 @@ final class BoundLimit extends Limit {
     required this.level,
     required this.side,
     required this.numberRaises,
-    required this.number,
+    required Decided<ExactDecimal> number,
     required this.unit,
     super.printed,
     super.hardware,
     List<SourceRef> sources = const [],
-  }) : super(sources: List.unmodifiable(sources));
+  }) : number = checkedDecimal(number, 'number'),
+       super(sources: List.unmodifiable(sources));
 
   /// The level raised.
   final Decided<WarningLevel> level;
@@ -971,14 +1057,16 @@ final class ToleranceLimit extends Limit {
   /// A tolerance.
   ToleranceLimit({
     required this.level,
-    required this.centre,
-    required this.distance,
+    required Decided<ExactDecimal> centre,
+    required Decided<ExactDecimal> distance,
     required this.distanceRaises,
     required this.unit,
     super.printed,
     super.hardware,
     List<SourceRef> sources = const [],
-  }) : super(sources: List.unmodifiable(sources));
+  }) : centre = checkedDecimal(centre, 'centre'),
+       distance = checkedDecimal(distance, 'distance'),
+       super(sources: List.unmodifiable(sources));
 
   /// The level raised.
   final Decided<WarningLevel> level;
@@ -1101,12 +1189,13 @@ final class ToleranceRule extends AnswerRule {
     required this.level,
     required this.first,
     required this.second,
-    required this.distance,
+    required Decided<ExactDecimal> distance,
     required this.distanceRaises,
     required this.unit,
     super.printed,
     List<SourceRef> sources = const [],
-  }) : super(sources: List.unmodifiable(sources));
+  }) : distance = checkedDecimal(distance, 'distance'),
+       super(sources: List.unmodifiable(sources));
 
   /// The level raised.
   final Decided<WarningLevel> level;
@@ -1165,14 +1254,18 @@ sealed class StepDuration extends FormatValue {
 /// A duration with its number.
 final class TimedDuration extends StepDuration {
   /// A duration.
+  ///
+  /// Throws an [ArgumentError] for a number of zero, which the decoder
+  /// refuses.
   TimedDuration({
-    required this.number,
+    required Decided<ExactDecimal> number,
     required this.unit,
     required this.kind,
     required this.keepGoing,
     super.forRole,
     List<SourceRef> sources = const [],
-  }) : super(sources: List.unmodifiable(sources));
+  }) : number = checkedDecimal(number, 'number', zero: false),
+       super(sources: List.unmodifiable(sources));
 
   /// The number, above zero.
   final Decided<ExactDecimal> number;
@@ -1219,6 +1312,32 @@ final class UndecidedDuration extends StepDuration {
   List<Object?> get props => [question, forRole];
 }
 
+/// [d], checked: a known number must be one the format can write
+/// ([isFormatDecimal]), and not zero unless [zero].
+///
+/// Throws an [ArgumentError] otherwise, so that the classes never hold a
+/// model that the encoder cannot write or that the decoder would not read
+/// back.
+Decided<ExactDecimal> checkedDecimal(
+  Decided<ExactDecimal> d,
+  String name, {
+  bool zero = true,
+}) {
+  final v = d.valueOrNull;
+  if (v != null && !isFormatDecimal(v)) {
+    throw ArgumentError.value(
+      '$v',
+      name,
+      'not a decimal of the format: no sign, at most $maxDecimalCharacters '
+          'characters, digits that fit a 64-bit integer',
+    );
+  }
+  if (v != null && !zero && v.isZero) {
+    throw ArgumentError.value('$v', name, 'must not be zero');
+  }
+  return d;
+}
+
 // ------------------------------------------------------------ worksheets
 
 /// A worksheet of a model.
@@ -1261,12 +1380,18 @@ final class Worksheet extends FormatValue {
 /// A column of a worksheet.
 final class WorksheetColumn extends FormatValue {
   /// A column: [part] with a definition, [own] for a printed table.
-  const WorksheetColumn({
+  ///
+  /// Throws an [ArgumentError] unless exactly one of them is given.
+  WorksheetColumn({
     required this.id,
     required this.label,
     this.part,
     this.own,
-  });
+  }) {
+    if ((part == null) == (own == null)) {
+      throw ArgumentError('a column has a part or its own keys, never both');
+    }
+  }
 
   /// The identifier.
   final String id;
@@ -1365,12 +1490,26 @@ final class Holds extends FormatValue {
 /// formula editor is not wanted for now").
 final class Formula extends FormatValue {
   /// [dividend] divided by a part [divisorPart] or by a [divisorNumber].
-  const Formula({
+  ///
+  /// Throws an [ArgumentError] unless exactly one divisor is given, and for
+  /// a [divisorNumber] that is zero or that the format cannot write.
+  Formula({
     required this.dividend,
     this.divisorPart,
-    this.divisorNumber,
-    this.sources = const [],
-  });
+    ExactDecimal? divisorNumber,
+    List<SourceRef> sources = const [],
+  }) : divisorNumber = divisorNumber == null
+           ? null
+           : checkedDecimal(
+               Known(divisorNumber),
+               'divisorNumber',
+               zero: false,
+             ).valueOrNull,
+       sources = List.unmodifiable(sources) {
+    if ((divisorPart == null) == (divisorNumber == null)) {
+      throw ArgumentError('a formula has exactly one divisor');
+    }
+  }
 
   /// The part divided.
   final String dividend;
@@ -1527,7 +1666,10 @@ sealed class RuleValue extends FormatValue {
 /// A number, with or without a unit.
 final class NumberRuleValue extends RuleValue {
   /// [number] [unit].
-  const NumberRuleValue(this.number, [this.unit]);
+  ///
+  /// Throws an [ArgumentError] for a number the format cannot write.
+  NumberRuleValue(ExactDecimal number, [this.unit])
+    : number = checkedDecimal(Known(number), 'number').valueOrNull!;
 
   /// The number.
   final ExactDecimal number;

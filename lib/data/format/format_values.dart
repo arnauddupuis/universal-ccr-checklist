@@ -145,9 +145,34 @@ const List<String> formatLanguages = ['en', 'fr', 'es', 'de', 'pl'];
 /// The keys are codes of [formatLanguages]. A text holds at least the entry
 /// of the default language of its file.
 final class LocalizedText extends FormatValue {
-  /// A text with these [entries], copied and made unmodifiable.
+  /// A text with these [entries], copied and made unmodifiable, in the order
+  /// of [formatLanguages].
+  ///
+  /// Throws an [ArgumentError] for a language that is not one of
+  /// [formatLanguages], and for an entry that a file cannot hold (see
+  /// [isFormatText]): the encoder could not write it back.
   LocalizedText(Map<String, String> entries)
-    : entries = Map.unmodifiable(entries);
+    : entries = Map.unmodifiable({
+        for (final language in formatLanguages)
+          if (entries.containsKey(language)) language: entries[language]!,
+      }) {
+    for (final MapEntry(:key, :value) in entries.entries) {
+      if (!formatLanguages.contains(key)) {
+        throw ArgumentError.value(
+          key,
+          'entries',
+          'not a language of the format',
+        );
+      }
+      if (!isFormatText(value)) {
+        throw ArgumentError.value(
+          key,
+          'entries',
+          'an entry that shows nothing or holds a forbidden character',
+        );
+      }
+    }
+  }
 
   /// A text in English only.
   LocalizedText.english(String text) : this({'en': text});
@@ -170,12 +195,108 @@ final RegExp canonicalDecimalPattern = RegExp(
   r'^(0|[1-9][0-9]*)(\.[0-9]*[1-9])?$',
 );
 
+/// The largest number of characters of a decimal string of a file. An
+/// engineering bound of the format, not a domain value: the longest decimal
+/// whose digits fit a 64-bit integer and that starts with "0." has 39
+/// characters. A longer string is refused before it is parsed.
+const int maxDecimalCharacters = 40;
+
+/// The deepest nesting of objects and lists a file may have. An engineering
+/// bound of the format, not a domain value: a file of version 1 nests at
+/// most 13 levels (a source of a limit of a value of a row). A deeper text is
+/// refused before it is parsed.
+const int maxFormatDepth = 64;
+
 /// Reads a decimal string of a file, or returns null when [text] does not
 /// follow [canonicalDecimalPattern].
 ExactDecimal? parseCanonicalDecimal(String text) {
   if (!canonicalDecimalPattern.hasMatch(text)) return null;
   return ExactDecimal.parse(text);
 }
+
+/// Whether [value] can be written in a file and read back: it has no sign,
+/// its canonical string has at most [maxDecimalCharacters] characters, and
+/// its digits, without the point, fit the 64-bit integer in which the
+/// database stores a number with its decimals (`ExactDecimal.fitsScaledInt`).
+bool isFormatDecimal(ExactDecimal value) {
+  if (value.isNegative) return false;
+  final text = canonicalDecimal(value);
+  if (text.length > maxDecimalCharacters) return false;
+  final canonical = ExactDecimal.parse(text);
+  return canonical.fitsScaledInt(canonical.scale);
+}
+
+/// A character that a text of a file never holds, because it cannot be
+/// shown safely.
+enum ForbiddenCharacter {
+  /// A control character of C0 or C1, other than the line feed.
+  control,
+
+  /// Half of a surrogate pair without its other half: no character at all.
+  loneSurrogate,
+
+  /// A character that overrides or isolates the direction of the text
+  /// (U+202A to U+202E, U+2066 to U+2069): it can show a printed limit
+  /// reversed.
+  directionOverride,
+}
+
+/// The first character of [text] that a text of a file never holds, with its
+/// code, or null when there is none. A zero-width joiner, a zero-width space
+/// or a direction mark inside a text is allowed: a checklist of a user can be
+/// in any language.
+(ForbiddenCharacter, int)? forbiddenCharacter(String text) {
+  for (var i = 0; i < text.length; i++) {
+    final c = text.codeUnitAt(i);
+    if (c >= 0xD800 && c <= 0xDBFF) {
+      if (i + 1 < text.length && (text.codeUnitAt(i + 1) & 0xFC00) == 0xDC00) {
+        i++;
+        continue;
+      }
+      return (ForbiddenCharacter.loneSurrogate, c);
+    }
+    if (c >= 0xDC00 && c <= 0xDFFF) {
+      return (ForbiddenCharacter.loneSurrogate, c);
+    }
+    if ((c < 0x20 && c != 0x0A) || (c >= 0x7F && c <= 0x9F)) {
+      return (ForbiddenCharacter.control, c);
+    }
+    if ((c >= 0x202A && c <= 0x202E) || (c >= 0x2066 && c <= 0x2069)) {
+      return (ForbiddenCharacter.directionOverride, c);
+    }
+  }
+  return null;
+}
+
+/// Whether [text] shows nothing: it is empty, or made only of spaces and of
+/// characters that have no glyph (format characters such as the zero-width
+/// space, the joiners, the direction marks, the byte order mark, the soft
+/// hyphen, the variation selectors and the tags).
+bool showsNothing(String text) => text.runes.every(_blank);
+
+bool _blank(int rune) =>
+    String.fromCharCode(rune).trim().isEmpty ||
+    rune == 0x00AD ||
+    rune == 0x034F ||
+    rune == 0x061C ||
+    rune == 0x115F ||
+    rune == 0x1160 ||
+    rune == 0x17B4 ||
+    rune == 0x17B5 ||
+    (rune >= 0x180B && rune <= 0x180F) ||
+    (rune >= 0x200B && rune <= 0x200F) ||
+    (rune >= 0x2060 && rune <= 0x206F) ||
+    rune == 0x3164 ||
+    (rune >= 0xFE00 && rune <= 0xFE0F) ||
+    rune == 0xFEFF ||
+    rune == 0xFFA0 ||
+    (rune >= 0x1D173 && rune <= 0x1D17A) ||
+    (rune >= 0xE0000 && rune <= 0xE0FFF);
+
+/// Whether [text] may be a text of a file: it shows something and holds no
+/// [ForbiddenCharacter].
+bool isFormatText(String text) =>
+    forbiddenCharacter(text) == null && !showsNothing(text);
 
 /// Writes [value] as a decimal string of a file: no zero at the end of the
 /// decimals, no point when there is no decimal.
@@ -265,6 +386,7 @@ const Map<String, Set<String>> formatObjectKeys = {
     'cellsByDefault',
     'options',
     'batteries',
+    'questions',
   },
   'namedThing': {'id', 'name'},
   'source': {'key', 'document', 'revision'},
@@ -289,8 +411,9 @@ const Map<String, Set<String>> formatObjectKeys = {
     'shownAfter',
     'headers',
     'sections',
+    'questions',
   },
-  'section': {'id', 'title', 'rows'},
+  'section': {'id', 'title', 'rows', 'questions'},
   'row': {
     'id',
     'kind',
@@ -308,6 +431,7 @@ const Map<String, Set<String>> formatObjectKeys = {
     'fills',
     'worksheet',
     'shows',
+    'questions',
   },
   'value': {
     'id',

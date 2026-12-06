@@ -1,12 +1,12 @@
 // The complete example of docs/step-7/checklist-format.md, whose values are
 // INVENTED, is a valid file: it is decoded here, with the INVENTED cell
-// types and application texts files of fixtures.dart.
+// types and application texts files of fixtures.dart. And the table of the
+// words that the file and the database share is that of the code.
 
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:universal_ccr_checklist/data/format/cross_file_check.dart';
 import 'package:universal_ccr_checklist/data/format/format_encoder.dart';
 import 'package:universal_ccr_checklist/data/format/format_model.dart';
 import 'package:universal_ccr_checklist/data/format/format_values.dart';
@@ -26,22 +26,47 @@ void main() {
     final result = decodeModelFileText(
       blocks.single,
       origin: ChecklistOrigin.shipped,
+      cellTypes: decodeCellTypesFile(cellTypesJson()).file!,
+      appTexts: decodeAppTextsFile(appTextsJson()).file!,
     );
     expect(result.errors, isEmpty);
     final file = result.file!.file;
-    expect(file.isDraft, isTrue);
-    expect(
-      checkModelReferences(
-        file,
-        cellTypes: decodeCellTypesFile(cellTypesJson()).file!,
-        appTexts: decodeAppTextsFile(appTextsJson()).file!,
-      ),
-      isEmpty,
-    );
+    expect(file.sheetStatus, SheetStatus.draft);
     // The example is written in the canonical form, key order aside.
     expect(
       deepEquals(copy(encodeModelFile(file)), jsonDecode(blocks.single)),
       isTrue,
     );
+  });
+
+  test('the table "One vocabulary with the database" gives the words of '
+      'the code, in its order', () {
+    final text = File('docs/step-7/checklist-format.md').readAsStringSync();
+    final start = text.indexOf('## One vocabulary with the database');
+    expect(start, isNot(-1));
+    final next = text.indexOf('\n## ', start + 1);
+    final end = next == -1 ? text.length : next;
+    final rows = {
+      for (final line in text.substring(start, end).split('\n'))
+        if (RegExp(r'^\| `').hasMatch(line))
+          line.split('|')[1].trim().replaceAll('`', ''): RegExp(r'`([^`]+)`')
+              .allMatches(line.split('|')[2])
+              .map((m) => m[1]!)
+              .toList(),
+    };
+    final code = <String, List<WireEnum>>{
+      'ChecklistOrigin': ChecklistOrigin.values,
+      'SheetStatus': SheetStatus.values,
+      'ListKind': ListKind.values,
+      'WarningLevel': WarningLevel.values,
+      'LimitSide': LimitSide.values,
+      'CellKind': CellKind.values,
+      'SourceKind': SourceKind.values,
+      'FormatUnit': FormatUnit.values,
+    };
+    expect(rows.keys.toSet(), code.keys.toSet());
+    for (final MapEntry(:key, :value) in code.entries) {
+      expect(rows[key], value.map((v) => v.wire).toList(), reason: key);
+    }
   });
 }

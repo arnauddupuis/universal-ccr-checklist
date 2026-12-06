@@ -28,15 +28,24 @@ The cell types file and the application texts file are only ever shipped with th
 - Every object has a closed list of keys. An unknown key is refused. The lists are `formatObjectKeys` in `lib/data/format/format_values.dart`, and the JSON Schema has one definition per entry with exactly these properties (a test compares them).
 - An optional key that is empty or absent is left out by the encoder; the decoder accepts it absent. `perCell` is written only when true.
 
+### The text of a file
+
+- **Before any other work** the text functions refuse, in this order: a text longer than `maxLength` (the caller's); a text that starts with a byte order mark (U+FEFF), with a message that names it; a text that opens objects and lists more than **64** levels deep (`maxFormatDepth` of `format_values.dart`, error `tooDeep`). Then the text is parsed, then the keys written twice are looked for.
+- **Why 64:** an engineering bound of the format, not a domain value. A file of version 1 nests at most 13 levels (a source of a limit of a value of a row of a section of a list); 64 leaves room for later versions. Without a bound, 200 KB of brackets took ten seconds and 2 MB exhausted the memory of the scan of keys written twice. The two scans of the text (`json_duplicate_keys.dart`) read any text in one pass, never throw, and build the path of a key only when it is written twice.
+- **No value of the file is ever written whole into a message or a path.** A list or an object is described by its type ("a list", "an object"); a string, a key or an identifier is cut to 40 characters, with "…", and a character that cannot be shown is written as its code (`U+202E`).
+
 ### Numbers
 
-- **A number of the domain** (a limit, a tolerance, a duration, the constant of a formula, a general rule) **is a string**, an exact decimal with the grammar of a number of a content sheet (FORMAT.md, "Numbers"): digits, then optionally a point and digits that do not end with 0; no 0 in front of a whole number but 0 itself; **no sign**. `"7"`, `"0.3"`, `"12.75"`; never `"7.0"`, `".3"`, `"07"`, `"1,5"`, `"-1"`. A JSON number in its place is refused: JSON numbers are read as binary floating point numbers ([storage research](../step-5/research/storage.md), section 4, "Numbers in JSON"). The decoder reads it with `ExactDecimal` of `lib/core/numbers`, never with a `double`.
+- **A number of the domain** (a limit, a tolerance, a duration, the constant of a formula, a general rule) **is a string**, an exact decimal with the grammar of a number of a content sheet (FORMAT.md, "Numbers"): digits, then optionally a point and digits that do not end with 0; no 0 in front of a whole number but 0 itself; **no sign**. `"7"`, `"0.3"`, `"12.75"`; never `"7.0"`, `".3"`, `"07"`, `"1,5"`, `"-1"`. A JSON number in its place is refused: JSON numbers are read as binary floating point numbers ([storage research](../step-5/research/storage.md), section 4, "Numbers in JSON").
+- **Its bounds:** at most **40 characters** (`maxDecimalCharacters`), refused before it is parsed; and its digits, without the point, fit the 64-bit integer in which the database stores a number with its decimals (`ExactDecimal.fitsScaledInt` at the number's own scale, `lib/core/numbers`). 40 is an engineering bound: the longest decimal that fits and starts with `0.` has 39 characters. A longer one could never be compared with a value the database holds, and a million digits took 28 seconds to parse.
+- **Which parser:** the decoder checks the grammar with `canonicalDecimalPattern`, then reads the string with `ExactDecimal.parse` of `lib/core/numbers`, never with a `double`. It does not use `parseTypedDecimal`, the parser of the numbers a diver types: that one accepts a comma and a sign and applies the largest number of decimals of a field, none of which belongs to a file.
 - **A count** (numbers of cells, versions, numbers of decimals) is a JSON integer, written without a point: `3`, never `3.0`.
 - **How many decimals a typed value accepts** (decision D21 of [decisions.md](decisions.md)): a value may carry `maxDecimals`. Where it carries none, the application applies its own rule (D21: up to two). The format carries only the key: no count per unit is written in the code of the format.
 
 ### Texts and languages
 
 - A text the diver reads is an object with one entry per language: `{"en": "…", "fr": "…"}`. The languages are those of REQUIREMENTS.md ("English by default, with translations for French, Spanish, German and Polish"): `en`, `fr`, `es`, `de`, `pl`. An entry is never empty.
+- **The characters of every string of a file** (a text, a printed limit, a reference, a `what`): a control character of C0 or C1 other than the line feed is refused, a lone half of a surrogate pair is refused, and a character that overrides or isolates the direction of the text (U+202A to U+202E, U+2066 to U+2069) is refused, since it can show a printed limit reversed. A string made only of spaces and of characters that show nothing (the zero-width space and joiners, the direction marks, the byte order mark, the soft hyphen, the variation selectors, the tags: `showsNothing` of `format_values.dart`) is empty, and refused. A zero-width joiner, a zero-width space or a direction mark **inside** a text is kept: a checklist of a user can be in any language.
 - `defaultLanguage` names the language that every text holds. A shipped file has `en`; a file of a user may have another.
 - A file holds only the translations that may be shown. Which translations are validated is decided by gate 1 of the plan, before the generator writes them (see "What version 1 leaves open").
 
@@ -64,7 +73,19 @@ in place of the value, or in place of one part of a value, with the identifier o
 - One `? (Qn)` that covers two keys of the file covers both: the word of a limit (`? (Q17)` in place of `below`) is `"side"` and `"numberRaises"`, each with the marker; a whole `Value V15: ? (Q19)` is a value whose `type`, `unit` and `required` each hold the marker.
 - `Value: ? (Qn)` (whether the row has values at all) is `"values": {"undecided": …}`, which is not the same as a value whose parts are undecided.
 
-### The sheet behind a file: draft or sealed
+### Questions that are not in a value
+
+A sheet also leaves open what no value of the file holds: whether a row exists at all, its place, how it stands for its source, the meaning of one value for two rows, the wording. So that the application can show such a row, its section, its list or its model as not decided, the file names these questions:
+
+```
+"questions": ["sidewinder.Q23", "sidewinder.Q24"]
+```
+
+- On the `model`, a list, a section and a row; at least one question, none twice. Allowed **in a draft only**, like the marker.
+- **What the generator puts there:** for each of these blocks of the sheet, the questions of its `Questions` line; for a row, also the `Qn` of each `? (Qn)` of its `Source` lines and of its `Place` line; each question once, in the order of their numbers. A question that a marker of the block already names is never in its `Questions` line (FORMAT.md, check 36, `questions-and-marker`).
+- **Not carried:** the `Questions` lines of a Source, Option, Battery, Worksheet, Column or Quote block, and the N blocks with their `Kept: ? (Qn)` (a source item that is not a row is not shown). They are listed in "What a sheet can say and the format cannot yet".
+
+### The sheet behind a file: sealed, draft or none
 
 A file generated from a sheet says so in `sheet`:
 
@@ -81,20 +102,47 @@ A file generated from a sheet says so in `sheet`:
 | `fingerprint` | sealed only: the `Fingerprint` of the part `## Validation` of the sheet, which is also the fingerprint of its last line of `docs/content/VALIDATIONS.md` (FORMAT.md, "Sealing") |
 | `validatedOn` | sealed only: the date of that validation, YYYY-MM-DD |
 
-- **A draft file** comes from a sheet that is not sealed (FORMAT.md, "Drafts": "A sheet that is not sealed can only produce a file marked as a draft."). On a unit of a draft model file the application shows the notice that REQUIREMENTS.md asks for ("On a unit that I have not validated yet, the application shows a visible notice"); its text is TX8 of `app-texts.md`. `ModelFile.isDraft` says it.
-- **A sealed file** carries the fingerprint of the seal. The generator of the next wave writes it; `tools/check.sh` (also the next wave) regenerates each shipped file from its sheet and fails if the file differs, and fails if the fingerprint is not that of the sheet's last line of `VALIDATIONS.md`. The application does not recompute it.
+**The state of the sheet behind a loaded file is one of three cases, never a boolean** (`SheetStatus` of `format_model.dart`, `FormatFile.sheetStatus`):
+
+| State | Which files | Validated by Arnaud? |
+|---|---|---|
+| `sealed` | a shipped file whose `sheet` says `sealed`, with its fingerprint | the only state that may ever count as validated |
+| `draft` | a shipped file whose `sheet` says `draft` | no |
+| `none` | a file created or imported by the user: it has no sheet by design | no |
+
+- **A file read as shipped must carry `sheet`:** without one, it is refused (`sheetMissing`). The cell types file and the application texts file are always read as shipped, so they always carry it. A shipped file can therefore never load as "not a draft" without proving that it is sealed.
+- **Nothing in `lib/data/format` decides what the application shows** for each state. REQUIREMENTS.md: "On a unit that I have not validated yet, the application shows a visible notice"; its text is TX8 of `app-texts.md`. Only `sealed` may ever count as validated by Arnaud; what is shown for `draft` and for `none` is decided by the screens (question F8 of [questions-for-arnaud.md](questions-for-arnaud.md) for a test build).
+- **A draft file** comes from a sheet that is not sealed (FORMAT.md, "Drafts": "A sheet that is not sealed can only produce a file marked as a draft.").
+- **A sealed file** carries the fingerprint of the seal, written by the generator of the next wave. The application does not recompute it.
 - **A public release** is built only from sealed files (plan, gate 1). A build for the testers may carry drafts.
-- **A file without `sheet`** was not generated from a sheet: a checklist of the user.
+
+**Three checks that `tools/check.sh` must run once the generator exists, not built yet** (milestone M2, second wave):
+
+1. the fingerprint of each sealed file is that of the last line of its sheet in `docs/content/VALIDATIONS.md` (FORMAT.md, "Sealing"), and the file regenerated from its sheet is the same bytes as the file shipped;
+2. a public release is built from sealed files only: the build of a release fails when one shipped file has `"state": "draft"`;
+3. the `version` of each list of a sealed model file is the `L<n>=` version of that list in the same line of `VALIDATIONS.md` (`sheet=` for the cell types and the application texts files).
 
 ### Where a checklist comes from: given by the caller
 
 The format has **no key that says where a checklist comes from**. The plan: "A checklist read from an imported file is always marked "imported", whatever the file says." So:
 
-- The caller gives the origin: `decodeModelFile(json, origin: ChecklistOrigin.shipped | created | imported)`. The decoder returns a `LoadedModelFile(file, origin)` whose origin is the one given.
-- For an origin other than `shipped`, the key `sheet` is checked and **not kept**: the decoded file has no sheet, and the result carries a notice (`ignoredSheet`). A file the user imports can therefore never pass for a validated sheet, nor for a draft. Since it has no sheet, an undecided marker in it is refused.
-- For an origin other than `shipped`, the `sources` of limits, rules, durations and formulas are checked and **not kept**, with a notice (`ignoredSources`): a file the user imports cannot say that a limit comes from a manufacturer or from Arnaud, and a recorded warning never shows such a claim. Where such a limit comes from is the origin of its checklist, given by the caller. A shipped file gives at least one source on each limit, rule and duration.
+- The caller gives the origin: `decodeModelFile(json, origin: ChecklistOrigin.shipped | created | imported, cellTypes: …, appTexts: …)`. The decoder returns a `LoadedModelFile(file, origin)` whose origin is the one given.
+- For an origin other than `shipped`, the key `sheet` is checked and **not kept**: the decoded file has no sheet (state `none`), and the result carries a notice (`ignoredSheet`) whose message says which state was dropped ("draft" or "sealed"); `LoadedModelFile.droppedSheet` keeps that state, so that milestone M8 can decide that an import that said "draft" keeps a notice. Since such a file has no sheet, an undecided marker or a `questions` key in it is refused.
+- **Sources.** A shipped file gives at least one source on each limit, rule, duration and formula (FORMAT.md: "Origin: yes" on `Limit`, `Rule`, `Duration` and `Formula`; check 17, `needed`). A **created** file keeps the sources it gives and needs none. An **imported** file's sources are checked and **not kept**, with a notice (`ignoredSources`): a file the user imports cannot say that a limit comes from a manufacturer or from Arnaud.
+- **The source kind `user`** says that the user wrote or changed a limit, a rule, a duration or a formula. It is allowed whatever the origin of the checklist: a shipped checklist that the user altered (plan, A20) keeps the sources of what he left unchanged and gives `user` on what he wrote or changed. The format cannot check that an editor did so: an editor that keeps a `printed` source on a changed number would make a warning say that the form printed it, and milestone M4 tests its editor for that.
 - The cell types file and the application texts file are decoded only as shipped files.
 - Whether a pre-configured checklist was altered by the user (plan, A20) is a mark of the database, not of the file.
+
+**What a recorded warning can say about where its limit came from** (plan, "Data model": "Every recorded warning keeps its origin: the limit that was applied and where it came from"). The database stores, with each recorded warning, the origin of its checklist and the sources the format kept:
+
+| Origin of the checklist | Sheet state | Sources kept | A recorded warning can say |
+|---|---|---|---|
+| `shipped` | `sealed` | as the file gives them: `printed`, `manual`, `requirements`, `arnaud`, `proposed`, `user` | the source of its limit, and that the sheet was validated by Arnaud |
+| `shipped` | `draft` | the same | the source of its limit, and that the sheet was **not** validated |
+| `created` | `none` | as the user's file gives them, `user` on what he wrote or changed; possibly none | "created by the user", and the sources his file kept |
+| `imported` | `none` | none | "imported" only: never a manufacturer, a sheet or Arnaud |
+
+**What an imported file can still say about a manufacturer's document** is a point of milestone M8: today it keeps `sources[].document` and `revision`, `madeFrom`, the `version` of its lists and the `printed` words of its limits, so its "About" tab and its printed words can name a manufacturer's document under the mark "imported". M8 decides what the application shows of them.
 
 ### The decoder
 
@@ -102,23 +150,37 @@ The format has **no key that says where a checklist comes from**. The plan: "A c
 
 | Function | Reads |
 |---|---|
-| `decodeModelFileText(text, origin:, maxLength:)`, `decodeModelFile(json, origin:)` | a model file |
+| `decodeModelFileText(text, origin:, cellTypes:, appTexts:, maxLength:)`, `decodeModelFile(json, origin:, cellTypes:, appTexts:)` | **the one entry point of a model file**: it decodes the file and checks what it names in the cell types file and in the application texts file the application holds |
+| `decodeModelFileAlone(json, origin:)` | a model file **without** those checks; its first line says so. For a tool that has no such files yet; the application never calls it alone |
 | `decodeCellTypesFileText`, `decodeCellTypesFile` | the cell types file |
 | `decodeAppTextsFileText`, `decodeAppTextsFile` | the application texts file |
 | `checkModelReferences(model, cellTypes:, appTexts:)`, `checkCellTypesReferences(cellTypes, appTexts:)` | what one file names in another |
 | `encodeModelFile`, `encodeCellTypesFile`, `encodeAppTextsFile`, `formatJsonText` | the inverse: `decode(encode(x))` equals `x` |
 
-- A result is either the file or the list of every error found, never both (`FormatResult`). Each error has its JSON path (`$.lists[0].sections[1].rows[3].values[0].unit`), a kind (`FormatErrorKind`) and a message that tells the person who writes the file what to change.
-- The text functions refuse a text longer than `maxLength` before parsing it; the length is the caller's (M8 decides it for an import).
+- A result is either the file or the list of every error found, never both (`FormatResult`). Each error has its JSON path (`$.lists[0].sections[1].rows[3].values[0].unit`), a message id (`FormatMessage`, one per message of the decoder, each with its kind `FormatErrorKind`) and a message that tells the person who writes the file what to change. A test has one malformed file per message id and fails when a message is produced by none.
 - The decoder works in two passes: the first reads every object, its keys, types, words, decimals and identifiers; the second, when the first found nothing, checks what ties objects together (references, placeholders, units, the ticks of sub-steps, the columns filled).
+- **A bad element of a list** is reported at its own path; the other elements are still read, each at its own index. A check of the whole list (how many elements, two the same, the roles of several durations) runs only when every element was read, so that no false error follows a bad element.
+
+### The encoder and the model classes
+
+- **Equal models are encoded to the same bytes.** The entries of a text are written in the order of `formatLanguages` (`en`, `fr`, `es`, `de`, `pl`), the placeholders of an application text sorted by name. Every list keeps its own order: the order of a list is part of the file (the order of the rows, of the lists, of the sources the "About" tab names), and two models whose lists differ in order are not equal. The hash of a run and the comparison of a regenerated file (next wave) rest on this.
+- **The model is deeply immutable:** every list and map of a model class is copied and unmodifiable, also inside a `Known` that a constructor receives.
+- **The classes refuse what the format cannot write** (an `ArgumentError`): a formula with no divisor or two; a number of the domain that is negative, longer than 40 characters or whose digits do not fit a 64-bit integer; a duration or a divisor of zero; a sheet with a fingerprint and a date when it is a draft, or without them when it is sealed; a column with both a part and keys of its own, or neither; a text in a language that is not one of the five, or with an entry that shows nothing or holds a refused character. So every model the classes allow is written by the encoder without loss. The decoder reads it back to an equal model when its identifiers, references and placeholders follow this specification, which the classes do not check.
 
 ### The JSON Schema
 
 [`assets/format/universal-ccr-checklist-1.schema.json`](../../assets/format/universal-ccr-checklist-1.schema.json), JSON Schema 2020-12, with the `$id` `https://arnauddupuis.github.io/universal-ccr-checklist/format/universal-ccr-checklist-1.schema.json`.
 
 - **Why there:** `assets/` is the folder of the files Flutter ships in the application, so the schema travels with the version of the format it describes; the version is in the name, so that a version 2 sits beside it. It is published in the repository and, once the website exists, at its `$id` on GitHub Pages.
-- It describes the structure: keys, types, words, patterns. What a schema cannot say (references, placeholders, units against their values, the keys each kind of row allows, markers outside a draft) is checked by the decoder only.
-- No JSON Schema package is in `pubspec.lock`. The tests check the schema with a small validator of their own that knows only the keywords the schema uses and fails on any other; every fixture the decoder accepts is valid under it, and the schema names every key the decoder knows, and no other (`test/data/format/json_schema_test.dart`).
+- It describes the structure: keys, types, words, patterns, the bound of a decimal and the refused characters of a string. What a schema cannot say is checked by the decoder only.
+- No JSON Schema package is in `pubspec.lock`. The tests check the schema with a small validator of their own that knows only the keywords the schema uses, walks every schema at every depth and fails on any other keyword, and counts integers as JSON Schema does; every fixture the decoder accepts is valid under it, and the schema names every key the decoder knows, and no other (`test/data/format/json_schema_test.dart`).
+
+**What the schema accepts and the decoder refuses, by design** (a file valid under the schema is not always a file of the format):
+
+- what ties objects together: references to identifiers, values, columns, options, batteries and texts (`unknownReference`), an identifier given twice (`duplicateIdentifier`), placeholders (`badPlaceholder`), a column no row fills (`notFilled`), units against their values, parts and columns (`unitMismatch`), a maximum that keeps going (`maximumKeepsGoing`), a default duration without its role (`defaultWithoutRole`);
+- the keys each kind of row, value, part and list allows or asks for (`missingKey`, `notAllowedHere`), the sources a shipped file must give (`missingSource`), the key `sheet` a shipped model file must have, an undecided marker or `questions` outside a draft;
+- an integer written with a point, such as `1000.0`: JSON Schema 2020-12 counts it as an integer, the decoder refuses it; no keyword of the schema can refuse it;
+- a text of spaces or of characters that show nothing, a lone surrogate, a zero (of a duration or a divisor), a decimal whose digits do not fit a 64-bit integer, a key written twice, a text that nests deeper than 64 levels: the schema does not say these, a pattern could say the first two only roughly.
 
 ## A model file, key by key
 
@@ -148,6 +210,7 @@ The format has **no key that says where a checklist comes from**. The plan: "A c
 | `cellsByDefault` | yes | one of `cellsAllowed`; or undecided |
 | `options` | no | the hardware options: `{"id": "<m>.O<n>", "name": text or undecided}` |
 | `batteries` | no | the batteries: `{"id": "<m>.B<n>", "name": text or undecided}` (REQUIREMENTS.md: "A battery has no identity: a series of voltages per battery of the unit is enough.") |
+| `questions` | no; in a draft only | see "Questions that are not in a value" |
 
 The number of cells of a unit is chosen when the unit is created, among `cellsAllowed` (plan, "Data model"). A variation of a model is carried by `cellsAllowed` and by the hardware options; whether a variation of the rEvo is a model file of its own is decided on the rEvo sheet.
 
@@ -188,7 +251,8 @@ Every column is filled by at least one row (`fills`), unless the form prints it 
 | `madeFrom` | yes | the keys of the sources the "About" tab names; `[]` for a list of the user |
 | `shownAfter` | on a reminder only, and required there | the checklists it follows, at least one, or undecided |
 | `headers` | no | the header rows, before the first section |
-| `sections` | yes | at least one: `{"id": "<m>.S<n>", "title": text, null or undecided, "rows": [at least one row]}` |
+| `sections` | yes | at least one: `{"id": "<m>.S<n>", "title": text, null or undecided, "rows": [at least one row], "questions": […]}`, `questions` optional |
+| `questions` | no; in a draft only | see "Questions that are not in a value" |
 
 A reminder list is text only: its rows are reminders, notes or sub-steps without a tick, and none has a tick, a value, a limit, a rule, a duration or `fills`.
 
@@ -212,6 +276,7 @@ A reminder list is text only: its rows are reminders, notes or sub-steps without
 | `fills` | `step`, `subStep` | `{"worksheet": "<m>.W<n>", "columns": ["<m>.C<n>", …]}`, one per worksheet |
 | `worksheet` | `worksheet` (required) | the worksheet shown there |
 | `shows` | all but `header` | application texts shown with the row |
+| `questions` | all; in a draft only | see "Questions that are not in a value" |
 
 "A row with a tick" is a `step`, or a `subStep` whose `tick` is `mandatory` or `optional`. A `subStep` with `tick` `none`, or under a reminder or a note, has no tick keys: a value printed in it is written on the row that holds the tick (FORMAT.md, "Sub-steps"). A row of undecided kind has only `parent`, `text`, `hardware` and `shows`. A pre-breathe never has a `mandatory` tick (REQUIREMENTS.md: "The step can stay unticked when the checklist is completed").
 
@@ -247,7 +312,7 @@ A reminder list is text only: its rows are reminders, notes or sub-steps without
 
 Every form but the last two may have `printed` (the words the form prints, as printed) and `sources`; a limit of a value may have `hardware`. The unit of a limit is the unit of its value, or of the part or column it judges: another unit is refused. A shipped file gives at least one source on a bound, a tolerance and a `none`. A value of the default levels of the cell type still applies to a cell value with no limit here (FORMAT.md, "Limits").
 
-`sources[]`: `{"kind": "printed" | "manual" | "requirements" | "arnaud" | "proposed", "reference": "<free text>"}`.
+`sources[]`: `{"kind": "printed" | "manual" | "requirements" | "arnaud" | "proposed" | "user", "reference": "<free text>"}`. `user`: written or changed by the user (see "Where a checklist comes from").
 
 ### Rules between two answers
 
@@ -257,7 +322,9 @@ Every form but the last two may have `printed` (the words the form prints, as pr
 | a tolerance | `level`, `first`, `second`, `distance`, `distanceRaises`, `unit`; each or undecided |
 | undecided | `undecided` |
 
-Each may have `printed` and `sources`. On a row, `first` is a value of the row and `second` a value of the file, of the same unit; in a worksheet, both are columns of it.
+Each may have `printed` and `sources`. On a row, `first` is a value of the row and `second` a value of the file, of the same unit. In a worksheet, both are columns of it, two different columns, neither of them printed already filled, of the same unit, and the unit of a tolerance is theirs (refused by the decoder and by no check of the sheets: see "Refused by the decoder and by no check of the sheets").
+
+A column may be filled by two rows: FORMAT.md, check 33 (`unfilled`), asks only that each column is "named by at least one `Fills` line". Which of the two answers the worksheet shows is left to milestone M6, which builds the worksheet.
 
 ### Durations
 
@@ -289,7 +356,7 @@ Each may have `for` (a role of the row, on a row with several durations) and `so
 | `filled` | yes | `diver`, `application`, `printed`, or undecided |
 | `content` | with `printed`, and only then | a text, or undecided |
 | `holds` | unless `printed` | `{"type": number | text | date | cellMillivoltsInAir | cellMillivoltsInOxygen | linearity, "unit": unit or null, "required": …, "maxDecimals": …}`, each or undecided; or undecided. `required` is required when the diver fills the part, and refused when the application fills it or the form prints it; with an undecided `filled` it may be there. `maxDecimals` likewise, never required. |
-| `formula` | with `application`, and only then (with an undecided `filled`, allowed) | `{"dividend": part, "divisor": part or {"number": decimal not zero}, "sources": [...]}`, or undecided. No other operation (REQUIREMENTS.md: "A general formula editor is not wanted for now"). |
+| `formula` | with `application`, and only then (with an undecided `filled`, allowed) | `{"dividend": part, "divisor": part or {"number": decimal not zero}, "sources": [...]}`, or undecided. No other operation (REQUIREMENTS.md: "A general formula editor is not wanted for now"). In a shipped file `sources` holds at least one source: FORMAT.md, table "Part", `Formula`, "Origin: yes, unless QM", which check 17 (`needed`) of the sheets enforces. |
 | `shown` | with `application` | `{"decimals": integer, "rounding": "cut" | "rounded"}`, each or undecided; or undecided |
 | `limits` | no | bounds, tolerances or undecided, in the unit of `holds` |
 
@@ -456,7 +523,7 @@ An invented model file: a draft, with a header, two sections, a worksheet of the
 }
 ```
 
-A file with every feature, and a cell types file and an application texts file, are in `test/data/format/fixtures.dart` (invented too). The hardest rows of the Sidewinder draft (R4, R11, R20, R22, R35, R40, R42, R46, R47) and the hardest blocks of the sample cell types sheet of `tools/content/tests/fixtures` (WP3 to WP5, LV3 to LV5) are written in the format, with their structure and invented values, in `test/data/format/real_cases_test.dart`.
+A file with every feature, and a cell types file and an application texts file, are in `test/data/format/fixtures.dart` (invented too). The hardest rows of the Sidewinder draft (R4, R11, R20, R22, R35, R37, R40, R42, R46, R47) and the blocks of the sample cell types sheet of `tools/content/tests/fixtures` (WP1 to WP5, LV3 to LV5, GR1 and GR2) are written in the format in `test/data/format/real_cases_test.dart`; its first comment says exactly what is kept from the sheets (kinds, keys, what is undecided and its question, identifiers of values, roles, ticks, printed limits and durations as decisions, the questions that are not in a value, the kinds of the sources) and what is changed (texts, printed words, numbers, most references: invented). It adds no rule, limit or duration that the sheet does not write.
 
 ## Sheet key, where it goes
 
@@ -487,7 +554,8 @@ Every key of the tables of keys of FORMAT.md ("Tables of keys"), table by table.
 | `Document` | `sources[].document` |
 | `Revision` | `sources[].revision`; `none printed` → `"nonePrinted"` |
 | `File`, `Address`, `SHA-256`, `Transcription` | not carried |
-| `Questions`, `History`, `Arnaud` (in every block) | not carried |
+| `Questions` (Source block) | not carried |
+| `History`, `Arnaud` (in every block) | not carried |
 | Quote: `From`, `Page`, `Text`, `Evidence` | not carried as such: a sentence shown is a `note` row; a `MANUAL` origin becomes a source of kind `manual` |
 
 ### Model, Option, Battery
@@ -498,6 +566,8 @@ Every key of the tables of keys of FORMAT.md ("Tables of keys"), table by table.
 | `Name` (Model) | `model.name` |
 | `Cells allowed` | `model.cellsAllowed` |
 | `Cells by default` | `model.cellsByDefault` |
+| `Questions` (Model) | `model.questions` |
+| `Questions` (Option, Battery, Worksheet, Column) | not carried |
 | `### Option O<n>`, its `Name` | `model.options[]`: `id` `<m>.O<n>`, `name` |
 | `### Battery B<n>`, its `Name` | `model.batteries[]`: `id` `<m>.B<n>`, `name` |
 
@@ -528,6 +598,7 @@ Every key of the tables of keys of FORMAT.md ("Tables of keys"), table by table.
 | `Made from` | `madeFrom` |
 | `Shown after` | `shownAfter`: `L1` → `"<m>.L1"` |
 | `### Section S<n>`, `Title` | `sections[]`: `id` `<m>.S<n>`, `title` (`none` → `null`) |
+| `Questions` (List, Section) | `questions` of the list, of the section |
 
 ### Row
 
@@ -537,7 +608,7 @@ Every key of the tables of keys of FORMAT.md ("Tables of keys"), table by table.
 | `Kind` | `kind`: `sub-step` → `subStep`, others the same word |
 | `Parent` | `parent` `<m>.R<n>` |
 | `Text` | `text`, the `en` entry; `{V7}` → `{<m>.V7}`, `{V7.2}` → `{<m>.V7.2}`, `{C1}` → `{<m>.C1}`. Several `Text` lines → a list. |
-| `Source`, `Printed`, `Why`, `Place` | not carried. The order of the rows in the file is the order shown. |
+| `Source`, `Printed`, `Why`, `Place` | not carried, except the `Qn` of a `? (Qn)` of `Source` and of `Place`, which go to `questions` of the row. The order of the rows in the file is the order shown. |
 | `Field` | `field` |
 | `Step` | `tick` |
 | `Role` | `roles[]`: `negative check` → `negativeCheck`, `positive check` → `positiveCheck`, `pre-breathe` → `preBreathe` |
@@ -556,7 +627,7 @@ Every key of the tables of keys of FORMAT.md ("Tables of keys"), table by table.
 | `Fills: W1 C1, C2` | `fills[]`: `{"worksheet": "<m>.W1", "columns": ["<m>.C1", "<m>.C2"]}` |
 | `Worksheet` | `worksheet` `<m>.W<n>` |
 | `Shows` | `shows` |
-| `Questions` | not carried |
+| `Questions` | `questions` of the row, with the `Qn` of the `? (Qn)` of `Source` and `Place` |
 
 ### Source item that is not a row, Question, Validation
 
@@ -609,12 +680,62 @@ Every key of the tables of keys of FORMAT.md ("Tables of keys"), table by table.
 7. **`Shown` of an application text,** `His words` of a validation, the `Arnaud:` and `History:` lines.
 8. **A negative number:** the grammar has no sign, as the sheets have none.
 9. **A level raised by a choice of the diver** (FORMAT.md, "Limits": "A level raised by a choice of the diver has no form in this version"): neither has the format.
+10. **`Holds` as a `choice` or a `battery B<n>`.** FORMAT.md, "Tables of keys": `HOLDS = TYPE or linearity, …`, and `TYPE` includes `choice` and `battery B<n>`. The `holds.type` of the format has `number`, `text`, `date`, the two millivolt types and `linearity` only. Either FORMAT.md narrows `HOLDS`, or the format gets the options of a choice and the battery on a part (main session, before the next unit sheet).
+11. **A unit of depth that follows the Metric or Imperial setting.** REQUIREMENTS.md: "the Imperial setting only changes depths to feet". Neither FORMAT.md nor the format has a depth unit (the Sidewinder sheet waits on Q9 for V1 and V4). It is added together with FORMAT.md.
+12. **No key of a sheet feeds `maxDecimals`.** FORMAT.md has no key for the number of decimals a diver may type, so the generator never writes `maxDecimals`, and every shipped value falls back on the rule of decision D21 (two decimals). Either FORMAT.md gets a key, or the key stays for the files of the user.
+13. **A number of cells that depends on an option** (the rEvo: "3 minimum for a mCCR, 4 minimum for a hCCR", REQUIREMENTS.md, "Pre-configured checklists"): `cellsAllowed` is not tied to an option, in FORMAT.md or in the format.
+14. **A hardware condition on two options at once:** `Hardware` names one option, or its absence; neither FORMAT.md nor the format can say "O1 and O2" or "O1 or O2". Whether the rEvo needs it is decided on the rEvo sheet.
+15. **The questions of the blocks that are not a model, a list, a section or a row** (Source, Option, Battery, Worksheet, Column), and the N blocks with their `Kept: ? (Qn)`.
 
 ## What version 1 leaves open
 
+- **The three checks of `tools/check.sh` on the shipped files** (see "The sheet behind a file"): the fingerprint against `VALIDATIONS.md`, a public release from sealed files only, the versions of the lists against the validation line. Not built yet: the generator of the second wave of M2 builds them.
+- **An import that said "draft"** (M8): `LoadedModelFile.droppedSheet` keeps the state; M8 decides that such an import keeps a notice, and what an imported file may show of a manufacturer's document.
 - **Translations.** FORMAT.md: "Translations are not in these sheets. Their files are defined when the first translation is due." The format carries one entry per language; how a translation is marked as validated, or as not checked by a human diver (REQUIREMENTS.md, "Languages"), is not in version 1. Until then the generator writes only the languages that may be shown.
 - **What the application shows for an undecided value** (question F9), and what a test build shows while the cell types or texts sheet is a draft (question F8).
 - **The import** (M8): the largest file accepted (`maxLength`), what happens when an imported model has the identifier of a shipped model or of another imported one, and the summary shown before the user accepts (default P25).
 - **Where the default of D21 lives** (two decimals when a value gives no `maxDecimals`): in the run screen, which builds the call of the parser (M5).
-- **Variations of a model** (the rEvo): whether they are options of one model file or several model files is decided on the rEvo sheet.
+- **Variations of a model** (the rEvo): whether they are options of one model file or several model files is decided on the rEvo sheet, with the number of cells that depends on an option and the conditions on two options (items 13 and 14 above).
 - **The format is not frozen** until every unit has a draft sheet (plan, "Order").
+
+## Refused by the decoder and by no check of the sheets
+
+A shipped file is generated from a sheet that `python3 -I -B tools/content/sheet.py check` accepted, so the format refuses nothing that such a sheet can say, with these exceptions, which the review of M2, wave 1 asked for (decoder review, M5) and which the generator must therefore refuse with a clear message:
+
+- a rule of a worksheet between two columns of different units, or whose tolerance is in another unit than its columns;
+- a rule of a worksheet that compares a column with itself;
+- a rule of a worksheet that names a column printed already filled.
+
+FORMAT.md, check 30 (`columns`), asks only that both identifiers of such a rule are columns of the worksheet. The same refusals on a rule of a row are not made (see the next part), except the units, which the decoder refused before this review.
+
+## Accepted today, to decide
+
+Each case below is accepted by the decoder because no check of FORMAT.md and no line of `tools/content/sheet.py` refuses it on a sheet. Refusing it in the format would make a valid sheet produce a file the application refuses. To refuse one, add the check to FORMAT.md and `sheet.py` first, then to the decoder.
+
+| Case | What the sheets check | Why it may matter |
+|---|---|---|
+| A rule of a row whose `second` is its `first` | check 30 (`values`, `first-row`): both are values, the rule is on the row of the first | the rule compares a value with itself |
+| A rule of a row whose `second` is a value of another list | check 30: `self.values` holds the values of the whole sheet | a run is one list: the run never holds that answer |
+| A rule of a row whose `second` is the value of a header row | check 30 | a header value is typed like the others; whether it may be compared is not said |
+| A formula whose dividend or divisor is its own column | check 8 (`formula`): the identifiers exist | the application cannot compute it |
+| A formula of a column printed as text | check 8 | the application cannot compute it |
+| A column named twice in one `fills`; a key twice in `madeFrom`; a list twice in `shownAfter`; two columns of one worksheet on one part | checks 33 and 35: each name exists | the screens show the same thing twice |
+| `hardware` on the value of a header row | check 29 (`header`) names `Limit`, `Rule` and `Duration` only | a header field that depends on an option |
+| Whole numbers without an upper bound (`version`, `maxDecimals`, `shown.decimals`) | check 4: "whole number, 1 or more" | the run screen (M5) and the worksheet (M6) must bound the number of decimals they apply |
+| A low bound above a high bound of the same level, and two identical limits on one value | none | every value raises the level, or a warning is raised twice |
+| A `{` or a `}` that opens or closes no placeholder in a text | check 18 reads `\{([^{}]*)\}` only | the brace is shown as it is |
+
+## One vocabulary with the database
+
+The database stores, for what comes from a file, the words of the format exactly as the file writes them. A test (`test/data/format/specification_example_test.dart`) checks this table against the code; a test of the main session can pin the schema of the database to it.
+
+| Name in the code | Words, in this order | What |
+|---|---|---|
+| `ChecklistOrigin` | `shipped`, `created`, `imported` | the origin of a checklist, given by the caller, never written in a file |
+| `SheetStatus` | `sealed`, `draft`, `none` | the state of the sheet behind a loaded file, never written in a file as `none` |
+| `ListKind` | `checklist`, `reminder` | the kind of a list |
+| `WarningLevel` | `info`, `warning`, `critical` | the level of a limit, of a rule, of a recorded warning |
+| `LimitSide` | `low`, `high` | the side of a bound or of a comparison |
+| `CellKind` | `galvanic`, `solidState` | the kind of a cell type |
+| `SourceKind` | `printed`, `manual`, `requirements`, `arnaud`, `proposed`, `user` | the kind of a source of a limit, a rule, a duration or a formula |
+| `FormatUnit` | `mV`, `V`, `bar`, `%`, `s`, `min`, `h`, `months`, `years` | a unit |

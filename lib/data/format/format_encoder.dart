@@ -2,8 +2,11 @@
 ///
 /// For every file `x` the decoder accepts, decoding `encode…(x)` gives a
 /// file equal to `x`. The encoder writes the canonical form: an optional key
-/// whose value is empty or absent is left out, and `perCell` is written only
-/// when true.
+/// whose value is empty or absent is left out, `perCell` is written only
+/// when true, and two equal files are written as the same bytes: the
+/// entries of a text in the order of [formatLanguages], the placeholders of
+/// an application text sorted by name, every list in its own order (the
+/// order of a list is part of the file).
 ///
 /// Where a checklist comes from is not written: it is not part of a file.
 ///
@@ -90,7 +93,10 @@ Map<String, Object?> encodeAppTextsFile(AppTextsFile f) => {
         'id': t.id,
         'text': _d(t.text, _text),
         if (t.placeholders.isNotEmpty)
-          'placeholders': Map<String, Object?>.of(t.placeholders),
+          'placeholders': <String, Object?>{
+            for (final name in t.placeholders.keys.toList()..sort())
+              name: t.placeholders[name],
+          },
       },
   ],
 };
@@ -116,7 +122,14 @@ Object? _d<T>(Decided<T> d, Object? Function(T) known) => switch (d) {
 
 Object? _wire(WireEnum e) => e.wire;
 
-Object? _text(LocalizedText t) => Map<String, Object?>.of(t.entries);
+Object? _text(LocalizedText t) => <String, Object?>{
+  for (final language in formatLanguages)
+    if (t[language] != null) language: t[language],
+};
+
+Map<String, Object?> _questions(List<String> questions) => {
+  if (questions.isNotEmpty) 'questions': questions,
+};
 
 Object? _textOrNone(LocalizedText? t) => t == null ? null : _text(t);
 
@@ -139,6 +152,7 @@ Map<String, Object?> _model(ModelHead m) => {
   if (m.options.isNotEmpty) 'options': [for (final o in m.options) _named(o)],
   if (m.batteries.isNotEmpty)
     'batteries': [for (final b in m.batteries) _named(b)],
+  ..._questions(m.questions),
 };
 
 Map<String, Object?> _named(NamedThing n) => {
@@ -190,6 +204,7 @@ Map<String, Object?> _body(PartBody b) => {
       b.formula!,
       (f) => {
         'dividend': f.dividend,
+        // A Formula has exactly one divisor: its constructor says so.
         'divisor':
             f.divisorPart ?? {'number': canonicalDecimal(f.divisorNumber!)},
         ..._sources(f.sources),
@@ -312,8 +327,10 @@ Map<String, Object?> _list(ChecklistList l) => {
         'id': s.id,
         'title': _d(s.title, _textOrNone),
         'rows': [for (final r in s.rows) _row(r)],
+        ..._questions(s.questions),
       },
   ],
+  ..._questions(l.questions),
 };
 
 Map<String, Object?> _row(ChecklistRow r) => {
@@ -343,6 +360,7 @@ Map<String, Object?> _row(ChecklistRow r) => {
     ],
   if (r.worksheet != null) 'worksheet': r.worksheet,
   if (r.shows.isNotEmpty) 'shows': r.shows,
+  ..._questions(r.questions),
 };
 
 Map<String, Object?> _value(RowValue v) => {

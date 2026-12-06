@@ -1,6 +1,7 @@
 // The decoder and the encoder of the checklist file format, on the INVENTED
 // fixtures of fixtures.dart: what a file can say, the requirements of M2
-// that the format carries, the round trip, and where a checklist comes from.
+// that the format carries, the round trip, where a checklist comes from and
+// the state of its sheet.
 
 import 'dart:convert';
 
@@ -10,6 +11,7 @@ import 'package:universal_ccr_checklist/data/format/cross_file_check.dart';
 import 'package:universal_ccr_checklist/data/format/format_encoder.dart';
 import 'package:universal_ccr_checklist/data/format/format_error.dart';
 import 'package:universal_ccr_checklist/data/format/format_model.dart';
+import 'package:universal_ccr_checklist/data/format/format_reader.dart';
 import 'package:universal_ccr_checklist/data/format/format_values.dart';
 import 'package:universal_ccr_checklist/data/format/model_decoder.dart';
 import 'package:universal_ccr_checklist/data/format/shared_decoders.dart';
@@ -20,7 +22,7 @@ ModelFile decodeModel(
   Map<String, Object?> json, {
   ChecklistOrigin origin = ChecklistOrigin.shipped,
 }) {
-  final result = decodeModelFile(json, origin: origin);
+  final result = decodeWithFiles(json, origin: origin);
   expect(result.errors, isEmpty);
   return result.file!.file;
 }
@@ -40,36 +42,47 @@ RowValue valueOf(ModelFile f, String id) =>
         .expand((r) => r.values?.valueOrNull ?? const <RowValue>[])
         .singleWhere((v) => v.id == id);
 
+BoundLimit sealedLimit(ModelFile f) =>
+    f
+            .lists
+            .single
+            .sections
+            .single
+            .rows
+            .single
+            .values!
+            .valueOrNull!
+            .single
+            .limits
+            .single
+        as BoundLimit;
+
 void main() {
   group('the full invented fixtures', () {
     test('are accepted, with no notice', () {
-      final model = decodeModelFile(
-        fullModelJson(),
-        origin: ChecklistOrigin.shipped,
-      );
+      final model = decodeWithFiles(fullModelJson());
       expect(model.errors, isEmpty);
       expect(model.notices, isEmpty);
       expect(model.isAccepted, isTrue);
       expect(decodeCellTypesFile(cellTypesJson()).errors, isEmpty);
       expect(decodeAppTextsFile(appTextsJson()).errors, isEmpty);
-      expect(
-        decodeModelFile(
-          sealedModelJson(),
-          origin: ChecklistOrigin.shipped,
-        ).errors,
-        isEmpty,
-      );
+      expect(decodeWithFiles(sealedModelJson()).errors, isEmpty);
     });
 
     test('agree with each other across files', () {
       final model = decodeModel(fullModelJson());
-      final cells = decodeCellTypesFile(cellTypesJson()).file!;
-      final texts = decodeAppTextsFile(appTextsJson()).file!;
       expect(
-        checkModelReferences(model, cellTypes: cells, appTexts: texts),
+        checkModelReferences(
+          model,
+          cellTypes: cellTypesFile(),
+          appTexts: appTextsFile(),
+        ),
         isEmpty,
       );
-      expect(checkCellTypesReferences(cells, appTexts: texts), isEmpty);
+      expect(
+        checkCellTypesReferences(cellTypesFile(), appTexts: appTextsFile()),
+        isEmpty,
+      );
     });
 
     test('round trip: decode(encode(x)) equals x, and encode gives back '
@@ -78,20 +91,20 @@ void main() {
         final x = decodeModel(json);
         final encoded = encodeModelFile(x);
         expect(deepEquals(copy(encoded), json), isTrue);
-        final again = decodeModelFile(
+        final again = decodeModelFileAlone(
           jsonDecode(formatJsonText(encoded)),
           origin: ChecklistOrigin.shipped,
         ).file!.file;
         expect(again, x);
         expect(again.hashCode, x.hashCode);
       }
-      final cells = decodeCellTypesFile(cellTypesJson()).file!;
+      final cells = cellTypesFile();
       expect(
         deepEquals(copy(encodeCellTypesFile(cells)), cellTypesJson()),
         isTrue,
       );
       expect(decodeCellTypesFile(copy(encodeCellTypesFile(cells))).file, cells);
-      final texts = decodeAppTextsFile(appTextsJson()).file!;
+      final texts = appTextsFile();
       expect(
         deepEquals(copy(encodeAppTextsFile(texts)), appTextsJson()),
         isTrue,
@@ -103,6 +116,8 @@ void main() {
       final model = decodeModelFileText(
         jsonEncode(fullModelJson()),
         origin: ChecklistOrigin.shipped,
+        cellTypes: cellTypesFile(),
+        appTexts: appTextsFile(),
       );
       expect(model.file!.file, decodeModel(fullModelJson()));
       expect(
@@ -117,10 +132,7 @@ void main() {
 
     test('a model built in code with trailing zeros encodes canonical '
         'decimals', () {
-      final f = decodeModel(sealedModelJson());
-      final row = f.lists.single.sections.single.rows.single;
-      final value = row.values!.valueOrNull!.single;
-      final limit = value.limits.single as BoundLimit;
+      final limit = sealedLimit(decodeModel(sealedModelJson()));
       final widened = BoundLimit(
         level: limit.level,
         side: limit.side,
@@ -137,6 +149,32 @@ void main() {
         () => canonicalDecimal(ExactDecimal.parse('-1')),
         throwsArgumentError,
       );
+    });
+  });
+
+  group('the one entry point of a model file', () {
+    test('checks what the file names in the two other files; the decoder '
+        'that does not check them is named "alone"', () {
+      final json = mutate(
+        fullModelJson(),
+        r'$.worksheets[0].shows[0]',
+        'app-texts.TX999',
+      );
+      expect(
+        decodeModelFileAlone(json, origin: ChecklistOrigin.shipped).isAccepted,
+        isTrue,
+      );
+      final result = decodeWithFiles(json);
+      expect(result.isAccepted, isFalse);
+      expect(result.errors.single.path, r'$.worksheets[0].shows[0]');
+      expect(result.errors.single.id, FormatMessage.textMissingAcross);
+      final text = decodeModelFileText(
+        jsonEncode(json),
+        origin: ChecklistOrigin.shipped,
+        cellTypes: cellTypesFile(),
+        appTexts: appTextsFile(),
+      );
+      expect(text.errors.single.id, FormatMessage.textMissingAcross);
     });
   });
 
@@ -234,11 +272,17 @@ void main() {
         'Pre-dive, Post-dive, etc.), because they address different '
         'moments in the lifecycle of a dive."', () {
       final f = decodeModel(fullModelJson());
-      expect(f.lists.map((l) => l.id), ['trial.L1', 'trial.L2', 'trial.L3']);
-      expect(f.lists[0].kind, const Known(ListKind.checklist));
-      expect(f.lists[1].kind, const Known(ListKind.reminder));
-      expect(f.lists[1].shownAfter, Known<List<String>>(const ['trial.L1']));
-      expect(f.lists[0].version, 2);
+      final checklists = f.lists.where(
+        (l) => l.kind == const Known(ListKind.checklist),
+      );
+      // Two lists of kind checklist in one model file, each with its own
+      // version, sections and rows.
+      expect(checklists.map((l) => l.id), ['trial.L1', 'trial.L4']);
+      expect(checklists.map((l) => l.version), [2, 1]);
+      expect(checklists.map((l) => l.sections.first.rows.first.id), [
+        'trial.R6',
+        'trial.R28',
+      ]);
     });
 
     test('MOD-04: "A checklist can be divided into sections (like "Closed '
@@ -252,19 +296,26 @@ void main() {
     });
 
     test('MOD-05: "Some models exist in many configurations. The rEvo will '
-        'need several variations": carried by the numbers of cells a model '
-        'allows and by its hardware options', () {
+        'need several variations", as far as the format carries it: a model '
+        'file gives the numbers of cells a unit may have and the hardware '
+        'options a unit has or not; whether a variation is a model file of '
+        'its own is decided on the rEvo sheet', () {
       final f = decodeModel(fullModelJson());
       expect(f.model.cellsAllowed, Known<List<int>>(const [2, 4]));
       expect(f.model.cellsByDefault, const Known(2));
-      expect(f.model.options, hasLength(2));
+      expect(f.model.options.map((o) => o.id), ['trial.O1', 'trial.O2']);
+      // A row and a limit can follow one option.
+      expect(
+        rowOf(f, 'trial.R8').hardware,
+        const Known<Hardware>(OptionHardware('trial.O1', present: false)),
+      );
     });
   });
 
   group('what a sheet leaves undecided', () {
     test('is an explicit marker that names its question, never a value', () {
       final f = decodeModel(fullModelJson());
-      expect(f.isDraft, isTrue);
+      expect(f.sheetStatus, SheetStatus.draft);
       expect(f.sources[1].document, const Undecided<LocalizedText>('trial.Q1'));
       expect(
         rowOf(f, 'trial.R9').values,
@@ -282,58 +333,150 @@ void main() {
       expect(limit.number.valueOrNull, ExactDecimal.parse('8.25'));
     });
 
-    test('a sealed file is not a draft, a file without sheet neither', () {
-      expect(decodeModel(sealedModelJson()).isDraft, isFalse);
+    test('a question that is not in a value is named on the model, a list, '
+        'a section or a row, in a draft', () {
+      final f = decodeModel(fullModelJson());
+      expect(f.model.questions, ['trial.Q23']);
+      expect(rowOf(f, 'trial.R6').questions, ['trial.Q24', 'trial.Q25']);
+      expect(f.lists[0].sections[0].questions, ['trial.Q26']);
+      expect(f.lists[0].questions, ['trial.Q27']);
+      expect(rowOf(f, 'trial.R7').questions, isEmpty);
+    });
+  });
+
+  group('the state of the sheet behind a file: sealed, draft or none', () {
+    test('a sealed file is sealed, with its fingerprint', () {
+      final f = decodeModel(sealedModelJson());
+      expect(f.sheetStatus, SheetStatus.sealed);
+      expect(f.sheet!.fingerprint, startsWith('sha256:'));
+    });
+
+    test('a draft file is a draft', () {
+      expect(decodeModel(fullModelJson()).sheetStatus, SheetStatus.draft);
+      expect(appTextsFile().sheetStatus, SheetStatus.draft);
+      expect(cellTypesFile().sheetStatus, SheetStatus.draft);
+    });
+
+    test('a created or an imported file has none, by design', () {
+      for (final origin in [
+        ChecklistOrigin.created,
+        ChecklistOrigin.imported,
+      ]) {
+        final loaded = decodeWithFiles(userModelJson(), origin: origin).file!;
+        expect(loaded.sheetStatus, SheetStatus.none);
+        expect(loaded.droppedSheet, isNull);
+      }
+    });
+
+    test('a file read as shipped without a sheet is refused: it never '
+        'counts as validated', () {
+      final result = decodeWithFiles(sealedModelJson()..remove('sheet'));
+      expect(result.isAccepted, isFalse);
+      expect(result.errors.single.id, FormatMessage.sheetMissing);
+      expect(result.errors.single.path, r'$');
+      // Without its sheet the file is no draft either, so its undecided
+      // values are refused too.
       expect(
-        decodeModel(sealedModelJson()).sheet!.fingerprint,
-        startsWith('sha256:'),
+        decodeAppTextsFile(appTextsJson()..remove('sheet')).errors
+            .map((e) => (e.path, e.id)),
+        contains((r'$', FormatMessage.sheetMissing)),
       );
       expect(
-        decodeModel(userModelJson(), origin: ChecklistOrigin.created).isDraft,
-        isFalse,
+        decodeCellTypesFile(cellTypesJson()..remove('sheet')).errors
+            .map((e) => (e.path, e.id)),
+        contains((r'$', FormatMessage.sheetMissing)),
       );
+    });
+
+    test('the three states are the only ones', () {
+      expect(SheetStatus.values.map((s) => s.wire), [
+        'sealed',
+        'draft',
+        'none',
+      ]);
     });
   });
 
   group('where a checklist comes from', () {
-    test('is the caller\'s: an imported file stays imported, and its sheet '
-        'is read and not kept', () {
-      for (final origin in [
-        ChecklistOrigin.imported,
-        ChecklistOrigin.created,
-      ]) {
-        final result = decodeModelFile(sealedModelJson(), origin: origin);
-        expect(result.errors, isEmpty);
-        expect(result.file!.origin, origin);
-        expect(result.file!.file.sheet, isNull);
-        expect(result.notices.map((n) => (n.kind, n.path)), [
-          (FormatErrorKind.ignoredSheet, r'$.sheet'),
-          (FormatErrorKind.ignoredSources, r'$'),
-        ]);
-        final value = result
-            .file!
-            .file
-            .lists
-            .single
-            .sections
-            .single
-            .rows
-            .single
-            .values!
-            .valueOrNull!
-            .single;
-        expect(value.limits.single.sources, isEmpty);
-      }
-      final shipped = decodeModelFile(
+    test('is the caller\'s: an imported file stays imported, its sheet and '
+        'its sources are read and not kept, and the notice names the state '
+        'dropped', () {
+      final result = decodeWithFiles(
         sealedModelJson(),
-        origin: ChecklistOrigin.shipped,
+        origin: ChecklistOrigin.imported,
       );
+      expect(result.errors, isEmpty);
+      expect(result.file!.origin, ChecklistOrigin.imported);
+      expect(result.file!.file.sheet, isNull);
+      expect(result.file!.droppedSheet, SheetState.sealed);
+      expect(result.notices.map((n) => (n.id, n.path)), [
+        (FormatMessage.ignoredSheet, r'$.sheet'),
+        (FormatMessage.ignoredSources, r'$'),
+      ]);
+      expect(result.notices.first.message, contains('"sealed"'));
+      expect(sealedLimit(result.file!.file).sources, isEmpty);
+      final shipped = decodeWithFiles(sealedModelJson());
       expect(shipped.file!.origin, ChecklistOrigin.shipped);
       expect(shipped.file!.file.sheet!.state, SheetState.sealed);
     });
 
+    test('an imported or created file that said "draft" keeps that mark in '
+        'the result', () {
+      final json = userModelJson()..['sheet'] = draftSheet('mini.md');
+      for (final origin in [
+        ChecklistOrigin.created,
+        ChecklistOrigin.imported,
+      ]) {
+        final result = decodeWithFiles(json, origin: origin);
+        expect(result.file!.droppedSheet, SheetState.draft);
+        expect(result.file!.sheetStatus, SheetStatus.none);
+        expect(result.notices.first.id, FormatMessage.ignoredSheet);
+        expect(result.notices.first.message, contains('"draft"'));
+      }
+    });
+
+    test('a created file keeps its sources; its sheet is not kept', () {
+      final result = decodeWithFiles(
+        sealedModelJson(),
+        origin: ChecklistOrigin.created,
+      );
+      expect(result.errors, isEmpty);
+      expect(result.file!.file.sheet, isNull);
+      expect(result.notices.map((n) => n.id), [FormatMessage.ignoredSheet]);
+      expect(sealedLimit(result.file!.file).sources, [
+        const SourceRef(SourceKind.printed, 'invented for the tests'),
+      ]);
+    });
+
+    test('a source of kind "user" says that the user wrote or changed a '
+        'limit, whatever the origin of the checklist', () {
+      final json = mutate(
+        sealedModelJson(),
+        r'$.lists[0].sections[0].rows[0].values[0].limits[0].sources',
+        [
+          {'kind': 'user'},
+        ],
+      );
+      for (final origin in [ChecklistOrigin.shipped, ChecklistOrigin.created]) {
+        final result = decodeWithFiles(json, origin: origin);
+        expect(result.errors, isEmpty);
+        expect(sealedLimit(result.file!.file).sources, [
+          const SourceRef(SourceKind.user),
+        ]);
+      }
+      final imported = decodeWithFiles(json, origin: ChecklistOrigin.imported);
+      expect(sealedLimit(imported.file!.file).sources, isEmpty);
+      expect(
+        valueOf(
+          decodeModel(fullModelJson()),
+          'trial.V10',
+        ).limits.single.sources.single.kind,
+        SourceKind.user,
+      );
+    });
+
     test('an imported draft loses its markers: they are refused', () {
-      final result = decodeModelFile(
+      final result = decodeWithFiles(
         fullModelJson(),
         origin: ChecklistOrigin.imported,
       );
@@ -344,7 +487,7 @@ void main() {
     });
 
     test('a file made by the user needs no source on its limits', () {
-      final result = decodeModelFile(
+      final result = decodeWithFiles(
         userModelJson(),
         origin: ChecklistOrigin.imported,
       );
@@ -362,6 +505,226 @@ void main() {
     });
   });
 
+  group('equal models are encoded to the same bytes', () {
+    test('whatever the order of the languages of a text in the file', () {
+      final swapped = mutate(fullModelJson(), r'$.model.name', {
+        'fr': 'Recycleur inventé',
+        'en': 'Invented rebreather',
+      });
+      final x = decodeModel(swapped);
+      final y = decodeModel(fullModelJson());
+      expect(x, y);
+      expect(
+        formatJsonText(encodeModelFile(x)),
+        formatJsonText(encodeModelFile(y)),
+      );
+      expect(
+        (encodeModelFile(x)['model']! as Map)['name'],
+        isA<Map<String, Object?>>().having((m) => m.keys, 'keys', ['en', 'fr']),
+      );
+    });
+
+    test('whatever the order of the placeholders of an application '
+        'text', () {
+      final a = AppTextsFile(
+        defaultLanguage: 'en',
+        sheet: SheetLink(file: 'app-texts.md', state: SheetState.draft),
+        version: 1,
+        texts: [
+          AppText(
+            id: 'app-texts.TX1',
+            text: Known(LocalizedText.english('Invented {b} {a}')),
+            placeholders: const {'b': 'invented b', 'a': 'invented a'},
+          ),
+        ],
+      );
+      final b = AppTextsFile(
+        defaultLanguage: 'en',
+        sheet: SheetLink(file: 'app-texts.md', state: SheetState.draft),
+        version: 1,
+        texts: [
+          AppText(
+            id: 'app-texts.TX1',
+            text: Known(LocalizedText.english('Invented {b} {a}')),
+            placeholders: const {'a': 'invented a', 'b': 'invented b'},
+          ),
+        ],
+      );
+      expect(a, b);
+      expect(
+        formatJsonText(encodeAppTextsFile(a)),
+        formatJsonText(encodeAppTextsFile(b)),
+      );
+    });
+  });
+
+  group('the model is deeply immutable', () {
+    test('no list of a decoded model can be changed', () {
+      final f = decodeModel(fullModelJson());
+      final formula = f.worksheets[1].columns[2].own!.formula!.valueOrNull!;
+      expect(
+        () => formula.sources.add(const SourceRef(SourceKind.manual)),
+        throwsUnsupportedError,
+      );
+      expect(() => f.model.cellsAllowed.valueOrNull!.add(9), throwsA(anything));
+      expect(
+        () => rowOf(f, 'trial.R6').values!.valueOrNull!.clear(),
+        throwsUnsupportedError,
+      );
+      expect(
+        () => f.lists[1].shownAfter!.valueOrNull!.add('trial.L9'),
+        throwsUnsupportedError,
+      );
+      expect(() => f.model.questions.add('x'), throwsUnsupportedError);
+    });
+
+    test('a list given to a constructor is copied', () {
+      final counts = [2, 3];
+      final after = ['built.L1'];
+      final head = ModelHead(
+        id: 'built',
+        name: Known(LocalizedText.english('Invented')),
+        cellsAllowed: Known(counts),
+        cellsByDefault: const Known(2),
+        options: const [],
+        batteries: const [],
+      );
+      final list = ChecklistList(
+        id: 'built.L2',
+        title: Known(LocalizedText.english('Invented')),
+        kind: const Known(ListKind.reminder),
+        version: 1,
+        madeFrom: const [],
+        shownAfter: Known(after),
+        headers: const [],
+        sections: const [],
+      );
+      final hash = head.hashCode;
+      counts.add(4);
+      after.add('built.L3');
+      expect(head.cellsAllowed.valueOrNull, [2, 3]);
+      expect(head.hashCode, hash);
+      expect(list.shownAfter!.valueOrNull, ['built.L1']);
+    });
+  });
+
+  group('the classes refuse what the format cannot write', () {
+    ExactDecimal d(String s) => ExactDecimal.parse(s);
+
+    test('a formula has exactly one divisor, which is not zero', () {
+      expect(() => Formula(dividend: 'x.C1'), throwsArgumentError);
+      expect(
+        () => Formula(
+          dividend: 'x.C1',
+          divisorPart: 'x.C2',
+          divisorNumber: d('2'),
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => Formula(dividend: 'x.C1', divisorNumber: d('0')),
+        throwsArgumentError,
+      );
+      expect(
+        Formula(dividend: 'x.C1', divisorPart: 'x.C2').divisorNumber,
+        isNull,
+      );
+    });
+
+    test('no negative number, and no number past the bounds of a decimal of '
+        'the format', () {
+      for (final bad in ['-1', '1${'0' * 19}', '0.${'0' * 40}1']) {
+        expect(
+          () => BoundLimit(
+            level: const Known(WarningLevel.info),
+            side: const Known(LimitSide.low),
+            numberRaises: const Known(false),
+            number: Known(d(bad)),
+            unit: const Known(FormatUnit.volts),
+          ),
+          throwsArgumentError,
+          reason: bad,
+        );
+      }
+      expect(
+        () => ToleranceLimit(
+          level: const Known(WarningLevel.info),
+          centre: Known(d('-2')),
+          distance: Known(d('1')),
+          distanceRaises: const Known(false),
+          unit: const Known(FormatUnit.volts),
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => ToleranceRule(
+          level: const Known(WarningLevel.info),
+          first: const Known('x.V1'),
+          second: const Known('x.V2'),
+          distance: Known(d('-0.5')),
+          distanceRaises: const Known(false),
+          unit: const Known(FormatUnit.volts),
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => TimedDuration(
+          number: Known(d('0')),
+          unit: const Known(DurationUnit.seconds),
+          kind: const Known(DurationKind.minimum),
+          keepGoing: const Known(true),
+        ),
+        throwsArgumentError,
+      );
+      expect(() => NumberRuleValue(d('-3')), throwsArgumentError);
+      // The largest decimal that fits is accepted.
+      expect(
+        NumberRuleValue(d('9223372036854775807')).number,
+        d('9223372036854775807'),
+      );
+    });
+
+    test('a fingerprint and a date exactly when the sheet is sealed', () {
+      expect(
+        () => SheetLink(file: 'x.md', state: SheetState.sealed),
+        throwsArgumentError,
+      );
+      expect(
+        () => SheetLink(
+          file: 'x.md',
+          state: SheetState.draft,
+          fingerprint: 'sha256:${'0' * 64}',
+          validatedOn: '2026-01-01',
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('a column has a part or its own keys, never both, never none', () {
+      final body = PartBody(filled: const Known(FilledBy.printed));
+      expect(
+        () => WorksheetColumn(
+          id: 'x.C1',
+          label: const Known(null),
+          part: const Known('cell-types.WP1'),
+          own: body,
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => WorksheetColumn(id: 'x.C1', label: const Known(null)),
+        throwsArgumentError,
+      );
+    });
+
+    test('a text only in the languages of the format, with entries that '
+        'show something', () {
+      expect(() => LocalizedText({'it': 'x'}), throwsArgumentError);
+      expect(() => LocalizedText({'en': '\u200B'}), throwsArgumentError);
+      expect(() => LocalizedText({'en': '\u202Ex'}), throwsArgumentError);
+    });
+  });
+
   group('the values of the format', () {
     test('compare by value', () {
       expect(LocalizedText({'en': 'a'}), LocalizedText.english('a'));
@@ -375,14 +738,36 @@ void main() {
         Quantity.values.map((q) => q.units).every((u) => u.isNotEmpty),
         isTrue,
       );
+      const e = FormatError(r'$', FormatMessage.notJson, 'm');
+      expect(e, const FormatError(r'$', FormatMessage.notJson, 'm'));
+      expect(const Undecided<int>('x.Q1').toString(), contains('x.Q1'));
+      final loaded = decodeWithFiles(sealedModelJson()).file!;
+      expect(loaded, decodeWithFiles(sealedModelJson()).file);
+      expect(e.toString(), contains('notJson'));
+      expect(e.kind, FormatErrorKind.notJson);
       expect(
-        const FormatError(r'$', FormatErrorKind.notJson, 'm').toString(),
-        contains('notJson'),
+        e.hashCode,
+        const FormatError(r'$', FormatMessage.notJson, 'm').hashCode,
       );
-      expect(
-        const FormatError(r'$', FormatErrorKind.notJson, 'm').hashCode,
-        const FormatError(r'$', FormatErrorKind.notJson, 'm').hashCode,
-      );
+    });
+
+    test('a character of two code units is kept whole, also where a '
+        'message cuts a string', () {
+      expect(isFormatText('Invented \u{1F642}'), isTrue);
+      final cut = cutText('${'x' * 39}\u{1F642}');
+      expect(cut, '${'x' * 39}…');
+      expect(cutText('\u{1F642}'), '\u{1F642}');
+      expect(cutText('a\uDC00'), 'aU+DC00');
+    });
+
+    test('a text keeps a joiner, a zero-width space and a direction mark '
+        'inside it', () {
+      for (final text in ['a\u200Db', 'a\u200Bb', 'a\u200Fb', 'a\nb']) {
+        expect(isFormatText(text), isTrue, reason: text);
+      }
+      for (final text in ['', ' ', '\u200B', '\u200F\u00AD', '\uFEFF']) {
+        expect(isFormatText(text), isFalse, reason: text);
+      }
     });
   });
 }

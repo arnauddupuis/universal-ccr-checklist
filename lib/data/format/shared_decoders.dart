@@ -15,6 +15,7 @@ FormatReader _reader(String fileId) => FormatReader(
   fileId: fileId,
   isDraft: false,
   requireSources: true,
+  keepSources: true,
   defaultLanguage: 'en',
 );
 
@@ -63,7 +64,7 @@ FormatResult<AppTextsFile> decodeAppTextsFile(Object? json) {
     'texts',
   });
   if (o == null) return _result<AppTextsFile>(r, null);
-  final sheet = readSheet(r, o);
+  final sheet = readSheet(r, o, required: true);
   r.isDraft = sheet?.state == SheetState.draft;
   final version = r.whole(o['version'], o.at('version'), minimum: 1);
   final texts = r.list(o['texts'], o.at('texts'), (v, p) => _appText(r, v, p));
@@ -93,19 +94,19 @@ AppText? _appText(FormatReader r, Object? value, String path) => r.clean(() {
     if (map is! Map<String, Object?>) {
       r.fail(
         o.at('placeholders'),
-        FormatErrorKind.wrongType,
+        FormatMessage.placeholdersNotObject,
         'Must be an object: each placeholder name with what the application '
         'puts there.',
       );
     } else {
       for (final MapEntry(:key, value: meaning) in map.entries) {
-        final p = '${o.at('placeholders')}.$key';
+        final p = '${o.at('placeholders')}.${showKey(key)}';
         if (!_placeholderName.hasMatch(key)) {
           r.fail(
             p,
-            FormatErrorKind.badForm,
-            '"$key" is not a placeholder name: small letters, digits and '
-            '_, starting with a letter.',
+            FormatMessage.placeholderNameForm,
+            '${showValue(key)} is not a placeholder name: small letters, '
+            'digits and _, starting with a letter.',
           );
           continue;
         }
@@ -120,12 +121,21 @@ AppText? _appText(FormatReader r, Object? value, String path) => r.clean(() {
     for (final MapEntry(:key, :value) in t.entries.entries) {
       final used = _braces.allMatches(value).map((m) => m.group(1)!).toSet();
       if (used.length != declared.length || !used.containsAll(declared)) {
-        r.fail(
-          '${o.at('text')}.$key',
-          FormatErrorKind.badPlaceholder,
-          'The placeholders of the text must be those of "placeholders": '
-              '${(declared.toList()..sort()).map((n) => '{$n}').join(', ')}.',
-        );
+        if (declared.isEmpty) {
+          r.fail(
+            '${o.at('text')}.$key',
+            FormatMessage.appTextPlaceholdersNone,
+            'The text declares no placeholder, so it holds none: write '
+                '"placeholders" for each one it holds.',
+          );
+        } else {
+          r.fail(
+            '${o.at('text')}.$key',
+            FormatMessage.appTextPlaceholders,
+            'The placeholders of the text must be those of "placeholders": '
+                '${(declared.toList()..sort()).map((n) => '{$n}').join(', ')}.',
+          );
+        }
       }
     }
   }
@@ -151,7 +161,7 @@ final class _CellTypesReader {
       'generalRules',
     });
     if (o == null) return null;
-    final sheet = readSheet(r, o);
+    final sheet = readSheet(r, o, required: true);
     r.isDraft = sheet?.state == SheetState.draft;
     final version = r.whole(o['version'], o.at('version'), minimum: 1);
     final types = r.list(o['cellTypes'], o.at('cellTypes'), _cellType);
@@ -224,7 +234,7 @@ final class _CellTypesReader {
         !(limitValue is Map && limitValue.containsKey('part'))) {
       r.fail(
         o.at('limit'),
-        FormatErrorKind.notAllowedHere,
+        FormatMessage.linearityOwnLimit,
         'The limit of the linearity is written once, in its part of the '
         'worksheet definition: write {"part": …}.',
       );
@@ -241,7 +251,7 @@ final class _CellTypesReader {
     if (unit != null && !quantity.$1.units.contains(unit)) {
       r.fail(
         '${o.at('limit')}.unit',
-        FormatErrorKind.unitMismatch,
+        FormatMessage.levelUnit,
         'A limit of "${quantity.$1.wire}" is in '
             '${quantity.$1.units.map((u) => u.wire).join(' or ')}.',
       );
@@ -270,10 +280,10 @@ final class _CellTypesReader {
       'shows',
       (v, p) => r.crossId(v, p, appTextsFileId, const ['TX'])?.$1,
     );
-    final parts =
-        r.list(o['parts'], o.at('parts'), _part, minimum: 1) ??
-        const <WorksheetPart>[];
-    if (id == null || what == null) return null;
+    final parts = r.list(o['parts'], o.at('parts'), _part, minimum: 1);
+    if (id == null || what == null || shows == null || parts == null) {
+      return null;
+    }
     final ids = {for (final p in parts) p.id};
     for (var i = 0; i < parts.length; i++) {
       final f = parts[i].body.formula?.valueOrNull;
@@ -286,8 +296,8 @@ final class _CellTypesReader {
         if (ref != null && !ids.contains(ref)) {
           r.fail(
             '$fp.$key',
-            FormatErrorKind.unknownReference,
-            '"$ref" is not a part of ${id.$1}.',
+            FormatMessage.formulaPartMissing,
+            '${showValue(ref)} is not a part of ${id.$1}.',
           );
         }
       }
@@ -345,9 +355,19 @@ final class _CellTypesReader {
           ])
         : (null,);
     if (defaultFor?.$1 != null) {
-      r.need(o, const ['kind'], 'on a default duration');
+      r.need(
+        o,
+        const ['kind'],
+        'on a default duration',
+        FormatMessage.defaultRuleWithoutKind,
+      );
     } else {
-      r.forbid(o, const ['kind'], 'unless the rule is a default duration');
+      r.forbid(
+        o,
+        const ['kind'],
+        'unless the rule is a default duration',
+        FormatMessage.kindNotDefaultRule,
+      );
     }
     final kind = r.decidedAt(
       o,
@@ -368,13 +388,13 @@ final class _CellTypesReader {
       if (!durationUnit) {
         r.fail(
           o.at('value'),
-          FormatErrorKind.unitMismatch,
+          FormatMessage.defaultRuleUnit,
           'A default duration is a number in s or min.',
         );
       } else if (number.number.isZero) {
         r.fail(
           '${o.at('value')}.number',
-          FormatErrorKind.zeroNumber,
+          FormatMessage.zeroDuration,
           'A duration must be longer than zero.',
         );
       }
@@ -407,8 +427,8 @@ final class _CellTypesReader {
       if (type != null && !typeIds.contains(type)) {
         r.fail(
           '$path.cellType',
-          FormatErrorKind.unknownReference,
-          '"$type" names no cell type of this file.',
+          FormatMessage.levelCellTypeMissing,
+          '${showValue(type)} names no cell type of this file.',
         );
       }
       final limit = level.limit;
@@ -417,9 +437,9 @@ final class _CellTypesReader {
         if (part == null || part.body.limits.isEmpty) {
           r.fail(
             '$path.limit.part',
-            FormatErrorKind.unknownReference,
-            '"${limit.part}" names no part of a worksheet definition that '
-                'has a limit.',
+            FormatMessage.levelPartMissing,
+            '${showValue(limit.part)} names no part of a worksheet '
+                'definition that has a limit.',
           );
         }
       }
@@ -430,7 +450,7 @@ final class _CellTypesReader {
       if (role != null && !roles.add(role)) {
         r.fail(
           '\$.generalRules[$i].defaultFor',
-          FormatErrorKind.duplicateIdentifier,
+          FormatMessage.defaultRuleTwice,
           'Another general rule is already the default of "${role.wire}".',
         );
       }

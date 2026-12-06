@@ -1,13 +1,29 @@
-// The hardest blocks of the real content sheets, written in the format.
-// The STRUCTURE is that of docs/content/sidewinder.md (rows R4, R11, R20,
-// R22, R35, R40, R42, R46, R47) and of
-// tools/content/tests/fixtures/cell-types.md (parts WP3 to WP5, levels LV3
-// to LV5). Every number and text is INVENTED: none is a value of the
-// sheets. Also a model built in Dart, which never went through the decoder.
+// The hardest blocks of the content sheets, written in the format.
+//
+// KEPT from docs/content/sidewinder.md (rows R4, R11, R20, R22, R35, R37,
+// R40, R42, R46, R47): the kind of each row, its keys, which parts are
+// undecided and the number of the question that each waits for, the
+// identifiers of the values (V1, V14, V15, V18), the roles, the ticks, the
+// printed limits and durations as decisions, and the questions that are not
+// in a value (the `Questions` line and the `? (Qn)` of `Source` and `Place`)
+// in `questions`, also on the list L1 (Q30, Q40); the kinds of the sources.
+// CHANGED: the model identifier ("cases"), every text and printed word
+// (invented), every number (invented), most references of the sources
+// (invented); the rows that are not tested here are left out. Nothing is
+// added: no rule, limit or duration that the sheet does not write.
+//
+// KEPT from tools/content/tests/fixtures/cell-types.md (parts WP1 to WP5,
+// levels LV3 to LV5, general rules GR1 and GR2), itself a sample invented
+// for the tests of the sheet script: who fills each part, what it holds,
+// what is undecided, the formulas, the levels and the kinds of the default
+// durations. CHANGED: every number and text. The `Questions` line of LV5 is
+// not carried: questions are carried on a model, a list, a section and a
+// row only.
+//
+// Also a model built in Dart, which never went through the decoder.
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:universal_ccr_checklist/core/numbers/exact_decimal.dart';
-import 'package:universal_ccr_checklist/data/format/cross_file_check.dart';
 import 'package:universal_ccr_checklist/data/format/format_encoder.dart';
 import 'package:universal_ccr_checklist/data/format/format_model.dart';
 import 'package:universal_ccr_checklist/data/format/format_values.dart';
@@ -67,8 +83,10 @@ Map<String, Object?> sheetCasesJson() => {
       'kind': 'checklist',
       'version': 1,
       'madeFrom': ['KEYA', 'KEYB'],
+      'questions': ['cases.Q30', 'cases.Q40'],
       'headers': [
-        // R4: a header of field "other" whose unit and requirement wait.
+        // R4: a header of field "other" whose unit and requirement wait;
+        // its `Questions` line names Q6.
         {
           'id': 'cases.R4',
           'kind': 'header',
@@ -82,6 +100,7 @@ Map<String, Object?> sheetCasesJson() => {
               'required': und('cases.Q10'),
             },
           ],
+          'questions': ['cases.Q6'],
         },
       ],
       'sections': [
@@ -89,7 +108,8 @@ Map<String, Object?> sheetCasesJson() => {
           'id': 'cases.S1',
           'title': null,
           'rows': [
-            // R11: a step that only fills worksheet columns.
+            // R11: a step that only fills worksheet columns; `Source: ?
+            // (Q12)`, `Place: ? (Q12)` and `Questions: Q31`.
             step('cases.R11', 'Invented: fill in column 1 and 2', {
               'tick': 'mandatory',
               'values': <Object?>[],
@@ -100,9 +120,11 @@ Map<String, Object?> sheetCasesJson() => {
                   'columns': ['cases.C1', 'cases.C2'],
                 },
               ],
+              'questions': ['cases.Q12', 'cases.Q31'],
             }),
             // R20: a battery value, its label waiting, and a printed limit
-            // whose word waits: "warning when ? (Q17) <n> V".
+            // whose word waits: "warning when ? (Q17) <n> V"; `Source: ?
+            // (Q16)` and `Place: ? (Q16)`.
             step('cases.R20', 'Check invented battery (>1.35V)', {
               'tick': 'mandatory',
               'values': [
@@ -133,8 +155,10 @@ Map<String, Object?> sheetCasesJson() => {
                 },
               ],
               'hardware': 'always',
+              'questions': ['cases.Q16'],
             }),
-            // R22: "Value V15: ? (Q19)", a value whose parts all wait.
+            // R22: "Value V15: ? (Q19)", a value whose parts all wait;
+            // `Questions: Q10`.
             step('cases.R22', 'Note invented interval: {cases.V15}', {
               'tick': 'mandatory',
               'values': [
@@ -147,9 +171,11 @@ Map<String, Object?> sheetCasesJson() => {
                 },
               ],
               'hardware': 'always',
+              'questions': ['cases.Q10'],
             }),
             // R35: "Value: ? (Q22)", two printed limits whose decisions
-            // wait, a maximum duration from REQUIREMENTS.md and a manual.
+            // wait, a maximum duration from REQUIREMENTS.md and a manual;
+            // `Source: ? (Q21)` and `Place: ? (Q21)`.
             step('cases.R35', 'Perform invented negative check', {
               'tick': 'mandatory',
               'roles': ['negativeCheck'],
@@ -171,10 +197,35 @@ Map<String, Object?> sheetCasesJson() => {
                 },
               ],
               'hardware': 'always',
+              'questions': ['cases.Q21'],
             }),
-            // R40: a value, then a printed limit that judges no typed
-            // number, whose decision waits; and a rule whose first value
-            // waits.
+            // R37: a positive check whose values wait (Q22), two printed
+            // limits whose decisions wait (Q22, Q34), the one `Duration:
+            // default` of the sheet, keep going; `Source: ? (Q23)` and
+            // `Place: ? (Q24)`.
+            step('cases.R37', 'Perform invented positive check', {
+              'tick': 'mandatory',
+              'roles': ['positiveCheck'],
+              'values': und('cases.Q22'),
+              'limitsWithoutValue': [
+                {'undecided': 'cases.Q22', 'printed': 'invented maintain'},
+                {'undecided': 'cases.Q34', 'printed': 'invented pressure'},
+              ],
+              'durations': [
+                {
+                  'default': true,
+                  'keepGoing': true,
+                  'sources': [
+                    {'kind': 'requirements', 'reference': 'invented'},
+                    {'kind': 'arnaud', 'reference': 'P30'},
+                  ],
+                },
+              ],
+              'hardware': 'always',
+              'questions': ['cases.Q23', 'cases.Q24'],
+            }),
+            // R40: a value with no limit, then a printed limit that judges
+            // no typed number, whose decision waits; `Questions: Q9, Q38`.
             step('cases.R40', 'Invented cylinder is full: {cases.V18} BAR', {
               'tick': 'mandatory',
               'values': [
@@ -192,21 +243,11 @@ Map<String, Object?> sheetCasesJson() => {
                   'printed': 'invented cylinder is full.',
                 },
               ],
-              'rules': [
-                {
-                  'level': 'warning',
-                  'first': und('cases.Q35'),
-                  'side': 'low',
-                  'equalRaises': false,
-                  'second': 'cases.V18',
-                  'sources': [
-                    {'kind': 'proposed'},
-                  ],
-                },
-              ],
               'hardware': 'always',
+              'questions': ['cases.Q9', 'cases.Q38'],
             }),
-            // R42: the oxygen flush fills the two other columns.
+            // R42: the oxygen flush fills the two other columns; `Source: ?
+            // (Q26)`, `Place: ? (Q26)` and `Questions: Q31, Q24`.
             step('cases.R42', 'Invented: fill column 3 and 4', {
               'tick': 'mandatory',
               'values': <Object?>[],
@@ -217,9 +258,10 @@ Map<String, Object?> sheetCasesJson() => {
                   'columns': ['cases.C3', 'cases.C4'],
                 },
               ],
+              'questions': ['cases.Q24', 'cases.Q26', 'cases.Q31'],
             }),
             // R46: the tick and the role wait; a printed minimum whose
-            // "keep going" waits.
+            // "keep going" waits; `Questions: Q38`.
             step('cases.R46', 'Pre-breathe for at least 7 invented minutes', {
               'tick': und('cases.Q27'),
               'roles': [und('cases.Q27')],
@@ -237,12 +279,14 @@ Map<String, Object?> sheetCasesJson() => {
                 },
               ],
               'hardware': 'always',
+              'questions': ['cases.Q38'],
             }),
-            // R47: the kind waits.
+            // R47: the kind waits; `Questions: Q38`.
             {
               'id': 'cases.R47',
               'kind': und('cases.Q29'),
               'text': txt('Invented double check before the water'),
+              'questions': ['cases.Q38'],
             },
           ],
         },
@@ -311,6 +355,9 @@ Map<String, Object?> cellCasesJson() => {
           'formula': {
             'dividend': 'cell-types.WP1',
             'divisor': {'number': '6.5'},
+            'sources': [
+              {'kind': 'proposed'},
+            ],
           },
           'shown': {'decimals': 1, 'rounding': 'rounded'},
         },
@@ -332,6 +379,9 @@ Map<String, Object?> cellCasesJson() => {
           'formula': {
             'dividend': 'cell-types.WP2',
             'divisor': 'cell-types.WP1',
+            'sources': [
+              {'kind': 'proposed'},
+            ],
           },
           'shown': {'decimals': und('cell-types.Q2'), 'rounding': 'cut'},
           'limits': [
@@ -348,10 +398,11 @@ Map<String, Object?> cellCasesJson() => {
             und('cell-types.Q2'),
           ],
         },
-        // WP5: everything waits.
+        // WP5: filled by the application; what it holds, its formula and
+        // how it is shown wait.
         {
           'id': 'cell-types.WP5',
-          'filled': und('cell-types.Q2'),
+          'filled': 'application',
           'holds': und('cell-types.Q2'),
           'formula': und('cell-types.Q2'),
           'shown': und('cell-types.Q2'),
@@ -370,32 +421,44 @@ Map<String, Object?> cellCasesJson() => {
         {'kind': 'proposed'},
       ],
     },
+    {
+      'id': 'cell-types.GR2',
+      'what': 'an invented second default',
+      'value': {'number': '29', 'unit': 's'},
+      'kind': 'minimum',
+      'defaultFor': 'positiveCheck',
+      'sources': [
+        {'kind': 'proposed'},
+      ],
+    },
   ],
 };
 
 void main() {
   test('the hard rows of the Sidewinder draft can be written', () {
+    final cells = decodeCellTypesFile(cellCasesJson());
+    expect(cells.errors, isEmpty);
     final result = decodeModelFile(
       sheetCasesJson(),
       origin: ChecklistOrigin.shipped,
+      cellTypes: cells.file!,
+      appTexts: appTextsFile(),
     );
     expect(result.errors, isEmpty);
     final file = result.file!.file;
     expect(deepEquals(copy(encodeModelFile(file)), sheetCasesJson()), isTrue);
-    final cells = decodeCellTypesFile(cellCasesJson());
-    expect(cells.errors, isEmpty);
-    expect(
-      checkModelReferences(
-        file,
-        cellTypes: cells.file!,
-        appTexts: decodeAppTextsFile(appTextsJson()).file!,
-      ),
-      isEmpty,
-    );
-    final rows = file.lists.single.sections.single.rows;
-    final rule = rows[4].rules.single as CompareRule;
-    expect(rule.first, const Undecided<String>('cases.Q35'));
-    expect(rule.second, const Known('cases.V18'));
+    final rows = {
+      for (final r in file.lists.single.sections.single.rows) r.id: r,
+    };
+    // R37: the default duration of the role, kept going, and its open
+    // questions of source and place.
+    final r37 = rows['cases.R37']!;
+    expect(r37.durations.single, isA<DefaultDuration>());
+    expect(r37.questions, ['cases.Q23', 'cases.Q24']);
+    expect(r37.values, const Undecided<List<RowValue>>('cases.Q22'));
+    // R40 writes no rule, as the sheet.
+    expect(rows['cases.R40']!.rules, isEmpty);
+    expect(rows['cases.R40']!.questions, ['cases.Q9', 'cases.Q38']);
   });
 
   test('the hard blocks of the cell types sheet can be written', () {
@@ -404,25 +467,11 @@ void main() {
     final parts = result.file!.definitions.single.parts;
     expect(parts[2].body.filled.isKnown, isFalse);
     expect(parts[2].body.holds!.valueOrNull!.required, isA<Undecided<bool>>());
+    expect(parts[4].body.filled, const Known(FilledBy.application));
+    expect(parts[4].body.holds, const Undecided<Holds>('cell-types.Q2'));
     expect(
       deepEquals(copy(encodeCellTypesFile(result.file!)), cellCasesJson()),
       isTrue,
-    );
-  });
-
-  test('an undecided rule identifier still has its other one checked', () {
-    final json = mutate(
-      sheetCasesJson(),
-      r'$.lists[0].sections[0].rows[4].rules[0].second',
-      'cases.V99',
-    );
-    final errors = decodeModelFile(
-      json,
-      origin: ChecklistOrigin.shipped,
-    ).errors;
-    expect(
-      errors.single.path,
-      r'$.lists[0].sections[0].rows[4].rules[0].second',
     );
   });
 
@@ -497,7 +546,7 @@ void main() {
         ),
       ],
     );
-    final result = decodeModelFile(
+    final result = decodeModelFileAlone(
       encodeModelFile(built),
       origin: ChecklistOrigin.created,
     );

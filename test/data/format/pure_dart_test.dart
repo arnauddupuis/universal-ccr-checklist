@@ -1,6 +1,7 @@
 // lib/data/format must stay pure Dart, so that the generator of the shipped
 // files (a command-line tool of the next wave) can use the same decoder and
-// encoder with `dart run`.
+// encoder with `dart run`; it holds no number of a content sheet; and the
+// two scans of the text of a file never throw.
 
 import 'dart:io';
 
@@ -49,5 +50,88 @@ void main() {
       );
       expect(findDuplicateKeys('"just a string"'), isEmpty);
     });
+
+    test('are found deep in a file, with the path of each step', () {
+      final text =
+          '{"a":${'[' * 50}{"k":1,"k":2}${']' * 50},'
+          '"b":[0,{"c":[{},{"d":1,"d":2}]}]}';
+      expect(findDuplicateKeys(text), [
+        '\$.a${'[0]' * 50}.k',
+        r'$.b[1].c[1].d',
+      ]);
+    });
+
+    test('the scans never throw, on any text', () {
+      for (final text in [
+        '{"a',
+        '"abc',
+        ',',
+        '}]',
+        '{"a":1,',
+        r'{"\',
+        '[,,,]',
+        '',
+      ]) {
+        expect(() => findDuplicateKeys(text), returnsNormally, reason: text);
+        expect(() => nestsDeeperThan(text, 2), returnsNormally, reason: text);
+      }
+    });
+
+    test('the depth is counted outside strings, and the scan stops past the '
+        'bound', () {
+      expect(nestsDeeperThan('[[["[[[[[[["]]]', 3), isFalse);
+      expect(nestsDeeperThan('[[[[]]]]', 3), isTrue);
+      expect(nestsDeeperThan('{"a":{"b":{}}}', 3), isFalse);
+      expect(nestsDeeperThan('[' * 1000000, 64), isTrue);
+    });
+  });
+
+  test('no number of a limit, a duration or a formula of a content sheet is '
+      'written in lib/data/format', () {
+    // The numbers are read from the lines of docs/content that give a
+    // limit, a duration, a general rule or a formula: the quoted printed
+    // words, and the decisions once their `? (Qn)` are removed. Whole
+    // numbers below 10 are left out: they are counts and indexes of the
+    // code everywhere.
+    final number = RegExp(r'[0-9]*\.?[0-9]+');
+    final numbers = <String>{};
+    for (final sheet in Directory(
+      'docs/content',
+    ).listSync().whereType<File>()) {
+      final name = sheet.uri.pathSegments.last;
+      if (!name.endsWith('.md') ||
+          name == 'FORMAT.md' ||
+          name == 'VALIDATIONS.md') {
+        continue;
+      }
+      for (final line in sheet.readAsLinesSync()) {
+        final m = RegExp(
+          r'^\s*- (Printed limit|Printed duration|Limit|Limit V\d+|Duration|'
+          r'Value|Formula): (.*)$',
+        ).firstMatch(line);
+        if (m == null) continue;
+        final printed = m[1]!.startsWith('Printed');
+        final value = m[2]!;
+        final part = printed
+            ? (value.contains('"') ? value.substring(value.indexOf('"')) : '')
+            : value.replaceAll(RegExp(r'\? \(Q\d+\)'), '');
+        for (final n in number.allMatches(part)) {
+          final text = n[0]!;
+          if (!text.contains('.') && int.parse(text) < 10) continue;
+          numbers.add(text);
+        }
+      }
+    }
+    expect(numbers, isNotEmpty);
+    final code = Directory('lib/data/format')
+        .listSync(recursive: true)
+        .whereType<File>()
+        .map((f) => (f.path, f.readAsStringSync()));
+    for (final n in numbers) {
+      final token = RegExp('(?<![0-9.])${RegExp.escape(n)}(?![0-9])');
+      for (final (path, text) in code) {
+        expect(token.hasMatch(text), isFalse, reason: '$n in $path');
+      }
+    }
   });
 }
