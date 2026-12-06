@@ -975,8 +975,11 @@ void main() {
         );
         r.answer('R12', AnswerState.passed, held: const Duration(seconds: 12));
       },
-      ['critical/timedTestStopped/cell-types.GR11 @R12'],
-      line: r'''| R11.60 | FIELD-58 | GR11 made critical; the file and the row of R11.59, held 12 s | critical / timedTestStopped / `cell-types.GR11`, and nothing not judged: no level is above critical, so the pre-breathe cannot make it higher, whatever its rule (decision 9.48, as R11.50) | `critical/timedTestStopped/cell-types.GR11 @R12` |''',
+      [
+        'critical/timedTestStopped/cell-types.GR11 @R12',
+        'nj cell-types.GR10/trial.Q37 raise @R12',
+      ],
+      line: r'''| R11.60 | FIELD-58 | GR11 made critical; the file and the row of R11.59, held 12 s | critical / timedTestStopped / `cell-types.GR11`; and not judged `cell-types.GR10`, question `trial.Q37`, wouldRaise true, also at the highest level: under the answers where the pre-breathe is short, its rule cannot be read and nothing can be told (a short role whose general rule cannot be read is not judged, rule 6), so the critical warning is not what every answer gives (decision 9.48) | `critical/timedTestStopped/cell-types.GR11 @R12`; `nj cell-types.GR10/trial.Q37 raise @R12` |''',
     ),
     RuleRow(
       'R11.61',

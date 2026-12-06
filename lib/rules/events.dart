@@ -138,9 +138,9 @@ typedef _Raised = ({WarningLevel level, GeneralRule rule});
 /// (at equal levels, the first in the order of the answers), with an entry
 /// not judged ("is it higher?") for the part named by decision 9.34, for
 /// every open part beside a raised rule that would raise a higher one
-/// ([EventAnswer.open]; a rule that cannot be read counts as one that may
-/// be higher, unless no level is above the warning's), and for every open
-/// general rule whose answers may
+/// ([EventAnswer.open]; or whose rule cannot be read, so that under its
+/// answers nothing can be told), and for every open general rule whose
+/// answers may
 /// make it higher (9.40), one entry for one question; or not judged, keyed
 /// by the general rule of the first answer that raises or cannot be told.
 ///
@@ -195,19 +195,13 @@ RunJudgement judgeEvent({
         }
       }
       named.add(top!.rule.id);
-      // Whether a level above that of the warning exists at all.
-      final topLevel = top.level;
-      final topIsHighest = !WarningLevel.values.any(
-        (l) => lowerLevel(topLevel, l),
-      );
       for (final o in said.open) {
         final level = levelOf(o.rule);
-        // A rule that cannot be read (absent, or of another form) may hold
-        // a higher level: under the answers where that part raises it, the
-        // level cannot be told (decision D37 (d)), so "is it higher?" is
-        // said, unless no level is above that of the warning (rules.md,
-        // decision 9.48).
-        if ((level == null ? !topIsHighest : lowerLevel(top.level, level)) &&
+        // A rule that cannot be read (absent, or of another form): under the
+        // answers where that part raises it, nothing can be told (decision
+        // D37 (d)), whatever the level of the warning, so it is said beside
+        // it (rules.md, decision 9.48).
+        if ((level == null || lowerLevel(top.level, level)) &&
             !higherOpen.any((h) => h.why == o.why)) {
           higherOpen.add(o);
         }
