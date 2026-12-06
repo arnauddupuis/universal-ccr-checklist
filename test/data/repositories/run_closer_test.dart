@@ -387,6 +387,35 @@ void main() {
     expect(await u.db.verifyRunHash(run), isNull);
   });
 
+  test('an abort whose judgement succeeds writes no row "notJudgedAtClosing" '
+      '(decision D36 (2): only when the run cannot be judged): a clean run '
+      'aborted records no row at all, and a run aborted with warnings records '
+      'its warnings and no such row; both hashes verify', () async {
+    // A clean run: nothing out of range, nothing failed.
+    final u = await _unit();
+    final clean = await u.start(CalendarDate(2024, 6, 15));
+    await u.value(clean, 'R1', 'V1', '45', cell: u.cell1);
+    await u.value(clean, 'R1', 'V1', '45', cell: u.cell2);
+    expect(warningsAtClosing(await u.atClosing(clean)), isEmpty);
+    expect(warningsAtAbort(await u.atClosing(clean)), isEmpty);
+    await u.closer.abort(clean, reason: 'Invented reason');
+    expect((await u.db.run(clean))!.status, RunStatus.aborted);
+    expect(await u.db.warningsOf(clean), isEmpty);
+    expect(await u.db.verifyRunHash(clean), isNull);
+
+    // A run with warnings.
+    final warned = await u.start(CalendarDate(2024, 6, 15));
+    await u.fill(warned);
+    final expected = warningsAtClosing(await u.atClosing(warned));
+    expect(expected, isNotEmpty);
+    expect(warningsAtAbort(await u.atClosing(warned)), expected);
+    await u.closer.abort(warned);
+    final rows = await u.db.warningsOf(warned);
+    expect(_asNew(rows), expected);
+    expect(rows.where((w) => w.cause == 'notJudgedAtClosing'), isEmpty);
+    expect(await u.db.verifyRunHash(warned), isNull);
+  });
+
   test(
     'a fault inside the closing transaction, after the warnings were '
     'written, leaves no warning: the run stays in progress as it was',
