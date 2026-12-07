@@ -7,6 +7,8 @@
 // it is not zero (decision D44 (y)); the change of a cell is dated today by
 // default. INVENTED data (test/support/units_fixtures.dart). Engineering of
 // the screens; the requirements are named in the tests of the screens.
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:universal_ccr_checklist/core/dates/app_day.dart';
 import 'package:universal_ccr_checklist/core/dates/parse_result.dart';
@@ -511,6 +513,33 @@ void main() {
         units.correctedCells.single.installationDate,
         CalendarDate(2024, 11, 1),
       );
+    });
+
+    test('a second confirmation while the first one is written writes '
+        'nothing more (decision D56 (e))', () async {
+      units
+        ..cells = {51: _cell(51, installed: CalendarDate(2025, 1, 1))}
+        ..recordedBefore = 2
+        ..holdWrites = Completer<void>();
+      final model = CellFormViewModel.correct(
+        diver: data,
+        cellId: 51,
+        day: day,
+        log: log,
+      );
+      addTearDown(model.dispose);
+      await model.start();
+      model.typeInstalled(Parsed(CalendarDate(2025, 3, 1)));
+      expect(await model.save(), isA<CellAsks>());
+      final first = model.confirmSave();
+      await _settle();
+      expect(model.busy, isTrue);
+      expect(await model.confirmSave(), isA<CellStays>());
+      expect(await model.save(), isA<CellStays>());
+      units.holdWrites!.complete();
+      expect(await first, isA<CellSaved>());
+      expect(units.writesAsked, 1);
+      expect(units.correctedCells, hasLength(1));
     });
 
     test('the number is not asked when the installation date is emptied or '
