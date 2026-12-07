@@ -64,6 +64,18 @@ Future<void> _openDialog(WidgetTester tester, int id) async {
   expect(find.byType(LevelDialog), findsOneWidget);
 }
 
+/// The two opposed buttons of each state.
+final Map<String, (Key, Key)> _buttons = {
+  'the dialog with a message': (
+    const Key('levelCancel'),
+    const Key('levelSave'),
+  ),
+  'the question before leaving': (
+    const Key('levelStay'),
+    const Key('levelLeave'),
+  ),
+};
+
 /// The dialog on top.
 Finder _top() => find.byType(AlertDialog).last;
 
@@ -83,6 +95,22 @@ void _expectNoTextCut(WidgetTester tester) {
       reason: '"$text" is cut in height',
     );
   }
+}
+
+/// [first] and [second] are 24 dp or more apart, in the direction in
+/// which they stand one after the other.
+void _expectApart(WidgetTester tester, Key first, Key second) {
+  final a = tester.getRect(find.byKey(first));
+  final b = tester.getRect(find.byKey(second));
+  final stacked = a.bottom <= b.top || b.bottom <= a.top;
+  final gap = stacked
+      ? (b.top >= a.bottom ? b.top - a.bottom : a.top - b.bottom)
+      : (b.left >= a.right ? b.left - a.right : a.left - b.right);
+  expect(
+    gap,
+    greaterThanOrEqualTo(24),
+    reason: '${stacked ? 'stacked' : 'side by side'}: $a and $b',
+  );
 }
 
 void main() {
@@ -123,11 +151,31 @@ void main() {
     }
   }
 
+  for (final MapEntry(key: state, value: open) in _states.entries) {
+    testWidgets('$state, at the text size of the phone: the two opposed '
+        'buttons stand 24 dp or more apart (rule R1.5; decision D56 (d))', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await startApp(
+        tester,
+        storeWithDisclaimerSkipped(),
+        data: fixtureLevelsData(),
+      );
+      await open(tester);
+      final (first, second) = _buttons[state]!;
+      _expectApart(tester, first, second);
+    });
+  }
+
   for (final locale in AppLocalizations.supportedLocales) {
     for (final MapEntry(key: state, value: open) in _states.entries) {
       testWidgets('$state, ${locale.languageCode}: at 200% text size on a '
           'small phone, nothing overflows and no text of the dialog is cut, '
-          'from its top to its end', (tester) async {
+          'from its top to its end; the two opposed buttons stand 24 dp or '
+          'more apart (rule R1.5; decision D56 (d))', (tester) async {
         tester.view.physicalSize = const Size(360, 640);
         tester.view.devicePixelRatio = 1;
         tester.platformDispatcher.textScaleFactorTestValue = 2;
@@ -155,6 +203,10 @@ void main() {
           expect(tester.takeException(), isNull);
           _expectNoTextCut(tester);
         }
+        // The two opposed buttons stay 24 dp apart: side by side, or
+        // stacked by the large text (rule R1.5; decision D56 (d)).
+        final (first, second) = _buttons[state]!;
+        _expectApart(tester, first, second);
         // The buttons of the dialog are whole on the screen.
         for (final button
             in find

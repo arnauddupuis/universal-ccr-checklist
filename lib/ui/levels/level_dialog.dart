@@ -152,6 +152,11 @@ class _LevelDialogState extends State<LevelDialog> {
       context: context,
       builder: (c) => AlertDialog(
         scrollable: true,
+        // Two opposed buttons stay 24 dp apart, also when a large text
+        // stacks them (rule R1.5; decision D56 (d)).
+        actionsOverflowButtonSpacing: Theme.of(c)
+            .extension<FieldSizes>()!
+            .opposedActionSpacing,
         content: Text(texts.levelsLeaveQuestion),
         actions: [
           TextButton(
@@ -261,6 +266,9 @@ class _LevelDialogState extends State<LevelDialog> {
     final sizes = Theme.of(context).extension<FieldSizes>()!;
     return AlertDialog(
       scrollable: true,
+      // Two opposed buttons stay 24 dp apart, also when a large text stacks
+      // them (rule R1.5; decision D56 (d)).
+      actionsOverflowButtonSpacing: sizes.opposedActionSpacing,
       title: title,
       content: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
