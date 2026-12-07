@@ -30,6 +30,7 @@ import 'package:universal_ccr_checklist/rules/judge_run.dart';
 import 'package:universal_ccr_checklist/rules/judgement.dart';
 
 import '../../rules/support/trial.dart' as trial;
+import '../db/completion_support.dart';
 import '../db/support.dart' show openLocalDatabaseAt, testFolder;
 import 'support.dart';
 import '../db/support.dart' show shippedAsStored;
@@ -224,6 +225,15 @@ void main() {
     await value('R8', 'C1', '0', about: c2);
 
     // What the rules give for the run, as the closing reads it.
+    // RunCloser refuses a run that the completion rules refuse (task L of
+    // the trip build): what they still ask is answered, with invented
+    // numbers; the record is still compared with what the rules give.
+    await answerWhatCompletionAsks(
+      store,
+      run,
+      numberOf: (step, key, position) =>
+          trialNumbersInsideTheLimits[key] ?? fail(key),
+    );
     final row = (await store.run(run))!;
     final atClosing = db.RunAtClosing(
       run: row,
@@ -395,6 +405,15 @@ void main() {
       number: ExactDecimal.parse('6.0'), // below: the open level
     );
 
+    // RunCloser refuses a run that the completion rules refuse (task L of
+    // the trip build): what they still ask is answered, with invented
+    // numbers; the record is still compared with what the rules give.
+    await answerWhatCompletionAsks(
+      store,
+      run,
+      numberOf: (step, key, position) =>
+          trialNumbersInsideTheLimits[key] ?? fail(key),
+    );
     final row = (await store.run(run))!;
     final atClosing = db.RunAtClosing(
       run: row,

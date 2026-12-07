@@ -1519,14 +1519,16 @@ void main() {
           ),
           values,
         ),
-        (DataChange({DataArea.runs}, unitId: s.unitId), '1'),
+        // A field saved announces what one run holds, not the runs
+        // (task L of the trip build: a keystroke wakes no list of runs).
+        (DataChange({DataArea.runContent}, unitId: s.unitId), '1'),
       );
       expect(
         await next(
           () => db.saveRunText(run, RunTextField.notes, 'Invented note'),
           () async => '${(await db.run(run))!.notes}',
         ),
-        (DataChange({DataArea.runs}, unitId: s.unitId), 'Invented note'),
+        (DataChange({DataArea.runContent}, unitId: s.unitId), 'Invented note'),
       );
       // The other writes of a run each announce the unit of the run too
       // (review of the corrections, edits and overlap, S4).
@@ -1538,7 +1540,11 @@ void main() {
             return '${row.date.format()} ${row.time}';
           },
         ),
-        (DataChange({DataArea.runs}, unitId: s.unitId), '2026-01-03 null'),
+        // The date is a field, and orders a list of the runs.
+        (
+          DataChange({DataArea.runs, DataArea.runContent}, unitId: s.unitId),
+          '2026-01-03 null',
+        ),
       );
       Future<String> answer() async {
         final row = (await db.answersOf(run))
@@ -1552,7 +1558,7 @@ void main() {
           answer,
         ),
         (
-          DataChange({DataArea.runs}, unitId: s.unitId),
+          DataChange({DataArea.runContent}, unitId: s.unitId),
           '${StepState.passed} null',
         ),
       );
@@ -1567,7 +1573,7 @@ void main() {
           answer,
         ),
         (
-          DataChange({DataArea.runs}, unitId: s.unitId),
+          DataChange({DataArea.runContent}, unitId: s.unitId),
           '${StepState.passed} ${const Duration(seconds: 7)}',
         ),
       );

@@ -1243,6 +1243,7 @@ void main() {
           DataArea.catalogue => isTrue,
           DataArea.settings ||
           DataArea.runs ||
+          DataArea.runContent ||
           DataArea.cellNotifications => isFalse,
         }, reason: area.name);
       }
