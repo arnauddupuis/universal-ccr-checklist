@@ -13,6 +13,8 @@ import 'package:universal_ccr_checklist/data/format/format_model.dart'
     as format;
 import 'package:universal_ccr_checklist/data/format/format_values.dart'
     show Known;
+import 'package:universal_ccr_checklist/data/format/shared_decoders.dart'
+    show decodeCellTypesFileText;
 import 'package:universal_ccr_checklist/data/repositories/level_editor.dart';
 import 'package:universal_ccr_checklist/data/repositories/run_starter.dart';
 import 'package:universal_ccr_checklist/data/seeding/frozen_copies.dart';
@@ -20,10 +22,21 @@ import 'package:universal_ccr_checklist/data/seeding/seeding.dart'
     show shippedRowsOf;
 import 'package:universal_ccr_checklist/data/seeding/shipped_content.dart';
 
-import '../db/support.dart' show databaseFile, openIn, testFolder;
+import '../db/support.dart'
+    show databaseFile, openIn, shippedAsStored, testFolder;
 import '../seeding/seeding_test.dart'
     show definitionsOfModel, levelOf, modelOf, seedFiles;
 import '../seeding/support.dart';
+
+/// Throws a [RefusalException] for [refusal].
+Matcher _refused(Refusal refusal) => throwsA(
+  isA<RefusalException>().having((e) => e.refusal, 'refusal', refusal),
+);
+
+/// The invented cell types file with the limit of its level [index] (LV1 is
+/// 0, LV5 is 4) changed at [path] to [value]: a TEST FIXTURE.
+Map<String, Object?> _changed(int index, String path, Object? value) =>
+    mutate(cellTypesJson(), '\$.levels[$index].limit.$path', value);
 
 /// A database seeded with the invented files, a unit of the model `trial`
 /// and its list `trial.L1`.
@@ -127,21 +140,45 @@ void main() {
       ),
     ]) {
       await expectLater(
-        s.db.editLevel(lv1.id!, limit),
+        s.db.editLevel(
+          lv1.id!,
+          limit,
+          shipped: await shippedAsStored(s.db, lv1.id!),
+        ),
         throwsArgumentError,
         reason: '$limit',
       );
     }
+    // The limit of a part: not edited as a level.
     final lv3 = await levelOf(s.db, 'cell-types.LV3');
+    await expectLater(
+      s.editor.editNumber(lv3.id!, ExactDecimal.parse('6.25')),
+      throwsArgumentError,
+    );
+    await expectLater(
+      s.db.editLevel(
+        lv3.id!,
+        like(),
+        shipped: await shippedAsStored(s.db, lv3.id!),
+      ),
+      throwsArgumentError,
+    );
+    // A level that the sheet left undecided: a refusal that a screen can
+    // explain (decision D40 (i)).
     final lv4 = await levelOf(s.db, 'cell-types.LV4');
     expect(lv4.limit, const UndecidedLevel());
-    for (final id in [lv3.id!, lv4.id!]) {
-      await expectLater(
-        s.editor.editNumber(id, ExactDecimal.parse('6.25')),
-        throwsArgumentError,
-      );
-      await expectLater(s.db.editLevel(id, like()), throwsArgumentError);
-    }
+    await expectLater(
+      s.editor.editNumber(lv4.id!, ExactDecimal.parse('6.25')),
+      _refused(Refusal.levelNotDecided),
+    );
+    await expectLater(
+      s.db.editLevel(
+        lv4.id!,
+        like(),
+        shipped: await shippedAsStored(s.db, lv4.id!),
+      ),
+      _refused(Refusal.levelNotDecided),
+    );
     expect(await s.db.levels(), before);
     await expectLater(
       s.editor.editNumber(999, ExactDecimal.parse('1')),
@@ -258,5 +295,214 @@ void main() {
     );
     await expectLater(s.db.resetLevel(999, shippedLv1), throwsStateError);
     expect((await levelOf(s.db, 'cell-types.LV1')).id, lv1.id);
+  });
+
+  group('an edit is compared with the SHIPPED level (decision D41 (d))', () {
+    /// The level [key] as a run started now would freeze it: the copy that
+    /// `RunStarter` builds, read back.
+    Future<format.CellLevel> frozenNow(_Seeded s, String key) async {
+      final copies = frozenCopiesOf(
+        s.content,
+        await s.db.currentLevels(),
+        await s.db.cellTypes(),
+      );
+      return decodeCellTypesFileText(copies.cellTypesJson).file!.levels
+          .singleWhere((l) => l.id == key);
+    }
+
+    bool isTheUsers(format.CellLevel level) =>
+        level.limit.sources.length == 1 &&
+        level.limit.sources.single.kind == format.SourceKind.user;
+
+    test('a sheet that changes the level word, the side or the edge of an '
+        'edited level, or leaves it undecided: the edit is set aside, kept in '
+        'its row, and a new run freezes the shipped level; the editor shows '
+        'the shipped value, the diver\'s number and that the edit is set '
+        'aside; the sheet back as it was: the edit applies again; a run in '
+        'progress keeps its own copy through every seeding', () async {
+      final s = await _seed();
+      final lv1 = await levelOf(s.db, 'cell-types.LV1');
+      await s.editor.editNumber(lv1.id!, ExactDecimal.parse('6.25'));
+      var view = await s.editor.level(lv1.id!);
+      expect(view.edit, LevelEdit.applies);
+      expect(view.diversNumber, ExactDecimal.parse('6.25'));
+      expect(
+        (view.shipped!.limit as BoundLevel).value,
+        ExactDecimal.parse('7.5'),
+      );
+      expect(view.editable, isTrue);
+      final run = await s.start();
+      final copy = (await s.db.run(run))!.cellTypesJson;
+      final edited = (await levelOf(s.db, 'cell-types.LV1')).limit;
+
+      for (final (what, cellTypes) in [
+        ('the level word', _changed(0, 'level', 'warning')),
+        ('the side', _changed(0, 'side', 'high')),
+        ('the edge', _changed(0, 'numberRaises', true)),
+        (
+          'left undecided',
+          mutate(cellTypesJson(), r'$.levels[0].limit', und('cell-types.Q2')),
+        ),
+      ]) {
+        await s.reseed(inventedFiles(cellTypes: cellTypes));
+        final stored = await levelOf(s.db, 'cell-types.LV1');
+        expect(stored.edited, isTrue, reason: what);
+        expect(stored.limit, edited, reason: what);
+        view = await s.editor.level(lv1.id!);
+        expect(view.edit, LevelEdit.setAside, reason: what);
+        expect(view.diversNumber, ExactDecimal.parse('6.25'), reason: what);
+        expect(view.shipped, await s.editor.shippedOf(lv1.id!), reason: what);
+        final frozen = await frozenNow(s, 'cell-types.LV1');
+        expect(isTheUsers(frozen), isFalse, reason: what);
+        final shippedNow = s.content.cellTypes.levels.singleWhere(
+          (l) => l.id == 'cell-types.LV1',
+        );
+        expect(frozen.limit, shippedNow.limit, reason: what);
+        expect((await s.db.run(run))!.cellTypesJson, copy, reason: what);
+      }
+      expect(
+        (await s.editor.level(lv1.id!)).shipped!.limit,
+        const UndecidedLevel(),
+      );
+      expect((await s.editor.level(lv1.id!)).editable, isFalse);
+
+      // The sheet back as it was when the diver edited the number: the edit
+      // was made for exactly that level, and applies again.
+      await s.reseed(inventedFiles());
+      expect((await s.editor.level(lv1.id!)).edit, LevelEdit.applies);
+      final again = await frozenNow(s, 'cell-types.LV1');
+      expect(isTheUsers(again), isTrue);
+      expect(
+        (again.limit as format.BoundLimit).number,
+        Known(ExactDecimal.parse('6.25')),
+      );
+
+      // The run in progress kept the copy it started with, with the edit.
+      await s.db.completeRun(run);
+      expect((await s.db.run(run))!.cellTypesJson, copy);
+      expect(
+        await s.frozenNumber(run, 'cell-types.LV1'),
+        Known(ExactDecimal.parse('6.25')),
+      );
+    });
+
+    test('a sheet that changes the unit of an edited level (years to months, '
+        'of the same quantity): the edit is set aside; a new edit takes the '
+        'unit of the shipped level and applies', () async {
+      final s = await _seed();
+      final lv5 = await levelOf(s.db, 'cell-types.LV5');
+      await s.editor.editNumber(lv5.id!, ExactDecimal.parse('4'));
+      expect((await s.editor.level(lv5.id!)).edit, LevelEdit.applies);
+      await s.reseed(inventedFiles(cellTypes: _changed(4, 'unit', 'months')));
+      expect((await s.editor.level(lv5.id!)).edit, LevelEdit.setAside);
+      final frozen = await frozenNow(s, 'cell-types.LV5');
+      expect(isTheUsers(frozen), isFalse);
+      expect(
+        (frozen.limit as format.BoundLimit).unit,
+        const Known(format.FormatUnit.months),
+      );
+      await s.editor.editNumber(lv5.id!, ExactDecimal.parse('40'));
+      final stored = (await levelOf(s.db, 'cell-types.LV5')).limit;
+      expect((stored as BoundLevel).unit, 'months');
+      expect((await s.editor.level(lv5.id!)).edit, LevelEdit.applies);
+      expect(isTheUsers(await frozenNow(s, 'cell-types.LV5')), isTrue);
+    });
+
+    test('a new edit takes the level word, the side and the edge of the '
+        'shipped level, not those of an edit set aside, and the layer refuses '
+        'the old ones (review of what comes next, P9); a new edit of a level '
+        'whose shipped limit became undecided is refused, and the edit set '
+        'aside stays as it was (P10)', () async {
+      final s = await _seed();
+      final lv1 = await levelOf(s.db, 'cell-types.LV1');
+      await s.editor.editNumber(lv1.id!, ExactDecimal.parse('6.25'));
+      final setAside = (await levelOf(s.db, 'cell-types.LV1')).limit;
+      await s.reseed(
+        inventedFiles(
+          cellTypes: mutate(
+            _changed(0, 'level', 'warning'),
+            r'$.levels[0].limit.side',
+            'high',
+          ),
+        ),
+      );
+      final shipped = (await s.editor.shippedOf(lv1.id!))!;
+      final shippedLimit = shipped.limit as BoundLevel;
+      expect(shippedLimit.level, WarningLevel.warning);
+      expect(shippedLimit.side, LimitSide.high);
+      // The old level word and side, against the shipped level: refused.
+      await expectLater(
+        s.db.editLevel(lv1.id!, setAside, shipped: shipped),
+        throwsArgumentError,
+      );
+      expect((await levelOf(s.db, 'cell-types.LV1')).limit, setAside);
+      await s.editor.editNumber(lv1.id!, ExactDecimal.parse('6.5'));
+      final now = (await levelOf(s.db, 'cell-types.LV1')).limit as BoundLevel;
+      expect(now.level, WarningLevel.warning);
+      expect(now.side, LimitSide.high);
+      expect(now.value, ExactDecimal.parse('6.5'));
+      expect((await s.editor.level(lv1.id!)).edit, LevelEdit.applies);
+
+      await s.reseed(
+        inventedFiles(
+          cellTypes: mutate(
+            cellTypesJson(),
+            r'$.levels[0].limit',
+            und('cell-types.Q2'),
+          ),
+        ),
+      );
+      final before = await s.db.levels();
+      await expectLater(
+        s.editor.editNumber(lv1.id!, ExactDecimal.parse('6.75')),
+        _refused(Refusal.levelNotDecided),
+      );
+      await expectLater(
+        s.db.editLevel(
+          lv1.id!,
+          now,
+          shipped: (await s.editor.shippedOf(lv1.id!))!,
+        ),
+        _refused(Refusal.levelNotDecided),
+      );
+      expect(await s.db.levels(), before);
+      expect((await s.editor.level(lv1.id!)).edit, LevelEdit.setAside);
+    });
+
+    test('the editor lists the levels shipped now, each with its shipped '
+        'value and what its edit does; a level no longer shipped has no '
+        'shipped value and its edit is set aside', () async {
+      final s = await _seed();
+      final lv5 = await levelOf(s.db, 'cell-types.LV5');
+      await s.editor.editNumber(lv5.id!, ExactDecimal.parse('4'));
+      final views = await s.editor.levels();
+      expect(
+        [for (final v in views) v.stored.levelKey],
+        [for (final l in await s.db.currentLevels()) l.levelKey],
+      );
+      for (final v in views) {
+        expect(v.shipped, isNotNull, reason: v.stored.levelKey);
+        expect(
+          v.edit,
+          v.stored.levelKey == 'cell-types.LV5'
+              ? LevelEdit.applies
+              : LevelEdit.notEdited,
+          reason: v.stored.levelKey,
+        );
+      }
+      final withoutLv5 = cellTypesJson();
+      (withoutLv5['levels']! as List<Object?>).removeAt(4);
+      await s.reseed(inventedFiles(cellTypes: withoutLv5));
+      final gone = await s.editor.level(lv5.id!);
+      expect(gone.shipped, isNull);
+      expect(gone.edit, LevelEdit.setAside);
+      expect(gone.editable, isFalse);
+      expect(await s.editor.shippedOf(lv5.id!), isNull);
+      await expectLater(
+        s.editor.editNumber(lv5.id!, ExactDecimal.parse('5')),
+        _refused(Refusal.notShipped),
+      );
+      await expectLater(s.editor.level(999), throwsStateError);
+    });
   });
 }

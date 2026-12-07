@@ -32,6 +32,7 @@ import 'package:universal_ccr_checklist/rules/judgement.dart';
 import '../../rules/support/trial.dart' as trial;
 import '../db/support.dart' show openLocalDatabaseAt, testFolder;
 import 'support.dart';
+import '../db/support.dart' show shippedAsStored;
 
 const field04 =
     'L87: "**Out of range or failed item:** warn and record. The application '
@@ -174,6 +175,7 @@ void main() {
         value: ExactDecimal.parse('41.30'),
         unit: 'mV',
       ),
+      shipped: await shippedAsStored(store, edited.id!),
     );
 
     final run = await RunStarter(database: store, content: content).start(

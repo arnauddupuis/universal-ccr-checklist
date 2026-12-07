@@ -301,9 +301,9 @@ enum Refusal {
   /// installation of the next on the same day do not overlap.
   cellsOverlap,
 
-  /// The sheet has not decided the level, or the limit of a part of a
-  /// worksheet definition holds it: its number is not edited (decision D40
-  /// (i): "A level that the sheet has not decided cannot be edited").
+  /// The shipped level is not decided by its sheet: its number is not
+  /// edited (decision D40 (i): "A level that the sheet has not decided cannot
+  /// be edited"; decision D41 (d)).
   levelNotDecided,
 }
 
@@ -734,6 +734,26 @@ final class UndecidedLevel extends LevelLimit {
   @override
   List<Object?> get _fields => const [];
 }
+
+/// Whether [edit] is the decided limit [shipped] with other numbers only:
+/// the same form (a bound or a tolerance), warning level, side, edges and
+/// unit (decision D40 (i): "the level word, the side and the edge stay those
+/// of the shipped level"; decision D41 (d)). False when [shipped] is the
+/// limit of a part or undecided: such a level is not edited, and an edit of
+/// it does not apply.
+bool sameButTheNumbers(LevelLimit shipped, LevelLimit edit) =>
+    switch ((shipped, edit)) {
+      (final BoundLevel a, final BoundLevel b) =>
+        a.level == b.level &&
+            a.side == b.side &&
+            a.numberRaisesLevel == b.numberRaisesLevel &&
+            a.unit == b.unit,
+      (final ToleranceLevel a, final ToleranceLevel b) =>
+        a.level == b.level &&
+            a.distanceRaisesLevel == b.distanceRaisesLevel &&
+            a.unit == b.unit,
+      _ => false,
+    };
 
 /// One level of the cell types (plan, "Data model": Cell type, "Each level
 /// remembers whether it is the shipped value or was edited by the user").
@@ -2111,25 +2131,37 @@ abstract interface class LocalDatabase {
   /// Gives the level [levelId] the limit [limit], a bound or a tolerance,
   /// marked as edited by the user: the seeding keeps it (the plan,
   /// "Upgrades": "The user's edits of levels are kept, as edits"). Only its
-  /// NUMBER changes (decision D40 (i)): [limit] must be of the form of the
-  /// stored level, with its warning level, its side, whether its number (or
-  /// its distance) raises the level, and its unit; a level that the sheet
-  /// left undecided, and the limit of a part of a worksheet definition, are
-  /// not edited. A run keeps the levels it started with (decision D40 (h)):
-  /// an edit applies from the next run.
+  /// NUMBER changes (decision D40 (i)), and it is compared with the SHIPPED
+  /// level, [shipped] (its place and its limit as the installed application
+  /// ships them), never with the row as stored, which may hold an earlier
+  /// edit (decision D41 (d)): [limit] must be of the form of the shipped
+  /// limit, with its warning level, its side, whether its number (or its
+  /// distance) raises the level, and its unit. A level that the sheet left
+  /// undecided, and the limit of a part of a worksheet definition, are not
+  /// edited. The edit is made for the shipped place (what the level applies
+  /// to, its cell type, its quantity), which the seeding then leaves as it
+  /// is; it applies to a run only while the shipped level at that place is
+  /// decided with the warning level, the side, the edge and the unit of the
+  /// edit (`editApplies` of lib/data/seeding). A run keeps the levels it
+  /// started with (decision D40 (h)): an edit applies from the next run.
   ///
-  /// Throws a [StateError] when there is no such level; an [ArgumentError],
-  /// before anything is written, for a limit that is not a bound or a
-  /// tolerance, a level that is undecided or the limit of a part, a limit
-  /// that differs from the stored one in anything but its numbers, a level
-  /// of a quantity that the file format does not know, a unit that is not
-  /// one of the quantity of the level (docs/step-7/checklist-format.md,
-  /// "The cell types file"), and a number that the file format cannot write
-  /// (a sign, or more characters or digits than the format allows), so that
-  /// every edit can be frozen in a run. The edit is made for the place of
-  /// the level as the row holds it (what it applies to, its cell type, its
-  /// quantity), which the seeding then leaves as it is.
-  Future<void> editLevel(int levelId, LevelLimit limit);
+  /// Throws a [StateError] when there is no such level; a
+  /// [RefusalException] ([Refusal.levelNotDecided]) when the shipped limit
+  /// is undecided; an [ArgumentError], before anything is written, when
+  /// [shipped] is not of that level (another key) or of a cell type that the
+  /// database does not hold, for a limit that is not a bound or a tolerance,
+  /// a shipped limit that is the limit of a part, a limit that differs from
+  /// the shipped one in anything but its numbers, a level of a quantity that
+  /// the file format does not know, a unit that is not one of the quantity
+  /// of the level (docs/step-7/checklist-format.md, "The cell types file"),
+  /// and a number that the file format cannot write (a sign, or more
+  /// characters or digits than the format allows), so that every edit can be
+  /// frozen in a run.
+  Future<void> editLevel(
+    int levelId,
+    LevelLimit limit, {
+    required ShippedLevelRow shipped,
+  });
 
   /// Puts the level [levelId] back to its shipped value, [shipped] (its
   /// place and its limit as the installed application ships them), not

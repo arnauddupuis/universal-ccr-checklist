@@ -110,15 +110,27 @@ void main() {
       final lv3 = await levelOf(s.db, 'cell-types.LV3');
       final before = await s.db.levels();
       await expectLater(
-        s.db.editLevel(lv1.id!, _edit(unit: 'years')),
+        s.db.editLevel(
+          lv1.id!,
+          _edit(unit: 'years'),
+          shipped: await shippedAsStored(s.db, lv1.id!),
+        ),
         throwsArgumentError,
       );
       await expectLater(
-        s.db.editLevel(lv1.id!, _edit(unit: 'V')),
+        s.db.editLevel(
+          lv1.id!,
+          _edit(unit: 'V'),
+          shipped: await shippedAsStored(s.db, lv1.id!),
+        ),
         throwsArgumentError,
       );
       await expectLater(
-        s.db.editLevel(lv3.id!, _edit(unit: '%')),
+        s.db.editLevel(
+          lv3.id!,
+          _edit(unit: '%'),
+          shipped: await shippedAsStored(s.db, lv3.id!),
+        ),
         throwsArgumentError,
       );
       expect(await s.db.levels(), before);
@@ -133,7 +145,11 @@ void main() {
         'back to its quantity, it applies again', () async {
       final s = await _start();
       final lv1 = await levelOf(s.db, 'cell-types.LV1');
-      await s.db.editLevel(lv1.id!, _edit());
+      await s.db.editLevel(
+        lv1.id!,
+        _edit(),
+        shipped: await shippedAsStored(s.db, lv1.id!),
+      );
       expect(
         _isTheUsers(_frozenLevel(await s.runAndRead(), 'cell-types.LV1')),
         isTrue,
@@ -172,7 +188,11 @@ void main() {
         'row and does not apply', () async {
       final s = await _start();
       final lv1 = await levelOf(s.db, 'cell-types.LV1');
-      await s.db.editLevel(lv1.id!, _edit());
+      await s.db.editLevel(
+        lv1.id!,
+        _edit(),
+        shipped: await shippedAsStored(s.db, lv1.id!),
+      );
       await s.reseed(
         inventedFiles(
           cellTypes: _lv1As('linearity', {'part': 'cell-types.WP4'}),
@@ -184,23 +204,28 @@ void main() {
       expect(frozen, s.content.cellTypes.levels.first);
     });
 
-    test('whose shipped value became undecided keeps the user\'s number: the '
-        'edit applies (review of part b, seeding, R4)', () async {
+    test('whose shipped value became undecided is set aside: the run freezes '
+        'the shipped level, undecided, and the edit stays in its row '
+        '(decision D41 (d), which replaces the rule of review R4 of part b, '
+        '"keeps the user\'s number")', () async {
       final s = await _start();
       final lv1 = await levelOf(s.db, 'cell-types.LV1');
-      await s.db.editLevel(lv1.id!, _edit());
+      await s.db.editLevel(
+        lv1.id!,
+        _edit(),
+        shipped: await shippedAsStored(s.db, lv1.id!),
+      );
       await s.reseed(
         inventedFiles(
           cellTypes: _lv1As('millivoltsInAir', und('cell-types.Q2')),
         ),
       );
-      expect((await levelOf(s.db, 'cell-types.LV1')).edited, isTrue);
+      final stored = await levelOf(s.db, 'cell-types.LV1');
+      expect(stored.edited, isTrue);
+      expect(stored.limit, _edit());
       final frozen = _frozenLevel(await s.runAndRead(), 'cell-types.LV1');
-      expect(_isTheUsers(frozen), isTrue);
-      expect(
-        (frozen.limit as format.BoundLimit).number,
-        Known(ExactDecimal.parse('8.25')),
-      );
+      expect(_isTheUsers(frozen), isFalse);
+      expect(frozen.limit, isA<format.UndecidedLimit>());
     });
   });
 
@@ -233,7 +258,11 @@ void main() {
         final lv1 = await levelOf(s.db, 'cell-types.LV1');
         expect(lv1.quantity, 'millivoltsInAir');
         expect(lv1.scope, LevelScope.type);
-        await s.db.editLevel(lv1.id!, _edit());
+        await s.db.editLevel(
+          lv1.id!,
+          _edit(),
+          shipped: await shippedAsStored(s.db, lv1.id!),
+        );
         final edited = await levelOf(s.db, 'cell-types.LV1');
         expect(
           _isTheUsers(_frozenLevel(await s.runAndRead(), 'cell-types.LV1')),
@@ -279,7 +308,11 @@ void main() {
       await s.reseed(inventedFiles(cellTypes: decided));
       final lv4 = await levelOf(s.db, 'cell-types.LV4');
       expect(lv4.scope, LevelScope.undecided);
-      await s.db.editLevel(lv4.id!, _edit());
+      await s.db.editLevel(
+        lv4.id!,
+        _edit(),
+        shipped: await shippedAsStored(s.db, lv4.id!),
+      );
       expect(
         _isTheUsers(_frozenLevel(await s.runAndRead(), 'cell-types.LV4')),
         isTrue,
@@ -324,7 +357,11 @@ void main() {
           final lv1 = await levelOf(s.db, 'cell-types.LV1');
           expect(lv1.scope, scope);
           expect(lv1.quantity, 'millivoltsInAir');
-          await s.db.editLevel(lv1.id!, _edit());
+          await s.db.editLevel(
+            lv1.id!,
+            _edit(),
+            shipped: await shippedAsStored(s.db, lv1.id!),
+          );
           expect(
             _isTheUsers(_frozenLevel(await s.runAndRead(), 'cell-types.LV1')),
             isTrue,
@@ -344,7 +381,11 @@ void main() {
         'is no longer retired and applies again', () async {
       final s = await _start();
       final lv1 = await levelOf(s.db, 'cell-types.LV1');
-      await s.db.editLevel(lv1.id!, _edit());
+      await s.db.editLevel(
+        lv1.id!,
+        _edit(),
+        shipped: await shippedAsStored(s.db, lv1.id!),
+      );
       await s.reseed(
         inventedFiles(
           cellTypes: mutate(
@@ -396,7 +437,11 @@ void main() {
         tolerance(distance: tooLong),
       ]) {
         await expectLater(
-          s.db.editLevel(lv1.id!, limit),
+          s.db.editLevel(
+            lv1.id!,
+            limit,
+            shipped: await shippedAsStored(s.db, lv1.id!),
+          ),
           throwsA(
             isA<ArgumentError>().having(
               (e) => '$e',
@@ -420,14 +465,35 @@ void main() {
       final s = await _start();
       final lv1 = await levelOf(s.db, 'cell-types.LV1');
       final cellTypes = await s.db.cellTypes();
-      for (final limit in <LevelLimit>[
-        _edit(value: '-5'),
-        ToleranceLevel(
-          level: WarningLevel.critical,
-          centre: ExactDecimal.parse('9.00'),
-          distance: ExactDecimal.parse('-1'),
-          distanceRaisesLevel: true,
-          unit: 'mV',
+      // An edit applies only where the shipped level has its form (decision
+      // D41 (d)): the bound against the invented LV1, a bound; the tolerance
+      // against LV1 shipped as an invented tolerance.
+      final other = await openIn(testFolder());
+      addTearDown(other.close);
+      final asTolerance = await seedFiles(
+        other,
+        inventedFiles(
+          cellTypes: _lv1As('millivoltsInAir', {
+            'level': 'critical',
+            'centre': '9.5',
+            'distance': '1',
+            'distanceRaises': true,
+            'unit': 'mV',
+            'sources': src(),
+          }),
+        ),
+      );
+      for (final (content, limit) in <(ShippedContent, LevelLimit)>[
+        (s.content, _edit(value: '-5')),
+        (
+          asTolerance.$1,
+          ToleranceLevel(
+            level: WarningLevel.critical,
+            centre: ExactDecimal.parse('9.00'),
+            distance: ExactDecimal.parse('-1'),
+            distanceRaisesLevel: true,
+            unit: 'mV',
+          ),
         ),
       ]) {
         // As another tool or an older version could have stored it.
@@ -441,7 +507,7 @@ void main() {
           edited: true,
         );
         expect(
-          () => frozenCopiesOf(s.content, [stored], cellTypes),
+          () => frozenCopiesOf(content, [stored], cellTypes),
           throwsA(
             isA<FrozenCopiesException>()
                 .having((e) => e.notWritten, 'notWritten', isNotNull)
@@ -484,7 +550,11 @@ void main() {
       distanceRaisesLevel: true,
       unit: 'mV',
     );
-    await s.db.editLevel(lv1.id!, tolerance);
+    await s.db.editLevel(
+      lv1.id!,
+      tolerance,
+      shipped: await shippedAsStored(s.db, lv1.id!),
+    );
     final frozen = _frozenLevel(await s.runAndRead(), 'cell-types.LV1');
     expect(_isTheUsers(frozen), isTrue);
     expect(frozen.limit, isA<format.ToleranceLimit>());
@@ -533,7 +603,11 @@ void main() {
     );
     expect(content.cellTypes.sheetStatus, format.SheetStatus.sealed);
     final level = await levelOf(db, 'cell-types.LV1');
-    await db.editLevel(level.id!, _edit());
+    await db.editLevel(
+      level.id!,
+      _edit(),
+      shipped: await shippedAsStored(db, level.id!),
+    );
     final mini = await modelOf(db, 'mini');
     final unit = await db.addUnit(
       NewUnit(
@@ -568,6 +642,7 @@ void main() {
         value: ExactDecimal.parse('1'),
         unit: 'years',
       ),
+      shipped: await shippedAsStored(s.db, lv5.id!),
     );
     await s.reseed(
       inventedFiles(

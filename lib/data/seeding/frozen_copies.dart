@@ -23,6 +23,7 @@ import '../format/format_values.dart';
 import '../format/json_duplicate_keys.dart';
 import '../format/model_decoder.dart';
 import '../format/shared_decoders.dart';
+import 'seeding.dart' show levelLimitOf;
 import 'shipped_content.dart';
 
 /// The frozen copies of the two shared files that a run takes when it
@@ -110,13 +111,20 @@ List<CellLevel> appliedLevels(
 /// as edits"), at the place it was made for: what it applies to, its cell
 /// type and its quantity, which the seeding leaves as they were when the
 /// user edited it (review of the correction round of part b, database B2).
-/// It applies while that place is the place of the shipped level (the same
-/// scope, the same cell type, named through [typeKeys], the cell types of
-/// the database by identifier, and the same quantity), while the shipped
-/// limit is a bound, a tolerance or undecided (an edited level whose shipped
-/// value became undecided keeps the user's number), never the limit of a
-/// part of a worksheet definition, and while its unit is one of the shipped
-/// quantity. Otherwise it is left aside, and the shipped level applies.
+///
+/// It applies only while that place is the place of the shipped level (the
+/// same scope, the same cell type, named through [typeKeys], the cell types
+/// of the database by identifier, and the same quantity), and while the
+/// shipped level is decided, a bound or a tolerance, with the warning level,
+/// the side, the edge and the unit of the edit, which are those that the
+/// shipped level had when the diver edited its number (`editLevel` refuses
+/// any other: decision D40 (i)); only the numbers may differ (decision D41
+/// (d)). Otherwise the edit is set aside: the shipped level applies and is
+/// what a run freezes, and the edit stays in its row, never applied while
+/// the sheet differs. A sheet that later ships the level again as it was
+/// when the diver edited it makes the edit apply again, as one that ships a
+/// moved level again at the place of the edit does: the edit was made for
+/// exactly that level.
 bool editApplies(
   CellLevel shipped,
   db.CellTypeLevel edit,
@@ -136,11 +144,12 @@ bool editApplies(
     db.PartLevel() || db.UndecidedLevel() => null,
   };
   if (!samePlace || unit == null) return false;
-  final form = switch (shipped.limit) {
-    BoundLimit() || ToleranceLimit() || UndecidedLimit() => true,
-    PartLimit() || NoLimit() => false,
-  };
-  return form && shipped.quantity.units.any((u) => u.wire == unit);
+  // An undecided shipped level, or the limit of a part, is never the same
+  // but the numbers: the edit does not apply there.
+  if (!db.sameButTheNumbers(levelLimitOf(shipped.limit), edit.limit)) {
+    return false;
+  }
+  return shipped.quantity.units.any((u) => u.wire == unit);
 }
 
 /// The copies a run takes when it starts, from the shipped [content], the

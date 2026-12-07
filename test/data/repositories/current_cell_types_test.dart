@@ -23,6 +23,7 @@ import 'package:universal_ccr_checklist/rules/run_input.dart';
 import '../../rules/support/trial.dart' as trial;
 import '../db/support.dart' show openIn, testFolder;
 import 'support.dart';
+import '../db/support.dart' show shippedAsStored;
 
 void main() {
   late LocalDatabase db;
@@ -97,6 +98,7 @@ void main() {
         value: ExactDecimal.parse('4'),
         unit: 'months',
       ),
+      shipped: await shippedAsStored(db, await levelId('cell-types.LV21')),
     );
     final edited = await current.asTheyApplyNow();
     expect(judged(edited), [

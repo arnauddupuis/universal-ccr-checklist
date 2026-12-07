@@ -407,7 +407,11 @@ void main() {
         value: ExactDecimal.parse('2.5'),
         unit: 'years',
       );
-      await db.editLevel(lv5.id!, edit);
+      await db.editLevel(
+        lv5.id!,
+        edit,
+        shipped: await shippedAsStored(db, lv5.id!),
+      );
       var cellTypes = mutate(
         cellTypesJson(),
         r'$.levels[0].limit.number',
@@ -676,6 +680,7 @@ void main() {
         value: ExactDecimal.parse('8.25'),
         unit: 'mV',
       ),
+      shipped: await shippedAsStored(db, lv1.id!),
     );
     final trial = await modelOf(db, 'trial');
     final unit = await db.addUnit(
@@ -820,6 +825,7 @@ void main() {
         value: ExactDecimal.parse('1'),
         unit: 'years',
       ),
+      shipped: await shippedAsStored(db, lv5.id!),
     );
 
     for (final (i, id) in runIds.indexed) {

@@ -143,6 +143,28 @@ class DriftLocalDatabase implements LocalDatabase {
     return result;
   }
 
+  /// Runs [write], a write of the run [runId], as [_write] does; once it is
+  /// kept, [changes] announces the runs of the unit of that run (review of
+  /// the first wave of M4: a history that listens to one unit).
+  Future<T> _writeOfRun<T>(int runId, Future<T> Function() write) {
+    int? unit;
+    return _write(() async {
+      unit = await _unitOfRun(runId);
+      return write();
+    }, () => DataChange({DataArea.runs}, unitId: unit));
+  }
+
+  /// The unit of the run [runId], or null when there is no such run.
+  Future<int?> _unitOfRun(int runId) async {
+    final runs = _db.runs;
+    final row =
+        await (_db.selectOnly(runs)
+              ..addColumns([runs.unitId])
+              ..where(runs.id.equals(runId)))
+            .getSingleOrNull();
+    return row?.read(runs.unitId);
+  }
+
   @override
   Stream<DataChange> changes() => _changes.stream;
 
@@ -395,7 +417,11 @@ class DriftLocalDatabase implements LocalDatabase {
   );
 
   @override
-  Future<void> editLevel(int levelId, LevelLimit limit) => _write(() async {
+  Future<void> editLevel(
+    int levelId,
+    LevelLimit limit, {
+    required ShippedLevelRow shipped,
+  }) => _write(() async {
     if (limit is! BoundLevel && limit is! ToleranceLevel) {
       throw ArgumentError.value(
         limit.runtimeType,
@@ -404,6 +430,7 @@ class DriftLocalDatabase implements LocalDatabase {
       );
     }
     _storableLevel('level', 'quantity', limit);
+    _storable(shipped.cellTypeKey, 'cellTypeKey');
     // Every number of the edit is one that the checklist file format can
     // write and read back (no sign, no more characters than the format
     // allows, digits that fit its integer: `isFormatDecimal`, the rule of the
@@ -426,31 +453,40 @@ class DriftLocalDatabase implements LocalDatabase {
       _db.cellTypeLevels,
     )..where((l) => l.id.equals(levelId))).getSingleOrNull();
     if (row == null) throw StateError('no level $levelId');
-    // The limit of a part lives in the worksheet definition: the level holds
-    // no number to edit, and a bound written over it would leave the part.
-    if (row.form == 'part') {
+    if (row.levelKey != shipped.levelKey) {
       throw ArgumentError.value(
-        levelId,
-        'levelId',
-        'the limit of this level is that of a part of a worksheet '
-            'definition: it is not edited as a level',
+        shipped.levelKey,
+        'shipped',
+        'not the shipped value of this level',
       );
     }
-    // Only the number of a level is edited (decision D40 (i)): a level that
-    // the sheet left undecided is not, since the user does not decide what
-    // the sheet has not; the warning level, the side, the edge and the unit
-    // stay those of the stored level.
-    if (row.form == 'undecided') {
-      throw ArgumentError.value(
-        levelId,
-        'levelId',
-        'this level is not decided by its sheet: it is not edited',
-      );
+    // The edit is compared with the SHIPPED level, never with the row as
+    // stored, which may hold an earlier edit made for a level that the sheet
+    // has changed since (decision D41 (d)).
+    switch (shipped.limit) {
+      // The limit of a part lives in the worksheet definition: the level
+      // holds no number to edit, and a bound written over it would leave the
+      // part.
+      case PartLevel():
+        throw ArgumentError.value(
+          levelId,
+          'levelId',
+          'the limit of this level is that of a part of a worksheet '
+              'definition: it is not edited as a level',
+        );
+      // The user does not decide what the sheet has not (decision D40 (i)).
+      case UndecidedLevel():
+        throw const RefusalException(
+          Refusal.levelNotDecided,
+          'this level is not decided by its sheet: it is not edited',
+        );
+      case BoundLevel() || ToleranceLevel():
+        break;
     }
-    if (!_sameButTheNumbers(_levelLimit(row), limit)) {
+    if (!sameButTheNumbers(shipped.limit, limit)) {
       throw ArgumentError(
         'only the number of a level is edited: its form, warning level, '
-            'side, edge and unit stay those of the stored level',
+            'side, edge and unit stay those of the shipped level',
         'limit',
       );
     }
@@ -458,7 +494,7 @@ class DriftLocalDatabase implements LocalDatabase {
     // (docs/step-7/checklist-format.md, "The cell types file"), so that the
     // cell types file with the edit decodes.
     final quantity =
-        Quantity.values.where((q) => q.wire == row.quantity).firstOrNull ??
+        Quantity.values.where((q) => q.wire == shipped.quantity).firstOrNull ??
         (throw ArgumentError.value(
           levelId,
           'levelId',
@@ -474,9 +510,37 @@ class DriftLocalDatabase implements LocalDatabase {
         'limit',
       );
     }
-    await (_db.update(_db.cellTypeLevels)..where((l) => l.id.equals(levelId)))
-        .write(_levelColumns(limit).copyWith(edited: const Value(1)));
+    // The edit is made for the shipped place, so that a new edit of a level
+    // that a later sheet moved is not left at the old place.
+    await (_db.update(
+      _db.cellTypeLevels,
+    )..where((l) => l.id.equals(levelId))).write(
+      _levelColumns(limit).copyWith(
+        appliesTo: Value(shipped.scope.storageName),
+        cellTypeId: Value(await _cellTypeIdOf(shipped)),
+        quantity: Value(shipped.quantity),
+        edited: const Value(1),
+      ),
+    );
   }, () => DataChange({DataArea.levels}));
+
+  /// The identifier of the cell type of the shipped level [shipped], or null
+  /// when it applies to every type or to an undecided one. Throws an
+  /// [ArgumentError] for a cell type that the database does not hold.
+  Future<int?> _cellTypeIdOf(ShippedLevelRow shipped) async {
+    if (shipped.scope != LevelScope.type) return null;
+    final type = await (_db.select(
+      _db.cellTypes,
+    )..where((t) => t.typeKey.equals(shipped.cellTypeKey!))).getSingleOrNull();
+    if (type == null) {
+      throw ArgumentError.value(
+        shipped.levelKey,
+        'shipped',
+        'a level of a cell type that the database does not hold',
+      );
+    }
+    return type.id;
+  }
 
   @override
   Future<int> addCell(NewCell cell) => _write(() async {
@@ -728,7 +792,7 @@ class DriftLocalDatabase implements LocalDatabase {
 
   @override
   Future<void> saveRunText(int runId, RunTextField field, String? text) =>
-      _write(() async {
+      _writeOfRun(runId, () async {
         _storable(text, field.name);
         // An empty name, location or buddy is "nothing": a screen that
         // clears the field stores NULL, never a refused empty text (review
@@ -742,11 +806,12 @@ class DriftLocalDatabase implements LocalDatabase {
           RunTextField.location => RunsCompanion(location: value),
           RunTextField.buddy => RunsCompanion(buddy: value),
         });
-      }, () => DataChange({DataArea.runs}));
+      });
 
   @override
   Future<void> saveRunDateTime(int runId, CalendarDate date, ClockTime? time) =>
-      _write(
+      _writeOfRun(
+        runId,
         () => _updateRun(
           runId,
           RunsCompanion(
@@ -754,7 +819,6 @@ class DriftLocalDatabase implements LocalDatabase {
             runTime: Value(time?.format()),
           ),
         ),
-        () => DataChange({DataArea.runs}),
       );
 
   /// Writes [change] on the run [runId] and marks it as changed now.
@@ -785,14 +849,14 @@ class DriftLocalDatabase implements LocalDatabase {
 
   @override
   Future<void> saveStepState(int runId, String stepKey, StepState state) =>
-      _write(() async {
+      _writeOfRun(runId, () async {
         _storable(stepKey, 'stepKey');
         await _touch(runId);
         final id = await _answerId(runId, stepKey);
         await (_db.update(_db.answers)..where((a) => a.id.equals(id))).write(
           AnswersCompanion(state: Value(state.storageName)),
         );
-      }, () => DataChange({DataArea.runs}));
+      });
 
   @override
   Future<void> saveStepTimer(
@@ -800,7 +864,7 @@ class DriftLocalDatabase implements LocalDatabase {
     String stepKey, {
     required DateTime? startedAt,
     required Duration? held,
-  }) => _write(() async {
+  }) => _writeOfRun(runId, () async {
     _storable(stepKey, 'stepKey');
     await _touch(runId);
     final id = await _answerId(runId, stepKey);
@@ -810,7 +874,7 @@ class DriftLocalDatabase implements LocalDatabase {
         heldMs: Value(held?.inMilliseconds),
       ),
     );
-  }, () => DataChange({DataArea.runs}));
+  });
 
   @override
   Future<int> saveValue(
@@ -820,7 +884,7 @@ class DriftLocalDatabase implements LocalDatabase {
     ValueSubject subject = const NoSubject(),
     ExactDecimal? number,
     String? text,
-  }) => _write(() async {
+  }) => _writeOfRun(runId, () async {
     final unscaled = number == null ? null : _scaled(number);
     final cellId = subject is CellSubject ? subject.cellId : null;
     final battery = subject is BatterySubject ? subject.name : null;
@@ -871,14 +935,15 @@ class DriftLocalDatabase implements LocalDatabase {
             batteryName: Value(battery),
           ),
         );
-  }, () => DataChange({DataArea.runs}));
+  });
 
   @override
-  Future<int> recordWarning(NewWarning warning) => _write(() async {
-    _storableWarning(warning);
-    await _touch(warning.runId);
-    return _insertWarning(warning);
-  }, () => DataChange({DataArea.runs}));
+  Future<int> recordWarning(NewWarning warning) =>
+      _writeOfRun(warning.runId, () async {
+        _storableWarning(warning);
+        await _touch(warning.runId);
+        return _insertWarning(warning);
+      });
 
   /// Refuses, before anything is written, a warning whose texts the
   /// database cannot store as given, or whose numbers it cannot hold.
@@ -976,7 +1041,7 @@ class DriftLocalDatabase implements LocalDatabase {
     Object? refusal;
     StackTrace? refusalStack;
     try {
-      await _write(() async {
+      await _writeOfRun(runId, () async {
         _storable(reason, 'reason');
         if (warnings != null) {
           // Refused here for a completed or aborted run (a
@@ -1017,7 +1082,7 @@ class DriftLocalDatabase implements LocalDatabase {
           }
         }
         await _close(runId, status, reason);
-      }, () => DataChange({DataArea.runs}));
+      });
     } catch (_) {
       final refused = refusal;
       if (refused != null) Error.throwWithStackTrace(refused, refusalStack!);
@@ -1277,7 +1342,7 @@ class DriftLocalDatabase implements LocalDatabase {
   /// the rows are deleted here, children first, in one transaction. The
   /// triggers refuse it for a completed or aborted run.
   @override
-  Future<void> cancelRun(int runId) => _write(() async {
+  Future<void> cancelRun(int runId) => _writeOfRun(runId, () async {
     final run = await (_db.select(
       _db.runs,
     )..where((r) => r.id.equals(runId))).getSingleOrNull();
@@ -1290,7 +1355,7 @@ class DriftLocalDatabase implements LocalDatabase {
     )..where((v) => v.runId.equals(runId))).go();
     await (_db.delete(_db.answers)..where((a) => a.runId.equals(runId))).go();
     await (_db.delete(_db.runs)..where((r) => r.id.equals(runId))).go();
-  }, () => DataChange({DataArea.runs}));
+  });
 
   @override
   Future<List<AnswerRow>> answersOf(int runId) => _read(() async {
@@ -2222,23 +2287,7 @@ class DriftLocalDatabase implements LocalDatabase {
             'not the shipped value of this level',
           );
         }
-        final int? cellTypeId;
-        if (shipped.scope == LevelScope.type) {
-          final type =
-              await (_db.select(_db.cellTypes)
-                    ..where((t) => t.typeKey.equals(shipped.cellTypeKey!)))
-                  .getSingleOrNull();
-          if (type == null) {
-            throw ArgumentError.value(
-              shipped.levelKey,
-              'shipped',
-              'a level of a cell type that the database does not hold',
-            );
-          }
-          cellTypeId = type.id;
-        } else {
-          cellTypeId = null;
-        }
+        final cellTypeId = await _cellTypeIdOf(shipped);
         await (_db.update(
           _db.cellTypeLevels,
         )..where((l) => l.id.equals(levelId))).write(
@@ -2662,22 +2711,6 @@ CellTypeLevelsCompanion _levelColumns(LevelLimit limit) => switch (limit) {
     partKey: Value(null),
   ),
 };
-
-/// Whether [edit] is [stored] with other numbers only: the same form, warning
-/// level, side, edges and unit (decision D40 (i)).
-bool _sameButTheNumbers(LevelLimit stored, LevelLimit edit) =>
-    switch ((stored, edit)) {
-      (final BoundLevel a, final BoundLevel b) =>
-        a.level == b.level &&
-            a.side == b.side &&
-            a.numberRaisesLevel == b.numberRaisesLevel &&
-            a.unit == b.unit,
-      (final ToleranceLevel a, final ToleranceLevel b) =>
-        a.level == b.level &&
-            a.distanceRaisesLevel == b.distanceRaisesLevel &&
-            a.unit == b.unit,
-      _ => false,
-    };
 
 /// The limit that the columns of [r] hold.
 LevelLimit _levelLimit(CellTypeLevelRecord r) => switch (r.form) {
