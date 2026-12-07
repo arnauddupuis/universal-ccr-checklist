@@ -194,6 +194,10 @@ Where the labels come from: K = GitHub and tools; N = the sheets of 2026-12-04; 
 
 - Arnaud:
 
+**R8. A checklist dated on the day a cell was changed.** The cell at position 1 of your unit was changed on 2026-03-15: one cell was taken out and another put in that day. You type a paper checklist dated 2026-03-15. Which cell do its millivolts at position 1 belong to?
+
+- Arnaud:
+
 **R5. "So it is decided case by case".** REQUIREMENTS.md, on durations that are a maximum, ends with "so it is decided case by case". Your answer of 2026-12-02 stopped before these words; they were added when it was recorded. Keep them, or strike them?
 
 - Arnaud:
