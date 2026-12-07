@@ -1101,8 +1101,43 @@ void _pluginTests() {
   group('the plugins stay behind our interface:', () {
     test('the adapter is the only file of lib/ that imports '
         'flutter_local_notifications, flutter_timezone or timezone', () {
+      // A directive, from its keyword to its semicolon, that names one of
+      // the packages anywhere: also in the "if (...)" clause of a
+      // conditional import or export (wave-2-review-f-scheduler.md, S2).
       final imports = RegExp(
-        r'''(?:import|export)\s+['"]package:(flutter_local_notifications|flutter_timezone|timezone)/''',
+        r'''^\s*(?:import|export)\b[^;]*?['"]package:(flutter_local_notifications|flutter_timezone|timezone)/''',
+        multiLine: true,
+      );
+      // Fixture texts: a conditional import names the package in its
+      // second address, on one line or on two.
+      expect(
+        imports.hasMatch(
+          "import 'dart:core' if (dart.library.io) "
+          "'package:timezone/timezone.dart';",
+        ),
+        isTrue,
+      );
+      expect(
+        imports.hasMatch(
+          "import 'stub.dart'\n"
+          "    if (dart.library.io) 'package:flutter_timezone/x.dart';",
+        ),
+        isTrue,
+      );
+      expect(
+        imports.hasMatch(
+          "export 'stub.dart' if (dart.library.io) "
+          "'package:flutter_local_notifications/x.dart';",
+        ),
+        isTrue,
+      );
+      expect(
+        imports.hasMatch(
+          "import 'stub.dart' if (dart.library.io) "
+          "'package:universal_ccr_checklist/x.dart';\n"
+          "// package:timezone/ in a comment\n",
+        ),
+        isFalse,
       );
       // An export of the packages is seen as an import is
       // (correction-review-c-notifications.md, S1); a fixture text.
