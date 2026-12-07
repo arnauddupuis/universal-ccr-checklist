@@ -19,6 +19,7 @@
 // test/data/db/kept/kept_file_test.dart on request, never by a run of the
 // tests).
 // Every value is an invented TEST FIXTURE (db/support.dart).
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/drift.dart';
@@ -31,6 +32,7 @@ import 'package:universal_ccr_checklist/data/db/drift_local_database.dart';
 import 'package:universal_ccr_checklist/data/db/local_database.dart';
 import 'package:universal_ccr_checklist/data/db/open_local_database.dart';
 import 'package:universal_ccr_checklist/data/db/schema_upgrade.dart';
+import 'package:universal_ccr_checklist/data/format/format_encoder.dart';
 import 'package:universal_ccr_checklist/data/format/format_model.dart'
     show SourceKind;
 import 'package:universal_ccr_checklist/data/seeding/frozen_copies.dart';
@@ -355,7 +357,10 @@ void expectRowsOfVersion2(File file) {
 
 /// Each of the [count] closed runs of [db] is read from its own row, through
 /// the one entry point of a model file, with the files it froze
-/// (docs/step-7/seeding.md, "What a run freezes").
+/// (docs/step-7/seeding.md, "What a run freezes"), and each of its three
+/// frozen copies is encoded again to the same bytes (decision D31: a later
+/// decoder reads what a build wrote, and reads it the same; decision D50
+/// (d)).
 Future<void> expectEveryClosedRunDecodes(LocalDatabase db, int count) async {
   final closed = [
     for (final unit in await db.units())
@@ -373,6 +378,29 @@ Future<void> expectEveryClosedRunDecodes(LocalDatabase db, int count) async {
       isTrue,
       reason: 'a level the user edited, marked as edited',
     );
+    for (final (what, again, kept) in [
+      (
+        'checklist',
+        formatJsonText(encodeModelFile(frozen.model.file)),
+        run.definitionJson,
+      ),
+      (
+        'cell types',
+        formatJsonText(encodeCellTypesFile(frozen.cellTypes)),
+        run.cellTypesJson,
+      ),
+      (
+        'application texts',
+        formatJsonText(encodeAppTextsFile(frozen.appTexts)),
+        run.appTextsJson,
+      ),
+    ]) {
+      expect(
+        utf8.encode(again),
+        utf8.encode(kept),
+        reason: 'the frozen $what of run ${run.id}, encoded again',
+      );
+    }
   }
 }
 

@@ -16,6 +16,9 @@ const List<bool> _bothBooleans = [false, true];
 /// What [rule], named [key], says of the answers [first] (in [firstUnit])
 /// and [second] (in [secondUnit]). No unit is converted: a comparison needs
 /// the same unit on both answers, a tolerance its own unit on both.
+/// [measuresDiffer]: the two answers do not measure the same thing although
+/// their units are equal (decision D50 (b); rules.md, R9, rule 4), so the
+/// rule is not judged, as for two units that differ.
 LimitCheck judgeAnswerRule(
   AnswerRule rule, {
   required String key,
@@ -23,6 +26,7 @@ LimitCheck judgeAnswerRule(
   required ExactDecimal second,
   required Decided<FormatUnit?> firstUnit,
   required Decided<FormatUnit?> secondUnit,
+  bool measuresDiffer = false,
 }) {
   switch (rule) {
     case UndecidedRule(:final question):
@@ -38,7 +42,7 @@ LimitCheck judgeAnswerRule(
       }
       final unitQuestion = firstQuestion([firstUnit, secondUnit]);
       if (unitQuestion != null) return LimitUnjudged(WaitsFor(unitQuestion));
-      if (firstUnit.valueOrNull != secondUnit.valueOrNull) {
+      if (measuresDiffer || firstUnit.valueOrNull != secondUnit.valueOrNull) {
         return const LimitUnjudged(Because(NotJudgedReason.unitsDiffer));
       }
       // The level, the side and whether two equal answers raise the rule
@@ -86,7 +90,8 @@ LimitCheck judgeAnswerRule(
       final distance = rule.distance.valueOrNull!;
       final unitQuestion = firstQuestion([firstUnit, secondUnit]);
       if (unitQuestion != null) return LimitUnjudged(WaitsFor(unitQuestion));
-      if (unit == null ||
+      if (measuresDiffer ||
+          unit == null ||
           firstUnit.valueOrNull != unit ||
           secondUnit.valueOrNull != unit) {
         return const LimitUnjudged(Because(NotJudgedReason.unitsDiffer));

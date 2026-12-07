@@ -250,6 +250,11 @@ enum NotJudgedReason {
   /// A limit or a rule whose unit is not the unit of what it judges.
   unitsDiffer,
 
+  /// A limit of a column of a worksheet on a part that the application
+  /// fills: a column limits a part only where the diver fills it (the
+  /// decoder refuses such a file, `columnLimitNotDiverAcross`).
+  partNotFilledByDiver,
+
   /// A column names a part, or a worksheet a definition, that the frozen
   /// cell types file does not hold (the decoder refuses such a file).
   notInDefinition,

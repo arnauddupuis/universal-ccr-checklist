@@ -203,13 +203,15 @@ void main() {
       'FIELD-04',
       field04,
       (t, r) {
+        t.w1ColumnLimits['trial.C1'] = c1Limits();
         t.w1ColumnLimits['trial.C3'] = [
           bound(_warning, LimitSide.high, false, '61.3', _mV),
         ];
         r.value('R9', 'C3', '61.4', cell: 1);
       },
       ['warning/valueLimit/trial.C3#limits[0] @R9.C3 c1'],
-      line: r'''| R14.15 | FIELD-04 | column C3 (WP23, the reading in oxygen) given a limit `[0]` warning when above 61.3 mV, and C1 none; C3 = 61.4, cell 1 | warning / valueLimit / `trial.C3#limits[0]`: each column is judged by its own limits only | `warning/valueLimit/trial.C3#limits[0] @R9.C3 c1` |''',
+      check: (j, t, r) => expect(j.warnings.single.limit.number, n('61.3')),
+      line: r'''| R14.15 | FIELD-04 | column C3 (WP23, the reading in oxygen) given a limit `[0]` warning when above 61.3 mV, and C1 its limits; C3 = 61.4, cell 1 | warning / valueLimit / `trial.C3#limits[0]`, number 61.3: each column is judged by its own limits only, never by those of C1 | `warning/valueLimit/trial.C3#limits[0] @R9.C3 c1` |''',
     ),
     RuleRow(
       'R14.16',
@@ -241,6 +243,88 @@ void main() {
       ['nj -/cell-types.Q37 @R8.C1 c2'],
       line: r'''| R14.17 | FIELD-04 | WP21's `filled` made undecided (`cell-types.Q37`; a file that the decoder refuses, `columnLimitNotDiverAcross`); C1 = 56.71, cell 2 | not judged, `what` null, question `cell-types.Q37`, about C1 of R8 (R8, rule 11): the limits of the column are not judged either, with no default | `nj -/cell-types.Q37 @R8.C1 c2` |''',
     ),
+    RuleRow(
+      'R14.18',
+      'FIELD-04',
+      field04,
+      (t, r) {
+        t.changePart('WP21', _withWarningAbove);
+        air(t, r, '58.0', 2);
+      },
+      ['warning/valueLimit/trial.C1#limits[0] @R8.C1 c2'],
+      check: (j, t, r) => expect(j.warnings.single.limit.number, n('56.7')),
+      line: r'''| R14.18 | FIELD-04 | WP21 given a limit `[0]` warning when above 57.9 mV; C1 = 58.0, cell 2 | warning / valueLimit / `trial.C1#limits[0]`, number 56.7: the limit of the column and the limit of the part raise the same level on the same reading, and the column's is recorded (rule 2) | `warning/valueLimit/trial.C1#limits[0] @R8.C1 c2` |''',
+    ),
+    RuleRow(
+      'R14.19',
+      'FIELD-04',
+      field04,
+      (t, r) {
+        t.w1ColumnLimits['trial.C1'] = c1Limits();
+        r.value('R8', 'C1', '56.71', cell: 2, typeKey: 'cell-types.CT99');
+      },
+      [
+        'warning/valueLimit/trial.C1#limits[0] @R8.C1 c2',
+        'nj -/cellTypeUnknown @R8.C1 c2',
+      ],
+      line: r'''| R14.19 | FIELD-04 | C1 = 56.71, cell 2, whose value froze the type `cell-types.CT99`, which the file does not hold | warning / valueLimit / `trial.C1#limits[0]`, and not judged, `what` null, reason `cellTypeUnknown`: the range of the column is the only millivolt check that applies, and the levels of the type are not judged | `warning/valueLimit/trial.C1#limits[0] @R8.C1 c2`; `nj -/cellTypeUnknown @R8.C1 c2` |''',
+    ),
+    RuleRow(
+      'R14.20',
+      'FIELD-04',
+      field04,
+      (t, r) {
+        t.w1ColumnLimits['trial.C1'] = c1Limits();
+        r.typeOfCell.remove(2);
+        r.value('R8', 'C1', '39.49', cell: 2);
+      },
+      [
+        'warning/valueLimit/trial.C1#limits[1] @R8.C1 c2',
+        'nj -/cellTypeUnknown @R8.C1 c2',
+      ],
+      line: r'''| R14.20 | FIELD-04 | C1 = 39.49, cell 2, whose value froze no type | warning / valueLimit / `trial.C1#limits[1]`, and not judged, `what` null, reason `cellTypeUnknown` | `warning/valueLimit/trial.C1#limits[1] @R8.C1 c2`; `nj -/cellTypeUnknown @R8.C1 c2` |''',
+    ),
+    RuleRow(
+      'R14.21',
+      'CELL-31',
+      cell31,
+      (t, r) {
+        air(t, r, '39.5', 2);
+      },
+      [],
+      line: r'''| R14.21 | CELL-31 | C1 = 39.5, cell 2 | none: "below" is not raised by the number itself | none |''',
+    ),
+    RuleRow(
+      'R14.22',
+      'FIELD-04',
+      field04,
+      (t, r) {
+        air(t, r, '56.7', 1);
+      },
+      [],
+      line: r'''| R14.22 | FIELD-04 | C1 = 56.7, cell 1 | none: "above" is not raised by the number itself, and no level of CT21 is raised | none |''',
+    ),
+    RuleRow(
+      'R14.23',
+      'CELL-08',
+      cell08,
+      (t, r) {
+        air(t, r, '39.5', 1);
+      },
+      ['info/valueLimit/cell-types.LV23 @R8.C1 c1'],
+      line: r'''| R14.23 | CELL-08 | C1 = 39.5, cell 1 | info / valueLimit / `cell-types.LV23`: the column is not raised by its number, the level of the cell type is | `info/valueLimit/cell-types.LV23 @R8.C1 c1` |''',
+    ),
+    RuleRow(
+      'R14.24',
+      'FIELD-04',
+      field04,
+      (t, r) {
+        t.w1ColumnLimits['trial.C2'] = [c1Limits().first];
+        r.value('R8', 'C1', '20.66', cell: 2);
+      },
+      ['nj trial.C2#limits[0]/partNotFilledByDiver @R8.C1 c2'],
+      line: r'''| R14.24 | FIELD-04 | column C2 (WP22, filled by the application) given the limit `[0]` of C1 (a file that the decoder refuses, `columnLimitNotDiverAcross`); C1 = 20.66, cell 2 | not judged `trial.C2#limits[0]`, reason `partNotFilledByDiver`, about C1 of R8 (rule 5): the limit is never judged, nor dropped in silence | `nj trial.C2#limits[0]/partNotFilledByDiver @R8.C1 c2` |''',
+    ),
   ]);
 }
 
@@ -249,6 +333,13 @@ PartBody _withCriticalAbove(PartBody b) => PartBody(
   filled: b.filled,
   holds: b.holds,
   limits: [bound(WarningLevel.critical, LimitSide.high, false, '60.1', _mV)],
+);
+
+/// WP21 with an invented limit `[0]` warning when above 57.9 mV.
+PartBody _withWarningAbove(PartBody b) => PartBody(
+  filled: b.filled,
+  holds: b.holds,
+  limits: [bound(_warning, LimitSide.high, false, '57.9', _mV)],
 );
 
 /// One test per row of a decision table.
