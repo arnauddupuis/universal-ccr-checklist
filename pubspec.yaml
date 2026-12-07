@@ -63,6 +63,10 @@ dev_dependencies:
     sdk: flutter
   drift_dev: ^2.35.3
   build_runner: ^2.17.1
+  # The test that keeps the screens off the database layer reads the sources with their static types
+  # (test/data/repositories/screens_reach_the_repositories_test.dart; decision D49 (a)). Pinned to the
+  # version that drift_dev already locked, so that no other package moves.
+  analyzer: 14.7.0
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
