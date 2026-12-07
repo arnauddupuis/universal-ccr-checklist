@@ -640,6 +640,486 @@
   "@unitTitle": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
+  "unitLoading": "Wird geladen…",
+  "@unitLoading": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitFormLeaveQuestion": "Ohne Speichern verlassen?",
+  "@unitFormLeaveQuestion": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitFormLeave": "Ohne Speichern verlassen",
+  "@unitFormLeave": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitFormStay": "Zurück zum Formular",
+  "@unitFormStay": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitModelLabel": "Modell",
+  "@unitModelLabel": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitNoModel": "Es ist kein Modell installiert.",
+  "@unitNoModel": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitModelsReadFailed": "Die Modelle konnten nicht gelesen werden.",
+  "@unitModelsReadFailed": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitCellsNotDecided": "Seine Zellenanzahl ist noch nicht entschieden: Es kann kein Gerät dieses Modells angelegt werden.",
+  "@unitCellsNotDecided": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitNameLabel": "Name",
+  "@unitNameLabel": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitCellCountLabel": "Zellenanzahl",
+  "@unitCellCountLabel": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitCellCount": "{count, plural, =1{1 Zelle} other{{count} Zellen}}",
+  "@unitCellCount": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitOptionsLabel": "Hardware-Optionen",
+  "@unitOptionsLabel": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitOptionFitted": "Eingebaut",
+  "@unitOptionFitted": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitOptionNotFitted": "Nicht eingebaut",
+  "@unitOptionNotFitted": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitOptionNameUnknown": "Option ohne Namen ({key})",
+  "@unitOptionNameUnknown": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitChooseModel": "Wählen Sie ein Modell.",
+  "@unitChooseModel": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitChooseCount": "Wählen Sie eine Zellenanzahl.",
+  "@unitChooseCount": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitChooseOption": "Wählen Sie eingebaut oder nicht eingebaut.",
+  "@unitChooseOption": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitCreate": "Gerät anlegen",
+  "@unitCreate": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitReadFailed": "Dieses Gerät konnte nicht gelesen werden.",
+  "@unitReadFailed": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitModelRetired": "Dieses Modell wird von der Anwendung nicht mehr mitgeliefert.",
+  "@unitModelRetired": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitArchivedNotice": "Archiviert am {date}: Es steht nicht auf dem Startbildschirm, und sein Verlauf bleibt erhalten.",
+  "@unitArchivedNotice": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitInProgressNotice": "Auf diesem Gerät läuft eine Checkliste. Bis sie abgeschlossen oder abgebrochen ist, können seine Zellen, seine Zellenanzahl und seine Optionen nicht geändert werden, und das Gerät kann weder archiviert noch gelöscht werden.",
+  "@unitInProgressNotice": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitOptionsLine": "Hardware-Optionen: {names}",
+  "@unitOptionsLine": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitCellsHeader": "Zellen",
+  "@unitCellsHeader": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitEnterCell": "Zelle eintragen",
+  "@unitEnterCell": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellChange": "Zelle wechseln",
+  "@cellChange": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellMadeOn": "Hergestellt {date}",
+  "@cellMadeOn": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellMadeUnknown": "Herstellungsdatum nicht eingetragen",
+  "@cellMadeUnknown": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellInstalledOn": "Eingebaut am {date}",
+  "@cellInstalledOn": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellInstalledUnknown": "Einbaudatum nicht eingetragen",
+  "@cellInstalledUnknown": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellRemovedOn": "Ausgebaut am {date}",
+  "@cellRemovedOn": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitOpenCell": "Zelle öffnen",
+  "@unitOpenCell": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitPositionSeveralCells": "An dieser Position sind mehrere Zellen eingebaut. Bauen Sie die aus, die nicht mehr im Gerät sind.",
+  "@unitPositionSeveralCells": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitPositionBeyondCount": "Diese Position liegt über der Zellenanzahl des Geräts.",
+  "@unitPositionBeyondCount": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitRemovedHeader": "Ausgebaute Zellen",
+  "@unitRemovedHeader": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitCorrect": "Gerät korrigieren",
+  "@unitCorrect": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitArchive": "Gerät archivieren",
+  "@unitArchive": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitUnarchive": "Gerät zurückholen",
+  "@unitUnarchive": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitDelete": "Gerät löschen",
+  "@unitDelete": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitDeleteNotOffered": "Auf diesem Gerät ist eine Checkliste aufgezeichnet: Es kann archiviert, aber nicht gelöscht werden.",
+  "@unitDeleteNotOffered": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitDeleteQuestion": "Dieses Gerät löschen?",
+  "@unitDeleteQuestion": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitDeleteIrreversible": "{name} und seine Zellen werden gelöscht. Das kann nicht rückgängig gemacht werden.",
+  "@unitDeleteIrreversible": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitDeleteKeep": "Gerät behalten",
+  "@unitDeleteKeep": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitArchivedTitle": "Archivierte Geräte",
+  "@unitArchivedTitle": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitNoArchived": "Es ist kein Gerät archiviert.",
+  "@unitNoArchived": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitArchivedOn": "Archiviert am {date}",
+  "@unitArchivedOn": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitArchivedReadFailed": "Die archivierten Geräte konnten nicht gelesen werden.",
+  "@unitArchivedReadFailed": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitSave": "Gerät speichern",
+  "@unitSave": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitEditArchivedNotice": "Dieses Gerät ist archiviert: Nur sein Name kann korrigiert werden.",
+  "@unitEditArchivedNotice": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitCountBelowCell": "Eine Zelle ist an einer Position über dieser Zellenanzahl eingebaut: Bauen Sie sie zuerst aus.",
+  "@unitCountBelowCell": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellTitle": "Zelle",
+  "@cellTitle": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellNewTitle": "Neue Zelle",
+  "@cellNewTitle": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellReadFailed": "Diese Zelle konnte nicht gelesen werden.",
+  "@cellReadFailed": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellOfUnit": "Gerät: {name}",
+  "@cellOfUnit": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellKindGalvanic": "Galvanische Zelle",
+  "@cellKindGalvanic": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellKindSolidState": "Festkörpersensor",
+  "@cellKindSolidState": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellKindNotDecided": "Art noch nicht entschieden",
+  "@cellKindNotDecided": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellArchivedUnitNotice": "Sein Gerät ist archiviert: Darin wird keine Zelle eingetragen, gewechselt, ausgebaut oder gelöscht. Die Daten seiner Zellen können korrigiert werden.",
+  "@cellArchivedUnitNotice": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellRemovedNotice": "Diese Zelle wurde am {date} ausgebaut: Sie ist nicht mehr im Gerät.",
+  "@cellRemovedNotice": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellAgeHeader": "Heute",
+  "@cellAgeHeader": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDatesHeader": "Altersgrenzen",
+  "@cellDatesHeader": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDatesFromInstallation": "Gezählt ab dem Einbaudatum",
+  "@cellDatesFromInstallation": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDatesFromManufacture": "Gezählt ab dem Herstellungsdatum",
+  "@cellDatesFromManufacture": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDatesFrom": "{level} ab {date}",
+  "@cellDatesFrom": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDatesAtLeastFrom": "{level} oder höher: noch nicht entschieden, ab {date}",
+  "@cellDatesAtLeastFrom": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDatesDayNotDecided": "{level}: Der Tag ist noch nicht entschieden.",
+  "@cellDatesDayNotDecided": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDatesLevelNotDecided": "Ab {date}: Die Stufe ist noch nicht entschieden.",
+  "@cellDatesLevelNotDecided": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDatesNoDay": "Kein Datum, das die Anwendung schreiben kann, erreicht diese Grenze.",
+  "@cellDatesNoDay": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDatesUntil": "{level} bis {date}",
+  "@cellDatesUntil": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDatesEveryDay": "{level} an jedem Tag",
+  "@cellDatesEveryDay": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDatesNoInstallation": "Kein Einbaudatum: nichts, ab dem gezählt werden kann.",
+  "@cellDatesNoInstallation": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDatesNoManufacture": "Kein Herstellungsdatum: nichts, ab dem gezählt werden kann.",
+  "@cellDatesNoManufacture": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDatesNotRead": "Die Daten der Altersgrenzen können nicht gelesen werden.",
+  "@cellDatesNotRead": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellCorrect": "Zelle korrigieren",
+  "@cellCorrect": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellRemove": "Zelle ausbauen",
+  "@cellRemove": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellCorrectRemoval": "Ausbaudatum korrigieren",
+  "@cellCorrectRemoval": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellNotRemoved": "Zelle wieder als eingebaut setzen",
+  "@cellNotRemoved": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellNotRemovedQuestion": "Diese Zelle wieder als eingebaut setzen?",
+  "@cellNotRemovedQuestion": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellNotRemovedText": "Sein Ausbaudatum wird gelöscht.",
+  "@cellNotRemovedText": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellNotRemovedKeep": "Ausgebaut lassen",
+  "@cellNotRemovedKeep": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDelete": "Zelle löschen",
+  "@cellDelete": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDeleteOnlyMistake": "Nur für eine irrtümlich eingetragene Zelle. Eine Zelle, die im Gerät war, wird ausgebaut, nicht gelöscht.",
+  "@cellDeleteOnlyMistake": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDeleteQuestion": "Diese Zelle löschen?",
+  "@cellDeleteQuestion": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDeleteIrreversible": "Die Zelle und ihre Daten werden gelöscht. Das kann nicht rückgängig gemacht werden.",
+  "@cellDeleteIrreversible": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDeleteKeep": "Zelle behalten",
+  "@cellDeleteKeep": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellPositionLine": "Position {position}",
+  "@cellPositionLine": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellPositionLabel": "Position",
+  "@cellPositionLabel": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellTypeLabel": "Zelltyp",
+  "@cellTypeLabel": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellNoTypeOffered": "Es wird kein Zelltyp angeboten.",
+  "@cellNoTypeOffered": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellChooseType": "Wählen Sie einen Zelltyp.",
+  "@cellChooseType": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellManufactureLabel": "Herstellungsdatum, optional",
+  "@cellManufactureLabel": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellManufactureHint": "JJJJ-MM oder JJJJ-MM-TT",
+  "@cellManufactureHint": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellInstallationLabel": "Einbaudatum, optional",
+  "@cellInstallationLabel": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDateHint": "JJJJ-MM-TT",
+  "@cellDateHint": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDateFieldLabel": "Datum",
+  "@cellDateFieldLabel": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDateCalendar": "Kalender öffnen",
+  "@cellDateCalendar": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDateErrorEmpty": "Schreiben Sie ein Datum.",
+  "@cellDateErrorEmpty": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDateErrorShape": "Schreiben Sie das Datum als JJJJ-MM-TT.",
+  "@cellDateErrorShape": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDateErrorYear": "Dieses Jahr kann nicht geschrieben werden.",
+  "@cellDateErrorYear": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDateErrorMonth": "Der Monat geht von 01 bis 12.",
+  "@cellDateErrorMonth": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDateErrorDay": "Diesen Tag gibt es in diesem Monat nicht.",
+  "@cellDateErrorDay": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDateErrorBefore": "Dieses Datum liegt vor dem {date}.",
+  "@cellDateErrorBefore": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDateErrorAfterToday": "Dieses Datum liegt nach heute.",
+  "@cellDateErrorAfterToday": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellManufactureErrorShape": "Schreiben Sie das Datum als JJJJ-MM oder JJJJ-MM-TT.",
+  "@cellManufactureErrorShape": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellManufactureAfterInstallation": "Das Herstellungsdatum liegt nach dem Einbaudatum.",
+  "@cellManufactureAfterInstallation": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellManufactureAfterChange": "Das Herstellungsdatum liegt nach dem Datum des Wechsels.",
+  "@cellManufactureAfterChange": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellSave": "Zelle speichern",
+  "@cellSave": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellRecordedBefore": "{count, plural, one{{count} gespeicherte Checkliste enthält Werte dieser Zelle mit einem Datum vor dem {date}.} other{{count} gespeicherte Checklisten enthalten Werte dieser Zelle mit einem Datum vor dem {date}.}}",
+  "@cellRecordedBefore": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellRecordsUnchanged": "Sie werden nicht geändert.",
+  "@cellRecordsUnchanged": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellSaveNewDate": "Neues Datum speichern",
+  "@cellSaveNewDate": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellInPlace": "Eingebaute Zelle",
+  "@cellInPlace": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellChangeExplanation": "Die eingebaute Zelle wird an diesem Datum als ausgebaut gespeichert und die neue Zelle am selben Datum als eingebaut.",
+  "@cellChangeExplanation": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellChangeDateLabel": "Datum des Wechsels",
+  "@cellChangeDateLabel": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellNewTypeLabel": "Typ der neuen Zelle",
+  "@cellNewTypeLabel": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellNewManufactureLabel": "Herstellungsdatum der neuen Zelle, optional",
+  "@cellNewManufactureLabel": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellChangeNoCell": "An dieser Position ist keine Zelle eingetragen: Tragen Sie sie auf dem Bildschirm des Geräts ein.",
+  "@cellChangeNoCell": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellRemovalLabel": "Ausbaudatum",
+  "@cellRemovalLabel": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellRemoveExplanation": "Die Zelle wird an diesem Datum als ausgebaut gespeichert, und keine Zelle tritt an ihre Stelle. Um eine neue Zelle einzubauen, wechseln Sie stattdessen die Zelle.",
+  "@cellRemoveExplanation": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellSaveRemovalDate": "Ausbaudatum speichern",
+  "@cellSaveRemovalDate": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
   "commonWriteFailed": "Die Änderung konnte nicht gespeichert werden.",
   "@commonWriteFailed": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
