@@ -1782,6 +1782,13 @@ Future<void> f<T>(DiverDeletions deletions, T t, (int, {int b}) r) async {
   k();
 }
 
+// `call` torn off a type parameter bounded by a function type (decision
+// D55 (d); wave-3-last-round-review-g-wall.md, n7).
+void callOf<F extends void Function()>(F f) {
+  final c = f.call;
+  c();
+}
+
 // A type parameter bounded by itself ($_correctionReview, M1).
 T pick<T extends Comparable<T>>(T a, T b) => a.compareTo(b) > 0 ? a : b;
 
