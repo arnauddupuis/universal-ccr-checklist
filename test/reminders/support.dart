@@ -174,8 +174,10 @@ class Bench {
     Set<String> options = const {},
     bool permitted = true,
   }) async {
+    // One open database at a time (drift warns of a second one): a test
+    // that opens a second bench closes the first.
+    await _lastOpen?._close();
     final database = await openIn(testFolder());
-    addTearDown(database.close);
     final modelId = await database.addModel(
       ldb.NewModel(
         modelKey: 'fixture-model',
@@ -213,7 +215,18 @@ class Bench {
       types: FixtureCellTypes(file ?? Trial().cellTypes()),
     );
     bench.phone.permitted = permitted;
+    _lastOpen = bench;
+    addTearDown(bench._close);
     return bench;
+  }
+
+  static Bench? _lastOpen;
+  bool _closed = false;
+
+  Future<void> _close() async {
+    if (_closed) return;
+    _closed = true;
+    await db.close();
   }
 
   final ldb.LocalDatabase db;
