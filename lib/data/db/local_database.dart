@@ -2275,14 +2275,22 @@ abstract interface class LocalDatabase {
   /// The cells of the unit [unitId] installed on [date], by position, then
   /// oldest first: installed on or before [date] (or with no installation
   /// date), and not removed on or before it. Several cells at one position
-  /// are all given (a file of version 1 may hold two installed cells, or two
-  /// cells whose lives overlap, at one position).
+  /// are all given: a file of version 1 may hold two installed cells, or two
+  /// cells whose lives overlap, at one position; and a file of any version
+  /// may hold a cell without an installation date beside a cell dated
+  /// before its removal (below).
   ///
   /// Present behaviour, not decided (question R8 of
   /// docs/step-7/questions-for-arnaud.md, decision D41 (c)): on the day of a
   /// change, the new cell is given, not the cell removed that day. Present
-  /// behaviour, not decided either (question R2): a cell without an
-  /// installation date counts as installed at every date before its removal.
+  /// behaviour, not decided either (question R2, decisions D41 (c) and D42
+  /// (b)): a cell without an installation date counts as installed at every
+  /// date before its removal, and the overlap rule (D41 (b)) compares only
+  /// cells that both have an installation date. So the writes of version 2
+  /// too can put two cells at one position on one date: an undated cell
+  /// removed on 2026-01-01, then a cell added at its position installed on
+  /// 2025-01-01, are both given on 2025-06-01. Milestone M5 settles it
+  /// before it maps the positions of a past checklist to cells.
   Future<List<CellRow>> cellsInstalledAt(int unitId, CalendarDate date);
 
   /// How many completed or aborted runs dated before [date] hold a value

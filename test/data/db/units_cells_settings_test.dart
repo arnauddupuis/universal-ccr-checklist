@@ -720,6 +720,50 @@ void main() {
       },
     );
 
+    test('present behaviour, not decided (R2): a cell without an installation '
+        'date is not compared by the overlap rule, and counts as installed at '
+        'every date before its removal, so two cells can stand at one position '
+        'on one date (decision D42 (b); review of the corrections, probe O2); '
+        'milestone M5 settles it before it maps the positions of a past '
+        'checklist to cells', () async {
+      final (db, s) = await _seeded();
+      final undated = await db.addCell(
+        NewCell(unitId: s.unitId, cellTypeId: s.cellTypeId, position: 2),
+      );
+      await db.setCellRemovalDate(undated, CalendarDate(2026, 1, 1));
+      final dated = await db.addCell(
+        NewCell(
+          unitId: s.unitId,
+          cellTypeId: s.cellTypeId,
+          position: 2,
+          installationDate: CalendarDate(2025, 1, 1),
+        ),
+      );
+      Future<List<int>> at(int position) async => [
+        for (final c in await db.cellsInstalledAt(
+          s.unitId,
+          CalendarDate(2025, 6, 1),
+        ))
+          if (c.position == position) c.id,
+      ];
+      expect(await at(2), [undated, dated]);
+      // The other order: a dated cell removed, then a cell without an
+      // installation date added at its position.
+      final first = await db.addCell(
+        NewCell(
+          unitId: s.unitId,
+          cellTypeId: s.cellTypeId,
+          position: 3,
+          installationDate: CalendarDate(2025, 1, 1),
+        ),
+      );
+      await db.setCellRemovalDate(first, CalendarDate(2026, 1, 1));
+      final later = await db.addCell(
+        NewCell(unitId: s.unitId, cellTypeId: s.cellTypeId, position: 3),
+      );
+      expect(await at(3), [first, later]);
+    });
+
     test('while a checklist is in progress on a unit, no cell of it gets a '
         'removal date and no cell is added to it (decision D41 (a)), each '
         'method alone and the two calls in sequence that put two cells at '
@@ -893,8 +937,7 @@ void main() {
       });
 
       test('a cell changed twice on one day is installed and removed that '
-          'day: it was installed on no day, and overlaps nothing; a cell '
-          'without an installation date is compared with none', () async {
+          'day: it was installed on no day, and overlaps nothing', () async {
         final (db, s) = await _seeded();
         final first = await db.changeCell(
           s.unitId,
@@ -914,18 +957,6 @@ void main() {
         // held by its own test only (decision D42 (c)).
         expect(await at(db, s.unitId, _day(3, 3), 1), [s.cellId]);
         expect(await at(db, s.unitId, _day(3, 5), 1), [second]);
-        final undated = await db.addCell(
-          NewCell(unitId: s.unitId, cellTypeId: s.cellTypeId, position: 2),
-        );
-        await db.setCellRemovalDate(undated, _day(3, 4));
-        await db.addCell(
-          NewCell(
-            unitId: s.unitId,
-            cellTypeId: s.cellTypeId,
-            position: 2,
-            installationDate: _day(1, 1),
-          ),
-        );
       });
 
       test('a file that already holds two cells of one position whose lives '
