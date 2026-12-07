@@ -177,15 +177,30 @@ String _numberOf(ExactDecimal n) => n.toString();
 
 void main() {
   testWidgets(
-    'CELL-07b: every shipped level is listed, and the diver changes '
-    'the number of one through the screen: it applies, the row says so with '
-    'the shipped value, and it goes back to the shipped value. $_configurable',
+    'CELL-07b, the part of its sentence that this test proves: the number '
+    'of a decided level, which the diver edits; the linearity, the third '
+    'limiting factor, is not editable while question F14 (a) is open '
+    '(present behaviour, not decided). Every shipped level is listed, and '
+    'the diver changes the number of one through the screen: it applies, '
+    'the row says so with the shipped value, and it goes back to the '
+    'shipped value. $_configurable',
     (tester) async {
       final scene = await _Scene.open(tester);
       expect(scene.levels, hasLength(scene.content.cellTypes.levels.length));
       for (final level in scene.levels) {
         expect(scene.row(level.stored.id!), findsOneWidget);
       }
+      // Present behaviour, not decided (F14 (a)): the level of the
+      // linearity offers no change.
+      final linearity = scene.level(null, format.Quantity.linearity);
+      expect(linearity.editable, isFalse);
+      expect(
+        find.descendant(
+          of: scene.row(linearity.stored.id!),
+          matching: find.byKey(const Key('levelChange')),
+        ),
+        findsNothing,
+      );
 
       // A level of the millivolts of a galvanic cell in air, which warns.
       final inAir = scene.levels.firstWhere(
