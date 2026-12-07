@@ -405,6 +405,538 @@
   "@settingsTitle": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (a). The title of the settings screen. The anchor of task H: its keys go directly after this one."
   },
+  "settingsLoading": "Opening your settings…",
+  "@settingsLoading": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). In the settings, in place of the name, the units and Metric or Imperial while they are read; the theme and the language are shown at once (task H)."
+  },
+  "settingsReadFailed": "Your settings could not be read.",
+  "@settingsReadFailed": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). In the settings when the diver's settings could not be read, with the button \"Try again\"; the theme and the language still work (task H)."
+  },
+  "settingsNameHeader": "Your name",
+  "@settingsNameHeader": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The heading of the diver's name in the settings. REQUIREMENTS.md, line 165: \"Settings with the user's name\"."
+  },
+  "settingsNameLabel": "Name",
+  "@settingsNameLabel": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The visible label of the field of the diver's name (rule R3.5 of docs/step-5/research/uiux.md). It is saved at each change (decision D44 (q))."
+  },
+  "settingsNameOptional": "Optional",
+  "@settingsNameOptional": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Under the field of the name: the name may stay empty (rule R3.7 of docs/step-5/research/uiux.md; decision D43 (q): a name of spaces is no name)."
+  },
+  "settingsUnitsHeader": "Your units",
+  "@settingsUnitsHeader": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The heading of the diver's units in the settings. REQUIREMENTS.md, line 165: \"its owned CCR units and default one\"."
+  },
+  "settingsNoUnit": "No unit yet.",
+  "@settingsNoUnit": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). In the settings when the diver has no unit that is not archived."
+  },
+  "settingsAddUnit": "Add a unit",
+  "@settingsAddUnit": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The button of the settings that opens the creation of a unit."
+  },
+  "settingsArchivedUnits": "Archived units ({count})",
+  "@settingsArchivedUnits": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The one row of the settings that opens the list of the archived units (decision D44 (j); decision D56 (f)); {count} is how many units are archived. Shown only when one or more is archived.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsDefaultHeader": "Default unit",
+  "@settingsDefaultHeader": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The heading of the choice of the default unit. REQUIREMENTS.md, line 165: \"its owned CCR units and default one\"."
+  },
+  "settingsDefaultOnly": "{name} is your only unit, so it is the default one.",
+  "@settingsDefaultOnly": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). With one unit, in place of a choice (decision D44 (q)); {name} is the name the diver gave the unit. REQUIREMENTS.md, line 165: \"(if only one unit is owned it is the default one)\".",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsDefaultNoneChosen": "None chosen: the unit created first is the default one.",
+  "@settingsDefaultNoneChosen": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). With two units or more, when the diver chose none, or the chosen one was archived or deleted: the application's own rule, decision D40 (c) (\"when none is chosen, or the chosen one is archived or deleted, the unit created first\")."
+  },
+  "settingsThemeHeader": "Theme",
+  "@settingsThemeHeader": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The heading of the choice of the theme. REQUIREMENTS.md, line 165: \"the possibility to select dark/light/system mode\"."
+  },
+  "settingsThemePhone": "Same as the phone",
+  "@settingsThemePhone": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The theme that follows the phone, the default (decision D40 (m)); high contrast follows the phone."
+  },
+  "settingsThemeLight": "Light",
+  "@settingsThemeLight": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The light theme."
+  },
+  "settingsThemeDark": "Dark",
+  "@settingsThemeDark": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The dark theme."
+  },
+  "settingsNotKept": "Applied now, but it could not be kept: it will be lost when the application closes.",
+  "@settingsNotKept": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Under the theme or the language when the choice could not be written: it stays applied until the application closes (decision D43 (i))."
+  },
+  "settingsMeasurementHeader": "Metric or Imperial",
+  "@settingsMeasurementHeader": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The heading of the setting of the units. REQUIREMENTS.md, line 37: \"Units: a setting, Metric or Imperial.\""
+  },
+  "settingsMetric": "Metric",
+  "@settingsMetric": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). REQUIREMENTS.md, line 37: \"Metric or Imperial\"."
+  },
+  "settingsImperial": "Imperial",
+  "@settingsImperial": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). REQUIREMENTS.md, line 37: \"Metric or Imperial\"."
+  },
+  "settingsMeasurementNotChosen": "Not chosen yet.",
+  "@settingsMeasurementNotChosen": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). When the diver has chosen neither: REQUIREMENTS.md gives no default, and neither option is shown selected (docs/step-7/database.md, decision 51)."
+  },
+  "settingsMeasurementNote": "In this version every pressure is typed and shown in bar, also in Imperial: the Imperial setting only changes depths to feet. PO2 is always in bar.",
+  "@settingsMeasurementNote": {
+    "description": "Draft, not validated by Arnaud: not new wording, the sentences of REQUIREMENTS.md, line 37, shortened. Kind (b). Under Metric or Imperial, always (decision D44 (ae)). REQUIREMENTS.md, line 37: \"In the first version every pressure is typed and shown in bar, also in Imperial: the Imperial setting only changes depths to feet. PO2 is always in bar, even for people using imperial units.\""
+  },
+  "settingsLanguageHeader": "Language",
+  "@settingsLanguageHeader": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The heading of the choice of the language. REQUIREMENTS.md, line 165: \"and the language\"."
+  },
+  "settingsLanguagePhone": "Same as the phone ({language})",
+  "@settingsLanguagePhone": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The language that follows the phone, the default (decision D40 (m)); {language} is the name, in its own language, of the language that the application takes from the phone. REQUIREMENTS.md, line 38: \"The application follows the language of the phone.\"",
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsLanguageEnglish": "English",
+  "@settingsLanguageEnglish": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The name of the language in its own language, the same in the five files (decision D44 (t))."
+  },
+  "settingsLanguageFrench": "Français",
+  "@settingsLanguageFrench": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The name of the language in its own language, the same in the five files (decision D44 (t))."
+  },
+  "settingsLanguageSpanish": "Español",
+  "@settingsLanguageSpanish": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The name of the language in its own language, the same in the five files (decision D44 (t))."
+  },
+  "settingsLanguageGerman": "Deutsch",
+  "@settingsLanguageGerman": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The name of the language in its own language, the same in the five files (decision D44 (t))."
+  },
+  "settingsLanguagePolish": "Polski",
+  "@settingsLanguagePolish": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The name of the language in its own language, the same in the five files (decision D44 (t))."
+  },
+  "settingsLevelsLink": "Levels of the cell types",
+  "@settingsLevelsLink": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The row of the settings that opens the editor of the levels. REQUIREMENTS.md, line 139: \"The rules live in the cell type. They are a configuration option that the user can edit\"."
+  },
+  "settingsRemindersHeader": "Cell age reminders",
+  "@settingsRemindersHeader": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The heading of the section on the reminders of the age of the cells (decision D44 (r))."
+  },
+  "settingsRemindersText": "The application sends a notification when a cell nears one of its age limits. Notifications are turned on or off in the settings of Android; without them, the warnings stay on the home screen.",
+  "@settingsRemindersText": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The one sentence of the section on the reminders in wave 3 (decision D44 (r)); the link to the settings of Android and the permission come with wave 4, which wires the notifications. REQUIREMENTS.md, line 179: \"We need to display a warning when the galvanic cells are nearing their end of life. The warning is shown on the home screen, during the checklist and as a notification.\" No switch of its own: the switch of Android serves (decision D43 (ad)); the application is whole without the permission (decision D40 (l)). It names no duration on purpose."
+  },
+  "levelsTitle": "Cell levels",
+  "@levelsTitle": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The title of the editor of the levels of the cell types, short so that the bar stays small at the largest text size (decision D55)."
+  },
+  "levelsLoading": "Opening the levels…",
+  "@levelsLoading": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The editor of the levels while they are read."
+  },
+  "levelsReadFailed": "The levels could not be read.",
+  "@levelsReadFailed": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The editor of the levels when they could not be read, with the button \"Try again\"."
+  },
+  "levelsNone": "No level is shipped.",
+  "@levelsNone": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A guard: the editor when the application ships no level, which the shipped files never give."
+  },
+  "levelsIntro": "Only the number of a level can be changed: its warning level, and whether it warns below or above the number, stay as shipped. A change applies at once to the warnings of the cells and to the next checklist; a checklist in progress keeps the levels it started with.",
+  "@levelsIntro": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b), a behaviour of the application, no diving fact. At the top of the editor of the levels. Decision D40 (i): \"The cell-type editor changes the NUMBER of a level and nothing else (not its warning level, not its side)\", said in plain words (decision D56 (h)); D40 (h): a run keeps the levels it started with, and the home screen judges with the levels as they are now: a change applies at once to the warnings of the cells and to the next checklist (decision D56 (h))."
+  },
+  "levelsGroupAll": "Every cell type",
+  "@levelsGroupAll": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The heading of the levels that apply to every cell type (the linearity)."
+  },
+  "levelsGroupTypeNotDecided": "Cell type not decided yet",
+  "@levelsGroupTypeNotDecided": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The heading of the levels whose cell type the sheet left undecided: they cannot be changed (decision D44 (l))."
+  },
+  "levelsGroupNotShipped": "No longer shipped",
+  "@levelsGroupNotShipped": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A guard: the heading of levels that the application no longer ships."
+  },
+  "levelsQuantityAgeFromInstallation": "Age from installation",
+  "@levelsQuantityAgeFromInstallation": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). What a level judges, from the words of the cell types file (no level has a name in the files). REQUIREMENTS.md, line 146: \"The limit is 12 months from the date of installation by default\"."
+  },
+  "levelsQuantityAgeFromManufacture": "Age from manufacture",
+  "@levelsQuantityAgeFromManufacture": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). What a level judges. REQUIREMENTS.md, line 147: \"Age from the date of manufacture\"."
+  },
+  "levelsQuantityMillivoltsInAir": "Millivolts in air",
+  "@levelsQuantityMillivoltsInAir": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). What a level judges. REQUIREMENTS.md, line 148: \"mV in air\"."
+  },
+  "levelsQuantityMillivoltsInOxygen": "Millivolts in oxygen",
+  "@levelsQuantityMillivoltsInOxygen": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). What a level judges. REQUIREMENTS.md, line 149: \"mV in O2\"."
+  },
+  "levelsQuantityLinearity": "Linearity",
+  "@levelsQuantityLinearity": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). What a level judges. REQUIREMENTS.md, line 150: \"Linearity\"."
+  },
+  "levelsQuantityUnknown": "Unknown reading",
+  "@levelsQuantityUnknown": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A guard: a level of a reading that this version does not know."
+  },
+  "levelsAtOrAbove": "at or above {value}",
+  "@levelsAtOrAbove": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The condition of a level, after the word of its level (\"Warning: at or above 12 months\"), in the grammar of the cell types sheet; the number and its unit come from the files.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "levelsAbove": "above {value}",
+  "@levelsAbove": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The condition of a level, as above.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "levelsAtOrBelow": "at or below {value}",
+  "@levelsAtOrBelow": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The condition of a level, as above.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "levelsBelow": "below {value}",
+  "@levelsBelow": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The condition of a level, as above (\"Critical warning: below 9 mV\").",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "levelsAtOrAboveMonths": "{count, plural, =1{at or above 1 month} other{at or above {count} months}}",
+  "@levelsAtOrAboveMonths": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The condition \"at or above N months\" of a level counted in whole months, after the word of its level (\"Warning: at or above 12 months\"), with the plural form of each language (decision D56 (h)); the number and the side come from the files.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "levelsAboveMonths": "{count, plural, =1{above 1 month} other{above {count} months}}",
+  "@levelsAboveMonths": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The condition \"above N months\" of a level counted in whole months, after the word of its level (\"Warning: at or above 12 months\"), with the plural form of each language (decision D56 (h)); the number and the side come from the files.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "levelsAtOrBelowMonths": "{count, plural, =1{at or below 1 month} other{at or below {count} months}}",
+  "@levelsAtOrBelowMonths": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The condition \"at or below N months\" of a level counted in whole months, after the word of its level (\"Warning: at or above 12 months\"), with the plural form of each language (decision D56 (h)); the number and the side come from the files.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "levelsBelowMonths": "{count, plural, =1{below 1 month} other{below {count} months}}",
+  "@levelsBelowMonths": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The condition \"below N months\" of a level counted in whole months, after the word of its level (\"Warning: at or above 12 months\"), with the plural form of each language (decision D56 (h)); the number and the side come from the files.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "levelsAtOrAboveYears": "{count, plural, =1{at or above 1 year} other{at or above {count} years}}",
+  "@levelsAtOrAboveYears": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The condition \"at or above N years\" of a level counted in whole years, after the word of its level (\"Warning: at or above 12 months\"), with the plural form of each language (decision D56 (h)); the number and the side come from the files.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "levelsAboveYears": "{count, plural, =1{above 1 year} other{above {count} years}}",
+  "@levelsAboveYears": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The condition \"above N years\" of a level counted in whole years, after the word of its level (\"Warning: at or above 12 months\"), with the plural form of each language (decision D56 (h)); the number and the side come from the files.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "levelsAtOrBelowYears": "{count, plural, =1{at or below 1 year} other{at or below {count} years}}",
+  "@levelsAtOrBelowYears": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The condition \"at or below N years\" of a level counted in whole years, after the word of its level (\"Warning: at or above 12 months\"), with the plural form of each language (decision D56 (h)); the number and the side come from the files.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "levelsBelowYears": "{count, plural, =1{below 1 year} other{below {count} years}}",
+  "@levelsBelowYears": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The condition \"below N years\" of a level counted in whole years, after the word of its level (\"Warning: at or above 12 months\"), with the plural form of each language (decision D56 (h)); the number and the side come from the files.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "levelsFartherThan": "more than {distance} from {centre}",
+  "@levelsFartherThan": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A guard: the condition of a level that is a tolerance, which no shipped level is.",
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      },
+      "centre": {
+        "type": "String"
+      }
+    }
+  },
+  "levelsAtOrFartherThan": "{distance} or more from {centre}",
+  "@levelsAtOrFartherThan": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A guard: as above, when the value exactly at the distance raises the level.",
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      },
+      "centre": {
+        "type": "String"
+      }
+    }
+  },
+  "levelsValueMillivolts": "{value} mV",
+  "@levelsValueMillivolts": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A number of millivolts read from the files, with the decimal mark of the phone's region (plan, P4).",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "levelsValuePercent": "{value}%",
+  "@levelsValuePercent": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A percentage read from the files, with the decimal mark of the phone's region (plan, P4).",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "levelsValueOther": "{value} {unit}",
+  "@levelsValueOther": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A guard: a number with a unit that no level of the format takes, the unit as the file writes it.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "levelsNotDecided": "Not decided yet: this level cannot be changed.",
+  "@levelsNotDecided": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). A level that the sheet left undecided, its limit or its cell type. Decision D40 (i): \"A level that the sheet has not decided cannot be edited: the user does not decide what Arnaud has not.\"; D44 (l)."
+  },
+  "levelsPartLimitNotDecided": "Not decided yet (question {question}).",
+  "@levelsPartLimitNotDecided": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). A limit of the linearity that the sheet leaves open, with the identifier of its question in the file.",
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "levelsPartLimitNotShown": "This limit cannot be shown here.",
+  "@levelsPartLimitNotShown": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A guard: a limit of the linearity that is not a bound, which no shipped part has."
+  },
+  "levelsPartNotEditable": "Set by the linearity worksheet: it cannot be changed for now.",
+  "@levelsPartNotEditable": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). Under the limit of the linearity, shown with its number from the files and never edited (decision D44 (s)). Decision D40 (i): \"The linearity limit (75%) is not editable while question F14 (a) is open.\""
+  },
+  "levelsChanged": "Changed by you",
+  "@levelsChanged": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A level whose number the diver changed, and which applies (decision D40 (i): \"An edited level shows that it was edited and can go back to the shipped value.\")."
+  },
+  "levelsShippedValue": "Shipped value: {value}",
+  "@levelsShippedValue": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Under a level that the diver changed, and in the dialog of a change: the number that the application ships, from the files.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "levelsSetAside": "Your number, {value}, is set aside: this level changed in the application since you set it. The shipped value applies.",
+  "@levelsSetAside": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b), a behaviour of the application. Decision D41 (d): \"When the sheet later changes one of these, or leaves the level undecided, the shipped level applies and is what a run freezes; the edit is kept, set aside, never applied, and the editor says so.\"",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "levelsChange": "Change the number",
+  "@levelsChange": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The button of a level that opens the dialog of its number (decision D44 (n))."
+  },
+  "levelsChangeLabel": "Change the number: {quantity}, {limit}",
+  "@levelsChangeLabel": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). What a screen reader reads for the button \"Change the number\" of a level, so that the buttons of the levels are told apart (decision D56 (g)): {quantity} is what the level judges (levelsQuantity…), {limit} the line of its limit as the row shows it (\"Warning: below 9.5 mV\").",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "levelsBackToShipped": "Back to the shipped value",
+  "@levelsBackToShipped": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The button that drops the diver's number of a level, with no confirmation (decision D44 (n))."
+  },
+  "levelsBackToShippedLabel": "Back to the shipped value: {quantity}, {limit}",
+  "@levelsBackToShippedLabel": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). What a screen reader reads for the button \"Back to the shipped value\" of a level (decision D56 (g)): {quantity} is what the level judges, {limit} the line of its limit as the row shows it.",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "levelsNumberLabel": "Number",
+  "@levelsNumberLabel": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The visible label of the field of the number of a level, its unit beside it outside the field (rule R3.16 of docs/step-5/research/uiux.md)."
+  },
+  "levelsNumberLabelMonths": "Number of months",
+  "@levelsNumberLabelMonths": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). What a screen reader reads as the label of the field of a level counted in months: the unit is part of the accessibility label of the field (rule R3.16 of docs/step-5/research/uiux.md; decision D56 (g))."
+  },
+  "levelsNumberLabelYears": "Number of years",
+  "@levelsNumberLabelYears": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). What a screen reader reads as the label of the field of a level counted in years (rule R3.16; decision D56 (g))."
+  },
+  "levelsNumberLabelMillivolts": "Number in millivolts (mV)",
+  "@levelsNumberLabelMillivolts": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). What a screen reader reads as the label of the field of a level in millivolts (rule R3.16; decision D56 (g))."
+  },
+  "levelsNumberLabelPercent": "Number in percent (%)",
+  "@levelsNumberLabelPercent": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). What a screen reader reads as the label of the field of a level in percent (rule R3.16; decision D56 (g))."
+  },
+  "levelsNumberLabelOther": "Number ({unit})",
+  "@levelsNumberLabelOther": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). What a screen reader reads as the label of the field of a level in another unit, {unit} as the file writes it (a guard: no shipped level has one) (rule R3.16; decision D56 (g)).",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "levelsSuffixMonths": "{count, plural, =1{month} other{months}}",
+  "@levelsSuffixMonths": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The unit beside the field of a level counted in months, in the plural form of the number in the field (decision D56 (h)).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "levelsSuffixYears": "{count, plural, =1{year} other{years}}",
+  "@levelsSuffixYears": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The unit beside the field of a level counted in years, in the plural form of the number in the field (decision D56 (h)).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "levelsSuffixMillivolts": "mV",
+  "@levelsSuffixMillivolts": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The unit beside the field of a level in millivolts."
+  },
+  "levelsSuffixPercent": "%",
+  "@levelsSuffixPercent": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The unit beside the field of a level in percent."
+  },
+  "levelsNumberEmpty": "Type a number.",
+  "@levelsNumberEmpty": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Under the field of a level when nothing, or an unfinished number, was typed."
+  },
+  "levelsNumberInvalid": "Only digits, with one comma or one point.",
+  "@levelsNumberInvalid": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Under the field of a level when something else was typed (a space, a letter, a unit, two marks): plan, P4 (a comma and a point are both accepted); decision D14."
+  },
+  "levelsNumberTooManyDecimals": "At most {count} decimals.",
+  "@levelsNumberTooManyDecimals": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Under the field of a level when more decimals were typed than a typed number takes (decision D21: \"A typed number accepts up to two decimals whatever its unit\").",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "levelsSave": "Save",
+  "@levelsSave": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The button that saves the number of a level (decision D44 (n))."
+  },
+  "levelsSaving": "Saving…",
+  "@levelsSaving": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). In place of the label of \"Save\" in the dialog of a level while its save runs: the button is disabled and shows that the touch was taken (decision D58 (c); decision D56 (e); rule R1.7 of docs/step-5/research/uiux.md). The same words as unitSaving."
+  },
+  "levelsCancel": "Cancel",
+  "@levelsCancel": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The button that closes the dialog of a level and keeps the number as it was."
+  },
+  "levelsLeaveQuestion": "Leave without saving the number you typed?",
+  "@levelsLeaveQuestion": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Asked when the dialog of a level is left by back with a number typed and not saved (decision D44 (z))."
+  },
+  "levelsLeave": "Leave",
+  "@levelsLeave": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Leaves the dialog of a level; the typed number is lost."
+  },
+  "levelsStay": "Stay",
+  "@levelsStay": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Goes back to the dialog of a level, with the typed number."
+  },
   "translationNotice": "This translation was not checked by a human diver.",
   "@translationNotice": {
     "description": "Draft, not validated by Arnaud: not new wording, the text TX9 of docs/content/app-texts.md word for word (a test holds it equal to TX9 of the shipped application texts file), not validated yet. Kind (b). The notice on translations. REQUIREMENTS.md, line 38: \"the other languages are reviewed by independent agents, and the application says in those languages that the translation was not checked by a human diver.\" Shown on the home screen only when the application follows the language of the phone into Spanish, German or Polish (TX9, Shown; decision D44 (k)); under the choice of language in the settings (task H; D44 (p))."

@@ -320,6 +320,378 @@
   "@settingsTitle": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
+  "settingsLoading": "Ihre Einstellungen werden geöffnet…",
+  "@settingsLoading": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsReadFailed": "Ihre Einstellungen konnten nicht gelesen werden.",
+  "@settingsReadFailed": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsNameHeader": "Ihr Name",
+  "@settingsNameHeader": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsNameLabel": "Name",
+  "@settingsNameLabel": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsNameOptional": "Optional",
+  "@settingsNameOptional": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsUnitsHeader": "Ihre Geräte",
+  "@settingsUnitsHeader": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsNoUnit": "Noch kein Gerät.",
+  "@settingsNoUnit": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsAddUnit": "Gerät hinzufügen",
+  "@settingsAddUnit": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsArchivedUnits": "Archivierte Geräte ({count})",
+  "@settingsArchivedUnits": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsDefaultHeader": "Standardgerät",
+  "@settingsDefaultHeader": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsDefaultOnly": "{name} ist Ihr einziges Gerät und damit das Standardgerät.",
+  "@settingsDefaultOnly": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsDefaultNoneChosen": "Keines gewählt: Das zuerst angelegte Gerät ist das Standardgerät.",
+  "@settingsDefaultNoneChosen": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsThemeHeader": "Design",
+  "@settingsThemeHeader": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsThemePhone": "Wie das Telefon",
+  "@settingsThemePhone": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsThemeLight": "Hell",
+  "@settingsThemeLight": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsThemeDark": "Dunkel",
+  "@settingsThemeDark": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsNotKept": "Jetzt angewendet, konnte aber nicht gespeichert werden: Es geht verloren, wenn die Anwendung geschlossen wird.",
+  "@settingsNotKept": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsMeasurementHeader": "Metrisch oder imperial",
+  "@settingsMeasurementHeader": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsMetric": "Metrisch",
+  "@settingsMetric": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsImperial": "Imperial",
+  "@settingsImperial": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsMeasurementNotChosen": "Noch nicht gewählt.",
+  "@settingsMeasurementNotChosen": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsMeasurementNote": "In dieser Version wird jeder Druck in bar eingegeben und angezeigt, auch bei imperial: Die Einstellung imperial ändert nur Tiefen in Fuß. Der PO2 ist immer in bar.",
+  "@settingsMeasurementNote": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsLanguageHeader": "Sprache",
+  "@settingsLanguageHeader": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsLanguagePhone": "Wie das Telefon ({language})",
+  "@settingsLanguagePhone": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsLanguageEnglish": "English",
+  "@settingsLanguageEnglish": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsLanguageFrench": "Français",
+  "@settingsLanguageFrench": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsLanguageSpanish": "Español",
+  "@settingsLanguageSpanish": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsLanguageGerman": "Deutsch",
+  "@settingsLanguageGerman": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsLanguagePolish": "Polski",
+  "@settingsLanguagePolish": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsLevelsLink": "Stufen der Zelltypen",
+  "@settingsLevelsLink": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsRemindersHeader": "Erinnerungen an das Zellalter",
+  "@settingsRemindersHeader": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsRemindersText": "Die Anwendung sendet eine Benachrichtigung, wenn sich eine Zelle einer ihrer Altersgrenzen nähert. Benachrichtigungen werden in den Einstellungen von Android ein- oder ausgeschaltet; ohne sie bleiben die Warnungen auf dem Startbildschirm.",
+  "@settingsRemindersText": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsTitle": "Zellstufen",
+  "@levelsTitle": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsLoading": "Die Stufen werden geöffnet…",
+  "@levelsLoading": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsReadFailed": "Die Stufen konnten nicht gelesen werden.",
+  "@levelsReadFailed": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsNone": "Es wird keine Stufe mitgeliefert.",
+  "@levelsNone": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsIntro": "Nur die Zahl einer Stufe kann geändert werden: ihre Warnstufe, und ob sie unter oder über der Zahl warnt, bleiben wie mitgeliefert. Eine Änderung gilt sofort für die Warnungen der Zellen und für die nächste Checkliste; eine laufende Checkliste behält die Stufen, mit denen sie begonnen hat.",
+  "@levelsIntro": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsGroupAll": "Alle Zelltypen",
+  "@levelsGroupAll": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsGroupTypeNotDecided": "Zelltyp noch nicht entschieden",
+  "@levelsGroupTypeNotDecided": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsGroupNotShipped": "Nicht mehr mitgeliefert",
+  "@levelsGroupNotShipped": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsQuantityAgeFromInstallation": "Alter seit dem Einbau",
+  "@levelsQuantityAgeFromInstallation": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsQuantityAgeFromManufacture": "Alter seit der Herstellung",
+  "@levelsQuantityAgeFromManufacture": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsQuantityMillivoltsInAir": "Millivolt an Luft",
+  "@levelsQuantityMillivoltsInAir": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsQuantityMillivoltsInOxygen": "Millivolt in Sauerstoff",
+  "@levelsQuantityMillivoltsInOxygen": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsQuantityLinearity": "Linearität",
+  "@levelsQuantityLinearity": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsQuantityUnknown": "Unbekannte Messung",
+  "@levelsQuantityUnknown": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsAtOrAbove": "bei {value} oder mehr",
+  "@levelsAtOrAbove": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsAbove": "über {value}",
+  "@levelsAbove": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsAtOrBelow": "bei {value} oder weniger",
+  "@levelsAtOrBelow": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsBelow": "unter {value}",
+  "@levelsBelow": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsAtOrAboveMonths": "{count, plural, =1{1 Monat oder mehr} other{{count} Monate oder mehr}}",
+  "@levelsAtOrAboveMonths": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsAboveMonths": "{count, plural, =1{mehr als 1 Monat} other{mehr als {count} Monate}}",
+  "@levelsAboveMonths": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsAtOrBelowMonths": "{count, plural, =1{1 Monat oder weniger} other{{count} Monate oder weniger}}",
+  "@levelsAtOrBelowMonths": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsBelowMonths": "{count, plural, =1{weniger als 1 Monat} other{weniger als {count} Monate}}",
+  "@levelsBelowMonths": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsAtOrAboveYears": "{count, plural, =1{1 Jahr oder mehr} other{{count} Jahre oder mehr}}",
+  "@levelsAtOrAboveYears": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsAboveYears": "{count, plural, =1{mehr als 1 Jahr} other{mehr als {count} Jahre}}",
+  "@levelsAboveYears": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsAtOrBelowYears": "{count, plural, =1{1 Jahr oder weniger} other{{count} Jahre oder weniger}}",
+  "@levelsAtOrBelowYears": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsBelowYears": "{count, plural, =1{weniger als 1 Jahr} other{weniger als {count} Jahre}}",
+  "@levelsBelowYears": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsFartherThan": "mehr als {distance} von {centre} entfernt",
+  "@levelsFartherThan": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsAtOrFartherThan": "{distance} oder mehr von {centre} entfernt",
+  "@levelsAtOrFartherThan": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsValueMillivolts": "{value} mV",
+  "@levelsValueMillivolts": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsValuePercent": "{value} %",
+  "@levelsValuePercent": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsValueOther": "{value} {unit}",
+  "@levelsValueOther": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsNotDecided": "Noch nicht entschieden: Diese Stufe kann nicht geändert werden.",
+  "@levelsNotDecided": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsPartLimitNotDecided": "Noch nicht entschieden (Frage {question}).",
+  "@levelsPartLimitNotDecided": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsPartLimitNotShown": "Diese Grenze kann hier nicht angezeigt werden.",
+  "@levelsPartLimitNotShown": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsPartNotEditable": "Vom Linearitätsblatt festgelegt: Sie kann vorerst nicht geändert werden.",
+  "@levelsPartNotEditable": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsChanged": "Von Ihnen geändert",
+  "@levelsChanged": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsShippedValue": "Mitgelieferter Wert: {value}",
+  "@levelsShippedValue": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsSetAside": "Ihre Zahl, {value}, ist zurückgestellt: Diese Stufe hat sich in der Anwendung geändert, seit Sie sie festgelegt haben. Der mitgelieferte Wert gilt.",
+  "@levelsSetAside": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsChange": "Zahl ändern",
+  "@levelsChange": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsChangeLabel": "Zahl ändern: {quantity}, {limit}",
+  "@levelsChangeLabel": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsBackToShipped": "Zurück zum mitgelieferten Wert",
+  "@levelsBackToShipped": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsBackToShippedLabel": "Zurück zum mitgelieferten Wert: {quantity}, {limit}",
+  "@levelsBackToShippedLabel": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsNumberLabel": "Zahl",
+  "@levelsNumberLabel": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsNumberLabelMonths": "Anzahl der Monate",
+  "@levelsNumberLabelMonths": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsNumberLabelYears": "Anzahl der Jahre",
+  "@levelsNumberLabelYears": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsNumberLabelMillivolts": "Zahl in Millivolt (mV)",
+  "@levelsNumberLabelMillivolts": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsNumberLabelPercent": "Zahl in Prozent (%)",
+  "@levelsNumberLabelPercent": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsNumberLabelOther": "Zahl ({unit})",
+  "@levelsNumberLabelOther": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsSuffixMonths": "{count, plural, =1{Monat} other{Monate}}",
+  "@levelsSuffixMonths": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsSuffixYears": "{count, plural, =1{Jahr} other{Jahre}}",
+  "@levelsSuffixYears": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsSuffixMillivolts": "mV",
+  "@levelsSuffixMillivolts": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsSuffixPercent": "%",
+  "@levelsSuffixPercent": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsNumberEmpty": "Geben Sie eine Zahl ein.",
+  "@levelsNumberEmpty": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsNumberInvalid": "Nur Ziffern, mit einem Komma oder einem Punkt.",
+  "@levelsNumberInvalid": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsNumberTooManyDecimals": "Höchstens {count} Dezimalstellen.",
+  "@levelsNumberTooManyDecimals": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsSave": "Speichern",
+  "@levelsSave": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsSaving": "Wird gespeichert…",
+  "@levelsSaving": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsCancel": "Abbrechen",
+  "@levelsCancel": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsLeaveQuestion": "Verlassen, ohne die eingegebene Zahl zu speichern?",
+  "@levelsLeaveQuestion": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsLeave": "Verlassen",
+  "@levelsLeave": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsStay": "Bleiben",
+  "@levelsStay": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
   "translationNotice": "Diese Übersetzung wurde nicht von einem menschlichen Taucher geprüft.",
   "@translationNotice": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, text TX9 of docs/content/app-texts.md, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."

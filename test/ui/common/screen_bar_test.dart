@@ -160,6 +160,27 @@ void main() {
     });
   }
 
+  testWidgets('the title of the bar is a header that names the route for a '
+      'screen reader, as the bar of material_ui made it', (tester) async {
+    final semantics = tester.ensureSemantics();
+    // Test fixture: a title.
+    const title = 'Fixture';
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppThemes.light,
+        home: const Scaffold(
+          appBar: ScreenBar(title: title, titleKey: Key('fixtureTitle')),
+          body: SafeArea(child: SizedBox.expand()),
+        ),
+      ),
+    );
+    expect(
+      tester.getSemantics(find.byKey(const Key('fixtureTitle'))),
+      isSemantics(label: title, isHeader: true, namesRoute: true),
+    );
+    semantics.dispose();
+  });
+
   testWidgets('a long title with a button back and an action wraps on as '
       'many lines as it needs, and nothing is cut', (tester) async {
     _phone(tester, 2);

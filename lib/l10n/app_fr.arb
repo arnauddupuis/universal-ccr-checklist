@@ -320,6 +320,378 @@
   "@settingsTitle": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
+  "settingsLoading": "Ouverture de vos réglages…",
+  "@settingsLoading": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "settingsReadFailed": "Vos réglages n'ont pas pu être lus.",
+  "@settingsReadFailed": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "settingsNameHeader": "Votre nom",
+  "@settingsNameHeader": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "settingsNameLabel": "Nom",
+  "@settingsNameLabel": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "settingsNameOptional": "Facultatif",
+  "@settingsNameOptional": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "settingsUnitsHeader": "Vos recycleurs",
+  "@settingsUnitsHeader": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "settingsNoUnit": "Aucun recycleur pour le moment.",
+  "@settingsNoUnit": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "settingsAddUnit": "Ajouter un recycleur",
+  "@settingsAddUnit": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "settingsArchivedUnits": "Recycleurs archivés ({count})",
+  "@settingsArchivedUnits": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "settingsDefaultHeader": "Recycleur par défaut",
+  "@settingsDefaultHeader": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "settingsDefaultOnly": "{name} est votre seul recycleur, il est donc celui par défaut.",
+  "@settingsDefaultOnly": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "settingsDefaultNoneChosen": "Aucun choisi : le premier recycleur créé est celui par défaut.",
+  "@settingsDefaultNoneChosen": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "settingsThemeHeader": "Thème",
+  "@settingsThemeHeader": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "settingsThemePhone": "Comme le téléphone",
+  "@settingsThemePhone": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "settingsThemeLight": "Clair",
+  "@settingsThemeLight": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "settingsThemeDark": "Sombre",
+  "@settingsThemeDark": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "settingsNotKept": "Appliqué maintenant, mais n'a pas pu être conservé : il sera perdu à la fermeture de l'application.",
+  "@settingsNotKept": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "settingsMeasurementHeader": "Métrique ou impérial",
+  "@settingsMeasurementHeader": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "settingsMetric": "Métrique",
+  "@settingsMetric": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "settingsImperial": "Impérial",
+  "@settingsImperial": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "settingsMeasurementNotChosen": "Pas encore choisi.",
+  "@settingsMeasurementNotChosen": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "settingsMeasurementNote": "Dans cette version, toute pression est saisie et affichée en bar, aussi en impérial : le réglage impérial ne change que les profondeurs en pieds. La PO2 est toujours en bar.",
+  "@settingsMeasurementNote": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "settingsLanguageHeader": "Langue",
+  "@settingsLanguageHeader": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "settingsLanguagePhone": "Comme le téléphone ({language})",
+  "@settingsLanguagePhone": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "settingsLanguageEnglish": "English",
+  "@settingsLanguageEnglish": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "settingsLanguageFrench": "Français",
+  "@settingsLanguageFrench": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "settingsLanguageSpanish": "Español",
+  "@settingsLanguageSpanish": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "settingsLanguageGerman": "Deutsch",
+  "@settingsLanguageGerman": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "settingsLanguagePolish": "Polski",
+  "@settingsLanguagePolish": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "settingsLevelsLink": "Niveaux des types de cellules",
+  "@settingsLevelsLink": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "settingsRemindersHeader": "Rappels de l'âge des cellules",
+  "@settingsRemindersHeader": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "settingsRemindersText": "L'application envoie une notification quand une cellule approche d'une de ses limites d'âge. Les notifications s'activent ou se désactivent dans les réglages d'Android ; sans elles, les avertissements restent sur l'écran d'accueil.",
+  "@settingsRemindersText": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsTitle": "Niveaux des cellules",
+  "@levelsTitle": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsLoading": "Ouverture des niveaux…",
+  "@levelsLoading": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsReadFailed": "Les niveaux n'ont pas pu être lus.",
+  "@levelsReadFailed": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsNone": "Aucun niveau n'est fourni.",
+  "@levelsNone": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsIntro": "Seul le nombre d'un niveau peut être changé : son niveau d'avertissement, et le fait qu'il avertisse en dessous ou au-dessus du nombre, restent ceux fournis. Un changement s'applique tout de suite aux avertissements des cellules et à la prochaine liste ; une liste en cours garde les niveaux avec lesquels elle a commencé.",
+  "@levelsIntro": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsGroupAll": "Tous les types de cellules",
+  "@levelsGroupAll": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsGroupTypeNotDecided": "Type de cellule pas encore décidé",
+  "@levelsGroupTypeNotDecided": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsGroupNotShipped": "Plus fournis",
+  "@levelsGroupNotShipped": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsQuantityAgeFromInstallation": "Âge depuis l'installation",
+  "@levelsQuantityAgeFromInstallation": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsQuantityAgeFromManufacture": "Âge depuis la fabrication",
+  "@levelsQuantityAgeFromManufacture": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsQuantityMillivoltsInAir": "Millivolts dans l'air",
+  "@levelsQuantityMillivoltsInAir": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsQuantityMillivoltsInOxygen": "Millivolts dans l'oxygène",
+  "@levelsQuantityMillivoltsInOxygen": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsQuantityLinearity": "Linéarité",
+  "@levelsQuantityLinearity": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsQuantityUnknown": "Mesure inconnue",
+  "@levelsQuantityUnknown": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsAtOrAbove": "à {value} ou plus",
+  "@levelsAtOrAbove": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsAbove": "au-dessus de {value}",
+  "@levelsAbove": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsAtOrBelow": "à {value} ou moins",
+  "@levelsAtOrBelow": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsBelow": "en dessous de {value}",
+  "@levelsBelow": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsAtOrAboveMonths": "{count, plural, one{à {count} mois ou plus} other{à {count} mois ou plus}}",
+  "@levelsAtOrAboveMonths": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsAboveMonths": "{count, plural, one{au-dessus de {count} mois} other{au-dessus de {count} mois}}",
+  "@levelsAboveMonths": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsAtOrBelowMonths": "{count, plural, one{à {count} mois ou moins} other{à {count} mois ou moins}}",
+  "@levelsAtOrBelowMonths": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsBelowMonths": "{count, plural, one{en dessous de {count} mois} other{en dessous de {count} mois}}",
+  "@levelsBelowMonths": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsAtOrAboveYears": "{count, plural, one{à {count} an ou plus} other{à {count} ans ou plus}}",
+  "@levelsAtOrAboveYears": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsAboveYears": "{count, plural, one{au-dessus de {count} an} other{au-dessus de {count} ans}}",
+  "@levelsAboveYears": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsAtOrBelowYears": "{count, plural, one{à {count} an ou moins} other{à {count} ans ou moins}}",
+  "@levelsAtOrBelowYears": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsBelowYears": "{count, plural, one{en dessous de {count} an} other{en dessous de {count} ans}}",
+  "@levelsBelowYears": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsFartherThan": "à plus de {distance} de {centre}",
+  "@levelsFartherThan": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsAtOrFartherThan": "à {distance} ou plus de {centre}",
+  "@levelsAtOrFartherThan": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsValueMillivolts": "{value} mV",
+  "@levelsValueMillivolts": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsValuePercent": "{value} %",
+  "@levelsValuePercent": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsValueOther": "{value} {unit}",
+  "@levelsValueOther": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsNotDecided": "Pas encore décidé : ce niveau ne peut pas être changé.",
+  "@levelsNotDecided": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsPartLimitNotDecided": "Pas encore décidé (question {question}).",
+  "@levelsPartLimitNotDecided": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsPartLimitNotShown": "Cette limite ne peut pas être affichée ici.",
+  "@levelsPartLimitNotShown": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsPartNotEditable": "Fixé par la feuille de linéarité : il ne peut pas être changé pour le moment.",
+  "@levelsPartNotEditable": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsChanged": "Changé par vous",
+  "@levelsChanged": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsShippedValue": "Valeur fournie : {value}",
+  "@levelsShippedValue": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsSetAside": "Votre nombre, {value}, est mis de côté : ce niveau a changé dans l'application depuis que vous l'avez fixé. La valeur fournie s'applique.",
+  "@levelsSetAside": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsChange": "Changer le nombre",
+  "@levelsChange": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsChangeLabel": "Changer le nombre : {quantity}, {limit}",
+  "@levelsChangeLabel": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsBackToShipped": "Revenir à la valeur fournie",
+  "@levelsBackToShipped": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsBackToShippedLabel": "Revenir à la valeur fournie : {quantity}, {limit}",
+  "@levelsBackToShippedLabel": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsNumberLabel": "Nombre",
+  "@levelsNumberLabel": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsNumberLabelMonths": "Nombre de mois",
+  "@levelsNumberLabelMonths": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsNumberLabelYears": "Nombre d'années",
+  "@levelsNumberLabelYears": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsNumberLabelMillivolts": "Nombre en millivolts (mV)",
+  "@levelsNumberLabelMillivolts": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsNumberLabelPercent": "Nombre en pourcentage (%)",
+  "@levelsNumberLabelPercent": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsNumberLabelOther": "Nombre ({unit})",
+  "@levelsNumberLabelOther": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsSuffixMonths": "{count, plural, one{mois} other{mois}}",
+  "@levelsSuffixMonths": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsSuffixYears": "{count, plural, one{an} other{ans}}",
+  "@levelsSuffixYears": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsSuffixMillivolts": "mV",
+  "@levelsSuffixMillivolts": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsSuffixPercent": "%",
+  "@levelsSuffixPercent": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsNumberEmpty": "Saisissez un nombre.",
+  "@levelsNumberEmpty": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsNumberInvalid": "Seulement des chiffres, avec une virgule ou un point.",
+  "@levelsNumberInvalid": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsNumberTooManyDecimals": "{count} décimales au plus.",
+  "@levelsNumberTooManyDecimals": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsSave": "Enregistrer",
+  "@levelsSave": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsSaving": "Enregistrement…",
+  "@levelsSaving": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsCancel": "Annuler",
+  "@levelsCancel": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsLeaveQuestion": "Quitter sans enregistrer le nombre saisi ?",
+  "@levelsLeaveQuestion": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsLeave": "Quitter",
+  "@levelsLeave": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsStay": "Rester",
+  "@levelsStay": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
   "translationNotice": "Cette traduction n'a pas été vérifiée par un plongeur humain.",
   "@translationNotice": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, text TX9 of docs/content/app-texts.md, made by the implementing agent."
