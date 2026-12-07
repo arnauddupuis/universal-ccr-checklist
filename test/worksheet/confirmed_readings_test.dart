@@ -44,7 +44,8 @@ import 'package:universal_ccr_checklist/rules/worksheet_table.dart';
 
 // ------------------------------------------------ the sentences it proves
 
-/// LIN-03 (a number of the oracle, not proven here: M3 proves it).
+/// The second step of the worksheet: the divisor of the oracle, read from
+/// it. Not proven here (milestone M3 proves it), so its number is not named.
 const lin03 =
     'Divide that number by 0.21. This gives the theoretical value in O2. '
     '(Computed by the application.)';
@@ -75,8 +76,9 @@ const lin19 =
 /// PRE-35.
 const pre35 = 'Where both readings exist, the linearity is computed.';
 
-/// LIN-09 (the order of the rows; M6 does not own it, the test only quotes
-/// it for the order of the positions).
+/// The order of the cells: quoted for the order of the positions of the
+/// table; its requirement is about the order in which the diver enters the
+/// cells, which this table does not prove, so its number is not named.
 const lin09 = 'The cells are entered in the order of the dive computer.';
 
 /// The paper sheets write the linearity two ways (REQUIREMENTS.md, "Import
@@ -169,7 +171,7 @@ class Q {
 /// sheet.
 final Q perCent = Q(BigInt.from(100), BigInt.one);
 
-/// The oracle's divisor, read from the sentence of LIN-03.
+/// The oracle's divisor, read from the sentence [lin03].
 final Q oracleDivisor = Q.read(numberIn(lin03, r'by (\d+\.\d+)\.'));
 
 /// The oracle's decimals, read from the sentence of LIN-07.
@@ -609,7 +611,7 @@ void main() {
         quoted(pre35);
         quoted(lin18);
         // The rows of a sheet are the cells in the order of the dive
-        // computer (the file's status line; LIN-09), so the row number is
+        // computer (the file's status line; [lin09]), so the row number is
         // the position.
         quoted(lin09);
         final run = SwRun(
