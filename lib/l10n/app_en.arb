@@ -917,6 +917,10 @@
   "@levelsSave": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (a). The button that saves the number of a level (decision D44 (n))."
   },
+  "levelsSaving": "Saving…",
+  "@levelsSaving": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). In place of the label of \"Save\" in the dialog of a level while its save runs: the button is disabled and shows that the touch was taken (decision D58 (c); decision D56 (e); rule R1.7 of docs/step-5/research/uiux.md). The same words as unitSaving."
+  },
   "levelsCancel": "Cancel",
   "@levelsCancel": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (a). The button that closes the dialog of a level and keeps the number as it was."

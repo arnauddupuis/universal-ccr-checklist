@@ -672,6 +672,10 @@
   "@levelsSave": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
+  "levelsSaving": "Enregistrement…",
+  "@levelsSaving": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
   "levelsCancel": "Annuler",
   "@levelsCancel": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."

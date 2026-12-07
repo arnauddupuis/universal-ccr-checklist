@@ -146,6 +146,15 @@ void main() {
     );
     expect(_enabled(tester, const Key('levelCancel')), isTrue);
     expect(_enabled(tester, const Key('levelSave')), isTrue);
+    // The number that the diver typed is still in the field (review of the
+    // correction of task H, fault X5).
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const Key('levelNumber')))
+          .controller!
+          .text,
+      '5',
+    );
   });
 
   testWidgets('(D) the done key of the keyboard while the save runs writes '
@@ -191,5 +200,67 @@ void main() {
     expect(find.byType(LevelDialog), findsNothing);
     expect(find.byType(LevelsScreen), findsOneWidget);
     expect(editor.calls, ['editNumber(2, 8.5)']);
+  });
+
+  testWidgets('(F) while the save runs, "Save" says so in words in place of '
+      'its label, and a screen reader reads it as a disabled button with '
+      'that name; once the save has ended, it says "Save" again (decision '
+      'D58 (c))', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final editor = await _openAndType(tester);
+    editor.writeFailure = StateError('fixture');
+    final save = find.byKey(const Key('levelSave'));
+    expect(
+      find.descendant(of: save, matching: find.text(_en.levelsSave)),
+      findsOneWidget,
+    );
+    await tester.tap(save);
+    await tester.pump();
+    expect(
+      find.descendant(of: save, matching: find.text(_en.levelsSaving)),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: save, matching: find.text(_en.levelsSave)),
+      findsNothing,
+    );
+    expect(
+      tester.getSemantics(save),
+      containsSemantics(
+        label: _en.levelsSaving,
+        isButton: true,
+        hasEnabledState: true,
+        isEnabled: false,
+      ),
+    );
+    await _endSave(tester, editor);
+    expect(
+      find.descendant(of: save, matching: find.text(_en.levelsSave)),
+      findsOneWidget,
+    );
+    expect(find.text(_en.levelsSaving), findsNothing);
+    expect(
+      tester.getSemantics(save),
+      containsSemantics(
+        label: _en.levelsSave,
+        isButton: true,
+        hasEnabledState: true,
+        isEnabled: true,
+      ),
+    );
+    semantics.dispose();
+  });
+
+  testWidgets('(G) the done key of the keyboard saves the number typed, as '
+      '"Save" does (review of the correction of task H, fault X13)', (
+    tester,
+  ) async {
+    final editor = await _openAndType(tester);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    expect(editor.started, 1);
+    await _endSave(tester, editor);
+    expect(editor.calls, ['editNumber(1, 5)']);
+    expect(find.byType(LevelDialog), findsNothing);
   });
 }

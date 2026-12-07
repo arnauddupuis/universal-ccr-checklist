@@ -52,8 +52,9 @@ Future<void> showLevelDialog(BuildContext context, int levelId) =>
 /// (rule R3.16). "Save" writes it through the editor; "Cancel" leaves it as
 /// it was. Back, or a touch outside, with a number typed and not saved asks
 /// first (decision D44 (z)). While a save runs, nothing else is taken: no
-/// second save, no "Cancel", no way back; a save that fails is said in the
-/// dialog (decision D56 (e)).
+/// second save, no "Cancel", no way back, and "Save" says that the save runs
+/// (decision D58 (c)); a save that fails is said in the dialog (decision D56
+/// (e)).
 class LevelDialog extends StatefulWidget {
   /// The dialog of the level [levelId].
   const LevelDialog({super.key, required this.levelId});
@@ -343,10 +344,28 @@ class _LevelDialogState extends State<LevelDialog> {
       actions: [
         cancel,
         SizedBox(width: sizes.opposedActionSpacing),
+        // While the save runs, "Save" is disabled and says so, in words in
+        // place of its label, read so by a screen reader (decision D58 (c);
+        // rule R1.7 of docs/step-5/research/uiux.md). No time limit: decided
+        // in wave 4.
         FilledButton(
           key: const Key('levelSave'),
           onPressed: _saving ? null : () => unawaited(_save(model)),
-          child: Text(texts.levelsSave),
+          child: _saving
+              ? Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const ExcludeSemantics(child: Icon(Icons.hourglass_top)),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        texts.levelsSaving,
+                        key: const Key('levelSaving'),
+                      ),
+                    ),
+                  ],
+                )
+              : Text(texts.levelsSave),
         ),
       ],
     );
