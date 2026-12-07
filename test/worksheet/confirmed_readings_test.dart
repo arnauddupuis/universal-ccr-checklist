@@ -716,6 +716,41 @@ void main() {
       );
     });
 
+    test('a value is read only at a row that fills its column, as the rule '
+        'reads it', () {
+      final run = SwRun({1: ('10.4', '44.4')});
+      // INVENTED: a reading in air saved at the row of the oxygen flush,
+      // which does not fill the column of the air.
+      final stray = RunValue(
+        valueId: 99,
+        answerId: 99,
+        stepKey: shipped.oxygenRow,
+        valueKey: shipped.air.id,
+        subject: const AboutCell(1),
+        number: ExactDecimal.parse('20.1'),
+        cellTypeKey: shipped.galvanic,
+      );
+      final input = run.input;
+      final t = worksheetTable(
+        RunJudgementInput(
+          list: input.list,
+          model: input.model,
+          cellTypes: input.cellTypes,
+          date: input.date,
+          values: [...input.values, stray],
+          cells: input.cells,
+        ),
+        shipped.worksheet.id,
+        positions: run.positions.values,
+        cells: run.cells,
+      );
+      expect(
+        (entryAt(t, 1, shipped.air) as EntryTyped).number,
+        ExactDecimal.parse('10.4'),
+      );
+      expect(shownAt(t, 1), oracleShown('10.4', '44.4'));
+    });
+
     test('a position without exactly one cell shows no entry, and a cell '
         'at no position is named, never shown under another', () {
       final run = SwRun(
