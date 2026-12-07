@@ -1340,7 +1340,7 @@
   - Quote: ANSWER Q10
   - Quote: PRINTED KISS header "PLANNED DEPTH:"
   - Quote: PRINTED KISS S1.2 "the dive depth I am planning of,"
-- Arnaud:
+- Arnaud: No (it's optional)
 
 ### Q42
 - About: R12, R20
@@ -1348,21 +1348,21 @@
   - Quote: PRINTED KISS S1.5 "My PPO2 display uses"
   - Quote: PRINTED PROTEC S1.2 "Check voltage of computer battery (>1.25V)"
   - Quote: ANSWER Q10
-- Arnaud:
+- Arnaud: a
 
 ### Q43
 - About: R17
 - Question: In Q14 you answered "a) yes b) yes for each": R17 is optional and gets a text field for the other mixtures. When the diver ticks R17, must that field be filled? Yes or no.
   - Quote: PRINTED KISS S1.10 "I will also write down the mixture"
   - Quote: ANSWER Q14
-- Arnaud:
+- Arnaud: Yes (I might come back on this later after I field test the app)
 
 ### Q44
 - About: R22, R23
 - Question: In Q30 you answered "I answered in Q10". Q10 was about the values to write, and Q30 is about the ticks. In Q10 you named R22 (surface interval) and R23 (CNS) as optional. May the ticks of R22 and R23 also stay empty when the checklist is completed? Yes or no.
   - Quote: ANSWER Q30
   - Quote: ANSWER Q10
-- Arnaud:
+- Arnaud: Yes
 
 ### Q45
 - About: C1
@@ -1371,7 +1371,7 @@
   - Quote: MANUAL M6
   - Quote: MANUAL M8
   - Quote: REQ "If the manufacturer's manual says that diving is "prohibited" outside the limit, it is a critical warning (red)."
-- Arnaud:
+- Arnaud: b (I understand why they say that, it's the safe way of doing it).
 
 ### Q46
 - About: C1, C3
@@ -1380,4 +1380,4 @@
   - Quote: MANUAL M6
   - Quote: MANUAL M7
 - Waits for: F2
-- Arnaud:
+- Arnaud: No (greater than these values)
