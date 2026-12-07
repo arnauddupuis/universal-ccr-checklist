@@ -95,6 +95,10 @@ Where the labels come from: K = GitHub and tools; N = the sheets of 2026-12-04; 
 
 **F2. A value exactly on a printed limit.** The forms print limits in several ways: "(>1.25V)", "(min 7.6V)", "Readings should be between 10 and 14 mV", "9.0 to 10.0 bar". REQUIREMENTS.md says, for the FX CCR tables only, that "a value exactly on the tolerance is inside it". Is there one rule for all printed limits (a value exactly on the printed number is inside the limit, no warning), or do you decide it row by row on each sheet? Example: the Sidewinder battery at exactly 1.25 V with "(>1.25V)".
 
+- Arnaud: "It's a rule for all printed limits." (chat, 2026-12-07)
+
+**F25. The rule of F2, in one case.** You answered F2: "It's a rule for all printed limits." Your two answers on the Sidewinder sheet: exactly 1.25 V with the printed "(>1.25V)" is a warning (Q17); exactly 13 mV with "between 9 and 13" is not (Q46). Which rule is it? a) A printed limit is read as it is written: ">" or "<" leaves the number itself outside, and "between", "min", "max" or "x to y" keep it inside. b) A value exactly on the printed number is always inside the limit: then exactly 1.25 V raises nothing, and Q17 changes. a or b.
+
 - Arnaud:
 
 **F1. Sub-steps.** The FX CCR form prints lettered sub-steps under a step ("A. Change to .19 Setpoint" under step 3), and only the step has a tick box on paper. In the application, does each sub-step get its own tick, or do you tick only the step?
@@ -188,7 +192,7 @@ Where the labels come from: K = GitHub and tools; N = the sheets of 2026-12-04; 
 
 Yes to the three, or your words?
 
-- Arnaud:
+- Arnaud: "W9. Yes to the 3 of them." "W9 a. Yes" (chat, 2026-12-07)
 
 **W10. Your answers of 2026-12-07 on the Sidewinder sheet and REQUIREMENTS.md.** Two of your answers add to REQUIREMENTS.md. Before the file changes, these are the sentences proposed.
 
@@ -201,7 +205,7 @@ Yes to the two, or your words?
 
 **R13. A solid state sensor on this trip.** On the trip that starts on 2026-12-13, will your Sidewinder carry a solid state sensor? Yes or no.
 
-- Arnaud:
+- Arnaud: "No (only galvanic cells)." (chat, 2026-12-07)
 
 ## Part 2: needed soon (milestones M2 and M3)
 
