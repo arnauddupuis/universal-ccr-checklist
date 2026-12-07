@@ -10,6 +10,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show VoidCallback;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:universal_ccr_checklist/core/dates/app_day.dart';
+import 'package:universal_ccr_checklist/core/log/app_log.dart';
 import 'package:universal_ccr_checklist/data/repositories/units_repository.dart'
     show CalendarDate, DataArea, DataChange;
 import 'package:universal_ccr_checklist/startup/application_data.dart';
@@ -256,10 +257,9 @@ void main() {
   });
 
   testWidgets('a change signal that closes is treated like one that fails: '
-      'a failed read, logged once, and try again subscribes again (decision '
-      'D53 (f); probe P12 of the review of the corrections of the frame)', (
-    tester,
-  ) async {
+      'a failed read, logged once as a warning, and try again subscribes '
+      'again (decision D53 (f); probe P12 of the review of the corrections of '
+      'the frame)', (tester) async {
     final closing = _ClosingSource();
     source = closing;
     await begin(tester);
@@ -269,8 +269,12 @@ void main() {
     await settle(tester);
     expect(tester.takeException(), isNull);
     expect(probe.state, isA<ScreenReadFailed<String>>());
-    expect(log.errors.single.message, 'fixture: the probe could not be read');
-    expect(log.errors.single.error, isA<ChangeSignalClosed>());
+    // A warning, not an error: the data closes the signal when it closes
+    // the database (the end of a run of the application).
+    expect(log.errors, isEmpty);
+    expect(log.entries.single.level, LogLevel.warning);
+    expect(log.entries.single.message, 'fixture: the probe could not be read');
+    expect(log.entries.single.error, isA<ChangeSignalClosed>());
 
     unawaited(probe.retry());
     await settle(tester);

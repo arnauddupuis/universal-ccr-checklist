@@ -77,7 +77,8 @@ final class ScreenReadFailed<T> extends ScreenState<T> {
 ///   happened); any other error gives [ScreenReadFailed] and is logged once,
 ///   with [readFailure] and the error (decision D7: its type, never its
 ///   text). An error on the change signal is a failed read too, and so is
-///   a change signal that closes: the subscription is cancelled, the
+///   a change signal that closes (logged as a warning: the data closes it
+///   when it closes the database): the subscription is cancelled, the
 ///   running read is dropped, and [retry] or a new day subscribes again
 ///   before it reads, so that a screen never stays on data that no change
 ///   can refresh (decision D53 (f)).
@@ -161,11 +162,15 @@ abstract class ReadingViewModel<T> extends ChangeNotifier {
         (change) {
           if (concerns(change)) _changed();
         },
-        onError: _signalFailed,
+        onError: (Object error, StackTrace stackTrace) =>
+            _signalFailed(error, stackTrace),
         // A signal that closes brings no more change: what the screen
         // shows could stay old for ever (decision D53 (f)).
-        onDone: () =>
-            _signalFailed(const ChangeSignalClosed(), StackTrace.current),
+        onDone: () => _signalFailed(
+          const ChangeSignalClosed(),
+          StackTrace.current,
+          level: LogLevel.warning,
+        ),
       );
     }
     if (!_listensToDay) {
@@ -194,13 +199,21 @@ abstract class ReadingViewModel<T> extends ChangeNotifier {
   /// The change signal failed or closed: what the screen shows may be old.
   /// The running read is dropped, the subscription cancelled; [retry] and
   /// a new day subscribe again.
-  void _signalFailed(Object error, StackTrace stackTrace) {
+  ///
+  /// A signal that closes is logged as a warning, not an error: the data
+  /// closes it when it closes the database, which is not a failure of the
+  /// screen (the end of a run of the application, a test).
+  void _signalFailed(
+    Object error,
+    StackTrace stackTrace, {
+    LogLevel level = LogLevel.error,
+  }) {
     if (_stopped) return;
     _asked++;
     _changedMeanwhile = false;
     unawaited(_subscription?.cancel());
     _subscription = null;
-    _fail(error, stackTrace);
+    _fail(error, stackTrace, level: level);
   }
 
   /// Reads now. The result of a read that ends after a later read was
@@ -239,14 +252,18 @@ abstract class ReadingViewModel<T> extends ChangeNotifier {
     await start();
   }
 
-  void _fail(Object error, StackTrace stackTrace) {
+  void _fail(
+    Object error,
+    StackTrace stackTrace, {
+    LogLevel level = LogLevel.error,
+  }) {
     if (_stopped) return;
     if (error is ApplicationDataException) {
       // Logged where it happened, with its stage.
       _set(const ScreenOpenFailed());
       return;
     }
-    log.log(LogLevel.error, readFailure, error: error, stackTrace: stackTrace);
+    log.log(level, readFailure, error: error, stackTrace: stackTrace);
     _set(const ScreenReadFailed());
   }
 
