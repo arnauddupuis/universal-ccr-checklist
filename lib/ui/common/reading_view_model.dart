@@ -36,6 +36,16 @@ final class ScreenOpenFailed<T> extends ScreenState<T> {
   const ScreenOpenFailed();
 }
 
+/// The one row that this screen reads (a unit, a cell, a level) is gone:
+/// deleted, by this screen or another one. Final: the view model reads it
+/// no more, even when a new row later takes the same number (decision D48
+/// (d)). Only a view model whose [ReadingViewModel.isGone] says so reaches
+/// it; the screen says that the row no longer exists (`goneText`).
+final class ScreenGone<T> extends ScreenState<T> {
+  /// Gone.
+  const ScreenGone();
+}
+
 /// The data opened, but the read of this screen failed: the screen says so
 /// and offers to try again. A failed read after data was shown replaces it:
 /// old warnings are never kept on the screen as if they were current
@@ -51,17 +61,31 @@ final class ScreenReadFailed<T> extends ScreenState<T> {
 /// again at [retry].
 ///
 /// - It subscribes to [changes] BEFORE its first read, so that a write that
-///   ends while the first read runs is not lost: it asks a second read.
-/// - Each read has a number; a read that ends after a later one was asked
-///   is dropped, so an old result never replaces a newer one.
+///   ends while the first read runs is not lost.
+/// - The changes that arrive while a read runs give ONE more read, when it
+///   ends, however many they are; the read that ends is shown meanwhile, so
+///   that a screen never stays on [ScreenLoading] while changes keep
+///   coming.
+/// - A new day, [reload] and [retry] start a read at once. Each read has a
+///   number; a read that ends after a later one was started is dropped,
+///   whether it succeeded or failed, so an old result never replaces a newer
+///   one: a read of the day before never shows its warnings after midnight.
 /// - [ApplicationDataException] gives [ScreenOpenFailed] (logged where it
 ///   happened); any other error gives [ScreenReadFailed] and is logged once,
 ///   with [readFailure] and the error (decision D7: its type, never its
-///   text).
+///   text). An error on the change signal is a failed read too: the
+///   subscription is cancelled, the running read is dropped, and [retry]
+///   subscribes again.
 /// - A write is never shown by itself: the change signal of the database
-///   brings the read that shows it. A screen keeps no number of a cell or
-///   of a unit across a deletion (decision D48 (d)): it shows what the last
-///   read gave.
+///   brings the read that shows it.
+/// - A view model that reads ONE row (a unit, a cell, a level) says by
+///   [isGone] when a read found it gone. The base then stops for good: it
+///   shows [ScreenGone], cancels the subscription, no longer listens to the
+///   day, and reads nothing more, not even at [retry]. The number of a
+///   deleted row can be given again to a new row (decision D48 (d)): a
+///   screen never shows another row under the number it was opened with. A
+///   view model of a list never says gone; it shows what the last read
+///   gave.
 /// - After [dispose], the subscription is cancelled, the day is no longer
 ///   listened to, and nothing is notified.
 abstract class ReadingViewModel<T> extends ChangeNotifier {
@@ -79,6 +103,8 @@ abstract class ReadingViewModel<T> extends ChangeNotifier {
   bool _listensToDay = false;
   bool _starting = false;
   bool _disposed = false;
+  bool _gone = false;
+  bool _changedMeanwhile = false;
   int _asked = 0;
   int _running = 0;
 
@@ -103,11 +129,19 @@ abstract class ReadingViewModel<T> extends ChangeNotifier {
   /// Reads what the screen shows on [today].
   Future<T> read(CalendarDate today);
 
+  /// Whether [data], what a read gave, says that the one row this screen
+  /// reads is gone (a null from `UnitsRepository.unit`, or a value that
+  /// [read] gives for a `DiverRowGoneException` of that row). False by
+  /// default: a view model of a list never says so.
+  bool isGone(T data) => false;
+
+  bool get _stopped => _disposed || _gone;
+
   /// Subscribes to [changes], then listens to the day, then reads. Never
   /// throws: a failure is a [state]. Called once, when the view model is
   /// created; [retry] calls it again when the subscription failed.
   Future<void> start() async {
-    if (_disposed || _starting) return;
+    if (_stopped || _starting) return;
     if (_subscription == null) {
       _starting = true;
       final Stream<DataChange> stream;
@@ -119,10 +153,10 @@ abstract class ReadingViewModel<T> extends ChangeNotifier {
         return;
       }
       _starting = false;
-      if (_disposed) return;
+      if (_stopped) return;
       _subscription = stream.listen((change) {
-        if (concerns(change)) unawaited(reload());
-      });
+        if (concerns(change)) _changed();
+      }, onError: _signalFailed);
     }
     if (!_listensToDay) {
       day.addListener(_onDay);
@@ -133,34 +167,67 @@ abstract class ReadingViewModel<T> extends ChangeNotifier {
 
   void _onDay() => unawaited(reload());
 
-  /// Reads again. The result of a read that ends after a later read was
-  /// asked is dropped. Never throws.
+  /// A change that concerns the screen: a read now, or one more read when
+  /// the running ones end.
+  void _changed() {
+    if (_stopped) return;
+    if (_running > 0) {
+      _changedMeanwhile = true;
+      return;
+    }
+    unawaited(reload());
+  }
+
+  /// The change signal failed: what the screen shows may be old. The
+  /// running read is dropped, the subscription cancelled; [retry]
+  /// subscribes again.
+  void _signalFailed(Object error, StackTrace stackTrace) {
+    if (_stopped) return;
+    _asked++;
+    _changedMeanwhile = false;
+    unawaited(_subscription?.cancel());
+    _subscription = null;
+    _fail(error, stackTrace);
+  }
+
+  /// Reads now. The result of a read that ends after a later read was
+  /// started is dropped. Never throws.
   Future<void> reload() async {
-    if (_disposed) return;
+    if (_stopped) return;
     final number = ++_asked;
+    // This read sees every change kept until now.
+    _changedMeanwhile = false;
     _running++;
     try {
       final data = await read(day.today);
-      if (_disposed || number != _asked) return;
+      if (_stopped || number != _asked) return;
+      if (isGone(data)) {
+        _stop();
+        _set(const ScreenGone());
+        return;
+      }
       _set(ScreenReady(data));
     } on Object catch (error, stackTrace) {
-      if (_disposed || number != _asked) return;
+      if (_stopped || number != _asked) return;
       _fail(error, stackTrace);
     } finally {
       _running--;
+      if (_changedMeanwhile && _running == 0 && !_stopped) {
+        unawaited(reload());
+      }
     }
   }
 
   /// Tries again after a failure: subscribes when that had failed, then
   /// reads.
   Future<void> retry() async {
-    if (_disposed) return;
+    if (_stopped) return;
     _set(const ScreenLoading());
     await start();
   }
 
   void _fail(Object error, StackTrace stackTrace) {
-    if (_disposed) return;
+    if (_stopped) return;
     if (error is ApplicationDataException) {
       // Logged where it happened, with its stage.
       _set(const ScreenOpenFailed());
@@ -176,12 +243,23 @@ abstract class ReadingViewModel<T> extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Stops reading for good: no change, no day, no retry reads again.
+  void _stop() {
+    _gone = true;
+    _changedMeanwhile = false;
+    unawaited(_subscription?.cancel());
+    _subscription = null;
+    if (_listensToDay) day.removeListener(_onDay);
+    _listensToDay = false;
+  }
+
   @override
   void dispose() {
     _disposed = true;
     unawaited(_subscription?.cancel());
     _subscription = null;
     if (_listensToDay) day.removeListener(_onDay);
+    _listensToDay = false;
     super.dispose();
   }
 }

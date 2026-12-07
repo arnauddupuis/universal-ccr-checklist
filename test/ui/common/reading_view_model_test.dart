@@ -7,6 +7,7 @@
 // here. Every value is a TEST FIXTURE.
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show VoidCallback;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:universal_ccr_checklist/core/dates/app_day.dart';
 import 'package:universal_ccr_checklist/data/repositories/units_repository.dart'
@@ -114,36 +115,113 @@ void main() {
   });
 
   testWidgets('a change during the first read is not lost: the view model '
-      'subscribed before it read', (tester) async {
+      'subscribed before it read, and reads once more when the first read '
+      'ends', (tester) async {
     await begin(tester);
     expect(source.controller.hasListener, isTrue);
     source.controller.add(DataChange({DataArea.units}));
     await settle(tester);
-    expect(source.pending, hasLength(2));
-    // The first read ends last but is older: it is dropped.
-    source.pending.last.$2.complete('after the change');
-    await settle(tester);
+    // The change waits for the running read.
+    expect(source.pending, hasLength(1));
     source.pending.first.$2.complete('before the change');
     await settle(tester);
+    expect((probe.state as ScreenReady<String>).data, 'before the change');
+    expect(source.pending, hasLength(2));
+    source.pending.last.$2.complete('after the change');
+    await settle(tester);
     expect((probe.state as ScreenReady<String>).data, 'after the change');
+    expect(source.pending, hasLength(2));
+    end();
+  });
+
+  testWidgets('ten changes while a read runs give ONE more read, when it '
+      'ends (decision D51 (h); probe P1 of the review of the frame)', (
+    tester,
+  ) async {
+    await begin(tester);
+    for (var i = 0; i < 10; i++) {
+      source.controller.add(DataChange({DataArea.units}));
+    }
+    await settle(tester);
+    expect(source.pending, hasLength(1));
+    source.pending.first.$2.complete('first');
+    await settle(tester);
+    expect(source.pending, hasLength(2));
+    source.pending.last.$2.complete('second');
+    await settle(tester);
+    expect(source.pending, hasLength(2));
+    expect((probe.state as ScreenReady<String>).data, 'second');
+    end();
+  });
+
+  testWidgets('changes that keep coming while each read runs never keep the '
+      'screen on loading: each read that ends is shown (probe P1b of the '
+      'review of the frame)', (tester) async {
+    await begin(tester);
+    for (var i = 0; i < 5; i++) {
+      source.controller.add(DataChange({DataArea.units}));
+      await settle(tester);
+      source.pending.last.$2.complete('read $i');
+      await settle(tester);
+      expect((probe.state as ScreenReady<String>).data, 'read $i');
+    }
+    expect(source.pending, hasLength(6));
     end();
   });
 
   testWidgets('two reads that end out of order: the older result never '
-      'replaces the newer one', (tester) async {
+      'replaces the newer one; a read of the day before never shows after '
+      'the read of the new day', (tester) async {
     await begin(tester);
-    source.pending.single.$2.complete('first');
+    _now = DateTime(2026, 12, 7, 0, 0, 2);
+    await tester.pump(const Duration(days: 1));
+    expect(source.pending, hasLength(2));
+    expect(source.pending.last.$1, CalendarDate(2026, 12, 7));
+    source.pending.last.$2.complete('the new day');
     await settle(tester);
-    source.controller.add(DataChange({DataArea.units}));
+    source.pending.first.$2.complete('the day before');
     await settle(tester);
-    source.controller.add(DataChange({DataArea.units}));
+    expect((probe.state as ScreenReady<String>).data, 'the new day');
+    end();
+  });
+
+  testWidgets('a read of the day before that FAILS after the read of the new '
+      'day succeeded changes nothing, and is not logged (fault O1 of the '
+      'review of the frame)', (tester) async {
+    await begin(tester);
+    _now = DateTime(2026, 12, 7, 0, 0, 2);
+    await tester.pump(const Duration(days: 1));
+    expect(source.pending, hasLength(2));
+    source.pending.last.$2.complete('the new day');
     await settle(tester);
-    expect(source.pending, hasLength(3));
-    source.pending[2].$2.complete('newest');
+    source.pending.first.$2.completeError(StateError('fixture'));
     await settle(tester);
-    source.pending[1].$2.complete('older');
+    expect((probe.state as ScreenReady<String>).data, 'the new day');
+    expect(log.entries, isEmpty);
+    end();
+  });
+
+  testWidgets('an error on the change signal is a failed read, never an '
+      'uncaught error; the running read is dropped, and try again subscribes '
+      'again (probe P2 of the review of the frame)', (tester) async {
+    await begin(tester);
+    source.controller.addError(StateError('fixture'));
     await settle(tester);
-    expect((probe.state as ScreenReady<String>).data, 'newest');
+    expect(tester.takeException(), isNull);
+    expect(probe.state, isA<ScreenReadFailed<String>>());
+    expect(log.errors.single.message, 'fixture: the probe could not be read');
+    expect(log.errors.single.error, isA<StateError>());
+    expect(source.controller.hasListener, isFalse);
+    source.pending.single.$2.complete('dropped');
+    await settle(tester);
+    expect(probe.state, isA<ScreenReadFailed<String>>());
+
+    unawaited(probe.retry());
+    await settle(tester);
+    expect(source.controller.hasListener, isTrue);
+    source.pending.last.$2.complete('again');
+    await settle(tester);
+    expect((probe.state as ScreenReady<String>).data, 'again');
     end();
   });
 
@@ -224,12 +302,18 @@ void main() {
 
   testWidgets('once disposed: the subscription is cancelled, the day is no '
       'longer listened to, and a read that ends tells nobody', (tester) async {
-    await begin(tester);
+    day = _CountingDay(now: () => _now)..start();
+    final counted = day as _CountingDay;
+    probe = _Probe(day: day, log: log, source: source);
+    unawaited(probe.start());
+    await settle(tester);
+    expect(counted.listeners, 1);
     var told = 0;
     probe.addListener(() => told++);
     probe.dispose();
     probe.disposedForTest = true;
     expect(source.controller.hasListener, isFalse);
+    expect(counted.listeners, 0, reason: 'the day is no longer listened to');
     source.pending.single.$2.complete('late');
     await settle(tester);
     expect(told, 0);
@@ -238,6 +322,110 @@ void main() {
     expect(source.pending, hasLength(1));
     end();
   });
+
+  group('a view model of ONE row (decisions D48 (d), D51 (h))', () {
+    late _RowProbe row;
+
+    Future<void> beginRow(WidgetTester tester) async {
+      day = _CountingDay(now: () => _now)..start();
+      row = _RowProbe(day: day, log: log, source: source);
+      unawaited(row.start());
+      await settle(tester);
+    }
+
+    void endRow() {
+      row.dispose();
+      day.dispose();
+    }
+
+    testWidgets('once a read says the row is gone: "gone", for good; a '
+        'change, a new day and try again read nothing, also when a new row '
+        'takes the same number', (tester) async {
+      await beginRow(tester);
+      source.pending.single.$2.complete('the row');
+      await settle(tester);
+      expect((row.state as ScreenReady<String>).data, 'the row');
+      source.controller.add(DataChange({DataArea.units}));
+      await settle(tester);
+      source.pending.last.$2.complete(_RowProbe.gone);
+      await settle(tester);
+      expect(row.state, isA<ScreenGone<String>>());
+      expect(source.controller.hasListener, isFalse);
+      expect((day as _CountingDay).listeners, 0);
+
+      // A new row takes the same number, and the database says so: the
+      // signal reaches nobody, and nothing else reads.
+      final asked = source.pending.length;
+      source.controller.add(DataChange({DataArea.units}));
+      await settle(tester);
+      _now = DateTime(2026, 12, 7, 0, 0, 2);
+      await tester.pump(const Duration(days: 1));
+      unawaited(row.retry());
+      await settle(tester);
+      unawaited(row.reload());
+      await settle(tester);
+      unawaited(row.start());
+      await settle(tester);
+      expect(source.pending, hasLength(asked));
+      expect(row.state, isA<ScreenGone<String>>());
+      endRow();
+    });
+
+    testWidgets('a read that ends after the row was found gone changes '
+        'nothing', (tester) async {
+      await beginRow(tester);
+      _now = DateTime(2026, 12, 7, 0, 0, 2);
+      await tester.pump(const Duration(days: 1));
+      expect(source.pending, hasLength(2));
+      source.pending.last.$2.complete(_RowProbe.gone);
+      await settle(tester);
+      source.pending.first.$2.complete('the day before');
+      await settle(tester);
+      expect(row.state, isA<ScreenGone<String>>());
+      endRow();
+    });
+
+    testWidgets('a signal that arrives while the read that finds the row gone '
+        'runs reads nothing more', (tester) async {
+      await beginRow(tester);
+      source.controller.add(DataChange({DataArea.units}));
+      await settle(tester);
+      source.pending.single.$2.complete(_RowProbe.gone);
+      await settle(tester);
+      expect(source.pending, hasLength(1));
+      expect(row.state, isA<ScreenGone<String>>());
+      endRow();
+    });
+  });
+}
+
+/// TEST FIXTURE: a day that counts its listeners.
+class _CountingDay extends AppDay {
+  _CountingDay({required super.now});
+
+  int listeners = 0;
+
+  @override
+  void addListener(VoidCallback listener) {
+    listeners++;
+    super.addListener(listener);
+  }
+
+  @override
+  void removeListener(VoidCallback listener) {
+    listeners--;
+    super.removeListener(listener);
+  }
+}
+
+/// TEST FIXTURE: a view model of one row, gone when a read gives [gone].
+class _RowProbe extends _Probe {
+  _RowProbe({required super.day, required super.log, required super.source});
+
+  static const String gone = 'fixture: gone';
+
+  @override
+  bool isGone(String data) => data == gone;
 }
 
 extension on _Probe {

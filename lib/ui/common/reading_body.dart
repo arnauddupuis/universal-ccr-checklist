@@ -7,8 +7,8 @@ import 'reading_view_model.dart';
 /// The body of a screen that reads the diver's data, for each state of its
 /// [ReadingViewModel]: a spinner with [loading] while the first read runs;
 /// the [DataFailureView] when the data cannot be opened; [readFailed] and a
-/// button "Try again" ([onRetry]) when a read failed; [ready] with the data
-/// otherwise.
+/// button "Try again" ([onRetry]) when a read failed; [gone] when the one
+/// row that the screen reads is gone; [ready] with the data otherwise.
 class ReadingBody<T> extends StatelessWidget {
   /// The body for [state].
   const ReadingBody({
@@ -18,6 +18,7 @@ class ReadingBody<T> extends StatelessWidget {
     required this.readFailed,
     required this.onRetry,
     required this.ready,
+    this.gone,
   });
 
   /// Where the screen stands.
@@ -34,6 +35,12 @@ class ReadingBody<T> extends StatelessWidget {
 
   /// The screen, with its data.
   final Widget Function(BuildContext context, T data) ready;
+
+  /// Said when the one row that the screen reads is gone (`goneText`): a
+  /// screen whose view model says `isGone` gives it. A screen of a list
+  /// never reaches that state; without it, [readFailed] is said, with no
+  /// button.
+  final String? gone;
 
   @override
   Widget build(BuildContext context) => switch (state) {
@@ -52,8 +59,48 @@ class ReadingBody<T> extends StatelessWidget {
     ),
     ScreenOpenFailed() => const DataFailureView(),
     ScreenReadFailed() => ReadFailedView(text: readFailed, onRetry: onRetry),
+    ScreenGone() => GoneView(text: gone ?? readFailed),
     ScreenReady(:final data) => ready(context, data),
   };
+}
+
+/// The one row that the screen reads is gone: what is gone, and nothing to
+/// try again (the view model reads it no more). Back leaves the screen.
+class GoneView extends StatelessWidget {
+  /// Says [text].
+  const GoneView({super.key, required this.text});
+
+  /// What is gone (`goneText`).
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ExcludeSemantics(
+              child: Icon(
+                Icons.info_outline,
+                size: 48,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              text,
+              style: theme.textTheme.bodyLarge,
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// A read failed: what failed, and a button to try again (decision D44
