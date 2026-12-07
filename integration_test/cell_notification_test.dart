@@ -16,8 +16,8 @@
 // storage, not from the alarms of the system: that the alarm is set again
 // after a restart is read on the device with `adb shell dumpsys alarm`,
 // before the application is launched again (the steps are in the report of
-// the task that made this file). For that run, the notification is left
-// scheduled when the test ends:
+// the correction round of task C of the first wave of M4). For that run, the
+// notification is left scheduled when the test ends:
 //
 //   flutter test integration_test/cell_notification_test.dart -d <serial> \
 //     --no-uninstall --dart-define=CELL_NOTIFICATION_PROBE_KEEP=true
@@ -33,8 +33,12 @@
 // application has no notifications: there it goes through FakeNotifications,
 // and its name says so.
 //
-// The key, title, body, channel, "opens", the 30 days and the 09:00 are
-// invented TEST FIXTURES, not values or texts of the application.
+// The key is taken in the range of the notifications that are not rows
+// (decision D41 (f): 2,000,000,000 and above), so that the probe never
+// touches the notification of a real cell; run it on a device that holds no
+// data of the application all the same. The offset 4242 in that range, the
+// title, body, channel, "opens", the 30 days and the 09:00 are invented TEST
+// FIXTURES, not values or texts of the application.
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -71,7 +75,8 @@ void main() {
     );
     await notifications.start();
 
-    final key = NotificationKey(4242);
+    final key = NotificationKey(NotificationKey.othersMinimum + 4242);
+    expect(key.isRow, isFalse);
     final now = DateTime.now();
     final notification = ScheduledNotification(
       content: NotificationContent(
@@ -83,6 +88,7 @@ void main() {
           id: 'fixture-probe',
           name: 'Fixture probe',
           description: 'A channel of the device test',
+          importance: NotificationImportance.defaultImportance,
         ),
       ),
       day: CalendarDate.fromDateTime(
@@ -110,12 +116,14 @@ void main() {
       ),
     ]);
 
-    // What the device run compares with `adb shell dumpsys alarm`.
+    // What the device run compares with `adb shell dumpsys alarm`: the key
+    // is the request code of the alarm's PendingIntent, the epoch its time.
     final zone = notifications is PluginNotifications
-        ? notifications.timeZoneName
+        ? await notifications.timeZoneName()
         : 'none (fake)';
     debugPrint(
-      'CELL NOTIFICATION PROBE: key ${key.value}, '
+      'CELL NOTIFICATION PROBE: key ${key.value} (request code of the '
+      'alarm), '
       '${notification.day} ${notification.time} in $zone, '
       'epoch ms ${notification.localMoment.millisecondsSinceEpoch}, '
       'permitted ${await notifications.isPermitted()}, '
