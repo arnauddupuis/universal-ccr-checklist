@@ -50,7 +50,9 @@ Future<void> showLevelDialog(BuildContext context, int levelId) =>
 /// and a field for the diver's number, with its unit outside the field
 /// (rule R3.16). "Save" writes it through the editor; "Cancel" leaves it as
 /// it was. Back, or a touch outside, with a number typed and not saved asks
-/// first (decision D44 (z)).
+/// first (decision D44 (z)). While a save runs, nothing else is taken: no
+/// second save, no "Cancel", no way back; a save that fails is said in the
+/// dialog (decision D56 (e)).
 class LevelDialog extends StatefulWidget {
   /// The dialog of the level [levelId].
   const LevelDialog({super.key, required this.levelId});
@@ -119,6 +121,9 @@ class _LevelDialogState extends State<LevelDialog> {
   }
 
   Future<void> _save(LevelViewModel model) async {
+    // A save runs: "Save" and the done key of the keyboard do nothing more
+    // (decision D56 (e)).
+    if (_saving) return;
     final result = _parse();
     final value = result.value;
     if (value == null) {
@@ -172,17 +177,20 @@ class _LevelDialogState extends State<LevelDialog> {
   Widget build(BuildContext context) {
     final texts = AppLocalizations.of(context);
     final model = context.watch<LevelViewModel>();
+    // While a save runs, "Cancel" and the way back wait for its end, with
+    // no question: the diver sees how it ended, and a number being written
+    // is never left behind (decision D56 (e)).
     final cancel = TextButton(
       key: const Key('levelCancel'),
-      onPressed: () => Navigator.of(context).pop(),
+      onPressed: _saving ? null : () => Navigator.of(context).pop(),
       child: Text(texts.levelsCancel),
     );
     Widget plain(String text) =>
         AlertDialog(scrollable: true, content: Text(text), actions: [cancel]);
     return PopScope(
-      canPop: !_changed,
+      canPop: !_changed && !_saving,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) unawaited(_askBeforeLeaving());
+        if (!didPop && !_saving) unawaited(_askBeforeLeaving());
       },
       child: switch (model.state) {
         ScreenLoading() => AlertDialog(
