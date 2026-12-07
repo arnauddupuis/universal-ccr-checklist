@@ -80,6 +80,10 @@
   "@homeDefaultUnit": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
+  "homeOpenUnit": "Gerät öffnen",
+  "@homeOpenUnit": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
   "homeModelNotReadable": "Das Modell kann nicht gelesen werden",
   "@homeModelNotReadable": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."

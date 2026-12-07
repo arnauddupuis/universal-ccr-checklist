@@ -15,6 +15,7 @@
 import 'dart:io';
 
 import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart' show Theme, ThemeData;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:universal_ccr_checklist/data/format/format_model.dart';
@@ -74,6 +75,42 @@ const _onlyOne =
 final AppLocalizations _en = lookupAppLocalizations(const Locale('en'));
 final WarningLevelColours _colours = AppThemes.light
     .extension<WarningLevelColours>()!;
+
+/// One of the four themes, as the phone asks for it.
+typedef _Theme = ({
+  String name,
+  Brightness brightness,
+  bool highContrast,
+  ThemeData theme,
+});
+
+/// The four themes (CHK-44 is tested in each: the map of task G, section 2).
+final List<_Theme> _themes = [
+  (
+    name: 'light',
+    brightness: Brightness.light,
+    highContrast: false,
+    theme: AppThemes.light,
+  ),
+  (
+    name: 'dark',
+    brightness: Brightness.dark,
+    highContrast: false,
+    theme: AppThemes.dark,
+  ),
+  (
+    name: 'light high contrast',
+    brightness: Brightness.light,
+    highContrast: true,
+    theme: AppThemes.lightHighContrast,
+  ),
+  (
+    name: 'dark high contrast',
+    brightness: Brightness.dark,
+    highContrast: true,
+    theme: AppThemes.darkHighContrast,
+  ),
+];
 
 /// The files of assets/checklists/, as the application ships them.
 List<ShippedFile> _shipped() {
@@ -220,77 +257,97 @@ void main() {
     cellTypes = decodeShippedFiles(_shipped()).cellTypes;
   });
 
-  testWidgets('CHK-19, CHK-43, CHK-44: a galvanic cell nearing the age limit '
-      'from its installation: nothing the day before the time before the '
-      'limit starts, an info in blue from its first day, a warning in orange '
-      'from the day of the limit. $_endOfLife $_startsBefore $_twoLevels', (
-    tester,
-  ) async {
-    final scene = await _Scene.open(tester);
-    final level = _shippedLevel(
-      cellTypes,
-      CellKind.galvanic,
-      Quantity.ageFromInstallation,
-    );
-    final cellId = await scene.write((units) async {
-      final unitId = await units.addUnit(
-        modelId: scene.modelId,
-        name: 'Fixture unit',
-        cellCount: scene.cellCount,
-      );
-      return units.addCell(
-        NewCell(
-          unitId: unitId,
-          cellTypeId: scene.typeIds[CellKind.galvanic]!,
-          position: 1,
-          // TEST FIXTURES: invented dates.
-          manufactureDate: ManufactureDate.month(2026, 11),
-          installationDate: CalendarDate(2026, 11, 20),
-        ),
-      );
-    });
-    final dates = await scene.dates(cellId, Quantity.ageFromInstallation);
-    final nearing = _given(dates.nearingFrom);
-    final reached = _given(dates.reachedFrom);
-    final manufacture = await scene.dates(cellId, Quantity.ageFromManufacture);
-    expect(
-      _given(manufacture.nearingFrom).isAfter(reached),
-      isTrue,
-      reason: 'the fixture keeps the other limit out of the way',
-    );
+  for (final theme in _themes) {
+    testWidgets(
+      'CHK-19, CHK-43, CHK-44, in the ${theme.name} theme: a galvanic '
+      'cell nearing the age limit from its installation: nothing the day '
+      'before the time before the limit starts, an info in blue from its '
+      'first day, a warning in orange from the day of the limit. $_endOfLife '
+      '$_startsBefore $_twoLevels',
+      (tester) async {
+        tester.platformDispatcher.platformBrightnessTestValue =
+            theme.brightness;
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            FakeAccessibilityFeatures(highContrast: theme.highContrast);
+        addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+        addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
+        final colours = theme.theme.extension<WarningLevelColours>()!;
+        final scene = await _Scene.open(tester);
+        final level = _shippedLevel(
+          cellTypes,
+          CellKind.galvanic,
+          Quantity.ageFromInstallation,
+        );
+        final cellId = await scene.write((units) async {
+          final unitId = await units.addUnit(
+            modelId: scene.modelId,
+            name: 'Fixture unit',
+            cellCount: scene.cellCount,
+          );
+          return units.addCell(
+            NewCell(
+              unitId: unitId,
+              cellTypeId: scene.typeIds[CellKind.galvanic]!,
+              position: 1,
+              // TEST FIXTURES: invented dates.
+              manufactureDate: ManufactureDate.month(2026, 11),
+              installationDate: CalendarDate(2026, 11, 20),
+            ),
+          );
+        });
+        final dates = await scene.dates(cellId, Quantity.ageFromInstallation);
+        final nearing = _given(dates.nearingFrom);
+        final reached = _given(dates.reachedFrom);
+        final manufacture = await scene.dates(
+          cellId,
+          Quantity.ageFromManufacture,
+        );
+        expect(
+          _given(manufacture.nearingFrom).isAfter(reached),
+          isTrue,
+          reason: 'the fixture keeps the other limit out of the way',
+        );
 
-    final nearingText = _en.warningLine(
-      _en.warningLevelInfo,
-      _en.cellAgeNearingInstallation(_count(level), reached.format()),
+        final nearingText = _en.warningLine(
+          _en.warningLevelInfo,
+          _en.cellAgeNearingInstallation(_count(level), reached.format()),
+        );
+        final reachedText = _en.warningLine(
+          _en.warningLevelWarning,
+          _en.cellAgeReachedInstallation(_count(level)),
+        );
+
+        await scene.goTo(_dayBefore(nearing));
+        expect(find.byType(HomeScreen), findsOneWidget);
+        expect(
+          Theme.of(tester.element(find.byType(HomeScreen))).colorScheme,
+          theme.theme.colorScheme,
+        );
+        // Every box counts, a neutral one too: only the draft notice of the
+        // model, which is not about the cell.
+        expect([
+          for (final b in scene.boxes())
+            if (b.text != _en.homeDraftNotice) b.text,
+        ], isEmpty);
+
+        await scene.goTo(nearing);
+        final info = scene.box(nearingText);
+        expect(info.style, same(colours.info));
+        expect(info.text, startsWith(_en.warningLevelInfo));
+
+        await scene.goTo(_dayBefore(reached));
+        expect(scene.box(nearingText).style, same(colours.info));
+
+        await scene.goTo(reached);
+        final warning = scene.box(reachedText);
+        expect(warning.style, same(colours.warning));
+        expect(warning.text, startsWith(_en.warningLevelWarning));
+        expect(scene.boxes().where((b) => b.text == nearingText), isEmpty);
+      },
     );
-    final reachedText = _en.warningLine(
-      _en.warningLevelWarning,
-      _en.cellAgeReachedInstallation(_count(level)),
-    );
-
-    await scene.goTo(_dayBefore(nearing));
-    expect(find.byType(HomeScreen), findsOneWidget);
-    expect(
-      scene.boxes().where(
-        (b) => b.style != null && b.text != _en.homeDraftNotice,
-      ),
-      isEmpty,
-    );
-
-    await scene.goTo(nearing);
-    final info = scene.box(nearingText);
-    expect(info.style, same(_colours.info));
-    expect(info.text, startsWith(_en.warningLevelInfo));
-
-    await scene.goTo(_dayBefore(reached));
-    expect(scene.box(nearingText).style, same(_colours.info));
-
-    await scene.goTo(reached);
-    final warning = scene.box(reachedText);
-    expect(warning.style, same(_colours.warning));
-    expect(warning.text, startsWith(_en.warningLevelWarning));
-    expect(scene.boxes().where((b) => b.text == nearingText), isEmpty);
-  });
+  }
 
   testWidgets('CHK-45: each of the three age limits raises its warning on '
       'the home screen, and each says which limit it is. $_threeLimits', (
@@ -472,8 +529,9 @@ void main() {
   });
 
   testWidgets('PLAT-21: the card of a unit of a model that Arnaud has not '
-      'validated carries the draft notice; CHK-01c: the only unit is the '
-      'default one. $_draft $_onlyOne', (tester) async {
+      'validated carries the draft notice; CHK-01c, the home part only (the '
+      'settings are task H): the only unit is shown as the default one. '
+      '$_draft $_onlyOne', (tester) async {
     final scene = await _Scene.open(tester);
     final model = scene.content.models.singleWhere(
       (m) => m.loaded.file.model.id == 'sidewinder',

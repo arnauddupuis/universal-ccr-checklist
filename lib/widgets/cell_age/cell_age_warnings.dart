@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../data/format/format_model.dart' show FormatUnit, Quantity;
+import '../../data/format/format_model.dart'
+    show FormatUnit, Quantity, WarningLevel;
 import '../../data/repositories/units_repository.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/common/notice_box.dart';
@@ -71,36 +72,46 @@ class CellAgeWarnings extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final texts = AppLocalizations.of(context);
-    final boxes = <Widget>[
-      ...switch (age) {
-        CellAgeNotJudged() => [NoticeBox(text: texts.cellAgeCannotBeJudgedAll)],
-        CellAgeJudged(:final warnings, :final cannotJudge, :final notDecided) =>
-          [
-            for (final shown in warnings)
-              NoticeBox(
-                style: levelStyle(context, shown.warning.level),
-                text: _warningText(texts, shown),
-              ),
-            for (final entry in cannotJudge)
-              NoticeBox(
-                text: texts.cellAgeCannotBeJudged(_reason(texts, entry.why)),
-              ),
-            if (mode == CellAgeMode.cell)
-              for (final entry in notDecided)
-                NoticeBox(
-                  text: texts.cellNotDecidedYet(
-                    entry.question ?? _reason(texts, entry.why),
-                  ),
-                ),
-          ],
-      },
-    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
-      children: boxes,
+      children: [
+        for (final (text, level) in _boxes(texts))
+          NoticeBox(
+            text: text,
+            style: level == null ? null : levelStyle(context, level),
+          ),
+      ],
     );
   }
+
+  /// What a screen reader reads of the boxes, in their order: the text of
+  /// each box, the word of its level first for a warning. The same texts as
+  /// the boxes drawn: a parent that reads them as one node (the card of a
+  /// unit) takes them from here.
+  List<String> lines(AppLocalizations texts) => [
+    for (final (text, _) in _boxes(texts)) text,
+  ];
+
+  /// Each box: its text, and the level of its colours, or null for a
+  /// neutral box.
+  List<(String, WarningLevel?)> _boxes(AppLocalizations texts) => switch (age) {
+    CellAgeNotJudged() => [(texts.cellAgeCannotBeJudgedAll, null)],
+    CellAgeJudged(:final warnings, :final cannotJudge, :final notDecided) => [
+      for (final shown in warnings)
+        (_warningText(texts, shown), shown.warning.level),
+      for (final entry in cannotJudge)
+        (texts.cellAgeCannotBeJudged(_reason(texts, entry.why)), null),
+      if (mode == CellAgeMode.cell)
+        for (final entry in notDecided)
+          (
+            texts.cellNotDecidedYet(
+              entry.question ?? _reason(texts, entry.why),
+            ),
+            null,
+          ),
+    ],
+  };
 
   String _warningText(AppLocalizations texts, ShownWarning shown) {
     final word = levelWord(texts, shown.warning.level);

@@ -80,6 +80,10 @@
   "@homeDefaultUnit": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
+  "homeOpenUnit": "Ouvrir le recycleur",
+  "@homeOpenUnit": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
   "homeModelNotReadable": "Le modèle ne peut pas être lu",
   "@homeModelNotReadable": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."

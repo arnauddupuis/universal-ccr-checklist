@@ -80,6 +80,10 @@
   "@homeDefaultUnit": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (a). On the card of the default unit on the home screen. The word of REQUIREMENTS.md, line 165: \"its owned CCR units and default one\"."
   },
+  "homeOpenUnit": "Open the unit",
+  "@homeOpenUnit": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). What a touch on the card of a unit on the home screen does, said by the screen reader with the card (the hint of its tap; decision D51 (f))."
+  },
   "homeModelNotReadable": "Model cannot be read",
   "@homeModelNotReadable": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (a). On the card of a unit whose model can no longer be read by the installed application (decision D43 (t))."

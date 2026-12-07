@@ -13,7 +13,7 @@ import '../../l10n/app_localizations.dart';
 import '../../navigation/app_navigation.dart';
 import '../../theme/field_sizes.dart';
 import '../../theme/warning_level_colours.dart';
-import '../../widgets/cell_age/cell_age_warnings.dart';
+import '../../widgets/cell_age/unit_positions.dart';
 import '../common/draft_notice.dart';
 import '../common/localized_text.dart';
 import '../common/notice_box.dart';
@@ -142,6 +142,8 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
     child: Semantics(
+      // A node of its own: a heading never takes the lines under it.
+      container: true,
       header: true,
       child: Text(text, style: Theme.of(context).textTheme.titleLarge),
     ),
@@ -202,6 +204,7 @@ class _UnitCard extends StatelessWidget {
     final texts = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final summary = unit.unit;
+    void open() => unawaited(AppNavigation.openUnit(context, summary.id));
     final modelName = switch (summary.modelName) {
       null => texts.homeModelNotReadable,
       Known(:final value) => inLanguage(context, value, null),
@@ -210,11 +213,28 @@ class _UnitCard extends StatelessWidget {
     return Card.outlined(
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       clipBehavior: Clip.antiAlias,
-      // One node for the screen reader: the touch and everything the card
-      // says, the words of the levels included (rule R3.21).
-      child: MergeSemantics(
+      // One target for the screen reader: a button whose touch says that it
+      // opens the unit, and whose one label reads, in this order, the unit
+      // (its name, its model, "Default unit", the draft notice), then each
+      // position with its cell and the warnings of THAT cell, each with the
+      // word of its level (rule R3.21; decision D51 (f)). The label is built
+      // from the texts drawn; what is drawn under it is left out, so that
+      // nothing is read twice or out of order.
+      child: Semantics(
+        container: true,
+        button: true,
+        label: [
+          summary.name,
+          modelName,
+          if (isDefault) texts.homeDefaultUnit,
+          if (summary.showsDraftNotice) texts.homeDraftNotice,
+          ...UnitPositions.lines(context, unit.positions),
+        ].join('\n'),
+        onTapHint: texts.homeOpenUnit,
+        onTap: open,
+        excludeSemantics: true,
         child: InkWell(
-          onTap: () => unawaited(AppNavigation.openUnit(context, summary.id)),
+          onTap: open,
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 12),
             child: Column(
@@ -248,8 +268,7 @@ class _UnitCard extends StatelessWidget {
                 ),
                 if (summary.showsDraftNotice)
                   const DraftNotice(key: Key('unitDraftNotice')),
-                for (final position in unit.positions)
-                  ..._position(context, texts, position),
+                UnitPositions(positions: unit.positions),
               ],
             ),
           ),
@@ -257,57 +276,6 @@ class _UnitCard extends StatelessWidget {
       ),
     );
   }
-
-  List<Widget> _position(
-    BuildContext context,
-    AppLocalizations texts,
-    PositionToday position,
-  ) {
-    final theme = Theme.of(context);
-    if (position.cells.isEmpty) {
-      return [
-        Padding(
-          key: ValueKey('notEntered:${position.position}'),
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-          child: Text(
-            texts.homeCellNotEntered(position.position),
-            style: theme.textTheme.bodyLarge,
-          ),
-        ),
-      ];
-    }
-    return [
-      for (final cell in position.cells)
-        if (CellAgeWarnings.showsAnything(cell.age, CellAgeMode.home)) ...[
-          Padding(
-            key: ValueKey('cell:${cell.cell.id}'),
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: Text(
-              texts.homeCellLine(
-                position.position,
-                _typeName(context, texts, cell.cell),
-              ),
-              style: theme.textTheme.titleSmall,
-            ),
-          ),
-          CellAgeWarnings(
-            age: cell.age,
-            dates: cell.dates,
-            mode: CellAgeMode.home,
-          ),
-        ],
-    ];
-  }
-
-  static String _typeName(
-    BuildContext context,
-    AppLocalizations texts,
-    CellView cell,
-  ) => switch (cell.typeName) {
-    null => texts.homeCellTypeNotShipped,
-    Known(:final value) => inLanguage(context, value, null),
-    Undecided() => texts.homeNameNotDecided,
-  };
 }
 
 /// One model: its name, its draft notice, its lists.
@@ -329,6 +297,8 @@ class _ModelSection extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
             child: Semantics(
+              // A node of its own: a heading never takes the lines under it.
+              container: true,
               header: true,
               child: Text(
                 name == null

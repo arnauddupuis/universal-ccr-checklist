@@ -12,7 +12,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:universal_ccr_checklist/data/format/format_model.dart'
-    show SheetStatus;
+    show SheetStatus, WarningLevel;
 import 'package:universal_ccr_checklist/data/format/format_values.dart'
     show Undecided;
 import 'package:universal_ccr_checklist/data/repositories/catalogue_repository.dart';
@@ -21,6 +21,8 @@ import 'package:universal_ccr_checklist/data/seeding/shipped_content.dart';
 import 'package:universal_ccr_checklist/data/settings/settings_store.dart';
 import 'package:universal_ccr_checklist/l10n/app_localizations.dart';
 import 'package:universal_ccr_checklist/startup/application_data.dart';
+import 'package:universal_ccr_checklist/theme/app_theme.dart';
+import 'package:universal_ccr_checklist/theme/warning_level_colours.dart';
 import 'package:universal_ccr_checklist/ui/common/notice_box.dart';
 import 'package:universal_ccr_checklist/ui/common/reading_body.dart';
 import 'package:universal_ccr_checklist/ui/home/data_failure_view.dart';
@@ -33,6 +35,8 @@ import '../../support/app_fixtures.dart';
 import '../../support/home_fixtures.dart';
 
 final AppLocalizations _en = lookupAppLocalizations(const Locale('en'));
+final WarningLevelColours _colours = AppThemes.light
+    .extension<WarningLevelColours>()!;
 final Finder _modelNotice = find.byKey(const Key('draftNotice'));
 final Finder _unitNotice = find.byKey(const Key('unitDraftNotice'));
 final Finder _translationNotice = find.byKey(const Key('translationNotice'));
@@ -87,6 +91,15 @@ double _place(WidgetTester tester, Finder finder) =>
         .state<ScrollableState>(find.byType(Scrollable).first)
         .position
         .pixels;
+
+/// [button] takes the whole width of the list, less the margins of its
+/// cards (decision D44 (c)).
+void _expectFullWidth(WidgetTester tester, Finder button) {
+  final list = tester.getRect(find.byType(ListView));
+  final rect = tester.getRect(button);
+  expect(rect.left, list.left + 16);
+  expect(rect.right, list.right - 16);
+}
 
 /// Brings [finder] into view in the list of the home screen.
 Future<void> _scrollTo(WidgetTester tester, Finder finder) async {
@@ -202,6 +215,7 @@ void main() {
       expect(find.text(_en.homeNoUnit), findsOneWidget);
       final add = find.widgetWithText(FilledButton, _en.homeAddUnit);
       expect(add, findsOneWidget);
+      _expectFullWidth(tester, add);
       await tester.tap(add);
       await tester.pumpAndSettle();
       expect(find.byType(NewUnitScreen), findsOneWidget);
@@ -230,6 +244,10 @@ void main() {
       expect(
         find.widgetWithText(OutlinedButton, _en.homeAddUnit),
         findsOneWidget,
+      );
+      _expectFullWidth(
+        tester,
+        find.widgetWithText(OutlinedButton, _en.homeAddUnit),
       );
     });
 
@@ -462,6 +480,275 @@ void main() {
     });
   });
 
+  group('what a screen reader reads of the card of a unit (decision D51 '
+      '(f); rules R3.20, R3.21)', () {
+    final months = _en.ageMonths(fixtureMonths);
+    final day = fixtureReachedDay.format();
+    final info = _en.warningLine(
+      _en.warningLevelInfo,
+      _en.cellAgeNearingInstallation(months, day),
+    );
+    final cellLine = _en.homeCellLine(1, 'Fixture cell type');
+
+    /// The card of the unit [id]: one node, a button whose touch says that
+    /// it opens the unit, and whose label is [lines] in this order, one
+    /// line after the other.
+    Future<void> expectCard(
+      WidgetTester tester,
+      int id,
+      List<String> lines,
+    ) async {
+      final node = tester.getSemantics(
+        find.descendant(
+          of: find.byKey(ValueKey('unit:$id')),
+          matching: find.byType(InkWell),
+        ),
+      );
+      expect(
+        node,
+        isSemantics(
+          label: lines.join('\n'),
+          isButton: true,
+          hasTapAction: true,
+          onTapHint: _en.homeOpenUnit,
+        ),
+      );
+      // Nothing under it is a node of its own: nothing is read twice or
+      // apart from its cell.
+      expect(node.childrenCount, 0);
+    }
+
+    Future<void> showOne(
+      WidgetTester tester,
+      Map<int, (CellAgeToday, CellDatesToday?)> ages, {
+      int cellCount = 2,
+      bool draft = false,
+      bool isDefault = false,
+    }) => _home(
+      tester,
+      units: HomeUnits([
+        fixtureUnitToday(
+          fixtureUnit(id: 1, cellCount: cellCount, showsDraftNotice: draft),
+          ages,
+        ),
+      ], defaultUnitId: isDefault ? 1 : null),
+    );
+
+    testWidgets('no warning: the unit, then a position with no cell; a cell '
+        'with nothing to show says nothing', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await showOne(tester, {1: (fixtureNothing(), fixtureBothDates())});
+      await expectCard(tester, 1, [
+        'Fixture unit 1',
+        'Fixture model',
+        _en.homeCellNotEntered(2),
+      ]);
+      semantics.dispose();
+    });
+
+    testWidgets('an info: the unit, "Default unit", then the cell and its '
+        'warning, with the word of its level', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await showOne(tester, {
+        1: (
+          CellAgeJudged(
+            warnings: [
+              ShownWarning(
+                fixtureWarning(
+                  level: WarningLevel.info,
+                  cause: WarningCause.cellAgeNearing,
+                ),
+              ),
+            ],
+          ),
+          fixtureBothDates(),
+        ),
+      }, isDefault: true);
+      await expectCard(tester, 1, [
+        'Fixture unit 1',
+        'Fixture model',
+        _en.homeDefaultUnit,
+        cellLine,
+        info,
+        _en.homeCellNotEntered(2),
+      ]);
+      semantics.dispose();
+    });
+
+    testWidgets('a warning that is "at least" its level: read with its '
+        'level and "or higher: not decided yet"', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await showOne(tester, {
+        1: (
+          CellAgeJudged(
+            warnings: [
+              ShownWarning(
+                fixtureWarning(
+                  level: WarningLevel.warning,
+                  cause: WarningCause.cellAge,
+                ),
+                mayBeHigher: const [WaitsFor('fixture.Q2')],
+              ),
+            ],
+          ),
+          fixtureBothDates(),
+        ),
+      }, cellCount: 1);
+      await expectCard(tester, 1, [
+        'Fixture unit 1',
+        'Fixture model',
+        cellLine,
+        _en.warningAtLeastLine(
+          _en.warningLevelWarning,
+          _en.cellAgeReachedInstallation(months),
+        ),
+      ]);
+      semantics.dispose();
+    });
+
+    testWidgets('"cannot be judged": read with its cell, never as a level', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await showOne(tester, {
+        1: (const CellAgeNotJudged(), const CellDatesNotRead()),
+        2: (
+          CellAgeJudged(
+            cannotJudge: const [
+              NotJudged(
+                place: RunPlace(cellId: 2),
+                what: null,
+                why: Because(NotJudgedReason.cellTypeUnknown),
+              ),
+            ],
+          ),
+          null,
+        ),
+      });
+      await expectCard(tester, 1, [
+        'Fixture unit 1',
+        'Fixture model',
+        cellLine,
+        _en.cellAgeCannotBeJudgedAll,
+        _en.homeCellLine(2, 'Fixture cell type'),
+        _en.cellAgeCannotBeJudged(_en.cannotJudgeCellTypeUnknown),
+      ]);
+      semantics.dispose();
+    });
+
+    testWidgets('the draft notice: read after the unit, before its cells', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await showOne(tester, {
+        1: (
+          CellAgeJudged(
+            warnings: [
+              ShownWarning(
+                fixtureWarning(
+                  level: WarningLevel.info,
+                  cause: WarningCause.cellAgeNearing,
+                ),
+              ),
+            ],
+          ),
+          fixtureBothDates(),
+        ),
+      }, draft: true);
+      await expectCard(tester, 1, [
+        'Fixture unit 1',
+        'Fixture model',
+        _en.homeDraftNotice,
+        cellLine,
+        info,
+        _en.homeCellNotEntered(2),
+      ]);
+      semantics.dispose();
+    });
+
+    testWidgets('two cells with one warning each: each warning is read with '
+        'its own cell, a position with no cell between them', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final critical = fixtureWarning(
+        level: WarningLevel.critical,
+        cause: WarningCause.valueLimit,
+        cellId: 3,
+      );
+      await showOne(tester, {
+        1: (
+          CellAgeJudged(
+            warnings: [
+              ShownWarning(
+                fixtureWarning(
+                  level: WarningLevel.info,
+                  cause: WarningCause.cellAgeNearing,
+                ),
+              ),
+            ],
+          ),
+          fixtureBothDates(),
+        ),
+        3: (CellAgeJudged(warnings: [ShownWarning(critical)]), null),
+      }, cellCount: 3);
+      await expectCard(tester, 1, [
+        'Fixture unit 1',
+        'Fixture model',
+        cellLine,
+        info,
+        _en.homeCellNotEntered(2),
+        _en.homeCellLine(3, 'Fixture cell type'),
+        _en.warningLine(_en.warningLevelCritical, _en.cellWarningOther),
+      ]);
+      semantics.dispose();
+    });
+  });
+
+  group('how it is drawn', () {
+    testWidgets('the headings are headings for a screen reader: the units, '
+        'the checklists, and the name of each model', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await _home(tester);
+      for (final heading in [
+        _en.homeUnitsHeader,
+        _en.homeChecklistsHeader,
+        'Invented draft rebreather',
+        _en.homeNameNotDecided,
+      ]) {
+        await _scrollTo(tester, find.text(heading));
+        expect(
+          tester.getSemantics(find.text(heading)),
+          isSemantics(label: heading, isHeader: true),
+          reason: heading,
+        );
+      }
+      semantics.dispose();
+    });
+
+    testWidgets('the draft notice, on a unit and on a model, is in the style '
+        'of a warning, never of the critical level, which is kept for the '
+        'critical warnings (decisions D32, D44 (ad))', (tester) async {
+      await _home(
+        tester,
+        units: HomeUnits([
+          fixtureUnitToday(
+            fixtureUnit(id: 1, cellCount: 1, showsDraftNotice: true),
+            const {},
+          ),
+        ], defaultUnitId: 1),
+      );
+      final onUnit = tester.widget<NoticeBox>(
+        find.descendant(of: _unitNotice, matching: find.byType(NoticeBox)),
+      );
+      expect(onUnit.style, same(_colours.warning));
+      expect(onUnit.style, isNot(same(_colours.critical)));
+      await _scrollTo(tester, _modelNotice);
+      final onModel = tester.widget<NoticeBox>(
+        find.descendant(of: _modelNotice, matching: find.byType(NoticeBox)),
+      );
+      expect(onModel.style, same(_colours.warning));
+    });
+  });
+
   group('the settings', () {
     testWidgets('the button of the bar opens the settings, and back comes '
         'home', (tester) async {
@@ -485,6 +772,7 @@ void main() {
         expect(_translationNotice, findsOneWidget);
         final box = tester.widget<NoticeBox>(_translationNotice);
         expect(box.text, texts.translationNotice);
+        expect(box.style, same(_colours.info));
         expect(
           tester.getTopLeft(_translationNotice).dy,
           lessThan(tester.getTopLeft(find.text(texts.homeUnitsHeader)).dy),
@@ -598,6 +886,37 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(HomeScreen), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the rows of the lists open nothing until milestone M5: no '
+        'touch, no long press, and nothing a screen reader can activate '
+        '(decision D44 (b))', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await _home(tester);
+      for (final title in [
+        'Invented checklist',
+        'Invented reminder',
+        _en.homeTitleNotDecided,
+        'Invented sealed checklist',
+      ]) {
+        await _scrollTo(tester, find.text(title));
+        final tile = tester.widget<ListTile>(
+          find.ancestor(of: find.text(title), matching: find.byType(ListTile)),
+        );
+        expect(tile.onTap, isNull, reason: title);
+        expect(tile.onLongPress, isNull, reason: title);
+        expect(
+          tester.getSemantics(find.text(title)),
+          isNot(isSemantics(hasTapAction: true)),
+          reason: title,
+        );
+        expect(
+          tester.getSemantics(find.text(title)),
+          isNot(isSemantics(hasLongPressAction: true)),
+          reason: title,
+        );
+      }
+      semantics.dispose();
     });
 
     testWidgets('the draft notice under a model whose sheet is not sealed, '
