@@ -578,10 +578,13 @@ void main() {
       expect(now.position, 1);
       expect(now.manufactureDate!.format(), '2026-02');
       expect((await db.cell(second))!.removalDate, isNull);
-      expect(
-        [for (final c in await db.cellsInstalledAt(s.unitId, _day(3, 4))) c.id],
-        [newCell, second],
-      );
+      // The day before the change and the day after it; the day itself is
+      // question R8, held by its own test only (decision D42 (c)).
+      Future<List<int>> at(CalendarDate date) async => [
+        for (final c in await db.cellsInstalledAt(s.unitId, date)) c.id,
+      ];
+      expect(await at(_day(3, 3)), [s.cellId, second]);
+      expect(await at(_day(3, 5)), [newCell, second]);
     });
 
     test(
@@ -821,7 +824,9 @@ void main() {
           date: CalendarDate(2025, 12, 1),
         );
         expect(await at(db, s.unitId, CalendarDate(2025, 11, 30), 2), [h]);
-        expect(await at(db, s.unitId, CalendarDate(2025, 12, 1), 2), [next]);
+        // The day itself is question R8, held by its own test only
+        // (decision D42 (c)).
+        expect(await at(db, s.unitId, CalendarDate(2025, 12, 2), 2), [next]);
       });
 
       test('a corrected installation date that puts the new cell inside the '
@@ -858,7 +863,9 @@ void main() {
         await db.setCellRemovalDate(s.cellId, _day(3, 1));
         await installedOn(_day(3, 1));
         expect(await at(db, s.unitId, _day(2, 28), 1), [s.cellId]);
-        expect(await at(db, s.unitId, _day(3, 1), 1), [newCell]);
+        // The day itself is question R8, held by its own test only
+        // (decision D42 (c)).
+        expect(await at(db, s.unitId, _day(3, 2), 1), [newCell]);
       });
 
       test('a cell changed twice on one day is installed and removed that '
@@ -879,7 +886,10 @@ void main() {
         );
         expect((await db.cell(first))!.installationDate, _day(3, 4));
         expect((await db.cell(first))!.removalDate, _day(3, 4));
-        expect(await at(db, s.unitId, _day(3, 4), 1), [second]);
+        // The day before and the day after; the day itself is question R8,
+        // held by its own test only (decision D42 (c)).
+        expect(await at(db, s.unitId, _day(3, 3), 1), [s.cellId]);
+        expect(await at(db, s.unitId, _day(3, 5), 1), [second]);
         final undated = await db.addCell(
           NewCell(unitId: s.unitId, cellTypeId: s.cellTypeId, position: 2),
         );

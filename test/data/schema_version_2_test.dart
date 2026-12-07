@@ -231,17 +231,14 @@ void main() {
       cellTypeId: typeId,
       date: CalendarDate(2026, 2, 1),
     );
-    final installed = await db.cellsInstalledAt(
-      unitId,
-      CalendarDate(2026, 2, 1),
-    );
-    expect(
-      [
-        for (final c in installed)
-          if (c.position == 1) c.id,
-      ],
-      [newCell],
-    );
+    // The day before the change and the day after it; the day itself is
+    // question R8, held by its own test only (decision D42 (c)).
+    Future<List<int>> atOneOn(CalendarDate date) async => [
+      for (final c in await db.cellsInstalledAt(unitId, date))
+        if (c.position == 1) c.id,
+    ];
+    expect(await atOneOn(CalendarDate(2026, 1, 31)), [first['id'], second]);
+    expect(await atOneOn(CalendarDate(2026, 2, 2)), [newCell]);
     for (final id in [first['id'] as int, second]) {
       expect((await db.cell(id))!.removalDate, CalendarDate(2026, 2, 1));
     }
