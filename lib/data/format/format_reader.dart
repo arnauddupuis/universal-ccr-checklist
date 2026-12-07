@@ -397,7 +397,7 @@ class FormatReader {
       fail(
         path,
         FormatMessage.decimalAsNumber,
-        'Write the number ${showValue(value)} as a string, such as "13.25": '
+        'Write the number ${showValue(value)} as a string, such as "123.456": '
         'a JSON number is read as a binary floating point number, which is '
         'not exact.',
       );
@@ -407,7 +407,7 @@ class FormatReader {
       fail(
         path,
         FormatMessage.decimalNotString,
-        'Must be a decimal number in a string, such as "13.25".',
+        'Must be a decimal number in a string, such as "123.456".',
       );
       return null;
     }
@@ -427,7 +427,7 @@ class FormatReader {
         FormatMessage.decimalGrammar,
         '${showValue(value)} is not an exact decimal of this format: digits, '
         'then optionally a point and digits that do not end with 0, with no '
-        'sign and no 0 in front of a whole number ("0.3", "7", "13.25").',
+        'sign and no 0 in front of a whole number ("0.3", "7", "123.456").',
       );
       return null;
     }

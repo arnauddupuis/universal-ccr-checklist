@@ -534,6 +534,11 @@ CASES = [
     ('D50', UNIT, [('- Limit V10: none\n', '- Limit V10: warning when more than 7 ? (Q6) from 11 ? (Q6)\n  - Origin: PROPOSED\n')],
      None, {(29, 'setting-limit')}),
     ('D50', UNIT, [('- Limit V10: none\n', '- Limit V10: ? (Q6)\n')], None, set()),
+    # The review of the small round (review-small-round.md, "Should be corrected" 2, faults P3 and P5): a choice holds
+    # no number either; and a number without unit whose limit leaves its unit open is a limit that a number judges.
+    ('D50', UNIT, [('- Limit V4: ? (Q2)\n', '- Limit V4: warning when above 7 ? (Q2)\n  - Origin: PROPOSED\n')], None, {(29, 'number-limit')}),
+    ('D50', UNIT, [('- Value V2: number, bar, optional\n', '- Value V2: number, none, optional\n'),
+                   ('- Limit V2: warning when above 7 bar\n', '- Limit V2: warning when above 7 ? (Q2)\n')], None, set()),
     # S1: the field of a value that the application fills stands under the sentence, never inside it (D47 (7)).
     ('D50', UNIT, [('with the extra {V1}"', 'with the extra {V13.1}"')], None, {(18, 'filled-by-application')}),
 ]

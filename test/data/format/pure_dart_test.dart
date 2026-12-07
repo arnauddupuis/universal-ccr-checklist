@@ -143,7 +143,14 @@ void main() {
             )
           : RegExp('(?<![0-9.])${RegExp.escape(n)}(?![0-9])');
       for (final (path, text) in code) {
-        expect(token.hasMatch(text), isFalse, reason: '$n in $path');
+        expect(
+          token.hasMatch(text),
+          isFalse,
+          reason:
+              '$n in $path: when a number of a sheet meets the digits of an '
+              'example or of a comment, reword that example or comment; never '
+              'add the number to an exception',
+        );
       }
     }
   });
