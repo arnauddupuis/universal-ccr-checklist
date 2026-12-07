@@ -1,21 +1,23 @@
 // The screens reach the diver's data through the repositories, never
 // through the database layer (decisions D42 (d), D43 (p) and (ag), D45 (d)
-// and (o), D48 (a) and (e), D49 (a), D51 (a) to (d)). The sources are read
+// and (o), D48 (a) and (e), D49 (a), D51 (a) to (d), D53 (a) to (e)). The sources are read
 // with the analyzer package (wall.dart): the directives as the compiler
 // reads them, and the static types, also when they are inferred and never
 // written.
 //
-// - Every file of lib/ is a screen but lib/data, lib/startup, lib/reminders
-//   and lib/main.dart: a new folder is a screen too. No screen imports,
+// - Every file of lib/ is a screen but lib/data/db, lib/data/repositories,
+//   lib/data/seeding, lib/startup, lib/reminders and lib/main.dart: a new
+//   folder, of lib/ or of lib/data, is a screen too. No screen imports,
 //   exports or holds as a part a file of lib/data/db or a package of the
 //   database (drift, sqlite3), whatever the form of the directive, nor a
 //   file of lib/startup other than application_data.dart, nor lib/main.dart,
-//   nor a file of lib/reminders; none names, nor holds a value whose static
+//   nor a file of lib/reminders or of lib/data/seeding; none names, nor
+//   holds a value whose static
 //   type is or contains, the layer, the shipped content, the opened data,
 //   its application data or an implementation of a repository; none makes a
 //   member access that the analyzer does not resolve, nor any other dynamic
 //   call; none but the seam of the frame deletes a unit or a cell through
-//   the repository.
+//   the repository; none but lib/app.dart builds the frame's deletions.
 // - No file that a screen may import and that is not a screen (every file
 //   of lib/data/repositories and lib/startup/application_data.dart, with
 //   what they export, through every export) hands out a declaration of
@@ -87,13 +89,16 @@ void main() {
 
   tearDownAll(() => wall.dispose());
 
-  test('every file of lib/ is a screen, but lib/data, lib/startup, '
-      'lib/reminders and lib/main.dart (decision D51 (a))', () {
+  test('every file of lib/ is a screen, but lib/data/db, '
+      'lib/data/repositories, lib/data/seeding, lib/startup, lib/reminders '
+      'and lib/main.dart (decisions D51 (a), D53 (b))', () {
     final notScreens = lib.keys.where((p) => !isScreen(p)).toList();
     expect(
       notScreens.where(
         (p) =>
-            !p.startsWith('lib/data/') &&
+            !p.startsWith('lib/data/db/') &&
+            !p.startsWith('lib/data/repositories/') &&
+            !p.startsWith('lib/data/seeding/') &&
             !p.startsWith('lib/startup/') &&
             !p.startsWith('lib/reminders/'),
       ),
@@ -109,16 +114,20 @@ void main() {
       'lib/theme/app_theme.dart',
       'lib/platform/notifications/notifications.dart',
       'lib/l10n/app_localizations.dart',
+      'lib/data/format/format_model.dart',
+      'lib/data/settings/settings_repository.dart',
       deletionsSeamFile,
     ]) {
       expect(lib, contains(path));
       expect(isScreen(path), isTrue, reason: path);
     }
-    // A new folder is a screen.
+    // A new folder is a screen, of lib/ or of lib/data.
     expect(isScreen('lib/features/x.dart'), isTrue);
+    expect(isScreen('lib/data/features/x.dart'), isTrue);
     for (final path in [
+      'lib/data/db/local_database.dart',
       'lib/data/repositories/units_repository.dart',
-      'lib/data/format/format_model.dart',
+      'lib/data/seeding/seeding.dart',
       'lib/reminders/cell_reminders.dart',
       applicationDataFile,
       'lib/startup/start_up.dart',
@@ -135,6 +144,20 @@ void main() {
     'implementation, makes a dynamic call, or deletes but through the seam',
     () async {
       final screens = lib.keys.where(isScreen).toList()..sort();
+      // The screens read are those of every part of lib/, not of lib/ui
+      // only (review of the correction of the wall of task G, r12).
+      expect(
+        screens,
+        containsAll([
+          'lib/app.dart',
+          'lib/core/log/app_log.dart',
+          'lib/rules/general_rules.dart',
+          'lib/data/format/format_model.dart',
+          'lib/data/settings/settings_repository.dart',
+          'lib/navigation/app_navigation.dart',
+          'lib/ui/home/home_screen.dart',
+        ]),
+      );
       // Every file that fails is listed, each with what it does.
       expect(await wall.refusals(screens), isEmpty);
       // So it is of fixtures: every file that fails, with what the analysis

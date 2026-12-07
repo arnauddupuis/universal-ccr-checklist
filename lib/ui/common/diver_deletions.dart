@@ -5,12 +5,18 @@ import '../../startup/application_data.dart';
 /// deletion goes through here, never through `UnitsRepository.deleteUnit`
 /// or `deleteCell` called by a screen.
 ///
-/// Today the implementation calls the repository ([RepositoryDeletions]).
-/// Wave 4 gives in its place an implementation that deletes THROUGH the
-/// scheduler of the cell reminders, so that the reminders of what is
-/// deleted are cancelled once the deletion is kept:
-/// `scheduler.deleteUnit(unitId, () async => (await diver.units()).deleteUnit(unitId))`,
-/// and the same with `deleteCell`. The screens do not change.
+/// Today the implementation calls the repository ([RepositoryDeletions]),
+/// which only `lib/app.dart` builds (decision D53 (c)). Wave 4 gives in its
+/// place an implementation that deletes THROUGH the scheduler of the cell
+/// reminders, so that the reminders of what is deleted are cancelled once
+/// the deletion is kept: the start-up, which is not a screen and holds the
+/// opened data, builds it in `lib/startup` and hands it to
+/// `UniversalCcrChecklistApp` as a [DiverDeletions]; each of its calls is
+/// `runDeletion(through: (delete) => scheduler.deleteUnit(unitId, delete),
+/// delete: () async => (await data.units()).deleteUnit(unitId), ...)`, and
+/// the same with `deleteCell`. `lib/app.dart` and the screens import nothing
+/// of `lib/reminders`, and the screens do not change (decision D53 (d);
+/// docs/step-7/database.md, "How wave 4 wires the scheduler").
 ///
 /// A call RETURNS NORMALLY ONCE THE DELETION IS KEPT, whatever the phone
 /// then fails to do: an error that comes after the deletion was kept (the
@@ -37,7 +43,9 @@ abstract interface class DiverDeletions {
 
 /// The deletions of today: straight to the repository of the units of
 /// [diver]. Nothing is cancelled: the scheduler of the cell reminders is
-/// not wired yet (wave 4).
+/// not wired yet (wave 4). Only `lib/app.dart` builds it: a screen deletes
+/// through the instance that the frame provides, never one of its own (the
+/// wall test refuses its constructor anywhere else, decision D53 (c)).
 final class RepositoryDeletions implements DiverDeletions {
   /// The deletions of [diver].
   const RepositoryDeletions(this._diver);

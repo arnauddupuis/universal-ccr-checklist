@@ -39,8 +39,9 @@ final class ScreenOpenFailed<T> extends ScreenState<T> {
 /// The one row that this screen reads (a unit, a cell, a level) is gone:
 /// deleted, by this screen or another one. Final: the view model reads it
 /// no more, even when a new row later takes the same number (decision D48
-/// (d)). Only a view model whose [ReadingViewModel.isGone] says so reaches
-/// it; the screen says that the row no longer exists (`goneText`).
+/// (d)). Only a view model of one row ([RowReadingViewModel], whose
+/// [RowReadingViewModel.isGone] says so) reaches it; the screen says that
+/// the row no longer exists (`goneText`).
 final class ScreenGone<T> extends ScreenState<T> {
   /// Gone.
   const ScreenGone();
@@ -58,7 +59,9 @@ final class ScreenReadFailed<T> extends ScreenState<T> {
 /// The base of the view model of every screen that reads the diver's data:
 /// it reads [read] once at [start], again on each change of the database
 /// that [concerns] the screen, again when the day changes ([AppDay]), and
-/// again at [retry].
+/// again at [retry]. A screen of a list extends it; a screen of ONE row (a
+/// unit, a cell, a level) extends [RowReadingViewModel], which must say when
+/// the row is gone.
 ///
 /// - It subscribes to [changes] BEFORE its first read, so that a write that
 ///   ends while the first read runs is not lost.
@@ -73,19 +76,21 @@ final class ScreenReadFailed<T> extends ScreenState<T> {
 /// - [ApplicationDataException] gives [ScreenOpenFailed] (logged where it
 ///   happened); any other error gives [ScreenReadFailed] and is logged once,
 ///   with [readFailure] and the error (decision D7: its type, never its
-///   text). An error on the change signal is a failed read too: the
-///   subscription is cancelled, the running read is dropped, and [retry]
-///   subscribes again.
+///   text). An error on the change signal is a failed read too, and so is
+///   a change signal that closes: the subscription is cancelled, the
+///   running read is dropped, and [retry] or a new day subscribes again
+///   before it reads, so that a screen never stays on data that no change
+///   can refresh (decision D53 (f)).
 /// - A write is never shown by itself: the change signal of the database
 ///   brings the read that shows it.
-/// - A view model that reads ONE row (a unit, a cell, a level) says by
-///   [isGone] when a read found it gone. The base then stops for good: it
-///   shows [ScreenGone], cancels the subscription, no longer listens to the
-///   day, and reads nothing more, not even at [retry]. The number of a
-///   deleted row can be given again to a new row (decision D48 (d)): a
-///   screen never shows another row under the number it was opened with. A
-///   view model of a list never says gone; it shows what the last read
-///   gave.
+/// - A view model of ONE row ([RowReadingViewModel]) says by its
+///   [RowReadingViewModel.isGone], which it must write, when a read found
+///   the row gone. The base then stops for good: it shows [ScreenGone],
+///   cancels the subscription, no longer listens to the day, and reads
+///   nothing more, not even at [retry]. The number of a deleted row can be
+///   given again to a new row (decision D48 (d)): a screen never shows
+///   another row under the number it was opened with. A view model of a
+///   list never says gone; it shows what the last read gave.
 /// - After [dispose], the subscription is cancelled, the day is no longer
 ///   listened to, and nothing is notified.
 abstract class ReadingViewModel<T> extends ChangeNotifier {
@@ -129,11 +134,9 @@ abstract class ReadingViewModel<T> extends ChangeNotifier {
   /// Reads what the screen shows on [today].
   Future<T> read(CalendarDate today);
 
-  /// Whether [data], what a read gave, says that the one row this screen
-  /// reads is gone (a null from `UnitsRepository.unit`, or a value that
-  /// [read] gives for a `DiverRowGoneException` of that row). False by
-  /// default: a view model of a list never says so.
-  bool isGone(T data) => false;
+  /// Whether [data] says that the row is gone: never for a list; a
+  /// [RowReadingViewModel] asks its own `isGone`.
+  bool _goneIn(T data) => false;
 
   bool get _stopped => _disposed || _gone;
 
@@ -154,9 +157,16 @@ abstract class ReadingViewModel<T> extends ChangeNotifier {
       }
       _starting = false;
       if (_stopped) return;
-      _subscription = stream.listen((change) {
-        if (concerns(change)) _changed();
-      }, onError: _signalFailed);
+      _subscription = stream.listen(
+        (change) {
+          if (concerns(change)) _changed();
+        },
+        onError: _signalFailed,
+        // A signal that closes brings no more change: what the screen
+        // shows could stay old for ever (decision D53 (f)).
+        onDone: () =>
+            _signalFailed(const ChangeSignalClosed(), StackTrace.current),
+      );
     }
     if (!_listensToDay) {
       day.addListener(_onDay);
@@ -165,7 +175,10 @@ abstract class ReadingViewModel<T> extends ChangeNotifier {
     await reload();
   }
 
-  void _onDay() => unawaited(reload());
+  /// A new day: a read on it, after subscribing again when the change
+  /// signal had failed or closed, so that the screen does not show the new
+  /// day with no change ever read again (decision D53 (f)).
+  void _onDay() => unawaited(_subscription == null ? start() : reload());
 
   /// A change that concerns the screen: a read now, or one more read when
   /// the running ones end.
@@ -178,9 +191,9 @@ abstract class ReadingViewModel<T> extends ChangeNotifier {
     unawaited(reload());
   }
 
-  /// The change signal failed: what the screen shows may be old. The
-  /// running read is dropped, the subscription cancelled; [retry]
-  /// subscribes again.
+  /// The change signal failed or closed: what the screen shows may be old.
+  /// The running read is dropped, the subscription cancelled; [retry] and
+  /// a new day subscribe again.
   void _signalFailed(Object error, StackTrace stackTrace) {
     if (_stopped) return;
     _asked++;
@@ -201,7 +214,7 @@ abstract class ReadingViewModel<T> extends ChangeNotifier {
     try {
       final data = await read(day.today);
       if (_stopped || number != _asked) return;
-      if (isGone(data)) {
+      if (_goneIn(data)) {
         _stop();
         _set(const ScreenGone());
         return;
@@ -262,4 +275,34 @@ abstract class ReadingViewModel<T> extends ChangeNotifier {
     _listensToDay = false;
     super.dispose();
   }
+}
+
+/// The view model of a screen of ONE row (a unit, a cell, a level): a
+/// [ReadingViewModel] that MUST say when a read found its row gone
+/// ([isGone]), so that a deleted row is never shown as data, nor a new row
+/// that took its number in its place (decisions D48 (d), D53 (h)). Once a
+/// read says gone, the base shows [ScreenGone] and reads nothing more.
+abstract class RowReadingViewModel<T> extends ReadingViewModel<T> {
+  /// A view model of one row that reads on [day] and logs a failed read to
+  /// [log].
+  RowReadingViewModel({required super.day, required super.log});
+
+  /// Whether [data], what a read gave, says that the one row this screen
+  /// reads is gone: a null from `UnitsRepository.unit` or `cell`, or a
+  /// value that [read] gives for a `DiverRowGoneException` of that row (the
+  /// editor of the levels throws it for a level that is gone).
+  bool isGone(T data);
+
+  @override
+  bool _goneIn(T data) => isGone(data);
+}
+
+/// What the log gets when the change signal of a screen closes: no change
+/// can reach the screen any more (decision D53 (f)).
+final class ChangeSignalClosed implements Exception {
+  /// The signal closed.
+  const ChangeSignalClosed();
+
+  @override
+  String toString() => 'ChangeSignalClosed';
 }

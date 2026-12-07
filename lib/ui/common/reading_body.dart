@@ -37,7 +37,8 @@ class ReadingBody<T> extends StatelessWidget {
   final Widget Function(BuildContext context, T data) ready;
 
   /// Said when the one row that the screen reads is gone (`goneText`): a
-  /// screen whose view model says `isGone` gives it. A screen of a list
+  /// screen whose view model is a `RowReadingViewModel` gives it. A screen
+  /// of a list
   /// never reaches that state; without it, [readFailed] is said, with no
   /// button.
   final String? gone;

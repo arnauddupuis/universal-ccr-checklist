@@ -87,6 +87,8 @@ const _wallReview = 'docs/step-7/reviews/m4/wave-3-review-g-wall.md';
 const _forms =
     'a form that docs/step-7/database.md lists (decision D51 (c); '
     '$_wallReview, point 3)';
+const _correctionReview =
+    'docs/step-7/reviews/m4/wave-3-correction-review-g-wall.md';
 
 /// The fixtures that a file of lib/ itself gives, built when the test runs:
 /// a copy of units_repository.dart under another name, with the change that
@@ -1207,6 +1209,9 @@ Future<void> p4(BuildContext context) =>
         '3 typedRefused LocalDatabase',
         '3 typedRefused OpenedData',
         '4 deletesOutsideSeam deleteUnit',
+        // The copy is not lib/app.dart: it may not build the deletions of
+        // the frame (decision D53 (c)).
+        '11 buildsDeletions RepositoryDeletions',
       ], from: appChangeStart),
       // The screen calls a function that the frame gives: what refuses the
       // probe is the frame.
@@ -1546,10 +1551,19 @@ class Setter {
 LocalDatabase? variable;
 
 extension type Wrap(LocalDatabase _database) {}
+
+class _Base {
+  LocalDatabase? get inherited => null;
+}
+
+class Child extends _Base {}
 ''',
     },
     [
       Checked('lib/data/repositories/zzwall_form_gives.dart', _x, [
+        // r9 of $_correctionReview: a public member that a class inherits
+        // from a class of lib/ that the file does not hand out.
+        '0 givesLayer Child.inherited: LocalDatabase',
         '0 givesLayer On on: LocalDatabase',
         '0 givesLayer Setter.database: LocalDatabase',
         '0 givesLayer Setter.database=: LocalDatabase',
@@ -1563,7 +1577,7 @@ extension type Wrap(LocalDatabase _database) {}
     _forms,
     {
       'lib/ui/zzwall_form/dynamic.dart': r'''
-void f(dynamic d, List<int> l) {
+void f(dynamic d, List<int> l, Function fn) {
   d.call();
   d.a.b;
   final e = d;
@@ -1580,6 +1594,9 @@ void f(dynamic d, List<int> l) {
   d..m();
   l[0] = 1;
   l[0] += 1;
+  d == 1;
+  d != 1;
+  fn.call;
 }
 ''',
     },
@@ -1593,7 +1610,12 @@ void f(dynamic d, List<int> l) {
         '13 dynamicCall ...d',
         '14 dynamicCall d()',
         '15 dynamicCall ..m()',
+        // r1 of $_correctionReview: `==` and `!=` on dynamic.
+        '18 dynamicCall d == 1',
+        '19 dynamicCall d != 1',
         '2 dynamicCall d.call()',
+        // `call` torn off `Function` (not a function type) stays refused.
+        '20 dynamicCall fn.call',
         '3 dynamicCall d.a',
         '3 dynamicCall d.a.b',
         '5 dynamicCall e.c',
@@ -1630,6 +1652,98 @@ Future<void> f(UnitsRepository units) async {
     ],
   ),
   Fixture(
+    'form-builds-deletions',
+    '$_forms (decision D53 (c); $_correctionReview, S2)',
+    {
+      'lib/ui/zzwall_form/builds_deletions.dart': r'''
+import '../../startup/application_data.dart';
+import '../common/diver_deletions.dart';
+
+DiverDeletions f(DiverData data) => RepositoryDeletions(data);
+Object g() => RepositoryDeletions
+    .new;
+RepositoryDeletions h(DiverData data) => .new(data);
+''',
+    },
+    [
+      Checked('lib/ui/zzwall_form/builds_deletions.dart', _s, [
+        '4 buildsDeletions RepositoryDeletions',
+        '5 buildsDeletions RepositoryDeletions',
+        '6 buildsDeletions RepositoryDeletions',
+        '7 buildsDeletions RepositoryDeletions',
+      ]),
+    ],
+  ),
+  Fixture(
+    'form-seeding',
+    '$_forms (decision D53 (b); $_correctionReview, S1)',
+    {
+      'lib/ui/zzwall_form/seeding.dart':
+          '$_unusedImport'
+          "import '../../data/seeding/seeding.dart';\n",
+    },
+    [
+      Checked('lib/ui/zzwall_form/seeding.dart', _s, [
+        '2 importsSeeding lib/data/seeding/seeding.dart',
+      ]),
+    ],
+  ),
+  Fixture(
+    'form-data-folder',
+    '$_forms: a folder of lib/data other than the layer, the repositories '
+        'and the seeding is a screen (decision D53 (b); $_correctionReview, '
+        'S1)',
+    {
+      'lib/data/zzwall_form/helper.dart': r'''
+import '../../startup/application_data.dart';
+
+Future<void> wipe(DiverData d) async {
+  final opened = await (d as DatabaseApplicationData).open();
+  await opened.database.deleteUnit(1);
+}
+''',
+    },
+    [
+      Checked('lib/data/zzwall_form/helper.dart', _s, [
+        '4 namesRefused DatabaseApplicationData',
+        '4 typedRefused DatabaseApplicationData',
+        '4 typedRefused OpenedData',
+        '5 deletesOutsideSeam deleteUnit',
+        '5 typedRefused LocalDatabase',
+        '5 typedRefused OpenedData',
+      ]),
+    ],
+  ),
+  Fixture(
+    'row-gone-required',
+    'decision D53 (h): a view model of one row that does not say when its '
+        'row is gone is refused by the analysis (review of the corrections '
+        'of the frame of task G, should 2)',
+    {
+      'lib/ui/zzwall_row/forgot.dart': r'''
+import '../../data/repositories/units_repository.dart';
+import '../common/reading_view_model.dart';
+
+class Forgot extends RowReadingViewModel<int?> {
+  Forgot({required super.day, required super.log});
+
+  @override
+  String get readFailure => 'fixture';
+
+  @override
+  Future<Stream<DataChange>> changes() async => const Stream.empty();
+
+  @override
+  bool concerns(DataChange change) => true;
+
+  @override
+  Future<int?> read(CalendarDate today) async => null;
+}
+''',
+    },
+    [Checked('lib/ui/zzwall_row/forgot.dart', _s, [], analysis: true)],
+  ),
+  Fixture(
     'form-analysis',
     '$_forms: a screen that only the analysis refuses',
     {'lib/ui/zzwall_form/broken.dart': 'void f( {\n'},
@@ -1657,6 +1771,19 @@ Future<void> f<T>(DiverDeletions deletions, T t, (int, {int b}) r) async {
   -i;
   final l = [1, ...[2]];
   l[0] = l[i] + 1;
+  // `call` torn off a typed function ($_correctionReview, S5).
+  final h = g.call;
+  h();
+  final k = [g].first.call;
+  k();
+}
+
+// A type parameter bounded by itself ($_correctionReview, M1).
+T pick<T extends Comparable<T>>(T a, T b) => a.compareTo(b) > 0 ? a : b;
+
+abstract class N<T extends N<T>> {
+  T get self;
+  T other(T t) => t.self;
 }
 ''',
     },

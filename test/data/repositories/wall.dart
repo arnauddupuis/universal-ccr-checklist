@@ -20,9 +20,17 @@ import 'package:analyzer/diagnostic/diagnostic.dart';
 import 'package:analyzer/file_system/overlay_file_system.dart';
 import 'package:analyzer/file_system/physical_file_system.dart';
 
-/// The parts of lib/ that are not screens (decision D51 (a)): every other
-/// file of lib/, in a new folder too, is read as a screen.
-const notScreenFolders = ['lib/data/', 'lib/startup/', 'lib/reminders/'];
+/// The parts of lib/ that are not screens (decisions D51 (a), D53 (b)):
+/// every other file of lib/, in a new folder too, is read as a screen, the
+/// other folders of lib/data included (lib/data/format, lib/data/settings,
+/// a new one).
+const notScreenFolders = [
+  layerFolder,
+  repositoriesFolder,
+  seedingFolder,
+  'lib/startup/',
+  'lib/reminders/',
+];
 
 /// The files of lib/ outside [notScreenFolders] that are not screens.
 const notScreenFiles = {'lib/main.dart'};
@@ -58,12 +66,19 @@ const mainFile = 'lib/main.dart';
 const applicationDataFile = 'lib/startup/application_data.dart';
 
 /// The folder of the cell reminders: a screen imports no file of it
-/// (decision D51 (a)). Wave 4 wires the scheduler into the seam of the
-/// deletions by a named exception, with its reason.
+/// (decision D51 (a)), lib/app.dart included. Wave 4 wires the scheduler
+/// with no exception (decision D53 (d)): the start-up builds the deletions
+/// that go through it and hands them to lib/app.dart as [DiverDeletions]
+/// (docs/step-7/database.md).
 const remindersFolder = 'lib/reminders/';
 
 /// The folder of the repositories.
 const repositoriesFolder = 'lib/data/repositories/';
+
+/// The folder of the seeding of the shipped content, which is not a screen:
+/// it holds the shipped content, and no screen imports a file of it
+/// (decision D53 (b)).
+const seedingFolder = 'lib/data/seeding/';
 
 /// The layer and the shipped content: no file that a screen may import gives
 /// them out by a public name, and no screen holds a value of their type.
@@ -142,6 +157,16 @@ const seamDeletions = {'deleteUnit', 'deleteCell'};
 /// the repository.
 const deletionsSeamFile = 'lib/ui/common/diver_deletions.dart';
 
+/// The implementation of the seam that the frame gives the screens
+/// (`RepositoryDeletions` of [deletionsSeamFile]): only [frameFile] builds
+/// it, so that no screen deletes past the instance of the frame, which wave
+/// 4 replaces by the deletions through the scheduler (decision D53 (c)).
+const frameDeletions = 'RepositoryDeletions';
+
+/// The frame of the application, the one screen that builds
+/// [frameDeletions].
+const frameFile = 'lib/app.dart';
+
 /// One thing that the wall refuses: where, and what.
 final class Finding {
   /// [kind] found in [path] (from the root of the project) at [line].
@@ -175,6 +200,10 @@ enum FindingKind {
   /// A directive of a screen whose address is a file of lib/reminders.
   importsReminders,
 
+  /// A directive of a screen whose address is a file of lib/data/seeding
+  /// (decision D53 (b)).
+  importsSeeding,
+
   /// A directive whose address the analyzer could not read: it is refused,
   /// since it cannot be told where it leads.
   unreadableAddress,
@@ -201,6 +230,10 @@ enum FindingKind {
   /// In a screen other than [deletionsSeamFile], a call, a tear-off or a
   /// symbol of [seamDeletions] of the repository of the units.
   deletesOutsideSeam,
+
+  /// In a screen other than [frameFile], a call or a tear-off of a
+  /// constructor of [frameDeletions] (decision D53 (c)).
+  buildsDeletions,
 
   /// A file that a screen may import hands out a declaration of lib/data/db
   /// that is not a value type.
@@ -373,11 +406,20 @@ final class Wall {
   /// The first type of [names] that [type] is, or contains (a type argument,
   /// a field of a record, a parameter or the return of a function type, the
   /// arguments of an alias), or a subtype of; null when it contains none.
-  String? _contains(DartType? type, Set<String> names) {
+  /// [seen] holds the type parameters whose bound is already being read: a
+  /// parameter bounded by itself (`T extends Comparable<T>`) is read once
+  /// (review of the correction of the wall of task G, M1).
+  String? _contains(
+    DartType? type,
+    Set<String> names, [
+    Set<TypeParameterElement>? seen,
+  ]) {
     if (type == null) return null;
+    final visited = seen ?? <TypeParameterElement>{};
+    String? inner(DartType? t) => _contains(t, names, visited);
     if (type.alias case final alias?) {
       for (final a in alias.typeArguments) {
-        if (_contains(a, names) case final n?) return n;
+        if (inner(a) case final n?) return n;
       }
     }
     switch (type) {
@@ -393,30 +435,31 @@ final class Wall {
         // An extension type holds its representation (review of the wall of
         // task G, P12).
         if (element is ExtensionTypeElement) {
-          if (_contains(type.extensionTypeErasure, names) case final n?) {
+          if (inner(type.extensionTypeErasure) case final n?) {
             return n;
           }
         }
         for (final a in type.typeArguments) {
-          if (_contains(a, names) case final n?) return n;
+          if (inner(a) case final n?) return n;
         }
       case RecordType():
         for (final f in type.positionalFields) {
-          if (_contains(f.type, names) case final n?) return n;
+          if (inner(f.type) case final n?) return n;
         }
         for (final f in type.namedFields) {
-          if (_contains(f.type, names) case final n?) return n;
+          if (inner(f.type) case final n?) return n;
         }
       case FunctionType():
-        if (_contains(type.returnType, names) case final n?) return n;
+        if (inner(type.returnType) case final n?) return n;
         for (final p in type.formalParameters) {
-          if (_contains(p.type, names) case final n?) return n;
+          if (inner(p.type) case final n?) return n;
         }
         for (final t in type.typeParameters) {
-          if (_contains(t.bound, names) case final n?) return n;
+          if (inner(t.bound) case final n?) return n;
         }
       case TypeParameterType():
-        return _contains(type.bound, names);
+        if (!visited.add(type.element)) return null;
+        return inner(type.bound);
       default:
         return null;
     }
@@ -542,6 +585,8 @@ class _ScreenVisitor extends GeneralizingAstVisitor<void> {
       _add(node, FindingKind.importsStartUp, target);
     } else if (target.startsWith(remindersFolder)) {
       _add(node, FindingKind.importsReminders, target);
+    } else if (target.startsWith(seedingFolder)) {
+      _add(node, FindingKind.importsSeeding, target);
     }
   }
 
@@ -576,6 +621,20 @@ class _ScreenVisitor extends GeneralizingAstVisitor<void> {
     _ => false,
   };
 
+  /// Whether [type] is a function type (not `Function`), whose `call` has
+  /// no element: `f.call` torn off a typed function is not refused
+  /// (review of the correction of the wall of task G, S5).
+  static bool _isFunctionValue(DartType? type) => switch (type) {
+    FunctionType() => true,
+    // The bound as declared: an unbounded parameter has none.
+    TypeParameterType(:final element) => _isFunctionValue(element.bound),
+    _ => false,
+  };
+
+  /// Whether [name] torn off [target] is `call` of a typed function.
+  static bool _isCallOfFunction(SimpleIdentifier name, Expression target) =>
+      name.name == 'call' && _isFunctionValue(target.staticType);
+
   bool _isDynamic(Expression? e) => _isDynamicType(e?.staticType);
 
   /// Whether [node] is written by its parent (an assignment, `++`, `--`):
@@ -595,6 +654,14 @@ class _ScreenVisitor extends GeneralizingAstVisitor<void> {
       element.name == 'apply' &&
       element.enclosingElement?.name == 'Function' &&
       element.library.isDartCore;
+
+  /// Whether [element] is a constructor of [frameDeletions], in a screen
+  /// that is not [frameFile].
+  bool _buildsDeletions(Element? element) =>
+      path != frameFile &&
+      element is ConstructorElement &&
+      element.enclosingElement.name == frameDeletions &&
+      wall._libraryPath(element) == deletionsSeamFile;
 
   /// Whether [element] is a member of the repository of the units, or of
   /// a class of lib/data that declares it, that [seamDeletions] names.
@@ -661,6 +728,10 @@ class _ScreenVisitor extends GeneralizingAstVisitor<void> {
         }
       case FormalParameter():
         _type(node, node.declaredFragment?.element.type);
+      case ConstructorName():
+        if (_buildsDeletions(node.element)) {
+          _add(node, FindingKind.buildsDeletions, frameDeletions);
+        }
       case NamedType():
         _type(node, node.type);
         if (wall._isRefused(node.element, screenRefusedTypes)) {
@@ -679,6 +750,9 @@ class _ScreenVisitor extends GeneralizingAstVisitor<void> {
         }
         if (_isFunctionApply(element)) {
           _add(node, FindingKind.dynamicCall, 'Function.apply');
+        }
+        if (_buildsDeletions(element)) {
+          _add(node, FindingKind.buildsDeletions, frameDeletions);
         }
         if (path != deletionsSeamFile &&
             !node.inDeclarationContext() &&
@@ -711,12 +785,14 @@ class _ScreenVisitor extends GeneralizingAstVisitor<void> {
         _isDynamic(node.realTarget) ||
             !_isWritten(node) &&
                 node.propertyName.element == null &&
-                !_isRecord(node.realTarget.staticType),
+                !_isRecord(node.realTarget.staticType) &&
+                !_isCallOfFunction(node.propertyName, node.realTarget),
       PrefixedIdentifier() =>
         _isDynamic(node.prefix) ||
             !_isWritten(node) &&
                 node.identifier.element == null &&
-                !_isRecord(node.prefix.staticType),
+                !_isRecord(node.prefix.staticType) &&
+                !_isCallOfFunction(node.identifier, node.prefix),
       IndexExpression() =>
         _isDynamic(node.realTarget) ||
             !_isWritten(node) && node.element == null,

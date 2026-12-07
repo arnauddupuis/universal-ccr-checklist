@@ -3,8 +3,8 @@
 // read, reads again on a change that concerns it and on a new day, drops an
 // old result, tells a failure to open from a failure to read, and stops
 // everything once disposed. Engineering of the frame (decisions D43 (k),
-// D44 (e), D45 (l), D48 (d)); no requirement of REQUIREMENTS.md is proven
-// here. Every value is a TEST FIXTURE.
+// D44 (e), D45 (l), D48 (d), D51 (h), D53 (f) and (h)); no requirement of
+// REQUIREMENTS.md is proven here. Every value is a TEST FIXTURE.
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show VoidCallback;
@@ -20,7 +20,7 @@ import '../../support/app_fixtures.dart';
 /// TEST FIXTURE: where the probe reads; each read waits until the test
 /// answers it.
 class _Source {
-  final StreamController<DataChange> controller =
+  StreamController<DataChange> controller =
       StreamController<DataChange>.broadcast();
   Object? changesFailure;
   final List<(CalendarDate, Completer<String>)> pending = [];
@@ -225,6 +225,65 @@ void main() {
     end();
   });
 
+  testWidgets('after an error on the change signal, a new day subscribes '
+      'again before it reads: a change after it gives a read (decision D53 '
+      '(f); probe P9 of the review of the corrections of the frame)', (
+    tester,
+  ) async {
+    await begin(tester);
+    source.pending.single.$2.complete('first');
+    await settle(tester);
+    source.controller.addError(StateError('fixture'));
+    await settle(tester);
+    expect(probe.state, isA<ScreenReadFailed<String>>());
+    expect(source.controller.hasListener, isFalse);
+
+    _now = DateTime(2026, 12, 7, 0, 0, 2);
+    await tester.pump(const Duration(days: 1));
+    expect(source.controller.hasListener, isTrue);
+    expect(source.pending, hasLength(2));
+    source.pending.last.$2.complete('the new day');
+    await settle(tester);
+    expect((probe.state as ScreenReady<String>).data, 'the new day');
+
+    source.controller.add(DataChange({DataArea.units}));
+    await settle(tester);
+    expect(source.pending, hasLength(3));
+    source.pending.last.$2.complete('after the change');
+    await settle(tester);
+    expect((probe.state as ScreenReady<String>).data, 'after the change');
+    end();
+  });
+
+  testWidgets('a change signal that closes is treated like one that fails: '
+      'a failed read, logged once, and try again subscribes again (decision '
+      'D53 (f); probe P12 of the review of the corrections of the frame)', (
+    tester,
+  ) async {
+    final closing = _ClosingSource();
+    source = closing;
+    await begin(tester);
+    source.pending.single.$2.complete('first');
+    await settle(tester);
+    await closing.close();
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+    expect(probe.state, isA<ScreenReadFailed<String>>());
+    expect(log.errors.single.message, 'fixture: the probe could not be read');
+    expect(log.errors.single.error, isA<ChangeSignalClosed>());
+
+    unawaited(probe.retry());
+    await settle(tester);
+    expect(closing.listened, 2);
+    source.pending.last.$2.complete('again');
+    await settle(tester);
+    expect((probe.state as ScreenReady<String>).data, 'again');
+    closing.controller.add(DataChange({DataArea.units}));
+    await settle(tester);
+    expect(source.pending, hasLength(3));
+    end();
+  });
+
   testWidgets('a new day reads again on the new day', (tester) async {
     await begin(tester);
     source.pending.single.$2.complete('first');
@@ -419,13 +478,42 @@ class _CountingDay extends AppDay {
 }
 
 /// TEST FIXTURE: a view model of one row, gone when a read gives [gone].
-class _RowProbe extends _Probe {
-  _RowProbe({required super.day, required super.log, required super.source});
+class _RowProbe extends RowReadingViewModel<String> {
+  _RowProbe({required super.day, required super.log, required this.source});
+
+  final _Source source;
 
   static const String gone = 'fixture: gone';
 
   @override
+  String get readFailure => 'fixture: the row could not be read';
+
+  @override
+  Future<Stream<DataChange>> changes() => source.changes();
+
+  @override
+  bool concerns(DataChange change) => change.areas.contains(DataArea.units);
+
+  @override
+  Future<String> read(CalendarDate today) => source.read(today);
+
+  @override
   bool isGone(String data) => data == gone;
+}
+
+/// TEST FIXTURE: a source whose change signal is a single-subscription
+/// stream that the test closes; each subscription is a new stream.
+class _ClosingSource extends _Source {
+  int listened = 0;
+
+  @override
+  Future<Stream<DataChange>> changes() async {
+    listened++;
+    controller = StreamController<DataChange>();
+    return controller.stream;
+  }
+
+  Future<void> close() => controller.close();
 }
 
 extension on _Probe {

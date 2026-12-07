@@ -53,8 +53,11 @@ const List<LocalizationsDelegate<dynamic>> applicationLocalizationsDelegates =
 ///   opens a screen without a `BuildContext` below the navigator (wave 4:
 ///   the touch on a notification);
 /// - the [DiverDeletions], the one way the screens delete a unit or a cell
-///   (decision D45 (o)): today straight to the repository, in wave 4
-///   through the scheduler of the cell reminders;
+///   (decision D45 (o)): today straight to the repository, built here
+///   and nowhere else (decision D53 (c)); in wave 4 through the scheduler
+///   of the cell reminders, an object that the start-up builds and hands
+///   to this class as a [DiverDeletions] (decision D53 (d)): this file
+///   imports nothing of `lib/reminders`;
 /// - the [HomeViewModel], created at once, so that the data is opened while
 ///   the disclaimer is shown; the disclaimer never waits for it.
 ///
