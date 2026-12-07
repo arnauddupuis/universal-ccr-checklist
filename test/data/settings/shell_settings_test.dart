@@ -162,6 +162,21 @@ void main() {
     expect(store.writes, isEmpty);
   });
 
+  // What wave 4 relies on (docs/step-7/shell-settings.md, "The scheduler").
+  test('a load asked again after a choice reads nothing, notifies no one, '
+      'and leaves the choice', () async {
+    final store = _HeldStore({SettingKey.language: 'fr'});
+    final shell = over(store);
+    await shell.load();
+    expect(await shell.chooseLanguage(LanguageChoice.german), isTrue);
+    final notified = countNotifications(shell);
+    await shell.load();
+    expect(notified(), 0);
+    expect(shell.loaded, isTrue);
+    expect(shell.language, LanguageChoice.german);
+    expect(store.reads[SettingKey.language], 1);
+  });
+
   test('the three values are read at the same time', () async {
     final store = _HeldStore()..holdReads = Completer<void>();
     final shell = over(store);
