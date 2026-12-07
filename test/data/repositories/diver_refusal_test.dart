@@ -65,4 +65,52 @@ void main() {
       isNot(const DiverRefusedException(DiverRefusal.cellsOverlap)),
     );
   });
+
+  test('a row that is gone reaches the screen as a typed exception, which '
+      'is not an Error and says which kind of row (decision D45 (f)): what '
+      'the layer throws for a row that is not there, once the row is read '
+      'as gone; every other error, and those two while the row is there, '
+      'pass as they are', () async {
+    Future<bool> gone() async => false;
+    Future<bool> there() async => true;
+    const foreignKey = ConstraintViolationException(
+      ConstraintKind.foreignKey,
+      'fixture',
+    );
+    const unitGone = DiverRowGoneException(DiverRowKind.unit, 7);
+    for (final thrown in <Object>[StateError('fixture'), foreignKey]) {
+      await expectLater(
+        withRowOf<void>(DiverRowKind.unit, 7, gone, () async => throw thrown),
+        throwsA(unitGone),
+        reason: '$thrown',
+      );
+      await expectLater(
+        withRowOf<void>(DiverRowKind.unit, 7, there, () async => throw thrown),
+        throwsA(same(thrown)),
+        reason: '$thrown',
+      );
+    }
+    for (final thrown in <Object>[
+      const ConstraintViolationException(ConstraintKind.check, 'fixture'),
+      const DiverRefusedException(DiverRefusal.runInProgress),
+      ArgumentError('fixture'),
+    ]) {
+      await expectLater(
+        withRowOf<void>(DiverRowKind.cell, 7, gone, () async => throw thrown),
+        throwsA(same(thrown)),
+        reason: '$thrown',
+      );
+    }
+    expect(await withRowOf(DiverRowKind.cell, 7, gone, () async => 3), 3);
+    expect(unitGone, isA<Exception>());
+    expect(unitGone, isNot(isA<Error>()));
+    expect(unitGone.toString(), 'DiverRowGoneException(unit 7)');
+    expect(unitGone, const DiverRowGoneException(DiverRowKind.unit, 7));
+    expect(unitGone, isNot(const DiverRowGoneException(DiverRowKind.cell, 7)));
+    expect(unitGone, isNot(const DiverRowGoneException(DiverRowKind.unit, 8)));
+    expect(
+      unitGone.hashCode,
+      const DiverRowGoneException(DiverRowKind.unit, 7).hashCode,
+    );
+  });
 }

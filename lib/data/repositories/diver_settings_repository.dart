@@ -15,7 +15,12 @@ import 'diver_refusal.dart';
 import 'units_repository.dart';
 
 export '../db/local_database.dart' show DataArea, DataChange, MeasurementSystem;
-export 'diver_refusal.dart' show DiverRefusal, DiverRefusedException;
+export 'diver_refusal.dart'
+    show
+        DiverRefusal,
+        DiverRefusedException,
+        DiverRowGoneException,
+        DiverRowKind;
 export 'units_repository.dart' show NamedOption, UnitSummary;
 
 /// The settings of the diver's data, as the settings screen shows them.
@@ -74,8 +79,9 @@ abstract interface class DiverSettingsRepository {
   Future<void> setMeasurementSystem(db.MeasurementSystem system);
 
   /// Records the diver's choice of the default unit, or none when [unitId]
-  /// is null. Refuses [DiverRefusal.archivedUnit]. A [StateError] when
-  /// there is no such unit.
+  /// is null. Refuses [DiverRefusal.archivedUnit]. A
+  /// [DiverRowGoneException] ([DiverRowKind.unit]) when there is no such
+  /// unit (deleted meanwhile, decision D45 (f)).
   Future<void> chooseDefaultUnit(int? unitId);
 
   /// Every kept write of the database, as the layer announces it.
@@ -130,8 +136,17 @@ class DatabaseDiverSettingsRepository implements DiverSettingsRepository {
       database.setMeasurementSystem(system);
 
   @override
-  Future<void> chooseDefaultUnit(int? unitId) =>
-      withDiverRefusals(() => database.chooseDefaultUnit(unitId));
+  Future<void> chooseDefaultUnit(int? unitId) async {
+    Future<void> write() =>
+        withDiverRefusals(() => database.chooseDefaultUnit(unitId));
+    if (unitId == null) return write();
+    return withRowOf(
+      DiverRowKind.unit,
+      unitId,
+      () async => await database.unit(unitId) != null,
+      write,
+    );
+  }
 
   @override
   Stream<db.DataChange> changes() => database.changes();

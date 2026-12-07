@@ -4,6 +4,7 @@
 // device. Every value is an invented TEST FIXTURE (support.dart): no limit,
 // level, date or text of a real rebreather.
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/sqlite3.dart' as raw;
@@ -30,6 +31,44 @@ CalendarDate _day(int month, int day) => CalendarDate(2026, month, day);
 /// A second unit of the invented model of [s], with no cell and no run.
 Future<int> _secondUnit(LocalDatabase db, Seeded s, {String name = 'B'}) =>
     db.addUnit(NewUnit(modelId: s.modelId, name: name, cellCount: 3));
+
+/// The tables of the runs.
+const _runTables = ['runs', 'answers', 'answer_values', 'recorded_warnings'];
+
+/// Every row of the [tables] of the database [file], read by a connection
+/// of its own, each table sorted: what a write must leave as it was.
+Map<String, List<String>> _rowsOf(File file, List<String> tables) {
+  final connection = raw.sqlite3.open(file.path, mode: raw.OpenMode.readOnly);
+  try {
+    return {
+      for (final t in tables)
+        t: [
+          for (final r in connection.select('SELECT * FROM "$t"'))
+            '${r.values}',
+        ]..sort(),
+    };
+  } finally {
+    connection.close();
+  }
+}
+
+/// Every row of every table of the database [file].
+Map<String, List<String>> _everyRow(File file) {
+  final connection = raw.sqlite3.open(file.path, mode: raw.OpenMode.readOnly);
+  final List<String> tables;
+  try {
+    tables = [
+      for (final r in connection.select(
+        "SELECT name FROM sqlite_master WHERE type = 'table' "
+        "AND name NOT LIKE 'sqlite_%' ORDER BY name",
+      ))
+        r['name'] as String,
+    ];
+  } finally {
+    connection.close();
+  }
+  return _rowsOf(file, tables);
+}
 
 /// A database of a test with the invented data of [seed].
 Future<(LocalDatabase, Seeded)> _seeded() async {
@@ -1067,6 +1106,108 @@ void main() {
         );
       },
     );
+
+    test('a cell entered by mistake is deleted with its remembered '
+        'notifications, in one transaction, also on an archived unit; refused '
+        'while a checklist is in progress on its unit, then while a value of a '
+        'completed or an aborted run points to it, with nothing written; no '
+        'row of a run changes and every hash still matches; the trigger of '
+        'what a run points to still refuses a delete behind the layer '
+        '(decisions D44 (ac), D45 (i))', () async {
+      final dir = testFolder();
+      final db = await openIn(dir);
+      addTearDown(db.close);
+      final s = await seed(db);
+      final file = databaseFile(dir);
+      final pointedByAborted = await db.addCell(
+        NewCell(unitId: s.unitId, cellTypeId: s.cellTypeId, position: 3),
+      );
+      await closedRun(db, s, aborted: false);
+      await closedRun(db, s, aborted: true, solidStateCellId: pointedByAborted);
+      final mistake = await db.addCell(
+        NewCell(unitId: s.unitId, cellTypeId: s.cellTypeId, position: 2),
+      );
+      for (final (cell, state) in [
+        (mistake, NotificationState.scheduled),
+        (mistake, NotificationState.shown),
+        (s.cellId, NotificationState.scheduled),
+      ]) {
+        await db.rememberCellNotification(
+          CellNotification(
+            cellId: cell,
+            levelKey: 'invented-level-${state.name}',
+            nearingStart: _day(11, 1),
+            state: state,
+          ),
+        );
+      }
+      final hashes = await db.verifyClosedRunHashes();
+      expect(hashes.checkedRuns, 2);
+      expect(hashes.mismatches, isEmpty);
+
+      // A checklist in progress, with a value of the cell entered by
+      // mistake: refused for the checklist in progress, for every cell.
+      final open = await startInventedRun(db, s);
+      await db.saveValue(
+        open,
+        'invented.R1',
+        'mv-air',
+        subject: CellSubject(mistake),
+        number: ExactDecimal.parse('9.10'),
+      );
+      var before = _everyRow(file);
+      for (final cell in [mistake, s.cellId, pointedByAborted]) {
+        await expectLater(db.deleteCell(cell), _refused(Refusal.runInProgress));
+        expect(_everyRow(file), before, reason: 'cell $cell');
+      }
+      await db.cancelRun(open);
+
+      // A value of a completed run, of an aborted run: refused.
+      before = _everyRow(file);
+      for (final cell in [s.cellId, pointedByAborted]) {
+        await expectLater(
+          db.deleteCell(cell),
+          _refused(Refusal.valuesPointToCell),
+        );
+        expect(_everyRow(file), before, reason: 'cell $cell');
+      }
+
+      // Kept: the cell and its notifications go; nothing else changes.
+      final runRows = _rowsOf(file, _runTables);
+      await db.deleteCell(mistake);
+      expect(await db.cell(mistake), isNull);
+      expect(await db.cellNotificationsOf(mistake), isEmpty);
+      expect(await db.cellNotificationsOf(s.cellId), hasLength(1));
+      expect(_rowsOf(file, _runTables), runRows);
+      expect(await db.verifyClosedRunHashes(), hashes);
+      await expectLater(db.deleteCell(mistake), throwsStateError);
+
+      // On an archived unit too (decision D42 (e)).
+      final spare = await db.addCell(
+        NewCell(unitId: s.unitId, cellTypeId: s.cellTypeId, position: 2),
+      );
+      await db.archiveUnit(s.unitId, _day(2, 1));
+      await db.deleteCell(spare);
+      expect(await db.cell(spare), isNull);
+      expect((await db.unit(s.unitId))!.archived, isTrue);
+
+      // Behind the layer, the trigger of what a run points to still
+      // refuses the delete of a cell that a value points to.
+      final rawConnection = raw.sqlite3.open(file.path);
+      addTearDown(rawConnection.close);
+      expect(
+        () =>
+            rawConnection.execute('DELETE FROM cells WHERE id = ?', [s.cellId]),
+        throwsA(
+          isA<raw.SqliteException>().having(
+            (e) => e.message,
+            'message',
+            contains('row that a run points to: cells'),
+          ),
+        ),
+      );
+      expect(await db.cell(s.cellId), isNotNull);
+    });
   });
 
   group('the memory of the cell notifications (decision D40 (l))', () {
@@ -1208,6 +1349,10 @@ void main() {
         () => db.clearCellRemovalDate(s.cellId): DataChange({
           DataArea.cells,
         }, unitId: s.unitId),
+        () async => db.deleteCell((await db.cellsOf(b)).last.id): DataChange({
+          DataArea.cells,
+          DataArea.cellNotifications,
+        }, unitId: b),
         () => db.rememberCellNotification(
           CellNotification(
             cellId: s.cellId,
@@ -1227,6 +1372,7 @@ void main() {
         // Refused: nothing is announced.
         () => db.correctUnit(b, UnitCorrection(name: '')): null,
         () => db.deleteUnit(s.unitId): null,
+        () => db.deleteCell(s.cellId): null,
         () => db.setDiverName('\uD800'): null,
         () => db.deleteUnit(b): DataChange({
           DataArea.units,

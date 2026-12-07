@@ -155,7 +155,14 @@ void main() {
 
     await settings.chooseDefaultUnit(null);
     expect((await settings.read()).chosenDefaultUnitId, isNull);
-    await expectLater(settings.chooseDefaultUnit(9999), throwsStateError);
+    // A unit that is gone (deleted meanwhile) is a typed exception, not an
+    // Error (decision D45 (f)); nothing is written.
+    final kept = await opened.database.diverSettings();
+    await expectLater(
+      settings.chooseDefaultUnit(9999),
+      throwsA(const DiverRowGoneException(DiverRowKind.unit, 9999)),
+    );
+    expect(await opened.database.diverSettings(), kept);
   });
 
   test('the change signal of the layer: a setting written, one change of the '

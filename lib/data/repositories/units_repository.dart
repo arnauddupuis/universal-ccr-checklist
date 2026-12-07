@@ -32,7 +32,12 @@ export '../db/local_database.dart'
     show DataArea, DataChange, NewCell, UnitCorrection;
 export '../db/manufacture_date.dart' show ManufactureDate;
 export 'cell_age_today.dart';
-export 'diver_refusal.dart' show DiverRefusal, DiverRefusedException;
+export 'diver_refusal.dart'
+    show
+        DiverRefusal,
+        DiverRefusedException,
+        DiverRowGoneException,
+        DiverRowKind;
 
 /// A hardware option of a unit or of a model: its identifier in the model
 /// file, and its name, or null when the model file, as it can be read now,
@@ -181,10 +186,11 @@ final class CellView extends FormatValue {
   ];
 }
 
-/// An installed cell and its age on the day asked.
+/// An installed cell, its age on the day asked and the dates of its age
+/// limits.
 final class CellToday extends FormatValue {
-  /// [cell], aged [age].
-  const CellToday(this.cell, this.age);
+  /// [cell], aged [age], with the [dates] of its age limits.
+  const CellToday(this.cell, this.age, this.dates);
 
   /// The cell.
   final CellView cell;
@@ -192,8 +198,18 @@ final class CellToday extends FormatValue {
   /// Its age on the day asked.
   final CellAgeToday age;
 
+  /// The dates of its age limits, from the same `ageLimitDates` call as
+  /// [CellDetail.dates] (the cell types file as it applies now, the
+  /// hardware options of its unit; decision D45 (j)): a warning of [age] is
+  /// paired with its limit by `warning.limit.key` and the `levelKey` of a
+  /// date, which says which of the age limits raised it. [CellDatesNotRead]
+  /// when the cell types file cannot be built. Null where [CellDetail.dates]
+  /// is null: for a removed cell, which the home screen never holds (a
+  /// screen tells a removed cell by [CellView.installed], never by a null).
+  final CellDatesToday? dates;
+
   @override
-  List<Object?> get props => [cell, age];
+  List<Object?> get props => [cell, age, dates];
 }
 
 /// One position of a unit and the cells installed there.
@@ -320,11 +336,13 @@ final class CellDetail extends FormatValue {
   final UnitSummary unit;
 
   /// Its age on the day asked; null for a removed cell, which is not
-  /// judged.
+  /// judged: a removed cell has no age. A screen tells a removed cell by
+  /// [CellView.installed], never by this null.
   final CellAgeToday? age;
 
-  /// The dates of its age levels (`ageLimitDates`); null for a removed
-  /// cell.
+  /// The dates of its age levels (`ageLimitDates`), the same as
+  /// [CellToday.dates]; null for a removed cell, which has no dates (a
+  /// screen tells it by [CellView.installed]).
   final CellDatesToday? dates;
 
   @override
@@ -361,8 +379,10 @@ final class CellTypeChoice extends FormatValue {
 /// The units and the cells of the diver, for the screens.
 ///
 /// Every write refuses with a [DiverRefusedException] what a screen can
-/// explain; nothing is then written. A [StateError] says that a row is
-/// gone; a `LocalDatabaseException` is a failure of the database.
+/// explain; nothing is then written. A [DiverRowGoneException] says that a
+/// row the screen named is gone (deleted meanwhile): the screen reads again
+/// (decision D45 (f)); the reads [unit] and [cell] give null instead. A
+/// `LocalDatabaseException` is a failure of the database.
 abstract interface class UnitsRepository {
   /// The home screen on [today]: every unit that is not archived, by
   /// identifier, with its installed cells (those with no removal date)
@@ -394,7 +414,8 @@ abstract interface class UnitsRepository {
   /// [DiverRefusal.modelRetired], [DiverRefusal.cellCountNotAllowed],
   /// [DiverRefusal.optionNotOfModel], [DiverRefusal.emptyName] (a name
   /// empty once its spaces are cut) and [DiverRefusal.textNotStorable]. The
-  /// name is stored as typed. A [StateError] when there is no such model.
+  /// name is stored as typed. A [DiverRowGoneException] ([DiverRowKind.model])
+  /// when there is no such model.
   Future<int> addUnit({
     required int modelId,
     required String name,
@@ -404,37 +425,45 @@ abstract interface class UnitsRepository {
 
   /// Corrects the unit [unitId]: what [correction] gives, and only that.
   /// Refuses as [addUnit] does for the fields given, and
-  /// [DiverRefusal.runInProgress], [DiverRefusal.cellBeyondCount].
+  /// [DiverRefusal.runInProgress], [DiverRefusal.cellBeyondCount]. A
+  /// [DiverRowGoneException] ([DiverRowKind.unit]) when there is no such
+  /// unit.
   Future<void> correctUnit(int unitId, db.UnitCorrection correction);
 
-  /// Deletes the unit [unitId] with its cells. Refuses
-  /// [DiverRefusal.runInProgress], then [DiverRefusal.recordedRuns] (it is
-  /// archived instead).
+  /// Deletes the unit [unitId] with its cells and the memory of their
+  /// notifications. Refuses [DiverRefusal.runInProgress], then
+  /// [DiverRefusal.recordedRuns] (it is archived instead). A
+  /// [DiverRowGoneException] ([DiverRowKind.unit]) when there is no such
+  /// unit.
   ///
-  /// It cancels no notification and writes nothing of the memory of the
-  /// notifications beyond what the layer deletes with the cells: the
-  /// scheduler of the cell reminders cancels the numbers of the cells of
-  /// the unit BEFORE this call (decision D41 (g)); the caller composes the
-  /// two.
+  /// It cancels no notification itself. The caller deletes THROUGH the
+  /// scheduler of the cell reminders (decision D45 (o)): the scheduler reads
+  /// the numbers of the cells of the unit, runs this deletion, and cancels
+  /// those numbers only once the deletion is kept. A deletion can be
+  /// refused (above): then nothing was deleted and nothing was cancelled,
+  /// and the reminders of the unit stay as they were.
   Future<void> deleteUnit(int unitId);
 
   /// Archives the unit [unitId] on [date]. Refuses
-  /// [DiverRefusal.runInProgress].
+  /// [DiverRefusal.runInProgress]. A [DiverRowGoneException]
+  /// ([DiverRowKind.unit]) when there is no such unit.
   ///
   /// It cancels no notification: the scheduler of the cell reminders treats
   /// the cells of an archived unit as removed (decision D43 (z)) and runs
   /// again on the change signal.
   Future<void> archiveUnit(int unitId, CalendarDate date);
 
-  /// Brings the unit [unitId] back from the archive.
+  /// Brings the unit [unitId] back from the archive. A
+  /// [DiverRowGoneException] ([DiverRowKind.unit]) when there is no such
+  /// unit.
   Future<void> unarchiveUnit(int unitId);
 
   /// Adds the installed cell [cell]; returns its identifier. Refuses
   /// [DiverRefusal.cellTypeNotOffered], [DiverRefusal.cellBeyondCount] (a
   /// position the unit does not have), [DiverRefusal.runInProgress],
   /// [DiverRefusal.secondInstalledCell], [DiverRefusal.cellsOverlap]. A
-  /// [StateError] when there is no such unit. A date after today is not
-  /// refused (decision D43 (s)).
+  /// [DiverRowGoneException] ([DiverRowKind.unit]) when there is no such
+  /// unit. A date after today is not refused (decision D43 (s)).
   Future<int> addCell(db.NewCell cell);
 
   /// Corrects the cell [cellId]: its dates always; its type and its
@@ -443,9 +472,12 @@ abstract interface class UnitsRepository {
   /// [DiverRefusal.cellTypeNotOffered] for a type that changes to one that
   /// is not offered (the dates of a cell of a retired type can still be
   /// corrected), [DiverRefusal.valuesPointToCell],
-  /// [DiverRefusal.runInProgress], [DiverRefusal.cellBeyondCount],
+  /// [DiverRefusal.runInProgress], [DiverRefusal.cellBeyondCount] (a
+  /// position the unit does not have, below 1 included),
   /// [DiverRefusal.secondInstalledCell],
   /// [DiverRefusal.removalBeforeInstallation], [DiverRefusal.cellsOverlap].
+  /// A [DiverRowGoneException] ([DiverRowKind.cell]) when there is no such
+  /// cell.
   Future<void> correctCell(
     int cellId, {
     required int cellTypeId,
@@ -456,7 +488,8 @@ abstract interface class UnitsRepository {
 
   /// How many recorded checklists hold values of the cell [cellId] dated
   /// before [newInstallationDate]: said before a corrected installation
-  /// date is saved (decision D40 (g)).
+  /// date is saved (decision D40 (g)). A [DiverRowGoneException]
+  /// ([DiverRowKind.cell]) when there is no such cell, never 0.
   Future<int> recordedChecklistsBefore(
     int cellId,
     CalendarDate newInstallationDate,
@@ -464,13 +497,27 @@ abstract interface class UnitsRepository {
 
   /// Records, or corrects, the removal date of the cell [cellId]. Refuses
   /// [DiverRefusal.runInProgress], [DiverRefusal.removalBeforeInstallation],
-  /// [DiverRefusal.cellsOverlap].
+  /// [DiverRefusal.cellsOverlap]. A [DiverRowGoneException]
+  /// ([DiverRowKind.cell]) when there is no such cell.
+  ///
+  /// The reminders of the cell: a removed cell loses its pending reminders
+  /// (decision D40 (l)), and a reminder of it already shown leaves the
+  /// notification shade, staying recorded as shown (decision D43 (ab)). This
+  /// write cancels none: the scheduler of the cell reminders does, when it
+  /// runs on the change signal.
   Future<void> setRemovalDate(int cellId, CalendarDate date);
 
   /// Clears the removal date of the cell [cellId], typed by mistake.
   /// Refuses [DiverRefusal.runInProgress],
   /// [DiverRefusal.secondInstalledCell], [DiverRefusal.cellBeyondCount],
-  /// [DiverRefusal.cellsOverlap].
+  /// [DiverRefusal.cellsOverlap]. A [DiverRowGoneException]
+  /// ([DiverRowKind.cell]) when there is no such cell.
+  ///
+  /// The reminders of the cell: installed again, it is scheduled again by
+  /// the scheduler of the cell reminders when it runs on the change signal,
+  /// and what was shown for it is not shown again (decision D40 (l): the
+  /// same cell, limit and day never notify twice). This write schedules
+  /// nothing itself.
   Future<void> clearRemovalDate(int cellId);
 
   /// Changes the cell at [position] of the unit [unitId] on [date], in one
@@ -481,10 +528,16 @@ abstract interface class UnitsRepository {
   /// [DiverRefusal.cellTypeNotOffered], [DiverRefusal.cellBeyondCount],
   /// [DiverRefusal.runInProgress],
   /// [DiverRefusal.removalBeforeInstallation], [DiverRefusal.cellsOverlap].
+  /// A [DiverRowGoneException] ([DiverRowKind.unit]) when there is no such
+  /// unit.
   ///
-  /// It cancels no notification and forgets none: the scheduler of the cell
-  /// reminders forgets the pending notifications of the removed cell
-  /// (decision D40 (l)); the caller composes the two.
+  /// The reminders: the removed cell loses its pending reminders (decision
+  /// D40 (l): "A cell that is changed loses its pending notifications"), a
+  /// reminder of it already shown leaves the notification shade and stays
+  /// recorded as shown (decision D43 (ab)), and the new cell is scheduled.
+  /// This write cancels, forgets and schedules nothing itself: the
+  /// scheduler of the cell reminders does, when it runs on the change
+  /// signal.
   Future<int> changeCell(
     int unitId,
     int position, {
@@ -492,6 +545,25 @@ abstract interface class UnitsRepository {
     required CalendarDate date,
     ManufactureDate? manufactureDate,
   });
+
+  /// Deletes the cell [cellId], entered by mistake (decisions D44 (ac) and
+  /// D45 (i)), with the memory of its notifications. A mistaken change of
+  /// cell is undone so: the new cell deleted, then the removal date of the
+  /// old one cleared ([clearRemovalDate]). Refuses
+  /// [DiverRefusal.runInProgress] while a checklist is in progress on its
+  /// unit, then [DiverRefusal.valuesPointToCell] while a value of a run,
+  /// whatever its state, points to it (it is removed instead); nothing is
+  /// then written. Not refused on an archived unit, as a change of cell is
+  /// not (decision D42 (e)): no screen offers it there. A
+  /// [DiverRowGoneException] ([DiverRowKind.cell]) when there is no such
+  /// cell.
+  ///
+  /// It cancels no notification itself. The caller deletes THROUGH the
+  /// scheduler of the cell reminders (decision D45 (o)): the scheduler reads
+  /// the numbers of the cell, runs this deletion, and cancels those numbers
+  /// only once the deletion is kept. A deletion can be refused (above):
+  /// then nothing was deleted and nothing was cancelled.
+  Future<void> deleteCell(int cellId);
 
   /// Every kept write of the database, as the layer announces it: a screen
   /// listens and reads again.
@@ -594,16 +666,7 @@ class DatabaseUnitsRepository implements UnitsRepository {
       cell: view,
       unit: await reading.summary(unit),
       age: _age(row, view.typeKey, unit, file, today),
-      dates: file == null
-          ? const CellDatesNotRead()
-          : CellDatesRead(
-              ageLimitDates(
-                runCellOf(row),
-                view.typeKey,
-                file,
-                hardwareOptions: unit.hardwareOptions,
-              ),
-            ),
+      dates: _dates(row, view.typeKey, unit, file),
     );
   }
 
@@ -647,6 +710,12 @@ class DatabaseUnitsRepository implements UnitsRepository {
                   reading.fileNow,
                   today,
                 ),
+                _dates(
+                  c,
+                  reading.typeKeyOf(c.cellTypeId),
+                  unit,
+                  reading.fileNow,
+                ),
               ),
         ]),
     ]);
@@ -672,6 +741,25 @@ class DatabaseUnitsRepository implements UnitsRepository {
           ),
         );
 
+  /// The dates of the age limits of [cell], of type [typeKey], of [unit],
+  /// with [file]: the one `ageLimitDates` call of the home screen and of the
+  /// screen of a cell; "not read" when there is no file.
+  CellDatesToday _dates(
+    db.CellRow cell,
+    String typeKey,
+    db.UnitRow unit,
+    CellTypesFile? file,
+  ) => file == null
+      ? const CellDatesNotRead()
+      : CellDatesRead(
+          ageLimitDates(
+            runCellOf(cell),
+            typeKey,
+            file,
+            hardwareOptions: unit.hardwareOptions,
+          ),
+        );
+
   // ------------------------------------------------------------ the writes
 
   @override
@@ -683,7 +771,7 @@ class DatabaseUnitsRepository implements UnitsRepository {
   }) async {
     final model =
         await database.model(modelId) ??
-        (throw StateError('no model $modelId'));
+        (throw DiverRowGoneException(DiverRowKind.model, modelId));
     if (model.retired) _refuse(DiverRefusal.modelRetired);
     _checkUnitFields(
       model,
@@ -706,7 +794,10 @@ class DatabaseUnitsRepository implements UnitsRepository {
   @override
   Future<void> correctUnit(int unitId, db.UnitCorrection correction) async {
     final unit =
-        await database.unit(unitId) ?? (throw StateError('no unit $unitId'));
+        await database.unit(unitId) ??
+        (throw DiverRowGoneException(DiverRowKind.unit, unitId));
+    // A unit always has its model (a foreign key, and no model is ever
+    // deleted): a missing one is a broken file, not a row deleted meanwhile.
     final model =
         await database.model(unit.modelId) ??
         (throw StateError('no model ${unit.modelId}'));
@@ -716,31 +807,43 @@ class DatabaseUnitsRepository implements UnitsRepository {
       cellCount: correction.cellCount,
       hardwareOptions: correction.hardwareOptions,
     );
-    await _unitWrite(() => database.correctUnit(unitId, correction));
+    await _ofUnit(
+      unitId,
+      () => _unitWrite(() => database.correctUnit(unitId, correction)),
+    );
   }
 
   @override
-  Future<void> deleteUnit(int unitId) =>
-      withDiverRefusals(() => database.deleteUnit(unitId));
+  Future<void> deleteUnit(int unitId) => _ofUnit(
+    unitId,
+    () => withDiverRefusals(() => database.deleteUnit(unitId)),
+  );
 
   @override
-  Future<void> archiveUnit(int unitId, CalendarDate date) =>
-      withDiverRefusals(() => database.archiveUnit(unitId, date));
+  Future<void> archiveUnit(int unitId, CalendarDate date) => _ofUnit(
+    unitId,
+    () => withDiverRefusals(() => database.archiveUnit(unitId, date)),
+  );
 
   @override
-  Future<void> unarchiveUnit(int unitId) =>
-      withDiverRefusals(() => database.unarchiveUnit(unitId));
+  Future<void> unarchiveUnit(int unitId) => _ofUnit(
+    unitId,
+    () => withDiverRefusals(() => database.unarchiveUnit(unitId)),
+  );
 
   @override
   Future<int> addCell(db.NewCell cell) async {
     final unit =
         await database.unit(cell.unitId) ??
-        (throw StateError('no unit ${cell.unitId}'));
+        (throw DiverRowGoneException(DiverRowKind.unit, cell.unitId));
     await _checkOffered(cell.cellTypeId);
     if (cell.position < 1 || cell.position > unit.cellCount) {
       _refuse(DiverRefusal.cellBeyondCount);
     }
-    return withDiverRefusals(() => database.addCell(cell));
+    return _ofUnit(
+      cell.unitId,
+      () => withDiverRefusals(() => database.addCell(cell)),
+    );
   }
 
   @override
@@ -752,15 +855,23 @@ class DatabaseUnitsRepository implements UnitsRepository {
     required CalendarDate? installationDate,
   }) async {
     final cell =
-        await database.cell(cellId) ?? (throw StateError('no cell $cellId'));
+        await database.cell(cellId) ??
+        (throw DiverRowGoneException(DiverRowKind.cell, cellId));
     if (cell.cellTypeId != cellTypeId) await _checkOffered(cellTypeId);
-    await withDiverRefusals(
-      () => database.correctCell(
-        cellId,
-        cellTypeId: cellTypeId,
-        position: position,
-        manufactureDate: manufactureDate,
-        installationDate: installationDate,
+    // A position below 1 is one that no unit has: refused as the other
+    // positions a unit does not have, before the layer, whose CHECK would
+    // refuse it as a raw constraint.
+    if (position < 1) _refuse(DiverRefusal.cellBeyondCount);
+    await _ofCell(
+      cellId,
+      () => withDiverRefusals(
+        () => database.correctCell(
+          cellId,
+          cellTypeId: cellTypeId,
+          position: position,
+          manufactureDate: manufactureDate,
+          installationDate: installationDate,
+        ),
       ),
     );
   }
@@ -769,15 +880,33 @@ class DatabaseUnitsRepository implements UnitsRepository {
   Future<int> recordedChecklistsBefore(
     int cellId,
     CalendarDate newInstallationDate,
-  ) => database.closedRunsWithValuesOfCellBefore(cellId, newInstallationDate);
+  ) async {
+    if (await database.cell(cellId) == null) {
+      throw DiverRowGoneException(DiverRowKind.cell, cellId);
+    }
+    return database.closedRunsWithValuesOfCellBefore(
+      cellId,
+      newInstallationDate,
+    );
+  }
 
   @override
-  Future<void> setRemovalDate(int cellId, CalendarDate date) =>
-      withDiverRefusals(() => database.setCellRemovalDate(cellId, date));
+  Future<void> setRemovalDate(int cellId, CalendarDate date) => _ofCell(
+    cellId,
+    () => withDiverRefusals(() => database.setCellRemovalDate(cellId, date)),
+  );
 
   @override
-  Future<void> clearRemovalDate(int cellId) =>
-      withDiverRefusals(() => database.clearCellRemovalDate(cellId));
+  Future<void> clearRemovalDate(int cellId) => _ofCell(
+    cellId,
+    () => withDiverRefusals(() => database.clearCellRemovalDate(cellId)),
+  );
+
+  @override
+  Future<void> deleteCell(int cellId) => _ofCell(
+    cellId,
+    () => withDiverRefusals(() => database.deleteCell(cellId)),
+  );
 
   @override
   Future<int> changeCell(
@@ -788,13 +917,16 @@ class DatabaseUnitsRepository implements UnitsRepository {
     ManufactureDate? manufactureDate,
   }) async {
     await _checkOffered(cellTypeId);
-    return withDiverRefusals(
-      () => database.changeCell(
-        unitId,
-        position,
-        cellTypeId: cellTypeId,
-        date: date,
-        manufactureDate: manufactureDate,
+    return _ofUnit(
+      unitId,
+      () => withDiverRefusals(
+        () => database.changeCell(
+          unitId,
+          position,
+          cellTypeId: cellTypeId,
+          date: date,
+          manufactureDate: manufactureDate,
+        ),
       ),
     );
   }
@@ -803,6 +935,23 @@ class DatabaseUnitsRepository implements UnitsRepository {
   Stream<db.DataChange> changes() => database.changes();
 
   // ------------------------------------------------------------- private
+
+  /// [write], a write of the unit [unitId]: a row that is not there is a
+  /// [DiverRowGoneException] once the unit is read as gone.
+  Future<T> _ofUnit<T>(int unitId, Future<T> Function() write) => withRowOf(
+    DiverRowKind.unit,
+    unitId,
+    () async => await database.unit(unitId) != null,
+    write,
+  );
+
+  /// [write], a write of the cell [cellId], as [_ofUnit].
+  Future<T> _ofCell<T>(int cellId, Future<T> Function() write) => withRowOf(
+    DiverRowKind.cell,
+    cellId,
+    () async => await database.cell(cellId) != null,
+    write,
+  );
 
   /// The checks of the fields of a unit that are given, against its
   /// [model], before anything is written.
@@ -899,7 +1048,9 @@ class _Reading {
 
   ShippedContent get _content => repository.content;
 
-  /// The type key of the cell type [id].
+  /// The type key of the cell type [id]. A cell always has its type (a
+  /// foreign key, and no cell type is ever deleted): a [StateError] here is
+  /// a broken file, not a row deleted meanwhile.
   String typeKeyOf(int id) =>
       (_types[id] ?? (throw StateError('no cell type $id'))).typeKey;
 
@@ -923,6 +1074,9 @@ class _Reading {
     );
   }
 
+  /// The model [id] of a unit. A unit always has its model (a foreign key,
+  /// and no model is ever deleted): a [StateError] here is a broken file,
+  /// not a row deleted meanwhile.
   Future<db.ModelRow> model(int id) async => _models[id] ??=
       await _database.model(id) ?? (throw StateError('no model $id'));
 

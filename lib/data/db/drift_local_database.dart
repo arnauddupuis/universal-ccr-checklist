@@ -2463,6 +2463,38 @@ class DriftLocalDatabase implements LocalDatabase {
   }, () => DataChange({DataArea.cells}, unitId: unitId));
 
   @override
+  Future<void> deleteCell(int cellId) {
+    int? unit;
+    return _write(
+      () async {
+        final old = await _cellRecord(cellId);
+        unit = old.unitId;
+        // Which cell is installed at a position does not change under a run
+        // (decision D41 (a)); said first, as for a unit (decision D42 (a)):
+        // the run is completed or cancelled first.
+        await _noRunInProgressOn(old.unitId, 'the cells of the unit');
+        final values = await (_db.select(
+          _db.answerValues,
+        )..where((v) => v.cellId.equals(cellId))).get();
+        if (values.isNotEmpty) {
+          throw const RefusalException(
+            Refusal.valuesPointToCell,
+            'a recorded value points to the cell: it is not deleted',
+          );
+        }
+        await (_db.delete(
+          _db.cellNotifications,
+        )..where((n) => n.cellId.equals(cellId))).go();
+        await (_db.delete(_db.cells)..where((c) => c.id.equals(cellId))).go();
+      },
+      () => DataChange({
+        DataArea.cells,
+        DataArea.cellNotifications,
+      }, unitId: unit),
+    );
+  }
+
+  @override
   Future<List<CellRow>> cellsInstalledAt(int unitId, CalendarDate date) =>
       _read(() async {
         final day = date.format();

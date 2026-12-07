@@ -2272,6 +2272,27 @@ abstract interface class LocalDatabase {
     ManufactureDate? manufactureDate,
   });
 
+  /// Deletes the cell [cellId], entered by mistake (decisions D44 (ac) and
+  /// D45 (i)), with the notifications remembered for it, in one
+  /// transaction. A mistaken change of cell is undone by deleting the new
+  /// cell and clearing the removal date of the old one
+  /// ([clearCellRemovalDate]).
+  ///
+  /// Throws a [StateError] when there is no such cell; a
+  /// [RefusalException]: [Refusal.runInProgress] while a checklist is in
+  /// progress on its unit (which cell is installed at a position does not
+  /// change under a run, decision D41 (a)), else [Refusal.valuesPointToCell]
+  /// when a value of a run, whatever its state, points to it (a completed or
+  /// aborted run never changes). Nothing is then written. Not refused on an
+  /// archived unit, as a change of cell is not (decision D42 (e)).
+  ///
+  /// No row of a run changes: a run holds a cell only in its values, and
+  /// none points to a cell that is deleted. The numbers of its remembered
+  /// notifications may still be pending on the phone: the caller deletes
+  /// through the scheduler of the cell reminders, which cancels them once
+  /// the deletion is kept (decision D45 (o)).
+  Future<void> deleteCell(int cellId);
+
   /// The cells of the unit [unitId] installed on [date], by position, then
   /// oldest first: installed on or before [date] (or with no installation
   /// date), and not removed on or before it. Several cells at one position

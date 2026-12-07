@@ -945,6 +945,9 @@ void main() {
       'correctCell',
       'clearCellRemovalDate',
       'changeCell',
+      // Correction round of the second wave of M4 (decision D45 (i)): a
+      // cell entered by mistake is deleted, with no change of the schema.
+      'deleteCell',
       'cellsInstalledAt',
       'closedRunsWithValuesOfCellBefore',
       'addDefinition',

@@ -1,12 +1,18 @@
 /// Why the repositories of the diver's data refused a write, as a screen
 /// reaches it: one typed exception, with a value and no text (decision D43
 /// (m)). The screen holds the words; the value is all it needs to choose
-/// them.
+/// them. A row that a screen names and that is gone meanwhile reaches it as
+/// one typed exception too, [DiverRowGoneException] (decision D45 (f)).
 ///
 /// Pure Dart: no Flutter import.
 library;
 
-import '../db/local_database.dart' show Refusal, RefusalException;
+import '../db/local_database.dart'
+    show
+        ConstraintKind,
+        ConstraintViolationException,
+        Refusal,
+        RefusalException;
 
 /// Why a write of the units, the cells or the diver's settings was refused.
 /// Nothing was written.
@@ -18,7 +24,9 @@ enum DiverRefusal {
   runInProgress,
 
   /// A recorded value points to the cell: its type and its position are not
-  /// corrected; the cell is changed instead (decision D40 (f)).
+  /// corrected, the cell is changed instead (decision D40 (f)); it is not
+  /// deleted, it is removed instead (decision D45 (i)). The screen chooses
+  /// the sentence by the write it made.
   valuesPointToCell,
 
   /// A checklist was recorded on the unit: it is archived, not deleted
@@ -90,6 +98,68 @@ final class DiverRefusedException implements Exception {
   String toString() => 'DiverRefusedException(${refusal.name})';
 }
 
+/// A kind of row of the diver's data that a screen names by its identifier.
+enum DiverRowKind {
+  /// A unit.
+  unit,
+
+  /// A cell.
+  cell,
+
+  /// A model (a unit is created of it).
+  model,
+
+  /// A level of the cell types (the editor of the levels).
+  level,
+}
+
+/// The row [kind] [id] that a screen gave is gone: deleted meanwhile (by
+/// another screen, or before the screen read it again). Nothing was written.
+/// The screen reads again what it shows (decision D45 (f)). An [Exception],
+/// not an [Error]: it is not a fault of the code.
+final class DiverRowGoneException implements Exception {
+  /// The row [kind] [id] is gone.
+  const DiverRowGoneException(this.kind, this.id);
+
+  /// Which kind of row.
+  final DiverRowKind kind;
+
+  /// Its identifier, as the screen gave it.
+  final int id;
+
+  @override
+  bool operator ==(Object other) =>
+      other is DiverRowGoneException && other.kind == kind && other.id == id;
+
+  @override
+  int get hashCode => Object.hash(kind, id);
+
+  @override
+  String toString() => 'DiverRowGoneException(${kind.name} $id)';
+}
+
+/// Runs [write], a write of the row [kind] [id], and turns what the layer
+/// throws for a row that is not there (a [StateError], or a foreign key
+/// that points to nothing) into a [DiverRowGoneException], when [exists]
+/// then says that the row is gone. Every other error, and those two when
+/// the row is still there, pass as they are.
+Future<T> withRowOf<T>(
+  DiverRowKind kind,
+  int id,
+  Future<bool> Function() exists,
+  Future<T> Function() write,
+) async {
+  try {
+    return await write();
+  } on StateError {
+    if (await exists()) rethrow;
+    throw DiverRowGoneException(kind, id);
+  } on ConstraintViolationException catch (e) {
+    if (e.kind != ConstraintKind.foreignKey || await exists()) rethrow;
+    throw DiverRowGoneException(kind, id);
+  }
+}
+
 /// The refusal of the repositories for the [refusal] of the database layer,
 /// or null for the three that no write of the repositories of the diver's
 /// data can meet ([Refusal.notShipped] and [Refusal.levelNotDecided], which
@@ -115,8 +185,8 @@ DiverRefusal? diverRefusalOf(Refusal refusal) => switch (refusal) {
 
 /// Runs [write] and turns a [RefusalException] of the layer into a
 /// [DiverRefusedException] by [diverRefusalOf]. A refusal that it does not
-/// place, and every other error (a [StateError] for a row that is gone, a
-/// failure of the database), pass as they are.
+/// place, and every other error (a row that is gone, which [withRowOf]
+/// places; a failure of the database), pass as they are.
 Future<T> withDiverRefusals<T>(Future<T> Function() write) async {
   try {
     return await write();
