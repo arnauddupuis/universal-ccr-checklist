@@ -7,6 +7,11 @@
 // printed limits and durations as decisions, and the questions that are not
 // in a value (the `Questions` line and the `? (Qn)` of `Source` and `Place`)
 // in `questions`, also on the list L1 (Q30, Q40); the kinds of the sources.
+// As the sheet stood before Arnaud answered its questions on 2026-12-06:
+// his answers decided many of these parts since (among them the side and
+// the edge of R20, Q17; the tick and the role of R46, Q27; its "keep
+// going", Q28; the kind of R47, Q29). The blocks stay here as an invented
+// draft that leaves them open, which the format must still read.
 // CHANGED: the model identifier ("cases"), every text and printed word
 // (invented), every number (invented), most references of the sources
 // (invented); the rows that are not tested here are left out. Nothing is
