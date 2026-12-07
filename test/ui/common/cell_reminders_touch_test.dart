@@ -15,12 +15,18 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 import 'package:universal_ccr_checklist/app.dart';
 import 'package:universal_ccr_checklist/core/numbers/exact_decimal.dart';
 import 'package:universal_ccr_checklist/l10n/app_localizations.dart';
+import 'package:universal_ccr_checklist/data/settings/settings_repository.dart';
+import 'package:universal_ccr_checklist/data/settings/shell_settings.dart';
 import 'package:universal_ccr_checklist/navigation/app_navigation.dart';
+import 'package:universal_ccr_checklist/navigation/route_arguments.dart';
 import 'package:universal_ccr_checklist/navigation/routes/settings_routes.dart';
 import 'package:universal_ccr_checklist/navigation/routes/units_routes.dart';
+import 'package:universal_ccr_checklist/ui/common/cell_reminders.dart';
+import 'package:universal_ccr_checklist/ui/common/cell_reminders_runner.dart';
 import 'package:universal_ccr_checklist/ui/common/notice_box.dart';
 import 'package:universal_ccr_checklist/ui/disclaimer/disclaimer_screen.dart';
 import 'package:universal_ccr_checklist/ui/home/home_screen.dart';
@@ -305,34 +311,102 @@ void main() {
   });
 
   testWidgets('the touch that launched the application is opened AFTER the '
-      'first frame: at the end of the first frame the home screen is alone, '
-      'and the unit is on top after it', (tester) async {
+      'first frame, though the navigator is built before it: before the '
+      'first frame the home screen is alone, and the unit is on top after '
+      'it', (tester) async {
     final reminders = FakeCellReminders()
       // Before any listener: the touch that launched the application, kept
-      // for the runner, which listens while the first frame is built.
+      // for the runner.
       ..touch(5);
     await tester.pumpWidget(const SizedBox.shrink());
-    final atFirstFrame = <bool>[];
-    tester.binding.addPostFrameCallback(
-      (_) => atFirstFrame.add(
-        find.byType(Navigator).evaluate().isNotEmpty &&
-            _navigator(tester).canPop(),
+    // As runApp does at its first attach: the whole tree is built at once,
+    // outside a frame; the touch kept for the runner reaches it in the
+    // microtasks that follow, before the first frame.
+    tester.binding.attachRootWidget(
+      tester.binding.wrapWithDefaultView(
+        UniversalCcrChecklistApp(
+          settings: storeWithDisclaimerSkipped(),
+          data: fixtureUnitsData(units: _units()),
+          log: RecordingLog(),
+          reminders: reminders,
+        ),
       ),
     );
-    await tester.pumpWidget(
-      UniversalCcrChecklistApp(
-        settings: storeWithDisclaimerSkipped(),
-        data: fixtureUnitsData(units: _units()),
-        log: RecordingLog(),
-        reminders: reminders,
-      ),
+    tester.binding.buildOwner!.buildScope(tester.binding.rootElement!);
+    await tester.idle();
+    final navigator = tester.state<NavigatorState>(
+      find.byType(Navigator, skipOffstage: false),
     );
-    expect(atFirstFrame, [false]);
+    expect(navigator.canPop(), isFalse);
     await tester.pumpAndSettle();
     expect(_top(tester).unitId, 5);
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.byType(HomeScreen), findsOneWidget);
+  });
+
+  testWidgets('a touch given while the runner starts listening, before the '
+      'navigator is built, is not lost: the unit is opened once there is a '
+      'navigator', (tester) async {
+    final reminders = _AtOnce(5);
+    await startApp(
+      tester,
+      storeWithDisclaimerSkipped(),
+      data: fixtureUnitsData(units: _units()),
+      reminders: reminders,
+    );
+    expect(reminders.given, isTrue);
+    expect(_top(tester).unitId, 5);
+  });
+
+  testWidgets('a touch while there is no navigator yet is opened after the '
+      'first frame that has one', (tester) async {
+    final reminders = FakeCellReminders();
+    final navigator = AppNavigator();
+    final shown = ValueNotifier<bool>(false);
+    addTearDown(shown.dispose);
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<ShellSettings>(
+            create: (_) => ShellSettings(
+              settings: SettingsRepository(
+                store: storeWithDisclaimerSkipped(),
+                log: RecordingLog(),
+              ),
+            ),
+          ),
+          Provider<CellReminders>.value(value: reminders),
+          Provider<AppNavigator>.value(value: navigator),
+        ],
+        child: MaterialApp(
+          navigatorKey: navigator.key,
+          onGenerateRoute: (settings) => MaterialPageRoute<void>(
+            settings: settings,
+            builder: (_) => Text('${settings.name} ${settings.arguments}'),
+          ),
+          // The navigator is left out of the tree until [shown].
+          builder: (context, child) => CellRemindersRunner(
+            child: ValueListenableBuilder<bool>(
+              valueListenable: shown,
+              builder: (_, on, _) => on ? child! : const SizedBox.shrink(),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(navigator.key.currentState, isNull);
+    reminders.touch(5);
+    for (var i = 0; i < 3; i++) {
+      await tester.pump();
+    }
+    expect(navigator.key.currentState, isNull);
+    shown.value = true;
+    await tester.pumpAndSettle();
+    expect(
+      find.text('${UnitsRoutes.unit} ${const UnitRoute(5)}'),
+      findsOneWidget,
+    );
   });
 
   test('the navigator of the application, with no navigator yet, says so '
@@ -353,5 +427,28 @@ class _HeldEditor extends FakeLevelEditor {
     final hold = held;
     if (hold != null) await hold.future;
     return super.editNumber(levelId, number);
+  }
+}
+
+/// TEST FIXTURE: reminders that give the touch of [unitId] at once, inside
+/// the call that listens to the units touched (the runner listens while the
+/// tree above the navigator is built).
+class _AtOnce extends FakeCellReminders {
+  _AtOnce(this.unitId);
+
+  final int unitId;
+  bool given = false;
+
+  @override
+  Stream<int> get unitsTouched {
+    late final StreamController<int> out;
+    out = StreamController<int>(
+      sync: true,
+      onListen: () {
+        given = true;
+        out.add(unitId);
+      },
+    );
+    return out.stream;
   }
 }

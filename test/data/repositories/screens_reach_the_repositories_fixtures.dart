@@ -1457,13 +1457,17 @@ Object? p13() => zzHandle;
           '$_unusedImport'
           "import '../../main.dart';\n"
           "import '../../startup/log_directory.dart';\n"
-          "export '../../reminders/cell_reminders.dart';\n",
+          "export '../../reminders/cell_reminders.dart';\n"
+          // The wiring of the cell reminders (decision D53 (d)): the frame
+          // reaches it through its interfaces only.
+          "import '../../startup/cell_reminders_wiring.dart';\n",
     },
     [
       Checked('lib/ui/zzwall_form/start.dart', _s, [
         '2 importsStartUp lib/main.dart',
         '3 importsStartUp lib/startup/log_directory.dart',
         '4 importsReminders lib/reminders/cell_reminders.dart',
+        '5 importsStartUp lib/startup/cell_reminders_wiring.dart',
       ]),
     ],
   ),
