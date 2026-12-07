@@ -238,4 +238,53 @@ void main() {
     );
     await db.close();
   });
+  test('the catalogue carries, for each shipped model, its stored '
+      'identifier, the numbers of cells it allows and the one of a new unit, '
+      'and its hardware options with their names, in the order of its file: '
+      'what the screen that creates a unit needs; a unit created from them '
+      'is accepted; a model whose numbers of cells are undecided allows '
+      'none', () async {
+    final (db, catalogue) = await _seeded(inventedFiles());
+    addTearDown(db.close);
+    final trial = (await catalogue.shippedModels()).singleWhere(
+      (m) => m.modelKey == 'trial',
+    );
+    final stored = (await db.models()).singleWhere(
+      (m) => m.modelKey == 'trial',
+    );
+    expect(trial.modelId, stored.id);
+    expect(trial.cellsAllowed, [2, 4]);
+    expect(trial.cellsByDefault, 2);
+    expect(
+      [for (final o in trial.hardwareOptions) o.id],
+      ['trial.O1', 'trial.O2'],
+    );
+    expect(trial.hardwareOptions.first.name, isA<Known<LocalizedText>>());
+    expect(trial.hardwareOptions.last.name, isA<Undecided<LocalizedText>>());
+    for (final count in trial.cellsAllowed) {
+      await db.addUnit(
+        NewUnit(
+          modelId: trial.modelId!,
+          name: 'Invented unit of $count',
+          cellCount: count,
+          hardwareOptions: {for (final o in trial.hardwareOptions) o.id},
+        ),
+      );
+    }
+    expect(await db.units(), hasLength(2));
+
+    final (undecidedDb, undecided) = await _seeded(
+      inventedFiles(
+        models: {
+          'trial.json': mutate(
+            fullModelJson(),
+            r'$.model.cellsAllowed',
+            und('trial.Q31'),
+          ),
+        },
+      ),
+    );
+    addTearDown(undecidedDb.close);
+    expect((await undecided.shippedModels()).single.cellsAllowed, isEmpty);
+  });
 }
