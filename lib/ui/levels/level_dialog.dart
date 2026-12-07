@@ -11,6 +11,7 @@ import '../../data/repositories/level_editor.dart';
 import '../../l10n/app_localizations.dart';
 import '../../startup/application_data.dart';
 import '../../theme/field_sizes.dart';
+import '../common/decimal_mark.dart';
 import '../common/notice_box.dart';
 import '../common/reading_view_model.dart';
 import '../common/refusal_texts.dart';

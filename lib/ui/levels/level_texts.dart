@@ -1,5 +1,3 @@
-import 'package:intl/intl.dart' show Intl;
-import 'package:intl/number_symbols_data.dart' show numberFormatSymbols;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/numbers/decimal_formatter.dart';
@@ -14,23 +12,6 @@ import '../common/notice_box.dart';
 // What the editor of the levels says of a level: every word is a text of
 // the translation files, every number and unit comes from the files (the
 // levels hold them). Nothing here holds a value of the domain.
-
-/// The decimal mark of the phone's region: plan, default P4, "Numbers are
-/// shown with the mark of the phone's region" (decision D44 (o)). The
-/// region is that of the first language of the phone, not that of the
-/// application. A region whose mark is neither a comma nor a point is shown
-/// with a point, which the parser reads back (`parseTypedDecimal`).
-///
-/// Held here until the frame gives one shared helper (D44 (o)): task H asks
-/// the main session to move it to `lib/ui/common`.
-String phoneDecimalMark(BuildContext context) {
-  final dispatcher = View.of(context).platformDispatcher;
-  final phone = dispatcher.locales.firstOrNull ?? dispatcher.locale;
-  final symbols =
-      numberFormatSymbols[Intl.canonicalizedLocale(phone.toString())] ??
-      numberFormatSymbols[phone.languageCode];
-  return symbols?.DECIMAL_SEP == ',' ? ',' : '.';
-}
 
 /// [number] with the [mark], all its decimals and no grouping (decision
 /// D2: what an entry field shows back has no thousands separator).
