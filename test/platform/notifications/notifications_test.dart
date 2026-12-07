@@ -1102,7 +1102,25 @@ void _pluginTests() {
     test('the adapter is the only file of lib/ that imports '
         'flutter_local_notifications, flutter_timezone or timezone', () {
       final imports = RegExp(
-        r'''import\s+['"]package:(flutter_local_notifications|flutter_timezone|timezone)/''',
+        r'''(?:import|export)\s+['"]package:(flutter_local_notifications|flutter_timezone|timezone)/''',
+      );
+      // An export of the packages is seen as an import is
+      // (correction-review-c-notifications.md, S1); a fixture text.
+      expect(
+        imports.hasMatch("export 'package:timezone/timezone.dart';"),
+        isTrue,
+      );
+      expect(
+        imports.hasMatch(
+          "export 'package:flutter_local_notifications/x.dart' show X;",
+        ),
+        isTrue,
+      );
+      expect(
+        imports.hasMatch(
+          "export 'package:universal_ccr_checklist/platform/x.dart';",
+        ),
+        isFalse,
       );
       final importers = [
         for (final f in Directory('lib').listSync(recursive: true))
