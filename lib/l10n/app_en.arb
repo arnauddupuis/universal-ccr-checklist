@@ -417,6 +417,263 @@
   "@unitTitle": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (a). The title of the screen of a unit. The anchor of task I: its keys go directly after this one."
   },
+  "unitLoading": "Loading…",
+  "@unitLoading": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Said while a screen of the units reads its data for the first time."
+  },
+  "unitFormLeaveQuestion": "Leave without saving?",
+  "@unitFormLeaveQuestion": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The question asked when the diver leaves a form of the units or of the cells with input that is not saved (decision D44 (z))."
+  },
+  "unitFormLeave": "Leave without saving",
+  "@unitFormLeave": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The button of that question that leaves the form; what was typed is lost."
+  },
+  "unitFormStay": "Back to the form",
+  "@unitFormStay": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The button of that question that stays on the form."
+  },
+  "unitModelLabel": "Model",
+  "@unitModelLabel": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The heading of the choice of the model when a unit is created. REQUIREMENTS.md, line 66: \"A CCR model is a type of rebreather\"."
+  },
+  "unitNoModel": "No model is installed.",
+  "@unitNoModel": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). On the creation of a unit when the installed application ships no model."
+  },
+  "unitModelsReadFailed": "The models could not be read.",
+  "@unitModelsReadFailed": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). On the creation of a unit when the models could not be read; a button tries again."
+  },
+  "unitCellsNotDecided": "Its number of cells is not decided yet: no unit of it can be created.",
+  "@unitCellsNotDecided": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Under a model whose content sheet leaves its numbers of cells undecided: it cannot be chosen (lib/data/repositories/catalogue_repository.dart, CatalogueModel.cellsAllowed: \"empty when its sheet leaves them undecided, and then no unit of it can be created\")."
+  },
+  "unitNameLabel": "Name",
+  "@unitNameLabel": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The label of the name that the diver gives a unit."
+  },
+  "unitCellCountLabel": "Number of cells",
+  "@unitCellCountLabel": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The heading of the number of cells of a unit. REQUIREMENTS.md, line 137: \"The user chooses 3 or 4 cells when creating the unit\"."
+  },
+  "unitCellCount": "{count, plural, =1{1 cell} other{{count} cells}}",
+  "@unitCellCount": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A number of cells of a unit; the number is read from the model file or the unit at run time, never from this text.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "unitOptionsLabel": "Hardware options",
+  "@unitOptionsLabel": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The heading of the hardware options of a unit (REQUIREMENTS.md, line 90: \"some items only apply when the unit is equipped with specific hardware\")."
+  },
+  "unitOptionFitted": "Fitted",
+  "@unitOptionFitted": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The answer that the unit has a hardware option (decision D44 (v): each option asks an explicit answer)."
+  },
+  "unitOptionNotFitted": "Not fitted",
+  "@unitOptionNotFitted": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The answer that the unit does not have a hardware option."
+  },
+  "unitOptionNameUnknown": "Option without a name ({key})",
+  "@unitOptionNameUnknown": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). In place of the name of a hardware option that no model file names now (decision D43 (t)), with its identifier in the file.",
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "unitChooseModel": "Choose a model.",
+  "@unitChooseModel": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Under the models when the diver creates a unit with no model chosen."
+  },
+  "unitChooseCount": "Choose a number of cells.",
+  "@unitChooseCount": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Under the numbers of cells when the diver creates a unit with none chosen."
+  },
+  "unitChooseOption": "Choose fitted or not fitted.",
+  "@unitChooseOption": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Under a hardware option left unanswered when the diver creates a unit (decision D44 (v))."
+  },
+  "unitCreate": "Create the unit",
+  "@unitCreate": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The button that creates the unit (rule R4.4 of docs/step-5/research/uiux.md: named after its outcome)."
+  },
+  "unitReadFailed": "This unit could not be read.",
+  "@unitReadFailed": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). On the screen of a unit, or its correction, when it could not be read; a button tries again. The old data is not kept on the screen (decision D44 (e))."
+  },
+  "unitModelRetired": "This model is no longer shipped by the application.",
+  "@unitModelRetired": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). On the screen of a unit whose model the installed application no longer ships."
+  },
+  "unitArchivedNotice": "Archived on {date}: it is not on the home screen, and its history stays.",
+  "@unitArchivedNotice": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). On the screen of an archived unit, with the day it was archived, written YYYY-MM-DD (REQUIREMENTS.md, line 39). Decision D40 (d): \"A unit with recorded checklists can only be archived: it leaves the home screen, its history stays.\"",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "unitInProgressNotice": "A checklist is in progress on this unit. Until it is completed or cancelled, its cells, its number of cells and its options cannot be changed, and the unit cannot be archived or deleted.",
+  "@unitInProgressNotice": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A neutral notice on the screen of a unit while a checklist is in progress on it. Decision D40 (f): \"While a checklist is in progress on a unit, the type and the position of its cells, its number of cells and its options cannot be changed: the application says to complete or cancel the checklist first.\"; D41 (a): no cell of that unit gets a removal date and no installed cell is added to it; D42 (a) and the repository (archiveUnit, deleteUnit): refused while a checklist is in progress."
+  },
+  "unitOptionsLine": "Hardware options: {names}",
+  "@unitOptionsLine": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). On the screen of a unit: the names of the hardware options it is equipped with, separated by commas. Not shown when it has none.",
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "unitCellsHeader": "Cells",
+  "@unitCellsHeader": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The heading of the cells of a unit, by position, on its screen."
+  },
+  "unitEnterCell": "Enter the cell",
+  "@unitEnterCell": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The button under a position where no cell is entered: it opens the form of a new cell at that position. Not offered on an archived unit (decision D44 (w))."
+  },
+  "cellChange": "Change the cell",
+  "@cellChange": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The button that opens the change of the cell at a position, and the title of that screen. REQUIREMENTS.md, line 179: \"the user need to have the ability to tell the application that it changed the O2 cells\". Not offered on an archived unit (decision D42 (e))."
+  },
+  "cellMadeOn": "Made {date}",
+  "@cellMadeOn": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The manufacture date of a cell, as it was entered: YYYY-MM or YYYY-MM-DD (REQUIREMENTS.md, line 135: \"On my cells the manufacture date is just a year and a month, with no day (for example `2026-08`).\").",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "cellMadeUnknown": "Manufacture date not entered",
+  "@cellMadeUnknown": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). In place of the manufacture date of a cell that has none. A neutral line: the warning about it, when the rules raise one, is shown by the shared widget of the warnings."
+  },
+  "cellInstalledOn": "Installed {date}",
+  "@cellInstalledOn": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The installation date of a cell, written YYYY-MM-DD (REQUIREMENTS.md, line 39).",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "cellInstalledUnknown": "Installation date not entered",
+  "@cellInstalledUnknown": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). In place of the installation date of a cell that has none. A neutral line: the warning about it is shown by the shared widget of the warnings."
+  },
+  "cellRemovedOn": "Removed {date}",
+  "@cellRemovedOn": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The removal date of a removed cell, written YYYY-MM-DD (REQUIREMENTS.md, line 39).",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "unitOpenCell": "Open the cell",
+  "@unitOpenCell": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). What a touch on the row of a cell on the screen of a unit does, said by the screen reader (the hint of its tap)."
+  },
+  "unitPositionSeveralCells": "Several cells are installed at this position. Remove the ones that are no longer in the unit.",
+  "@unitPositionSeveralCells": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A neutral line under a position that holds two installed cells or more, which only a file of schema version 1 can hold. Decision D40 (a): \"one installed cell per position of a unit\"."
+  },
+  "unitPositionBeyondCount": "This position is beyond the number of cells of the unit.",
+  "@unitPositionBeyondCount": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A neutral line under a cell installed at a position beyond the number of cells of its unit."
+  },
+  "unitRemovedHeader": "Removed cells",
+  "@unitRemovedHeader": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The heading of the cells removed from a unit, on its screen. REQUIREMENTS.md, line 131: \"Every cell has its own identity.\""
+  },
+  "unitCorrect": "Correct the unit",
+  "@unitCorrect": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The button that opens the correction of a unit, and the title of that screen (decision D40 (f): \"The name of a unit can always be corrected\")."
+  },
+  "unitArchive": "Archive the unit",
+  "@unitArchive": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The button that archives a unit (decision D40 (d)). No confirmation: bringing it back undoes it."
+  },
+  "unitUnarchive": "Bring the unit back",
+  "@unitUnarchive": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The button that brings an archived unit back to the home screen."
+  },
+  "unitDelete": "Delete the unit",
+  "@unitDelete": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The button that asks to delete a unit, offered only when no checklist is recorded on it (decision D40 (d)), and the button of the question that deletes it. Never red (rule R5.28 of docs/step-5/research/uiux.md)."
+  },
+  "unitDeleteNotOffered": "A checklist is recorded on this unit: it can be archived, not deleted.",
+  "@unitDeleteNotOffered": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). In place of the button that deletes a unit, when a checklist is recorded on it. Decision D40 (d): \"A unit with no checklist recorded can be deleted. A unit with recorded checklists can only be archived\"."
+  },
+  "unitDeleteQuestion": "Delete this unit?",
+  "@unitDeleteQuestion": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The title of the question asked before a unit is deleted (findings F4.5 and F5.50 of docs/step-5/research/uiux.md: a destructive action is announced and confirmed)."
+  },
+  "unitDeleteIrreversible": "{name} and its cells are deleted. This cannot be undone.",
+  "@unitDeleteIrreversible": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The text of that question, with the name the diver gave the unit.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "unitDeleteKeep": "Keep the unit",
+  "@unitDeleteKeep": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The button of that question that keeps the unit. Neither button is the default one."
+  },
+  "unitArchivedTitle": "Archived units",
+  "@unitArchivedTitle": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The title of the list of the archived units, reached from the settings (decision D44 (j))."
+  },
+  "unitNoArchived": "No unit is archived.",
+  "@unitNoArchived": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). On the list of the archived units when there is none."
+  },
+  "unitArchivedOn": "Archived on {date}",
+  "@unitArchivedOn": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). On the row of an archived unit: the day it was archived, written YYYY-MM-DD (REQUIREMENTS.md, line 39).",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "unitArchivedReadFailed": "The archived units could not be read.",
+  "@unitArchivedReadFailed": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). On the list of the archived units when it could not be read; a button tries again."
+  },
+  "unitSave": "Save the unit",
+  "@unitSave": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The button that saves the correction of a unit (rule R4.4 of docs/step-5/research/uiux.md)."
+  },
+  "unitEditArchivedNotice": "This unit is archived: only its name can be corrected.",
+  "@unitEditArchivedNotice": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). On the correction of an archived unit. Decision D44 (w): \"An archived unit can have its name and the dates of its cells corrected\"."
+  },
+  "unitCountBelowCell": "A cell is installed at a position beyond this number of cells: remove it first.",
+  "@unitCountBelowCell": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The refusal of a correction of a unit whose new number of cells is below the position of an installed cell (DiverRefusal.cellBeyondCount, chosen by the write that was refused: map I, A6)."
+  },
+  "cellTitle": "Cell",
+  "@cellTitle": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The title of the screen of a cell."
+  },
+  "cellNewTitle": "New cell",
+  "@cellNewTitle": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The title of the form of a new cell."
+  },
   "commonWriteFailed": "The change could not be saved.",
   "@commonWriteFailed": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (a). A write failed for a reason that is not a refusal: the database failed (shared by the screens)."

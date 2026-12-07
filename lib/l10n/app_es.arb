@@ -332,6 +332,218 @@
   "@unitTitle": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
+  "unitLoading": "Cargando…",
+  "@unitLoading": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitFormLeaveQuestion": "¿Salir sin guardar?",
+  "@unitFormLeaveQuestion": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitFormLeave": "Salir sin guardar",
+  "@unitFormLeave": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitFormStay": "Volver al formulario",
+  "@unitFormStay": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitModelLabel": "Modelo",
+  "@unitModelLabel": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitNoModel": "No hay ningún modelo instalado.",
+  "@unitNoModel": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitModelsReadFailed": "No se pudieron leer los modelos.",
+  "@unitModelsReadFailed": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitCellsNotDecided": "Su número de células aún no está decidido: no se puede crear ningún equipo de este modelo.",
+  "@unitCellsNotDecided": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitNameLabel": "Nombre",
+  "@unitNameLabel": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitCellCountLabel": "Número de células",
+  "@unitCellCountLabel": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitCellCount": "{count, plural, =1{1 célula} other{{count} células}}",
+  "@unitCellCount": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitOptionsLabel": "Opciones de hardware",
+  "@unitOptionsLabel": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitOptionFitted": "Instalada",
+  "@unitOptionFitted": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitOptionNotFitted": "No instalada",
+  "@unitOptionNotFitted": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitOptionNameUnknown": "Opción sin nombre ({key})",
+  "@unitOptionNameUnknown": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitChooseModel": "Elija un modelo.",
+  "@unitChooseModel": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitChooseCount": "Elija un número de células.",
+  "@unitChooseCount": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitChooseOption": "Elija instalada o no instalada.",
+  "@unitChooseOption": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitCreate": "Crear el equipo",
+  "@unitCreate": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitReadFailed": "No se pudo leer este equipo.",
+  "@unitReadFailed": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitModelRetired": "La aplicación ya no incluye este modelo.",
+  "@unitModelRetired": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitArchivedNotice": "Archivado el {date}: no está en la pantalla de inicio y su historial se conserva.",
+  "@unitArchivedNotice": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitInProgressNotice": "Hay una lista de comprobación en curso en este equipo. Hasta que se complete o se cancele, no se pueden cambiar sus células, su número de células ni sus opciones, y el equipo no se puede archivar ni eliminar.",
+  "@unitInProgressNotice": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitOptionsLine": "Opciones de hardware: {names}",
+  "@unitOptionsLine": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitCellsHeader": "Células",
+  "@unitCellsHeader": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitEnterCell": "Introducir la célula",
+  "@unitEnterCell": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellChange": "Cambiar la célula",
+  "@cellChange": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellMadeOn": "Fabricada en {date}",
+  "@cellMadeOn": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellMadeUnknown": "Fecha de fabricación no introducida",
+  "@cellMadeUnknown": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellInstalledOn": "Instalada el {date}",
+  "@cellInstalledOn": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellInstalledUnknown": "Fecha de instalación no introducida",
+  "@cellInstalledUnknown": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellRemovedOn": "Retirada el {date}",
+  "@cellRemovedOn": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitOpenCell": "Abrir la célula",
+  "@unitOpenCell": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitPositionSeveralCells": "Hay varias células instaladas en esta posición. Retire las que ya no están en el equipo.",
+  "@unitPositionSeveralCells": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitPositionBeyondCount": "Esta posición supera el número de células del equipo.",
+  "@unitPositionBeyondCount": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitRemovedHeader": "Células retiradas",
+  "@unitRemovedHeader": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitCorrect": "Corregir el equipo",
+  "@unitCorrect": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitArchive": "Archivar el equipo",
+  "@unitArchive": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitUnarchive": "Recuperar el equipo",
+  "@unitUnarchive": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitDelete": "Eliminar el equipo",
+  "@unitDelete": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitDeleteNotOffered": "Hay una lista de comprobación registrada en este equipo: se puede archivar, no eliminar.",
+  "@unitDeleteNotOffered": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitDeleteQuestion": "¿Eliminar este equipo?",
+  "@unitDeleteQuestion": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitDeleteIrreversible": "{name} y sus células se eliminarán. No se puede deshacer.",
+  "@unitDeleteIrreversible": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitDeleteKeep": "Conservar el equipo",
+  "@unitDeleteKeep": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitArchivedTitle": "Equipos archivados",
+  "@unitArchivedTitle": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitNoArchived": "No hay ningún equipo archivado.",
+  "@unitNoArchived": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitArchivedOn": "Archivado el {date}",
+  "@unitArchivedOn": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitArchivedReadFailed": "No se pudieron leer los equipos archivados.",
+  "@unitArchivedReadFailed": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitSave": "Guardar el equipo",
+  "@unitSave": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitEditArchivedNotice": "Este equipo está archivado: solo se puede corregir su nombre.",
+  "@unitEditArchivedNotice": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitCountBelowCell": "Hay una célula instalada en una posición más allá de este número de células: retírela primero.",
+  "@unitCountBelowCell": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellTitle": "Célula",
+  "@cellTitle": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellNewTitle": "Nueva célula",
+  "@cellNewTitle": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
   "commonWriteFailed": "No se ha podido guardar el cambio.",
   "@commonWriteFailed": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."

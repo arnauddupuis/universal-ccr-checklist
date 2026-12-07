@@ -1,9 +1,52 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
+import '../../core/dates/app_day.dart';
+import '../../core/log/app_log.dart';
+import '../../data/repositories/units_repository.dart';
 import '../../l10n/app_localizations.dart';
+import '../../navigation/routes/units_routes.dart';
+import '../../startup/application_data.dart';
+import '../../widgets/cell_age/cell_age_warnings.dart';
+import '../../widgets/cell_age/unit_positions.dart';
+import '../common/diver_deletions.dart';
+import '../common/draft_notice.dart';
+import '../common/notice_box.dart';
+import '../common/reading_body.dart';
+import '../common/refusal_texts.dart';
 import '../common/screen_bar.dart';
+import 'unit_view_model.dart';
+import 'units_parts.dart';
 
-/// The screen of a unit: a stub, which task I writes.
+/// The screen of a unit (route `UnitsRoutes.unit`), with its own
+/// [UnitViewModel]. From top to bottom:
+///
+/// 1. its name, its model, its number of cells and its hardware options;
+/// 2. the draft notice when its model is not validated (REQUIREMENTS.md,
+///    line 32; `UnitSummary.showsDraftNotice`, computed by the repository);
+///    a neutral line when its model is no longer shipped, when it is
+///    archived (with the day), and when a checklist is in progress on it;
+/// 3. its cells by position, as the home screen shows them (decision D44
+///    (x)): a position with no cell is the neutral line of the home screen
+///    ([UnitPositions]), with "Enter the cell"; a cell is a row that opens
+///    its screen, with its dates, then its warnings ([CellAgeWarnings] in
+///    the mode of the home screen: no level left open by a draft sheet,
+///    which the screen of a cell shows), then "Change the cell"; a neutral
+///    line under a position that holds several cells, or that is beyond the
+///    number of cells of the unit;
+/// 4. the cells removed from it, each opening its screen;
+/// 5. the actions, each a row of full width (decision D44 (z)): correct,
+///    archive or bring back, and, 24 dp apart (rule R1.5), delete, offered
+///    only when no checklist is recorded on it (decision D40 (d)).
+///
+/// On an archived unit no cell is entered or changed (decisions D42 (e),
+/// D44 (w)). A position with no cell carries no warning and no colour:
+/// present behaviour, not decided (question R10). A refusal is said under
+/// the button that caused it, in a neutral box (decision D44 (ad)). When
+/// the unit is gone, the screen says so and reads nothing more (decision
+/// D48 (d)).
 class UnitScreen extends StatelessWidget {
   /// The screen of the unit [unitId].
   const UnitScreen({super.key, required this.unitId});
@@ -12,11 +55,324 @@ class UnitScreen extends StatelessWidget {
   final int unitId;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: ScreenBar(
-      title: AppLocalizations.of(context).unitTitle,
-      titleKey: const Key('unitTitle'),
-    ),
-    body: const SafeArea(child: SizedBox.expand()),
+  Widget build(BuildContext context) => ChangeNotifierProvider<UnitViewModel>(
+    create: (context) {
+      final model = UnitViewModel(
+        diver: context.read<DiverData>(),
+        deletions: context.read<DiverDeletions>(),
+        unitId: unitId,
+        day: context.read<AppDay>(),
+        log: context.read<AppLog>(),
+      );
+      unawaited(model.start());
+      return model;
+    },
+    child: const _UnitPage(),
   );
+}
+
+class _UnitPage extends StatelessWidget {
+  const _UnitPage();
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppLocalizations.of(context);
+    final model = context.watch<UnitViewModel>();
+    return Scaffold(
+      appBar: ScreenBar(
+        title: texts.unitTitle,
+        titleKey: const Key('unitTitle'),
+      ),
+      body: SafeArea(
+        child: ReadingBody<UnitDetail?>(
+          state: model.state,
+          loading: texts.unitLoading,
+          readFailed: texts.unitReadFailed,
+          gone: goneText(texts, DiverRowKind.unit),
+          onRetry: () => unawaited(model.retry()),
+          ready: (context, detail) => _UnitBody(detail: detail!),
+        ),
+      ),
+    );
+  }
+}
+
+class _UnitBody extends StatelessWidget {
+  const _UnitBody({required this.detail});
+
+  final UnitDetail detail;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final model = context.watch<UnitViewModel>();
+    final unit = detail.today.unit;
+    final archivedOn = unit.archivedOn;
+    String? said(UnitAction action) => switch (model.lastOutcome) {
+      (final a, final outcome) when a == action => outcomeText(texts, outcome),
+      _ => null,
+    };
+    return ListView(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Semantics(
+                container: true,
+                header: true,
+                child: Text(
+                  unit.name,
+                  key: const Key('unitName'),
+                  style: theme.textTheme.titleLarge,
+                ),
+              ),
+              Text(
+                unitModelName(context, texts, unit),
+                style: theme.textTheme.bodyLarge,
+              ),
+              Text(
+                texts.unitCellCount(unit.cellCount),
+                key: const Key('unitCellCount'),
+                style: theme.textTheme.bodyLarge,
+              ),
+              if (unit.options.isNotEmpty)
+                Text(
+                  texts.unitOptionsLine(
+                    [
+                      for (final o in unit.options)
+                        optionName(context, texts, o.key, o.name),
+                    ].join(', '),
+                  ),
+                  key: const Key('unitOptions'),
+                  style: theme.textTheme.bodyLarge,
+                ),
+            ],
+          ),
+        ),
+        // Computed by the repository, never by the screen.
+        if (unit.showsDraftNotice)
+          const DraftNotice(key: Key('unitDraftNotice')),
+        if (detail.modelRetired)
+          NoticeBox(
+            key: const Key('modelRetired'),
+            text: texts.unitModelRetired,
+          ),
+        if (archivedOn != null)
+          NoticeBox(
+            key: const Key('archivedNotice'),
+            text: texts.unitArchivedNotice(archivedOn.format()),
+          ),
+        if (detail.checklistInProgress)
+          NoticeBox(
+            key: const Key('inProgressNotice'),
+            text: texts.unitInProgressNotice,
+          ),
+        UnitsHeader(text: texts.unitCellsHeader),
+        for (final position in detail.today.positions)
+          _Position(
+            key: ValueKey('position:${position.position}'),
+            unit: unit,
+            position: position,
+          ),
+        if (detail.removedCells.isNotEmpty) ...[
+          UnitsHeader(text: texts.unitRemovedHeader),
+          for (final cell in detail.removedCells)
+            _CellRow(key: ValueKey('removedCell:${cell.id}'), cell: cell),
+        ],
+        const SizedBox(height: 16),
+        WideButton(
+          key: const Key('correctUnit'),
+          label: texts.unitCorrect,
+          onPressed: () =>
+              unawaited(UnitsRoutes.openUnitEdit(context, unit.id)),
+        ),
+        if (unit.archived) ...[
+          WideButton(
+            key: const Key('unarchiveUnit'),
+            label: texts.unitUnarchive,
+            onPressed: () => unawaited(model.unarchive()),
+          ),
+          OutcomeNotice(text: said(UnitAction.unarchive)),
+        ] else ...[
+          WideButton(
+            key: const Key('archiveUnit'),
+            label: texts.unitArchive,
+            onPressed: () => unawaited(model.archive()),
+          ),
+          OutcomeNotice(text: said(UnitAction.archive)),
+        ],
+        // Rule R1.5: an action that discards data stands 24 dp apart.
+        const SizedBox(height: 16),
+        if (detail.hasRecordedChecklists)
+          Padding(
+            key: const Key('deleteNotOffered'),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Text(
+              texts.unitDeleteNotOffered,
+              style: theme.textTheme.bodyLarge,
+            ),
+          )
+        else ...[
+          WideButton(
+            key: const Key('deleteUnit'),
+            label: texts.unitDelete,
+            onPressed: () => unawaited(_delete(context, unit.name)),
+          ),
+          OutcomeNotice(text: said(UnitAction.delete)),
+        ],
+        const SizedBox(height: 8),
+      ],
+    );
+  }
+
+  /// Asks first; deletes through the seam; leaves the screen once the
+  /// deletion is kept.
+  Future<void> _delete(BuildContext context, String name) async {
+    final model = context.read<UnitViewModel>();
+    final navigator = Navigator.of(context);
+    if (model.running != null) return;
+    if (!await confirmUnitDeletion(context, name)) return;
+    if (await model.delete() && navigator.mounted) navigator.pop();
+  }
+}
+
+/// Asks whether to delete the unit [name] and its cells: two buttons named
+/// after their outcomes, on two rows 24 dp apart (rule R1.5), neither the
+/// default one and neither red (rule R5.28; findings F4.5 and F5.50 of
+/// docs/step-5/research/uiux.md); a touch outside the question, or back,
+/// keeps the unit. True to delete.
+Future<bool> confirmUnitDeletion(BuildContext context, String name) async {
+  final texts = AppLocalizations.of(context);
+  final answer = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(texts.unitDeleteQuestion),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(texts.unitDeleteIrreversible(name)),
+            const SizedBox(height: 16),
+            OutlinedButton(
+              key: const Key('keepUnit'),
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text(texts.unitDeleteKeep, textAlign: TextAlign.center),
+            ),
+            const SizedBox(height: 24),
+            OutlinedButton(
+              key: const Key('confirmDeleteUnit'),
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(texts.unitDelete, textAlign: TextAlign.center),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+  return answer ?? false;
+}
+
+/// One position of the unit: its cells, or the neutral line of a position
+/// with no cell, and what can be done there.
+class _Position extends StatelessWidget {
+  const _Position({super.key, required this.unit, required this.position});
+
+  final UnitSummary unit;
+  final PositionToday position;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppLocalizations.of(context);
+    final p = position.position;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (position.cells.isEmpty) ...[
+          // The line of the home screen: neutral, no warning (question R10
+          // is open; decision D44 (f)).
+          UnitPositions(positions: [position]),
+          if (!unit.archived)
+            WideButton(
+              key: ValueKey('enterCell:$p'),
+              label: texts.unitEnterCell,
+              onPressed: () =>
+                  unawaited(UnitsRoutes.openNewCell(context, unit.id, p)),
+            ),
+        ] else ...[
+          for (final cell in position.cells) ...[
+            _CellRow(key: ValueKey('cell:${cell.cell.id}'), cell: cell.cell),
+            // What the home screen shows under the cell (decision D44 (x)).
+            if (CellAgeWarnings.showsAnything(cell.age, CellAgeMode.home))
+              CellAgeWarnings(
+                age: cell.age,
+                dates: cell.dates,
+                mode: CellAgeMode.home,
+              ),
+          ],
+          if (position.cells.length > 1)
+            NoticeBox(
+              key: ValueKey('severalCells:$p'),
+              text: texts.unitPositionSeveralCells,
+            ),
+          if (p > unit.cellCount)
+            NoticeBox(
+              key: ValueKey('beyondCount:$p'),
+              text: texts.unitPositionBeyondCount,
+            ),
+          if (!unit.archived)
+            WideButton(
+              key: ValueKey('changeCell:$p'),
+              label: texts.cellChange,
+              onPressed: () =>
+                  unawaited(UnitsRoutes.openChangeCell(context, unit.id, p)),
+            ),
+        ],
+      ],
+    );
+  }
+}
+
+/// A cell: its position and type, its dates; a touch opens its screen.
+class _CellRow extends StatelessWidget {
+  const _CellRow({super.key, required this.cell});
+
+  final CellView cell;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppLocalizations.of(context);
+    final manufacture = cell.manufactureDate;
+    final installation = cell.installationDate;
+    final removal = cell.removalDate;
+    final lines = [
+      manufacture == null
+          ? texts.cellMadeUnknown
+          : texts.cellMadeOn(manufacture.format()),
+      installation == null
+          ? texts.cellInstalledUnknown
+          : texts.cellInstalledOn(installation.format()),
+      // A removed cell is told by `installed`, never by a null of its age.
+      if (!cell.installed && removal != null)
+        texts.cellRemovedOn(removal.format()),
+    ];
+    return Semantics(
+      onTapHint: texts.unitOpenCell,
+      child: ListTile(
+        title: Text(
+          texts.homeCellLine(
+            cell.position,
+            cellTypeName(context, texts, cell.typeName),
+          ),
+        ),
+        subtitle: Text(lines.join('\n')),
+        trailing: const ExcludeSemantics(child: Icon(Icons.chevron_right)),
+        onTap: () => unawaited(UnitsRoutes.openCell(context, cell.id)),
+      ),
+    );
+  }
 }

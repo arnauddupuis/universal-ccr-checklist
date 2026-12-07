@@ -332,6 +332,218 @@
   "@unitTitle": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
+  "unitLoading": "Wczytywanie…",
+  "@unitLoading": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitFormLeaveQuestion": "Wyjść bez zapisywania?",
+  "@unitFormLeaveQuestion": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitFormLeave": "Wyjdź bez zapisywania",
+  "@unitFormLeave": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitFormStay": "Wróć do formularza",
+  "@unitFormStay": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitModelLabel": "Model",
+  "@unitModelLabel": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitNoModel": "Nie zainstalowano żadnego modelu.",
+  "@unitNoModel": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitModelsReadFailed": "Nie udało się odczytać modeli.",
+  "@unitModelsReadFailed": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitCellsNotDecided": "Liczba ogniw nie została jeszcze ustalona: nie można utworzyć rebreathera tego modelu.",
+  "@unitCellsNotDecided": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitNameLabel": "Nazwa",
+  "@unitNameLabel": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitCellCountLabel": "Liczba ogniw",
+  "@unitCellCountLabel": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitCellCount": "{count, plural, =1{1 ogniwo} few{{count} ogniwa} many{{count} ogniw} other{{count} ogniwa}}",
+  "@unitCellCount": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitOptionsLabel": "Opcje sprzętowe",
+  "@unitOptionsLabel": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitOptionFitted": "Zamontowana",
+  "@unitOptionFitted": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitOptionNotFitted": "Niezamontowana",
+  "@unitOptionNotFitted": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitOptionNameUnknown": "Opcja bez nazwy ({key})",
+  "@unitOptionNameUnknown": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitChooseModel": "Wybierz model.",
+  "@unitChooseModel": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitChooseCount": "Wybierz liczbę ogniw.",
+  "@unitChooseCount": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitChooseOption": "Wybierz: zamontowana lub niezamontowana.",
+  "@unitChooseOption": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitCreate": "Utwórz rebreather",
+  "@unitCreate": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitReadFailed": "Nie udało się odczytać tego rebreathera.",
+  "@unitReadFailed": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitModelRetired": "Ten model nie jest już dostarczany z aplikacją.",
+  "@unitModelRetired": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitArchivedNotice": "Zarchiwizowany {date}: nie ma go na ekranie głównym, a jego historia zostaje zachowana.",
+  "@unitArchivedNotice": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitInProgressNotice": "Na tym rebreatherze trwa lista kontrolna. Dopóki nie zostanie ukończona lub anulowana, nie można zmienić jego ogniw, liczby ogniw ani opcji, a rebreathera nie można zarchiwizować ani usunąć.",
+  "@unitInProgressNotice": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitOptionsLine": "Opcje sprzętowe: {names}",
+  "@unitOptionsLine": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitCellsHeader": "Ogniwa",
+  "@unitCellsHeader": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitEnterCell": "Wprowadź ogniwo",
+  "@unitEnterCell": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellChange": "Wymień ogniwo",
+  "@cellChange": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellMadeOn": "Wyprodukowane {date}",
+  "@cellMadeOn": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellMadeUnknown": "Nie wprowadzono daty produkcji",
+  "@cellMadeUnknown": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellInstalledOn": "Zamontowane {date}",
+  "@cellInstalledOn": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellInstalledUnknown": "Nie wprowadzono daty montażu",
+  "@cellInstalledUnknown": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellRemovedOn": "Wymontowane {date}",
+  "@cellRemovedOn": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitOpenCell": "Otwórz ogniwo",
+  "@unitOpenCell": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitPositionSeveralCells": "W tej pozycji zamontowano kilka ogniw. Wymontuj te, których nie ma już w rebreatherze.",
+  "@unitPositionSeveralCells": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitPositionBeyondCount": "Ta pozycja wykracza poza liczbę ogniw rebreathera.",
+  "@unitPositionBeyondCount": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitRemovedHeader": "Wymontowane ogniwa",
+  "@unitRemovedHeader": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitCorrect": "Popraw rebreather",
+  "@unitCorrect": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitArchive": "Zarchiwizuj rebreather",
+  "@unitArchive": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitUnarchive": "Przywróć rebreather",
+  "@unitUnarchive": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitDelete": "Usuń rebreather",
+  "@unitDelete": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitDeleteNotOffered": "Na tym rebreatherze zapisano listę kontrolną: można go zarchiwizować, ale nie usunąć.",
+  "@unitDeleteNotOffered": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitDeleteQuestion": "Usunąć ten rebreather?",
+  "@unitDeleteQuestion": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitDeleteIrreversible": "{name} i jego ogniwa zostaną usunięte. Tej operacji nie można cofnąć.",
+  "@unitDeleteIrreversible": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitDeleteKeep": "Zachowaj rebreather",
+  "@unitDeleteKeep": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitArchivedTitle": "Zarchiwizowane rebreathery",
+  "@unitArchivedTitle": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitNoArchived": "Brak zarchiwizowanych rebreatherów.",
+  "@unitNoArchived": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitArchivedOn": "Zarchiwizowany {date}",
+  "@unitArchivedOn": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitArchivedReadFailed": "Nie udało się odczytać zarchiwizowanych rebreatherów.",
+  "@unitArchivedReadFailed": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitSave": "Zapisz rebreather",
+  "@unitSave": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitEditArchivedNotice": "Ten rebreather jest zarchiwizowany: można poprawić tylko jego nazwę.",
+  "@unitEditArchivedNotice": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitCountBelowCell": "Ogniwo jest zamontowane w pozycji poza tą liczbą ogniw: najpierw je wymontuj.",
+  "@unitCountBelowCell": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellTitle": "Ogniwo",
+  "@cellTitle": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellNewTitle": "Nowe ogniwo",
+  "@cellNewTitle": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
   "commonWriteFailed": "Nie udało się zapisać zmiany.",
   "@commonWriteFailed": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
