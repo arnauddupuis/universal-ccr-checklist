@@ -5,12 +5,22 @@ import 'package:universal_ccr_checklist/core/log/app_log.dart';
 import 'package:universal_ccr_checklist/data/format/format_model.dart';
 import 'package:universal_ccr_checklist/data/format/format_values.dart';
 import 'package:universal_ccr_checklist/data/repositories/catalogue_repository.dart';
+import 'package:universal_ccr_checklist/data/repositories/diver_settings_repository.dart'
+    show DiverSettingsRepository;
+import 'package:universal_ccr_checklist/data/repositories/level_editor.dart'
+    show LevelEditor;
+import 'package:universal_ccr_checklist/data/repositories/units_repository.dart'
+    show UnitsRepository;
 import 'package:universal_ccr_checklist/data/settings/settings_store.dart';
 import 'package:universal_ccr_checklist/startup/application_data.dart';
 import 'package:universal_ccr_checklist/ui/disclaimer/disclaimer_view_model.dart';
 
+import 'fake_repositories.dart';
+
 export 'package:universal_ccr_checklist/data/settings/settings_store.dart'
     show InMemorySettingsStore;
+
+export 'fake_repositories.dart';
 
 /// Test fixture: one entry received by [RecordingLog].
 class RecordedEntry {
@@ -89,23 +99,66 @@ class FixedCatalogue implements CatalogueRepository {
   Future<List<CatalogueModel>> shippedModels() async => models;
 }
 
-/// Test fixture: the data of the application, in memory: [catalogue], or a
-/// failure when [failure] is given.
-class FixedApplicationData implements ApplicationData {
-  /// Data that gives [catalogue], or fails with [failure].
-  FixedApplicationData({CatalogueRepository? catalogue, this.failure})
-    : catalogue_ = catalogue ?? FixedCatalogue(inventedCatalogue());
+/// Test fixture: the data of the application, in memory: [catalogue] and
+/// the diver's data ([units], [diverSettings], [levelEditor], empty fakes by
+/// default), or a failure of every call when [failure] is given (an
+/// `ApplicationDataException` is the data that cannot be opened).
+class FixedApplicationData implements ApplicationData, DiverData {
+  /// Data that gives [catalogue] and the diver's data, or fails with
+  /// [failure].
+  FixedApplicationData({
+    CatalogueRepository? catalogue,
+    FakeUnitsRepository? units,
+    FakeDiverSettingsRepository? diverSettings,
+    FakeLevelEditor? levelEditor,
+    this.failure,
+  }) : catalogue_ = catalogue ?? FixedCatalogue(inventedCatalogue()),
+       units_ = units ?? FakeUnitsRepository(),
+       diverSettings_ = diverSettings ?? FakeDiverSettingsRepository(),
+       levelEditor_ = levelEditor ?? FakeLevelEditor();
 
   /// The catalogue it gives.
   final CatalogueRepository catalogue_;
 
+  /// The units and the cells it gives.
+  final FakeUnitsRepository units_;
+
+  /// The settings of the diver's data it gives.
+  final FakeDiverSettingsRepository diverSettings_;
+
+  /// The editor of the levels it gives.
+  final FakeLevelEditor levelEditor_;
+
   /// The failure it throws, if any.
-  final Object? failure;
+  Object? failure;
+
+  Future<void> _check() async {
+    final f = failure;
+    if (f != null) throw f;
+  }
 
   @override
   Future<CatalogueRepository> catalogue() async {
-    if (failure != null) throw failure!;
+    await _check();
     return catalogue_;
+  }
+
+  @override
+  Future<UnitsRepository> units() async {
+    await _check();
+    return units_;
+  }
+
+  @override
+  Future<DiverSettingsRepository> diverSettings() async {
+    await _check();
+    return diverSettings_;
+  }
+
+  @override
+  Future<LevelEditor> levelEditor() async {
+    await _check();
+    return levelEditor_;
   }
 }
 
@@ -162,13 +215,18 @@ List<CatalogueModel> inventedCatalogue() => [
 /// Starts the application on [store], as a new start: whatever was pumped
 /// before is removed first, so that every provider is created again and
 /// reads the store again. Waits until the setting is read. The data of the
-/// application is [data], the invented catalogue in memory by default.
+/// application is [data], the invented catalogue in memory and no unit by
+/// default; the day of the screens is that of [clock] when it is given.
+/// With [settle] false, frames are pumped for half a second instead of
+/// settled: for a screen whose spinner turns for ever.
 Future<void> startApp(
   WidgetTester tester,
   SettingsStore store, {
   AppLog? log,
   Locale? locale,
   ApplicationData? data,
+  DateTime Function()? clock,
+  bool settle = true,
 }) async {
   await tester.pumpWidget(const SizedBox.shrink());
   await tester.pumpWidget(
@@ -177,9 +235,16 @@ Future<void> startApp(
       data: data ?? FixedApplicationData(),
       log: log ?? RecordingLog(),
       locale: locale,
+      clock: clock,
     ),
   );
-  await tester.pumpAndSettle();
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
 }
 
 /// Taps "Accept", scrolling to it first, and waits for the screen to change.

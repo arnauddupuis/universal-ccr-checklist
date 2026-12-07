@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import 'core/dates/app_day.dart';
 import 'core/log/app_log.dart';
 import 'data/settings/settings_repository.dart';
 import 'data/settings/settings_store.dart';
@@ -9,6 +12,7 @@ import 'l10n/app_localizations.dart';
 import 'navigation/app_navigation.dart';
 import 'startup/application_data.dart';
 import 'theme/app_theme.dart';
+import 'ui/common/diver_deletions.dart';
 import 'ui/disclaimer/disclaimer_gate.dart';
 import 'ui/disclaimer/disclaimer_view_model.dart';
 import 'ui/home/home_view_model.dart';
@@ -33,16 +37,31 @@ const List<LocalizationsDelegate<dynamic>> applicationLocalizationsDelegates =
 ///
 /// Dependencies are wired with provider, as the plan says ("Technical
 /// choices", row "Architecture": views, view models, repositories). Above
-/// `MaterialApp` are the [AppLog], the [SettingsRepository] over the
-/// [SettingsStore] given here, the [ShellSettings] over it, the
-/// [DisclaimerViewModel], the
-/// [ApplicationData] given here, the [CellRulesData] when it gives one, and
-/// the [HomeViewModel] over it; screens
-/// read them with `context.read` or listen with `context.watch`, and own no
-/// state. The [HomeViewModel] is created at once, so that the data is opened
-/// while the disclaimer is shown; the disclaimer never waits for it.
-/// To add a repository or a view model shared by several screens, add a
-/// provider to the list in [build].
+/// `MaterialApp` are, in this order:
+///
+/// - the [AppLog];
+/// - the [SettingsRepository] over the [SettingsStore] given here, the
+///   [ShellSettings] over it, and the [DisclaimerViewModel];
+/// - the [ApplicationData] given here (what the application ships), and the
+///   same data as [DiverData] (the units and the cells, the settings of the
+///   diver, the editor of the levels): the screens reach the diver's data
+///   through these repositories only, never through the layer (decisions
+///   D43 (p) and (ag));
+/// - the [AppDay], the day of today for every screen (decision D43 (k)),
+///   on the [clock] given here or the clock of the phone;
+/// - the [AppNavigator], whose key the navigator takes, for the code that
+///   opens a screen without a `BuildContext` below the navigator (wave 4:
+///   the touch on a notification);
+/// - the [DiverDeletions], the one way the screens delete a unit or a cell
+///   (decision D45 (o)): today straight to the repository, in wave 4
+///   through the scheduler of the cell reminders;
+/// - the [HomeViewModel], created at once, so that the data is opened while
+///   the disclaimer is shown; the disclaimer never waits for it.
+///
+/// Screens read them with `context.read` or listen with `context.watch`,
+/// and own no state. The view model of any other screen is created by the
+/// route of that screen and disposed with it. No screen judges by itself
+/// (decision D44 (g)): the repositories give the judgements.
 ///
 /// The themes are the four of `lib/theme`. The theme and the language are
 /// those of the [ShellSettings]: the phone's by default, or the ones the
@@ -71,19 +90,24 @@ class UniversalCcrChecklistApp extends StatelessWidget {
   /// Building it again on the same [settings] is a new start of the
   /// application, as far as the settings go; a test does so by pumping
   /// another widget first, or by giving a new [key].
+  ///
+  /// [data] must also be the [DiverData] of the application: the
+  /// `DatabaseApplicationData` of the start is, and so is every fixture of
+  /// the tests.
   const UniversalCcrChecklistApp({
     super.key,
     required this.settings,
     required this.data,
     required this.log,
     this.locale,
+    this.clock,
     this.settingsReadTimeLimit = defaultSettingsReadTimeLimit,
-  });
+  }) : assert(data is DiverData, 'the data must also be the DiverData');
 
   /// Where the settings of the shell are kept.
   final SettingsStore settings;
 
-  /// The data of the application: the database and what it ships.
+  /// The data of the application: what it ships, and the diver's data.
   final ApplicationData data;
 
   /// The log of the application.
@@ -93,6 +117,10 @@ class UniversalCcrChecklistApp extends StatelessWidget {
   /// the settings; null to follow the settings. `lib/main.dart` never gives
   /// it (decision D43 (c)).
   final Locale? locale;
+
+  /// The clock of the day of the screens ([AppDay]), or null for the clock
+  /// of the phone. `lib/main.dart` never gives it; tests do.
+  final DateTime Function()? clock;
 
   /// How long a read of the settings may take before it counts as failed.
   final Duration settingsReadTimeLimit;
@@ -120,14 +148,26 @@ class UniversalCcrChecklistApp extends StatelessWidget {
                 ..load(),
         ),
         Provider<ApplicationData>.value(value: data),
-        // What the rules read outside a run (the cell types file as it
-        // judges now: docs/step-7/rules.md, 2.9), when the data gives it:
-        // the data of the application does; a fake of a test may not.
-        if (data case final CellRulesData rules)
-          Provider<CellRulesData>.value(value: rules),
+        Provider<DiverData>.value(value: data as DiverData),
+        ChangeNotifierProvider<AppDay>(
+          create: (_) => AppDay(now: clock ?? DateTime.now)..start(),
+        ),
+        Provider<AppNavigator>(create: (_) => AppNavigator()),
+        Provider<DiverDeletions>(
+          create: (context) => RepositoryDeletions(context.read<DiverData>()),
+        ),
         ChangeNotifierProvider<HomeViewModel>(
           lazy: false,
-          create: (_) => HomeViewModel(data: data, log: log)..load(),
+          create: (context) {
+            final model = HomeViewModel(
+              diver: context.read<DiverData>(),
+              data: data,
+              day: context.read<AppDay>(),
+              log: log,
+            );
+            unawaited(model.start());
+            return model;
+          },
         ),
       ],
       // Built again when the theme or the language changes, and only then.
@@ -149,6 +189,7 @@ class UniversalCcrChecklistApp extends StatelessWidget {
               context.select<ShellSettings, Locale?>((shell) => shell.locale),
           supportedLocales: AppLocalizations.supportedLocales,
           localizationsDelegates: applicationLocalizationsDelegates,
+          navigatorKey: context.read<AppNavigator>().key,
           onGenerateRoute: AppNavigation.onGenerateRoute,
           onGenerateInitialRoutes: AppNavigation.onGenerateInitialRoutes,
           // The navigator is never null here: the routes are given above.

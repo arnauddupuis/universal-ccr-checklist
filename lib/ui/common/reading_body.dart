@@ -1,0 +1,104 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../l10n/app_localizations.dart';
+import '../home/data_failure_view.dart';
+import 'reading_view_model.dart';
+
+/// The body of a screen that reads the diver's data, for each state of its
+/// [ReadingViewModel]: a spinner with [loading] while the first read runs;
+/// the [DataFailureView] when the data cannot be opened; [readFailed] and a
+/// button "Try again" ([onRetry]) when a read failed; [ready] with the data
+/// otherwise.
+class ReadingBody<T> extends StatelessWidget {
+  /// The body for [state].
+  const ReadingBody({
+    super.key,
+    required this.state,
+    required this.loading,
+    required this.readFailed,
+    required this.onRetry,
+    required this.ready,
+  });
+
+  /// Where the screen stands.
+  final ScreenState<T> state;
+
+  /// Said while the first read runs.
+  final String loading;
+
+  /// Said when a read failed.
+  final String readFailed;
+
+  /// Reads again.
+  final VoidCallback onRetry;
+
+  /// The screen, with its data.
+  final Widget Function(BuildContext context, T data) ready;
+
+  @override
+  Widget build(BuildContext context) => switch (state) {
+    ScreenLoading() => Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const CircularProgressIndicator(),
+            const SizedBox(height: 16),
+            Text(loading, textAlign: TextAlign.center),
+          ],
+        ),
+      ),
+    ),
+    ScreenOpenFailed() => const DataFailureView(),
+    ScreenReadFailed() => ReadFailedView(text: readFailed, onRetry: onRetry),
+    ScreenReady(:final data) => ready(context, data),
+  };
+}
+
+/// A read failed: what failed, and a button to try again (decision D44
+/// (e): the old data is not kept on the screen).
+class ReadFailedView extends StatelessWidget {
+  /// Says [text]; [onRetry] reads again.
+  const ReadFailedView({super.key, required this.text, required this.onRetry});
+
+  /// What failed.
+  final String text;
+
+  /// Reads again.
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ExcludeSemantics(
+              child: Icon(
+                Icons.error_outline,
+                size: 48,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              text,
+              style: theme.textTheme.bodyLarge,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
+            FilledButton(
+              onPressed: onRetry,
+              child: Text(AppLocalizations.of(context).commonTryAgain),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -59,5 +59,273 @@
   "dataFailureText": "La aplicación no pudo abrir sus datos. No se ha borrado nada.",
   "@dataFailureText": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). It means: the diver's units and records (their cells, runs and values) are not deleted. It is a draft for the sheet of the application's texts (docs/content/app-texts.md)."
+  },
+  "homeOpenSettings": "Ajustes",
+  "@homeOpenSettings": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "homeUnitsHeader": "Sus equipos",
+  "@homeUnitsHeader": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "homeNoUnit": "Todavía no hay ningún equipo.",
+  "@homeNoUnit": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "homeAddUnit": "Añadir un equipo",
+  "@homeAddUnit": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "homeDefaultUnit": "Equipo predeterminado",
+  "@homeDefaultUnit": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "homeModelNotReadable": "No se puede leer el modelo",
+  "@homeModelNotReadable": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "homeCellLine": "Célula {position} · {type}",
+  "@homeCellLine": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "homeCellNotEntered": "Célula {position}: no introducida",
+  "@homeCellNotEntered": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "homeCellTypeNotShipped": "Tipo de célula ya no incluido",
+  "@homeCellTypeNotShipped": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "homeChecklistsHeader": "Listas de comprobación de la aplicación",
+  "@homeChecklistsHeader": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "homeReadFailed": "No se han podido leer sus equipos.",
+  "@homeReadFailed": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "commonTryAgain": "Reintentar",
+  "@commonTryAgain": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "warningLevelInfo": "Información",
+  "@warningLevelInfo": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "warningLevelWarning": "Advertencia",
+  "@warningLevelWarning": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "warningLevelCritical": "Advertencia crítica",
+  "@warningLevelCritical": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "warningLine": "{level}: {text}",
+  "@warningLine": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "warningAtLeastLine": "{level}, o superior: aún no decidido. {text}",
+  "@warningAtLeastLine": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "ageMonths": "{count, plural, =1{1 mes} other{{count} meses}}",
+  "@ageMonths": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "ageYears": "{count, plural, =1{1 año} other{{count} años}}",
+  "@ageYears": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellAgeNearingInstallation": "Se acerca al final de su vida útil: alcanza {limit} desde su instalación el {date}.",
+  "@cellAgeNearingInstallation": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellAgeNearingManufacture": "Se acerca al final de su vida útil: alcanza {limit} desde su fabricación el {date}.",
+  "@cellAgeNearingManufacture": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellAgeNearingInstallationNoDate": "Se acerca al final de su vida útil: se acerca a {limit} desde su instalación.",
+  "@cellAgeNearingInstallationNoDate": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellAgeNearingManufactureNoDate": "Se acerca al final de su vida útil: se acerca a {limit} desde su fabricación.",
+  "@cellAgeNearingManufactureNoDate": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellAgeNearingNoLimit": "Se acerca al final de su vida útil.",
+  "@cellAgeNearingNoLimit": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellAgeReachedInstallation": "Límite de edad alcanzado: {limit} desde su instalación.",
+  "@cellAgeReachedInstallation": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellAgeReachedManufacture": "Límite de edad alcanzado: {limit} desde su fabricación.",
+  "@cellAgeReachedManufacture": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellAgeReachedNoLimit": "Límite de edad alcanzado.",
+  "@cellAgeReachedNoLimit": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellManufactureDateMissing": "Falta su fecha de fabricación: no se puede mostrar el aviso basado en la fecha de fabricación.",
+  "@cellManufactureDateMissing": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellInstallationDateMissing": "Falta su fecha de instalación.",
+  "@cellInstallationDateMissing": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellWarningOther": "Hay un aviso sobre esta célula.",
+  "@cellWarningOther": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellEditedLevel": "(modificado)",
+  "@cellEditedLevel": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellAgeCannotBeJudgedAll": "No se pueden leer los tipos de célula: no se puede juzgar la edad de esta célula.",
+  "@cellAgeCannotBeJudgedAll": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellAgeCannotBeJudged": "No se puede juzgar: {reason}",
+  "@cellAgeCannotBeJudged": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cannotJudgeCellTypeUnknown": "esta versión de la aplicación no conoce su tipo de célula.",
+  "@cannotJudgeCellTypeUnknown": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cannotJudgeManufactureDateNotADate": "su fecha de fabricación no es una fecha del calendario.",
+  "@cannotJudgeManufactureDateNotADate": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cannotJudgeAgeLimit": "no se puede leer un límite de edad de su tipo de célula.",
+  "@cannotJudgeAgeLimit": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cannotJudgeGeneralRule": "falta una regla general de los tipos de célula o no se puede leer.",
+  "@cannotJudgeGeneralRule": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cannotJudgeOther": "la aplicación no puede indicar el motivo.",
+  "@cannotJudgeOther": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellNotDecidedYet": "Aún no decidido (pregunta {question}).",
+  "@cellNotDecidedYet": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "refusalRunInProgress": "Hay una lista de comprobación en curso en este equipo: complétela o cancélela primero.",
+  "@refusalRunInProgress": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "refusalValuesPointToCell": "Hay valores de listas registradas que se refieren a esta célula: no se pueden corregir su tipo ni su posición. Cambie la célula en su lugar.",
+  "@refusalValuesPointToCell": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "refusalValuesPointToCellDelete": "Hay valores de listas registradas que se refieren a esta célula: no se puede eliminar. Retírela en su lugar.",
+  "@refusalValuesPointToCellDelete": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "refusalRecordedRuns": "Hay listas registradas en este equipo: se puede archivar, no eliminar.",
+  "@refusalRecordedRuns": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "refusalArchivedUnit": "Un equipo archivado no puede ser el equipo predeterminado.",
+  "@refusalArchivedUnit": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "refusalSecondInstalledCell": "Hay otra célula instalada en esta posición.",
+  "@refusalSecondInstalledCell": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "refusalCellBeyondCount": "Esta posición no es una de las posiciones del equipo.",
+  "@refusalCellBeyondCount": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "refusalRemovalBeforeInstallation": "La fecha de retirada es anterior a la fecha de instalación.",
+  "@refusalRemovalBeforeInstallation": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "refusalCellsOverlap": "Dos células de esta posición estarían instaladas los mismos días.",
+  "@refusalCellsOverlap": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "refusalLevelNotShipped": "La aplicación ya no incluye este nivel.",
+  "@refusalLevelNotShipped": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "refusalLevelNotDecided": "Este nivel aún no está decidido: no se puede modificar.",
+  "@refusalLevelNotDecided": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "refusalEmptyName": "Dé un nombre al equipo.",
+  "@refusalEmptyName": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "refusalTextNotStorable": "Este texto tiene un carácter que no se puede guardar.",
+  "@refusalTextNotStorable": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "refusalCellCountNotAllowed": "Este modelo no admite este número de células.",
+  "@refusalCellCountNotAllowed": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "refusalOptionNotOfModel": "Esta opción no pertenece a este modelo.",
+  "@refusalOptionNotOfModel": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "refusalModelRetired": "La aplicación ya no incluye este modelo.",
+  "@refusalModelRetired": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "refusalCellTypeNotOffered": "Este tipo de célula ya no se ofrece.",
+  "@refusalCellTypeNotOffered": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "refusalNotWholeCount": "Introduzca un número entero.",
+  "@refusalNotWholeCount": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "refusalNumberNotStorable": "Este número no se puede guardar.",
+  "@refusalNumberNotStorable": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "commonGoneUnit": "Este equipo ya no existe.",
+  "@commonGoneUnit": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "commonGoneCell": "Esta célula ya no existe.",
+  "@commonGoneCell": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "commonGoneModel": "Este modelo ya no existe.",
+  "@commonGoneModel": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "commonGoneLevel": "Este nivel ya no existe.",
+  "@commonGoneLevel": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsTitle": "Ajustes",
+  "@settingsTitle": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "translationNotice": "Esta traducción no ha sido revisada por un buceador humano.",
+  "@translationNotice": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "translationNoticeHide": "Ocultar este aviso",
+  "@translationNoticeHide": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitTitle": "Equipo",
+  "@unitTitle": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "commonWriteFailed": "No se ha podido guardar el cambio.",
+  "@commonWriteFailed": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   }
 }
