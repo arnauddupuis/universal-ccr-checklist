@@ -1,16 +1,61 @@
+// The table of the routes (lib/navigation): one route file per area merged
+// into one table, a route never built with wrong arguments, back to the
+// parent of each screen, and the opening of a unit from a notification,
+// always under the one disclaimer gate (decision D9). Engineering of the
+// frame; no requirement of REQUIREMENTS.md is proven here.
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 import 'package:universal_ccr_checklist/navigation/app_navigation.dart';
+import 'package:universal_ccr_checklist/navigation/route_arguments.dart';
+import 'package:universal_ccr_checklist/navigation/routes/home_routes.dart';
+import 'package:universal_ccr_checklist/navigation/routes/settings_routes.dart';
+import 'package:universal_ccr_checklist/navigation/routes/units_routes.dart';
 import 'package:universal_ccr_checklist/ui/disclaimer/disclaimer_gate.dart';
+import 'package:universal_ccr_checklist/ui/disclaimer/disclaimer_screen.dart';
 import 'package:universal_ccr_checklist/ui/home/home_screen.dart';
+import 'package:universal_ccr_checklist/ui/settings/settings_screen.dart';
+import 'package:universal_ccr_checklist/ui/units/new_unit_screen.dart';
+import 'package:universal_ccr_checklist/ui/units/unit_screen.dart';
 
 import '../support/app_fixtures.dart';
 
+/// TEST FIXTURE: arguments of every kind, to give each route the wrong
+/// ones.
+const List<Object?> _arguments = [
+  null,
+  UnitRoute(1),
+  CellRoute(1),
+  PositionRoute(1, 1),
+  LevelsRoute(),
+  'fixture',
+  1,
+];
+
+/// The arguments each route of the table takes.
+const Map<String, Type> _takes = {
+  HomeRoutes.home: Null,
+  SettingsRoutes.settings: Null,
+  UnitsRoutes.newUnit: Null,
+  UnitsRoutes.unit: UnitRoute,
+};
+
+NavigatorState _navigator(WidgetTester tester) =>
+    tester.state<NavigatorState>(find.byType(Navigator));
+
 void main() {
-  test('the home screen is the only screen of the shell', () {
-    expect(AppNavigation.screens.keys, [AppRoutes.home]);
+  test('the table is the union of the three route files, each name once', () {
+    final files = [
+      ...HomeRoutes.screens.keys,
+      ...SettingsRoutes.screens.keys,
+      ...UnitsRoutes.screens.keys,
+    ];
+    expect(files.toSet(), hasLength(files.length));
+    expect(AppNavigation.screens.keys.toSet(), files.toSet());
+    expect(AppNavigation.screens.keys.toSet(), _takes.keys.toSet());
+    expect(AppRoutes.home, HomeRoutes.home);
   });
 
   test('a name that is not a screen gives no route', () {
@@ -21,13 +66,89 @@ void main() {
     );
   });
 
+  for (final MapEntry(key: name, value: type) in _takes.entries) {
+    test('$name is built with arguments of its type only, never with others: '
+        'no route, no exception', () {
+      for (final arguments in _arguments) {
+        final route = AppNavigation.onGenerateRoute(
+          RouteSettings(name: name, arguments: arguments),
+        );
+        expect(
+          route != null,
+          arguments.runtimeType == type,
+          reason: '$name with $arguments',
+        );
+      }
+    });
+  }
+
   test('the application starts on the home screen alone, whatever the '
-      'platform asks', () {
-    // Test fixture: a route a platform could ask for.
-    final routes = AppNavigation.onGenerateInitialRoutes('/fixture/deep/link');
-    expect(routes, hasLength(1));
-    expect(routes.single.settings.name, AppRoutes.home);
+      'platform asks: a name that is no screen, or one that is', () {
+    // Test fixture: a route a platform could ask for, and the screens of the
+    // table.
+    for (final asked in [
+      '/fixture/deep/link',
+      SettingsRoutes.settings,
+      UnitsRoutes.newUnit,
+      UnitsRoutes.unit,
+    ]) {
+      final routes = AppNavigation.onGenerateInitialRoutes(asked);
+      expect(routes, hasLength(1), reason: asked);
+      expect(routes.single.settings.name, AppRoutes.home, reason: asked);
+    }
   });
+
+  testWidgets('a route opened with wrong arguments, or a name that is no '
+      'screen, is harmless: the home screen, no exception at the caller, '
+      'and back comes back; ONE fixed warning is logged with the name of the '
+      'route, never its arguments (decision D53 (i))', (tester) async {
+    final log = RecordingLog();
+    await startApp(tester, storeWithDisclaimerSkipped(), log: log);
+    final navigator = _navigator(tester);
+    // Test fixture: wrong arguments, and a name no screen has.
+    for (final (name, arguments) in <(String, Object?)>[
+      (UnitsRoutes.unit, 'argument-of-the-fixture'),
+      (UnitsRoutes.unit, null),
+      (SettingsRoutes.settings, const UnitRoute(987)),
+      ('/fixture/no/such/screen', null),
+    ]) {
+      log.entries.clear();
+      unawaited(navigator.pushNamed<void>(name, arguments: arguments));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: '$name $arguments');
+      expect(
+        [for (final e in log.entries) '${e.level.name} ${e.message}'],
+        ['warning ${AppNavigation.unknownRouteWarning} $name'],
+        reason: '$name $arguments',
+      );
+      expect(log.entries.single.fields, isEmpty);
+      expect(log.entries.single.error, isNull);
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(find.byType(UnitScreen, skipOffstage: false), findsNothing);
+      expect(find.byType(SettingsScreen, skipOffstage: false), findsNothing);
+      expect(navigator.canPop(), isTrue);
+      navigator.pop();
+      await tester.pumpAndSettle();
+      expect(navigator.canPop(), isFalse);
+      // Built again, it is not logged again.
+      expect(log.entries, hasLength(1));
+    }
+  });
+
+  test(
+    'the name of a route is logged as it is when it is a name of the '
+    'route files; anything else in it is replaced, and a long name is cut',
+    () {
+      for (final name in AppNavigation.screens.keys) {
+        expect(AppNavigation.loggedRouteName(name), name);
+      }
+      expect(AppNavigation.loggedRouteName(null), '(none)');
+      // Test fixture: a name with spaces, a line break and a quote.
+      expect(AppNavigation.loggedRouteName('/a b\n"c'), '/a_b__c');
+      final long = AppNavigation.loggedRouteName('/${'x' * 200}');
+      expect(long, '/${'x' * 79}...');
+    },
+  );
 
   testWidgets('the whole navigator is behind the one disclaimer gate', (
     tester,
@@ -43,12 +164,16 @@ void main() {
     );
     // A screen opened by name, or a route pushed directly, is under the
     // same gate, with no gate of its own.
-    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    final navigator = _navigator(tester);
     unawaited(navigator.pushNamed(AppRoutes.home));
     unawaited(
       navigator.push(
         MaterialPageRoute<void>(builder: (context) => const HomeScreen()),
       ),
+    );
+    unawaited(navigator.pushNamed(SettingsRoutes.settings));
+    unawaited(
+      navigator.pushNamed(UnitsRoutes.unit, arguments: const UnitRoute(4)),
     );
     await tester.pumpAndSettle();
     expect(find.byType(HomeScreen, skipOffstage: false), findsNWidgets(3));
@@ -59,7 +184,82 @@ void main() {
     tester,
   ) async {
     await startApp(tester, storeWithDisclaimerSkipped());
-    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
-    expect(navigator.canPop(), isFalse);
+    expect(_navigator(tester).canPop(), isFalse);
+  });
+
+  for (final (name, open, screen)
+      in <(String, Future<void> Function(BuildContext), Type)>[
+        ('the settings', AppNavigation.openSettings, SettingsScreen),
+        ('the creation of a unit', AppNavigation.openNewUnit, NewUnitScreen),
+        ('a unit', (c) => AppNavigation.openUnit(c, 5), UnitScreen),
+      ]) {
+    testWidgets('$name opens above the home screen, and back comes home', (
+      tester,
+    ) async {
+      await startApp(tester, storeWithDisclaimerSkipped());
+      unawaited(open(tester.element(find.byType(HomeScreen))));
+      await tester.pumpAndSettle();
+      expect(find.byType(screen), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(_navigator(tester).canPop(), isFalse);
+    });
+  }
+
+  testWidgets('a unit opened by its number is the screen of that unit', (
+    tester,
+  ) async {
+    await startApp(tester, storeWithDisclaimerSkipped());
+    unawaited(
+      AppNavigation.openUnit(tester.element(find.byType(HomeScreen)), 5),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.widget<UnitScreen>(find.byType(UnitScreen)).unitId, 5);
+  });
+
+  group('the opening of a unit from a notification (wave 4)', () {
+    testWidgets('from any screen, the stack becomes the home screen and the '
+        'unit, so that back goes home', (tester) async {
+      await startApp(tester, storeWithDisclaimerSkipped());
+      final context = tester.element(find.byType(HomeScreen));
+      unawaited(AppNavigation.openSettings(context));
+      await tester.pumpAndSettle();
+      unawaited(AppNavigation.openUnit(context, 1));
+      await tester.pumpAndSettle();
+      final opened = context.read<AppNavigator>().openUnitFromNotification(7);
+      expect(opened, isTrue);
+      await tester.pumpAndSettle();
+      expect(tester.widget<UnitScreen>(find.byType(UnitScreen)).unitId, 7);
+      expect(find.byType(SettingsScreen, skipOffstage: false), findsNothing);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(_navigator(tester).canPop(), isFalse);
+    });
+
+    testWidgets('before "Accept", the unit waits behind the disclaimer, '
+        'under the same gate', (tester) async {
+      await startApp(tester, InMemorySettingsStore());
+      expect(find.byType(DisclaimerScreen), findsOneWidget);
+      final navigator = tester.element(find.byType(DisclaimerGate));
+      expect(
+        navigator.read<AppNavigator>().openUnitFromNotification(7),
+        isTrue,
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(DisclaimerScreen), findsOneWidget);
+      expect(find.byType(UnitScreen), findsNothing);
+      await tapAccept(tester);
+      expect(tester.widget<UnitScreen>(find.byType(UnitScreen)).unitId, 7);
+      expect(find.byType(DisclaimerGate, skipOffstage: false), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byType(HomeScreen), findsOneWidget);
+    });
+
+    test('with no navigator yet, it says so and opens nothing', () {
+      expect(AppNavigator().openUnitFromNotification(7), isFalse);
+    });
   });
 }

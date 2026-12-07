@@ -59,5 +59,281 @@
   "dataFailureText": "L'application n'a pas pu ouvrir ses données. Rien n'a été supprimé.",
   "@dataFailureText": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent. It means: the diver's units and records (their cells, runs and values) are not deleted. It is a draft for the sheet of the application's texts (docs/content/app-texts.md)."
+  },
+  "homeOpenSettings": "Réglages",
+  "@homeOpenSettings": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "homeTitle": "CCR Checklist",
+  "@homeTitle": {
+    "description": "Draft, not validated by Arnaud. The name under the icon (REQUIREMENTS.md, \"Name\"), the same in every language, as the English text of the same key."
+  },
+  "homeUnitsHeader": "Vos recycleurs",
+  "@homeUnitsHeader": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "homeNoUnit": "Aucun recycleur pour l'instant.",
+  "@homeNoUnit": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "homeAddUnit": "Ajouter un recycleur",
+  "@homeAddUnit": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "homeDefaultUnit": "Recycleur par défaut",
+  "@homeDefaultUnit": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "homeOpenUnit": "Ouvrir le recycleur",
+  "@homeOpenUnit": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "homeModelNotReadable": "Le modèle ne peut pas être lu",
+  "@homeModelNotReadable": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "homeCellLine": "Cellule {position} · {type}",
+  "@homeCellLine": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "homeCellNotEntered": "Cellule {position} : non saisie",
+  "@homeCellNotEntered": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "homeCellTypeNotShipped": "Type de cellule plus fourni",
+  "@homeCellTypeNotShipped": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "homeChecklistsHeader": "Check-lists de l'application",
+  "@homeChecklistsHeader": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "homeReadFailed": "Vos recycleurs n'ont pas pu être lus.",
+  "@homeReadFailed": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "commonTryAgain": "Réessayer",
+  "@commonTryAgain": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "warningLevelInfo": "Information",
+  "@warningLevelInfo": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "warningLevelWarning": "Avertissement",
+  "@warningLevelWarning": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "warningLevelCritical": "Avertissement critique",
+  "@warningLevelCritical": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "warningLine": "{level} : {text}",
+  "@warningLine": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "warningAtLeastLine": "{level}, ou plus : pas encore décidé. {text}",
+  "@warningAtLeastLine": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "ageMonths": "{count, plural, one{{count} mois} other{{count} mois}}",
+  "@ageMonths": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "ageYears": "{count, plural, one{{count} an} other{{count} ans}}",
+  "@ageYears": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellAgeNearingInstallation": "Approche de sa fin de vie : le {date}, elle atteint {limit} depuis son installation.",
+  "@cellAgeNearingInstallation": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellAgeNearingManufacture": "Approche de sa fin de vie : le {date}, elle atteint {limit} depuis sa fabrication.",
+  "@cellAgeNearingManufacture": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellAgeNearingInstallationNoDate": "Approche de sa fin de vie : elle approche {limit} depuis son installation.",
+  "@cellAgeNearingInstallationNoDate": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellAgeNearingManufactureNoDate": "Approche de sa fin de vie : elle approche {limit} depuis sa fabrication.",
+  "@cellAgeNearingManufactureNoDate": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellAgeNearingNoLimit": "Approche de sa fin de vie.",
+  "@cellAgeNearingNoLimit": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellAgeReachedInstallation": "Limite d'âge atteinte : {limit} depuis son installation.",
+  "@cellAgeReachedInstallation": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellAgeReachedManufacture": "Limite d'âge atteinte : {limit} depuis sa fabrication.",
+  "@cellAgeReachedManufacture": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellAgeReachedNoLimit": "Limite d'âge atteinte.",
+  "@cellAgeReachedNoLimit": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellManufactureDateMissing": "Sa date de fabrication manque : l'avertissement lié à la date de fabrication ne peut pas être affiché.",
+  "@cellManufactureDateMissing": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellInstallationDateMissing": "Sa date d'installation manque.",
+  "@cellInstallationDateMissing": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellWarningOther": "Un avertissement concerne cette cellule.",
+  "@cellWarningOther": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellEditedLevel": "(modifiée)",
+  "@cellEditedLevel": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellAgeCannotBeJudgedAll": "Les types de cellules ne peuvent pas être lus : l'âge de cette cellule ne peut pas être jugé.",
+  "@cellAgeCannotBeJudgedAll": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellAgeCannotBeJudged": "Ne peut pas être jugé : {reason}",
+  "@cellAgeCannotBeJudged": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cannotJudgeCellTypeUnknown": "son type de cellule n'est pas connu de cette version de l'application.",
+  "@cannotJudgeCellTypeUnknown": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cannotJudgeManufactureDateNotADate": "sa date de fabrication n'est pas une date du calendrier.",
+  "@cannotJudgeManufactureDateNotADate": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cannotJudgeAgeLimit": "une limite d'âge de son type de cellule ne peut pas être lue.",
+  "@cannotJudgeAgeLimit": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cannotJudgeGeneralRule": "une règle générale des types de cellules manque ou ne peut pas être lue.",
+  "@cannotJudgeGeneralRule": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cannotJudgeOther": "l'application ne peut pas en donner la raison.",
+  "@cannotJudgeOther": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellNotDecidedYet": "Pas encore décidé (question {question}).",
+  "@cellNotDecidedYet": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "refusalRunInProgress": "Une check-list est en cours sur ce recycleur : terminez-la ou annulez-la d'abord.",
+  "@refusalRunInProgress": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "refusalValuesPointToCell": "Des valeurs de check-lists enregistrées désignent cette cellule : son type et sa position ne peuvent pas être corrigés. Changez plutôt la cellule.",
+  "@refusalValuesPointToCell": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "refusalValuesPointToCellDelete": "Des valeurs de check-lists enregistrées désignent cette cellule : elle ne peut pas être supprimée. Retirez-la plutôt.",
+  "@refusalValuesPointToCellDelete": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "refusalRecordedRuns": "Des check-lists sont enregistrées sur ce recycleur : il peut être archivé, pas supprimé.",
+  "@refusalRecordedRuns": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "refusalArchivedUnit": "Un recycleur archivé ne peut pas être le recycleur par défaut.",
+  "@refusalArchivedUnit": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "refusalSecondInstalledCell": "Une autre cellule est installée à cette position.",
+  "@refusalSecondInstalledCell": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "refusalCellBeyondCount": "Cette position n'est pas une des positions du recycleur.",
+  "@refusalCellBeyondCount": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "refusalRemovalBeforeInstallation": "La date de retrait est antérieure à la date d'installation.",
+  "@refusalRemovalBeforeInstallation": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "refusalCellsOverlap": "Deux cellules de cette position seraient installées les mêmes jours.",
+  "@refusalCellsOverlap": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "refusalLevelNotShipped": "Ce niveau n'est plus fourni par l'application.",
+  "@refusalLevelNotShipped": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "refusalLevelNotDecided": "Ce niveau n'est pas encore décidé : il ne peut pas être modifié.",
+  "@refusalLevelNotDecided": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "refusalEmptyName": "Donnez un nom au recycleur.",
+  "@refusalEmptyName": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "refusalTextNotStorable": "Ce texte contient un caractère qui ne peut pas être enregistré.",
+  "@refusalTextNotStorable": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "refusalCellCountNotAllowed": "Ce modèle n'admet pas ce nombre de cellules.",
+  "@refusalCellCountNotAllowed": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "refusalOptionNotOfModel": "Cette option n'appartient pas à ce modèle.",
+  "@refusalOptionNotOfModel": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "refusalModelRetired": "Ce modèle n'est plus fourni par l'application.",
+  "@refusalModelRetired": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "refusalCellTypeNotOffered": "Ce type de cellule n'est plus proposé.",
+  "@refusalCellTypeNotOffered": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "refusalNotWholeCount": "Saisissez un nombre entier.",
+  "@refusalNotWholeCount": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "refusalNumberNotStorable": "Ce nombre ne peut pas être enregistré.",
+  "@refusalNumberNotStorable": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "commonGoneUnit": "Ce recycleur n'existe plus.",
+  "@commonGoneUnit": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "commonGoneCell": "Cette cellule n'existe plus.",
+  "@commonGoneCell": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "commonGoneModel": "Ce modèle n'existe plus.",
+  "@commonGoneModel": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "commonGoneLevel": "Ce niveau n'existe plus.",
+  "@commonGoneLevel": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "settingsTitle": "Réglages",
+  "@settingsTitle": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "translationNotice": "Cette traduction n'a pas été vérifiée par un plongeur humain.",
+  "@translationNotice": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, text TX9 of docs/content/app-texts.md, made by the implementing agent."
+  },
+  "translationNoticeHide": "Masquer cet avis",
+  "@translationNoticeHide": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "unitTitle": "Recycleur",
+  "@unitTitle": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "commonWriteFailed": "La modification n'a pas pu être enregistrée.",
+  "@commonWriteFailed": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   }
 }

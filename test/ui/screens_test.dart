@@ -1,11 +1,29 @@
+// Every screen of the application, in each state of its case
+// (test/ui/screen_cases/): the theme of the phone in the four themes with
+// the four guidelines of flutter_test and a contrast of 4.5:1 for every
+// text, on the WHOLE screen (a view tall enough for all of it); and the
+// largest text of Android on a small phone in the five languages, with no
+// overflow and no text cut from the top of the screen to its end. Each
+// area adds its cases to its own file; this file runs them all, and fails
+// when a screen of a route file is in no case (decision D51 (g)).
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:universal_ccr_checklist/l10n/app_localizations.dart';
+import 'package:universal_ccr_checklist/navigation/app_navigation.dart';
+import 'package:universal_ccr_checklist/navigation/route_arguments.dart';
 import 'package:universal_ccr_checklist/theme/app_theme.dart';
-import 'package:universal_ccr_checklist/ui/disclaimer/disclaimer_screen.dart';
 import 'package:universal_ccr_checklist/ui/home/home_screen.dart';
 
 import '../support/app_fixtures.dart';
+import '../support/home_fixtures.dart';
+import 'screen_cases/screen_case.dart';
+import 'screen_cases/settings_cases.dart';
+import 'screen_cases/shell_cases.dart';
+import 'screen_cases/units_cases.dart';
 
 /// One of the four themes, as the phone asks for it.
 class _ThemeCase {
@@ -33,15 +51,12 @@ final List<_ThemeCase> _themes = [
   ),
 ];
 
-/// The two screens of the shell, and how to reach each one.
-final Map<String, ({Type screen, bool accepted})> _screens = {
-  'disclaimer': (screen: DisclaimerScreen, accepted: false),
-  'home': (screen: HomeScreen, accepted: true),
-};
-
-/// A store in which the disclaimer was accepted with the box ticked, or not.
-InMemorySettingsStore _store({required bool accepted}) =>
-    accepted ? storeWithDisclaimerSkipped() : InMemorySettingsStore();
+/// Every case of every area.
+final List<ScreenCase> _cases = [
+  ...shellCases,
+  ...settingsCases,
+  ...unitsCases,
+];
 
 /// Asks the phone for [theme].
 void _askFor(WidgetTester tester, _ThemeCase theme) {
@@ -64,17 +79,189 @@ void _smallPhoneAtLargestText(WidgetTester tester) {
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 }
 
+/// TEST FIXTURE: arguments of every class of route_arguments.dart, to open
+/// each route of the table.
+const List<Object?> _sampleArguments = [
+  null,
+  UnitRoute(2),
+  CellRoute(1),
+  PositionRoute(2, 1),
+  LevelsRoute(),
+];
+
+/// Starts the application in [screenCase] and brings its screen up. With
+/// no [locale], the phone is in the language of the case.
+Future<void> _open(
+  WidgetTester tester,
+  ScreenCase screenCase, {
+  Locale? locale,
+}) async {
+  final phone = screenCase.phoneLanguage;
+  if (locale == null && phone != null) {
+    tester.platformDispatcher.localesTestValue = [phone];
+    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+  }
+  await startApp(
+    tester,
+    screenCase.store(),
+    data: screenCase.data(),
+    locale: locale,
+    clock: screenCase.clock,
+    settle: screenCase.settle,
+  );
+  final open = screenCase.open;
+  if (open != null) await open(tester);
+  expect(find.byType(screenCase.screen), findsOneWidget);
+}
+
+Future<void> _frames(WidgetTester tester, {required bool settle}) async {
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+/// Makes the view tall enough for the whole screen: no scrollable hides
+/// anything, and every text is inside the view, so that the guidelines see
+/// every part of it.
+Future<void> _wholeScreenInView(
+  WidgetTester tester, {
+  required bool settle,
+}) async {
+  tester.view.devicePixelRatio = 1;
+  tester.view.physicalSize = const Size(800, 600);
+  addTearDown(tester.view.reset);
+  await _frames(tester, settle: settle);
+  for (var round = 0; round < 10; round++) {
+    var hidden = 0.0;
+    for (final element in find.byType(Scrollable).evaluate()) {
+      final position = (element as StatefulElement).state as ScrollableState;
+      hidden = math.max(
+        hidden,
+        position.position.maxScrollExtent - position.position.minScrollExtent,
+      );
+    }
+    if (hidden <= 0) break;
+    final size = tester.view.physicalSize;
+    tester.view.physicalSize = Size(size.width, size.height + hidden + 8);
+    await _frames(tester, settle: settle);
+  }
+  final view = Offset.zero & tester.view.physicalSize;
+  for (final element in find.byType(Scrollable).evaluate()) {
+    final position =
+        ((element as StatefulElement).state as ScrollableState).position;
+    expect(position.maxScrollExtent, position.minScrollExtent);
+  }
+  for (final element in find.byType(Text).evaluate()) {
+    final box = element.renderObject! as RenderBox;
+    final rect = box.localToGlobal(Offset.zero) & box.size;
+    expect(
+      view.contains(rect.topLeft) && view.contains(rect.bottomRight),
+      isTrue,
+      reason: '${(element.widget as Text).data} is out of the view',
+    );
+  }
+}
+
+/// No text of the screen is cut, the title of its bar included (decision
+/// D53 (g)): none ends in an ellipsis or loses lines, and none is laid out
+/// in less height than its lines need (rule R2.9 of
+/// docs/step-5/research/uiux.md: "no clipped, truncated … text").
+void _expectNoTextCut(WidgetTester tester) {
+  for (final element in find.byType(RichText).evaluate()) {
+    final paragraph = element.renderObject! as RenderParagraph;
+    final text = paragraph.text.toPlainText();
+    expect(paragraph.didExceedMaxLines, isFalse, reason: '"$text" is cut');
+    expect(
+      paragraph.size.height,
+      greaterThanOrEqualTo(
+        paragraph.getMinIntrinsicHeight(paragraph.size.width) - 0.5,
+      ),
+      reason: '"$text" is cut in height',
+    );
+  }
+}
+
+/// Scrolls every scrollable of the screen to its end, one step at a time,
+/// so that every part of it is built and laid out, and checks at each step
+/// that nothing overflows and no text is cut.
+Future<void> _scrollToTheEnd(
+  WidgetTester tester, {
+  required bool settle,
+}) async {
+  _expectNoTextCut(tester);
+  final scrollables = find.byType(Scrollable);
+  for (var i = 0; i < scrollables.evaluate().length; i++) {
+    final scrollable = scrollables.at(i);
+    for (var step = 0; step < 60; step++) {
+      final position = tester.state<ScrollableState>(scrollable).position;
+      if (position.pixels >= position.maxScrollExtent) break;
+      await tester.drag(scrollable, const Offset(0, -300));
+      await _frames(tester, settle: settle);
+      expect(tester.takeException(), isNull);
+      _expectNoTextCut(tester);
+    }
+  }
+}
+
 void main() {
+  test('every area gives cases, and every case has its own name', () {
+    expect(shellCases, isNotEmpty);
+    expect(settingsCases, isNotEmpty);
+    expect(unitsCases, isNotEmpty);
+    final names = [for (final c in _cases) c.name];
+    expect(names.toSet(), hasLength(names.length));
+  });
+
+  testWidgets('every screen of the route files (home, settings, units) is '
+      'the screen of a case: a new screen cannot miss the themes and the '
+      'largest text', (tester) async {
+    final screens = {for (final c in _cases) c.screen};
+    await startApp(
+      tester,
+      storeWithDisclaimerSkipped(),
+      data: FixedApplicationData(
+        units: FakeUnitsRepository(home: fixtureHomeUnits()),
+      ),
+      clock: screenCaseNow,
+    );
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    for (final MapEntry(key: name, value: screen)
+        in AppNavigation.screens.entries) {
+      final arguments = _sampleArguments.where(screen.accepts).toList();
+      expect(
+        arguments,
+        isNotEmpty,
+        reason: 'give $name arguments in _sampleArguments',
+      );
+      unawaited(navigator.pushNamed<void>(name, arguments: arguments.first));
+      await tester.pumpAndSettle();
+      final shown = {
+        for (final element
+            in find
+                .byWidgetPredicate((w) => screens.contains(w.runtimeType))
+                .evaluate())
+          element.widget.runtimeType,
+      };
+      expect(shown, hasLength(1), reason: '$name shows a screen of no case');
+      navigator.pop();
+      await tester.pumpAndSettle();
+    }
+  });
+
   for (final theme in _themes) {
-    for (final MapEntry(key: name, value: screen) in _screens.entries) {
-      testWidgets('$name screen, ${theme.name} theme: the theme of the phone '
-          'is used, and the accessibility guidelines are met', (tester) async {
+    for (final screenCase in _cases) {
+      testWidgets('${screenCase.name}, ${theme.name} theme: the theme of the '
+          'phone is used, and the accessibility guidelines are met', (
+        tester,
+      ) async {
         _askFor(tester, theme);
         final semantics = tester.ensureSemantics();
-        await startApp(tester, _store(accepted: screen.accepted));
-        expect(find.byType(screen.screen), findsOneWidget);
+        await _open(tester, screenCase);
+        await _wholeScreenInView(tester, settle: screenCase.settle);
 
-        final context = tester.element(find.byType(screen.screen));
+        final context = tester.element(find.byType(screenCase.screen));
         expect(Theme.of(context).colorScheme, theme.theme.colorScheme);
 
         // Rule R8.9 of docs/step-5/research/uiux.md: the four guidelines of
@@ -101,14 +288,24 @@ void main() {
   }
 
   for (final locale in AppLocalizations.supportedLocales) {
+    for (final screenCase in _cases) {
+      testWidgets('${screenCase.name}, ${locale.languageCode}: at 200% text '
+          'size on a small phone, nothing overflows from the top of the '
+          'screen to its end', (tester) async {
+        _smallPhoneAtLargestText(tester);
+        await _open(tester, screenCase, locale: locale);
+        expect(tester.takeException(), isNull);
+        await _scrollToTheEnd(tester, settle: screenCase.settle);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
     testWidgets('${locale.languageCode}: at 200% text size on a small phone, '
-        'the disclaimer does not overflow, scrolls, and "Accept" is reached '
-        'and opens the home screen, which does not overflow either', (
-      tester,
-    ) async {
+        'the disclaimer scrolls, and "Accept" is reached whole and opens the '
+        'home screen', (tester) async {
       _smallPhoneAtLargestText(tester);
       final texts = lookupAppLocalizations(locale);
-      await startApp(tester, _store(accepted: false), locale: locale);
+      await startApp(tester, InMemorySettingsStore(), locale: locale);
       expect(tester.takeException(), isNull);
       expect(find.text(texts.disclaimerText), findsOneWidget);
 

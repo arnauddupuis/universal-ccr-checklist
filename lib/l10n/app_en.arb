@@ -59,5 +59,366 @@
   "dataFailureText": "The application could not open its data. Nothing was deleted.",
   "@dataFailureText": {
     "description": "Draft, not validated by Arnaud: new wording. The text of that screen. It means: the diver's units and records (their cells, runs and values) are not deleted. It is a draft for the sheet of the application's texts (docs/content/app-texts.md). What deletes nothing: the application never deletes, renames or creates again a database it cannot open (docs/step-7/seeding.md). It is not true of everything in the database: before the screen is shown, a start may have seeded the shipped content, which can delete a number of cells or a hardware option of a shipped model that no unit uses (review of the correction round of part b, start-up C). It does not say \"or changed\": the screen is also shown when the data opened and was seeded but its lists could not be read, and when a first start created the file before its seeding failed."
+  },
+  "homeOpenSettings": "Settings",
+  "@homeOpenSettings": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The tooltip and label of the button of the bar of the home screen that opens the settings."
+  },
+  "homeTitle": "CCR Checklist",
+  "@homeTitle": {
+    "description": "Draft, not validated by Arnaud: not new wording, the name under the icon, word for word from REQUIREMENTS.md, \"Name\": \"The name under the icon is \"CCR Checklist\".\" The title of the bar of the home screen (decision D53 (g)): it holds on two lines at the largest text size on a small phone, where the full name \"Universal CCR Checklist\" (applicationName) needs three. The full name stays on the disclaimer and as the title of the application for the system."
+  },
+  "homeUnitsHeader": "Your units",
+  "@homeUnitsHeader": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The heading of the units of the diver on the home screen."
+  },
+  "homeNoUnit": "No unit yet.",
+  "@homeNoUnit": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). On the home screen when the diver has no unit that is not archived."
+  },
+  "homeAddUnit": "Add a unit",
+  "@homeAddUnit": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The button of the home screen that opens the creation of a unit; also the title of that screen until it is written (task I)."
+  },
+  "homeDefaultUnit": "Default unit",
+  "@homeDefaultUnit": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). On the card of the default unit on the home screen. The word of REQUIREMENTS.md, line 165: \"its owned CCR units and default one\"."
+  },
+  "homeOpenUnit": "Open the unit",
+  "@homeOpenUnit": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). What a touch on the card of a unit on the home screen does, said by the screen reader with the card (the hint of its tap; decision D51 (f))."
+  },
+  "homeModelNotReadable": "Model cannot be read",
+  "@homeModelNotReadable": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). On the card of a unit whose model can no longer be read by the installed application (decision D43 (t))."
+  },
+  "homeCellLine": "Cell {position} · {type}",
+  "@homeCellLine": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). On the card of a unit, above the warnings of a cell: its position, from 1 in the order of the dive computer, and the name of its cell type.",
+    "placeholders": {
+      "position": {
+        "type": "int"
+      },
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "homeCellNotEntered": "Cell {position}: not entered",
+  "@homeCellNotEntered": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). On the card of a unit, for a position where no cell is entered: a neutral line, with no colour of a level (decision D44 (f)). It says nothing of a warning (question R10 is open).",
+    "placeholders": {
+      "position": {
+        "type": "int"
+      }
+    }
+  },
+  "homeCellTypeNotShipped": "Cell type no longer shipped",
+  "@homeCellTypeNotShipped": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). In place of the name of the cell type of a cell, when the installed application no longer ships that type."
+  },
+  "homeChecklistsHeader": "Checklists of the application",
+  "@homeChecklistsHeader": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The heading of the models and the checklists that the application ships, below the units on the home screen (decision D44 (b))."
+  },
+  "homeReadFailed": "Your units could not be read.",
+  "@homeReadFailed": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). On the home screen when the data opened but could not be read; the old warnings are not kept on the screen (decision D44 (e))."
+  },
+  "commonTryAgain": "Try again",
+  "@commonTryAgain": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The button that reads the data again after a failed read, on every screen."
+  },
+  "warningLevelInfo": "Info",
+  "@warningLevelInfo": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The word of the level info, at the start of every warning of that level, beside its colour, its icon and its band: a level is never told by colour alone. REQUIREMENTS.md, line 89: \"there are three levels, info (in blue for example), warning (in orange) and critical warning (in red)\"."
+  },
+  "warningLevelWarning": "Warning",
+  "@warningLevelWarning": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The word of the level warning, as above. REQUIREMENTS.md, line 89: \"warning (in orange)\"."
+  },
+  "warningLevelCritical": "Critical warning",
+  "@warningLevelCritical": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The word of the level critical warning, as above. REQUIREMENTS.md, line 89: \"critical warning (in red)\"."
+  },
+  "warningLine": "{level}: {text}",
+  "@warningLine": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A warning: the word of its level, then what it says. The order of the two parts may change with the language.",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "warningAtLeastLine": "{level}, or higher: not decided yet. {text}",
+  "@warningAtLeastLine": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). A warning whose level means \"at least\" that level, because the content sheet left a part of it open (decisions D37 (c) and D40 (k): \"A warning that means \"at least\" its level is shown as such\"). It states no diving fact.",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "ageMonths": "{count, plural, =1{1 month} other{{count} months}}",
+  "@ageMonths": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A number of months inside the sentences of the age of a cell. The number is read from the cell types file at run time, never from this text.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ageYears": "{count, plural, =1{1 year} other{{count} years}}",
+  "@ageYears": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A number of years, as above.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cellAgeNearingInstallation": "Nearing its end of life: on {date} it reaches {limit} from its installation.",
+  "@cellAgeNearingInstallation": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The warning of the time before an age limit counted from the installation date (cause cellAgeNearing), with the day it is reached, first, so that it is never read as the day of the installation (decision D51 (i)), and the limit, both read from the cell types file and the dates of the rules. REQUIREMENTS.md, line 179: \"We need to display a warning when the galvanic cells are nearing their end of life.\"; \"It starts 1 month before the limit\"; \"It applies to the three age limits (installation, manufacture, solid state).\"",
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "cellAgeNearingManufacture": "Nearing its end of life: on {date} it reaches {limit} from its manufacture.",
+  "@cellAgeNearingManufacture": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The same, the day first (decision D51 (i)), for the age limit counted from the manufacture date. REQUIREMENTS.md, line 179, as above; line 147: \"a second warning at 18 months from the date of manufacture\" (the number is read from the file).",
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "cellAgeNearingInstallationNoDate": "Nearing its end of life: it nears {limit} from its installation.",
+  "@cellAgeNearingInstallationNoDate": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). As cellAgeNearingInstallation, when the day the limit is reached is not decided by the content sheet. Same sources.",
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "cellAgeNearingManufactureNoDate": "Nearing its end of life: it nears {limit} from its manufacture.",
+  "@cellAgeNearingManufactureNoDate": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). As cellAgeNearingManufacture, when the day the limit is reached is not decided. Same sources.",
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "cellAgeNearingNoLimit": "Nearing its end of life.",
+  "@cellAgeNearingNoLimit": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The warning of the time before an age limit when the application cannot tell which of the age limits raised it. REQUIREMENTS.md, line 179: \"nearing their end of life\"."
+  },
+  "cellAgeReachedInstallation": "Age limit reached: {limit} from its installation.",
+  "@cellAgeReachedInstallation": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The warning of an age limit counted from the installation date, reached (cause cellAge), with the limit read from the cell types file. REQUIREMENTS.md, line 146: \"A cell past its age limit is a warning.\"; line 179: \"then a warning (orange) at the limit\".",
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "cellAgeReachedManufacture": "Age limit reached: {limit} from its manufacture.",
+  "@cellAgeReachedManufacture": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The same, for the age limit counted from the manufacture date. REQUIREMENTS.md, line 147: \"a second warning at 18 months from the date of manufacture\" (the number is read from the file); line 179, as above.",
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "cellAgeReachedNoLimit": "Age limit reached.",
+  "@cellAgeReachedNoLimit": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The warning of an age limit reached, when the application cannot tell which of the age limits raised it. REQUIREMENTS.md, line 146: \"A cell past its age limit is a warning.\""
+  },
+  "cellManufactureDateMissing": "Its manufacture date is missing: the warning from the manufacture date cannot be shown.",
+  "@cellManufactureDateMissing": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The warning of a cell without manufacture date (cause cellManufactureDateMissing), almost word for word REQUIREMENTS.md, line 135: \"When a cell has no manufacture date, the warning from the manufacture date cannot be shown: a warning tells the user that the cell is missing its manufacture date, and it stays as long as the date is empty.\""
+  },
+  "cellInstallationDateMissing": "Its installation date is missing.",
+  "@cellInstallationDateMissing": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The warning of a cell without installation date (cause cellInstallationDateMissing). REQUIREMENTS.md, line 135: \"A cell without an installation date gets a warning that says so.\" The rest of that sentence (\"if the cell is too old, the linearity check will show it\") is left out and offered to Arnaud on the sheet (decision D44 (h))."
+  },
+  "cellWarningOther": "A warning about this cell.",
+  "@cellWarningOther": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). A warning of a cell whose cause the screen has no sentence for: it is shown, never dropped. It states only that the rules gave a warning."
+  },
+  "cellEditedLevel": "(edited)",
+  "@cellEditedLevel": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). Beside the number of a limit that the diver edited in the settings, right after it, as in \"12 months (edited)\", or after the sentence when it shows no number (decision D40 (i): \"An edited level shows that it was edited\"; D44 (h): \"A limit that the diver edited says so beside it\")."
+  },
+  "cellAgeCannotBeJudgedAll": "The cell types cannot be read: the age of this cell cannot be judged.",
+  "@cellAgeCannotBeJudgedAll": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). A neutral line, with no colour of a level, when the cell types file as it applies now cannot be built: the age of the cell is then not judged at all, never \"no warning\" (decision D43 (n)). A state of the application, no diving fact."
+  },
+  "cellAgeCannotBeJudged": "Cannot be judged: {reason}",
+  "@cellAgeCannotBeJudged": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). A neutral line, with no colour of a level, for a part of the age of a cell that cannot be judged for a reason that is not an open question (decision D43 (o)); the reason is one of the texts cannotJudge*.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "cannotJudgeCellTypeUnknown": "its cell type is not one this version of the application knows.",
+  "@cannotJudgeCellTypeUnknown": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The reason cellTypeUnknown of the rules: the cell type of the cell is not in the cell types file as it applies now."
+  },
+  "cannotJudgeManufactureDateNotADate": "its manufacture date is not a date of the calendar.",
+  "@cannotJudgeManufactureDateNotADate": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The reason manufactureDateNotADate of the rules: the manufacture date of the cell, with the day of the month that a general rule gives, is not a day of the calendar."
+  },
+  "cannotJudgeAgeLimit": "an age limit of its cell type cannot be read.",
+  "@cannotJudgeAgeLimit": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The reasons ageNotABound and notWholeCalendarCount of the rules: an age limit of the cell type cannot be counted."
+  },
+  "cannotJudgeGeneralRule": "a general rule of the cell types is missing or cannot be read.",
+  "@cannotJudgeGeneralRule": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The reasons generalRuleMissing and generalRuleForm of the rules: a general rule of the cell types file that the age needs is missing or cannot be read."
+  },
+  "cannotJudgeOther": "the application cannot name the reason.",
+  "@cannotJudgeOther": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). Any other reason of the rules: the screen has no sentence for it, and it is shown, never dropped."
+  },
+  "cellNotDecidedYet": "Not decided yet (question {question}).",
+  "@cellNotDecidedYet": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). On the screen of a cell only (task I), never on the home screen: a level that a draft content sheet left open, with its question (decision D40 (k): \"it is on the screen of the cell, as \"not decided yet\"\"; D44 (x)).",
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "refusalRunInProgress": "A checklist is in progress on this unit: complete or cancel it first.",
+  "@refusalRunInProgress": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A refusal of a write (shared by the screens): a checklist is in progress on the unit (decisions D40 (f), D41 (a), D42 (a))."
+  },
+  "refusalValuesPointToCell": "Values of recorded checklists point to this cell: its type and its position cannot be corrected. Change the cell instead.",
+  "@refusalValuesPointToCell": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A refusal of a correction of the type or the position of a cell: values of recorded checklists point to it, so it is changed instead (decision D40 (f))."
+  },
+  "refusalValuesPointToCellDelete": "Values of recorded checklists point to this cell: it cannot be deleted. Remove it instead.",
+  "@refusalValuesPointToCellDelete": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A refusal of the deletion of a cell: values of recorded checklists point to it, so it is removed instead (decision D45 (i))."
+  },
+  "refusalRecordedRuns": "Checklists are recorded on this unit: it can be archived, not deleted.",
+  "@refusalRecordedRuns": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A refusal of the deletion of a unit with recorded checklists (decision D40 (d))."
+  },
+  "refusalArchivedUnit": "An archived unit cannot be the default unit.",
+  "@refusalArchivedUnit": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A refusal: an archived unit is not chosen as the default unit (decision D40 (c))."
+  },
+  "refusalSecondInstalledCell": "Another cell is installed at this position.",
+  "@refusalSecondInstalledCell": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A refusal: another cell is installed at that position (decision D40 (a))."
+  },
+  "refusalCellBeyondCount": "This position is not one of the positions of the unit.",
+  "@refusalCellBeyondCount": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A refusal: a position that the unit does not have, or a number of cells below the position of an installed cell."
+  },
+  "refusalRemovalBeforeInstallation": "The removal date is before the installation date.",
+  "@refusalRemovalBeforeInstallation": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A refusal: the removal date of a cell before its installation date."
+  },
+  "refusalCellsOverlap": "Two cells of this position would be installed on the same days.",
+  "@refusalCellsOverlap": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A refusal: two cells of one position would be installed on the same days (decision D41 (b))."
+  },
+  "refusalLevelNotShipped": "This level is no longer shipped by the application.",
+  "@refusalLevelNotShipped": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A refusal of the editor of the levels: the level is no longer shipped by the installed application."
+  },
+  "refusalLevelNotDecided": "This level is not decided yet: it cannot be edited.",
+  "@refusalLevelNotDecided": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A refusal of the editor of the levels: a level that the content sheet has not decided cannot be edited (decision D40 (i): \"A level that the sheet has not decided cannot be edited\"; D44 (l))."
+  },
+  "refusalEmptyName": "Give the unit a name.",
+  "@refusalEmptyName": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A refusal: the name of a unit is empty once its spaces are cut (decision D43 (q))."
+  },
+  "refusalTextNotStorable": "This text has a character that cannot be stored.",
+  "@refusalTextNotStorable": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A refusal: a text holds a character that the database cannot store as it was typed."
+  },
+  "refusalCellCountNotAllowed": "This model does not allow this number of cells.",
+  "@refusalCellCountNotAllowed": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A refusal: a number of cells that the model does not allow."
+  },
+  "refusalOptionNotOfModel": "This option is not one of this model.",
+  "@refusalOptionNotOfModel": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A refusal: a hardware option that is not one of the model."
+  },
+  "refusalModelRetired": "This model is no longer shipped by the application.",
+  "@refusalModelRetired": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A refusal: the model is no longer shipped by the installed application."
+  },
+  "refusalCellTypeNotOffered": "This cell type is no longer offered.",
+  "@refusalCellTypeNotOffered": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A refusal: a cell type that a cell can no longer take."
+  },
+  "refusalNotWholeCount": "Type a whole number.",
+  "@refusalNotWholeCount": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A refusal of the editor of the levels: a level counted in months or years takes a whole number only (decision D44 (m))."
+  },
+  "refusalNumberNotStorable": "This number cannot be stored.",
+  "@refusalNumberNotStorable": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A refusal of the editor of the levels: a number that the checklist file format cannot write."
+  },
+  "commonGoneUnit": "This unit no longer exists.",
+  "@commonGoneUnit": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A write or a screen named a unit that was deleted meanwhile (decision D45 (f))."
+  },
+  "commonGoneCell": "This cell no longer exists.",
+  "@commonGoneCell": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The same, for a cell."
+  },
+  "commonGoneModel": "This model no longer exists.",
+  "@commonGoneModel": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The same, for a model."
+  },
+  "commonGoneLevel": "This level no longer exists.",
+  "@commonGoneLevel": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The same, for a level of a cell type."
+  },
+  "settingsTitle": "Settings",
+  "@settingsTitle": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The title of the settings screen. The anchor of task H: its keys go directly after this one."
+  },
+  "translationNotice": "This translation was not checked by a human diver.",
+  "@translationNotice": {
+    "description": "Draft, not validated by Arnaud: not new wording, the text TX9 of docs/content/app-texts.md word for word (a test holds it equal to TX9 of the shipped application texts file), not validated yet. Kind (b). The notice on translations. REQUIREMENTS.md, line 38: \"the other languages are reviewed by independent agents, and the application says in those languages that the translation was not checked by a human diver.\" Shown on the home screen only when the application follows the language of the phone into Spanish, German or Polish (TX9, Shown; decision D44 (k)); under the choice of language in the settings (task H; D44 (p))."
+  },
+  "translationNoticeHide": "Hide this notice",
+  "@translationNoticeHide": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The button of the notice on translations on the home screen: once pressed, the notice does not come back (TX9, Shown: \"once dismissed, it never comes back\"; decision D40 (m))."
+  },
+  "unitTitle": "Unit",
+  "@unitTitle": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The title of the screen of a unit. The anchor of task I: its keys go directly after this one."
+  },
+  "commonWriteFailed": "The change could not be saved.",
+  "@commonWriteFailed": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A write failed for a reason that is not a refusal: the database failed (shared by the screens)."
   }
 }

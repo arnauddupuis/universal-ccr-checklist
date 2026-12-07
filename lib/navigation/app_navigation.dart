@@ -1,42 +1,108 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
-import '../ui/home/home_screen.dart';
+import '../core/log/app_log.dart';
+import 'app_screen.dart';
+import 'route_arguments.dart';
+import 'routes/home_routes.dart';
+import 'routes/settings_routes.dart';
+import 'routes/units_routes.dart';
 
-/// The names of the screens of the application.
-///
-/// To add a screen: add its name here and add it to [AppNavigation.screens].
+/// The names of the screens that the frame of the application knows. The
+/// names of each area are in its own route file (`routes/`), which the
+/// table of [AppNavigation.screens] merges.
 abstract final class AppRoutes {
-  /// The home screen, the first and only screen at start.
-  static const String home = '/';
+  /// The home screen, the first screen at start.
+  static const String home = HomeRoutes.home;
 }
 
 /// The navigation of the application: the table of its screens.
 ///
-/// It is given to `MaterialApp` as `onGenerateRoute` and
+/// It is given to `MaterialApp` as `onGenerateRoute`, `onUnknownRoute` and
 /// `onGenerateInitialRoutes`. The disclaimer is not a concern of the routes:
 /// the `DisclaimerGate` sits above the whole navigator (`MaterialApp.builder`),
 /// so that no route, however it is pushed, is shown before the disclaimer is
 /// accepted (REQUIREMENTS.md, line 11: an "Accept" button "blocks the
-/// application until it is accepted"). The application always starts on
-/// [AppRoutes.home] alone, whatever initial route the platform gives.
+/// application until it is accepted"; decision D9). The application always
+/// starts on [AppRoutes.home] alone, whatever initial route the platform
+/// gives.
+///
+/// Each area owns one route file that this table merges: `home_routes.dart`
+/// (task G), `settings_routes.dart` (task H), `units_routes.dart` (task I).
+/// A route file gives the names of its routes and a map from each name to
+/// its [AppScreen]; the arguments of a route are a class of
+/// `route_arguments.dart`, never a string or a map. Screens open each other
+/// with the helpers below, never with a name written in a screen.
 ///
 /// Back is handled by the `Navigator` of `MaterialApp`, with `PopScope`
 /// where a screen must refuse it, never `WillPopScope` (rule R8.15 of
 /// `docs/step-5/research/uiux.md`).
 abstract final class AppNavigation {
-  /// The screens of the application, by name.
-  static final Map<String, WidgetBuilder> screens = <String, WidgetBuilder>{
-    AppRoutes.home: (context) => const HomeScreen(),
-  };
+  /// The screens of the application, by name: the union of the route files.
+  /// A name given by two files fails at the first use of the table.
+  static final Map<String, AppScreen<Object?>> screens = _merge([
+    HomeRoutes.screens,
+    SettingsRoutes.screens,
+    UnitsRoutes.screens,
+  ]);
+
+  static Map<String, AppScreen<Object?>> _merge(
+    List<Map<String, AppScreen<Object?>>> files,
+  ) {
+    final all = <String, AppScreen<Object?>>{};
+    for (final file in files) {
+      for (final MapEntry(:key, :value) in file.entries) {
+        if (all.containsKey(key)) {
+          throw StateError('The route $key is given twice');
+        }
+        all[key] = value;
+      }
+    }
+    return Map.unmodifiable(all);
+  }
 
   /// Builds the route of the screen named in [settings]; returns null for a
-  /// name that is not in [screens], so that the `Navigator` reports it.
+  /// name that is not in [screens], and for arguments that are not those of
+  /// its screen: a screen is never built with wrong arguments, and the
+  /// `Navigator` then asks [onUnknownRoute].
   static Route<dynamic>? onGenerateRoute(RouteSettings settings) {
     final screen = screens[settings.name];
-    if (screen == null) {
+    if (screen == null || !screen.accepts(settings.arguments)) {
       return null;
     }
-    return MaterialPageRoute<void>(settings: settings, builder: screen);
+    return MaterialPageRoute<void>(
+      settings: settings,
+      builder: (context) => screen.build(context, settings.arguments),
+    );
+  }
+
+  /// The route of a name that is not in [screens], or of arguments that are
+  /// not those of its screen: the home screen, so that a mistake of a
+  /// caller is harmless in a release, with no exception at the caller and
+  /// no screen built with wrong arguments. Its settings are those asked, so
+  /// that a debugger sees what was asked. It logs ONE warning when it is
+  /// shown: [unknownRouteWarning] and the name of the route
+  /// ([loggedRouteName]), never its arguments (decision D53 (i)).
+  static Route<dynamic> onUnknownRoute(RouteSettings settings) =>
+      MaterialPageRoute<void>(
+        settings: settings,
+        builder: (context) => _UnknownRoute(name: settings.name),
+      );
+
+  /// The fixed sentence that the log gets when [onUnknownRoute] shows the
+  /// home screen, followed by the name of the route.
+  static const String unknownRouteWarning =
+      'No screen for this route, or not with these arguments: the home '
+      'screen is shown. Route:';
+
+  /// The name of a route as the log writes it: a name of the route files is
+  /// written as it is; anything else that a name holds (it can come from
+  /// outside the application) is replaced by `_`, and a name longer than
+  /// 80 characters is cut, so that a line of the log stays a line.
+  static String loggedRouteName(String? name) {
+    if (name == null) return '(none)';
+    final kept = name.replaceAll(RegExp(r'[^A-Za-z0-9/_.\-]'), '_');
+    return kept.length > 80 ? '${kept.substring(0, 80)}...' : kept;
   }
 
   /// The routes the application starts with: the home screen alone. The
@@ -46,4 +112,77 @@ abstract final class AppNavigation {
       <Route<dynamic>>[
         onGenerateRoute(const RouteSettings(name: AppRoutes.home))!,
       ];
+
+  /// Opens the settings.
+  static Future<void> openSettings(BuildContext context) =>
+      Navigator.of(context).pushNamed<void>(SettingsRoutes.settings);
+
+  /// Opens the creation of a unit.
+  static Future<void> openNewUnit(BuildContext context) =>
+      Navigator.of(context).pushNamed<void>(UnitsRoutes.newUnit);
+
+  /// Opens the screen of the unit [unitId].
+  static Future<void> openUnit(BuildContext context, int unitId) =>
+      Navigator.of(context)
+          .pushNamed<void>(UnitsRoutes.unit, arguments: UnitRoute(unitId));
+}
+
+/// The home screen in place of a route that has none: logs its warning once,
+/// when it is first built.
+class _UnknownRoute extends StatefulWidget {
+  const _UnknownRoute({required this.name});
+
+  final String? name;
+
+  @override
+  State<_UnknownRoute> createState() => _UnknownRouteState();
+}
+
+class _UnknownRouteState extends State<_UnknownRoute> {
+  @override
+  void initState() {
+    super.initState();
+    context.read<AppLog>().log(
+      LogLevel.warning,
+      '${AppNavigation.unknownRouteWarning} '
+      '${AppNavigation.loggedRouteName(widget.name)}',
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      AppNavigation.screens[AppRoutes.home]!.build(context, null);
+}
+
+/// The navigator of the application, for the code that is not a screen and
+/// has no `BuildContext` below it: wave 4 opens the unit of a cell when the
+/// diver touches its notification (decisions D40 (l), D43 (ae)). It is
+/// provided above `MaterialApp`, which takes its [key].
+class AppNavigator {
+  /// A navigator of its own: one for each start of the application.
+  AppNavigator();
+
+  /// The key of the navigator of `MaterialApp`.
+  final GlobalKey<NavigatorState> key = GlobalKey<NavigatorState>();
+
+  /// Opens the screen of the unit [unitId] above the home screen alone, so
+  /// that back goes home: the stack is [home, unit]. The unit is under the
+  /// one disclaimer gate, like every route (decision D9). Returns false when
+  /// there is no navigator yet (the application has not built its first
+  /// frame): the caller tries again after it.
+  ///
+  /// Wave 4 calls it with the number of the payload of the notification
+  /// (`unitOpenedBy`), on a touch while the application runs, or after the
+  /// first frame for a start from the notification. A unit deleted
+  /// meanwhile is said by the screen of the unit (task I).
+  bool openUnitFromNotification(int unitId) {
+    final navigator = key.currentState;
+    if (navigator == null) return false;
+    navigator.pushNamedAndRemoveUntil<void>(
+      UnitsRoutes.unit,
+      (route) => route.settings.name == AppRoutes.home,
+      arguments: UnitRoute(unitId),
+    );
+    return true;
+  }
 }

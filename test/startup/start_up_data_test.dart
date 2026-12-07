@@ -28,12 +28,14 @@ Directory temporaryFolder() {
 /// files and the isolate of the database answer, then starts the
 /// application on it, the disclaimer skipped. (That `startApplication`
 /// builds the application with this data is the integration test of the
-/// Linux target, integration_test/durable_saving_test.dart.)
+/// Linux target, integration_test/durable_saving_test.dart.) The day of the
+/// screens is that of [clock] when it is given.
 Future<DatabaseApplicationData> startOnData(
   WidgetTester tester,
   TemporaryDatabaseLocation location,
-  List<ShippedFile> files,
-) async {
+  List<ShippedFile> files, {
+  DateTime Function()? clock,
+}) async {
   final data = DatabaseApplicationData(
     location: location,
     shippedFiles: GivenShippedFiles(files),
@@ -51,19 +53,30 @@ Future<DatabaseApplicationData> startOnData(
       settings: storeWithDisclaimerSkipped(),
       data: data,
       log: RecordingLog(),
+      clock: clock,
     ),
   );
   // The database answers in the real zone: real time is let pass between
   // the frames until the home screen leaves its loading state.
+  await settleOnData(
+    tester,
+    until: () => find.byType(CircularProgressIndicator).evaluate().isEmpty,
+  );
+  return data;
+}
+
+/// Lets the database answer in the real zone: real time passes between the
+/// frames until [until] holds, or for a fixed number of frames when it is
+/// not given (after a write, the change signal and the read it brings).
+Future<void> settleOnData(WidgetTester tester, {bool Function()? until}) async {
   for (var i = 0; i < 200; i++) {
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 10)),
     );
     await tester.pump();
-    if (find.byType(CircularProgressIndicator).evaluate().isEmpty) break;
+    if (until == null ? i >= 20 : until()) break;
   }
   await tester.pumpAndSettle();
-  return data;
 }
 
 void main() {

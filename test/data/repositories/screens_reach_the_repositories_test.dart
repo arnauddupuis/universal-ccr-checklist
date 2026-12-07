@@ -1,287 +1,196 @@
 // The screens reach the diver's data through the repositories, never
-// through the database layer (decisions D42 (d), D43 (p) and (ag)): no file
-// of lib/ui, lib/navigation or lib/widgets imports a file of lib/data/db,
-// and the edit of a level, which trusts the shipped level its caller gives
-// (`LocalDatabase.editLevel`, `resetLevel`), is called by `LevelEditor`
-// alone. The editor itself hands no layer out (decision D45 (d)): a file of
-// the screens that reads a database through it does not compile, which the
-// analysis of tools/check.sh refuses. Every repository holds the same
-// (decision D48 (a)): no file of lib/data/repositories gives the layer or
-// the shipped content by a public name, and no screen names the
-// implementations of the repositories or the opened data, which a cast
-// would open.
+// through the database layer (decisions D42 (d), D43 (p) and (ag), D45 (d)
+// and (o), D48 (a) and (e), D49 (a), D51 (a) to (d), D53 (a) to (e)). The sources are read
+// with the analyzer package (wall.dart): the directives as the compiler
+// reads them, and the static types, also when they are inferred and never
+// written.
+//
+// - Every file of lib/ is a screen but lib/data/db, lib/data/repositories,
+//   lib/data/seeding, lib/startup, lib/reminders and lib/main.dart: a new
+//   folder, of lib/ or of lib/data, is a screen too. No screen imports,
+//   exports or holds as a part a file of lib/data/db or a package of the
+//   database (drift, sqlite3), whatever the form of the directive, nor a
+//   file of lib/startup other than application_data.dart, nor lib/main.dart,
+//   nor a file of lib/reminders or of lib/data/seeding; none names, nor
+//   holds a value whose static
+//   type is or contains, the layer, the shipped content, the opened data,
+//   its application data or an implementation of a repository; none makes a
+//   member access that the analyzer does not resolve, nor any other dynamic
+//   call; none but the seam of the frame deletes a unit or a cell through
+//   the repository; none but lib/app.dart builds the frame's deletions.
+// - No file that a screen may import and that is not a screen (every file
+//   of lib/data/repositories and lib/startup/application_data.dart, with
+//   what they export, through every export) hands out a declaration of
+//   lib/data/db other than the value types of database.md, nor a public
+//   name whose type is or contains the layer or the shipped content; the
+//   fields of the opened data alone do, for the code that is not a screen.
+// - Outside lib/data/db, only level_editor.dart calls or tears off the edit
+//   of a level and its reset.
+//
+// No requirement of REQUIREMENTS.md is proven here: decisions only.
+@Timeout(Duration(minutes: 5))
+library;
+
 import 'dart:io';
 
+import 'package:analyzer/dart/analysis/utilities.dart';
+import 'package:analyzer/dart/ast/ast.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// The folders of the screens.
-const _screenFolders = ['lib/ui/', 'lib/navigation/', 'lib/widgets/'];
+import 'screens_reach_the_repositories_fixtures.dart';
+import 'wall.dart';
 
-/// An import or an export, whole, to its semicolon.
-final _directive = RegExp(r'^\s*(?:import|export)\b[^;]*;', multiLine: true);
-
-/// The address of a directive: the first quoted text after its keyword.
-final _address = RegExp(r'''^\s*(?:import|export)\s+['"]([^'"]+)['"]''');
-
-/// The address of each condition of a directive, `if (...) '<address>'`
-/// (review of the writes, S1: the second address of a conditional import
-/// was not read).
-final _conditional = RegExp(r'''\bif\s*\([^)]*\)\s*['"]([^'"]+)['"]''');
-
-/// Every address that the directive [directive] names.
-Iterable<String> _addresses(String directive) => [
-  if (_address.firstMatch(directive) case final m?) m.group(1)!,
-  for (final m in _conditional.allMatches(directive)) m.group(1)!,
-];
-
-/// [uri], written in the file [path] of lib/, as a path from the root of
-/// the project with its "." and ".." segments resolved (also in a package
-/// path: review of the writes, S1); null for a package that is not this
-/// application, or a library of Dart.
-String? _resolved(String path, String uri) {
-  const self = 'package:universal_ccr_checklist/';
-  final List<String> parts;
-  final String rest;
-  if (uri.startsWith(self)) {
-    parts = ['lib'];
-    rest = uri.substring(self.length);
-  } else if (uri.contains(':')) {
-    return null;
-  } else {
-    parts = path.split('/')..removeLast();
-    rest = uri;
-  }
-  for (final part in rest.split('/')) {
-    if (part == '..') {
-      if (parts.isNotEmpty) parts.removeLast();
-    } else if (part != '.' && part.isNotEmpty) {
-      parts.add(part);
-    }
-  }
-  return parts.join('/');
-}
-
-/// The files of [files] (path to text) under the folders of the screens
-/// that import or export a file of lib/data/db, each with that file.
-List<String> screenImportsOfTheLayer(Map<String, String> files) => [
-  for (final MapEntry(key: path, value: text) in files.entries)
-    if (_screenFolders.any(path.startsWith))
-      for (final m in _directive.allMatches(text))
-        for (final uri in _addresses(m.group(0)!))
-          if (_resolved(path, uri) case final target?
-              when target.startsWith('lib/data/db/'))
-            '$path -> $target',
-];
-
-/// [text] without its comments.
-String _code(String text) => text
-    .replaceAll(RegExp(r'/\*.*?\*/', dotAll: true), '')
-    .replaceAll(RegExp(r'//[^\n]*'), '');
-
-final _levelWrite = RegExp(r'\.\s*(?:editLevel|resetLevel)\b');
-
-/// The files of [files] outside lib/data/db that call, or tear off, the
-/// edit of a level or its reset through a receiver.
-List<String> levelWriters(Map<String, String> files) => [
-  for (final MapEntry(key: path, value: text) in files.entries)
-    if (!path.startsWith('lib/data/db/') && _levelWrite.hasMatch(_code(text)))
-      path,
-]..sort();
-
-/// A name declared with the type of the layer or of the shipped content: a
-/// field, a getter, a parameter, a method that returns one.
-final _layerTyped = RegExp(
-  r'\b(?:LocalDatabase|ShippedContent)\b\??>?\??\s+(?:get\s+)?([A-Za-z_]\w*)',
-);
-
-/// The public names of [text] (a file of the editor of the levels) declared
-/// with the type of the layer or of the shipped content: none may be
-/// (decision D45 (d)).
-List<String> publicLayerNames(String text) => [
-  for (final m in _layerTyped.allMatches(_code(text)))
-    if (!m.group(1)!.startsWith('_')) m.group(1)!,
-];
-
-/// The implementations of the repositories and the opened data: a screen
-/// that names one can cast what it is given and reach what the class keeps
-/// for the code that is not a screen (decision D48 (a); review of the units
-/// and the cells, M1, probes e, f and g; review of the editor, S1). The
-/// classes that start and close a run are not here: milestone M5 decides
-/// how its screens reach them.
-const implementationNames = [
-  'DatabaseUnitsRepository',
-  'DatabaseDiverSettingsRepository',
-  'DatabaseCatalogueRepository',
-  'DatabaseCurrentCellTypes',
-  'DatabaseLevelEditor',
-  'DatabaseApplicationData',
-  'OpenedData',
-];
-
-final _implementationName = RegExp(
-  '\\b(?:${implementationNames.join('|')})\\b',
-);
-
-/// The files of [files] under the folders of the screens that name, outside
-/// a comment, an implementation of a repository or the opened data, each
-/// with the first name found.
-List<String> screenImplementationNames(Map<String, String> files) => [
-  for (final MapEntry(key: path, value: text) in files.entries)
-    if (_screenFolders.any(path.startsWith))
-      if (_implementationName.firstMatch(_code(text)) case final m?)
-        '$path -> ${m.group(0)}',
-];
-
-/// What the export of the layer in [text] shows, by name.
-Set<String> _layerExports(String text) => {
-  for (final m in RegExp(
-    r"export\s+'\.\./db/local_database\.dart'\s+show([^;]*);",
-  ).allMatches(text))
-    for (final name in m.group(1)!.split(','))
-      if (name.trim().isNotEmpty) name.trim(),
-};
-
-/// The names of the layer that no file of lib/data/repositories exports:
-/// the database itself and its refusals, which a screen reads as a
-/// `DiverRefusal` (decisions D45 (d) and (e), D48 (a)).
-const _neverExported = [
-  'LocalDatabase',
-  'Refusal',
-  'RefusalException',
-  'ConstraintViolationException',
-];
-
-/// What a file of lib/data/repositories, [text], gives of the layer that it
-/// may not: each public name typed by the layer or the shipped content, and
-/// each of [_neverExported] that it exports.
-List<String> repositoryLayerLeaks(String text) => [
-  ...publicLayerNames(text),
-  for (final name in _layerExports(text))
-    if (_neverExported.contains(name)) 'export $name',
-];
-
+/// The files of lib/ on disk, from the root of the project, with their text.
 Map<String, String> _lib() => {
   for (final f in Directory('lib').listSync(recursive: true).whereType<File>())
     if (f.path.endsWith('.dart'))
       f.path.replaceAll(r'\', '/'): f.readAsStringSync(),
 };
 
+/// What the wall found in [path], as [Checked.finds] writes it, sorted.
+List<String> _found(String path, List<Finding> findings) => [
+  for (final f in findings)
+    [
+      '${f.line}',
+      f.kind.name,
+      if (f.path != path) '${f.path}:',
+      f.detail,
+    ].join(' '),
+]..sort();
+
+/// [text] with each of [changes] made once, where the review made it.
+String _changed(String id, String text, List<(String, String)> changes) =>
+    changes.fold(text, (text, change) {
+      expect(change.$1.allMatches(text), hasLength(1), reason: id);
+      return text.replaceFirst(change.$1, change.$2);
+    });
+
 void main() {
-  test('no file of lib/ui, lib/navigation or lib/widgets imports or exports '
-      'a file of lib/data/db: a screen imports lib/data/repositories', () {
-    final files = _lib();
-    expect(files.keys.where((p) => p.startsWith('lib/ui/')), isNotEmpty);
-    expect(screenImportsOfTheLayer(files), isEmpty);
-    // A relative import, a package import and an export are seen, in each
-    // folder; the repositories, the start and the scheduler may import the
-    // layer.
-    for (final (path, directive) in [
-      ('lib/ui/home/x.dart', "import '../../data/db/local_database.dart';"),
-      (
-        'lib/navigation/x.dart',
-        "import 'package:universal_ccr_checklist/data/db/local_database.dart';",
-      ),
-      (
-        'lib/widgets/date_field/x.dart',
-        "export '../../data/db/manufacture_date.dart' show ManufactureDate;",
-      ),
-      ('lib/ui/x.dart', 'import "../data/db/open_local_database.dart";'),
-      // A package path with "..", and the second address of a conditional
-      // import (review of the writes, S1, its probes b and c).
-      (
-        'lib/ui/zz/x.dart',
-        "import 'package:universal_ccr_checklist/data/repositories/../db/"
-            "local_database.dart';",
-      ),
-      (
-        'lib/ui/zz/x.dart',
-        "import '../../data/repositories/units_repository.dart'\n"
-            "    if (dart.library.io) '../../data/db/local_database.dart';",
-      ),
-      (
-        'lib/widgets/x.dart',
-        "export '../data/repositories/units_repository.dart'\n"
-            "    if (dart.library.js_interop) '../data/repositories/x.dart'\n"
-            '    if (dart.library.io) "../data/./db/manufacture_date.dart"\n'
-            '    show ManufactureDate;',
-      ),
-    ]) {
-      expect(
-        screenImportsOfTheLayer({path: directive}),
-        hasLength(1),
-        reason: directive,
-      );
-    }
-    expect(
-      screenImportsOfTheLayer({
-        'lib/ui/x.dart':
-            "import '../data/repositories/units_repository.dart';\n"
-            "import 'package:flutter/material.dart';\n"
-            "import 'package:universal_ccr_checklist/data/db/../repositories/"
-            "units_repository.dart';\n"
-            "import '../data/repositories/units_repository.dart'\n"
-            "    if (dart.library.io) '../data/repositories/x.dart';",
-        'lib/data/repositories/x.dart': "import '../db/local_database.dart';",
-        'lib/reminders/x.dart': "import '../data/db/local_database.dart';",
-        'lib/startup/x.dart': "import '../data/db/local_database.dart';",
-      }),
-      isEmpty,
-    );
-  });
+  late Wall wall;
+  late Map<String, String> lib;
+  late Map<String, String> overlay;
 
-  test('the editor of the levels gives no layer to a screen: it is an '
-      'interface, its implementation keeps the database and the shipped '
-      'content private, and it exports no refusal of the layer (decision D45 '
-      '(d) and (e)); the probes a and d of the review of the writes, which '
-      'read LevelEditor.database, no longer compile', () {
-    final editor = File('lib/data/repositories/level_editor.dart')
-        .readAsStringSync();
-    expect(editor, contains('abstract interface class LevelEditor'));
-    expect(publicLayerNames(editor), isEmpty);
-    expect(_layerTyped.hasMatch(_code(editor)), isTrue);
-    final exported = _layerExports(editor);
-    expect(exported, contains('BoundLevel'));
-    for (final name in [
-      'LocalDatabase',
-      'Refusal',
-      'RefusalException',
-      'ConstraintViolationException',
-    ]) {
-      expect(exported, isNot(contains(name)), reason: name);
-    }
-    // A public field, a getter, a parameter that would hand the layer out
-    // are seen; private ones and comments are not.
-    for (final text in [
-      'final LocalDatabase database;',
-      'LocalDatabase get database => _database;',
-      'ShippedContent? get content => _content;',
-      'Future<LocalDatabase> database() async => _database;',
-      'Editor({required LocalDatabase database});',
-    ]) {
-      expect(publicLayerNames(text), isNotEmpty, reason: text);
-    }
-    expect(
-      publicLayerNames(
-        'final LocalDatabase _database;\n'
-        'final ShippedContent _content;\n'
-        '/// The LocalDatabase database is private.\n'
-        'Editor(this._database, this._content);',
-      ),
-      isEmpty,
-    );
-  });
-
-  test('no file of lib/data/repositories gives the layer or the shipped '
-      'content by a public name, or exports the database or its refusals '
-      '(decision D48 (a)): every repository keeps them private, as the '
-      'editor of the levels does', () {
-    final repositories = {
-      for (final MapEntry(:key, :value) in _lib().entries)
-        if (key.startsWith('lib/data/repositories/')) key: value,
+  setUpAll(() {
+    lib = _lib();
+    final units = lib['lib/data/repositories/units_repository.dart']!;
+    overlay = <String, String>{
+      for (final fixture in fixtures) ...fixture.files,
+      for (final MapEntry(key: id, value: changes)
+          in unitsRepositoryChanges.entries)
+        unitsRepositoryCopy(id): _changed(id, units, changes),
+      appCopy: _changed('p4', lib['lib/app.dart']!, appChanges),
     };
+    // The fixtures are added to the project: none replaces a file of lib/.
+    for (final path in overlay.keys) {
+      expect(File(path).existsSync(), isFalse, reason: path);
+    }
+    wall = Wall.open(Directory.current.absolute.path, overlay: overlay);
+  });
+
+  tearDownAll(() => wall.dispose());
+
+  test('every file of lib/ is a screen, but lib/data/db, '
+      'lib/data/repositories, lib/data/seeding, lib/startup, lib/reminders '
+      'and lib/main.dart (decisions D51 (a), D53 (b))', () {
+    final notScreens = lib.keys.where((p) => !isScreen(p)).toList();
+    expect(
+      notScreens.where(
+        (p) =>
+            !p.startsWith('lib/data/db/') &&
+            !p.startsWith('lib/data/repositories/') &&
+            !p.startsWith('lib/data/seeding/') &&
+            !p.startsWith('lib/startup/') &&
+            !p.startsWith('lib/reminders/'),
+      ),
+      ['lib/main.dart'],
+    );
+    for (final path in [
+      'lib/app.dart',
+      'lib/ui/home/home_screen.dart',
+      'lib/navigation/app_navigation.dart',
+      'lib/widgets/date_field/date_field.dart',
+      'lib/core/log/app_log.dart',
+      'lib/rules/general_rules.dart',
+      'lib/theme/app_theme.dart',
+      'lib/platform/notifications/notifications.dart',
+      'lib/l10n/app_localizations.dart',
+      'lib/data/format/format_model.dart',
+      'lib/data/settings/settings_repository.dart',
+      deletionsSeamFile,
+    ]) {
+      expect(lib, contains(path));
+      expect(isScreen(path), isTrue, reason: path);
+    }
+    // A new folder is a screen, of lib/ or of lib/data.
+    expect(isScreen('lib/features/x.dart'), isTrue);
+    expect(isScreen('lib/data/features/x.dart'), isTrue);
+    for (final path in [
+      'lib/data/db/local_database.dart',
+      'lib/data/repositories/units_repository.dart',
+      'lib/data/seeding/seeding.dart',
+      'lib/reminders/cell_reminders.dart',
+      applicationDataFile,
+      'lib/startup/start_up.dart',
+      'lib/main.dart',
+    ]) {
+      expect(lib, contains(path));
+      expect(isScreen(path), isFalse, reason: path);
+    }
+  });
+
+  test(
+    'no screen imports the layer, the start or the reminders, names or '
+    'holds a value of the layer, the shipped content, the opened data or an '
+    'implementation, makes a dynamic call, or deletes but through the seam',
+    () async {
+      final screens = lib.keys.where(isScreen).toList()..sort();
+      // The screens read are those of every part of lib/, not of lib/ui
+      // only (review of the correction of the wall of task G, r12).
+      expect(
+        screens,
+        containsAll([
+          'lib/app.dart',
+          'lib/core/log/app_log.dart',
+          'lib/rules/general_rules.dart',
+          'lib/data/format/format_model.dart',
+          'lib/data/settings/settings_repository.dart',
+          'lib/navigation/app_navigation.dart',
+          'lib/ui/home/home_screen.dart',
+        ]),
+      );
+      // Every file that fails is listed, each with what it does.
+      expect(await wall.refusals(screens), isEmpty);
+      // So it is of fixtures: every file that fails, with what the analysis
+      // refuses, and none that passes.
+      expect(
+        await wall.refusals([
+          'lib/ui/zzwall_form/allowed.dart',
+          'lib/ui/zzwall_form/sqlite3.dart',
+          'lib/ui/zzwall_form/broken.dart',
+          'lib/ui/zzwall_p13/p13.dart',
+        ]),
+        [
+          'lib/ui/zzwall_form/sqlite3.dart:2: importsLayer: '
+              'package:sqlite3/sqlite3.dart',
+          'analysis: lib/ui/zzwall_form/broken.dart:2: missing_identifier',
+          'analysis: lib/ui/zzwall_form/broken.dart:2: missing_function_body',
+          'analysis: lib/ui/zzwall_form/broken.dart:2: expected_token',
+          'analysis: lib/ui/zzwall_form/broken.dart:2: expected_token',
+          'lib/ui/zzwall_p13/p13.dart:1: importsStartUp: '
+              'lib/startup/zzwall_p13_other.dart',
+        ],
+      );
+    },
+  );
+
+  test('no file that a screen may import hands out a declaration of the '
+      'layer other than its value types, or gives the layer or the shipped '
+      'content by a public name; the fields of the opened data alone do, for '
+      'the code that is not a screen (decision D48 (a))', () async {
+    final exposed = lib.keys.where(isExposed).toList()..sort();
     // Every file of the folder, a new one included, is read.
     expect(
-      repositories.keys,
+      exposed,
       containsAll([
         'lib/data/repositories/units_repository.dart',
         'lib/data/repositories/diver_settings_repository.dart',
@@ -290,154 +199,175 @@ void main() {
         'lib/data/repositories/level_editor.dart',
         'lib/data/repositories/run_starter.dart',
         'lib/data/repositories/run_closer.dart',
+        'lib/data/repositories/diver_refusal.dart',
+        'lib/data/repositories/cell_age_today.dart',
+        applicationDataFile,
       ]),
     );
-    for (final MapEntry(key: path, value: text) in repositories.entries) {
-      expect(repositoryLayerLeaks(text), isEmpty, reason: path);
+    for (final path in exposed) {
+      expect(await wall.exposed(path), isEmpty, reason: path);
     }
-    // The classes that keep the layer are seen keeping it, under a private
-    // name.
-    for (final file in [
-      'units_repository',
-      'diver_settings_repository',
-      'catalogue_repository',
-      'current_cell_types',
-      'run_starter',
-      'run_closer',
-    ]) {
-      final text = repositories['lib/data/repositories/$file.dart']!;
-      expect(_layerTyped.hasMatch(_code(text)), isTrue, reason: file);
-    }
-    // The public fields that the review of the units and the cells read
-    // (M1) are seen; an export of the database or of a refusal of the
-    // layer is seen; what the repositories export of the layer today is
-    // not.
-    for (final text in [
-      'final db.LocalDatabase database;',
-      'final ShippedContent content;',
-      'Future<ShippedContent> get content async => _content;',
-      "export '../db/local_database.dart' show DataChange, LocalDatabase;",
-      "export '../db/local_database.dart' show Refusal;",
-      "export '../db/local_database.dart'\n    show RefusalException;",
-      "export '../db/local_database.dart' show ConstraintViolationException;",
-    ]) {
-      expect(repositoryLayerLeaks(text), isNotEmpty, reason: text);
-    }
+    // The names exempted are exactly the fields of the opened data, which a
+    // screen can hold no value of.
     expect(
-      repositoryLayerLeaks(
-        "export '../db/local_database.dart'\n"
-        '    show DataArea, DataChange, NewCell, UnitCorrection;\n'
-        'const R({required this._database, required this._content});\n'
-        'final db.LocalDatabase _database;\n'
-        'final ShippedContent _content;',
-      ),
-      isEmpty,
+      {
+        for (final f in await wall.exposed(
+          applicationDataFile,
+          exemptOpenedData: false,
+        ))
+          '${f.kind.name} ${f.detail}',
+      },
+      {
+        'givesLayer OpenedData.database: LocalDatabase',
+        'givesLayer OpenedData.content: ShippedContent',
+        'givesLayer OpenedData.new(database): LocalDatabase',
+        'givesLayer OpenedData.new(content): ShippedContent',
+      },
     );
+    expect(screenRefusedTypes, contains('OpenedData'));
+    // What the repositories export of the layer is a value type, each read
+    // where it is exported.
+    for (final (path, name) in [
+      ('lib/data/repositories/units_repository.dart', 'NewCell'),
+      ('lib/data/repositories/level_editor.dart', 'BoundLevel'),
+      ('lib/data/repositories/diver_settings_repository.dart', 'DataChange'),
+    ]) {
+      expect(lib[path], contains(name), reason: path);
+      expect(layerValueTypes, contains(name));
+    }
   });
 
-  test('no file of lib/ui, lib/navigation or lib/widgets names an '
-      'implementation of a repository or the opened data (decision D48 '
-      '(a)): the probes e, f and g of the review of the units and the cells '
-      'and the probe of the editor are refused', () {
-    expect(screenImplementationNames(_lib()), isEmpty);
-    // The probes, as the reviewers wrote them under lib/ui. Each is refused
-    // here; e and g also no longer compile, since the fields they read are
-    // private, which the analysis of tools/check.sh refuses.
-    final probes = {
-      // Review of the units and the cells, probe e.
-      'lib/ui/zzprobe/probe_e_units_cast.dart':
-          "import '../../data/repositories/diver_settings_repository.dart';\n"
-          "import '../../data/repositories/units_repository.dart';\n"
-          "import '../../startup/application_data.dart';\n"
-          'Future<void> probeE(DiverData data) async {\n'
-          '  final units = await data.units();\n'
-          '  final layer = (units as DatabaseUnitsRepository).database;\n'
-          '  await layer.cancelRun(1);\n'
-          '  final settings = await data.diverSettings();\n'
-          '  await (settings as DatabaseDiverSettingsRepository)'
-          '.database.deleteUnit(1);\n'
-          '}\n'
-          'Object probeE2(UnitsRepository u) =>'
-          ' (u as DatabaseUnitsRepository).content;\n',
-      // Review of the units and the cells, probe f: the opened data.
-      'lib/ui/zzprobe/probe_f_open.dart':
-          "import '../../startup/application_data.dart';\n"
-          'Future<void> probeF(DiverData data) async {\n'
-          '  final opened = await (data as DatabaseApplicationData).open();\n'
-          '  await opened.database.cancelRun(1);\n'
-          '}\n',
-      // Review of the units and the cells, probe g.
-      'lib/navigation/zzprobe/probe_g_others.dart':
-          "import '../../data/repositories/catalogue_repository.dart';\n"
-          "import '../../data/repositories/current_cell_types.dart';\n"
-          "import '../../startup/application_data.dart';\n"
-          'Future<void> probeG(ApplicationData app, CellRulesData rules) '
-          'async {\n'
-          '  final c = await app.catalogue();\n'
-          '  await (c as DatabaseCatalogueRepository).database.cancelRun(1);\n'
-          '  final t = await rules.currentCellTypes();\n'
-          '  await (t as DatabaseCurrentCellTypes).database.deleteUnit(1);\n'
-          '}\n',
-      // Review of the editor, S1: an editor built over a shipped content
-      // that the screen chooses.
-      'lib/widgets/zzprobe/probe_e_cast.dart':
-          "import '../../data/repositories/level_editor.dart';\n"
-          "import '../../startup/application_data.dart';\n"
-          'Future<LevelEditor> probe(DiverData data, Object content) async {\n'
-          '  final opened = await (data as DatabaseApplicationData).open();\n'
-          '  return DatabaseLevelEditor(opened.database, opened.content);\n'
-          '}\n',
-      // The type of the opened data alone.
-      'lib/ui/x.dart': 'void f(OpenedData o) {}',
-    };
-    for (final MapEntry(key: path, value: text) in probes.entries) {
+  test('the implementations keep the layer and the shipped content under a '
+      'private name, which the wall would see if it were public', () async {
+    for (final (file, cls) in [
+      ('units_repository', 'DatabaseUnitsRepository'),
+      ('diver_settings_repository', 'DatabaseDiverSettingsRepository'),
+      ('catalogue_repository', 'DatabaseCatalogueRepository'),
+      ('current_cell_types', 'DatabaseCurrentCellTypes'),
+      ('level_editor', 'DatabaseLevelEditor'),
+      ('run_starter', 'RunStarter'),
+      ('run_closer', 'RunCloser'),
+    ]) {
       expect(
-        screenImplementationNames({path: text}),
-        hasLength(1),
-        reason: path,
+        await wall.keptPrivate('lib/data/repositories/$file.dart', cls),
+        isNotEmpty,
+        reason: cls,
       );
     }
-    // The interfaces, a name in a comment, and the code that is not a
-    // screen are not refused; nor are the classes that start and close a
-    // run, which milestone M5 decides.
-    expect(
-      screenImplementationNames({
-        'lib/ui/x.dart':
-            'Future<void> f(DiverData d, UnitsRepository u, LevelEditor e,\n'
-            '    DiverSettingsRepository s, CatalogueRepository c,\n'
-            '    CurrentCellTypes t, RunStarter r, RunCloser k) async {}\n'
-            '/// Not a DatabaseUnitsRepository.\n'
-            '// nor OpenedData\n'
-            '/* DatabaseApplicationData */',
-        'lib/startup/x.dart': 'OpenedData? o; DatabaseApplicationData? d;',
-        'lib/data/repositories/x.dart': 'DatabaseUnitsRepository? u;',
-      }),
-      isEmpty,
-    );
+    // The editor of the levels is an interface (decision D45 (d)).
+    final editor =
+        parseString(content: lib['lib/data/repositories/level_editor.dart']!)
+            .unit
+            .declarations
+            .whereType<ClassDeclaration>()
+            .singleWhere((c) => c.namePart.typeName.lexeme == 'LevelEditor');
+    expect(editor.abstractKeyword, isNotNull);
+    expect(editor.interfaceKeyword, isNotNull);
+  });
+
+  group('every probe and fault of the reviews, and every way around tried, '
+      'is refused by the wall or by the analysis', () {
+    for (final fixture in fixtures) {
+      test('${fixture.id} (${fixture.origin})', () async {
+        var refused = false;
+        for (final c in fixture.checked) {
+          // A fixture is where the test of lib/ would read it so: a screen
+          // where lib/ has screens, an exposed file where a screen may
+          // import it.
+          expect(
+            c.read == Read.screen ? isScreen(c.path) : isExposed(c.path),
+            isTrue,
+            reason: c.path,
+          );
+          final findings = switch (c.read) {
+            Read.screen => await wall.screen(c.path),
+            Read.exposed => await wall.exposed(c.path),
+          };
+          // Each finding by its line, its kind and its detail, all of them.
+          var found = _found(c.path, findings);
+          if (c.from case final from?) {
+            final text = overlay[c.path]!;
+            expect(from.allMatches(text), hasLength(1));
+            final base = '\n'
+                .allMatches(text.substring(0, text.indexOf(from)))
+                .length;
+            found = [
+              for (final f in found)
+                f.replaceFirstMapped(
+                  RegExp(r'^\d+'),
+                  (m) => '${int.parse(m[0]!) - base}',
+                ),
+            ];
+          }
+          expect(found, c.finds, reason: c.path);
+          final problems = await wall.problems(c.path);
+          expect(
+            problems.isNotEmpty,
+            c.analysis,
+            reason: '${c.path}: $problems',
+          );
+          refused = refused || findings.isNotEmpty || problems.isNotEmpty;
+        }
+        // Each fixture is refused by the wall or by the analysis, but those
+        // that show what is allowed.
+        expect(
+          refused,
+          !const {
+            'old-allowed',
+            'kept-value-types',
+            'form-allowed',
+          }.contains(fixture.id),
+        );
+      });
+    }
+
+    for (final id in unitsRepositoryChanges.keys) {
+      test('$id ($_lastReviewName: in a copy of units_repository.dart)', () async {
+        final path = unitsRepositoryCopy(id);
+        final findings = await wall.exposed(path);
+        expect(
+          {for (final f in findings) '${f.kind.name} ${f.detail}'},
+          {
+            'givesLayer DatabaseUnitsRepository.${id == 'cf7' ? 'pair' : 'database'}: '
+                'LocalDatabase',
+            if (id == 'cf3') 'givesLayer Layer: LocalDatabase',
+          },
+        );
+        expect(await wall.problems(path), isEmpty);
+      });
+    }
   });
 
   test('the edit of a level and its reset are called by LevelEditor alone '
       '(decision D42 (d))', () {
-    expect(levelWriters(_lib()), ['lib/data/repositories/level_editor.dart']);
-    // A call from a screen, a tear-off, a call through the field of the
-    // editor are seen; a mention in a comment is not.
+    expect(
+      {for (final f in levelWriters(lib)) f.path},
+      {'lib/data/repositories/level_editor.dart'},
+    );
+    // A call from a screen, a tear-off, a call through a field, a symbol
+    // are seen; a mention in a comment, a declaration and the layer are not.
     for (final text in [
-      'await database.editLevel(1, limit, shipped: s);',
-      'final f = db.resetLevel;',
-      'editor.database\n    .editLevel(1, limit, shipped: s);',
+      'Future<void> f() async { await database.editLevel(1, limit, shipped: s); }',
+      'void f() { final f = db.resetLevel; }',
+      'void f() { editor.database\n    .editLevel(1, limit, shipped: s); }',
+      'void f() { (d as dynamic).resetLevel(1); }',
+      'void f() { Function.apply(g, [#editLevel]); }',
     ]) {
-      expect(levelWriters({'lib/ui/x.dart': text}), ['lib/ui/x.dart']);
+      expect(levelWriters({'lib/ui/x.dart': text}), hasLength(1), reason: text);
     }
     expect(
       levelWriters({
         'lib/ui/x.dart':
-            '/// See `LocalDatabase.editLevel`.\n'
+            '/// See `LocalDatabase.editLevel` and [LocalDatabase.resetLevel].\n'
             '// and LocalDatabase.resetLevel\n'
             '/* db.editLevel(1) */\n'
-            'void editLevelLater() {}',
-        'lib/data/db/x.dart': 'db.editLevel(1);',
+            'void editLevelLater() {}\n'
+            "const s = 'editLevel';\n",
+        'lib/data/db/x.dart': 'void f() { db.editLevel(1); }',
       }),
       isEmpty,
     );
   });
 }
+
+const _lastReviewName = 'docs/step-7/reviews/m4/wave-2-last-round-review.md';
