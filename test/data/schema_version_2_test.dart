@@ -13,11 +13,14 @@
 // Every value is an invented TEST FIXTURE (db/support.dart).
 import 'dart:io';
 
+import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/sqlite3.dart' as raw;
 import 'package:universal_ccr_checklist/core/dates/calendar_date.dart';
 import 'package:universal_ccr_checklist/data/db/app_database.dart';
 import 'package:universal_ccr_checklist/data/db/local_database.dart';
+import 'package:universal_ccr_checklist/data/db/open_local_database.dart'
+    show configureConnection;
 
 import 'db/support.dart';
 import 'migration_test.dart'
@@ -41,6 +44,32 @@ const List<String> _triggersChangedByVersion2 = [
   'units_cell_count_holds_its_cells',
   'units_cell_count_holds_its_cells_on_insert',
 ];
+
+/// The database of this version, which reads `PRAGMA user_version` at the
+/// start and at the end of each of its transactions, before the transaction
+/// commits: the migration runs in one (`upgradeSchema`).
+class _WatchingTheVersion extends AppDriftDatabase {
+  _WatchingTheVersion(super.executor);
+
+  /// The version that the file held at the start and at the end of each
+  /// transaction, as `start->end`.
+  final List<String> versionsInATransaction = [];
+
+  Future<int> _version() async =>
+      (await customSelect('PRAGMA user_version').getSingle()).data.values.single
+          as int;
+
+  @override
+  Future<T> transaction<T>(
+    Future<T> Function() action, {
+    bool requireNew = false,
+  }) => super.transaction(() async {
+    final start = await _version();
+    final result = await action();
+    versionsInATransaction.add('$start->${await _version()}');
+    return result;
+  }, requireNew: requireNew);
+}
 
 /// The SQL of the trigger [name] in the file [file].
 String _triggerSql(File file, String name) {
@@ -214,6 +243,70 @@ void main() {
     for (final id in [first['id'] as int, second]) {
       expect((await db.cell(id))!.removalDate, CalendarDate(2026, 2, 1));
     }
+  });
+
+  test('a file of version 1 that already held a row pointing to nothing '
+      '(a tool with the foreign keys off wrote it, and version 1 opened it) '
+      'migrates with nothing changed, opens again, and keeps that row as it '
+      'was (review of the migration of version 2, M1)', () async {
+    final dir = keptFileOfVersion(1);
+    final file = databaseFile(dir);
+    // A unit with a cell, written and the unit deleted by a connection with
+    // the foreign keys off, as the sqlite3 command line has them: the cell
+    // points to nothing.
+    final v1 = raw.sqlite3.open(file.path);
+    v1.execute(
+      'INSERT INTO units (model_id, name, cell_count) '
+      "SELECT model_id, 'Invented unit deleted by a tool', cell_count "
+      'FROM units ORDER BY id LIMIT 1',
+    );
+    final gone = v1.lastInsertRowId;
+    v1
+      ..execute(
+        'INSERT INTO cells (unit_id, cell_type_id, position) '
+        'SELECT ?, id, 1 FROM cell_types ORDER BY id LIMIT 1',
+        [gone],
+      )
+      ..execute('DELETE FROM units WHERE id = ?', [gone]);
+    final orphans = [
+      for (final r in v1.select('PRAGMA foreign_key_check')) '${r.values}',
+    ];
+    expect(orphans, hasLength(1));
+    v1.close();
+    final before = snapshot(file);
+
+    for (var opening = 0; opening < 2; opening++) {
+      final db = await openIn(dir);
+      await expectEveryHashMatches(db, 4);
+      await db.close();
+    }
+    final after = snapshot(file);
+    for (final table in before.keys.where((k) => k != 'schema')) {
+      expect(after[table], before[table], reason: table);
+    }
+    expect(after['schema'], await _schemaOfANewFile());
+    final migrated = raw.sqlite3.open(file.path);
+    addTearDown(migrated.close);
+    expect(migrated.userVersion, currentSchemaVersion);
+    expect([
+      for (final r in migrated.select('PRAGMA foreign_key_check'))
+        '${r.values}',
+    ], orphans);
+  });
+
+  test('the migration writes the new version inside the transaction that '
+      'changes the schema, before it commits: a file never holds the tables '
+      'of version 2 under the version 1 (review of the migration of version '
+      '2, S1)', () async {
+    final dir = keptFileOfVersion(1);
+    final db = _WatchingTheVersion(
+      NativeDatabase(databaseFile(dir), setup: configureConnection),
+    );
+    // Opening the file runs the migration from version 1, in one
+    // transaction: the only one of this opening.
+    await db.customSelect('SELECT 1').get();
+    await db.close();
+    expect(db.versionsInATransaction, ['1->$currentSchemaVersion']);
   });
 
   group('the rules of version 2 hold on a connection without foreign keys or '
