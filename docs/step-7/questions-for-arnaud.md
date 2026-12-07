@@ -180,6 +180,16 @@ Where the labels come from: K = GitHub and tools; N = the sheets of 2026-12-04; 
 
 - Arnaud:
 
+**W9. Your answers on the Sidewinder sheet and REQUIREMENTS.md.** Three of your answers of 2026-12-06 add to a sentence of REQUIREMENTS.md or differ from it. Before the file changes, these are the sentences proposed.
+
+- (a) Line 37 says: "the Imperial setting only changes depths to feet." Your answer to Q9: the weight is "by the Metric/Imperial setting". Proposed, in place of those words: `the Imperial setting only changes depths to feet and weights to pounds (lb).`
+- (b) Line 208 says that when a checklist prints a limit but no blank to write the value, "the pre-configured checklist adds a field to record the value". Your answer to Q22 ("a"): the negative check ("should hold .18/.19") and the positive check ("above 1.00") of the Sidewinder are a tick only. Proposed, added to the lines on the Sidewinder: `The negative and the positive check of the Sidewinder are a tick only: no field is added to record their PO2.`
+- (c) Line 207 says: "When the two documents order things differently the KISS order leads, except for the gases, where the Protec order makes more sense: the millivolts in air first, then the oxygen flush." Your answers to Q24 ("b") and Q36 ("b") put two more steps at their Protec place. Proposed, added after that sentence: `Two more steps are at their Protec place: the positive check, right after the oxygen flush, and the mouthpiece and mushroom valve check, among the assembly steps.`
+
+Yes to the three, or your words?
+
+- Arnaud:
+
 ## Part 2: needed soon (milestones M2 and M3)
 
 **R2. Cells created for a past checklist.** Your Sidewinder has cells installed on 2026-10-01 in the application. You type a paper checklist dated 2026-03-15. The application creates cells for that date. Which installation date do they get: the date of the checklist, no date, or a date you type?
