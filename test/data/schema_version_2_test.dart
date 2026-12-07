@@ -197,6 +197,13 @@ void main() {
       ],
       [first['id'], second],
     );
+    // The run in progress of the kept file is cancelled: no cell is added,
+    // changed or removed under a run (decision D41 (a)).
+    final open = [
+      for (final r in await db.runsOf(unitId))
+        if (r.status == RunStatus.inProgress) r.id,
+    ].single;
+    await db.cancelRun(open);
     // A third installed cell at that position is refused.
     await expectLater(
       db.addCell(NewCell(unitId: unitId, cellTypeId: typeId, position: 1)),
@@ -216,13 +223,8 @@ void main() {
       manufactureDate: null,
       installationDate: CalendarDate(2025, 12, 31),
     );
-    // The change of the cell of that position, once the run in progress of
-    // the kept file is cancelled, removes both and installs one.
-    final open = [
-      for (final r in await db.runsOf(unitId))
-        if (r.status == RunStatus.inProgress) r.id,
-    ].single;
-    await db.cancelRun(open);
+    // The change of the cell of that position removes both and installs
+    // one.
     final newCell = await db.changeCell(
       unitId,
       1,

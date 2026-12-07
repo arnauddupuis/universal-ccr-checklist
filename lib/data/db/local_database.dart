@@ -287,6 +287,24 @@ enum Refusal {
   /// The notification was shown already: a cell, a limit and a day notify
   /// once (decision D40 (l)), so it is never scheduled again.
   shownAlready,
+
+  /// The removal date of a cell would come before its installation date: a
+  /// change of the cell of a position dated before the installation of the
+  /// cell in place, a removal date before the installation, or an
+  /// installation date corrected to after the removal.
+  removalBeforeInstallation,
+
+  /// Two cells of one position of a unit would be installed on the same day
+  /// (decision D41 (b)): the life of a cell, from its installation to its
+  /// removal, would overlap the life of another cell of that position. The
+  /// day of a change belongs to both cells: the removal of one and the
+  /// installation of the next on the same day do not overlap.
+  cellsOverlap,
+
+  /// The sheet has not decided the level, or the limit of a part of a
+  /// worksheet definition holds it: its number is not edited (decision D40
+  /// (i): "A level that the sheet has not decided cannot be edited").
+  levelNotDecided,
 }
 
 /// A change was refused for a [Refusal] that a screen can explain; nothing
@@ -2014,8 +2032,10 @@ abstract interface class LocalDatabase {
   /// the notifications remembered for its cells, in one transaction; when
   /// it was the default unit chosen in the settings, none is chosen any
   /// more (decision D40 (d)). Throws a [StateError] when there is no such
-  /// unit; a [RefusalException] ([Refusal.recordedRuns]) when a run, in
-  /// progress or recorded, points to it: such a unit is archived.
+  /// unit; a [RefusalException]: [Refusal.recordedRuns] when a completed or
+  /// aborted run points to it (such a unit is archived),
+  /// [Refusal.runInProgress] when its only run is in progress (decision D41
+  /// (n): it is completed or cancelled first).
   Future<void> deleteUnit(int unitId);
 
   /// Archives the unit [unitId] on [date] (decision D40 (d)): it leaves the
@@ -2118,16 +2138,26 @@ abstract interface class LocalDatabase {
   /// [shipped] is not of that level (another key).
   Future<void> resetLevel(int levelId, ShippedLevelRow shipped);
 
-  /// Adds a cell. Throws a [ConstraintViolationException]: for a unit or a
+  /// Adds a cell, installed. Throws a [RefusalException]:
+  /// [Refusal.runInProgress] while a checklist is in progress on the unit
+  /// (decision D41 (a): which cell is installed at a position does not
+  /// change under a run), [Refusal.secondInstalledCell] when a cell is
+  /// installed at that position, [Refusal.cellsOverlap] when another cell of
+  /// that position was installed on its installation date or after it
+  /// (decision D41 (b)); a [ConstraintViolationException]: for a unit or a
   /// type that does not exist ([ConstraintKind.foreignKey]), a position the
   /// unit does not have ([ConstraintKind.rule]), a date that does not exist
-  /// ([ConstraintKind.check]).
+  /// ([ConstraintKind.check]). Nothing is then written.
   Future<int> addCell(NewCell cell);
 
-  /// Records that the cell [cellId] was removed on [date]. Throws a
-  /// [StateError] when there is no such cell, a
-  /// [ConstraintViolationException] ([ConstraintKind.check]) for a date
-  /// before its installation.
+  /// Records that the cell [cellId] was removed on [date], or corrects its
+  /// removal date. Throws a [StateError] when there is no such cell; a
+  /// [RefusalException]: [Refusal.runInProgress] while a checklist is in
+  /// progress on its unit (decision D41 (a)),
+  /// [Refusal.removalBeforeInstallation] for a date before its
+  /// installation, [Refusal.cellsOverlap] when the cell would then be
+  /// installed on a day that another cell of its position was installed
+  /// (decision D41 (b)). Nothing is then written.
   Future<void> setCellRemovalDate(int cellId, CalendarDate date);
 
   /// The cells of the unit [unitId], by position, then oldest first.
@@ -2148,10 +2178,14 @@ abstract interface class LocalDatabase {
   /// [Refusal.runInProgress] when its type or its position would change,
   /// [Refusal.cellBeyondCount] for a position beyond the number of cells of
   /// its unit, [Refusal.secondInstalledCell] for a position where another
-  /// cell is installed; a [ConstraintViolationException]:
-  /// [ConstraintKind.foreignKey] for a type that does not exist,
-  /// [ConstraintKind.check] for an installation date after its removal
-  /// date. Nothing is then written.
+  /// cell is installed, [Refusal.removalBeforeInstallation] for an
+  /// installation date after its removal date, [Refusal.cellsOverlap] when
+  /// the cell would be installed on a day that another cell of that position
+  /// was installed and that it did not share with it before (decision D41
+  /// (b): a correction that leaves an overlap already in the file as it was,
+  /// or makes it smaller, is kept); a [ConstraintViolationException]
+  /// ([ConstraintKind.foreignKey]) for a type that does not exist. Nothing is
+  /// then written.
   Future<void> correctCell(
     int cellId, {
     required int cellTypeId,
@@ -2165,7 +2199,9 @@ abstract interface class LocalDatabase {
   /// [RefusalException]: [Refusal.runInProgress] while a checklist is in
   /// progress on its unit, [Refusal.secondInstalledCell] when another cell
   /// is installed at its position, [Refusal.cellBeyondCount] when its
-  /// position is beyond the number of cells of its unit now.
+  /// position is beyond the number of cells of its unit now,
+  /// [Refusal.cellsOverlap] when another cell of its position was installed
+  /// after its removal (decision D41 (b)).
   Future<void> clearCellRemovalDate(int cellId);
 
   /// Changes the cell at [position] of the unit [unitId], in one
@@ -2186,10 +2222,14 @@ abstract interface class LocalDatabase {
   /// Throws a [StateError] when there is no such unit; a
   /// [RefusalException]: [Refusal.cellBeyondCount] for a position that
   /// the unit does not have, [Refusal.runInProgress] while a checklist is
-  /// in progress on the unit; a [ConstraintViolationException]
-  /// ([ConstraintKind.check]) for a date before the installation of the
-  /// cell in place, ([ConstraintKind.foreignKey]) for a type that does not
-  /// exist. Nothing is then written.
+  /// in progress on the unit, [Refusal.removalBeforeInstallation] for a
+  /// date before the installation of the cell in place,
+  /// [Refusal.cellsOverlap] for a date on which a cell of that position,
+  /// removed since, was still installed (decision D41 (b)); a
+  /// [ConstraintViolationException] ([ConstraintKind.foreignKey]) for a type
+  /// that does not exist. Nothing is then written. Changed twice on one day,
+  /// the cell of the first change is installed and removed that day: it was
+  /// installed on no day, and overlaps nothing.
   Future<int> changeCell(
     int unitId,
     int position, {
@@ -2200,10 +2240,15 @@ abstract interface class LocalDatabase {
 
   /// The cells of the unit [unitId] installed on [date], by position, then
   /// oldest first: installed on or before [date] (or with no installation
-  /// date), and not removed on or before it. On the day of a change, the
-  /// new cell is the one installed. Several cells at one position are all
-  /// given (a file of version 1 may hold two installed cells at one
-  /// position).
+  /// date), and not removed on or before it. Several cells at one position
+  /// are all given (a file of version 1 may hold two installed cells, or two
+  /// cells whose lives overlap, at one position).
+  ///
+  /// Present behaviour, not decided (question R8 of
+  /// docs/step-7/questions-for-arnaud.md, decision D41 (c)): on the day of a
+  /// change, the new cell is given, not the cell removed that day. Present
+  /// behaviour, not decided either (question R2): a cell without an
+  /// installation date counts as installed at every date before its removal.
   Future<List<CellRow>> cellsInstalledAt(int unitId, CalendarDate date);
 
   /// How many completed or aborted runs dated before [date] hold a value

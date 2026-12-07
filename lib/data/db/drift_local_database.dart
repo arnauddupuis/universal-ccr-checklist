@@ -479,8 +479,26 @@ class DriftLocalDatabase implements LocalDatabase {
   }, () => DataChange({DataArea.levels}));
 
   @override
-  Future<int> addCell(NewCell cell) => _write(
-    () => _db
+  Future<int> addCell(NewCell cell) => _write(() async {
+    // A new cell is an installed cell: which cell is installed at a position
+    // does not change under a run (decision D41 (a)).
+    await _noRunInProgressOn(cell.unitId, 'the cells installed in it');
+    // The triggers hold it too; said first, as the plainer refusal.
+    if ((await _installedAt(cell.unitId, cell.position)).isNotEmpty) {
+      throw const RefusalException(
+        Refusal.secondInstalledCell,
+        'another cell is installed at that position',
+      );
+    }
+    final installation = cell.installationDate?.format();
+    await _noNewOverlap(
+      cell.unitId,
+      cell.position,
+      cellId: null,
+      installation: installation,
+      removal: null,
+    );
+    return _db
         .into(_db.cells)
         .insert(
           CellsCompanion.insert(
@@ -488,19 +506,30 @@ class DriftLocalDatabase implements LocalDatabase {
             cellTypeId: cell.cellTypeId,
             position: cell.position,
             manufactureDate: Value(cell.manufactureDate?.format()),
-            installationDate: Value(cell.installationDate?.format()),
+            installationDate: Value(installation),
           ),
-        ),
-    () => DataChange({DataArea.cells}, unitId: cell.unitId),
-  );
+        );
+  }, () => DataChange({DataArea.cells}, unitId: cell.unitId));
 
   @override
   Future<void> setCellRemovalDate(int cellId, CalendarDate date) {
     int? unit;
     return _write(() async {
-      unit = (await _cellRecord(cellId)).unitId;
+      final old = await _cellRecord(cellId);
+      unit = old.unitId;
+      // No cell of a unit gets a removal date under a run (decision D41 (a)).
+      await _noRunInProgressOn(old.unitId, 'the cells installed in it');
+      final removal = date.format();
+      _removalNotBeforeInstallation(old.installationDate, removal);
+      await _noNewOverlap(
+        old.unitId,
+        old.position,
+        cellId: cellId,
+        installation: old.installationDate,
+        removal: removal,
+      );
       await (_db.update(_db.cells)..where((c) => c.id.equals(cellId))).write(
-        CellsCompanion(removalDate: Value(date.format())),
+        CellsCompanion(removalDate: Value(removal)),
       );
     }, () => DataChange({DataArea.cells}, unitId: unit));
   }
@@ -1820,6 +1849,106 @@ class DriftLocalDatabase implements LocalDatabase {
     }
   }
 
+  /// Refuses with [Refusal.removalBeforeInstallation] a cell whose
+  /// [removal] date would come before its [installation] date (texts
+  /// `YYYY-MM-DD`, which compare as the days they are).
+  static void _removalNotBeforeInstallation(
+    String? installation,
+    String? removal,
+  ) {
+    if (installation != null &&
+        removal != null &&
+        removal.compareTo(installation) < 0) {
+      throw const RefusalException(
+        Refusal.removalBeforeInstallation,
+        'the removal date of the cell would come before its installation date',
+      );
+    }
+  }
+
+  /// Refuses with [Refusal.cellsOverlap] a write that gives the cell
+  /// [cellId] (null for a new cell) of the unit [unitId] the [position], the
+  /// [installation] and the [removal] dates, when its life would then overlap
+  /// the life of another cell of that position more than it already did
+  /// (decision D41 (b)). The life of a cell runs from its installation date
+  /// to its removal date, or for ever while it is installed; the day of a
+  /// change belongs to both cells, so a removal and an installation on the
+  /// same day do not overlap. Only cells that both have an installation date
+  /// are compared.
+  ///
+  /// A file written before this rule (by version 1, or by a tool) may already
+  /// hold two cells of one position whose lives overlap: each can still be
+  /// corrected or given a removal date. A write is refused only when the
+  /// overlap of the cell with another one, after it, holds a day that the
+  /// overlap of the two did not hold before it (at another position, or
+  /// without an installation date, the cell overlapped nothing): a write that
+  /// leaves an existing overlap as it was, or makes it smaller, is kept.
+  Future<void> _noNewOverlap(
+    int unitId,
+    int position, {
+    required int? cellId,
+    required String? installation,
+    required String? removal,
+  }) async {
+    if (installation == null) return;
+    final old = cellId == null ? null : await _cellRecord(cellId);
+    final others =
+        await (_db.select(_db.cells)..where(
+              (c) =>
+                  c.unitId.equals(unitId) &
+                  c.position.equals(position) &
+                  c.installationDate.isNotNull() &
+                  (cellId == null
+                      ? const Constant(true)
+                      : c.id.equals(cellId).not()),
+            ))
+            .get();
+    for (final other in others) {
+      final after = _overlap(
+        (installation, removal),
+        (other.installationDate!, other.removalDate),
+      );
+      if (after == null) continue;
+      final oldInstallation = old?.installationDate;
+      final before =
+          old == null || old.position != position || oldInstallation == null
+          ? null
+          : _overlap(
+              (oldInstallation, old.removalDate),
+              (other.installationDate!, other.removalDate),
+            );
+      if (before == null || !_within(after, before)) {
+        throw const RefusalException(
+          Refusal.cellsOverlap,
+          'another cell of that position was installed on one of these days',
+        );
+      }
+    }
+  }
+
+  /// The days that two lives of cells, each from its installation to its
+  /// removal (null: still installed), have in common, or null when they have
+  /// none; the day of a removal and an installation is not in common.
+  static (String, String?)? _overlap((String, String?) a, (String, String?) b) {
+    final start = a.$1.compareTo(b.$1) >= 0 ? a.$1 : b.$1;
+    final String? end;
+    if (a.$2 == null) {
+      end = b.$2;
+    } else if (b.$2 == null) {
+      end = a.$2;
+    } else {
+      end = a.$2!.compareTo(b.$2!) <= 0 ? a.$2 : b.$2;
+    }
+    if (end != null && start.compareTo(end) >= 0) return null;
+    return (start, end);
+  }
+
+  /// Whether the days [inner] are all days of [outer].
+  static bool _within((String, String?) inner, (String, String?) outer) =>
+      inner.$1.compareTo(outer.$1) >= 0 &&
+      (outer.$2 == null ||
+          (inner.$2 != null && inner.$2!.compareTo(outer.$2!) <= 0));
+
   /// The cells installed at [position] of the unit [unitId], [except] one.
   Future<List<CellRecord>> _installedAt(
     int unitId,
@@ -1925,10 +2054,21 @@ class DriftLocalDatabase implements LocalDatabase {
       final runs = await (_db.select(
         _db.runs,
       )..where((r) => r.unitId.equals(unitId))).get();
+      // A checklist in progress is not recorded (decision D41 (n)): the
+      // diver completes or cancels it first, and archiving is refused too
+      // while it is in progress.
+      if (runs.isNotEmpty &&
+          runs.every((r) => r.status == RunStatus.inProgress.storageName)) {
+        throw const RefusalException(
+          Refusal.runInProgress,
+          'a checklist is in progress on the unit: it is completed or '
+          'cancelled first',
+        );
+      }
       if (runs.isNotEmpty) {
         throw const RefusalException(
           Refusal.recordedRuns,
-          'a checklist was started on the unit: it is archived, not deleted',
+          'a checklist was recorded on the unit: it is archived, not deleted',
         );
       }
       final cells = await (_db.select(
@@ -2168,12 +2308,21 @@ class DriftLocalDatabase implements LocalDatabase {
           );
         }
       }
+      final installation = installationDate?.format();
+      _removalNotBeforeInstallation(installation, old.removalDate);
+      await _noNewOverlap(
+        old.unitId,
+        position,
+        cellId: cellId,
+        installation: installation,
+        removal: old.removalDate,
+      );
       await (_db.update(_db.cells)..where((c) => c.id.equals(cellId))).write(
         CellsCompanion(
           cellTypeId: Value(cellTypeId),
           position: Value(position),
           manufactureDate: Value(manufactureDate?.format()),
-          installationDate: Value(installationDate?.format()),
+          installationDate: Value(installation),
         ),
       );
     }, () => DataChange({DataArea.cells}, unitId: unit));
@@ -2204,6 +2353,13 @@ class DriftLocalDatabase implements LocalDatabase {
           'another cell is installed at the position of this cell',
         );
       }
+      await _noNewOverlap(
+        old.unitId,
+        old.position,
+        cellId: cellId,
+        installation: old.installationDate,
+        removal: null,
+      );
       await (_db.update(_db.cells)..where((c) => c.id.equals(cellId))).write(
         const CellsCompanion(removalDate: Value(null)),
       );
@@ -2228,10 +2384,21 @@ class DriftLocalDatabase implements LocalDatabase {
     await _noRunInProgressOn(unitId, 'the cells installed in it');
     final day = date.format();
     for (final old in await _installedAt(unitId, position)) {
+      _removalNotBeforeInstallation(old.installationDate, day);
       await (_db.update(_db.cells)..where((c) => c.id.equals(old.id))).write(
         CellsCompanion(removalDate: Value(day)),
       );
     }
+    // The cells in place are removed on [day]: the new cell, installed on
+    // that day, overlaps none of them, but may overlap a cell removed before
+    // that the diver dated after [day] (decision D41 (b)).
+    await _noNewOverlap(
+      unitId,
+      position,
+      cellId: null,
+      installation: day,
+      removal: null,
+    );
     return _db
         .into(_db.cells)
         .insert(

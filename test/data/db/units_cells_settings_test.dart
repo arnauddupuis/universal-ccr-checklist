@@ -248,9 +248,10 @@ void main() {
     });
 
     test('a unit on which no checklist was started is deleted with its '
-        'cells, options, archive mark and remembered notifications; one with '
-        'a run, in progress or recorded, is refused and can be archived '
-        '(decision D40 (d))', () async {
+        'cells, options, archive mark and remembered notifications (decision '
+        'D40 (d)); one whose only checklist is in progress is refused as a '
+        'checklist in progress (decision D41 (n)); one with a recorded '
+        'checklist is refused and can be archived', () async {
       final (db, s) = await _seeded();
       final b = await _secondUnit(db, s);
       final cell = await db.addCell(
@@ -274,7 +275,7 @@ void main() {
       final run = await startInventedRun(db, s);
       await expectLater(
         db.deleteUnit(s.unitId),
-        _refused(Refusal.recordedRuns),
+        _refused(Refusal.runInProgress),
       );
       await db.completeRun(run);
       await expectLater(
@@ -492,11 +493,13 @@ void main() {
       await correct(position: 3, type: otherType, installed: _day(1, 1));
       expect((await db.cell(cell))!.installationDate, _day(1, 1));
       await db.cancelRun(run);
-      // An installation date after the removal date is refused.
+      // An installation date after the removal date is refused, as a
+      // refusal that a screen can explain (review of the first wave of M4,
+      // S3).
       await db.setCellRemovalDate(cell, _day(1, 10));
       await expectLater(
         correct(position: 3, type: otherType, installed: _day(1, 20)),
-        _constraint(ConstraintKind.check),
+        _refused(Refusal.removalBeforeInstallation),
       );
       await expectLater(
         db.correctCell(
@@ -536,8 +539,13 @@ void main() {
         _refused(Refusal.runInProgress),
       );
       await db.cancelRun(run);
-      await db.clearCellRemovalDate(s.cellId);
-      expect((await db.cell(s.cellId))!.removalDate, isNull);
+      // Installed again, the first cell would be installed on the days of
+      // the second (decision D41 (b)).
+      await expectLater(
+        db.clearCellRemovalDate(s.cellId),
+        _refused(Refusal.cellsOverlap),
+      );
+      expect((await db.cell(s.cellId))!.removalDate, _day(1, 6));
       await expectLater(db.clearCellRemovalDate(999), throwsStateError);
     });
 
@@ -596,7 +604,7 @@ void main() {
             cellTypeId: s.cellTypeId,
             date: CalendarDate(2025, 12, 31),
           ),
-          _constraint(ConstraintKind.check),
+          _refused(Refusal.removalBeforeInstallation),
         );
         for (final position in [0, 4]) {
           await expectLater(
@@ -638,9 +646,11 @@ void main() {
       },
     );
 
-    test('the cells installed in a unit at a date: installed on or before '
-        'it (or with no installation date), not removed on or before it; '
-        'on the day of a change, the new cell', () async {
+    test('present behaviour, not decided (R8): the cells installed in a unit '
+        'at a date are those installed on or before it (or with no '
+        'installation date), not removed on or before it; on the day of a '
+        'change, the code gives the new cell, which question R8 asks Arnaud '
+        '(decision D41 (c))', () async {
       final (db, s) = await _seeded();
       final undated = await db.addCell(
         NewCell(unitId: s.unitId, cellTypeId: s.cellTypeId, position: 2),
@@ -662,12 +672,312 @@ void main() {
     });
 
     test(
+      'present behaviour, not decided (R2): a cell without an '
+      'installation date counts as installed at every date before its '
+      'removal, and at none from its removal on (decision D41 (c))',
+      () async {
+        final (db, s) = await _seeded();
+        final undated = await db.addCell(
+          NewCell(unitId: s.unitId, cellTypeId: s.cellTypeId, position: 2),
+        );
+        await db.setCellRemovalDate(undated, _day(3, 4));
+        Future<bool> installedOn(CalendarDate date) async =>
+            (await db.cellsInstalledAt(
+              s.unitId,
+              date,
+            )).any((c) => c.id == undated);
+        expect(await installedOn(CalendarDate(1900, 1, 1)), isTrue);
+        expect(await installedOn(_day(3, 3)), isTrue);
+        expect(await installedOn(_day(3, 4)), isFalse);
+        expect(await installedOn(_day(12, 31)), isFalse);
+      },
+    );
+
+    test('while a checklist is in progress on a unit, no cell of it gets a '
+        'removal date and no cell is added to it (decision D41 (a)), each '
+        'method alone and the two calls in sequence that put two cells at '
+        'one position in one run (review of the first wave of M4, M2 and M1): '
+        'nothing is written, and the run keeps values of one cell', () async {
+      final (db, s) = await _seeded();
+      final run = await startInventedRun(db, s);
+      await db.saveValue(
+        run,
+        'invented.R1',
+        'mv-air',
+        subject: CellSubject(s.cellId),
+        number: ExactDecimal.parse('9.10'),
+      );
+      final before = await db.cellsOf(s.unitId);
+      // Each method alone: a removal date; a cell at an empty position.
+      await expectLater(
+        db.setCellRemovalDate(s.cellId, _day(1, 2)),
+        _refused(Refusal.runInProgress),
+      );
+      await expectLater(
+        db.addCell(
+          NewCell(
+            unitId: s.unitId,
+            cellTypeId: s.cellTypeId,
+            position: 2,
+            installationDate: _day(1, 2),
+          ),
+        ),
+        _refused(Refusal.runInProgress),
+      );
+      // The sequence of the reviewers: the cell in place removed, then a new
+      // cell at its position, then a value of each.
+      await expectLater(
+        db.setCellRemovalDate(s.cellId, _day(1, 2)),
+        _refused(Refusal.runInProgress),
+      );
+      await expectLater(
+        db.addCell(
+          NewCell(
+            unitId: s.unitId,
+            cellTypeId: s.cellTypeId,
+            position: 1,
+            installationDate: _day(1, 2),
+          ),
+        ),
+        _refused(Refusal.runInProgress),
+      );
+      expect(await db.cellsOf(s.unitId), before);
+      // A cell of another unit is not under the run.
+      final b = await _secondUnit(db, s);
+      final cellOfB = await db.addCell(
+        NewCell(unitId: b, cellTypeId: s.cellTypeId, position: 1),
+      );
+      await db.setCellRemovalDate(cellOfB, _day(1, 2));
+      await db.completeRun(run);
+      expect(
+        {for (final v in await db.valuesOf(run)) v.subject},
+        {CellSubject(s.cellId)},
+      );
+      // Once the run is closed, both are allowed again.
+      await db.setCellRemovalDate(s.cellId, _day(1, 2));
+      await db.addCell(
+        NewCell(
+          unitId: s.unitId,
+          cellTypeId: s.cellTypeId,
+          position: 1,
+          installationDate: _day(1, 2),
+        ),
+      );
+    });
+
+    group('two cells of one position never overlap in time (decision D41 '
+        '(b))', () {
+      Future<List<int>> at(
+        LocalDatabase db,
+        int unitId,
+        CalendarDate date,
+        int position,
+      ) async => [
+        for (final c in await db.cellsInstalledAt(unitId, date))
+          if (c.position == position) c.id,
+      ];
+
+      test('a change of cell dated inside the life of a cell removed since is '
+          'refused (review of the migration of version 2, probe P2)', () async {
+        final (db, s) = await _seeded();
+        final h = await db.addCell(
+          NewCell(
+            unitId: s.unitId,
+            cellTypeId: s.cellTypeId,
+            position: 2,
+            installationDate: CalendarDate(2025, 1, 1),
+          ),
+        );
+        await db.setCellRemovalDate(h, CalendarDate(2025, 12, 1));
+        final before = await db.cellsOf(s.unitId);
+        await expectLater(
+          db.changeCell(
+            s.unitId,
+            2,
+            cellTypeId: s.cellTypeId,
+            date: CalendarDate(2025, 6, 1),
+          ),
+          _refused(Refusal.cellsOverlap),
+        );
+        await expectLater(
+          db.addCell(
+            NewCell(
+              unitId: s.unitId,
+              cellTypeId: s.cellTypeId,
+              position: 2,
+              installationDate: CalendarDate(2025, 6, 1),
+            ),
+          ),
+          _refused(Refusal.cellsOverlap),
+        );
+        expect(await db.cellsOf(s.unitId), before);
+        expect(await at(db, s.unitId, CalendarDate(2025, 7, 1), 2), [h]);
+        // On the day of its removal, or after it, the change is kept: the day
+        // of a change belongs to both cells.
+        final next = await db.changeCell(
+          s.unitId,
+          2,
+          cellTypeId: s.cellTypeId,
+          date: CalendarDate(2025, 12, 1),
+        );
+        expect(await at(db, s.unitId, CalendarDate(2025, 11, 30), 2), [h]);
+        expect(await at(db, s.unitId, CalendarDate(2025, 12, 1), 2), [next]);
+      });
+
+      test('a corrected installation date that puts the new cell inside the '
+          'life of the cell it replaced is refused (review of what comes '
+          'next, probe P1); so is a removal date moved into the life of the '
+          'next cell; a correction inside its own days is kept', () async {
+        final (db, s) = await _seeded();
+        final newCell = await db.changeCell(
+          s.unitId,
+          1,
+          cellTypeId: s.cellTypeId,
+          date: _day(3, 4),
+        );
+        Future<void> installedOn(CalendarDate date) => db.correctCell(
+          newCell,
+          cellTypeId: s.cellTypeId,
+          position: 1,
+          manufactureDate: null,
+          installationDate: date,
+        );
+        final before = await db.cellsOf(s.unitId);
+        await expectLater(
+          installedOn(_day(2, 1)),
+          _refused(Refusal.cellsOverlap),
+        );
+        await expectLater(
+          db.setCellRemovalDate(s.cellId, _day(3, 10)),
+          _refused(Refusal.cellsOverlap),
+        );
+        expect(await db.cellsOf(s.unitId), before);
+        expect(await at(db, s.unitId, _day(2, 15), 1), [s.cellId]);
+        // Later: no overlap. The removal of the old cell moved earlier: none.
+        await installedOn(_day(3, 6));
+        await db.setCellRemovalDate(s.cellId, _day(3, 1));
+        await installedOn(_day(3, 1));
+        expect(await at(db, s.unitId, _day(2, 28), 1), [s.cellId]);
+        expect(await at(db, s.unitId, _day(3, 1), 1), [newCell]);
+      });
+
+      test('a cell changed twice on one day is installed and removed that '
+          'day: it was installed on no day, and overlaps nothing; a cell '
+          'without an installation date is compared with none', () async {
+        final (db, s) = await _seeded();
+        final first = await db.changeCell(
+          s.unitId,
+          1,
+          cellTypeId: s.cellTypeId,
+          date: _day(3, 4),
+        );
+        final second = await db.changeCell(
+          s.unitId,
+          1,
+          cellTypeId: s.cellTypeId,
+          date: _day(3, 4),
+        );
+        expect((await db.cell(first))!.installationDate, _day(3, 4));
+        expect((await db.cell(first))!.removalDate, _day(3, 4));
+        expect(await at(db, s.unitId, _day(3, 4), 1), [second]);
+        final undated = await db.addCell(
+          NewCell(unitId: s.unitId, cellTypeId: s.cellTypeId, position: 2),
+        );
+        await db.setCellRemovalDate(undated, _day(3, 4));
+        await db.addCell(
+          NewCell(
+            unitId: s.unitId,
+            cellTypeId: s.cellTypeId,
+            position: 2,
+            installationDate: _day(1, 1),
+          ),
+        );
+      });
+
+      test('a file that already holds two cells of one position whose lives '
+          'overlap still opens and reads both; each can be corrected or given '
+          'a removal date when that leaves the overlap as it was or makes it '
+          'smaller; a correction that makes it larger is refused', () async {
+        final dir = testFolder();
+        var db = await openIn(dir);
+        final s = await seed(db);
+        await db.close();
+        // Written behind the layer, as a tool or version 1 could: a cell
+        // removed on 2026-03-01 at position 1, installed on 2025-06-01,
+        // overlaps the cell of the seed, installed on 2026-01-01.
+        final file = raw.sqlite3.open(databaseFile(dir).path);
+        file.execute(
+          'INSERT INTO cells (unit_id, cell_type_id, position, '
+          "installation_date, removal_date) VALUES (?, ?, 1, '2025-06-01', "
+          "'2026-03-01')",
+          [s.unitId, s.cellTypeId],
+        );
+        final old = file.lastInsertRowId;
+        file.close();
+        db = await openIn(dir);
+        addTearDown(db.close);
+        expect(await at(db, s.unitId, _day(2, 1), 1), [s.cellId, old]);
+        Future<void> installOld(CalendarDate date) => db.correctCell(
+          old,
+          cellTypeId: s.cellTypeId,
+          position: 1,
+          manufactureDate: null,
+          installationDate: date,
+        );
+        // As it was (its manufacture date corrected): kept.
+        await db.correctCell(
+          old,
+          cellTypeId: s.cellTypeId,
+          position: 1,
+          manufactureDate: ManufactureDate.tryParse('2025-01'),
+          installationDate: CalendarDate(2025, 6, 1),
+        );
+        // Smaller: kept. Larger: refused.
+        await db.setCellRemovalDate(old, _day(2, 1));
+        await expectLater(
+          db.setCellRemovalDate(old, _day(2, 2)),
+          _refused(Refusal.cellsOverlap),
+        );
+        // The overlap is now 2026-01-01 to 2026-02-01. Its first day later:
+        // kept; then earlier again: refused, it would be larger than it is.
+        await installOld(_day(1, 15));
+        await expectLater(
+          installOld(_day(1, 10)),
+          _refused(Refusal.cellsOverlap),
+        );
+        // The other cell installed earlier leaves the overlap as it is (it
+        // starts with the old cell): kept.
+        await db.correctCell(
+          s.cellId,
+          cellTypeId: s.cellTypeId,
+          position: 1,
+          manufactureDate: null,
+          installationDate: CalendarDate(2025, 12, 31),
+        );
+        await db.correctCell(
+          s.cellId,
+          cellTypeId: s.cellTypeId,
+          position: 1,
+          manufactureDate: null,
+          installationDate: _day(1, 20),
+        );
+        expect(await at(db, s.unitId, _day(1, 25), 1), [s.cellId, old]);
+        // The overlap ends once a correction takes it away.
+        await db.setCellRemovalDate(old, _day(1, 20));
+        expect(await at(db, s.unitId, _day(1, 25), 1), [s.cellId]);
+      });
+    });
+
+    test(
       'how many recorded checklists hold values of a cell dated before a '
       'date (decision D40 (g)): completed and aborted runs only, each once',
       () async {
         final (db, s) = await _seeded();
         // Each closed run of the fixture is dated 2026-01-02 and holds a value
         // of the cell of the seed.
+        final other = await db.addCell(
+          NewCell(unitId: s.unitId, cellTypeId: s.cellTypeId, position: 2),
+        );
         await closedRun(db, s, aborted: false);
         await closedRun(db, s, aborted: true);
         final open = await startInventedRun(db, s);
@@ -685,9 +995,6 @@ void main() {
         expect(
           await db.closedRunsWithValuesOfCellBefore(s.cellId, _day(1, 2)),
           0,
-        );
-        final other = await db.addCell(
-          NewCell(unitId: s.unitId, cellTypeId: s.cellTypeId, position: 2),
         );
         expect(
           await db.closedRunsWithValuesOfCellBefore(other, _day(12, 1)),

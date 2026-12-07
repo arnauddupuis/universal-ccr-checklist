@@ -508,10 +508,17 @@ void main() {
         db.setCellRemovalDate(999, CalendarDate(2026, 6, 1)),
         throwsStateError,
       );
-      // Removed before it was installed: refused.
+      // Removed before it was installed: refused, as a refusal that a screen
+      // can explain (review of the first wave of M4, S3).
       await expectLater(
         db.setCellRemovalDate(replacement, CalendarDate(2026, 5, 1)),
-        throwsConstraint(ConstraintKind.check),
+        throwsA(
+          isA<RefusalException>().having(
+            (e) => e.refusal,
+            'refusal',
+            Refusal.removalBeforeInstallation,
+          ),
+        ),
       );
       await db.close();
     });
@@ -892,10 +899,12 @@ void main() {
     test('a value points to the cell, not to its position', () async {
       final db = await openIn(testFolder());
       final s = await seed(db);
-      final runId = await startInventedRun(db, s);
+      // The cell is added before the run starts: no cell is installed under
+      // a run (decision D41 (a)).
       final other = await db.addCell(
         NewCell(unitId: s.unitId, cellTypeId: s.cellTypeId, position: 2),
       );
+      final runId = await startInventedRun(db, s);
       await db.saveValue(
         runId,
         'invented.R1',
