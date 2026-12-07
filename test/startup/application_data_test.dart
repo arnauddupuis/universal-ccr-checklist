@@ -14,6 +14,8 @@ import 'package:universal_ccr_checklist/core/log/app_log.dart';
 import 'package:universal_ccr_checklist/core/log/file_log.dart';
 import 'package:universal_ccr_checklist/data/db/local_database.dart';
 import 'package:universal_ccr_checklist/data/db/open_local_database.dart';
+import 'package:universal_ccr_checklist/data/repositories/diver_settings_repository.dart';
+import 'package:universal_ccr_checklist/data/repositories/units_repository.dart';
 import 'package:universal_ccr_checklist/data/seeding/shipped_content.dart';
 import 'package:universal_ccr_checklist/startup/application_data.dart';
 import 'package:universal_ccr_checklist/startup/database_location.dart';
@@ -102,24 +104,43 @@ void main() {
     });
   });
 
-  test('the diver\'s data for the screens of milestone M4: the opened '
-      'database, with its settings, units and change signal, and the editor '
-      'of the levels over what the application ships; none when the folders '
-      'cannot be found', () async {
+  test('the diver\'s data for the screens of milestone M4: the units and '
+      'cells, the settings of the diver\'s data and the editor of the levels, '
+      'each over the opened database and what the application ships, never '
+      'the database itself (decision D43 (p)); none when the folders cannot '
+      'be found', () async {
     final location = TemporaryDatabaseLocation(_temporaryFolder());
     final data = _data(location, inventedFiles(), RecordingLog());
     final DiverData diver = data;
     final opened = await data.open();
-    expect(identical(await diver.database(), opened.database), isTrue);
+    final units = await diver.units();
+    final settings = await diver.diverSettings();
+    expect(identical(units, opened.units), isTrue);
+    expect(identical(settings, opened.diverSettings), isTrue);
     expect(identical(await diver.levelEditor(), opened.levelEditor), isTrue);
     expect(identical(opened.levelEditor.database, opened.database), isTrue);
     expect(identical(opened.levelEditor.content, opened.content), isTrue);
-    final database = await diver.database();
-    expect(await database.diverSettings(), const DiverSettings());
+    final repository = units as DatabaseUnitsRepository;
+    expect(identical(repository.database, opened.database), isTrue);
+    expect(identical(repository.content, opened.content), isTrue);
+    expect(identical(repository.cellTypes, opened.currentCellTypes), isTrue);
+    final settingsRepository = settings as DatabaseDiverSettingsRepository;
+    expect(identical(settingsRepository.database, opened.database), isTrue);
+    expect(identical(settingsRepository.units, units), isTrue);
+    // A new file: no unit, no setting.
+    final read = await settings.read();
+    expect(read.name, isNull);
+    expect(read.measurementSystem, isNull);
+    expect(read.choosableUnits, isEmpty);
+    expect((await units.unitsToday(CalendarDate(2026, 1, 2))).units, isEmpty);
 
     final failing = _data(_NoFolders(), inventedFiles(), RecordingLog());
     await expectLater(
-      failing.database(),
+      failing.units(),
+      throwsA(isA<ApplicationDataException>()),
+    );
+    await expectLater(
+      failing.diverSettings(),
       throwsA(isA<ApplicationDataException>()),
     );
     await expectLater(

@@ -185,22 +185,13 @@ class DatabaseCatalogueRepository implements CatalogueRepository {
           name: file.model.name,
           defaultLanguage: file.defaultLanguage,
           sheet: file.sheetStatus,
-          showsDraftNotice: !_allSealed(file),
+          showsDraftNotice: showsDraftNoticeOf(file, cellTypes, appTexts),
           lists: [for (final (_, l) in lists) l],
         ),
       );
     }
     return result;
   }
-
-  /// Whether [model], the shipped cell types file and the shipped
-  /// application texts file are all sealed: only [SheetStatus.sealed] counts
-  /// as validated by Arnaud (decision D24).
-  bool _allSealed(ModelFile model) => [
-    model.sheetStatus,
-    cellTypes.sheetStatus,
-    appTexts.sheetStatus,
-  ].every((status) => status == SheetStatus.sealed);
 
   ModelFile? _decode(DefinitionRow d) => decodeModelFileText(
     d.bodyJson,
@@ -209,3 +200,21 @@ class DatabaseCatalogueRepository implements CatalogueRepository {
     appTexts: appTexts,
   ).file?.file;
 }
+
+/// Whether a unit of the model [model] carries the notice of a unit that
+/// Arnaud has not validated yet (REQUIREMENTS.md, "Platform and
+/// distribution": "On a unit that I have not validated yet, the application
+/// shows a visible notice"): unless [model], the cell types file
+/// [cellTypes] and the application texts file [appTexts] are all sealed.
+/// Only [SheetStatus.sealed] counts as validated by Arnaud (decisions D24
+/// and D32): a sealed model over a draft cell types or texts file is not
+/// validated either. The one rule, for the catalogue and for the units.
+bool showsDraftNoticeOf(
+  ModelFile model,
+  CellTypesFile cellTypes,
+  AppTextsFile appTexts,
+) => ![
+  model.sheetStatus,
+  cellTypes.sheetStatus,
+  appTexts.sheetStatus,
+].every((status) => status == SheetStatus.sealed);

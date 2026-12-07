@@ -18,6 +18,20 @@ import '../seeding/frozen_copies.dart' show editApplies;
 import '../seeding/seeding.dart';
 import '../seeding/shipped_content.dart';
 
+// What a screen of the levels needs of the layer, so that it imports this
+// file and never the layer (decision D43 (ag)).
+export '../db/local_database.dart'
+    show
+        BoundLevel,
+        CellTypeLevel,
+        LevelLimit,
+        LevelScope,
+        PartLevel,
+        Refusal,
+        RefusalException,
+        ToleranceLevel,
+        UndecidedLevel;
+
 /// What the diver's edit of a level does now.
 enum LevelEdit {
   /// The level was not edited: the shipped level applies.

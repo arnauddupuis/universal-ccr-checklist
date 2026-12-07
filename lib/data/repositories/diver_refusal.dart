@@ -1,0 +1,128 @@
+/// Why the repositories of the diver's data refused a write, as a screen
+/// reaches it: one typed exception, with a value and no text (decision D43
+/// (m)). The screen holds the words; the value is all it needs to choose
+/// them.
+///
+/// Pure Dart: no Flutter import.
+library;
+
+import '../db/local_database.dart' show Refusal, RefusalException;
+
+/// Why a write of the units, the cells or the diver's settings was refused.
+/// Nothing was written.
+enum DiverRefusal {
+  // ------------------------------------------- refused by the database layer
+
+  /// A checklist is in progress on the unit: complete or cancel it first
+  /// (decision D40 (f), D41 (a), D42 (a)).
+  runInProgress,
+
+  /// A recorded value points to the cell: its type and its position are not
+  /// corrected; the cell is changed instead (decision D40 (f)).
+  valuesPointToCell,
+
+  /// A checklist was recorded on the unit: it is archived, not deleted
+  /// (decision D40 (d)).
+  recordedRuns,
+
+  /// The unit is archived: it is not chosen as the default unit (decision
+  /// D40 (c)).
+  archivedUnit,
+
+  /// Another cell is installed at that position of the unit (decision D40
+  /// (a)).
+  secondInstalledCell,
+
+  /// A cell would be installed beyond the number of cells of its unit, or
+  /// the number of cells of the unit would go below the position of one of
+  /// its installed cells.
+  cellBeyondCount,
+
+  /// The removal date of a cell would come before its installation date.
+  removalBeforeInstallation,
+
+  /// Two cells of one position would be installed on the same day (decision
+  /// D41 (b)).
+  cellsOverlap,
+
+  // ---------------------------------- checked by the repository before a write
+
+  /// The name of a unit is empty once its spaces are cut (decision D43 (q)).
+  emptyName,
+
+  /// A text that the database cannot store as it was typed: half of a
+  /// character, or a leading byte order mark (docs/step-7/database.md,
+  /// "Texts are stored and read back as given, or refused").
+  textNotStorable,
+
+  /// A number of cells that the model of the unit does not allow.
+  cellCountNotAllowed,
+
+  /// A hardware option that is not one of the model of the unit.
+  optionNotOfModel,
+
+  /// The model is no longer shipped by the installed application: no unit
+  /// of it is created.
+  modelRetired,
+
+  /// A cell type that a new cell, or a corrected or changed cell, cannot
+  /// take: it is retired, or the installed application does not ship it.
+  cellTypeNotOffered,
+}
+
+/// A write of the diver's data was refused for [refusal]; nothing was
+/// written.
+final class DiverRefusedException implements Exception {
+  /// A write refused for [refusal].
+  const DiverRefusedException(this.refusal);
+
+  /// Why it was refused.
+  final DiverRefusal refusal;
+
+  @override
+  bool operator ==(Object other) =>
+      other is DiverRefusedException && other.refusal == refusal;
+
+  @override
+  int get hashCode => refusal.hashCode;
+
+  @override
+  String toString() => 'DiverRefusedException(${refusal.name})';
+}
+
+/// The refusal of the repositories for the [refusal] of the database layer,
+/// or null for the three that no write of the repositories of the diver's
+/// data can meet ([Refusal.notShipped] and [Refusal.levelNotDecided], which
+/// belong to the editor of the levels, and [Refusal.shownAlready], which
+/// belongs to the scheduler of the reminders): a caller rethrows those as
+/// they are.
+///
+/// The switch has no default: a value added to [Refusal] does not compile
+/// here until it is placed.
+DiverRefusal? diverRefusalOf(Refusal refusal) => switch (refusal) {
+  Refusal.runInProgress => DiverRefusal.runInProgress,
+  Refusal.valuesPointToCell => DiverRefusal.valuesPointToCell,
+  Refusal.recordedRuns => DiverRefusal.recordedRuns,
+  Refusal.archivedUnit => DiverRefusal.archivedUnit,
+  Refusal.secondInstalledCell => DiverRefusal.secondInstalledCell,
+  Refusal.cellBeyondCount => DiverRefusal.cellBeyondCount,
+  Refusal.removalBeforeInstallation => DiverRefusal.removalBeforeInstallation,
+  Refusal.cellsOverlap => DiverRefusal.cellsOverlap,
+  Refusal.notShipped => null,
+  Refusal.shownAlready => null,
+  Refusal.levelNotDecided => null,
+};
+
+/// Runs [write] and turns a [RefusalException] of the layer into a
+/// [DiverRefusedException] by [diverRefusalOf]. A refusal that it does not
+/// place, and every other error (a [StateError] for a row that is gone, a
+/// failure of the database), pass as they are.
+Future<T> withDiverRefusals<T>(Future<T> Function() write) async {
+  try {
+    return await write();
+  } on RefusalException catch (e) {
+    final refusal = diverRefusalOf(e.refusal);
+    if (refusal == null) rethrow;
+    throw DiverRefusedException(refusal);
+  }
+}
