@@ -938,8 +938,9 @@ class CellNotification with _ValueEquality {
 
   /// The identifier of the entry, as the layer reads it back: never given
   /// to two entries, the same while the entry lives, between 1 and
-  /// 2147483647, so that it is the number of the notification on Android
-  /// (a 32-bit signed integer). Null in what a caller gives to
+  /// 1999999999, so that it is the number of the notification on Android
+  /// (a 32-bit signed integer); 2000000000 and above are kept for the
+  /// notifications that are not rows (decision D41 (f)). Null in what a caller gives to
   /// [LocalDatabase.rememberCellNotification], which returns it.
   final int? id;
 
