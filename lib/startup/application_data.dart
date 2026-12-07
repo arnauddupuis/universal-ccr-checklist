@@ -5,7 +5,9 @@ import '../data/db/local_database.dart';
 import '../data/db/open_local_database.dart';
 import '../data/repositories/catalogue_repository.dart';
 import '../data/repositories/current_cell_types.dart';
+import '../data/repositories/diver_settings_repository.dart';
 import '../data/repositories/level_editor.dart';
+import '../data/repositories/units_repository.dart';
 import '../data/seeding/seeding.dart';
 import '../data/seeding/shipped_content.dart';
 import 'database_location.dart';
@@ -68,14 +70,23 @@ abstract interface class CellRulesData {
   Future<CurrentCellTypes> currentCellTypes();
 }
 
-/// The diver's own data as the screens of milestone M4 reach it: the units,
-/// the cells, the settings of the diver's data, the remembered notifications
-/// and the change signal through the database (`LocalDatabase`), and the
-/// editor of the levels of the cell types.
+/// The diver's own data as the screens of milestone M4 reach it: the units
+/// and the cells, the settings of the diver's data, and the editor of the
+/// levels of the cell types, each with the change signal of the database.
+/// The database layer itself is not handed out (decision D43 (p)): the
+/// screens reach the edit of a level only through [LevelEditor], never
+/// through the layer, which trusts the shipped level its caller gives it
+/// (decision D42 (d)); a test of the sources holds it. [LevelEditor] is an
+/// interface that gives neither the database nor the shipped content
+/// (decision D45 (d)).
 abstract interface class DiverData {
-  /// The database, once it is open and seeded. Throws an
-  /// [ApplicationDataException] when it cannot be opened.
-  Future<LocalDatabase> database();
+  /// The units and the cells, once the database is open and seeded. Throws
+  /// an [ApplicationDataException] when it cannot be opened.
+  Future<UnitsRepository> units();
+
+  /// The settings of the diver's data, once the database is open and
+  /// seeded. Throws an [ApplicationDataException] when it cannot be opened.
+  Future<DiverSettingsRepository> diverSettings();
 
   /// The editor of the levels, once the database is open and seeded. Throws
   /// an [ApplicationDataException] when it cannot be opened.
@@ -92,9 +103,12 @@ class OpenedData {
     required this.seeding,
     required this.currentCellTypes,
     required this.levelEditor,
+    required this.units,
+    required this.diverSettings,
   });
 
-  /// The database.
+  /// The database: what the code that is not a screen is wired from (the
+  /// start and the closing of a run, the scheduler of the cell reminders).
   final LocalDatabase database;
 
   /// The shipped content, read at this start.
@@ -109,8 +123,15 @@ class OpenedData {
   /// The cell types file as it applies now.
   final CurrentCellTypes currentCellTypes;
 
-  /// The editor of the levels of the cell types.
+  /// The editor of the levels of the cell types, for the screens: it gives
+  /// neither [database] nor [content] (decision D45 (d)).
   final LevelEditor levelEditor;
+
+  /// The units and the cells, for the screens.
+  final UnitsRepository units;
+
+  /// The settings of the diver's data, for the screens.
+  final DiverSettingsRepository diverSettings;
 }
 
 /// The [ApplicationData] of the application: at start, after the log and the
@@ -160,7 +181,11 @@ class DatabaseApplicationData
       (await open()).currentCellTypes;
 
   @override
-  Future<LocalDatabase> database() async => (await open()).database;
+  Future<UnitsRepository> units() async => (await open()).units;
+
+  @override
+  Future<DiverSettingsRepository> diverSettings() async =>
+      (await open()).diverSettings;
 
   @override
   Future<LevelEditor> levelEditor() async => (await open()).levelEditor;
@@ -205,6 +230,15 @@ class DatabaseApplicationData
           LogField.count('deleted', seeding.deleted),
         ],
       );
+      final currentCellTypes = DatabaseCurrentCellTypes(
+        database: database,
+        content: content,
+      );
+      final units = DatabaseUnitsRepository(
+        database: database,
+        content: content,
+        cellTypes: currentCellTypes,
+      );
       return OpenedData(
         database: database,
         content: content,
@@ -214,11 +248,13 @@ class DatabaseApplicationData
           appTexts: content.appTexts,
         ),
         seeding: seeding,
-        currentCellTypes: DatabaseCurrentCellTypes(
+        currentCellTypes: currentCellTypes,
+        levelEditor: DatabaseLevelEditor(database, content),
+        units: units,
+        diverSettings: DatabaseDiverSettingsRepository(
           database: database,
-          content: content,
+          units: units,
         ),
-        levelEditor: LevelEditor(database: database, content: content),
       );
     } catch (error, stackTrace) {
       // Why a file was refused is a word of an enum, never a text (decision

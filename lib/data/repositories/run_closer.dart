@@ -45,10 +45,10 @@ class RunCloser {
   /// Closes the runs of [database]. [judge] is the function of the rules
   /// that judges a run, `judgeRun`; a test gives another one to make the
   /// judgement fail.
-  const RunCloser({required this.database, this.judge = judgeRun});
+  const RunCloser({required this._database, this.judge = judgeRun});
 
   /// Where the runs are.
-  final db.LocalDatabase database;
+  final db.LocalDatabase _database;
 
   /// The function that judges a run.
   final RunJudge judge;
@@ -61,7 +61,7 @@ class RunCloser {
   /// what the rules throw. In every case nothing is written: the run stays
   /// in progress, with no warning (a completion is never recorded with a
   /// judgement that failed).
-  Future<void> complete(int runId) => database.completeRun(
+  Future<void> complete(int runId) => _database.completeRun(
     runId,
     warnings: (run) => warningsAtClosing(run, judge: judge),
   );
@@ -78,7 +78,7 @@ class RunCloser {
   /// database throws; in every such case nothing is written.
   Future<void> abort(int runId, {String? reason}) async {
     try {
-      await database.abortRun(
+      await _database.abortRun(
         runId,
         reason: reason,
         warnings: (run) => warningsAtAbort(run, judge: judge),

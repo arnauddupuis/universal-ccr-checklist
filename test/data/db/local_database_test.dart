@@ -536,6 +536,9 @@ void main() {
       expect(shipped.cellTypeId, s.cellTypeId);
       expect(shipped.limit, inventedLevel().limit);
       final bound = shipped.limit as BoundLevel;
+      // The shipped level, taken before the edit: after it, the stored row
+      // holds the edit and is no longer the shipped one (decision D41 (d)).
+      final shippedRow = await shippedAsStored(db, shipped.id!);
       await db.editLevel(
         shipped.id!,
         BoundLevel(
@@ -545,7 +548,7 @@ void main() {
           value: ExactDecimal.parse('7.50'),
           unit: bound.unit,
         ),
-        shipped: await shippedAsStored(db, shipped.id!),
+        shipped: shippedRow,
       );
       final edited = (await db.levelsOf(s.cellTypeId)).single;
       expect(edited.edited, isTrue);
@@ -557,11 +560,7 @@ void main() {
         (await db.levelsOf(s.cellTypeId)).single.hashCode,
       );
       await expectLater(
-        db.editLevel(
-          999,
-          bound,
-          shipped: await shippedAsStored(db, shipped.id!),
-        ),
+        db.editLevel(999, bound, shipped: shippedRow),
         throwsStateError,
       );
       // Only a bound or a tolerance is edited: a part or an undecided limit
@@ -570,16 +569,12 @@ void main() {
         db.editLevel(
           shipped.id!,
           const PartLevel('invented-part'),
-          shipped: await shippedAsStored(db, shipped.id!),
+          shipped: shippedRow,
         ),
         throwsArgumentError,
       );
       await expectLater(
-        db.editLevel(
-          shipped.id!,
-          const UndecidedLevel(),
-          shipped: await shippedAsStored(db, shipped.id!),
-        ),
+        db.editLevel(shipped.id!, const UndecidedLevel(), shipped: shippedRow),
         throwsArgumentError,
       );
       await db.close();

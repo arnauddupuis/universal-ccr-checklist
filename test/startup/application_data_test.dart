@@ -12,8 +12,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/sqlite3.dart' as raw;
 import 'package:universal_ccr_checklist/core/log/app_log.dart';
 import 'package:universal_ccr_checklist/core/log/file_log.dart';
+import 'package:universal_ccr_checklist/core/numbers/exact_decimal.dart';
 import 'package:universal_ccr_checklist/data/db/local_database.dart';
 import 'package:universal_ccr_checklist/data/db/open_local_database.dart';
+import 'package:universal_ccr_checklist/data/repositories/diver_settings_repository.dart';
+import 'package:universal_ccr_checklist/data/repositories/level_editor.dart'
+    show DatabaseLevelEditor;
+import 'package:universal_ccr_checklist/data/seeding/seeding.dart'
+    show shippedRowsOf;
+import 'package:universal_ccr_checklist/data/repositories/units_repository.dart';
 import 'package:universal_ccr_checklist/data/seeding/shipped_content.dart';
 import 'package:universal_ccr_checklist/startup/application_data.dart';
 import 'package:universal_ccr_checklist/startup/database_location.dart';
@@ -102,24 +109,77 @@ void main() {
     });
   });
 
-  test('the diver\'s data for the screens of milestone M4: the opened '
-      'database, with its settings, units and change signal, and the editor '
-      'of the levels over what the application ships; none when the folders '
-      'cannot be found', () async {
+  test('the diver\'s data for the screens of milestone M4: the units and '
+      'cells, the settings of the diver\'s data and the editor of the levels, '
+      'each over the opened database and what the application ships, never '
+      'the database itself (decision D43 (p)); none when the folders cannot '
+      'be found', () async {
     final location = TemporaryDatabaseLocation(_temporaryFolder());
     final data = _data(location, inventedFiles(), RecordingLog());
     final DiverData diver = data;
     final opened = await data.open();
-    expect(identical(await diver.database(), opened.database), isTrue);
+    final units = await diver.units();
+    final settings = await diver.diverSettings();
+    expect(identical(units, opened.units), isTrue);
+    expect(identical(settings, opened.diverSettings), isTrue);
     expect(identical(await diver.levelEditor(), opened.levelEditor), isTrue);
-    expect(identical(opened.levelEditor.database, opened.database), isTrue);
-    expect(identical(opened.levelEditor.content, opened.content), isTrue);
-    final database = await diver.database();
-    expect(await database.diverSettings(), const DiverSettings());
+    // The editor gives neither the database nor the shipped content
+    // (decision D45 (d)): it is seen at work on both. It lists the levels of
+    // the content of this start, and its edit is in the opened database.
+    final editor = await diver.levelEditor();
+    expect(editor, isA<DatabaseLevelEditor>());
+    final listed = await editor.levels();
+    expect(
+      {for (final l in listed) l.stored.levelKey},
+      {for (final l in shippedRowsOf(opened.content).levels) l.levelKey},
+    );
+    final editable = listed.firstWhere((l) => l.editable);
+    // TEST FIXTURE: the shipped number of an invented level, plus one.
+    final number =
+        (editable.shipped!.limit as BoundLevel).value + ExactDecimal.parse('1');
+    await editor.editNumber(editable.stored.id!, number);
+    final stored = (await opened.database.levels()).singleWhere(
+      (l) => l.id == editable.stored.id,
+    );
+    expect(stored.edited, isTrue);
+    expect((stored.limit as BoundLevel).value, number);
+    // The units and the settings keep the database and the content private
+    // too (decision D48 (a)): they are seen at work on the opened ones. The
+    // cell types offered are the rows of the opened database, in the order
+    // of the content of this start.
+    expect(units, isA<DatabaseUnitsRepository>());
+    expect(settings, isA<DatabaseDiverSettingsRepository>());
+    final typeRows = {
+      for (final t in await opened.database.cellTypes()) t.typeKey: t.id,
+    };
+    expect(
+      [for (final t in await units.cellTypesOffered()) (t.typeKey, t.id)],
+      [
+        for (final t in opened.content.cellTypes.cellTypes)
+          if (typeRows[t.id] case final id?) (t.id, id),
+      ],
+    );
+    expect(await units.cellTypesOffered(), isNotEmpty);
+    // A new file: no unit, no setting.
+    final read = await settings.read();
+    expect(read.name, isNull);
+    expect(read.measurementSystem, isNull);
+    expect(read.choosableUnits, isEmpty);
+    expect((await units.unitsToday(CalendarDate(2026, 1, 2))).units, isEmpty);
+    // The settings write in the opened database. TEST FIXTURE: a name.
+    await settings.setName('Test fixture name');
+    expect(
+      (await opened.database.diverSettings()).diverName,
+      'Test fixture name',
+    );
 
     final failing = _data(_NoFolders(), inventedFiles(), RecordingLog());
     await expectLater(
-      failing.database(),
+      failing.units(),
+      throwsA(isA<ApplicationDataException>()),
+    );
+    await expectLater(
+      failing.diverSettings(),
       throwsA(isA<ApplicationDataException>()),
     );
     await expectLater(
