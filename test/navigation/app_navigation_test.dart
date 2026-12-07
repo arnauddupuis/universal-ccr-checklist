@@ -83,11 +83,44 @@ void main() {
   }
 
   test('the application starts on the home screen alone, whatever the '
-      'platform asks', () {
-    // Test fixture: a route a platform could ask for.
-    final routes = AppNavigation.onGenerateInitialRoutes('/fixture/deep/link');
-    expect(routes, hasLength(1));
-    expect(routes.single.settings.name, AppRoutes.home);
+      'platform asks: a name that is no screen, or one that is', () {
+    // Test fixture: a route a platform could ask for, and the screens of the
+    // table.
+    for (final asked in [
+      '/fixture/deep/link',
+      SettingsRoutes.settings,
+      UnitsRoutes.newUnit,
+      UnitsRoutes.unit,
+    ]) {
+      final routes = AppNavigation.onGenerateInitialRoutes(asked);
+      expect(routes, hasLength(1), reason: asked);
+      expect(routes.single.settings.name, AppRoutes.home, reason: asked);
+    }
+  });
+
+  testWidgets('a route opened with wrong arguments, or a name that is no '
+      'screen, is harmless: the home screen, no exception at the caller, '
+      'and back comes back', (tester) async {
+    await startApp(tester, storeWithDisclaimerSkipped());
+    final navigator = _navigator(tester);
+    // Test fixture: wrong arguments, and a name no screen has.
+    for (final (name, arguments) in <(String, Object?)>[
+      (UnitsRoutes.unit, 'fixture'),
+      (UnitsRoutes.unit, null),
+      (SettingsRoutes.settings, const UnitRoute(1)),
+      ('/fixture/no/such/screen', null),
+    ]) {
+      unawaited(navigator.pushNamed<void>(name, arguments: arguments));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: '$name $arguments');
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(find.byType(UnitScreen, skipOffstage: false), findsNothing);
+      expect(find.byType(SettingsScreen, skipOffstage: false), findsNothing);
+      expect(navigator.canPop(), isTrue);
+      navigator.pop();
+      await tester.pumpAndSettle();
+      expect(navigator.canPop(), isFalse);
+    }
   });
 
   testWidgets('the whole navigator is behind the one disclaimer gate', (

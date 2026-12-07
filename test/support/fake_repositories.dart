@@ -87,6 +87,9 @@ class FakeUnitsRepository with _FakeParts implements UnitsRepository {
   /// The number that the next unit or cell created gets.
   int nextId = 1000;
 
+  /// What [recordedChecklistsBefore] gives.
+  int recordedBefore = 0;
+
   @override
   Future<HomeUnits> unitsToday(CalendarDate today) async {
     daysAsked.add(today);
@@ -171,8 +174,9 @@ class FakeUnitsRepository with _FakeParts implements UnitsRepository {
     int cellId,
     CalendarDate newInstallationDate,
   ) async {
-    await _write('recordedChecklistsBefore($cellId, $newInstallationDate)');
-    return 0;
+    // A read, as in the repository: not among the writes of [calls].
+    await _read();
+    return recordedBefore;
   }
 
   @override
@@ -236,7 +240,9 @@ class FakeDiverSettingsRepository
       _write('chooseDefaultUnit($unitId)');
 }
 
-/// TEST FIXTURE: the editor of the levels, in memory.
+/// TEST FIXTURE: the editor of the levels, in memory. As the editor does,
+/// its change signal gives the changes of the levels only, and a level that
+/// is not there is a `DiverRowGoneException` of a level.
 class FakeLevelEditor with _FakeParts implements LevelEditor {
   /// What [levels] gives.
   List<EditableLevel> all = [];
@@ -256,8 +262,13 @@ class FakeLevelEditor with _FakeParts implements LevelEditor {
   @override
   Future<EditableLevel> level(int levelId) async {
     await _read();
-    return all.firstWhere((l) => l.stored.id == levelId);
+    return all.where((l) => l.stored.id == levelId).firstOrNull ??
+        (throw DiverRowGoneException(DiverRowKind.level, levelId));
   }
+
+  @override
+  Stream<DataChange> changes() =>
+      super.changes().where((c) => c.areas.contains(DataArea.levels));
 
   @override
   Future<ShippedLevelRow?> shippedOf(int levelId) async {

@@ -191,6 +191,7 @@ class UniversalCcrChecklistApp extends StatelessWidget {
           localizationsDelegates: applicationLocalizationsDelegates,
           navigatorKey: context.read<AppNavigator>().key,
           onGenerateRoute: AppNavigation.onGenerateRoute,
+          onUnknownRoute: AppNavigation.onUnknownRoute,
           onGenerateInitialRoutes: AppNavigation.onGenerateInitialRoutes,
           // The navigator is never null here: the routes are given above.
           builder: (context, navigator) => DisclaimerGate(child: navigator!),

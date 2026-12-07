@@ -16,7 +16,7 @@ abstract final class AppRoutes {
 
 /// The navigation of the application: the table of its screens.
 ///
-/// It is given to `MaterialApp` as `onGenerateRoute` and
+/// It is given to `MaterialApp` as `onGenerateRoute`, `onUnknownRoute` and
 /// `onGenerateInitialRoutes`. The disclaimer is not a concern of the routes:
 /// the `DisclaimerGate` sits above the whole navigator (`MaterialApp.builder`),
 /// so that no route, however it is pushed, is shown before the disclaimer is
@@ -61,7 +61,8 @@ abstract final class AppNavigation {
 
   /// Builds the route of the screen named in [settings]; returns null for a
   /// name that is not in [screens], and for arguments that are not those of
-  /// its screen, so that the `Navigator` reports it.
+  /// its screen: a screen is never built with wrong arguments, and the
+  /// `Navigator` then asks [onUnknownRoute].
   static Route<dynamic>? onGenerateRoute(RouteSettings settings) {
     final screen = screens[settings.name];
     if (screen == null || !screen.accepts(settings.arguments)) {
@@ -72,6 +73,17 @@ abstract final class AppNavigation {
       builder: (context) => screen.build(context, settings.arguments),
     );
   }
+
+  /// The route of a name that is not in [screens], or of arguments that are
+  /// not those of its screen: the home screen, so that a mistake of a
+  /// caller is harmless in a release, with no exception at the caller and
+  /// no screen built with wrong arguments. Its settings are those asked, so
+  /// that a debugger sees what was asked.
+  static Route<dynamic> onUnknownRoute(RouteSettings settings) =>
+      MaterialPageRoute<void>(
+        settings: settings,
+        builder: (context) => screens[AppRoutes.home]!.build(context, null),
+      );
 
   /// The routes the application starts with: the home screen alone. The
   /// initial route asked by the platform is not used, so that the
