@@ -370,7 +370,7 @@ where `example.V1` is the value of a header row of the list of `example.R9`. Eve
 | `battery` | with `battery`, and only then | `<m>.B<n>` |
 | `unit` | yes | `mV`, `V`, `bar`, `%`, `s`, `min`, `h`, `months`, `years`, `null` for none, or undecided. `choice`, `text`, `date`, `hoursAndMinutes`: `null`. The two millivolt types: `mV`. `battery`: `V` or `%`. `cellAgeFromInstallation`: `months` or `years`. |
 | `unitBySetting` | no; only on a `number` whose `unit` is `null` | `depth` or `weight`: the unit of the number follows the Metric or Imperial setting of the application (decision D47). Refused on another type, also an undecided one (`unitBySettingNotNumber`), and beside a unit or an undecided unit (`unitBySettingWithUnit`). |
-| `required` | yes | `true` (the value must be filled before the checklist is completed), `false`, or undecided. `cellAgeFromInstallation`: `false` only (`computedValueRequired`). |
+| `required` | yes | `true` (the value must be filled before the checklist is completed, once its step is marked as passed: on an optional step that is skipped or left unanswered, no value is asked; decision D46 (a)), `false`, or undecided. `cellAgeFromInstallation`: `false` only (`computedValueRequired`). |
 | `perCell` | no | `true`: one value per cell of the unit. Always for the two millivolt types and `cellAgeFromInstallation` (`millivoltsNotPerCell`, `cellAgeNotPerCell`); never for `choice`, `text`, `battery`, `hoursAndMinutes` (`neverPerCell`). |
 | `label` | yes, except on a header row, which has none | a text, `null` for none, or undecided |
 | `options` | on a `choice`, two or more, and only there | `{"id": "<m>.V<n>.<letter>", "text": text or undecided}` |

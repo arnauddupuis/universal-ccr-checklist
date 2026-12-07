@@ -190,6 +190,15 @@ Yes to the three, or your words?
 
 - Arnaud:
 
+**W10. Your answers of 2026-12-07 on the Sidewinder sheet and REQUIREMENTS.md.** Two of your answers add to REQUIREMENTS.md. Before the file changes, these are the sentences proposed.
+
+- (a) Lines 143 to 149 speak of a range "printed by a checklist" ("A value outside the range printed by a checklist is a warning") and say of a galvanic cell: "The cell type has no upper limit in air." Your answers to Q31, Q45 and Q46 use the ranges of the KISS manual on the Sidewinder. Proposed, added to the lines on the Sidewinder: `The millivolt steps of the Sidewinder show the ranges of the KISS manual: 9 to 13 mV in air, 35 to 60 mV in oxygen. A reading above 13 mV in air is a critical warning (red): the manual says "DO NOT DIVE" outside that range. A reading above 60 mV in oxygen is a warning (orange). A reading of exactly 13 mV or exactly 60 mV raises nothing.`
+- (b) Line 84 says: "a checklist cannot be completed while a mandatory value is missing." Your answer to Q43 ("Yes"): the field of the other mixtures must be filled when the diver ticks the step, and that step is optional. Proposed, added after that sentence: `A mandatory value of an optional step is needed only when the step is ticked.`
+
+Yes to the two, or your words?
+
+- Arnaud:
+
 ## Part 2: needed soon (milestones M2 and M3)
 
 **R2. Cells created for a past checklist.** Your Sidewinder has cells installed on 2026-10-01 in the application. You type a paper checklist dated 2026-03-15. The application creates cells for that date. Which installation date do they get: the date of the checklist, no date, or a date you type?
