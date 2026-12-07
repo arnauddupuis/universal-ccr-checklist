@@ -199,6 +199,10 @@ Yes to the two, or your words?
 
 - Arnaud: "W10 a. Yes" "W10 b. Yes" (chat, 2026-12-07)
 
+**R13. A solid state sensor on this trip.** On the trip that starts on 2026-12-13, will your Sidewinder carry a solid state sensor? Yes or no.
+
+- Arnaud:
+
 ## Part 2: needed soon (milestones M2 and M3)
 
 **R2. Cells created for a past checklist.** Your Sidewinder has cells installed on 2026-10-01 in the application. You type a paper checklist dated 2026-03-15. The application creates cells for that date. Which installation date do they get: the date of the checklist, no date, or a date you type?
