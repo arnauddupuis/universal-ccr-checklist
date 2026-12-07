@@ -2,6 +2,7 @@ import 'dart:async';
 
 import '../../core/log/app_log.dart';
 import 'settings_store.dart';
+import 'shell_choices.dart';
 
 /// How long a read of the settings at start may take before the application
 /// stops waiting for it: the default of the `settingsReadTimeLimit`
@@ -23,6 +24,10 @@ const Duration defaultSettingsReadTimeLimit = Duration(seconds: 5);
 ///
 /// To add a setting: add its key to [SettingKey], then a pair of methods
 /// here that say what an absent value and a failure mean.
+///
+/// No method throws, and no method logs the value of a setting: each is a
+/// choice of the diver (app_log.dart). A write has no time limit, so that
+/// two writes of one key are never kept out of order.
 class SettingsRepository {
   /// Creates the repository over the store `store`, logging failures to the
   /// log `log`. A read that does not answer within [readTimeLimit] counts
@@ -93,6 +98,145 @@ class SettingsRepository {
         LogLevel.warning,
         // The value is not logged: it is a choice of the diver (app_log.dart).
         'Could not keep the disclaimer setting',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return false;
+    }
+  }
+
+  /// The theme the diver chose; [ThemeChoice.phone] when none is kept.
+  ///
+  /// A word that this version does not know (written by a later version,
+  /// for instance), a value of another type, a store that fails and a store
+  /// that does not answer within [readTimeLimit] also read as
+  /// [ThemeChoice.phone], with a warning in the log (decision D43 (d)); a
+  /// late answer is dropped.
+  Future<ThemeChoice> themeChoice() async {
+    const key = SettingKey.themeMode;
+    final word = await _readOrNull(key, () => _store.readString(key));
+    if (word == null) {
+      return ThemeChoice.phone;
+    }
+    final choice = ThemeChoice.fromStorageName(word);
+    if (choice == null) {
+      _unknown(key);
+      return ThemeChoice.phone;
+    }
+    return choice;
+  }
+
+  /// Keeps the theme the diver chose, and returns whether it was kept.
+  /// [ThemeChoice.phone] is kept by removing the value (decision D43 (e)). A
+  /// failure is logged, not thrown, and what was kept before stays.
+  Future<bool> setThemeChoice(ThemeChoice choice) =>
+      _keepWord(SettingKey.themeMode, choice.storageName);
+
+  /// The language the diver chose; [LanguageChoice.phone] when none is
+  /// kept.
+  ///
+  /// A word that this version does not know, a value of another type, a
+  /// store that fails and a store that does not answer within
+  /// [readTimeLimit] also read as [LanguageChoice.phone], with a warning in
+  /// the log (decision D43 (d)); a late answer is dropped.
+  Future<LanguageChoice> languageChoice() async {
+    const key = SettingKey.language;
+    final word = await _readOrNull(key, () => _store.readString(key));
+    if (word == null) {
+      return LanguageChoice.phone;
+    }
+    final choice = LanguageChoice.fromStorageName(word);
+    if (choice == null) {
+      _unknown(key);
+      return LanguageChoice.phone;
+    }
+    return choice;
+  }
+
+  /// Keeps the language the diver chose, and returns whether it was kept.
+  /// [LanguageChoice.phone] is kept by removing the value (decision D43
+  /// (e)). A failure is logged, not thrown, and what was kept before stays.
+  Future<bool> setLanguageChoice(LanguageChoice choice) =>
+      _keepWord(SettingKey.language, choice.storageName);
+
+  /// Whether the diver dismissed the notice on translations.
+  ///
+  /// An absent value reads as false. A value of another type, a store that
+  /// fails and a store that does not answer within [readTimeLimit] also
+  /// read as false, with a warning in the log, so that the notice is shown
+  /// once more: showing it again says more than hiding it.
+  Future<bool> translationNoticeDismissed() async {
+    const key = SettingKey.translationNoticeDismissed;
+    return await _readOrNull(key, () => _store.readBool(key)) ?? false;
+  }
+
+  /// Keeps that the diver dismissed the notice on translations, and returns
+  /// whether it was kept. There is no way back: a dismissed notice does not
+  /// come back (decision D40 (m)). A failure is logged, not thrown.
+  Future<bool> dismissTranslationNotice() {
+    const key = SettingKey.translationNoticeDismissed;
+    return _keep(key, () => _store.writeBool(key, true));
+  }
+
+  /// Reads [key] with [read] within [readTimeLimit]: null when nothing is
+  /// kept, and also, with a warning that names the key, when the read fails
+  /// or comes too late.
+  Future<T?> _readOrNull<T extends Object>(
+    SettingKey key,
+    Future<T?> Function() read,
+  ) async {
+    try {
+      return await read().timeout(readTimeLimit);
+    } on TimeoutException {
+      _log.log(
+        LogLevel.warning,
+        'A setting was not read within the time limit; its default is used',
+        fields: [
+          LogField.kind('setting', key),
+          LogField.duration('limit', readTimeLimit),
+        ],
+      );
+      return null;
+    } catch (error, stackTrace) {
+      _log.log(
+        LogLevel.warning,
+        'Could not read a setting; its default is used',
+        fields: [LogField.kind('setting', key)],
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return null;
+    }
+  }
+
+  void _unknown(SettingKey key) => _log.log(
+    LogLevel.warning,
+    // The word is not logged: it is a choice of the diver (app_log.dart).
+    'A kept setting is not one this version knows; the phone is followed',
+    fields: [LogField.kind('setting', key)],
+  );
+
+  /// Keeps [word] under [key], or removes [key] when [word] is null.
+  Future<bool> _keepWord(SettingKey key, String? word) => _keep(
+    key,
+    () => switch (word) {
+      final String word => _store.writeString(key, word),
+      null => _store.remove(key),
+    },
+  );
+
+  /// Runs [write], and says whether it ended without a failure; a failure
+  /// is logged as a warning that names [key].
+  Future<bool> _keep(SettingKey key, Future<void> Function() write) async {
+    try {
+      await write();
+      return true;
+    } catch (error, stackTrace) {
+      _log.log(
+        LogLevel.warning,
+        // The value is not logged: it is a choice of the diver (app_log.dart).
+        'Could not keep a setting',
+        fields: [LogField.kind('setting', key)],
         error: error,
         stackTrace: stackTrace,
       );

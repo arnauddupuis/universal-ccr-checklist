@@ -576,7 +576,19 @@ void main() {
       final log = RecordingLog();
       await startApp(tester, store, log: log);
       _expectDisclaimerShown();
-      expect(log.entries.single.message, contains('Could not read'));
+      // The theme and the language are read at start too, from the same
+      // failing store, and each failure is a warning of its own.
+      expect(
+        log.entries
+            .where((entry) => entry.message.contains('disclaimer'))
+            .single
+            .message,
+        contains('Could not read'),
+      );
+      expect(
+        log.entries.map((entry) => entry.level),
+        everyElement(LogLevel.warning),
+      );
     });
 
     testWidgets('a setting of another type shows the disclaimer', (
