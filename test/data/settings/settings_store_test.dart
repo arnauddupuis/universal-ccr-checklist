@@ -1,8 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:universal_ccr_checklist/data/settings/settings_store.dart';
 import 'package:universal_ccr_checklist/data/settings/settings_repository.dart';
 import 'package:universal_ccr_checklist/data/settings/shared_preferences_settings_store.dart';
+import 'package:universal_ccr_checklist/data/settings/shell_choices.dart';
+import 'package:universal_ccr_checklist/l10n/app_localizations.dart';
 
 import '../../support/app_fixtures.dart';
 
@@ -100,8 +103,81 @@ void main() {
             'disclaimer.doNotShowForVersion',
         SettingKey.themeMode: 'appearance.themeMode',
         SettingKey.language: 'appearance.language',
+        SettingKey.translationNoticeDismissed: 'notice.translationDismissed',
       },
     );
+  });
+
+  test('every word kept for a theme or a language never changes, and "the '
+      'phone" is kept as an absent value (decision D43 (e))', () {
+    // These words are what is on the phones, under the keys above.
+    expect(
+      {for (final choice in ThemeChoice.values) choice: choice.storageName},
+      {
+        ThemeChoice.phone: null,
+        ThemeChoice.light: 'light',
+        ThemeChoice.dark: 'dark',
+      },
+    );
+    expect(
+      {for (final choice in LanguageChoice.values) choice: choice.storageName},
+      {
+        LanguageChoice.phone: null,
+        LanguageChoice.english: 'en',
+        LanguageChoice.french: 'fr',
+        LanguageChoice.spanish: 'es',
+        LanguageChoice.german: 'de',
+        LanguageChoice.polish: 'pl',
+      },
+    );
+  });
+
+  test('each word is read back as its choice, and an unknown word as none', () {
+    for (final choice in ThemeChoice.values) {
+      if (choice.storageName case final String word) {
+        expect(ThemeChoice.fromStorageName(word), choice);
+      }
+    }
+    for (final choice in LanguageChoice.values) {
+      if (choice.storageName case final String word) {
+        expect(LanguageChoice.fromStorageName(word), choice);
+      }
+    }
+    // Test fixtures: words that no choice has, among them the names of the
+    // enum values that are kept as an absent value.
+    for (final word in ['phone', 'system', 'Light', 'it', '']) {
+      expect(ThemeChoice.fromStorageName(word), isNull, reason: word);
+      expect(LanguageChoice.fromStorageName(word), isNull, reason: word);
+    }
+  });
+
+  test('each theme choice gives its mode to MaterialApp, and each language '
+      'choice its language, the phone none', () {
+    expect(
+      {for (final c in ThemeChoice.values) c: c.themeMode},
+      {
+        ThemeChoice.phone: ThemeMode.system,
+        ThemeChoice.light: ThemeMode.light,
+        ThemeChoice.dark: ThemeMode.dark,
+      },
+    );
+    expect(LanguageChoice.phone.locale, isNull);
+    for (final choice in LanguageChoice.values.skip(1)) {
+      expect(choice.locale, Locale(choice.storageName!));
+    }
+  });
+
+  test('the languages that can be chosen are exactly the five languages of '
+      'the application', () {
+    // REQUIREMENTS.md, "Languages": "English by default, with translations
+    // for French, Spanish, German and Polish."
+    expect(
+      LanguageChoice.values.map((choice) => choice.locale).nonNulls.toSet(),
+      AppLocalizations.supportedLocales.toSet(),
+    );
+    expect(LanguageChoice.values.where((choice) => choice.locale == null), [
+      LanguageChoice.phone,
+    ]);
   });
 
   _contract('InMemorySettingsStore', InMemorySettingsStore.new);

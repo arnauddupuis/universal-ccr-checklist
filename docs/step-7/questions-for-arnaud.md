@@ -284,6 +284,10 @@ Raised by the rules of M3 on 2026-12-06. You answered J1, J2 and J4 in this file
 - Arnaud (chat, 2026-12-06), to the sentence S3 proposed for REQUIREMENTS.md ("A cell without an installation date gets a warning that says so. It is an info (blue): if the cell is too old, the linearity check will show it."): "Yes". It is in REQUIREMENTS.md, "O2 cells".
 - Note of the main session, not his words: R2 (which installation date a cell created for a past checklist gets) is still open; this answer says what such a cell shows while the date is empty.
 
+**R12. A solid state sensor on a Sidewinder, below the ranges of the KISS manual.** You answered on the Sidewinder sheet (Q31) that the ranges of the KISS manual are shown on the millivolt steps: 9 to 13 mV in air, 35 to 60 mV in oxygen. For a galvanic cell, below 9 mV in air and below 35 mV in oxygen are already red by your own levels. REQUIREMENTS.md says that your levels for galvanic cells "do not apply to a solid state sensor", and that "a millivolt range printed by the model's checklist or manual does". For a solid state sensor on a Sidewinder that reads below 9 mV in air, or below 35 mV in oxygen: which level? (Not sent: it goes with R9, whether a solid state sensor is offered on a unit other than the Symbios. Until it is answered the sheet writes the high ends of the ranges only.)
+
+- Arnaud:
+
 ## Part 3: asked later, on a content sheet or at a gate
 
 These are listed so that nothing is lost. Each is asked when its sheet or its gate comes.

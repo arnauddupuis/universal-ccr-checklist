@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../data/settings/shell_settings.dart';
 import 'disclaimer_screen.dart';
 import 'disclaimer_view_model.dart';
 
@@ -20,8 +21,12 @@ import 'disclaimer_view_model.dart';
 /// it reaches the diver: it is off stage (not painted, not hit by a touch,
 /// not read by a screen reader), cannot take the keyboard focus, and its
 /// animations are stopped. Its screens are built, off stage. Over it the
-/// gate shows an empty page, with no text, while the setting is read, then
-/// the [DisclaimerScreen]. The cover has a `ScaffoldMessenger` of its own,
+/// gate shows an empty page, with no text, while the settings are read (the
+/// disclaimer's, and the theme and the language of the [ShellSettings], so
+/// that nothing is shown in a theme or a language that is not the chosen
+/// one: decision D43 (b)), then the [DisclaimerScreen]. Each read has the
+/// same time limit (see `SettingsRepository`), and they run at the same
+/// time. The cover has a `ScaffoldMessenger` of its own,
 /// so that a snack bar or a banner asked for by a hidden screen does not
 /// show on the disclaimer.
 ///
@@ -37,8 +42,8 @@ import 'disclaimer_view_model.dart';
 /// nothing. This is the present behaviour and it is not decided: question
 /// U7 of `docs/step-7/questions-for-arnaud.md`.
 class DisclaimerGate extends StatefulWidget {
-  /// Creates the gate around [child]; it needs a [DisclaimerViewModel] above
-  /// it.
+  /// Creates the gate around [child]; it needs a [DisclaimerViewModel] and
+  /// the [ShellSettings] above it.
   const DisclaimerGate({super.key, required this.child});
 
   /// The navigator of the application, shown once the disclaimer is
@@ -74,7 +79,12 @@ class _DisclaimerGateState extends State<DisclaimerGate> {
     final status = context.select<DisclaimerViewModel, DisclaimerStatus>(
       (viewModel) => viewModel.status,
     );
-    final accepted = status == DisclaimerStatus.accepted;
+    final shellLoaded = context.select<ShellSettings, bool>(
+      (shell) => shell.loaded,
+    );
+    // The application opens only once the disclaimer is accepted AND the
+    // theme and the language are read.
+    final accepted = status == DisclaimerStatus.accepted && shellLoaded;
     if (accepted != _wasAccepted) {
       // The keyboard focus goes to what is shown, at start and when the
       // application opens: the navigator asked for it at its start, while
@@ -106,10 +116,9 @@ class _DisclaimerGateState extends State<DisclaimerGate> {
           FocusScope(
             node: _cover,
             child: ScaffoldMessenger(
-              child: switch (status) {
-                DisclaimerStatus.loading => const Scaffold(),
-                _ => const DisclaimerScreen(),
-              },
+              child: status == DisclaimerStatus.loading || !shellLoaded
+                  ? const Scaffold()
+                  : const DisclaimerScreen(),
             ),
           ),
       ],

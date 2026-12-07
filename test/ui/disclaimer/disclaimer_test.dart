@@ -576,7 +576,39 @@ void main() {
       final log = RecordingLog();
       await startApp(tester, store, log: log);
       _expectDisclaimerShown();
-      expect(log.entries.single.message, contains('Could not read'));
+      // The theme, the language and the dismissed notice on translations
+      // are read at start too, from the same failing store, and each
+      // failure is a warning of its own: four warnings, no more.
+      expect(log.entries, hasLength(4));
+      expect(
+        log.entries.map((entry) => entry.level),
+        everyElement(LogLevel.warning),
+      );
+      expect(
+        log.entries
+            .where((entry) => entry.message.contains('disclaimer'))
+            .single
+            .message,
+        contains('Could not read'),
+      );
+      final others = log.entries.where(
+        (entry) => !entry.message.contains('disclaimer'),
+      );
+      expect(
+        others.map((entry) => entry.message),
+        everyElement(contains('Could not read a setting')),
+      );
+      // The three reads run at the same time: their order is not held.
+      expect(
+        others.map(
+          (entry) => entry.fields.map((field) => field.toString()).join(' '),
+        ),
+        unorderedEquals([
+          'setting=themeMode',
+          'setting=language',
+          'setting=translationNoticeDismissed',
+        ]),
+      );
     });
 
     testWidgets('a setting of another type shows the disclaimer', (
