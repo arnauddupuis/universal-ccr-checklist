@@ -519,6 +519,23 @@ CASES = [
     # another row before it.
     ('D47', UNIT, [('- Text: "Sample list three note"\n', '- Text: "Sample list three note {V1}"\n')], None, {(18, 'value')}),
     ('D47', UNIT, [('with the extra {V1}"', 'with the extra {V2}"')], None, {(18, 'value')}),
+    # ---- the round after the review of version 3 (decision D50 (a); docs/step-7/reviews/format-growth-1/review-sheets.md)
+    # S2: a limit with a number on a type that holds no number, its unit the value's or undecided (limit-unit refuses
+    # any other unit, case 'D47' above, and this part then says nothing more).
+    ('D50', UNIT, [('- Limit V13: none\n', '- Limit V13: warning when above 7 months\n  - Origin: PROPOSED\n')], None, {(29, 'number-limit')}),
+    ('D50', UNIT, [('- Limit V12: ? (Q6)\n', '- Limit V12: warning when above 7 ? (Q6)\n  - Origin: PROPOSED\n')], None, {(29, 'number-limit')}),
+    ('D50', UNIT, [('- Limit V6: none\n', '- Limit V6: info when below 7 ? (Q4)\n  - Origin: PROPOSED\n')], None, {(29, 'number-limit')}),
+    ('D50', UNIT, [('- Limit V13: none\n', '- Limit V13: warning when more than 7 months from 11 months\n  - Origin: PROPOSED\n')],
+     None, {(29, 'number-limit')}),
+    # S4: on a value whose unit follows the setting, a limit is "none" or "? (Qn)": no unit could ever be written there.
+    ('D50', UNIT, [('- Limit V10: none\n', '- Limit V10: warning when above 7 ? (Q6)\n  - Origin: PROPOSED\n')], None, {(29, 'setting-limit')}),
+    ('D50', UNIT, [('- Limit V11: none\n', '- Limit V11: warning when at ? (Q6) or above 7 ? (Q6)\n  - Origin: PROPOSED\n')],
+     None, {(29, 'setting-limit')}),
+    ('D50', UNIT, [('- Limit V10: none\n', '- Limit V10: warning when more than 7 ? (Q6) from 11 ? (Q6)\n  - Origin: PROPOSED\n')],
+     None, {(29, 'setting-limit')}),
+    ('D50', UNIT, [('- Limit V10: none\n', '- Limit V10: ? (Q6)\n')], None, set()),
+    # S1: the field of a value that the application fills stands under the sentence, never inside it (D47 (7)).
+    ('D50', UNIT, [('with the extra {V1}"', 'with the extra {V13.1}"')], None, {(18, 'filled-by-application')}),
 ]
 RAW = {'raw-utf8': lambda b: b.replace(b'Sample Unit', b'Sample \xffUnit'), 'raw-bom': lambda b: b'\xef\xbb\xbf' + b,
        'raw-cr': lambda b: b.replace(b'- Format: 3\n', b'- Format: 3\r\n'), 'raw-lf': lambda b: b + b'\n'}
