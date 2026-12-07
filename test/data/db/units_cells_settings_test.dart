@@ -1249,7 +1249,8 @@ void main() {
 
     test('a listener that reads when the signal arrives finds what the write '
         'kept: a corrected cell, an edited level, a level back to its shipped '
-        'value, a value of a run, the closing of a run, a run cancelled, each '
+        'value, a value of a run, the text, the date, a step, a timer and a '
+        'recorded warning of a run, the closing of a run, a run cancelled, each '
         'announced with its unit when it is about one; a write that fails '
         'announces nothing (review of what comes next, S8)', () async {
       final (db, s) = await _seeded();
@@ -1351,6 +1352,62 @@ void main() {
           () async => '${(await db.run(run))!.notes}',
         ),
         (DataChange({DataArea.runs}, unitId: s.unitId), 'Invented note'),
+      );
+      // The other writes of a run each announce the unit of the run too
+      // (review of the corrections, edits and overlap, S4).
+      expect(
+        await next(
+          () => db.saveRunDateTime(run, CalendarDate(2026, 1, 3), null),
+          () async {
+            final row = (await db.run(run))!;
+            return '${row.date.format()} ${row.time}';
+          },
+        ),
+        (DataChange({DataArea.runs}, unitId: s.unitId), '2026-01-03 null'),
+      );
+      Future<String> answer() async {
+        final row = (await db.answersOf(run))
+            .singleWhere((a) => a.stepKey == 'invented.R1');
+        return '${row.state} ${row.held}';
+      }
+
+      expect(
+        await next(
+          () => db.saveStepState(run, 'invented.R1', StepState.passed),
+          answer,
+        ),
+        (
+          DataChange({DataArea.runs}, unitId: s.unitId),
+          '${StepState.passed} null',
+        ),
+      );
+      expect(
+        await next(
+          () => db.saveStepTimer(
+            run,
+            'invented.R1',
+            startedAt: fixedNow(),
+            held: const Duration(seconds: 7),
+          ),
+          answer,
+        ),
+        (
+          DataChange({DataArea.runs}, unitId: s.unitId),
+          '${StepState.passed} ${const Duration(seconds: 7)}',
+        ),
+      );
+      expect(
+        await next(
+          () => db.recordWarning(
+            NewWarning(
+              runId: run,
+              level: WarningLevel.info,
+              cause: 'invented-cause',
+            ),
+          ),
+          () async => '${(await db.warningsOf(run)).length}',
+        ),
+        (DataChange({DataArea.runs}, unitId: s.unitId), '1'),
       );
       expect(await next(() => db.completeRun(run), status), (
         DataChange({DataArea.runs}, unitId: s.unitId),
