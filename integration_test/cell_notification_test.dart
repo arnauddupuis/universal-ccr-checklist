@@ -22,6 +22,13 @@
 //   flutter test integration_test/cell_notification_test.dart -d <serial> \
 //     --no-uninstall --dart-define=CELL_NOTIFICATION_PROBE_KEEP=true
 //
+// and, after the restart and the reading of `dumpsys alarm`, the second
+// phase schedules nothing: it finds the notification that the first phase
+// kept, through the plugin's own storage:
+//
+//   flutter test integration_test/cell_notification_test.dart -d <serial> \
+//     --dart-define=CELL_NOTIFICATION_PROBE_PHASE=after-restart
+//
 // tools/check.sh also runs this file on the Linux target, where the
 // application has no notifications: there it goes through FakeNotifications,
 // and its name says so.
@@ -41,12 +48,21 @@ import 'package:universal_ccr_checklist/platform/notifications/plugin_notificati
 /// restart of the device.
 const bool _keep = bool.fromEnvironment('CELL_NOTIFICATION_PROBE_KEEP');
 
+/// The second phase of the device run: the notification kept by the first
+/// phase is looked for, not scheduled again. Never set by tools/check.sh.
+const bool _afterRestart =
+    String.fromEnvironment('CELL_NOTIFICATION_PROBE_PHASE') == 'after-restart';
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('a notification scheduled for a day in the future is pending: '
       'through the plugin on Android, through FakeNotifications on Linux, '
-      'where the application has no notifications', (tester) async {
+      'where the application has no notifications (with '
+      'CELL_NOTIFICATION_PROBE_PHASE=after-restart, on a device only: the '
+      'notification kept by the first phase, not scheduled again)', (
+    tester,
+  ) async {
     final onAndroid = defaultTargetPlatform == TargetPlatform.android;
     final notifications = notificationsOfThisPlatform();
     expect(
@@ -75,10 +91,12 @@ void main() {
       time: ClockTime(9, 0),
     );
 
-    expect(
-      await notifications.schedule(notification),
-      ScheduleOutcome.scheduled,
-    );
+    if (!_afterRestart) {
+      expect(
+        await notifications.schedule(notification),
+        ScheduleOutcome.scheduled,
+      );
+    }
     final pending = [
       for (final p in await notifications.pending())
         if (p.key == key) p,
@@ -101,6 +119,8 @@ void main() {
       '${notification.day} ${notification.time} in $zone, '
       'epoch ms ${notification.localMoment.millisecondsSinceEpoch}, '
       'permitted ${await notifications.isPermitted()}, '
+      'phase ${_afterRestart ? 'after restart (not scheduled again; the day '
+                'and epoch above are those of today + 30, not read)' : 'schedule'}, '
       'kept ${_keep ? 'yes' : 'no'}',
     );
 
