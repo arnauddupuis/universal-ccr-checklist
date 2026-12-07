@@ -2053,10 +2053,11 @@ abstract interface class LocalDatabase {
   /// the notifications remembered for its cells, in one transaction; when
   /// it was the default unit chosen in the settings, none is chosen any
   /// more (decision D40 (d)). Throws a [StateError] when there is no such
-  /// unit; a [RefusalException]: [Refusal.recordedRuns] when a completed or
-  /// aborted run points to it (such a unit is archived),
-  /// [Refusal.runInProgress] when its only run is in progress (decision D41
-  /// (n): it is completed or cancelled first).
+  /// unit; a [RefusalException]: [Refusal.runInProgress] when a checklist
+  /// is in progress on it, whatever its other checklists (decisions D41 (n)
+  /// and D42 (a): it is completed or cancelled first; archiving is refused
+  /// too while it is in progress), else [Refusal.recordedRuns] when a
+  /// completed or aborted run points to it (such a unit is archived).
   Future<void> deleteUnit(int unitId);
 
   /// Archives the unit [unitId] on [date] (decision D40 (d)): it leaves the

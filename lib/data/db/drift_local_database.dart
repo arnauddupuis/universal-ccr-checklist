@@ -2119,11 +2119,12 @@ class DriftLocalDatabase implements LocalDatabase {
       final runs = await (_db.select(
         _db.runs,
       )..where((r) => r.unitId.equals(unitId))).get();
-      // A checklist in progress is not recorded (decision D41 (n)): the
-      // diver completes or cancels it first, and archiving is refused too
-      // while it is in progress.
-      if (runs.isNotEmpty &&
-          runs.every((r) => r.status == RunStatus.inProgress.storageName)) {
+      // A checklist in progress is refused first, whatever the other
+      // checklists of the unit (decisions D41 (n) and D42 (a)): the diver
+      // completes or cancels it first. The advice of the other refusal, to
+      // archive the unit, cannot be followed while it is in progress, as
+      // archiving is refused then too.
+      if (runs.any((r) => r.status == RunStatus.inProgress.storageName)) {
         throw const RefusalException(
           Refusal.runInProgress,
           'a checklist is in progress on the unit: it is completed or '

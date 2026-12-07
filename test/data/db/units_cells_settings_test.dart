@@ -287,6 +287,30 @@ void main() {
       expect(await db.runsOf(s.unitId), hasLength(1));
     });
 
+    test('a unit with a recorded checklist AND a checklist in progress is '
+        'refused as a checklist in progress, not with the advice to archive '
+        'it, which archiving refuses then (decision D42 (a)); once the '
+        'checklist is cancelled, the advice to archive is given', () async {
+      final (db, s) = await _seeded();
+      await db.completeRun(await startInventedRun(db, s));
+      final open = await startInventedRun(db, s);
+      await expectLater(
+        db.deleteUnit(s.unitId),
+        _refused(Refusal.runInProgress),
+      );
+      await expectLater(
+        db.archiveUnit(s.unitId, _day(2, 1)),
+        _refused(Refusal.runInProgress),
+      );
+      expect(await db.unit(s.unitId), isNotNull);
+      expect(await db.runsOf(s.unitId), hasLength(2));
+      await db.cancelRun(open);
+      await expectLater(
+        db.deleteUnit(s.unitId),
+        _refused(Refusal.recordedRuns),
+      );
+    });
+
     test('a unit is archived with its date, once; not while a checklist is '
         'in progress on it; no run starts on it; taken out of the archive, '
         'it runs again', () async {
