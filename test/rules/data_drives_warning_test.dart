@@ -789,6 +789,14 @@ void main() {
       durations: [DefaultDuration(keepGoing: const Known(true))],
     );
     final n = value.number;
+    // A time held [v] of the unit of the rule, in microseconds (fixture).
+    final perUnit = ExactDecimal.fromInt(
+      value.unit == FormatUnit.minutes
+          ? Duration.microsecondsPerMinute
+          : Duration.microsecondsPerSecond,
+    );
+    Duration heldOf(ExactDecimal v) =>
+        Duration(microseconds: (v * perUnit).cut(0).unscaled.toInt());
     for (final changed in [n, n + _step(n), n - _step(n)]) {
       final f = _copy(
         file,
@@ -807,6 +815,25 @@ void main() {
       expect((resolved as ResolvedDuration).number, changed);
       expect(resolved.generalRule, rule.id);
       expect(resolved.unit.wire, value.unit!.wire);
+      // A time held just on each side of the number as shipped and of the
+      // number of the copy: the warning of a time not reached moves with
+      // the number (review of the gate of M3, finding 3).
+      for (final at in {n, changed}) {
+        for (final v in [at - _eps(at), at + _eps(at)]) {
+          final t = probeTrial(f)..extraRows = [row];
+          final r = Run()
+            ..typeOfCell = {1: galvanic, 2: solid}
+            ..answer('R30', AnswerState.passed, held: heldOf(v));
+          final stopped = judgeRun(inputWith(r, t, f)).warnings
+              .where((w) => w.cause == WarningCause.timedTestStopped)
+              .toList();
+          expect(
+            stopped.isNotEmpty,
+            v < changed,
+            reason: '${rule.id} at $changed, held $v ${value.unit!.wire}',
+          );
+        }
+      }
     }
     final kind = rule.kind!.valueOrNull!;
     for (final changed in DurationKind.values) {

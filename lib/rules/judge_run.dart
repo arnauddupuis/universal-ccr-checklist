@@ -393,6 +393,10 @@ final class _RunJudge {
         final roles = <StepRole?>[...known, ...answer.cast<StepRole>()];
         final short = <String>{};
         final notDecided = <EventOpen>[];
+        // Those of [notDecided] that some answer may leave short: an open
+        // unit whose number the time held reaches in every unit cannot
+        // (review of the gate of M3, finding 2).
+        final mayBeShort = <EventOpen>[];
         for (final role in roles.isEmpty ? const <StepRole?>[null] : roles) {
           final rule = _checks.contains(role)
               ? stoppedCheckLevelRule
@@ -400,8 +404,11 @@ final class _RunJudge {
           switch (timeToReachAs(row, role, input.cellTypes)) {
             case ReachDuration d when !d.reachedBy(held):
               short.add(rule);
-            case ReachNotDecided(:final why):
-              notDecided.add((rule: rule, why: why));
+            case final ReachNotDecided open:
+              notDecided.add((rule: rule, why: open.why));
+              if (open.mayBeShort(held)) {
+                mayBeShort.add((rule: rule, why: open.why));
+              }
             default:
               break;
           }
@@ -415,7 +422,7 @@ final class _RunJudge {
             ],
             // A duration not decided may be short too (decision D37 (c)):
             // its question, or why it cannot be read.
-            open: notDecided,
+            open: mayBeShort,
           );
         }
         final first = notDecided.firstOrNull;

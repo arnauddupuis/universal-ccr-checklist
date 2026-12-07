@@ -135,6 +135,30 @@ void main() {
   void level(Trial t, String rule, WarningLevel level) =>
       t.ruleValue(rule, Known(LevelRuleValue(level)));
 
+  /// The row R12 with the roles negative check and pre-breathe: 100 min, a
+  /// minimum, for the negative check, and the number 7 with its unit left
+  /// open by the invented question trial.Q81, a minimum, for the
+  /// pre-breathe (fixtures).
+  void unitOpenPreBreathe(Trial t) => checkAndPreBreathe(
+    t,
+    negative: TimedDuration(
+      number: Known(n('100')),
+      unit: const Known(DurationUnit.minutes),
+      kind: const Known(DurationKind.minimum),
+      keepGoing: const Known(true),
+      forRole: StepRole.negativeCheck,
+      sources: src(SourceKind.printed),
+    ),
+    preBreathe: TimedDuration(
+      number: Known(n('7')),
+      unit: const Undecided('trial.Q81'),
+      kind: const Known(DurationKind.minimum),
+      keepGoing: const Known(true),
+      forRole: StepRole.preBreathe,
+      sources: src(SourceKind.printed),
+    ),
+  );
+
   void twoRoles(Trial t) {
     t.extraRows = [
       Trial.row(
@@ -1052,6 +1076,75 @@ void main() {
         'nj cell-types.GR11/trial.Q36 raise @R12',
       ],
       line: r'''| R11.64 | FIELD-57 | the row R12 with the roles negative check, positive check and pre-breathe, the durations of the two checks undecided (`trial.Q35`, `trial.Q36`) and `20 s, minimum, keep going yes, for pre-breathe`; passed, held 12 s | info / timedTestStopped / `cell-types.GR10`: the pre-breathe is short; and not judged `cell-types.GR11` twice, wouldRaise true, question `trial.Q35` and question `trial.Q36`: one entry for each question, also when two questions share one general rule (decision 9.48) | `info/timedTestStopped/cell-types.GR10 @R12`; `nj cell-types.GR11/trial.Q35 raise @R12`; `nj cell-types.GR11/trial.Q36 raise @R12` |''',
+    ),
+    // The rows of milestone M4 for the review of the gate of M3 (findings
+    // 1 and 2) name no requirement: theirs are of milestone M3.
+    RuleRow(
+      'R11.66',
+      'none',
+      field58,
+      (t, r) {
+        t.generalRules.remove('cell-types.GR10');
+        level(t, 'GR11', WarningLevel.critical);
+        checkAndPreBreathe(t);
+        r.answer('R12', AnswerState.passed, held: const Duration(seconds: 12));
+      },
+      [
+        'critical/timedTestStopped/cell-types.GR11 @R12',
+        'nj cell-types.GR10/generalRuleMissing raise @R12',
+      ],
+      line: r'''| R11.66 | none | GR10 absent from the file, GR11 made critical; the row of R11.47, held 12 s | critical / timedTestStopped / `cell-types.GR11`: the negative check is short and its rule, which can be read, is at the top level, which no reading of GR10 can exceed; and not judged `cell-types.GR10`, reason `generalRuleMissing`, wouldRaise true, beside it (review of the gate of M3, finding 1; decision 9.55; before: the entry not judged alone) | `critical/timedTestStopped/cell-types.GR11 @R12`; `nj cell-types.GR10/generalRuleMissing raise @R12` |''',
+    ),
+    RuleRow(
+      'R11.67',
+      'none',
+      field58,
+      (t, r) {
+        t.generalRules.remove('cell-types.GR10');
+        checkAndPreBreathe(t);
+        r.answer('R12', AnswerState.passed, held: const Duration(seconds: 12));
+      },
+      ['nj cell-types.GR10/generalRuleMissing @R12'],
+      line: r'''| R11.67 | none | GR10 absent from the file; the row of R11.47 at the levels of F, held 12 s | not judged `cell-types.GR10`, reason `generalRuleMissing`: both roles are short, and the level of the pre-breathe, which cannot be read, may be above the warning of GR11 (decision 9.55) | `nj cell-types.GR10/generalRuleMissing @R12` |''',
+    ),
+    RuleRow(
+      'R11.68',
+      'none',
+      field57,
+      (t, r) {
+        level(t, 'GR10', WarningLevel.critical);
+        unitOpenPreBreathe(t);
+        r.answer('R12', AnswerState.passed, held: const Duration(minutes: 30));
+      },
+      ['warning/timedTestStopped/cell-types.GR11 @R12'],
+      line: r'''| R11.68 | none | GR10 made critical; the row R12 with the roles negative check and pre-breathe, `100 min, minimum, keep going yes, for negative check` and the number 7 with its unit undecided (`trial.Q81`), minimum, for pre-breathe; passed, held 30 min | warning / timedTestStopped / `cell-types.GR11`, and nothing not judged: the negative check is short, and 30 min reaches 7 s and 7 min, so no answer of the open unit can make the pre-breathe short (review of the gate of M3, finding 2; decision 9.56; before: also not judged `cell-types.GR10`, question `trial.Q81`, wouldRaise true) | `warning/timedTestStopped/cell-types.GR11 @R12` |''',
+    ),
+    RuleRow(
+      'R11.69',
+      'none',
+      field57,
+      (t, r) {
+        t.generalRules.remove('cell-types.GR10');
+        unitOpenPreBreathe(t);
+        r.answer('R12', AnswerState.passed, held: const Duration(minutes: 30));
+      },
+      ['warning/timedTestStopped/cell-types.GR11 @R12'],
+      line: r'''| R11.69 | none | GR10 absent from the file; the row of R11.68, held 30 min | warning / timedTestStopped / `cell-types.GR11`, and nothing not judged: the pre-breathe is never short, so its rule is never needed (decision 9.56; before: also not judged `cell-types.GR10`, question `trial.Q81`, wouldRaise true) | `warning/timedTestStopped/cell-types.GR11 @R12` |''',
+    ),
+    RuleRow(
+      'R11.70',
+      'none',
+      field57,
+      (t, r) {
+        level(t, 'GR10', WarningLevel.critical);
+        unitOpenPreBreathe(t);
+        r.answer('R12', AnswerState.passed, held: const Duration(minutes: 3));
+      },
+      [
+        'warning/timedTestStopped/cell-types.GR11 @R12',
+        'nj cell-types.GR10/trial.Q81 raise @R12',
+      ],
+      line: r'''| R11.70 | none | GR10 made critical; the row of R11.68, held 3 min | warning / timedTestStopped / `cell-types.GR11`; and not judged `cell-types.GR10`, question `trial.Q81`, wouldRaise true: 3 min reaches 7 s but not 7 min, so one answer of the open unit makes the pre-breathe short, at a higher level (decision 9.56) | `warning/timedTestStopped/cell-types.GR11 @R12`; `nj cell-types.GR10/trial.Q81 raise @R12` |''',
     ),
   ]);
 
