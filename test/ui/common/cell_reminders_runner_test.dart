@@ -7,7 +7,6 @@
 // store in memory. Every value is a TEST FIXTURE.
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -21,27 +20,6 @@ import 'package:universal_ccr_checklist/ui/disclaimer/disclaimer_gate.dart';
 import 'package:universal_ccr_checklist/ui/disclaimer/disclaimer_screen.dart';
 
 import '../../support/app_fixtures.dart';
-
-/// Test fixture: reminders that write down each pass asked, by language.
-class _RecordedReminders implements CellReminders {
-  final List<String> runs = [];
-
-  @override
-  ValueListenable<ReminderStatus> get status =>
-      ValueNotifier(ReminderStatus.unknown);
-
-  @override
-  Future<void> run(Locale shown) async => runs.add(shown.languageCode);
-
-  @override
-  Future<void> askPermission() async => runs.add('askPermission');
-
-  @override
-  Future<void> openSystemSettings() async => runs.add('openSystemSettings');
-
-  @override
-  Stream<int> get unitsTouched => const Stream<int>.empty();
-}
 
 /// Test fixture: a store whose reads of a text wait until [answer].
 class _HeldTextStore extends InMemorySettingsStore {
@@ -86,7 +64,7 @@ ShellSettings _shell(WidgetTester tester) =>
 void main() {
   testWidgets('one pass once the settings are loaded, in the language shown, '
       'and none before: the language kept is known only then', (tester) async {
-    final reminders = _RecordedReminders();
+    final reminders = FakeCellReminders();
     final store = _HeldTextStore({SettingKey.language: 'fr'});
     await _start(tester, store, reminders);
     await tester.pump(defaultReadLimit ~/ 2);
@@ -101,7 +79,7 @@ void main() {
       'in the language of the phone, at the limit and not before', (
     tester,
   ) async {
-    final reminders = _RecordedReminders();
+    final reminders = FakeCellReminders();
     await _start(tester, _HeldTextStore(), reminders);
     await tester.pump(defaultReadLimit - const Duration(milliseconds: 1));
     expect(reminders.runs, isEmpty);
@@ -112,7 +90,7 @@ void main() {
 
   testWidgets('a pass again when the language chosen changes, in the new '
       'language; none when the same language is chosen again', (tester) async {
-    final reminders = _RecordedReminders();
+    final reminders = FakeCellReminders();
     await _start(tester, storeWithDisclaimerSkipped(), reminders);
     await tester.pumpAndSettle();
     expect(reminders.runs, ['en']);
@@ -127,7 +105,7 @@ void main() {
   testWidgets('a pass again when the phone changes its language while the '
       'setting follows the phone', (tester) async {
     addTearDown(tester.platformDispatcher.clearLocalesTestValue);
-    final reminders = _RecordedReminders();
+    final reminders = FakeCellReminders();
     await _start(tester, storeWithDisclaimerSkipped(), reminders);
     await tester.pumpAndSettle();
     tester.platformDispatcher.localesTestValue = const [Locale('pl')];
@@ -137,7 +115,7 @@ void main() {
 
   testWidgets('no pass on a change of theme: it is not a change of the '
       'language', (tester) async {
-    final reminders = _RecordedReminders();
+    final reminders = FakeCellReminders();
     await _start(tester, storeWithDisclaimerSkipped(), reminders);
     await tester.pumpAndSettle();
     unawaited(_shell(tester).chooseTheme(ThemeChoice.dark));
@@ -153,7 +131,7 @@ void main() {
 
   testWidgets('a pass again on each return to the foreground, in the language '
       'shown', (tester) async {
-    final reminders = _RecordedReminders();
+    final reminders = FakeCellReminders();
     await _start(
       tester,
       InMemorySettingsStore({
@@ -173,7 +151,7 @@ void main() {
 
   testWidgets('no pass on a return to the foreground before the settings are '
       'loaded', (tester) async {
-    final reminders = _RecordedReminders();
+    final reminders = FakeCellReminders();
     final store = _HeldTextStore();
     await _start(tester, store, reminders);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
@@ -188,7 +166,7 @@ void main() {
   testWidgets('the runner is above the gate of the disclaimer: the first pass '
       'runs while the disclaimer is shown, before "Accept" (decision D59 '
       '(c)), and asks nothing of the diver', (tester) async {
-    final reminders = _RecordedReminders();
+    final reminders = FakeCellReminders();
     await _start(tester, InMemorySettingsStore(), reminders);
     await tester.pumpAndSettle();
     expect(find.byType(DisclaimerScreen), findsOneWidget);
@@ -211,7 +189,7 @@ void main() {
 
   testWidgets('a runner built again (a new start of the application) runs '
       'its own first pass, once', (tester) async {
-    final reminders = _RecordedReminders();
+    final reminders = FakeCellReminders();
     await _start(tester, storeWithDisclaimerSkipped(), reminders);
     await tester.pumpAndSettle();
     await _start(tester, storeWithDisclaimerSkipped(), reminders);
@@ -237,6 +215,41 @@ void main() {
     expect(told, 0);
     expect(reminders.status.value, ReminderStatus.unknown);
     expect(await reminders.unitsTouched.toList(), isEmpty);
+  });
+
+  testWidgets('startApp gives the screens the reminders it is given: the '
+      'fixture that the tests of the screens use (FakeCellReminders)', (
+    tester,
+  ) async {
+    final reminders = FakeCellReminders(
+      initial: const ReminderStatus(
+        permission: ReminderPermission.notPermitted,
+        waiting: 1,
+      ),
+    );
+    reminders.onAskPermission = () async =>
+        reminders.statusNotifier.value = const ReminderStatus(
+          permission: ReminderPermission.permitted,
+          waiting: 0,
+        );
+    await startApp(tester, storeWithDisclaimerSkipped(), reminders: reminders);
+    final given = tester
+        .element(find.byType(DisclaimerGate))
+        .read<CellReminders>();
+    expect(given, same(reminders));
+    expect(given.status.value.wantsPermission, isTrue);
+    final touched = <int>[];
+    final subscription = given.unitsTouched.listen(touched.add);
+    reminders.touch(3);
+    await tester.pump();
+    await given.askPermission();
+    await given.openSystemSettings();
+    expect(given.status.value.permission, ReminderPermission.permitted);
+    expect(reminders.calls, ['run en', 'askPermission', 'openSystemSettings']);
+    expect(touched, [3]);
+    // Not awaited: the cancel of a broadcast subscription does not end
+    // inside the fake time of a widget test.
+    unawaited(subscription.cancel());
   });
 
   test('the status: it wants the permission only when notifications are not '

@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:universal_ccr_checklist/app.dart';
@@ -13,6 +16,7 @@ import 'package:universal_ccr_checklist/data/repositories/units_repository.dart'
     show UnitsRepository;
 import 'package:universal_ccr_checklist/data/settings/settings_store.dart';
 import 'package:universal_ccr_checklist/startup/application_data.dart';
+import 'package:universal_ccr_checklist/ui/common/cell_reminders.dart';
 import 'package:universal_ccr_checklist/ui/disclaimer/disclaimer_view_model.dart';
 
 import 'fake_repositories.dart';
@@ -212,13 +216,66 @@ List<CatalogueModel> inventedCatalogue() => [
   ),
 ];
 
+/// Test fixture: the reminders of the age of the cells as a screen reaches
+/// them (`CellReminders`), played by the test: [status] is set by the
+/// test, every call is written down in [calls] (`run <language>`,
+/// `askPermission`, `openSystemSettings`), and [touch] gives a unit to
+/// [unitsTouched]. [onAskPermission] runs inside [askPermission], before it
+/// ends (a test sets the status the phone would give).
+class FakeCellReminders implements CellReminders {
+  /// Reminders whose status starts as [initial].
+  FakeCellReminders({ReminderStatus initial = ReminderStatus.unknown})
+    : statusNotifier = ValueNotifier(initial);
+
+  /// The status, set by the test.
+  final ValueNotifier<ReminderStatus> statusNotifier;
+
+  /// Every call, in order.
+  final List<String> calls = [];
+
+  /// Runs inside [askPermission], before it ends.
+  Future<void> Function()? onAskPermission;
+
+  final StreamController<int> _touched = StreamController<int>.broadcast();
+
+  /// The languages of the passes asked, in order.
+  List<String> get runs => [
+    for (final c in calls)
+      if (c.startsWith('run ')) c.substring('run '.length),
+  ];
+
+  /// The diver touches a notification of the unit [unitId].
+  void touch(int unitId) => _touched.add(unitId);
+
+  @override
+  ValueListenable<ReminderStatus> get status => statusNotifier;
+
+  @override
+  Future<void> run(Locale shown) async =>
+      calls.add('run ${shown.languageCode}');
+
+  @override
+  Future<void> askPermission() async {
+    calls.add('askPermission');
+    await onAskPermission?.call();
+  }
+
+  @override
+  Future<void> openSystemSettings() async => calls.add('openSystemSettings');
+
+  @override
+  Stream<int> get unitsTouched => _touched.stream;
+}
+
 /// Starts the application on [store], as a new start: whatever was pumped
 /// before is removed first, so that every provider is created again and
 /// reads the store again. Waits until the setting is read. The data of the
 /// application is [data], the invented catalogue in memory and no unit by
 /// default; the day of the screens is that of [clock] when it is given.
 /// With [settle] false, frames are pumped for half a second instead of
-/// settled: for a screen whose spinner turns for ever.
+/// settled: for a screen whose spinner turns for ever. [reminders] are the
+/// reminders of the age of the cells that the screens get (a
+/// [FakeCellReminders]); `NoCellReminders` when null.
 Future<void> startApp(
   WidgetTester tester,
   SettingsStore store, {
@@ -227,6 +284,7 @@ Future<void> startApp(
   ApplicationData? data,
   DateTime Function()? clock,
   bool settle = true,
+  CellReminders? reminders,
 }) async {
   await tester.pumpWidget(const SizedBox.shrink());
   await tester.pumpWidget(
@@ -236,6 +294,7 @@ Future<void> startApp(
       log: log ?? RecordingLog(),
       locale: locale,
       clock: clock,
+      reminders: reminders,
     ),
   );
   if (settle) {
