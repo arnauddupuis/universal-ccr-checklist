@@ -68,6 +68,18 @@ Merged one at a time, `tools/check.sh` exit 0 after each: C (`b4d5e61`), B (`7d2
 
 Then, by the main session: `tools/check.sh` pins the lines of the manifest of the release that C added (one permission, `RECEIVE_BOOT_COMPLETED`, and no other; the two receivers of the plugin and no other, neither exported; no service, no provider; one exported component, the activity of the launcher). Ten faults tried against the manifest, each stopped by the script, which passes on the manifest as it is (review-c-notifications.md asked for it).
 
+## The device probe of the restart
+
+One `device-tester` on `main` at `38af50e`, on an Android 16 Genymotion Cloud instance (API 36), stopped at the end (`tools/workflows/m4-wave-1-device-probe.js`). Its report is [device-probe-of-the-restart.md](device-probe-of-the-restart.md). It is a probe, not the device test of the gate. What the device showed:
+
+- **After `adb reboot`, before any launch of the application, the alarm of the scheduled notification was there** (`RTC_WAKEUP`, the receiver of the plugin, the time the probe printed), set again by the boot receiver of the plugin; the package was not in the stopped state.
+- **A force-stop removes the alarm** (the system cancels it); the storage of the plugin keeps the entry, and the next launch of the application set the alarm again, before any reboot. `flutter test` force-stops the application at its end.
+- The alarm is scheduled and kept without the notification permission (`permitted false`).
+- `dumpsys alarm` on Android 16 does not print the request code; the alarm is found by its package, its type, its receiver and its time, which is printed both as milliseconds and as a date.
+- After `adb reboot` the cloud instance stays online but its adb connection is lost: `gmsaas instances adbconnect <uuid>` gives a new serial.
+- Not settled: a reboot with the package still in the stopped state; whether and when the inexact alarm fires (its window is one hour); the phone was in GMT, so no conversion of a zone was seen.
+- **For the device test of the gate (wave 4):** a detached checkout has no generated drift code and no `assets/checklists/`: generate them (the steps of `tools/check.sh`) before a build of the whole application.
+
 ## Kept for the next waves of M4
 
 **Wave 2 (the settings, the repository of units and cells):**
