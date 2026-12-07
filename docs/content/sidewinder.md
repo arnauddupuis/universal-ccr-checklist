@@ -1,7 +1,7 @@
 # Content sheet: Sidewinder
 
 - Sheet: unit
-- Format: 2
+- Format: 3
 - Last numbers: L1 S1 R49 V20 Q45 O0 B1 W1 C4 M10 N8
 - Removed: Q33, Q35, V13
 

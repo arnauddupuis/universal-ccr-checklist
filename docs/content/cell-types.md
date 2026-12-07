@@ -1,7 +1,7 @@
 # Content sheet: Cell types
 
 - Sheet: cell types
-- Format: 2
+- Format: 3
 - Version: 1
 - Last numbers: CT2 LV9 WD1 WP4 GR13 Q4
 - Removed: none
