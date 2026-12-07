@@ -51,16 +51,21 @@ class _HeldStore extends InMemorySettingsStore {
     }
   }
 
+  // A held read answers with the value kept when it was asked, as a slow
+  // platform would: a write made meanwhile does not reach it.
+
   @override
   Future<String?> readString(SettingKey key) async {
+    final value = await super.readString(key);
     await _read(key);
-    return super.readString(key);
+    return value;
   }
 
   @override
   Future<bool?> readBool(SettingKey key) async {
+    final value = await super.readBool(key);
     await _read(key);
-    return super.readBool(key);
+    return value;
   }
 
   @override
