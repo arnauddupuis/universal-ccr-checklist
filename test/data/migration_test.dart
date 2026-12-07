@@ -583,55 +583,86 @@ void main() {
     expect(snapshot(file), before);
   });
 
-  test(
-    'a row that pointed to nothing before the migration is not the '
-    "migration's doing: the migration goes on and keeps it; one that the "
-    'migration itself leaves pointing to nothing still rolls it back',
-    () async {
-      final f = await makeFixture();
-      final file = databaseFile(f.dir);
-      // A cell of a unit deleted by a tool with the foreign keys off.
-      final tool = raw.sqlite3.open(file.path);
-      tool
-        ..execute(
-          'INSERT INTO units (model_id, name, cell_count) '
-          "SELECT model_id, 'Invented unit deleted by a tool', cell_count "
-          'FROM units ORDER BY id LIMIT 1',
-        )
-        ..execute(
-          'INSERT INTO cells (unit_id, cell_type_id, position) '
-          'SELECT ?, id, 1 FROM cell_types ORDER BY id LIMIT 1',
-          [tool.lastInsertRowId],
-        )
-        ..execute('DELETE FROM units WHERE id = (SELECT max(id) FROM units)');
-      tool.close();
-      expect(brokenForeignKeys(file), 1);
-      final before = snapshot(file);
-      final db = AppDriftDatabase(
-        NativeDatabase(file, setup: configureConnection),
-      );
-      await expectLater(
-        upgradeSchema(db, () async {
-          await db.customStatement('DELETE FROM model_cell_counts');
-        }),
-        throwsA(
-          isA<StateError>().having(
-            (e) => e.message,
-            'message',
-            contains('point to nothing'),
-          ),
+  test('a row that pointed to nothing before the migration is not the '
+      "migration's doing: the migration goes on and keeps it; one that the "
+      'migration itself leaves pointing to nothing still rolls it back, also '
+      'in the table of the older one', () async {
+    final f = await makeFixture();
+    final file = databaseFile(f.dir);
+    final tool = raw.sqlite3.open(file.path);
+    // A unit with a cell, that a step below deletes; made first, so that the
+    // unit deleted by the tool keeps the highest identifier and no new row
+    // takes it again.
+    tool.execute(
+      'INSERT INTO units (model_id, name, cell_count) '
+      "SELECT model_id, 'Invented unit deleted by a step', cell_count "
+      'FROM units ORDER BY id LIMIT 1',
+    );
+    final deletedByAStep = tool.lastInsertRowId;
+    // A cell of a unit deleted by a tool with the foreign keys off.
+    tool
+      ..execute(
+        'INSERT INTO cells (unit_id, cell_type_id, position) '
+        'SELECT ?, id, 1 FROM cell_types ORDER BY id LIMIT 1',
+        [deletedByAStep],
+      )
+      ..execute(
+        'INSERT INTO units (model_id, name, cell_count) '
+        "SELECT model_id, 'Invented unit deleted by a tool', cell_count "
+        'FROM units ORDER BY id LIMIT 1',
+      )
+      ..execute(
+        'INSERT INTO cells (unit_id, cell_type_id, position) '
+        'SELECT ?, id, 1 FROM cell_types ORDER BY id LIMIT 1',
+        [tool.lastInsertRowId],
+      )
+      ..execute('DELETE FROM units WHERE id = (SELECT max(id) FROM units)')
+      ..close();
+    expect(brokenForeignKeys(file), 1);
+    final before = snapshot(file);
+    final db = AppDriftDatabase(
+      NativeDatabase(file, setup: configureConnection),
+    );
+    await expectLater(
+      upgradeSchema(db, () async {
+        await db.customStatement('DELETE FROM model_cell_counts');
+      }),
+      throwsA(
+        isA<StateError>().having(
+          (e) => e.message,
+          'message',
+          contains('point to nothing'),
         ),
-      );
-      expect(snapshot(file), before);
-      await upgradeSchema(db, () async {
-        await rebuildTable(db.createMigrator(), db.runs);
-        await recreateTriggersAndViews(db.createMigrator());
-      });
-      await db.close();
-      expect(brokenForeignKeys(file), 1);
-      expect(snapshot(file), before);
-    },
-  );
+      ),
+    );
+    expect(snapshot(file), before);
+    // A row that the migration breaks in the same table as the row that
+    // already pointed to nothing, pointing to the same table: still
+    // stopped (review of the corrections, migration and schema, S1: the
+    // rows already broken are known by their row, not by their table).
+    await expectLater(
+      upgradeSchema(db, () async {
+        await db.customStatement('DELETE FROM units WHERE id = ?', [
+          deletedByAStep,
+        ]);
+      }),
+      throwsA(
+        isA<StateError>().having(
+          (e) => e.message,
+          'message',
+          allOf(contains('point to nothing'), contains('cells')),
+        ),
+      ),
+    );
+    expect(snapshot(file), before);
+    await upgradeSchema(db, () async {
+      await rebuildTable(db.createMigrator(), db.runs);
+      await recreateTriggersAndViews(db.createMigrator());
+    });
+    await db.close();
+    expect(brokenForeignKeys(file), 1);
+    expect(snapshot(file), before);
+  });
 
   test('CHK-14 CHK-37 a migration whose step fails in the middle, after a '
       'table was rebuilt, is rolled back: the view, every trigger and every '
