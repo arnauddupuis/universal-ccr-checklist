@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -165,23 +167,36 @@ class AppNavigator {
   /// The key of the navigator of `MaterialApp`.
   final GlobalKey<NavigatorState> key = GlobalKey<NavigatorState>();
 
-  /// Opens the screen of the unit [unitId] above the home screen alone, so
-  /// that back goes home: the stack is [home, unit]. The unit is under the
-  /// one disclaimer gate, like every route (decision D9). Returns false when
-  /// there is no navigator yet (the application has not built its first
-  /// frame): the caller tries again after it.
+  /// Opens the screen of the unit [unitId] ON TOP of what is shown, so that
+  /// back comes back to it: a form or a dialog under the unit keeps what the
+  /// diver typed and the outcome of a save that runs, since no route is
+  /// removed (decisions D59 (e), D44 (z), D58 (d)). Does nothing when the
+  /// route on top is already the screen of that unit. The unit is under the
+  /// one disclaimer gate, like every route (decision D9): a touch while the
+  /// disclaimer is shown is seen after "Accept". Returns false when there is
+  /// no navigator yet: the caller tries again after the next frame; true
+  /// once the unit is on top.
   ///
-  /// Wave 4 calls it with the number of the payload of the notification
-  /// (`unitOpenedBy`), on a touch while the application runs, or after the
-  /// first frame for a start from the notification. A unit deleted
-  /// meanwhile is said by the screen of the unit (task I).
+  /// The runner of the reminders (`CellRemindersRunner`) calls it with the
+  /// unit of a touched notification (`CellReminders.unitsTouched`), after
+  /// the first frame. A unit deleted meanwhile is said by the screen of the
+  /// unit (decision D53 (h)).
   bool openUnitFromNotification(int unitId) {
     final navigator = key.currentState;
     if (navigator == null) return false;
-    navigator.pushNamedAndRemoveUntil<void>(
-      UnitsRoutes.unit,
-      (route) => route.settings.name == AppRoutes.home,
-      arguments: UnitRoute(unitId),
+    final arguments = UnitRoute(unitId);
+    Route<dynamic>? top;
+    // Reads the route on top: a predicate that holds at once pops nothing.
+    navigator.popUntil((route) {
+      top = route;
+      return true;
+    });
+    if (top?.settings.name == UnitsRoutes.unit &&
+        top?.settings.arguments == arguments) {
+      return true;
+    }
+    unawaited(
+      navigator.pushNamed<void>(UnitsRoutes.unit, arguments: arguments),
     );
     return true;
   }

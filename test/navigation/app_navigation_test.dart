@@ -255,9 +255,11 @@ void main() {
     expect(tester.widget<UnitScreen>(find.byType(UnitScreen)).unitId, 5);
   });
 
-  group('the opening of a unit from a notification (wave 4)', () {
-    testWidgets('from any screen, the stack becomes the home screen and the '
-        'unit, so that back goes home', (tester) async {
+  group('the opening of a unit from a notification (decision D59 (e))', () {
+    testWidgets('from any screen, the unit is put ON TOP of what is shown, '
+        'which stays under it: back comes back to it, screen by screen', (
+      tester,
+    ) async {
       await startApp(tester, storeWithDisclaimerSkipped());
       final context = tester.element(find.byType(HomeScreen));
       unawaited(AppNavigation.openSettings(context));
@@ -268,11 +270,40 @@ void main() {
       expect(opened, isTrue);
       await tester.pumpAndSettle();
       expect(tester.widget<UnitScreen>(find.byType(UnitScreen)).unitId, 7);
-      expect(find.byType(SettingsScreen, skipOffstage: false), findsNothing);
+      expect(find.byType(SettingsScreen, skipOffstage: false), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(tester.widget<UnitScreen>(find.byType(UnitScreen)).unitId, 1);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byType(SettingsScreen), findsOneWidget);
       await tester.pageBack();
       await tester.pumpAndSettle();
       expect(find.byType(HomeScreen), findsOneWidget);
       expect(_navigator(tester).canPop(), isFalse);
+    });
+
+    testWidgets('the unit already on top: nothing is opened again; another '
+        'unit on top of it is', (tester) async {
+      await startApp(tester, storeWithDisclaimerSkipped());
+      final navigator = tester
+          .element(find.byType(HomeScreen))
+          .read<AppNavigator>();
+      expect(navigator.openUnitFromNotification(7), isTrue);
+      await tester.pumpAndSettle();
+      expect(navigator.openUnitFromNotification(7), isTrue);
+      await tester.pumpAndSettle();
+      expect(find.byType(UnitScreen, skipOffstage: false), findsOneWidget);
+      expect(navigator.openUnitFromNotification(8), isTrue);
+      expect(navigator.openUnitFromNotification(8), isTrue);
+      await tester.pumpAndSettle();
+      expect(find.byType(UnitScreen, skipOffstage: false), findsNWidgets(2));
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(tester.widget<UnitScreen>(find.byType(UnitScreen)).unitId, 7);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byType(HomeScreen), findsOneWidget);
     });
 
     testWidgets('before "Accept", the unit waits behind the disclaimer, '

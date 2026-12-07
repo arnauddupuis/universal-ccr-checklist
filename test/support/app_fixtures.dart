@@ -238,14 +238,26 @@ class FakeCellReminders implements CellReminders {
 
   final StreamController<int> _touched = StreamController<int>.broadcast();
 
+  /// The touches that came while no one listened, kept for the next
+  /// listener, as the interface says.
+  final List<int> _unheard = [];
+
   /// The languages of the passes asked, in order.
   List<String> get runs => [
     for (final c in calls)
       if (c.startsWith('run ')) c.substring('run '.length),
   ];
 
-  /// The diver touches a notification of the unit [unitId].
-  void touch(int unitId) => _touched.add(unitId);
+  /// The diver touches a notification of the unit [unitId]. With no
+  /// listener, the touch is kept for the next one (the touch that launched
+  /// the application, before the runner of the frame listens).
+  void touch(int unitId) {
+    if (_touched.hasListener) {
+      _touched.add(unitId);
+    } else {
+      _unheard.add(unitId);
+    }
+  }
 
   @override
   ValueListenable<ReminderStatus> get status => statusNotifier;
@@ -264,7 +276,19 @@ class FakeCellReminders implements CellReminders {
   Future<void> openSystemSettings() async => calls.add('openSystemSettings');
 
   @override
-  Stream<int> get unitsTouched => _touched.stream;
+  Stream<int> get unitsTouched {
+    late final StreamController<int> out;
+    StreamSubscription<int>? inner;
+    out = StreamController<int>(
+      onListen: () {
+        _unheard.forEach(out.add);
+        _unheard.clear();
+        inner = _touched.stream.listen(out.add);
+      },
+      onCancel: () => inner?.cancel(),
+    );
+    return out.stream;
+  }
 }
 
 /// Starts the application on [store], as a new start: whatever was pumped

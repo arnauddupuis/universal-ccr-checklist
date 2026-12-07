@@ -51,6 +51,8 @@ import 'package:universal_ccr_checklist/ui/common/diver_deletions.dart';
 import 'package:universal_ccr_checklist/ui/common/notice_box.dart'
     show levelWord;
 import 'package:universal_ccr_checklist/ui/disclaimer/disclaimer_gate.dart';
+import 'package:universal_ccr_checklist/ui/home/home_screen.dart';
+import 'package:universal_ccr_checklist/ui/units/unit_screen.dart';
 
 import '../cells/warning_dates_test.dart' show endOfLife, notification, quote;
 import '../data/seeding/support.dart' show GivenShippedFiles;
@@ -817,6 +819,81 @@ void main() {
           () => context.read<DiverDeletions>().deleteUnit(ids!.$1),
         );
         expect(phone.scheduled, isEmpty);
+      } finally {
+        ErrorHandlers.installed?.restore();
+        await _settled(tester, started.reminders.stop);
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.runAsync(started.data.close);
+      }
+    });
+
+    testWidgets('the touch on a notification that launched the application '
+        'opens the screen of its unit on top of the home screen, once the '
+        'first pass has started the phone; a touch while it runs opens its '
+        'unit on top too (decisions D40 (l), D59 (e))', (tester) async {
+      final root = _folder();
+      // A first start writes two units, then closes.
+      final ids = await tester.runAsync(() async {
+        final first = await _World.open(root: root);
+        final a = await first.unitWithCell(_today(first.clock.now));
+        final b = await first.unitWithCell(_today(first.clock.now));
+        await first.close();
+        return (a.unit, b.unit, b.cell);
+      });
+      final phone = FakeNotifications(
+        permitted: true,
+        launchedBy: NotificationTouch(
+          key: NotificationKey(NotificationKey.othersMinimum),
+          opens: 'unit/${ids!.$1}',
+        ),
+      );
+      final started = startApplication(
+        logDirectory: _Logs(Directory('${root.path}/logs')),
+        settings: storeWithDisclaimerSkipped(),
+        databaseLocation: TemporaryDatabaseLocation(root),
+        shippedFiles: GivenShippedFiles(_shipped()),
+        notifications: phone,
+        console: (_) {},
+      );
+      try {
+        await started.ready;
+        await settleOnData(
+          tester,
+          until: () =>
+              started.reminders.lastReport != null &&
+              find.byType(UnitScreen).evaluate().isNotEmpty &&
+              find.byType(CircularProgressIndicator).evaluate().isEmpty,
+        );
+        expect(
+          tester.widget<UnitScreen>(find.byType(UnitScreen)).unitId,
+          ids.$1,
+        );
+        expect(find.byType(HomeScreen, skipOffstage: false), findsOneWidget);
+
+        // A reminder shown, then touched while the application runs.
+        final row = await tester.runAsync(() async {
+          final o = await started.data.open();
+          return (await o.database.cellNotifications()).firstWhere(
+            (r) => r.cellId == ids.$3,
+          );
+        });
+        final pending = phone.scheduled.firstWhere(
+          (n) => n.content.key.value == row!.id,
+        );
+        await tester.runAsync(() => phone.show(pending.content));
+        phone.touch(pending.content.key);
+        await settleOnData(
+          tester,
+          until: () =>
+              find.byType(UnitScreen).evaluate().length == 1 &&
+              tester.widget<UnitScreen>(find.byType(UnitScreen)).unitId ==
+                  ids.$2,
+        );
+        expect(
+          tester.widget<UnitScreen>(find.byType(UnitScreen)).unitId,
+          ids.$2,
+        );
+        expect(find.byType(UnitScreen, skipOffstage: false), findsNWidgets(2));
       } finally {
         ErrorHandlers.installed?.restore();
         await _settled(tester, started.reminders.stop);
