@@ -7,7 +7,10 @@
 // screen writes is settings_on_data_test.dart. Every unit, name and number
 // is a TEST FIXTURE.
 import 'dart:async';
+import 'dart:ui' show SemanticsRole;
 
+import 'package:flutter/rendering.dart'
+    show DebugSemanticsDumpOrder, SemanticsNode;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:universal_ccr_checklist/data/format/format_values.dart';
@@ -127,6 +130,29 @@ Future<void> _leaveField(WidgetTester tester) async {
       .focusNode!
       .unfocus();
   await tester.pumpAndSettle();
+}
+
+/// What a screen reader reads on the settings, node by node, in
+/// its order; a heading starts with "# ", a group of choices with "group: ".
+List<String> _readingOrder(WidgetTester tester) {
+  final read = <String>[];
+  void visit(SemanticsNode node) {
+    final data = node.getSemanticsData();
+    final label = node.label;
+    if (data.role == SemanticsRole.radioGroup) {
+      read.add('group: $label');
+    } else if (label.isNotEmpty) {
+      read.add(data.flagsCollection.isHeader ? '# $label' : label);
+    }
+    for (final child in node.debugListChildrenInOrder(
+      DebugSemanticsDumpOrder.traversalOrder,
+    )) {
+      visit(child);
+    }
+  }
+
+  visit(tester.getSemantics(find.byType(SettingsScreen)));
+  return read;
 }
 
 Brightness _brightness(WidgetTester tester) =>
@@ -629,6 +655,57 @@ void main() {
       await _tap(tester, find.text(_en.commonTryAgain));
       expect(find.byKey(const Key('settingsName')), findsOneWidget);
     });
+  });
+
+  testWidgets('a screen reader reads the settings in the order they are '
+      'drawn: each heading before its field, a sentence after the choices it '
+      'speaks of (decision D56 (a))', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await _open(tester, _data(_view(_two())));
+    String translation(String code) =>
+        lookupAppLocalizations(Locale(code)).translationNotice;
+    expect(_readingOrder(tester), [
+      const DefaultMaterialLocalizations().backButtonTooltip,
+      '# ${_en.settingsTitle}',
+      '# ${_en.settingsNameHeader}',
+      _en.settingsNameLabel,
+      _en.settingsNameOptional,
+      '# ${_en.settingsUnitsHeader}',
+      'Fixture unit one\nFixture model\n${_en.homeDefaultUnit}',
+      'Fixture unit two\nFixture other model',
+      _en.settingsAddUnit,
+      '# ${_en.settingsDefaultHeader}',
+      'group: ',
+      'Fixture unit one\nFixture model',
+      'Fixture unit two\nFixture other model',
+      _en.settingsDefaultNoneChosen,
+      '# ${_en.settingsThemeHeader}',
+      'group: ',
+      _en.settingsThemePhone,
+      _en.settingsThemeLight,
+      _en.settingsThemeDark,
+      '# ${_en.settingsMeasurementHeader}',
+      'group: ',
+      _en.settingsMetric,
+      _en.settingsImperial,
+      _en.settingsMeasurementNotChosen,
+      _en.settingsMeasurementNote,
+      '# ${_en.settingsLanguageHeader}',
+      'group: ',
+      _en.settingsLanguagePhone(_en.settingsLanguageEnglish),
+      _en.settingsLanguageEnglish,
+      _en.settingsLanguageFrench,
+      _en.settingsLanguageSpanish,
+      translation('es'),
+      _en.settingsLanguageGerman,
+      translation('de'),
+      _en.settingsLanguagePolish,
+      translation('pl'),
+      _en.settingsLevelsLink,
+      '# ${_en.settingsRemindersHeader}',
+      _en.settingsRemindersText,
+    ]);
+    semantics.dispose();
   });
 
   testWidgets('the levels of the cell types open from the settings, and '

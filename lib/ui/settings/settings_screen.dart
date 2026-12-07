@@ -232,17 +232,23 @@ class _NameSectionState extends State<_NameSection> {
         _Header(text: texts.settingsNameHeader),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-          child: TextField(
-            key: const Key('settingsName'),
-            controller: _controller,
-            focusNode: _focus,
-            textCapitalization: TextCapitalization.words,
-            decoration: InputDecoration(
-              labelText: texts.settingsNameLabel,
-              helperText: texts.settingsNameOptional,
-              border: const OutlineInputBorder(),
+          // A node of its own, read after its heading: a field that gives
+          // its node to the section would be read before the heading above
+          // it (decision D56 (a)).
+          child: Semantics(
+            container: true,
+            child: TextField(
+              key: const Key('settingsName'),
+              controller: _controller,
+              focusNode: _focus,
+              textCapitalization: TextCapitalization.words,
+              decoration: InputDecoration(
+                labelText: texts.settingsNameLabel,
+                helperText: texts.settingsNameOptional,
+                border: const OutlineInputBorder(),
+              ),
+              onChanged: (text) => unawaited(widget.model.setName(text)),
             ),
-            onChanged: (text) => unawaited(widget.model.setName(text)),
           ),
         ),
         _outcomeBox(
@@ -619,7 +625,10 @@ class _Header extends StatelessWidget {
   }
 }
 
-/// A paragraph of the settings.
+/// A paragraph of the settings: a node of its own, so that a screen reader
+/// reads it where it is drawn, after the heading and the choices above it
+/// (decision D56 (a)); a text with no node of its own would give its words
+/// to the node of its section, read before the section's heading.
 class _Paragraph extends StatelessWidget {
   const _Paragraph({super.key, required this.text, this.style});
 
@@ -629,6 +638,9 @@ class _Paragraph extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-    child: Text(text, style: style ?? Theme.of(context).textTheme.bodyLarge),
+    child: Semantics(
+      container: true,
+      child: Text(text, style: style ?? Theme.of(context).textTheme.bodyLarge),
+    ),
   );
 }
