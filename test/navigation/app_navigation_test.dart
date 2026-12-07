@@ -16,6 +16,7 @@ import 'package:universal_ccr_checklist/navigation/routes/units_routes.dart';
 import 'package:universal_ccr_checklist/ui/disclaimer/disclaimer_gate.dart';
 import 'package:universal_ccr_checklist/ui/disclaimer/disclaimer_screen.dart';
 import 'package:universal_ccr_checklist/ui/home/home_screen.dart';
+import 'package:universal_ccr_checklist/ui/levels/levels_screen.dart';
 import 'package:universal_ccr_checklist/ui/settings/settings_screen.dart';
 import 'package:universal_ccr_checklist/ui/units/new_unit_screen.dart';
 import 'package:universal_ccr_checklist/ui/units/unit_screen.dart';
@@ -38,6 +39,7 @@ const List<Object?> _arguments = [
 const Map<String, Type> _takes = {
   HomeRoutes.home: Null,
   SettingsRoutes.settings: Null,
+  SettingsRoutes.levels: LevelsRoute,
   UnitsRoutes.newUnit: Null,
   UnitsRoutes.unit: UnitRoute,
 };
@@ -89,6 +91,7 @@ void main() {
     for (final asked in [
       '/fixture/deep/link',
       SettingsRoutes.settings,
+      SettingsRoutes.levels,
       UnitsRoutes.newUnit,
       UnitsRoutes.unit,
     ]) {
@@ -206,6 +209,33 @@ void main() {
       expect(_navigator(tester).canPop(), isFalse);
     });
   }
+
+  testWidgets('the editor of the levels opens from the settings with the '
+      'helper of its route file, logs no warning, and back comes back to the '
+      'settings, then home', (tester) async {
+    final log = RecordingLog();
+    await startApp(tester, storeWithDisclaimerSkipped(), log: log);
+    unawaited(
+      AppNavigation.openSettings(tester.element(find.byType(HomeScreen))),
+    );
+    await tester.pumpAndSettle();
+    unawaited(
+      SettingsRoutes.openLevels(
+        tester.element(find.byType(SettingsScreen)),
+        levelId: 3,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.widget<LevelsScreen>(find.byType(LevelsScreen)).levelId, 3);
+    expect(log.entries, isEmpty);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsScreen), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(_navigator(tester).canPop(), isFalse);
+  });
 
   testWidgets('a unit opened by its number is the screen of that unit', (
     tester,

@@ -259,6 +259,9 @@ void main() {
         _askFor(tester, theme);
         final semantics = tester.ensureSemantics();
         await _open(tester, screenCase);
+        // Every screen gives the shared bar, never the bar of material_ui,
+        // which cuts its title (decisions D53 (g), D55).
+        expect(find.byType(AppBar), findsNothing);
         await _wholeScreenInView(tester, settle: screenCase.settle);
 
         final context = tester.element(find.byType(screenCase.screen));
