@@ -561,14 +561,24 @@ class Refusals(unittest.TestCase):
         self.assertIn('a limit in mV of V6, which holds a number without unit', msg)
 
     def test_limit_with_a_number_on_a_value_without_number(self):
-        # The unit of the limit left undecided, so that no check of the sheets refuses it: the generator does.
+        # Check 29 (number-limit) of sheet.py refuses these first (decision D50 (a)). Decision D29: the generator
+        # refuses them too, so here checks 1 to 28 only run and the generator refuses each by itself.
         for at, line, words in (('- Limit V6: none', '- Limit V6: info when below 7 ? (Q4)\n  - Origin: PROPOSED', 'date'),
                                 ('- Limit V12: ? (Q6)', '- Limit V12: info when below 7 ? (Q6)\n  - Origin: PROPOSED',
                                  'hours and minutes'),
                                 ('- Limit V13: none', '- Limit V13: warning when above 7 months\n  - Origin: PROPOSED',
                                  'cell age from installation')):
-            with self.subTest(words):
-                self.case('sample-unit.md', at, line, f'a limit with a number on a value of type {words}')
+            with self.subTest(words), Folder() as f:
+                n = f.replace('sample-unit.md', at, line)
+                g = gen.Generator(f.path / 'sample-unit.md', ROOT, QUESTIONS)
+                g.s.check = lambda g=g: sheet.Sheet.check(g.s, upto=28)
+                with self.assertRaises(gen.Refused) as e:
+                    g.generate()
+                self.assertIn(f':{n}: refused: a limit with a number on a value of type {words}', e.exception.message())
+            with self.subTest(words + ', the whole check'), Folder() as f:
+                n = f.replace('sample-unit.md', at, line)
+                msg = self.refused(f, 'sample-unit.md', 1, '"sheet.py check" refuses the sheet')
+                self.assertIn(f':{n}: check 29.number-limit [', msg)
 
     def test_zero(self):
         self.case('sample-unit.md', '- Duration: 11 min, minimum', '- Duration: 0 min, minimum', 'the duration is zero')
@@ -1010,12 +1020,26 @@ class CorrectionRound(unittest.TestCase):
             self.assertIn(f':{line}: refused: a limit in bar of something in mV', e.exception.message())
 
     def test_the_limits_of_a_column_without_cell_types(self):
-        """Without cell-types.md the unit of a column that shows a part is "not checked" by sheet.py and not
-        compared here: the decoder compares it across the files."""
+        """Without cell-types.md the unit of a column that shows a part, and who fills that part, are "not checked"
+        by sheet.py, and the generator cannot read them either: it refuses the limit in place of writing a file
+        that the decoder may refuse (decisions D29 and D50 (a); review-sheets.md, S3)."""
         with Folder() as f:
             (f.path / 'cell-types.md').unlink()
+            line = f.line_of('sample-unit.md', '- Limit: warning when at ? (Q13) or above 23 mV')
+            self.refused(f, 'sample-unit.md', line, 'a limit of the column C1 on WP1, which cell-types.md holds, and '
+                                                    'there is no cell-types.md beside the sheet')
+            self.assertFalse((f.path / 'out/sample-unit.json').exists())
+
+    def test_a_column_that_shows_a_part_without_limits_is_written_without_cell_types(self):
+        """The refusal above is about the limits only: a column that shows a part and has no limit of its own is
+        written as before."""
+        with Folder() as f:
+            (f.path / 'cell-types.md').unlink()
+            f.replace('sample-unit.md', '- Limit: warning when at ? (Q13) or above 23 mV\n  - Origin: PROPOSED\n'
+                                        '- Printed limit: SAMPLE S1.2 "(sample bound 7)"\n- Limit: none\n  - Origin: PROPOSED\n', '')
             c1 = find(f.json('sample-unit.md'), f'{P}.C1')
-            self.assertEqual(c1['limits'][0]['number'], '23')
+            self.assertNotIn('limits', c1)
+            self.assertEqual(c1['part'], 'cell-types.WP1')
 
     def test_s3_strings_of_printed_words_and_of_references(self):
         """Printed words resolve in the transcription of their source, which a test cannot change: the address

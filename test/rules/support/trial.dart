@@ -422,6 +422,7 @@ class Trial {
     String id,
     ValueType type,
     Decided<FormatUnit?> unit, {
+    UnitBySetting? unitBySetting,
     bool required = true,
     bool perCell = false,
     String? battery,
@@ -431,6 +432,7 @@ class Trial {
     type: Known(type),
     battery: battery,
     unit: unit,
+    unitBySetting: unitBySetting,
     required: Known(required),
     perCell: perCell,
     label: const Known(null),

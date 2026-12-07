@@ -81,8 +81,8 @@ TYPES = {'number': 'number', 'choice': 'choice', 'text': 'text', 'date': 'date',
 # A unit that follows the Metric or Imperial setting: "unit": null and "unitBySetting" (checklist-format.md, "Values").
 UNIT_BY_SETTING = {'m or ft': 'depth', 'kg or lb': 'weight'}
 # The types whose value holds no number that a limit can judge (checklist-format.md, "Values", limits: "only none or
-# undecided").
-NO_NUMBER_TYPES = ('choice', 'text', 'date', 'hours and minutes', 'cell age from installation')
+# undecided"): the list of sheet.py, whose check 29 (number-limit) refuses such a limit first (decision D50 (a)).
+NO_NUMBER_TYPES = sheet.NO_NUMBER_TYPES
 ROW_KINDS = {'step': 'step', 'sub-step': 'subStep', 'note': 'note', 'reminder': 'reminder', 'header': 'header',
              'worksheet': 'worksheet'}
 FILLED = {'by the diver': 'diver', 'by the application': 'application', 'printed': 'printed'}
@@ -600,9 +600,16 @@ class Generator:
             if c.one('Part'):
                 col['part'] = self.dec(c.val('Part'), lambda x: f'{CELL_TYPES_ID}.{x}')
                 # The limits of this checklist on the part the column shows (decision D47 (8), (9)), in the unit of what
-                # that part holds in cell-types.md; without that sheet the unit is not compared here.
+                # that part holds in cell-types.md.
                 part = self.s.cell_part(c.val('Part')) if not sheet.is_qm(c.val('Part')) else None
                 unit_of = None
+                if part is None and not sheet.is_qm(c.val('Part')) and c.get('Limit'):
+                    # Without cell-types.md beside the sheet, sheet.py says "not checked" (checks 29 and 33), and the
+                    # generator cannot read what the part holds nor who fills it: a file whose column limit the decoder
+                    # may refuse is never written (decisions D29 and D50 (a)).
+                    self.refuse(c.get('Limit')[0], f'a limit of the column {c.ident} on {c.val("Part")}, which cell-types.md '
+                                                   'holds, and there is no cell-types.md beside the sheet: the unit of the '
+                                                   'part and who fills it cannot be read')
                 if part not in (None, 'missing') and part.one('Holds') is not None:
                     unit_of = self.s.holds_unit(part.one('Holds').value) or None
                 limits = self.block_limits(c, unit_of)
@@ -724,6 +731,8 @@ class Generator:
             lim = self.limit(x, unit_of=unit, printed=printed_of.get(x.n))
             if lim is None: continue
             if vtype in NO_NUMBER_TYPES and ('side' in lim or 'centre' in lim):
+                # Check 29 (number-limit) of sheet.py refuses it first (decision D50 (a)); kept here, so that no
+                # such file is ever written (decision D29).
                 self.refuse(x, f'a limit with a number on a value of type {vtype}: the format allows only "none" or '
                                '"? (Qn)" there')
             limits.append(lim)
