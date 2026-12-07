@@ -78,19 +78,25 @@ class _UnitPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final texts = AppLocalizations.of(context);
     final model = context.watch<UnitViewModel>();
-    return Scaffold(
-      appBar: ScreenBar(
-        title: texts.unitTitle,
-        titleKey: const Key('unitTitle'),
-      ),
-      body: SafeArea(
-        child: ReadingBody<UnitDetail?>(
-          state: model.state,
-          loading: texts.unitLoading,
-          readFailed: texts.unitReadFailed,
-          gone: goneText(texts, DiverRowKind.unit),
-          onRetry: () => unawaited(model.retry()),
-          ready: (context, detail) => _UnitBody(detail: detail!),
+    // While a write runs, back waits (decision D56 (e)), and no button
+    // opens another screen (see `_UnitBody`): a deletion that ends leaves
+    // this screen, never the one opened over it.
+    return PopScope<Object?>(
+      canPop: model.running == null,
+      child: Scaffold(
+        appBar: ScreenBar(
+          title: texts.unitTitle,
+          titleKey: const Key('unitTitle'),
+        ),
+        body: SafeArea(
+          child: ReadingBody<UnitDetail?>(
+            state: model.state,
+            loading: texts.unitLoading,
+            readFailed: texts.unitReadFailed,
+            gone: goneText(texts, DiverRowKind.unit),
+            onRetry: () => unawaited(model.retry()),
+            ready: (context, detail) => _UnitBody(detail: detail!),
+          ),
         ),
       ),
     );
@@ -113,9 +119,16 @@ class _UnitBody extends StatelessWidget {
       (final a, final outcome) when a == action => outcomeText(texts, outcome),
       _ => null,
     };
+    final running = model.running;
+    // While a write runs, nothing opens another screen: the screen that a
+    // deletion closes when it ends is this one, never a form opened over it
+    // with what the diver typed in it (decision D58 (b)).
+    final busy = running != null;
     return ListView(
       padding: const EdgeInsets.symmetric(vertical: 8),
       children: [
+        // Each line is a node of its own, read in the order drawn: the name
+        // first (decision D56 (a)).
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
           child: Column(
@@ -130,25 +143,23 @@ class _UnitBody extends StatelessWidget {
                   style: theme.textTheme.titleLarge,
                 ),
               ),
-              Text(
-                unitModelName(context, texts, unit),
-                style: theme.textTheme.bodyLarge,
+              HeadLine(
+                text: unitModelName(context, texts, unit),
+                textKey: const Key('unitModel'),
               ),
-              Text(
-                texts.unitCellCount(unit.cellCount),
-                key: const Key('unitCellCount'),
-                style: theme.textTheme.bodyLarge,
+              HeadLine(
+                text: texts.unitCellCount(unit.cellCount),
+                textKey: const Key('unitCellCount'),
               ),
               if (unit.options.isNotEmpty)
-                Text(
-                  texts.unitOptionsLine(
+                HeadLine(
+                  text: texts.unitOptionsLine(
                     [
                       for (final o in unit.options)
                         optionName(context, texts, o.key, o.name),
                     ].join(', '),
                   ),
-                  key: const Key('unitOptions'),
-                  style: theme.textTheme.bodyLarge,
+                  textKey: const Key('unitOptions'),
                 ),
             ],
           ),
@@ -177,24 +188,32 @@ class _UnitBody extends StatelessWidget {
             key: ValueKey('position:${position.position}'),
             unit: unit,
             position: position,
+            busy: busy,
           ),
         if (detail.removedCells.isNotEmpty) ...[
           UnitsHeader(text: texts.unitRemovedHeader),
           for (final cell in detail.removedCells)
-            _CellRow(key: ValueKey('removedCell:${cell.id}'), cell: cell),
+            _CellRow(
+              key: ValueKey('removedCell:${cell.id}'),
+              cell: cell,
+              busy: busy,
+            ),
         ],
         const SizedBox(height: 16),
         WideButton(
           key: const Key('correctUnit'),
           label: texts.unitCorrect,
-          onPressed: () =>
-              unawaited(UnitsRoutes.openUnitEdit(context, unit.id)),
+          onPressed: busy
+              ? null
+              : () => unawaited(UnitsRoutes.openUnitEdit(context, unit.id)),
         ),
         if (unit.archived) ...[
           WideButton(
             key: const Key('unarchiveUnit'),
             label: texts.unitUnarchive,
-            onPressed: () => unawaited(model.unarchive()),
+            onPressed: busy ? null : () => unawaited(model.unarchive()),
+            running: running == UnitAction.unarchive,
+            runningLabel: texts.unitSaving,
           ),
           OutcomeNotice(
             key: const Key('unarchiveOutcome'),
@@ -204,7 +223,9 @@ class _UnitBody extends StatelessWidget {
           WideButton(
             key: const Key('archiveUnit'),
             label: texts.unitArchive,
-            onPressed: () => unawaited(model.archive()),
+            onPressed: busy ? null : () => unawaited(model.archive()),
+            running: running == UnitAction.archive,
+            runningLabel: texts.unitSaving,
           ),
           OutcomeNotice(
             key: const Key('archiveOutcome'),
@@ -226,7 +247,11 @@ class _UnitBody extends StatelessWidget {
           WideButton(
             key: const Key('deleteUnit'),
             label: texts.unitDelete,
-            onPressed: () => unawaited(_delete(context, unit.name)),
+            onPressed: busy
+                ? null
+                : () => unawaited(_delete(context, unit.name)),
+            running: running == UnitAction.delete,
+            runningLabel: texts.unitDeleting,
           ),
           OutcomeNotice(
             key: const Key('deleteOutcome'),
@@ -287,12 +312,19 @@ Future<bool> confirmUnitDeletion(BuildContext context, String name) async {
 }
 
 /// One position of the unit: its cells, or the neutral line of a position
-/// with no cell, and what can be done there.
+/// with no cell, and what can be done there; nothing opens while a write of
+/// the screen runs ([busy]).
 class _Position extends StatelessWidget {
-  const _Position({super.key, required this.unit, required this.position});
+  const _Position({
+    super.key,
+    required this.unit,
+    required this.position,
+    required this.busy,
+  });
 
   final UnitSummary unit;
   final PositionToday position;
+  final bool busy;
 
   @override
   Widget build(BuildContext context) {
@@ -309,12 +341,20 @@ class _Position extends StatelessWidget {
             WideButton(
               key: ValueKey('enterCell:$p'),
               label: texts.unitEnterCell,
-              onPressed: () =>
-                  unawaited(UnitsRoutes.openNewCell(context, unit.id, p)),
+              // The button is repeated at each position (decision D56 (g)).
+              semanticsLabel: texts.unitEnterCellAt(p),
+              onPressed: busy
+                  ? null
+                  : () =>
+                        unawaited(UnitsRoutes.openNewCell(context, unit.id, p)),
             ),
         ] else ...[
           for (final cell in position.cells) ...[
-            _CellRow(key: ValueKey('cell:${cell.cell.id}'), cell: cell.cell),
+            _CellRow(
+              key: ValueKey('cell:${cell.cell.id}'),
+              cell: cell.cell,
+              busy: busy,
+            ),
             // What the home screen shows under the cell (decision D44 (x)).
             if (CellAgeWarnings.showsAnything(cell.age, CellAgeMode.home))
               CellAgeWarnings(
@@ -337,8 +377,13 @@ class _Position extends StatelessWidget {
             WideButton(
               key: ValueKey('changeCell:$p'),
               label: texts.cellChange,
-              onPressed: () =>
-                  unawaited(UnitsRoutes.openChangeCell(context, unit.id, p)),
+              // The button is repeated at each position (decision D56 (g)).
+              semanticsLabel: texts.cellChangeAt(p),
+              onPressed: busy
+                  ? null
+                  : () => unawaited(
+                      UnitsRoutes.openChangeCell(context, unit.id, p),
+                    ),
             ),
         ],
       ],
@@ -346,11 +391,13 @@ class _Position extends StatelessWidget {
   }
 }
 
-/// A cell: its position and type, its dates; a touch opens its screen.
+/// A cell: its position and type, its dates; a touch opens its screen,
+/// except while a write of the screen runs ([busy]).
 class _CellRow extends StatelessWidget {
-  const _CellRow({super.key, required this.cell});
+  const _CellRow({super.key, required this.cell, required this.busy});
 
   final CellView cell;
+  final bool busy;
 
   @override
   Widget build(BuildContext context) {
@@ -359,9 +406,7 @@ class _CellRow extends StatelessWidget {
     final installation = cell.installationDate;
     final removal = cell.removalDate;
     final lines = [
-      manufacture == null
-          ? texts.cellMadeUnknown
-          : texts.cellMadeOn(manufacture.format()),
+      cellMadeText(texts, manufacture),
       installation == null
           ? texts.cellInstalledUnknown
           : texts.cellInstalledOn(installation.format()),
@@ -380,6 +425,7 @@ class _CellRow extends StatelessWidget {
         ),
         subtitle: Text(lines.join('\n')),
         trailing: const ExcludeSemantics(child: Icon(Icons.chevron_right)),
+        enabled: !busy,
         onTap: () => unawaited(UnitsRoutes.openCell(context, cell.id)),
       ),
     );

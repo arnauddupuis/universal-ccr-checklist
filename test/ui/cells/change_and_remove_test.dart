@@ -42,6 +42,12 @@ const String _oneByOne =
     'REQUIREMENTS.md, line 132: "Cells are changed one by one: we are not '
     'supposed to change all cells at the same time."';
 
+/// PLAT-21. REQUIREMENTS.md, line 32.
+const String _draft =
+    'REQUIREMENTS.md, line 32: "On a unit that I have not validated yet, '
+    'the application shows a visible notice, for example "Draft, not '
+    'validated: do not use it for a dive"."';
+
 /// TEST FIXTURE: the moment of the clock, an invented day.
 DateTime _now() => DateTime(2026, 12, 7, 10);
 
@@ -287,6 +293,38 @@ void main() {
   });
 
   group('the removal of a cell', () {
+    testWidgets('PLAT-21 on the removal of a cell: the draft notice of its '
+        'unit is shown, as on the screen of the cell and its other forms, '
+        'and only when the repository says so (decision D56 (h); the review '
+        'wave-3-review-i-cells.md, R3). $_draft', (tester) async {
+      await _open(
+        tester,
+        fixtureCellUnits(cells: [fixtureFullCellDetail()]),
+        (c) => UnitsRoutes.openRemoveCell(c, 71),
+      );
+      // The unit 7 is not validated: its summary says to show the notice.
+      expect(fixtureFullCellDetail().unit.showsDraftNotice, isTrue);
+      expect(find.byKey(const Key('removeDraftNotice')), findsOneWidget);
+      await _open(
+        tester,
+        fixtureCellUnits(cells: [fixtureRemovedCellDetail()]),
+        (c) => UnitsRoutes.openRemoveCell(c, 77),
+      );
+      expect(find.byKey(const Key('removeDraftNotice')), findsOneWidget);
+      final sealed = fixtureCellDetail(
+        fixtureCellWith(id: 51, unitId: 5, position: 1),
+        unit: fixtureUnitWith(id: 5),
+      );
+      expect(sealed.unit.showsDraftNotice, isFalse);
+      await _open(
+        tester,
+        fixtureCellUnits(cells: [sealed]),
+        (c) => UnitsRoutes.openRemoveCell(c, 51),
+      );
+      expect(find.byType(RemoveCellScreen), findsOneWidget);
+      expect(find.byKey(const Key('removeDraftNotice')), findsNothing);
+    });
+
     testWidgets('an installed cell is removed on today by default, with no '
         'cell in its place; the screen says so and goes back', (tester) async {
       final units = await _open(

@@ -8,6 +8,9 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:universal_ccr_checklist/data/format/format_model.dart'
+    show SheetStatus;
+import 'package:universal_ccr_checklist/data/format/format_values.dart';
 import 'package:universal_ccr_checklist/data/repositories/catalogue_repository.dart';
 import 'package:universal_ccr_checklist/data/repositories/units_repository.dart';
 import 'package:universal_ccr_checklist/l10n/app_localizations.dart';
@@ -219,6 +222,39 @@ void main() {
   });
 
   group('what is sent, and what is said', () {
+    testWidgets('a model that allows several numbers of cells and gives no '
+        'default that it allows: none is chosen; "Create the unit" says '
+        'that one must be chosen, under the numbers, and writes nothing; '
+        'chosen, the unit is created with it (TEST FIXTURE: an invented '
+        'model of 3 or 4 cells whose default, 5, it does not allow; fault W7 '
+        'of the review wave-3-review-i-units.md)', (tester) async {
+      final models = [
+        CatalogueModel(
+          modelKey: 'fixture-no-default',
+          modelId: 15,
+          name: Known(LocalizedText({'en': 'Fixture no default'})),
+          defaultLanguage: 'en',
+          sheet: SheetStatus.draft,
+          showsDraftNotice: true,
+          lists: const [],
+          cellsAllowed: const [3, 4],
+          cellsByDefault: 5,
+        ),
+      ];
+      final units = await _open(tester, models: models);
+      // The only model that can be chosen is chosen.
+      expect(_countChosen(tester), isNull);
+      await typeScrolled(tester, _name, 'Fixture unit');
+      await tapScrolled(tester, _create);
+      expect(find.text(_en.unitChooseCount), findsOneWidget);
+      expect(units.added, isEmpty);
+      await tapScrolled(tester, find.byKey(const ValueKey('count:4')));
+      expect(find.text(_en.unitChooseCount), findsNothing);
+      await tapScrolled(tester, _create);
+      expect(units.added.single.cellCount, 4);
+      expect(units.added.single.modelId, 15);
+    });
+
     testWidgets('CHK-01b: the unit is created with the model, the name, the '
         'number of cells and the options chosen; its screen takes the place '
         'of the creation, and back goes home. $_ownedUnits', (tester) async {

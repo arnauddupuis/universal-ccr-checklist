@@ -1432,9 +1432,14 @@
   "@cellDateFieldLabel": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (a). The label inside a date field of the cells, under the heading that says which date and the line that gives its shape: the field writes its label and its hint on one line, which the largest text cuts when it is longer (rule R2.9 of docs/step-5/research/uiux.md)."
   },
-  "cellDateCalendar": "Open the calendar",
+  "cellDateCalendar": "Open the calendar: {name}",
   "@cellDateCalendar": {
-    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The label of the calendar button of a date field, read by the screen reader."
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The label of the calendar button of a date field, read by the screen reader; {name} is the heading of its field (cellManufactureLabel, cellInstallationLabel, cellChangeDateLabel, cellRemovalLabel, cellNewManufactureLabel), so that each button names its field (decision D56 (a)).",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   },
   "cellDateErrorEmpty": "Write a date.",
   "@cellDateErrorEmpty": {
@@ -1540,6 +1545,79 @@
   "cellSaveRemovalDate": "Save the removal date",
   "@cellSaveRemovalDate": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (a). The button that saves a corrected removal date."
+  },
+  "cellDateFieldSpoken": "{name}, {form}",
+  "@cellDateFieldSpoken": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). What the screen reader reads for a date field of the cells: {name} is the heading of the field (\"Installation date, optional\"), {form} the form of the date (cellDateHint or cellManufactureHint). A field is read by its name and what it takes, never by its form alone (decision D56 (a)). Not drawn: the heading and the form are drawn above and inside the field.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "form": {
+        "type": "String"
+      }
+    }
+  },
+  "cellMadeOnDay": "Made {date}",
+  "@cellMadeOnDay": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The manufacture date of a cell entered with its day, written YYYY-MM-DD; cellMadeOn says a date entered as a month alone (REQUIREMENTS.md, line 135: \"On my cells the manufacture date is just a year and a month, with no day (for example `2026-08`).\"). A text of its own so that each language writes a day and a month in its own words (decision D56 (h)).",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "cellDatesFromInstallationEdited": "Counted from the installation date (limit edited by you)",
+  "@cellDatesFromInstallationEdited": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Heading of an age limit counted from the installation date whose number the diver edited in the settings (decision D44 (h): \"A limit that the diver edited says so beside it\"; D40 (i)). One text, so that each language has its own order of words (decision D56 (h)); it replaces cellDatesFromInstallation followed by cellEditedLevel."
+  },
+  "cellDatesFromManufactureEdited": "Counted from the manufacture date (limit edited by you)",
+  "@cellDatesFromManufactureEdited": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Heading of an age limit counted from the manufacture date whose number the diver edited in the settings (decision D44 (h); D40 (i)). One text (decision D56 (h)); it replaces cellDatesFromManufacture followed by cellEditedLevel."
+  },
+  "unitEnterCellAt": "Enter cell {position}",
+  "@unitEnterCellAt": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). What the screen reader reads for the button \"Enter the cell\" (unitEnterCell) under the position {position} of a unit, read from the unit at run time: the screen repeats the button at each position with no cell (decision D56 (g)). Not drawn.",
+    "placeholders": {
+      "position": {
+        "type": "int"
+      }
+    }
+  },
+  "cellChangeAt": "Change cell {position}",
+  "@cellChangeAt": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). What the screen reader reads for the button \"Change the cell\" (cellChange) under the position {position} of a unit, read from the unit at run time: the screen repeats the button at each position (decision D56 (g)). Not drawn.",
+    "placeholders": {
+      "position": {
+        "type": "int"
+      }
+    }
+  },
+  "unitOptionFittedOf": "{option}: fitted",
+  "@unitOptionFittedOf": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). What the screen reader reads for the answer \"Fitted\" (unitOptionFitted) of the hardware option named {option} (its name in the model file): the forms repeat the answer for each option (decision D56 (g)). Not drawn.",
+    "placeholders": {
+      "option": {
+        "type": "String"
+      }
+    }
+  },
+  "unitOptionNotFittedOf": "{option}: not fitted",
+  "@unitOptionNotFittedOf": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). What the screen reader reads for the answer \"Not fitted\" (unitOptionNotFitted) of the hardware option named {option} (decision D56 (g)). Not drawn.",
+    "placeholders": {
+      "option": {
+        "type": "String"
+      }
+    }
+  },
+  "unitSaving": "Saving…",
+  "@unitSaving": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). In place of the label of the button of a form of a unit or of a cell, and of archive, bring back and put back, while its write runs: the button is disabled and shows that the touch was taken (decision D56 (e); rule R1.7 of docs/step-5/research/uiux.md)."
+  },
+  "unitDeleting": "Deleting…",
+  "@unitDeleting": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). In place of the label of \"Delete the unit\" or \"Delete the cell\" while the deletion runs: the button is disabled and shows that the touch was taken (decision D56 (e))."
   },
   "commonWriteFailed": "The change could not be saved.",
   "@commonWriteFailed": {

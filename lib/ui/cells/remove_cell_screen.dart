@@ -8,6 +8,7 @@ import '../../core/log/app_log.dart';
 import '../../data/repositories/units_repository.dart';
 import '../../l10n/app_localizations.dart';
 import '../../startup/application_data.dart';
+import '../common/draft_notice.dart';
 import '../common/notice_box.dart';
 import '../common/reading_body.dart';
 import '../common/refusal_texts.dart';
@@ -62,6 +63,7 @@ class _RemoveCellPage extends StatelessWidget {
     final removed = !(model.detail?.cell.installed ?? true);
     return UnsavedFormGuard(
       dirty: model.dirty,
+      busy: model.busy,
       child: Scaffold(
         appBar: ScreenBar(
           title: removed ? texts.cellCorrectRemoval : texts.cellRemove,
@@ -117,6 +119,10 @@ class _RemoveForm extends StatelessWidget {
           style: theme.textTheme.titleMedium,
         ),
         CellLine(text: texts.cellOfUnit(unit.name)),
+        // Computed by the repository, never by the screen (REQUIREMENTS.md,
+        // line 32), as on the screen of the cell and its other forms.
+        if (unit.showsDraftNotice)
+          const DraftNotice(key: Key('removeDraftNotice')),
         if (unit.archived)
           NoticeBox(
             key: const Key('removeArchived'),
@@ -145,6 +151,8 @@ class _RemoveForm extends StatelessWidget {
                 : texts.cellSaveRemovalDate,
             filled: true,
             onPressed: () => unawaited(_save(context)),
+            running: model.busy,
+            runningLabel: texts.unitSaving,
           ),
           OutcomeNotice(
             key: const Key('removalOutcome'),

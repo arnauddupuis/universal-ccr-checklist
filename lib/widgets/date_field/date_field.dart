@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/dates/calendar_date.dart';
 import '../../core/dates/parse_result.dart';
+import 'field_message_line.dart';
 
 /// Why the text of a [CalendarDateField] is not a date it accepts.
 enum DateFieldError {
@@ -75,7 +76,16 @@ const double defaultDateFieldGap = 8;
 ///
 /// The error of a typed text is shown, or updated, only when the field loses
 /// the focus or the keyboard's action key is pressed, not at each keystroke
-/// (research `docs/step-5/research/uiux.md`, R3.18).
+/// (research `docs/step-5/research/uiux.md`, R3.18). It is drawn by
+/// [DateFieldMessage]: neutral, with an icon, on as many lines as it needs,
+/// never in the red of the critical level (decision D44 (ad); rule R5.28:
+/// each colour has one meaning), and the field keeps its neutral colours
+/// while it shows it. The screen reader reads it with the field.
+///
+/// The label and the hint take the lines they need: neither is cut at a
+/// large text size (rule R2.9: no clipped text). A screen reader reads the
+/// field by [semanticsLabel] when the caller gives it (what the date is,
+/// whether it may be empty, and its form), else by [label].
 ///
 /// Texts: the label, the hint, the error messages and the calendar button's
 /// label come from the caller. The calendar dialog is Material's
@@ -102,6 +112,7 @@ class CalendarDateField extends StatefulWidget {
     required this.hint,
     required this.errorMessage,
     required this.calendarButtonLabel,
+    this.semanticsLabel,
     this.earliest,
     this.latest,
     this.minTouchTarget = kMinInteractiveDimension,
@@ -140,8 +151,14 @@ class CalendarDateField extends StatefulWidget {
   /// The message shown for each reason a text is refused.
   final String Function(DateFieldError error) errorMessage;
 
-  /// The label of the button that opens the calendar, read by screen readers.
+  /// The label of the button that opens the calendar, read by screen readers:
+  /// it names the field when a screen holds several date fields.
   final String calendarButtonLabel;
+
+  /// What a screen reader reads for the field in place of [label] and
+  /// [hint], or null to read them: the name of the date, whether it may be
+  /// empty, and its form ("Installation date, optional, YYYY-MM-DD").
+  final String? semanticsLabel;
 
   /// The earliest date accepted, or null for no limit.
   final CalendarDate? earliest;
@@ -354,26 +371,48 @@ class _CalendarDateFieldState extends State<CalendarDateField> {
     _checkLimits();
     final target = widget.minTouchTarget;
     final error = _shownError;
+    final message = error == null ? null : widget.errorMessage(error);
+    final spoken = widget.semanticsLabel;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
           child: ConstrainedBox(
             constraints: BoxConstraints(minHeight: target),
-            child: TextField(
-              controller: _controller,
-              focusNode: _focusNode,
-              keyboardType: TextInputType.datetime,
-              textInputAction: TextInputAction.done,
-              inputFormatters: [_allowed],
-              autocorrect: false,
-              enableSuggestions: false,
-              onChanged: _onTextChanged,
-              onSubmitted: _onSubmitted,
-              decoration: InputDecoration(
-                labelText: widget.label,
-                hintText: widget.hint,
-                errorText: error == null ? null : widget.errorMessage(error),
+            child: DateFieldMessage.neutralTheme(
+              context,
+              child: DateFieldMessage.readWithField(
+                // The name is read first, before the error: the label drawn
+                // in the field is not read a second time.
+                name: spoken ?? widget.label,
+                message: message,
+                field: TextField(
+                  controller: _controller,
+                  focusNode: _focusNode,
+                  keyboardType: TextInputType.datetime,
+                  textInputAction: TextInputAction.done,
+                  inputFormatters: [_allowed],
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  onChanged: _onTextChanged,
+                  onSubmitted: _onSubmitted,
+                  decoration: InputDecoration(
+                    // A widget, not labelText: labelText is cut to one line.
+                    label: ExcludeSemantics(child: Text(widget.label)),
+                    // A widget, not hintText: hintText is cut to the
+                    // lines of the field, one.
+                    hint: ExcludeSemantics(
+                      excluding: spoken != null,
+                      child: Text(
+                        widget.hint,
+                        style: DateFieldMessage.hintStyle(context),
+                      ),
+                    ),
+                    error: message == null
+                        ? null
+                        : DateFieldMessage(text: message),
+                  ),
+                ),
               ),
             ),
           ),
@@ -388,4 +427,75 @@ class _CalendarDateFieldState extends State<CalendarDateField> {
       ],
     );
   }
+}
+
+/// The message under a date field that refuses its text, drawn by
+/// [FieldMessageLine], the look of the messages of the forms (decision D56
+/// (c)): a neutral line with the icon of the neutral notices, in the colour
+/// of the text, never in the red of the critical level (decision D44 (ad);
+/// rule R5.28 of docs/step-5/research/uiux.md), on as many lines as it needs
+/// (rule R2.9: no clipped text).
+///
+/// What is drawn is not read: the field reads the message in its own node
+/// ([readWithField]), so that a screen reader reads it once.
+class DateFieldMessage extends StatelessWidget {
+  /// Says [text].
+  const DateFieldMessage({super.key, required this.text});
+
+  /// Why the text is refused.
+  final String text;
+
+  /// [child], a text field, drawn with no colour of error: its border, its
+  /// label and its cursor keep the neutral colours of the theme while it
+  /// shows a message (`InputDecorator` draws them in `colorScheme.error`).
+  static Widget neutralTheme(BuildContext context, {required Widget child}) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Theme(
+      data: theme.copyWith(
+        colorScheme: scheme.copyWith(
+          error: scheme.onSurface,
+          onError: scheme.surface,
+        ),
+      ),
+      child: child,
+    );
+  }
+
+  /// The text [field] as a screen reader reads it: by its [name] (null: by
+  /// the label drawn in the field), then the [message] under it, in the
+  /// same node, read once; the drawn message is not a node of its own.
+  ///
+  /// While it shows a message, the node is a live region, so that the
+  /// message is announced when it appears or changes, as the messages of
+  /// the forms are (`FieldMessage`). The message is in the label of the
+  /// node, not in its hint: Flutter announces a live region when its label
+  /// changes, not its hint (the Android bridge of the engine,
+  /// AccessibilityBridge.java, `IS_LIVE_REGION && didChangeLabel()`), and
+  /// Android reads the label and the hint of a text field together
+  /// (BaseRoleConfigurator.java, `setHintText(getTextFieldHint())`).
+  static Widget readWithField({
+    required String? name,
+    required String? message,
+    required Widget field,
+  }) => Semantics(
+    label: name,
+    liveRegion: message != null,
+    child: Semantics(label: message, child: field),
+  );
+
+  /// The style of the hint of a text field, as `InputDecorator` draws a
+  /// hintText (material_ui 1.12.0, `input_decorator.dart`, the hint style of
+  /// Material 3): `bodyLarge` in `onSurfaceVariant`.
+  static TextStyle? hintStyle(BuildContext context) {
+    final theme = Theme.of(context);
+    return theme.inputDecorationTheme.hintStyle ??
+        theme.textTheme.bodyLarge?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+        );
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      ExcludeSemantics(child: FieldMessageLine(text: text));
 }

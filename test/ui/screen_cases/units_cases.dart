@@ -279,6 +279,43 @@ final List<ScreenCase> cellsCases = [
       await tapScrolled(tester, find.byKey(const Key('saveCell')));
     },
   ),
+  // A refused date in each kind of date field: its message is never cut at
+  // the largest text (decision D56 (b)). TEST FIXTURES: the typed texts,
+  // the longest messages of each field (a part of the date, the form).
+  ScreenCase(
+    name: 'a new cell, a refused installation date said under its field',
+    screen: CellFormScreen,
+    data: () => _cells(units: [fixtureFullUnitDetail()]),
+    open: (tester) async {
+      await _from((c) => UnitsRoutes.openNewCell(c, 7, 3))(tester);
+      await typeScrolled(
+        tester,
+        find.descendant(
+          of: find.byKey(const Key('cellInstalled')),
+          matching: find.byType(TextField),
+        ),
+        '2026-04-31',
+      );
+      await tapScrolled(tester, find.byKey(const Key('saveCell')));
+    },
+  ),
+  ScreenCase(
+    name: 'a new cell, a refused manufacture date said under its field',
+    screen: CellFormScreen,
+    data: () => _cells(units: [fixtureFullUnitDetail()]),
+    open: (tester) async {
+      await _from((c) => UnitsRoutes.openNewCell(c, 7, 3))(tester);
+      await typeScrolled(
+        tester,
+        find.descendant(
+          of: find.byKey(const Key('cellMade')),
+          matching: find.byType(TextField),
+        ),
+        '2026-1',
+      );
+      await tapScrolled(tester, find.byKey(const Key('saveCell')));
+    },
+  ),
   ScreenCase(
     name: 'a new cell, a refusal said under the button',
     screen: CellFormScreen,

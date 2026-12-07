@@ -58,6 +58,10 @@ String cellManufactureError(
 ) => switch (error) {
   ManufactureDateError.empty => texts.cellDateErrorEmpty,
   ManufactureDateError.wrongShape => texts.cellManufactureErrorShape,
+  // The same words as the installation date: the part that is wrong.
+  ManufactureDateError.yearOutOfRange => texts.cellDateErrorYear,
+  ManufactureDateError.monthOutOfRange => texts.cellDateErrorMonth,
+  ManufactureDateError.dayOutOfRange => texts.cellDateErrorDay,
   // The only latest date of the cells is today (decision D43 (s)).
   ManufactureDateError.afterLatest => texts.cellDateErrorAfterToday,
 };
@@ -75,6 +79,11 @@ bool madeAfter(ManufactureDate? made, CalendarDate? installed) =>
 /// [latest] (today: decision D43 (s)), none before [earliest]. The heading
 /// stands above the field and wraps; the field itself is labelled with the
 /// shape of the date, which holds on one line at the largest text.
+///
+/// A screen reader reads the field by its name, then its form
+/// ("Installation date, optional, YYYY-MM-DD"), never by its form alone; its
+/// calendar button names the field; a [message] of the screen about the
+/// date (a `FieldMessage`) is read with it, in one node.
 class CellDateField extends StatelessWidget {
   /// The field of [value] under [heading].
   const CellDateField({
@@ -85,6 +94,7 @@ class CellDateField extends StatelessWidget {
     required this.allowEmpty,
     required this.latest,
     this.earliest,
+    this.message,
   });
 
   /// What the date is.
@@ -105,44 +115,40 @@ class CellDateField extends StatelessWidget {
   /// The earliest date accepted, or null.
   final CalendarDate? earliest;
 
+  /// What the screen says about the date under the field, or null.
+  final String? message;
+
   @override
   Widget build(BuildContext context) {
     final texts = AppLocalizations.of(context);
     final first = earliest;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        UnitsHeader(text: heading),
-        // The shape of the date stands under the heading, where it wraps:
-        // the label and the hint inside the field are one line each, which
-        // the largest text cuts when they are longer than a short word (rule
-        // R2.9 of docs/step-5/research/uiux.md).
-        CellLine(text: texts.cellDateHint),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-          child: CalendarDateField(
-            value: value,
-            onChanged: onChanged,
-            allowEmpty: allowEmpty,
-            label: texts.cellDateFieldLabel,
-            hint: texts.cellDateFieldLabel,
-            errorMessage: (error) =>
-                cellDateError(texts, error, earliest: earliest),
-            calendarButtonLabel: texts.cellDateCalendar,
-            latest: latest,
-            // A limit after the latest one would make the field assert:
-            // the refusal of the repository stays the backstop then.
-            earliest: first == null || first.isAfter(latest) ? null : first,
-          ),
-        ),
-      ],
+    final said = message;
+    return _DateFieldNode(
+      heading: heading,
+      form: texts.cellDateHint,
+      message: said,
+      field: CalendarDateField(
+        value: value,
+        onChanged: onChanged,
+        allowEmpty: allowEmpty,
+        label: texts.cellDateFieldLabel,
+        hint: texts.cellDateFieldLabel,
+        semanticsLabel: texts.cellDateFieldSpoken(heading, texts.cellDateHint),
+        errorMessage: (error) =>
+            cellDateError(texts, error, earliest: earliest),
+        calendarButtonLabel: texts.cellDateCalendar(heading),
+        latest: latest,
+        // A limit after the latest one would make the field assert:
+        // the refusal of the repository stays the backstop then.
+        earliest: first == null || first.isAfter(latest) ? null : first,
+      ),
     );
   }
 }
 
 /// The manufacture date field of the cells under its [heading]: YYYY-MM or
 /// YYYY-MM-DD (REQUIREMENTS.md, line 135), may be empty, no day or month
-/// after [latest] (today: decision D43 (s)).
+/// after [latest] (today: decision D43 (s)). Read as [CellDateField] is.
 class CellManufactureField extends StatelessWidget {
   /// The field of [value] under [heading].
   const CellManufactureField({
@@ -151,6 +157,7 @@ class CellManufactureField extends StatelessWidget {
     required this.value,
     required this.onChanged,
     required this.latest,
+    this.message,
   });
 
   /// What the date is.
@@ -165,26 +172,71 @@ class CellManufactureField extends StatelessWidget {
   /// The latest date accepted: today.
   final CalendarDate latest;
 
+  /// What the screen says about the date under the field, or null.
+  final String? message;
+
   @override
   Widget build(BuildContext context) {
     final texts = AppLocalizations.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        UnitsHeader(text: heading),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-          child: ManufactureDateField(
-            value: value,
-            onChanged: onChanged,
-            allowEmpty: true,
-            hint: texts.cellManufactureHint,
-            errorMessage: (error) => cellManufactureError(texts, error),
-            calendarButtonLabel: texts.cellDateCalendar,
-            latest: latest,
-          ),
+    return _DateFieldNode(
+      heading: heading,
+      form: null,
+      message: message,
+      field: ManufactureDateField(
+        value: value,
+        onChanged: onChanged,
+        allowEmpty: true,
+        hint: texts.cellManufactureHint,
+        semanticsLabel: texts.cellDateFieldSpoken(
+          heading,
+          texts.cellManufactureHint,
         ),
-      ],
+        errorMessage: (error) => cellManufactureError(texts, error),
+        calendarButtonLabel: texts.cellDateCalendar(heading),
+        latest: latest,
+      ),
+    );
+  }
+}
+
+/// A date field of the cells as ONE node for the screen reader: the field,
+/// read by its name and its form (the [heading] and the [form] drawn above
+/// it are not read again), its calendar button and its error under it, and
+/// the [message] of the screen about the date.
+class _DateFieldNode extends StatelessWidget {
+  const _DateFieldNode({
+    required this.heading,
+    required this.form,
+    required this.message,
+    required this.field,
+  });
+
+  final String heading;
+  final String? form;
+  final String? message;
+  final Widget field;
+
+  @override
+  Widget build(BuildContext context) {
+    final shape = form;
+    final said = message;
+    return Semantics(
+      container: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ExcludeSemantics(child: UnitsHeader(text: heading)),
+          // The shape of the date stands under the heading, where it wraps:
+          // the label inside the field is one short word, so that it holds
+          // at the largest text (rule R2.9 of docs/step-5/research/uiux.md).
+          if (shape != null) ExcludeSemantics(child: CellLine(text: shape)),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: field,
+          ),
+          if (said != null) FieldMessage(text: said),
+        ],
+      ),
     );
   }
 }
