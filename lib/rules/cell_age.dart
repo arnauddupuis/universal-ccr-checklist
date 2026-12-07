@@ -6,6 +6,7 @@
 library;
 
 import '../core/dates/calendar_date.dart';
+import '../core/numbers/exact_decimal.dart';
 import '../data/format/format_model.dart';
 import '../data/format/format_values.dart';
 import 'calendar.dart';
@@ -20,6 +21,19 @@ const List<Quantity> ageQuantities = [
   Quantity.ageFromInstallation,
   Quantity.ageFromManufacture,
 ];
+
+/// Whether [number], in [unit], the number of a level of [quantity], is one
+/// that the calendar cannot count: a level of an age quantity whose number
+/// is not a whole number of months or of years (rule 9 of R7; a number with
+/// decimals that are all zero is whole). The rules say
+/// [NotJudgedReason.notWholeCalendarCount] for it, after they checked that
+/// [unit] is a unit of [quantity]; the editor of the levels refuses it by
+/// this same test, so that the two cannot differ (decision D45 (g)).
+bool isNotWholeCalendarCount(
+  Quantity quantity,
+  FormatUnit unit,
+  ExactDecimal number,
+) => ageQuantities.contains(quantity) && CalendarCount.of(number, unit) == null;
 
 /// The age warnings of [cell], of type [typeKey], at [date], on a unit with
 /// [hardwareOptions]: at most one warning per age quantity (the highest
@@ -304,10 +318,11 @@ Object? _judgeLevel(
   if (!level.quantity.units.contains(unit)) {
     return const LimitUnjudged(Because(NotJudgedReason.unitsDiffer));
   }
-  final count = CalendarCount.of(bound.number.valueOrNull!, unit);
-  if (count == null) {
+  final number = bound.number.valueOrNull!;
+  if (isNotWholeCalendarCount(level.quantity, unit, number)) {
     return const LimitUnjudged(Because(NotJudgedReason.notWholeCalendarCount));
   }
+  final count = CalendarCount.of(number, unit)!;
   final spec = AppliedLimitSpec(
     key: level.id,
     form: LimitForm.bound,
@@ -784,10 +799,11 @@ AgeSchedule? _datesOfLevel(
   if (!level.quantity.units.contains(unit)) {
     return const AgeNotDated(Because(NotJudgedReason.unitsDiffer));
   }
-  final count = CalendarCount.of(bound.number.valueOrNull!, unit);
-  if (count == null) {
+  final number = bound.number.valueOrNull!;
+  if (isNotWholeCalendarCount(level.quantity, unit, number)) {
     return const AgeNotDated(Because(NotJudgedReason.notWholeCalendarCount));
   }
+  final count = CalendarCount.of(number, unit)!;
   // A part left open whose answers move every day of the level: the side,
   // the hardware, the cell type in a file of several types (decision D37:
   // a date is given only where every answer gives the same date; decision

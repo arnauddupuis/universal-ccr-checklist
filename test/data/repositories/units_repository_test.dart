@@ -22,7 +22,8 @@ import 'package:universal_ccr_checklist/data/format/format_model.dart'
     show WarningLevel;
 import 'package:universal_ccr_checklist/data/format/format_values.dart';
 import 'package:universal_ccr_checklist/data/repositories/current_cell_types.dart';
-import 'package:universal_ccr_checklist/data/repositories/level_editor.dart';
+import 'package:universal_ccr_checklist/data/repositories/level_editor.dart'
+    show DatabaseLevelEditor;
 import 'package:universal_ccr_checklist/data/repositories/run_closer.dart'
     show runCellOf;
 import 'package:universal_ccr_checklist/data/repositories/run_starter.dart';
@@ -458,9 +459,9 @@ void main() {
       final level = (await fx.database.currentLevels())
           .singleWhere((l) => l.levelKey == 'cell-types.LV21')
           .id!;
-      await LevelEditor(
-        database: fx.database,
-        content: fx.content,
+      await DatabaseLevelEditor(
+        fx.database,
+        fx.content,
       ).editNumber(level, ExactDecimal.parse('5'));
       final after = _ageIn(await repository.unitsToday(_today), cell);
       expect(after, await fx.expectedAge(cell, _today));

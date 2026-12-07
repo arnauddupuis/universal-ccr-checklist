@@ -7,9 +7,9 @@ import 'package:universal_ccr_checklist/data/repositories/diver_refusal.dart';
 
 void main() {
   test('every refusal of the layer is placed: the eight that the writes of '
-      'units, cells and settings meet, each to its own value, and the three '
-      'that belong to the editor of the levels and to the scheduler to '
-      'none', () {
+      'units, cells and settings meet and the two of the editor of the '
+      'levels (decision D45 (e)), each to its own value, and the one that '
+      'belongs to the scheduler to none', () {
     const expected = {
       Refusal.runInProgress: DiverRefusal.runInProgress,
       Refusal.valuesPointToCell: DiverRefusal.valuesPointToCell,
@@ -19,9 +19,9 @@ void main() {
       Refusal.cellBeyondCount: DiverRefusal.cellBeyondCount,
       Refusal.removalBeforeInstallation: DiverRefusal.removalBeforeInstallation,
       Refusal.cellsOverlap: DiverRefusal.cellsOverlap,
-      Refusal.notShipped: null,
+      Refusal.notShipped: DiverRefusal.levelNotShipped,
       Refusal.shownAlready: null,
-      Refusal.levelNotDecided: null,
+      Refusal.levelNotDecided: DiverRefusal.levelNotDecided,
     };
     expect(expected.keys.toSet(), Refusal.values.toSet());
     for (final refusal in Refusal.values) {

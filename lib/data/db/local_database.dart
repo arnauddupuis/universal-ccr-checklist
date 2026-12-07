@@ -301,9 +301,9 @@ enum Refusal {
   /// installation of the next on the same day do not overlap.
   cellsOverlap,
 
-  /// The shipped level is not decided by its sheet: its number is not
-  /// edited (decision D40 (i): "A level that the sheet has not decided cannot
-  /// be edited"; decision D41 (d)).
+  /// The shipped level is not decided by its sheet, its limit or its cell
+  /// type: its number is not edited (decision D40 (i): "A level that the
+  /// sheet has not decided cannot be edited"; decisions D41 (d), D45 (h)).
   levelNotDecided,
 }
 
@@ -2139,8 +2139,8 @@ abstract interface class LocalDatabase {
   /// edit (decision D41 (d)): [limit] must be of the form of the shipped
   /// limit, with its warning level, its side, whether its number (or its
   /// distance) raises the level, and its unit. A level that the sheet left
-  /// undecided, and the limit of a part of a worksheet definition, are not
-  /// edited. The edit is made for the shipped place (what the level applies
+  /// undecided, its limit or its cell type (decision D45 (h)), and the limit
+  /// of a part of a worksheet definition, are not edited. The edit is made for the shipped place (what the level applies
   /// to, its cell type, its quantity), which the seeding then leaves as it
   /// is; it applies to a run only while the shipped level at that place is
   /// decided with the warning level, the side, the edge and the unit of the
@@ -2148,8 +2148,8 @@ abstract interface class LocalDatabase {
   /// started with (decision D40 (h)): an edit applies from the next run.
   ///
   /// Throws a [StateError] when there is no such level; a
-  /// [RefusalException] ([Refusal.levelNotDecided]) when the shipped limit
-  /// is undecided; an [ArgumentError], before anything is written, when
+  /// [RefusalException] ([Refusal.levelNotDecided]) when the shipped limit,
+  /// or the cell type it applies to, is undecided; an [ArgumentError], before anything is written, when
   /// [shipped] is not of that level (another key) or of a cell type that the
   /// database does not hold, for a limit that is not a bound or a tolerance,
   /// a shipped limit that is the limit of a part, a limit that differs from

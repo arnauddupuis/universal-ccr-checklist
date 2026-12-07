@@ -483,6 +483,16 @@ class DriftLocalDatabase implements LocalDatabase {
       case BoundLevel() || ToleranceLevel():
         break;
     }
+    // The place of a level is part of what the sheet decides: a level whose
+    // cell type the sheet left open is not edited either (decision D45 (h),
+    // D44 (l)).
+    if (shipped.scope == LevelScope.undecided) {
+      throw const RefusalException(
+        Refusal.levelNotDecided,
+        'the cell type of this level is not decided by its sheet: it is not '
+        'edited',
+      );
+    }
     if (!sameButTheNumbers(shipped.limit, limit)) {
       throw ArgumentError(
         'only the number of a level is edited: its form, warning level, '

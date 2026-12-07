@@ -3,7 +3,9 @@
 // of lib/ui, lib/navigation or lib/widgets imports a file of lib/data/db,
 // and the edit of a level, which trusts the shipped level its caller gives
 // (`LocalDatabase.editLevel`, `resetLevel`), is called by `LevelEditor`
-// alone.
+// alone. The editor itself hands no layer out (decision D45 (d)): a file of
+// the screens that reads a database through it does not compile, which the
+// analysis of tools/check.sh refuses.
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -82,6 +84,29 @@ List<String> levelWriters(Map<String, String> files) => [
       path,
 ]..sort();
 
+/// A name declared with the type of the layer or of the shipped content: a
+/// field, a getter, a parameter, a method that returns one.
+final _layerTyped = RegExp(
+  r'\b(?:LocalDatabase|ShippedContent)\b\??>?\??\s+(?:get\s+)?([A-Za-z_]\w*)',
+);
+
+/// The public names of [text] (a file of the editor of the levels) declared
+/// with the type of the layer or of the shipped content: none may be
+/// (decision D45 (d)).
+List<String> publicLayerNames(String text) => [
+  for (final m in _layerTyped.allMatches(_code(text)))
+    if (!m.group(1)!.startsWith('_')) m.group(1)!,
+];
+
+/// What the export of the layer in [text] shows, by name.
+Set<String> _layerExports(String text) => {
+  for (final m in RegExp(
+    r"export\s+'\.\./db/local_database\.dart'\s+show([^;]*);",
+  ).allMatches(text))
+    for (final name in m.group(1)!.split(','))
+      if (name.trim().isNotEmpty) name.trim(),
+};
+
 Map<String, String> _lib() => {
   for (final f in Directory('lib').listSync(recursive: true).whereType<File>())
     if (f.path.endsWith('.dart'))
@@ -147,6 +172,48 @@ void main() {
         'lib/reminders/x.dart': "import '../data/db/local_database.dart';",
         'lib/startup/x.dart': "import '../data/db/local_database.dart';",
       }),
+      isEmpty,
+    );
+  });
+
+  test('the editor of the levels gives no layer to a screen: it is an '
+      'interface, its implementation keeps the database and the shipped '
+      'content private, and it exports no refusal of the layer (decision D45 '
+      '(d) and (e)); the probes a and d of the review of the writes, which '
+      'read LevelEditor.database, no longer compile', () {
+    final editor = File('lib/data/repositories/level_editor.dart')
+        .readAsStringSync();
+    expect(editor, contains('abstract interface class LevelEditor'));
+    expect(publicLayerNames(editor), isEmpty);
+    expect(_layerTyped.hasMatch(_code(editor)), isTrue);
+    final exported = _layerExports(editor);
+    expect(exported, contains('BoundLevel'));
+    for (final name in [
+      'LocalDatabase',
+      'Refusal',
+      'RefusalException',
+      'ConstraintViolationException',
+    ]) {
+      expect(exported, isNot(contains(name)), reason: name);
+    }
+    // A public field, a getter, a parameter that would hand the layer out
+    // are seen; private ones and comments are not.
+    for (final text in [
+      'final LocalDatabase database;',
+      'LocalDatabase get database => _database;',
+      'ShippedContent? get content => _content;',
+      'Future<LocalDatabase> database() async => _database;',
+      'Editor({required LocalDatabase database});',
+    ]) {
+      expect(publicLayerNames(text), isNotEmpty, reason: text);
+    }
+    expect(
+      publicLayerNames(
+        'final LocalDatabase _database;\n'
+        'final ShippedContent _content;\n'
+        '/// The LocalDatabase database is private.\n'
+        'Editor(this._database, this._content);',
+      ),
       isEmpty,
     );
   });

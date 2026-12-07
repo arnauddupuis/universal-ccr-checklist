@@ -53,6 +53,14 @@ enum DiverRefusal {
   /// D41 (b)).
   cellsOverlap,
 
+  /// The level is no longer shipped by the installed application: it has no
+  /// shipped value to edit or to go back to (the editor of the levels).
+  levelNotShipped,
+
+  /// The level is not decided by its sheet, its limit or its cell type: its
+  /// number is not edited (decisions D40 (i), D41 (d), D45 (h)).
+  levelNotDecided,
+
   // ---------------------------------- checked by the repository before a write
 
   /// The name of a unit is empty once its spaces are cut (decision D43 (q)).
@@ -76,6 +84,15 @@ enum DiverRefusal {
   /// A cell type that a new cell, or a corrected or changed cell, cannot
   /// take: it is retired, or the installed application does not ship it.
   cellTypeNotOffered,
+
+  /// A number of months or of years that is not whole, for a level counted
+  /// on the calendar: the rules could not count it (decision D44 (m), D45
+  /// (g); the test of the rules, `isNotWholeCalendarCount`).
+  notWholeCount,
+
+  /// A number that the checklist file format cannot write (a sign, or more
+  /// characters or digits than it allows), so that no run could freeze it.
+  numberNotStorable,
 }
 
 /// A write of the diver's data was refused for [refusal]; nothing was
@@ -161,11 +178,9 @@ Future<T> withRowOf<T>(
 }
 
 /// The refusal of the repositories for the [refusal] of the database layer,
-/// or null for the three that no write of the repositories of the diver's
-/// data can meet ([Refusal.notShipped] and [Refusal.levelNotDecided], which
-/// belong to the editor of the levels, and [Refusal.shownAlready], which
-/// belongs to the scheduler of the reminders): a caller rethrows those as
-/// they are.
+/// or null for the one that no write of the repositories of the diver's data
+/// can meet ([Refusal.shownAlready], which belongs to the scheduler of the
+/// reminders): a caller rethrows it as it is.
 ///
 /// The switch has no default: a value added to [Refusal] does not compile
 /// here until it is placed.
@@ -178,9 +193,9 @@ DiverRefusal? diverRefusalOf(Refusal refusal) => switch (refusal) {
   Refusal.cellBeyondCount => DiverRefusal.cellBeyondCount,
   Refusal.removalBeforeInstallation => DiverRefusal.removalBeforeInstallation,
   Refusal.cellsOverlap => DiverRefusal.cellsOverlap,
-  Refusal.notShipped => null,
+  Refusal.notShipped => DiverRefusal.levelNotShipped,
   Refusal.shownAlready => null,
-  Refusal.levelNotDecided => null,
+  Refusal.levelNotDecided => DiverRefusal.levelNotDecided,
 };
 
 /// Runs [write] and turns a [RefusalException] of the layer into a

@@ -26,7 +26,7 @@ import 'package:universal_ccr_checklist/data/format/format_model.dart'
     show CellTypesFile, Quantity, WarningLevel;
 import 'package:universal_ccr_checklist/data/repositories/current_cell_types.dart';
 import 'package:universal_ccr_checklist/data/repositories/level_editor.dart'
-    show BoundLevel, LevelEdit, LevelEditor;
+    show BoundLevel, DatabaseLevelEditor, LevelEdit;
 import 'package:universal_ccr_checklist/data/repositories/run_closer.dart'
     show runCellOf;
 import 'package:universal_ccr_checklist/data/repositories/units_repository.dart';
@@ -297,7 +297,7 @@ void main() {
     expect(ages.where((a) => a.warnings.isEmpty), isNotEmpty);
 
     // After an edit of the number of a level of an age from installation.
-    final editor = LevelEditor(database: database, content: fx.content);
+    final editor = DatabaseLevelEditor(database, fx.content);
     final edited = (await editor.levels()).firstWhere(
       (l) =>
           l.editable && l.stored.quantity == Quantity.ageFromInstallation.wire,
@@ -330,9 +330,9 @@ void main() {
       ),
     );
     expect(
-      (await LevelEditor(
-        database: database,
-        content: later.content,
+      (await DatabaseLevelEditor(
+        database,
+        later.content,
       ).level(edited.stored.id!)).edit,
       LevelEdit.setAside,
     );

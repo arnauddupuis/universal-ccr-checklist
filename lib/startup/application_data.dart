@@ -76,7 +76,9 @@ abstract interface class CellRulesData {
 /// The database layer itself is not handed out (decision D43 (p)): the
 /// screens reach the edit of a level only through [LevelEditor], never
 /// through the layer, which trusts the shipped level its caller gives it
-/// (decision D42 (d)); a test of the sources holds it.
+/// (decision D42 (d)); a test of the sources holds it. [LevelEditor] is an
+/// interface that gives neither the database nor the shipped content
+/// (decision D45 (d)).
 abstract interface class DiverData {
   /// The units and the cells, once the database is open and seeded. Throws
   /// an [ApplicationDataException] when it cannot be opened.
@@ -121,7 +123,8 @@ class OpenedData {
   /// The cell types file as it applies now.
   final CurrentCellTypes currentCellTypes;
 
-  /// The editor of the levels of the cell types.
+  /// The editor of the levels of the cell types, for the screens: it gives
+  /// neither [database] nor [content] (decision D45 (d)).
   final LevelEditor levelEditor;
 
   /// The units and the cells, for the screens.
@@ -246,7 +249,7 @@ class DatabaseApplicationData
         ),
         seeding: seeding,
         currentCellTypes: currentCellTypes,
-        levelEditor: LevelEditor(database: database, content: content),
+        levelEditor: DatabaseLevelEditor(database, content),
         units: units,
         diverSettings: DatabaseDiverSettingsRepository(
           database: database,

@@ -2,6 +2,7 @@
 // the invented files of test/data/format/fixtures.dart, seeded into a file
 // of this machine. Every number is an invented TEST FIXTURE: none is a level
 // of a real cell.
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -11,6 +12,8 @@ import 'package:universal_ccr_checklist/core/numbers/exact_decimal.dart';
 import 'package:universal_ccr_checklist/data/db/local_database.dart';
 import 'package:universal_ccr_checklist/data/format/format_model.dart'
     as format;
+import 'package:universal_ccr_checklist/data/format/format_encoder.dart'
+    show formatJsonText;
 import 'package:universal_ccr_checklist/data/format/format_values.dart'
     show Known;
 import 'package:universal_ccr_checklist/data/format/shared_decoders.dart'
@@ -21,6 +24,9 @@ import 'package:universal_ccr_checklist/data/seeding/frozen_copies.dart';
 import 'package:universal_ccr_checklist/data/seeding/seeding.dart'
     show shippedRowsOf;
 import 'package:universal_ccr_checklist/data/seeding/shipped_content.dart';
+import 'package:universal_ccr_checklist/rules/calendar.dart' show CalendarCount;
+import 'package:universal_ccr_checklist/rules/cell_age.dart'
+    show isNotWholeCalendarCount;
 
 import '../db/support.dart'
     show databaseFile, openIn, shippedAsStored, testFolder;
@@ -28,15 +34,27 @@ import '../seeding/seeding_test.dart'
     show definitionsOfModel, levelOf, modelOf, seedFiles;
 import '../seeding/support.dart';
 
-/// Throws a [RefusalException] for [refusal].
+/// Throws a [RefusalException] of the layer for [refusal].
 Matcher _refused(Refusal refusal) => throwsA(
   isA<RefusalException>().having((e) => e.refusal, 'refusal', refusal),
 );
+
+/// Throws the refusal of the editor [refusal], the one type that a screen
+/// meets (decision D45 (e)).
+Matcher _diverRefused(DiverRefusal refusal) =>
+    throwsA(DiverRefusedException(refusal));
+
+/// Throws that the level [id] is gone (decision D45 (f)).
+Matcher _gone(int id) => throwsA(DiverRowGoneException(DiverRowKind.level, id));
 
 /// The invented cell types file with the limit of its level [index] (LV1 is
 /// 0, LV5 is 4) changed at [path] to [value]: a TEST FIXTURE.
 Map<String, Object?> _changed(int index, String path, Object? value) =>
     mutate(cellTypesJson(), '\$.levels[$index].limit.$path', value);
+
+/// [json] with plain lists and maps, that any value can be put in.
+Map<String, Object?> _plain(Map<String, Object?> json) =>
+    jsonDecode(jsonEncode(json)) as Map<String, Object?>;
 
 /// A database seeded with the invented files, a unit of the model `trial`
 /// and its list `trial.L1`.
@@ -48,7 +66,7 @@ class _Seeded {
   final int definition;
   final Directory dir;
 
-  LevelEditor get editor => LevelEditor(database: db, content: content);
+  LevelEditor get editor => DatabaseLevelEditor(db, content);
 
   Future<void> reseed(List<ShippedFile> files) async {
     final (seeded, _) = await seedFiles(db, files);
@@ -169,7 +187,7 @@ void main() {
     expect(lv4.limit, const UndecidedLevel());
     await expectLater(
       s.editor.editNumber(lv4.id!, ExactDecimal.parse('6.25')),
-      _refused(Refusal.levelNotDecided),
+      _diverRefused(DiverRefusal.levelNotDecided),
     );
     await expectLater(
       s.db.editLevel(
@@ -182,7 +200,7 @@ void main() {
     expect(await s.db.levels(), before);
     await expectLater(
       s.editor.editNumber(999, ExactDecimal.parse('1')),
-      throwsStateError,
+      _gone(999),
     );
   });
 
@@ -278,15 +296,9 @@ void main() {
     expect((await levelOf(s.db, 'cell-types.LV5')).retired, isTrue);
     await expectLater(
       s.editor.backToShipped(lv5.id!),
-      throwsA(
-        isA<RefusalException>().having(
-          (e) => e.refusal,
-          'refusal',
-          Refusal.notShipped,
-        ),
-      ),
+      _diverRefused(DiverRefusal.levelNotShipped),
     );
-    await expectLater(s.editor.backToShipped(999), throwsStateError);
+    await expectLater(s.editor.backToShipped(999), _gone(999));
     final shippedLv1 = shippedRowsOf(s.content).levels
         .singleWhere((l) => l.levelKey == 'cell-types.LV1');
     await expectLater(
@@ -455,7 +467,7 @@ void main() {
       final before = await s.db.levels();
       await expectLater(
         s.editor.editNumber(lv1.id!, ExactDecimal.parse('6.75')),
-        _refused(Refusal.levelNotDecided),
+        _diverRefused(DiverRefusal.levelNotDecided),
       );
       await expectLater(
         s.db.editLevel(
@@ -477,9 +489,10 @@ void main() {
       await s.editor.editNumber(lv5.id!, ExactDecimal.parse('4'));
       final views = await s.editor.levels();
       expect(
-        [for (final v in views) v.stored.levelKey],
-        [for (final l in await s.db.currentLevels()) l.levelKey],
+        {for (final v in views) v.stored.levelKey},
+        {for (final l in await s.db.currentLevels()) l.levelKey},
       );
+      expect(views, hasLength((await s.db.currentLevels()).length));
       for (final v in views) {
         expect(v.shipped, isNotNull, reason: v.stored.levelKey);
         expect(
@@ -515,9 +528,11 @@ void main() {
       expect(await s.editor.shippedOf(lv5.id!), isNull);
       await expectLater(
         s.editor.editNumber(lv5.id!, ExactDecimal.parse('5')),
-        _refused(Refusal.notShipped),
+        _diverRefused(DiverRefusal.levelNotShipped),
       );
-      await expectLater(s.editor.level(999), throwsStateError);
+      await expectLater(s.editor.level(999), _gone(999));
+      await expectLater(s.editor.shippedOf(999), _gone(999));
+      await expectLater(s.editor.partLimitsOf(999), _gone(999));
     });
 
     test('a new edit of a level that the sheet moved to another cell type is '
@@ -590,6 +605,411 @@ void main() {
         sameButTheNumbers(shipped, tolerance(unit: 'other-invented-unit')),
         isFalse,
       );
+    });
+  });
+
+  group('the editor for the screens of wave 3 (decision D45)', () {
+    test(
+      'every refusal that the input or the data can cause is one typed '
+      'refusal of the repositories: a number that the format cannot write '
+      'is refused before the layer, and nothing is written (D45 (e))',
+      () async {
+        final s = await _seed();
+        final lv1 = await levelOf(s.db, 'cell-types.LV1');
+        final before = await s.db.levels();
+        // TEST FIXTURES: a sign, and more digits than the format allows.
+        for (final number in [
+          ExactDecimal.parse('-1'),
+          ExactDecimal.parse('1${'0' * 40}'),
+        ]) {
+          await expectLater(
+            s.editor.editNumber(lv1.id!, number),
+            _diverRefused(DiverRefusal.numberNotStorable),
+            reason: '$number',
+          );
+        }
+        expect(await s.db.levels(), before);
+      },
+    );
+
+    test('the change signal of the editor gives the changes of the levels, '
+        'and no other (D45 (g))', () async {
+      final s = await _seed();
+      final editor = s.editor;
+      final got = <DataChange>[];
+      final subscription = editor.changes().listen(got.add);
+      addTearDown(subscription.cancel);
+      final lv1 = await levelOf(s.db, 'cell-types.LV1');
+      await editor.editNumber(lv1.id!, ExactDecimal.parse('6.25'));
+      // A write of the units: not a change of the levels.
+      await s.db.archiveUnit(s.unit, CalendarDate(2026, 1, 3));
+      await editor.backToShipped(lv1.id!);
+      await s.reseed(inventedFiles());
+      await pumpEventQueue();
+      expect(got, hasLength(3));
+      for (final change in got) {
+        expect(change.areas, contains(DataArea.levels));
+      }
+      expect(got.last.areas, contains(DataArea.catalogue));
+    });
+
+    test('the levels come in the order of the shipped cell types file: by '
+        'cell type, in the order of its cell types, then by level in the '
+        'order of its levels; then the levels of every cell type, then those '
+        'of an undecided cell type; also when the identifiers of the '
+        'database are in another order (D45 (g))', () async {
+      final s = await _seed();
+      // The invented file lists LV1 (CT1), LV2 (all), LV3 (CT2), LV4 (an
+      // undecided type), LV5 (CT1).
+      expect(
+        [for (final l in await s.editor.levels()) l.stored.levelKey],
+        [
+          'cell-types.LV1',
+          'cell-types.LV5',
+          'cell-types.LV3',
+          'cell-types.LV2',
+          'cell-types.LV4',
+        ],
+      );
+      // A later file lists CT2 before CT1, and ships a new level of CT2,
+      // LV6, first of its levels: its identifier in the database is the
+      // last one.
+      final later = _plain(cellTypesJson());
+      final types = later['cellTypes']! as List<Object?>;
+      types.insert(0, types.removeAt(1));
+      final levels = later['levels']! as List<Object?>;
+      final lv6 = jsonDecode(jsonEncode(levels[0])) as Map<String, Object?>
+        ..['id'] = 'cell-types.LV6'
+        ..['cellType'] = 'cell-types.CT2';
+      levels.insert(0, lv6);
+      await s.reseed(inventedFiles(cellTypes: later));
+      final stored = await s.db.currentLevels();
+      expect(
+        [for (final l in stored) l.levelKey].last,
+        'cell-types.LV6',
+        reason: 'the identifiers are in another order than the file',
+      );
+      final listed = [
+        for (final l in await s.editor.levels()) l.stored.levelKey,
+      ];
+      expect(listed, [
+        'cell-types.LV6',
+        'cell-types.LV3',
+        'cell-types.LV1',
+        'cell-types.LV5',
+        'cell-types.LV2',
+        'cell-types.LV4',
+      ]);
+      // The same order, computed from the file itself.
+      final typeOrder = [for (final t in types) (t! as Map)['id']];
+      int group(Map<Object?, Object?> l) => switch (l['cellType']) {
+        final String key when key != 'all' => typeOrder.indexOf(key),
+        'all' => typeOrder.length,
+        _ => typeOrder.length + 1,
+      };
+      final fromFile = [for (final l in levels) l! as Map<Object?, Object?>];
+      final sorted = [...fromFile]
+        ..sort((a, b) {
+          final byGroup = group(a).compareTo(group(b));
+          return byGroup != 0
+              ? byGroup
+              : fromFile.indexOf(a).compareTo(fromFile.indexOf(b));
+        });
+      expect(listed, [for (final l in sorted) l['id']]);
+    });
+
+    test('a number of months or years that is not whole is refused, by the '
+        'test of the rules, and nothing is written; a whole number, written '
+        'with or without zero decimals, is taken; a level in millivolts '
+        'takes decimals (D45 (g), D44 (m))', () async {
+      final s = await _seed();
+      // LV2 is counted in months, LV5 in years, LV1 in millivolts (the
+      // invented file).
+      final lv2 = await levelOf(s.db, 'cell-types.LV2');
+      final lv5 = await levelOf(s.db, 'cell-types.LV5');
+      final lv1 = await levelOf(s.db, 'cell-types.LV1');
+      expect((lv2.limit as BoundLevel).unit, format.FormatUnit.months.wire);
+      expect((lv5.limit as BoundLevel).unit, format.FormatUnit.years.wire);
+      final before = await s.db.levels();
+      // TEST FIXTURES: invented numbers.
+      for (final (level, number) in [
+        (lv2, '12.5'),
+        (lv2, '12.05'),
+        (lv5, '3.5'),
+      ]) {
+        await expectLater(
+          s.editor.editNumber(level.id!, ExactDecimal.parse(number)),
+          _diverRefused(DiverRefusal.notWholeCount),
+          reason: '${level.levelKey} $number',
+        );
+      }
+      expect(await s.db.levels(), before);
+
+      // The editor and the rules agree, number by number: the editor takes
+      // exactly what the rules can count.
+      for (final number in ['12', '12.0', '12.00', '12.5']) {
+        final value = ExactDecimal.parse(number);
+        final counted = !isNotWholeCalendarCount(
+          format.Quantity.ageFromInstallation,
+          format.FormatUnit.months,
+          value,
+        );
+        final edit = s.editor.editNumber(lv2.id!, value);
+        if (counted) {
+          await edit;
+          expect(
+            ((await levelOf(s.db, 'cell-types.LV2')).limit as BoundLevel).value,
+            value,
+          );
+        } else {
+          await expectLater(edit, _diverRefused(DiverRefusal.notWholeCount));
+        }
+        expect(counted, number != '12.5', reason: number);
+      }
+
+      // 12.0 is counted as 12 months by the rules (`wholeNumber` cuts the
+      // zero decimals): a run freezes it, and the rules count it as 12.
+      await s.editor.editNumber(lv2.id!, ExactDecimal.parse('12.0'));
+      final run = await s.start();
+      final frozen = decodeFrozenRun((await s.db.run(run))!).cellTypes.levels
+          .singleWhere((l) => l.id == 'cell-types.LV2');
+      final bound = frozen.limit as format.BoundLimit;
+      expect(bound.number, Known(ExactDecimal.parse('12.0')));
+      expect(
+        CalendarCount.of(ExactDecimal.parse('12.0'), format.FormatUnit.months),
+        CalendarCount.of(ExactDecimal.parse('12'), format.FormatUnit.months),
+      );
+      await s.db.cancelRun(run);
+
+      // Millivolts are not counted on the calendar.
+      await s.editor.editNumber(lv1.id!, ExactDecimal.parse('9.5'));
+      expect(
+        ((await levelOf(s.db, 'cell-types.LV1')).limit as BoundLevel).value,
+        ExactDecimal.parse('9.5'),
+      );
+    });
+
+    test('the limit of a part (the linearity) is given as the shipped file '
+        'decides it, never edited; "not decided" with the question it waits '
+        'for; no other level has one (D45 (g), D44 (s))', () async {
+      final s = await _seed();
+      final lv3 = await levelOf(s.db, 'cell-types.LV3');
+      final lv1 = await levelOf(s.db, 'cell-types.LV1');
+      expect(lv3.limit, isA<PartLevel>());
+      expect((await s.editor.level(lv3.id!)).editable, isFalse);
+      expect(await s.editor.partLimitsOf(lv1.id!), isNull);
+
+      /// The limits of the part WP4 in [json], as the file holds them.
+      List<Object?> wp4Limits(Map<String, Object?> json) {
+        for (final d in json['worksheetDefinitions']! as List<Object?>) {
+          for (final p in (d! as Map)['parts'] as List<Object?>) {
+            final part = p! as Map;
+            if (part['id'] == 'cell-types.WP4') {
+              return part['limits'] as List<Object?>;
+            }
+          }
+        }
+        throw StateError('no WP4');
+      }
+
+      final limit = wp4Limits(cellTypesJson()).single! as Map;
+      expect(await s.editor.partLimitsOf(lv3.id!), [
+        PartBoundDecided(
+          BoundLevel(
+            level: WarningLevel.values.singleWhere(
+              (w) => w.storageName == limit['level'],
+            ),
+            side: LimitSide.values.singleWhere(
+              (w) => w.storageName == limit['side'],
+            ),
+            numberRaisesLevel: limit['numberRaises']! as bool,
+            value: ExactDecimal.parse(limit['number']! as String),
+            unit: limit['unit']! as String,
+          ),
+        ),
+      ]);
+
+      // Its number left open, then the whole limit, then a tolerance.
+      final open = _plain(cellTypesJson());
+      (wp4Limits(open).single! as Map)['number'] = und('cell-types.Q3');
+      await s.reseed(inventedFiles(cellTypes: open));
+      expect(await s.editor.partLimitsOf(lv3.id!), [
+        const PartLimitNotDecided('cell-types.Q3'),
+      ]);
+      final undecided = _plain(cellTypesJson());
+      wp4Limits(undecided)[0] = und('cell-types.Q2');
+      await s.reseed(inventedFiles(cellTypes: undecided));
+      expect(await s.editor.partLimitsOf(lv3.id!), [
+        const PartLimitNotDecided('cell-types.Q2'),
+      ]);
+      final tolerance = _plain(cellTypesJson());
+      wp4Limits(tolerance)[0] = {
+        'level': 'info',
+        'centre': '20',
+        'distance': '1.5',
+        'distanceRaises': false,
+        'unit': '%',
+        'sources': src(),
+      };
+      await s.reseed(inventedFiles(cellTypes: tolerance));
+      expect(await s.editor.partLimitsOf(lv3.id!), [
+        const PartLimitNotABound(),
+      ]);
+    });
+
+    test('a level whose cell type the sheet leaves undecided is not edited, '
+        'also when its limit is decided; an edit made there by an earlier '
+        'build is set aside and no new run freezes it, while a run in '
+        'progress keeps its copy byte for byte; the cell type decided later: '
+        'the edit stays set aside until the diver types a new number or '
+        'goes back to the shipped value (D45 (h), D44 (l))', () async {
+      final s = await _seed();
+      // LV4 with an invented decided bound; its cell type stays undecided.
+      final decided = mutate(cellTypesJson(), r'$.levels[3].limit', {
+        'level': 'info',
+        'side': 'low',
+        'numberRaises': false,
+        'number': '30',
+        'unit': 'mV',
+        'sources': src(),
+      });
+      await s.reseed(inventedFiles(cellTypes: decided));
+      final lv4 = await levelOf(s.db, 'cell-types.LV4');
+      expect(lv4.scope, LevelScope.undecided);
+      var view = await s.editor.level(lv4.id!);
+      expect(view.shipped!.limit, isA<BoundLevel>());
+      expect(view.editable, isFalse);
+      expect(view.edit, LevelEdit.notEdited);
+      final before = await s.db.levels();
+      await expectLater(
+        s.editor.editNumber(lv4.id!, ExactDecimal.parse('28.25')),
+        _diverRefused(DiverRefusal.levelNotDecided),
+      );
+      await expectLater(
+        s.db.editLevel(
+          lv4.id!,
+          BoundLevel(
+            level: (lv4.limit as BoundLevel).level,
+            side: (lv4.limit as BoundLevel).side,
+            numberRaisesLevel: (lv4.limit as BoundLevel).numberRaisesLevel,
+            value: ExactDecimal.parse('28.25'),
+            unit: (lv4.limit as BoundLevel).unit,
+          ),
+          shipped: await shippedAsStored(s.db, lv4.id!),
+        ),
+        _refused(Refusal.levelNotDecided),
+      );
+      expect(await s.db.levels(), before);
+      final shippedCopies = frozenCopiesOf(
+        s.content,
+        await s.db.currentLevels(),
+        await s.db.cellTypes(),
+      );
+
+      // An edit that an earlier build took there (TEST FIXTURE: 28.25 mV),
+      // written in the file as that build wrote it.
+      final file = raw.sqlite3.open(databaseFile(s.dir).path);
+      addTearDown(file.close);
+      file.execute(
+        'UPDATE cell_type_levels SET edited = 1, value_unscaled = 2825, '
+        'value_scale = 2 WHERE id = ?',
+        [lv4.id],
+      );
+      expect((await levelOf(s.db, 'cell-types.LV4')).edited, isTrue);
+
+      // The edit changes nothing of what a new run freezes: the shipped
+      // file, without the edit.
+      final copies = frozenCopiesOf(
+        s.content,
+        await s.db.currentLevels(),
+        await s.db.cellTypes(),
+      );
+      expect(copies.cellTypesJson, shippedCopies.cellTypesJson);
+
+      // Set aside, shown with the diver's number.
+      view = await s.editor.level(lv4.id!);
+      expect(view.edit, LevelEdit.setAside);
+      expect(view.diversNumber, ExactDecimal.parse('28.25'));
+      expect(view.editable, isFalse);
+      final shippedLv4 = s.content.cellTypes.levels.singleWhere(
+        (l) => l.id == 'cell-types.LV4',
+      );
+      expect(
+        editApplies(shippedLv4, await levelOf(s.db, 'cell-types.LV4'), {
+          for (final t in await s.db.cellTypes()) t.id: t.typeKey,
+        }),
+        isFalse,
+      );
+
+      // A run in progress that the earlier build started with the edit in
+      // its copy keeps that copy byte for byte, through a seeding and a
+      // refused edit, and completes with it.
+      final old = jsonDecode(copies.cellTypesJson) as Map<String, Object?>;
+      final oldLv4 = (old['levels']! as List<Object?>)
+          .cast<Map<String, Object?>>()
+          .singleWhere((l) => l['id'] == 'cell-types.LV4');
+      oldLv4['limit'] = {
+        ...oldLv4['limit']! as Map<String, Object?>,
+        'number': '28.25',
+        'sources': [
+          {'kind': 'user'},
+        ],
+      };
+      final inProgress = await s.db.startRun(
+        NewRun(
+          unitId: s.unit,
+          definitionId: s.definition,
+          date: CalendarDate(2026, 1, 2),
+          origin: RunOrigin.app,
+          cellTypesJson: formatJsonText(old),
+          appTextsJson: copies.appTextsJson,
+        ),
+      );
+      final kept = (await s.db.run(inProgress))!.cellTypesJson;
+      Future<format.CellLevel> frozenOf(int run) async =>
+          decodeFrozenRun((await s.db.run(run))!).cellTypes.levels
+              .singleWhere((l) => l.id == 'cell-types.LV4');
+      await s.reseed(inventedFiles(cellTypes: decided));
+      await expectLater(
+        s.editor.editNumber(lv4.id!, ExactDecimal.parse('29.5')),
+        _diverRefused(DiverRefusal.levelNotDecided),
+      );
+      expect((await s.db.run(inProgress))!.cellTypesJson, kept);
+      await s.db.completeRun(inProgress);
+      expect((await s.db.run(inProgress))!.cellTypesJson, kept);
+      expect(
+        ((await frozenOf(inProgress)).limit as format.BoundLimit).number,
+        Known(ExactDecimal.parse('28.25')),
+      );
+
+      // A new run freezes the shipped level.
+      final next = await s.start();
+      expect((await frozenOf(next)).limit, shippedLv4.limit);
+      await s.db.cancelRun(next);
+
+      // The sheet decides the cell type later: the edit, made for an
+      // undecided cell type, stays set aside; the level can be edited, and a
+      // new number is written at the decided place and applies.
+      await s.reseed(
+        inventedFiles(
+          cellTypes: mutate(decided, r'$.levels[3].cellType', 'cell-types.CT1'),
+        ),
+      );
+      view = await s.editor.level(lv4.id!);
+      expect(view.edit, LevelEdit.setAside);
+      expect(view.diversNumber, ExactDecimal.parse('28.25'));
+      expect(view.editable, isTrue);
+      final decidedRun = await s.start();
+      expect(
+        (await frozenOf(decidedRun)).limit.sources.map((x) => x.kind),
+        isNot(contains(format.SourceKind.user)),
+      );
+      await s.db.cancelRun(decidedRun);
+      await s.editor.editNumber(lv4.id!, ExactDecimal.parse('29.5'));
+      view = await s.editor.level(lv4.id!);
+      expect(view.edit, LevelEdit.applies);
+      expect(view.diversNumber, ExactDecimal.parse('29.5'));
+      expect(view.stored.scope, LevelScope.type);
     });
   });
 }
