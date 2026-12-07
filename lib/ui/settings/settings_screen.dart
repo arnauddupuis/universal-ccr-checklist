@@ -88,15 +88,16 @@ class SettingsScreen extends StatelessWidget {
               ),
             const _LanguageSection(),
             const SizedBox(height: 16),
-            _OwnNode(
-              child: ListTile(
-                key: const Key('openLevels'),
-                title: Text(texts.settingsLevelsLink),
-                trailing: const ExcludeSemantics(
-                  child: Icon(Icons.chevron_right),
-                ),
-                onTap: () => unawaited(SettingsRoutes.openLevels(context)),
+            // Each item of this list has a node of its own, with its index
+            // in the list: the heading of the reminders under this row is
+            // not read as a part of it (tested in settings_screen_test.dart).
+            ListTile(
+              key: const Key('openLevels'),
+              title: Text(texts.settingsLevelsLink),
+              trailing: const ExcludeSemantics(
+                child: Icon(Icons.chevron_right),
               ),
+              onTap: () => unawaited(SettingsRoutes.openLevels(context)),
             ),
             _Header(text: texts.settingsRemindersHeader),
             _Paragraph(
