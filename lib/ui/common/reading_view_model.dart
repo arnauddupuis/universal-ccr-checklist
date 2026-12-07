@@ -80,9 +80,13 @@ abstract class ReadingViewModel<T> extends ChangeNotifier {
   bool _starting = false;
   bool _disposed = false;
   int _asked = 0;
+  int _running = 0;
 
   /// Where the screen stands.
   ScreenState<T> get state => _state;
+
+  /// Whether a read is running: the screen may show what it has meanwhile.
+  bool get reading => _running > 0;
 
   /// The sentence that the log gets when a read fails: fixed, with no value
   /// of the diver in it.
@@ -134,6 +138,7 @@ abstract class ReadingViewModel<T> extends ChangeNotifier {
   Future<void> reload() async {
     if (_disposed) return;
     final number = ++_asked;
+    _running++;
     try {
       final data = await read(day.today);
       if (_disposed || number != _asked) return;
@@ -141,6 +146,8 @@ abstract class ReadingViewModel<T> extends ChangeNotifier {
     } on Object catch (error, stackTrace) {
       if (_disposed || number != _asked) return;
       _fail(error, stackTrace);
+    } finally {
+      _running--;
     }
   }
 

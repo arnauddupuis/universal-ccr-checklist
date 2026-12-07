@@ -212,9 +212,11 @@ class _UnitCard extends StatelessWidget {
     return Card.outlined(
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => unawaited(AppNavigation.openUnit(context, summary.id)),
-        child: MergeSemantics(
+      // One node for the screen reader: the touch and everything the card
+      // says, the words of the levels included (rule R3.21).
+      child: MergeSemantics(
+        child: InkWell(
+          onTap: () => unawaited(AppNavigation.openUnit(context, summary.id)),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 12),
             child: Column(

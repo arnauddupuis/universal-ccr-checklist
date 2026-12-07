@@ -1,11 +1,20 @@
+// Every screen of the application, in each state of its case
+// (test/ui/screen_cases/): the theme of the phone in the four themes with
+// the four guidelines of flutter_test and a contrast of 4.5:1 for every
+// text; and the largest text of Android on a small phone in the five
+// languages, with no overflow from the top of the screen to its end. Each
+// area adds its cases to its own file; this file runs them all.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:universal_ccr_checklist/l10n/app_localizations.dart';
 import 'package:universal_ccr_checklist/theme/app_theme.dart';
-import 'package:universal_ccr_checklist/ui/disclaimer/disclaimer_screen.dart';
 import 'package:universal_ccr_checklist/ui/home/home_screen.dart';
 
 import '../support/app_fixtures.dart';
+import 'screen_cases/screen_case.dart';
+import 'screen_cases/settings_cases.dart';
+import 'screen_cases/shell_cases.dart';
+import 'screen_cases/units_cases.dart';
 
 /// One of the four themes, as the phone asks for it.
 class _ThemeCase {
@@ -33,15 +42,12 @@ final List<_ThemeCase> _themes = [
   ),
 ];
 
-/// The two screens of the shell, and how to reach each one.
-final Map<String, ({Type screen, bool accepted})> _screens = {
-  'disclaimer': (screen: DisclaimerScreen, accepted: false),
-  'home': (screen: HomeScreen, accepted: true),
-};
-
-/// A store in which the disclaimer was accepted with the box ticked, or not.
-InMemorySettingsStore _store({required bool accepted}) =>
-    accepted ? storeWithDisclaimerSkipped() : InMemorySettingsStore();
+/// Every case of every area.
+final List<ScreenCase> _cases = [
+  ...shellCases,
+  ...settingsCases,
+  ...unitsCases,
+];
 
 /// Asks the phone for [theme].
 void _askFor(WidgetTester tester, _ThemeCase theme) {
@@ -64,17 +70,65 @@ void _smallPhoneAtLargestText(WidgetTester tester) {
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 }
 
+/// Starts the application in [screenCase] and brings its screen up.
+Future<void> _open(
+  WidgetTester tester,
+  ScreenCase screenCase, {
+  Locale? locale,
+}) async {
+  await startApp(
+    tester,
+    screenCase.store(),
+    data: screenCase.data(),
+    locale: locale,
+    settle: screenCase.settle,
+  );
+  final open = screenCase.open;
+  if (open != null) await open(tester);
+  expect(find.byType(screenCase.screen), findsOneWidget);
+}
+
+/// Scrolls every scrollable of the screen to its end, one step at a time,
+/// so that every part of it is built and laid out.
+Future<void> _scrollToTheEnd(
+  WidgetTester tester, {
+  required bool settle,
+}) async {
+  final scrollables = find.byType(Scrollable);
+  for (var i = 0; i < scrollables.evaluate().length; i++) {
+    final scrollable = scrollables.at(i);
+    for (var step = 0; step < 60; step++) {
+      final position = tester.state<ScrollableState>(scrollable).position;
+      if (position.pixels >= position.maxScrollExtent) break;
+      await tester.drag(scrollable, const Offset(0, -300));
+      if (settle) {
+        await tester.pumpAndSettle();
+      } else {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(tester.takeException(), isNull);
+    }
+  }
+}
+
 void main() {
+  test('every area gives cases, and every case has its own name', () {
+    expect(shellCases, isNotEmpty);
+    final names = [for (final c in _cases) c.name];
+    expect(names.toSet(), hasLength(names.length));
+  });
+
   for (final theme in _themes) {
-    for (final MapEntry(key: name, value: screen) in _screens.entries) {
-      testWidgets('$name screen, ${theme.name} theme: the theme of the phone '
-          'is used, and the accessibility guidelines are met', (tester) async {
+    for (final screenCase in _cases) {
+      testWidgets('${screenCase.name}, ${theme.name} theme: the theme of the '
+          'phone is used, and the accessibility guidelines are met', (
+        tester,
+      ) async {
         _askFor(tester, theme);
         final semantics = tester.ensureSemantics();
-        await startApp(tester, _store(accepted: screen.accepted));
-        expect(find.byType(screen.screen), findsOneWidget);
+        await _open(tester, screenCase);
 
-        final context = tester.element(find.byType(screen.screen));
+        final context = tester.element(find.byType(screenCase.screen));
         expect(Theme.of(context).colorScheme, theme.theme.colorScheme);
 
         // Rule R8.9 of docs/step-5/research/uiux.md: the four guidelines of
@@ -101,14 +155,24 @@ void main() {
   }
 
   for (final locale in AppLocalizations.supportedLocales) {
+    for (final screenCase in _cases) {
+      testWidgets('${screenCase.name}, ${locale.languageCode}: at 200% text '
+          'size on a small phone, nothing overflows from the top of the '
+          'screen to its end', (tester) async {
+        _smallPhoneAtLargestText(tester);
+        await _open(tester, screenCase, locale: locale);
+        expect(tester.takeException(), isNull);
+        await _scrollToTheEnd(tester, settle: screenCase.settle);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
     testWidgets('${locale.languageCode}: at 200% text size on a small phone, '
-        'the disclaimer does not overflow, scrolls, and "Accept" is reached '
-        'and opens the home screen, which does not overflow either', (
-      tester,
-    ) async {
+        'the disclaimer scrolls, and "Accept" is reached whole and opens the '
+        'home screen', (tester) async {
       _smallPhoneAtLargestText(tester);
       final texts = lookupAppLocalizations(locale);
-      await startApp(tester, _store(accepted: false), locale: locale);
+      await startApp(tester, InMemorySettingsStore(), locale: locale);
       expect(tester.takeException(), isNull);
       expect(find.text(texts.disclaimerText), findsOneWidget);
 
