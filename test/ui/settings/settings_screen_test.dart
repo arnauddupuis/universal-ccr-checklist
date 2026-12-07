@@ -659,7 +659,8 @@ void main() {
 
   testWidgets('a screen reader reads the settings in the order they are '
       'drawn: each heading before its field, a sentence after the choices it '
-      'speaks of (decision D56 (a))', (tester) async {
+      'speaks of (decision D56 (a)); each group of choices is read with its '
+      'heading as its label (decision D56 (g))', (tester) async {
     final semantics = tester.ensureSemantics();
     await _open(tester, _data(_view(_two())));
     String translation(String code) =>
@@ -675,23 +676,23 @@ void main() {
       'Fixture unit two\nFixture other model',
       _en.settingsAddUnit,
       '# ${_en.settingsDefaultHeader}',
-      'group: ',
+      'group: ${_en.settingsDefaultHeader}',
       'Fixture unit one\nFixture model',
       'Fixture unit two\nFixture other model',
       _en.settingsDefaultNoneChosen,
       '# ${_en.settingsThemeHeader}',
-      'group: ',
+      'group: ${_en.settingsThemeHeader}',
       _en.settingsThemePhone,
       _en.settingsThemeLight,
       _en.settingsThemeDark,
       '# ${_en.settingsMeasurementHeader}',
-      'group: ',
+      'group: ${_en.settingsMeasurementHeader}',
       _en.settingsMetric,
       _en.settingsImperial,
       _en.settingsMeasurementNotChosen,
       _en.settingsMeasurementNote,
       '# ${_en.settingsLanguageHeader}',
-      'group: ',
+      'group: ${_en.settingsLanguageHeader}',
       _en.settingsLanguagePhone(_en.settingsLanguageEnglish),
       _en.settingsLanguageEnglish,
       _en.settingsLanguageFrench,

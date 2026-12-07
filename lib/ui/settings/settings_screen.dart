@@ -317,16 +317,19 @@ class _UnitsSection extends StatelessWidget {
             onChanged: (id) {
               if (id != null) unawaited(model.chooseDefaultUnit(id));
             },
-            child: Column(
-              children: [
-                for (final unit in units)
-                  RadioListTile<int>(
-                    key: ValueKey('settingsDefault:${unit.id}'),
-                    value: unit.id,
-                    title: Text(unit.name),
-                    subtitle: Text(_modelName(context, unit)),
-                  ),
-              ],
+            child: _Choices(
+              label: texts.settingsDefaultHeader,
+              child: Column(
+                children: [
+                  for (final unit in units)
+                    RadioListTile<int>(
+                      key: ValueKey('settingsDefault:${unit.id}'),
+                      value: unit.id,
+                      title: Text(unit.name),
+                      subtitle: Text(_modelName(context, unit)),
+                    ),
+                ],
+              ),
             ),
           ),
           if (chosen == null || !units.any((u) => u.id == chosen))
@@ -417,19 +420,22 @@ class _ThemeSectionState extends State<_ThemeSection> {
           onChanged: (choice) {
             if (choice != null) unawaited(_choose(choice));
           },
-          child: Column(
-            children: [
-              for (final choice in ThemeChoice.values)
-                RadioListTile<ThemeChoice>(
-                  key: ValueKey('theme:${choice.name}'),
-                  value: choice,
-                  title: Text(switch (choice) {
-                    ThemeChoice.phone => texts.settingsThemePhone,
-                    ThemeChoice.light => texts.settingsThemeLight,
-                    ThemeChoice.dark => texts.settingsThemeDark,
-                  }),
-                ),
-            ],
+          child: _Choices(
+            label: texts.settingsThemeHeader,
+            child: Column(
+              children: [
+                for (final choice in ThemeChoice.values)
+                  RadioListTile<ThemeChoice>(
+                    key: ValueKey('theme:${choice.name}'),
+                    value: choice,
+                    title: Text(switch (choice) {
+                      ThemeChoice.phone => texts.settingsThemePhone,
+                      ThemeChoice.light => texts.settingsThemeLight,
+                      ThemeChoice.dark => texts.settingsThemeDark,
+                    }),
+                  ),
+              ],
+            ),
           ),
         ),
         if (_notKept)
@@ -463,18 +469,21 @@ class _MeasurementSection extends StatelessWidget {
           onChanged: (system) {
             if (system != null) unawaited(model.setMeasurementSystem(system));
           },
-          child: Column(
-            children: [
-              for (final system in MeasurementSystem.values)
-                RadioListTile<MeasurementSystem>(
-                  key: ValueKey('measurement:${system.name}'),
-                  value: system,
-                  title: Text(switch (system) {
-                    MeasurementSystem.metric => texts.settingsMetric,
-                    MeasurementSystem.imperial => texts.settingsImperial,
-                  }),
-                ),
-            ],
+          child: _Choices(
+            label: texts.settingsMeasurementHeader,
+            child: Column(
+              children: [
+                for (final system in MeasurementSystem.values)
+                  RadioListTile<MeasurementSystem>(
+                    key: ValueKey('measurement:${system.name}'),
+                    value: system,
+                    title: Text(switch (system) {
+                      MeasurementSystem.metric => texts.settingsMetric,
+                      MeasurementSystem.imperial => texts.settingsImperial,
+                    }),
+                  ),
+              ],
+            ),
           ),
         ),
         if (chosen == null)
@@ -563,31 +572,34 @@ class _LanguageSectionState extends State<_LanguageSection>
           onChanged: (choice) {
             if (choice != null) unawaited(_choose(choice));
           },
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final choice in LanguageChoice.values) ...[
-                RadioListTile<LanguageChoice>(
-                  key: ValueKey('language:${choice.name}'),
-                  value: choice,
-                  title: Text(
-                    choice == LanguageChoice.phone
-                        ? texts.settingsLanguagePhone(nameOf(phone))
-                        : nameOf(choice.storageName!),
+          child: _Choices(
+            label: texts.settingsLanguageHeader,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final choice in LanguageChoice.values) ...[
+                  RadioListTile<LanguageChoice>(
+                    key: ValueKey('language:${choice.name}'),
+                    value: choice,
+                    title: Text(
+                      choice == LanguageChoice.phone
+                          ? texts.settingsLanguagePhone(nameOf(phone))
+                          : nameOf(choice.storageName!),
+                    ),
                   ),
-                ),
-                if (saysTranslationNotChecked(choice.storageName ?? phone))
-                  NoticeBox(
-                    key: ValueKey('translationLine:${choice.name}'),
-                    // In the language of the option, which the diver reads
-                    // before choosing it.
-                    text: lookupAppLocalizations(
-                      Locale(choice.storageName ?? phone),
-                    ).translationNotice,
-                    style: info,
-                  ),
+                  if (saysTranslationNotChecked(choice.storageName ?? phone))
+                    NoticeBox(
+                      key: ValueKey('translationLine:${choice.name}'),
+                      // In the language of the option, which the diver reads
+                      // before choosing it.
+                      text: lookupAppLocalizations(
+                        Locale(choice.storageName ?? phone),
+                      ).translationNotice,
+                      style: info,
+                    ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
         if (_notKept)
@@ -598,6 +610,19 @@ class _LanguageSectionState extends State<_LanguageSection>
       ],
     );
   }
+}
+
+/// A group of choices, read with its heading as the label of the group
+/// (decision D56 (g)): the label goes to the node of the `RadioGroup` above
+/// it.
+class _Choices extends StatelessWidget {
+  const _Choices({required this.label, required this.child});
+
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Semantics(label: label, child: child);
 }
 
 /// A heading of the settings.
