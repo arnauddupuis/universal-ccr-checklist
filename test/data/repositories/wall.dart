@@ -729,9 +729,7 @@ class _ScreenVisitor extends GeneralizingAstVisitor<void> {
               TokenType.BAR_BAR,
               TokenType.QUESTION_QUESTION,
             }.contains(node.operator.type) &&
-            (_isDynamic(node.leftOperand) ||
-                // `==` on a nullable type has no element: every value has it.
-                node.element == null && !node.operator.type.isEqualityOperator),
+            (_isDynamic(node.leftOperand) || node.element == null),
       PrefixExpression() =>
         node.operator.type != TokenType.BANG &&
             (_isDynamic(node.operand) ||
