@@ -2,8 +2,8 @@
 
 - Sheet: unit
 - Format: 2
-- Last numbers: L1 S1 R49 V19 Q40 O0 B1 W1 C4 M10 N7
-- Removed: Q33, Q35
+- Last numbers: L1 S1 R49 V20 Q45 O0 B1 W1 C4 M10 N8
+- Removed: Q33, Q35, V13
 
 ## Sources
 
@@ -16,7 +16,11 @@
 - Arnaud:
 
 ### Source KISS
-- Document: ? (Q1)
+- Document: "Predive Checklist, ORCA SPIRIT ‐ SPIRIT LTE ‐ SPIRIT SIDEWINDER MANUAL"
+  - Origin: PRINTED KISS other "Predive Checklist"
+  - Origin: MANUAL M5
+  - Origin: ANSWER Q1
+  - Origin: PROPOSED
 - Revision: "MSL 72.161 Jetsam/Orca Spirit manual R.5"
   - Origin: PRINTED KISS other "MSL 72.161 Jetsam/Orca Spirit manual R.5"
 - Address: https://www.kissrebreathers.com/_files/ugd/813ebd_201f8e67b65d4ed59bc9d910ecf28a0b.pdf
@@ -144,7 +148,9 @@
 - Arnaud:
 
 ## List L1
-- Title: ? (Q2)
+- Title: "Predive Checklist"
+  - Origin: PRINTED KISS other "Predive Checklist"
+  - Origin: ANSWER Q2
 - Kind: checklist
 - Version: 1
 - Made from: PROTEC, KISS
@@ -186,7 +192,7 @@
   - Origin: ANSWER A27 a
   - Origin: PROPOSED
 - Field: other
-- Value V1: number, ? (Q9), ? (Q10)
+- Value V1: number, ? (Q9), ? (Q41)
   - Origin: PRINTED KISS header "PLANNED DEPTH:"
 - Questions: Q6
 - Arnaud:
@@ -200,8 +206,10 @@
   - Origin: ANSWER A27 a
   - Origin: PROPOSED
 - Field: other
-- Value V2: number, ? (Q7), ? (Q10)
+- Value V2: number, bar, optional
   - Origin: PRINTED KISS header "PLANNED SET POINT:"
+  - Origin: ANSWER Q7
+  - Origin: ANSWER Q10
 - Arnaud:
 
 #### R6
@@ -213,8 +221,10 @@
   - Origin: ANSWER A27 a
   - Origin: PROPOSED
 - Field: other
-- Value V3: number, none, ? (Q10)
+- Value V3: number, none, optional
   - Origin: PRINTED KISS header "TODAY’S DIVE NUMBER:"
+  - Origin: ANSWER Q8
+  - Origin: ANSWER Q10
 - Questions: Q8
 - Arnaud:
 
@@ -222,8 +232,9 @@
 - Kind: header
 - Text: "Dive Buddy:"
 - Source: new
-- Why: no form prints it; REQUIREMENTS.md lets any checklist have it
+- Why: no form prints it; REQUIREMENTS.md lets any checklist have it, and it is added to this checklist
   - Origin: REQ ""Dive Location" and "Dive Buddy" are optional fields that any checklist can have."
+  - Origin: ANSWER Q5
   - Origin: PROPOSED
 - Field: buddy
 - Questions: Q5
@@ -252,15 +263,17 @@
 
 #### R9
 - Kind: step
-- Text: "Check that bailout system is appropriate for the planned dive depth of {V4} feet/meter"
+- Text: "Check that bailout system is appropriate for the planned dive depth of {V4}"
 - Source: changed, KISS S1.2
 - Printed: KISS S1.2 "My bailout system is appropriate for the dive depth I am planning of, ________feet/meter."
-- Why: Protec style: an instruction, not a statement in the first person. "the dive depth I am planning of," becomes "the planned dive depth of", without the comma. No final full stop.
+- Why: Protec style: an instruction, not a statement in the first person. "the dive depth I am planning of," becomes "the planned dive depth of", without the comma. The printed units "feet/meter" are not in the text: only the unit used is shown, and the depth follows the Metric/Imperial setting. No final full stop.
   - Origin: REQ "The style is that of Protec, and when both documents have the same step the Protec words are kept."
   - Origin: ANSWER A27 a
+  - Origin: ANSWER Q9
+  - Origin: REQ "the Imperial setting only changes depths to feet."
   - Origin: PROPOSED
 - Step: mandatory
-- Value V4: number, ? (Q9), ? (Q10)
+- Value V4: number, ? (Q9), ? (Q41)
   - Origin: PRINTED KISS S1.2 "feet/meter"
 - Label V4: none
 - Limit V4: none
@@ -293,11 +306,12 @@
 - Text: "Turn on computer, note millivolts and fill in column 1 and 2 of Linearity Worksheet"
 - Source: changed, PROTEC S1.1
 - Printed: PROTEC S1.1 "Turn on computer, note millivolts and fill in coloumn 1 and 2 of Linearity Worksheet"
-- Source: ? (Q12), KISS S1.4
+- Source: merged, KISS S1.4
 - Printed: KISS S1.4 "The millivolt readings on my sensors is: _____; _____; _____."
-- Why: spelling of "coloumn"
+- Why: spelling of "coloumn". The KISS item on the millivolt readings is the same step: one row with the Protec words, at this place.
   - Origin: REQ "the spelling mistakes of the paper forms are corrected."
-- Place: ? (Q12)
+  - Origin: ANSWER Q12
+  - Origin: REQ "The style is that of Protec, and when both documents have the same step the Protec words are kept."
 - Step: mandatory
 - Value: none
 - Limit: none
@@ -340,8 +354,9 @@
   - Origin: ANSWER A27 a
   - Origin: PROPOSED
 - Step: mandatory
-- Value V8: number, %, ? (Q10)
+- Value V8: number, %, required
   - Origin: PRINTED KISS S1.6 "% O2"
+  - Origin: ANSWER Q10
 - Label V8: none
 - Limit V8: none
 - Duration: none
@@ -358,8 +373,9 @@
   - Origin: ANSWER A27 a
   - Origin: PROPOSED
 - Step: mandatory
-- Value V9: text, none, ? (Q10)
+- Value V9: text, none, required
   - Origin: PRINTED KISS S1.7 "diluent in my main diluent/bailout cylinder."
+  - Origin: ANSWER Q10
 - Label V9: none
 - Limit V9: none
 - Duration: none
@@ -376,9 +392,11 @@
   - Origin: REQ "The style is that of Protec, and when both documents have the same step the Protec words are kept."
   - Origin: ANSWER A27 a
   - Origin: PROPOSED
-- Step: ? (Q14)
-- Value V10: text, none, ? (Q10)
+- Step: optional
+  - Origin: ANSWER Q14
+- Value V10: text, none, required
   - Origin: PRINTED KISS S1.8 "mix in my secondary bailout cylinder."
+  - Origin: ANSWER Q10
 - Label V10: none
 - Limit V10: none
 - Duration: none
@@ -394,9 +412,11 @@
   - Origin: REQ "The style is that of Protec, and when both documents have the same step the Protec words are kept."
   - Origin: ANSWER A27 a
   - Origin: PROPOSED
-- Step: ? (Q14)
-- Value V11: text, none, ? (Q10)
+- Step: optional
+  - Origin: ANSWER Q14
+- Value V11: text, none, optional
   - Origin: PRINTED KISS S1.9 "mix in my third bailout cylinder."
+  - Origin: ANSWER Q10
 - Label V11: none
 - Limit V11: none
 - Duration: none
@@ -412,21 +432,26 @@
   - Origin: REQ "The style is that of Protec, and when both documents have the same step the Protec words are kept."
   - Origin: ANSWER A27 a
   - Origin: PROPOSED
-- Step: ? (Q14)
-- Value: none
-- Limit: none
+- Step: optional
+  - Origin: ANSWER Q14
+- Value V20: text, none, ? (Q43)
+  - Origin: ANSWER Q14
+- Label V20: "Mixtures"
+  - Origin: ANSWER Q14
+  - Origin: PROPOSED
+- Limit V20: none
 - Duration: none
 - Hardware: always
 - Arnaud:
 
 #### R18
 - Kind: step
-- Text: "Check that absorbent has been used for {V12} hours, which means that there are {V13} hours left on it"
-- Source: changed, KISS S1.11
-- Printed: KISS S1.11 "My absorbent has been used for ________ hours, which means that I have ________ hours left on it."
-- Why: Protec style: an instruction, not a statement in the first person. "I have" becomes "there are". No final full stop.
+- Text: "Check that absorbent has been used for {V12} hours"
+- Source: changed, KISS S1.11 part "My absorbent has been used for ________ hours,"
+- Why: Protec style: an instruction, not a statement in the first person. Only the hours used are kept; the hours left are not asked. No comma and no final full stop.
   - Origin: REQ "The style is that of Protec, and when both documents have the same step the Protec words are kept."
   - Origin: ANSWER A27 a
+  - Origin: ANSWER Q15
   - Origin: PROPOSED
 - Step: mandatory
 - Value V12: number, h, optional
@@ -434,11 +459,6 @@
   - Origin: REQ "in scope as an optional field (we usually have our scrubber time on our computer)."
 - Label V12: none
 - Limit V12: none
-- Value V13: number, h, optional
-  - Origin: PRINTED KISS S1.11 "hours left on it."
-  - Origin: REQ "in scope as an optional field (we usually have our scrubber time on our computer)."
-- Label V13: none
-- Limit V13: none
 - Duration: none
 - Hardware: always
 - Questions: Q15
@@ -464,19 +484,23 @@
 - Kind: step
 - Text: "Check voltage of computer battery (>1.25V)"
 - Source: as printed, PROTEC S1.2
-- Source: ? (Q16), KISS S1.13
+- Source: merged, KISS S1.13
 - Printed: KISS S1.13 "The battery voltage on my computer is ________."
-- Place: ? (Q16)
+- Why: the KISS item on the battery voltage is the same step: one row with the Protec words and the voltage field, at this place
+  - Origin: ANSWER Q16
+  - Origin: REQ "The style is that of Protec, and when both documents have the same step the Protec words are kept."
 - Step: mandatory
 - Value V14: battery B1, V, optional
   - Origin: REQ "The Sidewinder checklist gets a real field for the computer battery voltage (for statistics purposes). Ticking the box is mandatory and recording the measured voltage is optional."
-- Label V14: ? (Q18)
+- Label V14: none
 - Printed limit: PROTEC S1.2 "(>1.25V)"
-- Limit V14: warning when ? (Q17) 1.25 V
+- Limit V14: warning when at or below 1.25 V
   - Origin: PRINTED PROTEC S1.2 "(>1.25V)"
   - Origin: REQ "a value outside a range printed by a checklist is a warning also for battery voltages, intermediate pressures and PO2."
+  - Origin: ANSWER Q17
 - Duration: none
 - Hardware: always
+- Questions: Q18
 - Arnaud:
 
 #### R21
@@ -505,7 +529,8 @@
   - Origin: ANSWER A27 a
   - Origin: PROPOSED
 - Step: mandatory
-- Value V15: ? (Q19)
+- Value V15: ? (Q19), ? (Q19), optional
+  - Origin: ANSWER Q10
 - Label V15: none
 - Limit V15: none
 - Duration: none
@@ -523,8 +548,10 @@
   - Origin: ANSWER A27 a
   - Origin: PROPOSED
 - Step: mandatory
-- Value V16: number, ? (Q19), ? (Q10)
+- Value V16: number, %, optional
   - Origin: PRINTED KISS S1.16 "My CNS before this dive is"
+  - Origin: ANSWER Q19
+  - Origin: ANSWER Q10
 - Label V16: none
 - Limit V16: none
 - Duration: none
@@ -533,16 +560,18 @@
 
 #### R24
 - Kind: step
-- Text: "Note weight used: {V17} lb/kg"
+- Text: "Note weight used: {V17}"
 - Source: changed, KISS S1.17
 - Printed: KISS S1.17 "I am using ________ lb/kg of weight."
-- Why: Protec style: an instruction, not a statement in the first person. "I am using ___ lb/kg of weight." becomes "Note weight used: ___ lb/kg". No final full stop.
+- Why: Protec style: an instruction, not a statement in the first person. "I am using ___ lb/kg of weight." becomes "Note weight used: ___". The printed units "lb/kg" are not in the text: only the unit used is shown, and the weight follows the Metric/Imperial setting. No final full stop.
   - Origin: REQ "The style is that of Protec, and when both documents have the same step the Protec words are kept."
   - Origin: ANSWER A27 a
+  - Origin: ANSWER Q9
   - Origin: PROPOSED
 - Step: mandatory
-- Value V17: number, ? (Q9), ? (Q10)
+- Value V17: number, ? (Q9), required
   - Origin: PRINTED KISS S1.17 "lb/kg of weight."
+  - Origin: ANSWER Q10
 - Label V17: none
 - Limit V17: none
 - Duration: none
@@ -604,6 +633,25 @@
 - Hardware: always
 - Arnaud:
 
+#### R33
+- Kind: step
+- Text: "Inspect mouthpiece, and perform mushroom valve check"
+- Source: as printed, PROTEC S1.8
+- Source: merged, KISS S2.1
+- Printed: KISS S2.1 "I have ensured that the Valve Disks (mushroom valves) on the Valve Plates are flat and smooth. I have done a BOV/DSV positive and negative diaphragm test to ensure that they are sealing properly. I have also ensured that they have been installed correctly and the gas flow is going in the correct direction, left to right."
+- Why: the KISS item on the valve disks is the same step: one row with the Protec words; the KISS words are not shown. The row is in the Protec assembly, at the place of the Protec step.
+  - Origin: ANSWER Q20
+  - Origin: ANSWER Q36
+  - Origin: REQ "The style is that of Protec, and when both documents have the same step the Protec words are kept."
+- Place: moved
+  - Origin: ANSWER Q36
+- Step: mandatory
+- Value: none
+- Limit: none
+- Duration: none
+- Hardware: always
+- Arnaud:
+
 #### R30
 - Kind: step
 - Text: "Inspect and lube loop o-rings. Install loop to towers (verify EXHALE goes to RIGHT tower, and bayonets are closed)"
@@ -636,20 +684,6 @@
   - Origin: REQ "The Protec assembly steps go between the two sheets of the KISS checklist, whose second sheet is done on the assembled unit."
 - Arnaud:
 
-#### R33
-- Kind: step
-- Text: "Inspect mouthpiece, and perform mushroom valve check"
-- Source: as printed, PROTEC S1.8
-- Source: ? (Q20), KISS S2.1
-- Printed: KISS S2.1 "I have ensured that the Valve Disks (mushroom valves) on the Valve Plates are flat and smooth. I have done a BOV/DSV positive and negative diaphragm test to ensure that they are sealing properly. I have also ensured that they have been installed correctly and the gas flow is going in the correct direction, left to right."
-- Place: ? (Q36)
-- Step: mandatory
-- Value: none
-- Limit: none
-- Duration: none
-- Hardware: always
-- Arnaud:
-
 #### R34
 - Kind: step
 - Text: "Perform breathing hose positive and negative pressure test to ensure that loop hoses are not damaged"
@@ -670,17 +704,22 @@
 - Kind: step
 - Text: "Perform negative check on air (should hold .18/.19)"
 - Source: as printed, PROTEC S1.11
-- Source: ? (Q21), KISS S2.3
+- Source: merged, KISS S2.3
 - Printed: KISS S2.3 "I have done a negative pressure test on the fully assembled KISS rebreather and it maintains full vacuum pressure."
-- Place: ? (Q21)
+- Why: the KISS item on the negative pressure test is the same step: one row with the Protec words, here in the second KISS sheet; "maintains full vacuum pressure" is not shown
+  - Origin: ANSWER Q21
+  - Origin: REQ "The style is that of Protec, and when both documents have the same step the Protec words are kept."
 - Step: mandatory
 - Role: negative check
   - Origin: PRINTED PROTEC S1.11 "Perform negative check on air"
-- Value: ? (Q22)
+- Value: none
+  - Origin: ANSWER Q22
 - Printed limit: PROTEC S1.11 "(should hold .18/.19)"
-- Limit: ? (Q22)
+- Limit: none
+  - Origin: ANSWER Q22
 - Printed limit: KISS S2.3 "it maintains full vacuum pressure"
-- Limit: ? (Q34)
+- Limit: none
+  - Origin: ANSWER Q34
 - Duration: 60 s, maximum, keep going no
   - Origin: REQ "For the negative test: "60 seconds is adequate", and "(Longer is not necessary and will damage the diaphragm.)". Its timer stops at 60 seconds, with no possibility to keep going, and the application shows that sentence."
   - Origin: MANUAL M2
@@ -694,26 +733,6 @@
 - Source: as printed, M1
 - Why: shown with the timer of the negative check
   - Origin: REQ "For the negative test: "60 seconds is adequate", and "(Longer is not necessary and will damage the diaphragm.)". Its timer stops at 60 seconds, with no possibility to keep going, and the application shows that sentence."
-- Arnaud:
-
-#### R37
-- Kind: step
-- Text: "Perform positive check. Check that cells maintain above 1.00"
-- Source: as printed, PROTEC S1.13
-- Source: ? (Q23), KISS S2.4 part "I have done a positive pressure test on the fully assembled KISS rebreather and it maintains full pressure."
-- Place: ? (Q24)
-- Step: mandatory
-- Role: positive check
-  - Origin: PRINTED PROTEC S1.13 "Perform positive check"
-- Value: ? (Q22)
-- Printed limit: PROTEC S1.13 "Check that cells maintain above 1.00"
-- Limit: ? (Q22)
-- Printed limit: KISS S2.4 "it maintains full pressure"
-- Limit: ? (Q34)
-- Duration: default, keep going yes
-  - Origin: REQ "For the positive test the manual gives no number (the counterlungs must stay firm "for several minutes"): we default to 3 minutes."
-  - Origin: ANSWER P30
-- Hardware: always
 - Arnaud:
 
 #### R38
@@ -754,21 +773,25 @@
 
 #### R40
 - Kind: step
-- Text: "Connect diluent/bailout cylinder to rebreather. Verify that the cylinder is full: {V18} PSI/BAR. Check the pressure gauge for any sign of leakage of diluent in the system. Ensure that the ADV and the bailout regulator are working correctly. (The diluent gas used is appropriate for the planned dive)"
+- Text: "Connect diluent/bailout cylinder to rebreather. Verify that the cylinder is full: {V18} bar. Check the pressure gauge for any sign of leakage of diluent in the system. Ensure that the ADV and the bailout regulator are working correctly. (The diluent gas used is appropriate for the planned dive)"
 - Source: changed, KISS S2.6
 - Printed: KISS S2.6 "I’ve connected my diluent/bailout cylinder to my rebreather. I have verified that the cylinder is full. It has________ PSI/BAR in it. I’ve checked the pressure gauge for any sign of leakage of diluent in the system. I’ve ensured that the ADV and the bailout regulator are working correctly. (The diluent gas I am using is appropriate for the dive that I am planning)"
-- Why: Protec style: instructions, not statements in the first person. "It has___ PSI/BAR in it." becomes a colon before the blank. "(The diluent gas I am using is appropriate for the dive that I am planning)" becomes "(The diluent gas used is appropriate for the planned dive)".
+- Why: Protec style: instructions, not statements in the first person. "It has___ PSI/BAR in it." becomes a colon before the blank, and only the unit used is shown: "PSI/BAR" becomes "bar". "(The diluent gas I am using is appropriate for the dive that I am planning)" becomes "(The diluent gas used is appropriate for the planned dive)".
   - Origin: REQ "The style is that of Protec, and when both documents have the same step the Protec words are kept."
   - Origin: ANSWER A27 a
+  - Origin: ANSWER Q9
+  - Origin: REQ "In the first version every pressure is typed and shown in bar, also in Imperial: the Imperial setting only changes depths to feet."
   - Origin: PROPOSED
 - Step: mandatory
-- Value V18: number, bar, ? (Q10)
+- Value V18: number, bar, required
   - Origin: PRINTED KISS S2.6 "PSI/BAR in it."
   - Origin: REQ "In the first version every pressure is typed and shown in bar, also in Imperial: the Imperial setting only changes depths to feet."
+  - Origin: ANSWER Q10
 - Label V18: none
 - Limit V18: none
 - Printed limit: KISS S2.6 "I have verified that the cylinder is full."
-- Limit: ? (Q34)
+- Limit: none
+  - Origin: ANSWER Q34
 - Duration: none
 - Hardware: always
 - Questions: Q9, Q38
@@ -776,21 +799,25 @@
 
 #### R41
 - Kind: step
-- Text: "Open the oxygen valve and check that the cylinder is full: {V19} PSI/BAR. Ensure that the manual add valve is working by pushing the button and watching the displays, while breathing on the unit. Also, ensure that the constant flow is working by listening for the flow"
+- Text: "Open the oxygen valve and check that the cylinder is full: {V19} bar. Ensure that the manual add valve is working by pushing the button and watching the displays, while breathing on the unit. Also, ensure that the constant flow is working by listening for the flow"
 - Source: changed, KISS S2.7
 - Printed: KISS S2.7 "I’ve opened the oxygen valve and checked that the cylinder is full. It has ________ PSI/BAR in it. I’ve ensured that the manual add valve is working by pushing the button and watching the displays, while breathing on the unit. Also, I’ve ensured that the constant flow is working by listening for the flow."
-- Why: Protec style: instructions, not statements in the first person. "It has ___ PSI/BAR in it." becomes a colon before the blank. No final full stop.
+- Why: Protec style: instructions, not statements in the first person. "It has ___ PSI/BAR in it." becomes a colon before the blank, and only the unit used is shown: "PSI/BAR" becomes "bar". No final full stop.
   - Origin: REQ "The style is that of Protec, and when both documents have the same step the Protec words are kept."
   - Origin: ANSWER A27 a
+  - Origin: ANSWER Q9
+  - Origin: REQ "In the first version every pressure is typed and shown in bar, also in Imperial: the Imperial setting only changes depths to feet."
   - Origin: PROPOSED
 - Step: mandatory
-- Value V19: number, bar, ? (Q10)
+- Value V19: number, bar, required
   - Origin: PRINTED KISS S2.7 "PSI/BAR in it."
   - Origin: REQ "In the first version every pressure is typed and shown in bar, also in Imperial: the Imperial setting only changes depths to feet."
+  - Origin: ANSWER Q10
 - Label V19: none
 - Limit V19: none
 - Printed limit: KISS S2.7 "checked that the cylinder is full."
-- Limit: ? (Q34)
+- Limit: none
+  - Origin: ANSWER Q34
 - Duration: none
 - Hardware: always
 - Questions: Q9, Q24, Q38
@@ -801,10 +828,11 @@
 - Text: "Open mouthpiece slightly, flush with oxygen. Monitor cells for smooth, even increases. Calibrate if necessary. Fill column 3 and 4 of Linearity worksheet"
 - Source: changed, PROTEC S1.12
 - Printed: PROTEC S1.12 "Open mouthpiece slightly, flush with oxygen. Monitor cells for smooth, even increases. Calibrate if necessary. Fill coloumn 3 and 4 of Linearity worksheet"
-- Source: ? (Q26), KISS S2.8 part "I’ve calibrated the sensors in oxygen."
-- Why: spelling of "coloumn"
+- Source: merged, KISS S2.8 part "I’ve calibrated the sensors in oxygen."
+- Why: spelling of "coloumn". The KISS sentence "I’ve calibrated the sensors in oxygen." is the same step as the oxygen flush: one row with the Protec words only.
   - Origin: REQ "the spelling mistakes of the paper forms are corrected."
-- Place: ? (Q26)
+  - Origin: ANSWER Q26
+  - Origin: REQ "The style is that of Protec, and when both documents have the same step the Protec words are kept."
 - Step: mandatory
 - Value: none
 - Limit: none
@@ -812,6 +840,34 @@
 - Hardware: always
 - Fills: W1 C3, C4
 - Questions: Q31, Q24
+- Arnaud:
+
+#### R37
+- Kind: step
+- Text: "Perform positive check. Check that cells maintain above 1.00"
+- Source: as printed, PROTEC S1.13
+- Source: merged, KISS S2.4 part "I have done a positive pressure test on the fully assembled KISS rebreather and it maintains full pressure."
+- Why: the first KISS sentence on the positive pressure test is the same step: one row with the Protec words; "it maintains full pressure" is not shown. The row comes right after the oxygen flush (R42), as in the Protec order.
+  - Origin: ANSWER Q23
+  - Origin: ANSWER Q24
+  - Origin: REQ "The style is that of Protec, and when both documents have the same step the Protec words are kept."
+- Place: moved
+  - Origin: ANSWER Q24
+- Step: mandatory
+- Role: positive check
+  - Origin: PRINTED PROTEC S1.13 "Perform positive check"
+- Value: none
+  - Origin: ANSWER Q22
+- Printed limit: PROTEC S1.13 "Check that cells maintain above 1.00"
+- Limit: none
+  - Origin: ANSWER Q22
+- Printed limit: KISS S2.4 "it maintains full pressure"
+- Limit: none
+  - Origin: ANSWER Q34
+- Duration: default, keep going yes
+  - Origin: REQ "For the positive test the manual gives no number (the counterlungs must stay firm "for several minutes"): we default to 3 minutes."
+  - Origin: ANSWER P30
+- Hardware: always
 - Arnaud:
 
 #### R43
@@ -834,12 +890,12 @@
 - Kind: step
 - Text: "Open mouthpiece to put loop to ambient pressure, close DSV"
 - Source: as printed, PROTEC S1.14
-- Place: ? (Q37)
 - Step: mandatory
 - Value: none
 - Limit: none
 - Duration: none
 - Hardware: always
+- Questions: Q37
 - Arnaud:
 
 #### R45
@@ -854,7 +910,8 @@
 - Step: mandatory
 - Value: none
 - Printed limit: KISS S2.9 "that it is full"
-- Limit: ? (Q34)
+- Limit: none
+  - Origin: ANSWER Q34
 - Duration: none
 - Hardware: always
 - Questions: Q38
@@ -869,26 +926,33 @@
   - Origin: REQ "The style is that of Protec, and when both documents have the same step the Protec words are kept."
   - Origin: ANSWER A27 a
   - Origin: PROPOSED
-- Step: ? (Q27)
-- Role: ? (Q27)
+- Step: optional
+  - Origin: ANSWER Q27
+  - Origin: REQ "The step can stay unticked when the checklist is completed"
+- Role: pre-breathe
+  - Origin: ANSWER Q27
 - Value: none
 - Limit: none
 - Printed duration: KISS S2.10 "for at least 5 minutes"
-- Duration: 5 min, minimum, keep going ? (Q28)
+- Duration: 5 min, minimum, keep going yes
   - Origin: PRINTED KISS S2.10 "for at least 5 minutes"
+  - Origin: ANSWER Q28
 - Hardware: always
 - Questions: Q38
 - Arnaud:
 
 #### R47
-- Kind: ? (Q29)
+- Kind: reminder
 - Text: "Double check that oxygen and diluent cylinders are open, that displays are on, and that computer is properly programmed before entering the water"
 - Source: changed, KISS S2.11
 - Printed: KISS S2.11 "I will double check that my oxygen and diluent cylinders are open, that my displays are on, and my computer is properly programmed before I enter the water."
-- Why: Protec style: an instruction, not a statement in the first person. "and my computer" becomes "and that computer", and "before I enter the water" becomes "before entering the water". No final full stop.
+- Why: Protec style: an instruction, not a statement in the first person. "and my computer" becomes "and that computer", and "before I enter the water" becomes "before entering the water". No final full stop. Shown in place as a reminder, without a tick.
   - Origin: REQ "The style is that of Protec, and when both documents have the same step the Protec words are kept."
   - Origin: ANSWER A27 a
+  - Origin: ANSWER Q29
+  - Origin: REQ "A reminder that is one step inside a checklist, such as the FX CCR pre-jump drill, is shown in place, without a tick."
   - Origin: PROPOSED
+- Hardware: always
 - Questions: Q38
 - Arnaud:
 
@@ -927,29 +991,40 @@
 - Kept: ? (Q4)
 - Arnaud:
 
+### N8
+- Item: KISS S1.11 part "which means that I have ________ hours left on it."
+- Kept: no
+  - Origin: ANSWER Q15
+- Arnaud:
+
 ### N3
 - Item: KISS other "INITIALS"
-- Kept: ? (Q32)
+- Kept: no
+  - Origin: ANSWER Q32
 - Arnaud:
 
 ### N7
 - Item: KISS other "↓"
-- Kept: ? (Q32)
+- Kept: no
+  - Origin: ANSWER Q32
 - Arnaud:
 
 ### N4
 - Item: PROTEC other "PROTEC DIVE CENTERS"
-- Kept: ? (Q39)
+- Kept: no
+  - Origin: ANSWER Q39
 - Arnaud:
 
 ### N5
 - Item: KISS other "53"
-- Kept: ? (Q39)
+- Kept: no
+  - Origin: ANSWER Q39
 - Arnaud:
 
 ### N6
 - Item: KISS other "54"
-- Kept: ? (Q39)
+- Kept: no
+  - Origin: ANSWER Q39
 - Arnaud:
 
 ## Questions for Arnaud
@@ -1256,3 +1331,43 @@
 - Question: The header is drafted in this order: Diver, Date, Dive Location, Planned Depth, Planned Set Point, Today’s Dive Number, Dive Buddy. That is the KISS order, with the two Protec fields first and the new "Dive Buddy" last. Keep this order? Yes or no.
   - Quote: REQ "When the two documents order things differently the KISS order leads, except for the gases, where the Protec order makes more sense: the millivolts in air first, then the oxygen flush."
 - Arnaud: Yes
+
+### Q41
+- About: R4, R9
+- Question: In Q6 you answered "Yes": one value for the planned depth of the header (R4) and of the step on the bailout system (R9). In Q10 you answered "Optional: R4, R5, R6, R16, R22, R23. The others are mandatory.", so R4 is optional and R9 is mandatory. Must the planned depth be written to complete the checklist? Yes or no.
+  - Quote: ANSWER Q6
+  - Quote: ANSWER Q10
+  - Quote: PRINTED KISS header "PLANNED DEPTH:"
+  - Quote: PRINTED KISS S1.2 "the dive depth I am planning of,"
+- Arnaud:
+
+### Q42
+- About: R12, R20
+- Question: On R12 you wrote: "That field is never going to be filled, it's useless. We should have a field to input the current voltage of the battery (like my manual addition on the Protec sheet). It's redundant with R20 (which is much better)". In Q10 you answered "Optional: R4, R5, R6, R16, R22, R23. The others are mandatory.", which leaves the two values of R12 mandatory. Which one applies to R12? a) R12 is removed, as your remark says. b) R12 is kept, with its two values mandatory, as Q10 says. a or b.
+  - Quote: PRINTED KISS S1.5 "My PPO2 display uses"
+  - Quote: PRINTED PROTEC S1.2 "Check voltage of computer battery (>1.25V)"
+  - Quote: ANSWER Q10
+- Arnaud:
+
+### Q43
+- About: R17
+- Question: In Q14 you answered "a) yes b) yes for each": R17 is optional and gets a text field for the other mixtures. When the diver ticks R17, must that field be filled? Yes or no.
+  - Quote: PRINTED KISS S1.10 "I will also write down the mixture"
+  - Quote: ANSWER Q14
+- Arnaud:
+
+### Q44
+- About: R22, R23
+- Question: In Q30 you answered "I answered in Q10". Q10 was about the values to write, and Q30 is about the ticks. In Q10 you named R22 (surface interval) and R23 (CNS) as optional. May the ticks of R22 and R23 also stay empty when the checklist is completed? Yes or no.
+  - Quote: ANSWER Q30
+  - Quote: ANSWER Q10
+- Arnaud:
+
+### Q45
+- About: R11, R42
+- Question: In Q31 you answered "a) Yes. b) Orange (it should not happen but could)" for a reading above 13 mV in air or above 60 mV in oxygen. The page of the KISS manual that gives 9 to 13 mV in air also says: "If even just one of these 3 items doesn't comply, DO NOT DIVE!!!!", and REQUIREMENTS.md says that a limit outside which the manual prohibits diving is a critical warning (red). Above 13 mV in air: a) orange, as you answered; b) red, as that sentence gives. a or b.
+  - Quote: ANSWER Q31
+  - Quote: MANUAL M6
+  - Quote: MANUAL M8
+  - Quote: REQ "If the manufacturer's manual says that diving is "prohibited" outside the limit, it is a critical warning (red)."
+- Arnaud:
