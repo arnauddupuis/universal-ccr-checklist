@@ -208,8 +208,8 @@ const int maxDecimalCharacters = 40;
 
 /// The deepest nesting of objects and lists a file may have. An engineering
 /// bound of the format, not a domain value: a file of version 1 nests at
-/// most 13 levels (a source of a limit of a value of a row). A deeper text is
-/// refused before it is parsed.
+/// most thirteen levels (a source of a limit of a value of a row). A deeper
+/// text is refused before it is parsed.
 const int maxFormatDepth = 64;
 
 /// Reads a decimal string of a file, or returns null when [text] does not
