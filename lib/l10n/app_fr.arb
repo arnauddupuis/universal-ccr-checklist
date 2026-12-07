@@ -464,7 +464,7 @@
   "@levelsNone": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
-  "levelsIntro": "Seul le nombre d'un niveau peut être changé : son niveau d'avertissement et son sens restent ceux fournis. Un changement s'applique à partir de la prochaine liste ; une liste en cours garde les niveaux avec lesquels elle a commencé.",
+  "levelsIntro": "Seul le nombre d'un niveau peut être changé : son niveau d'avertissement, et le fait qu'il avertisse en dessous ou au-dessus du nombre, restent ceux fournis. Un changement s'applique tout de suite aux avertissements des cellules et à la prochaine liste ; une liste en cours garde les niveaux avec lesquels elle a commencé.",
   "@levelsIntro": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
@@ -518,6 +518,38 @@
   },
   "levelsBelow": "en dessous de {value}",
   "@levelsBelow": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsAtOrAboveMonths": "{count, plural, one{à {count} mois ou plus} other{à {count} mois ou plus}}",
+  "@levelsAtOrAboveMonths": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsAboveMonths": "{count, plural, one{au-dessus de {count} mois} other{au-dessus de {count} mois}}",
+  "@levelsAboveMonths": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsAtOrBelowMonths": "{count, plural, one{à {count} mois ou moins} other{à {count} mois ou moins}}",
+  "@levelsAtOrBelowMonths": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsBelowMonths": "{count, plural, one{en dessous de {count} mois} other{en dessous de {count} mois}}",
+  "@levelsBelowMonths": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsAtOrAboveYears": "{count, plural, one{à {count} an ou plus} other{à {count} ans ou plus}}",
+  "@levelsAtOrAboveYears": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsAboveYears": "{count, plural, one{au-dessus de {count} an} other{au-dessus de {count} ans}}",
+  "@levelsAboveYears": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsAtOrBelowYears": "{count, plural, one{à {count} an ou moins} other{à {count} ans ou moins}}",
+  "@levelsAtOrBelowYears": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsBelowYears": "{count, plural, one{en dessous de {count} an} other{en dessous de {count} ans}}",
+  "@levelsBelowYears": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
   "levelsFartherThan": "à plus de {distance} de {centre}",
@@ -608,11 +640,11 @@
   "@levelsNumberLabelOther": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
-  "levelsSuffixMonths": "mois",
+  "levelsSuffixMonths": "{count, plural, one{mois} other{mois}}",
   "@levelsSuffixMonths": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
-  "levelsSuffixYears": "ans",
+  "levelsSuffixYears": "{count, plural, one{an} other{ans}}",
   "@levelsSuffixYears": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },

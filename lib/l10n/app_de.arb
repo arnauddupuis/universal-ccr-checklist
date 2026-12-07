@@ -464,7 +464,7 @@
   "@levelsNone": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "levelsIntro": "Nur die Zahl einer Stufe kann geändert werden: Ihre Warnstufe und ihre Richtung bleiben wie mitgeliefert. Eine Änderung gilt ab der nächsten Checkliste; eine laufende Checkliste behält die Stufen, mit denen sie begonnen hat.",
+  "levelsIntro": "Nur die Zahl einer Stufe kann geändert werden: ihre Warnstufe, und ob sie unter oder über der Zahl warnt, bleiben wie mitgeliefert. Eine Änderung gilt sofort für die Warnungen der Zellen und für die nächste Checkliste; eine laufende Checkliste behält die Stufen, mit denen sie begonnen hat.",
   "@levelsIntro": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
@@ -518,6 +518,38 @@
   },
   "levelsBelow": "unter {value}",
   "@levelsBelow": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsAtOrAboveMonths": "{count, plural, =1{1 Monat oder mehr} other{{count} Monate oder mehr}}",
+  "@levelsAtOrAboveMonths": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsAboveMonths": "{count, plural, =1{mehr als 1 Monat} other{mehr als {count} Monate}}",
+  "@levelsAboveMonths": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsAtOrBelowMonths": "{count, plural, =1{1 Monat oder weniger} other{{count} Monate oder weniger}}",
+  "@levelsAtOrBelowMonths": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsBelowMonths": "{count, plural, =1{weniger als 1 Monat} other{weniger als {count} Monate}}",
+  "@levelsBelowMonths": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsAtOrAboveYears": "{count, plural, =1{1 Jahr oder mehr} other{{count} Jahre oder mehr}}",
+  "@levelsAtOrAboveYears": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsAboveYears": "{count, plural, =1{mehr als 1 Jahr} other{mehr als {count} Jahre}}",
+  "@levelsAboveYears": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsAtOrBelowYears": "{count, plural, =1{1 Jahr oder weniger} other{{count} Jahre oder weniger}}",
+  "@levelsAtOrBelowYears": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsBelowYears": "{count, plural, =1{weniger als 1 Jahr} other{weniger als {count} Jahre}}",
+  "@levelsBelowYears": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
   "levelsFartherThan": "mehr als {distance} von {centre} entfernt",
@@ -608,11 +640,11 @@
   "@levelsNumberLabelOther": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "levelsSuffixMonths": "Monate",
+  "levelsSuffixMonths": "{count, plural, =1{Monat} other{Monate}}",
   "@levelsSuffixMonths": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "levelsSuffixYears": "Jahre",
+  "levelsSuffixYears": "{count, plural, =1{Jahr} other{Jahre}}",
   "@levelsSuffixYears": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },

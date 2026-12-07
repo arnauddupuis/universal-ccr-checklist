@@ -63,11 +63,12 @@ String valueWithUnit(
 }
 
 /// The unit beside the field of a level, outside the text typed (rule
-/// R3.16 of docs/step-5/research/uiux.md).
-String unitSuffix(AppLocalizations texts, String unit) =>
+/// R3.16 of docs/step-5/research/uiux.md); months and years in the plural
+/// form of [count], the number in the field (decision D56 (h)).
+String unitSuffix(AppLocalizations texts, String unit, int count) =>
     switch (formatUnit(unit)) {
-      format.FormatUnit.months => texts.levelsSuffixMonths,
-      format.FormatUnit.years => texts.levelsSuffixYears,
+      format.FormatUnit.months => texts.levelsSuffixMonths(count),
+      format.FormatUnit.years => texts.levelsSuffixYears(count),
       format.FormatUnit.millivolts => texts.levelsSuffixMillivolts,
       format.FormatUnit.percent => texts.levelsSuffixPercent,
       _ => unit,
@@ -97,7 +98,34 @@ bool isCalendarUnit(String unit) => switch (formatUnit(unit)) {
 /// months", "below 9 mV", in the grammar of the cell types sheet; the side
 /// and the edge are those that the file gives.
 String boundCondition(AppLocalizations texts, BoundLevel bound, String mark) {
-  final value = valueWithUnit(texts, bound.value, bound.unit, mark);
+  final number = bound.value;
+  final whole = number.fitsScaledInt(0) ? number.toScaledInt(0) : null;
+  // A whole number of months or years: one text with its number, in the
+  // grammar and the plural form of each language (decision D56 (h)).
+  if (whole != null) {
+    final raises = bound.numberRaisesLevel;
+    switch ((formatUnit(bound.unit), bound.side)) {
+      case (format.FormatUnit.months, LimitSide.high):
+        return raises
+            ? texts.levelsAtOrAboveMonths(whole)
+            : texts.levelsAboveMonths(whole);
+      case (format.FormatUnit.months, LimitSide.low):
+        return raises
+            ? texts.levelsAtOrBelowMonths(whole)
+            : texts.levelsBelowMonths(whole);
+      case (format.FormatUnit.years, LimitSide.high):
+        return raises
+            ? texts.levelsAtOrAboveYears(whole)
+            : texts.levelsAboveYears(whole);
+      case (format.FormatUnit.years, LimitSide.low):
+        return raises
+            ? texts.levelsAtOrBelowYears(whole)
+            : texts.levelsBelowYears(whole);
+      default:
+        break;
+    }
+  }
+  final value = valueWithUnit(texts, number, bound.unit, mark);
   return switch ((bound.side, bound.numberRaisesLevel)) {
     (LimitSide.high, true) => texts.levelsAtOrAbove(value),
     (LimitSide.high, false) => texts.levelsAbove(value),

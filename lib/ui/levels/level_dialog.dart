@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/dates/app_day.dart';
 import '../../core/log/app_log.dart';
+import '../../core/numbers/exact_decimal.dart';
 import '../../core/numbers/typed_decimal_parser.dart';
 import '../../data/format/format_values.dart' show maxDecimalCharacters;
 import '../../data/repositories/level_editor.dart';
@@ -95,6 +96,16 @@ class _LevelDialogState extends State<LevelDialog> {
       setState(() => _message = _refusalOf(_parse()));
     }
   }
+
+  /// The whole number in the field, or null: the unit beside the field
+  /// takes its plural form (decision D56 (h)).
+  int? _wholeTyped() {
+    final value = _parse().value;
+    return value == null ? null : _whole(value);
+  }
+
+  int? _whole(ExactDecimal number) =>
+      number.fitsScaledInt(0) ? number.toScaledInt(0) : null;
 
   TypedDecimalResult _parse() => parseTypedDecimal(
     _controller.text,
@@ -302,7 +313,11 @@ class _LevelDialogState extends State<LevelDialog> {
                   texts.levelsNumberLabel,
                   semanticsLabel: numberFieldLabel(texts, shipped.unit),
                 ),
-                suffixText: unitSuffix(texts, shipped.unit),
+                suffixText: unitSuffix(
+                  texts,
+                  shipped.unit,
+                  _wholeTyped() ?? _whole(applying.value) ?? 0,
+                ),
                 border: const OutlineInputBorder(),
               ),
               onSubmitted: (_) => unawaited(_save(model)),

@@ -361,12 +361,58 @@ void main() {
     );
     expect(field.controller!.text, '7');
     expect(field.keyboardType, TextInputType.number);
-    expect(field.decoration!.suffixText, _en.levelsSuffixMonths);
+    expect(field.decoration!.suffixText, _en.levelsSuffixMonths(7));
     expect(find.text(_en.levelsShippedValue(_en.ageMonths(7))), findsOneWidget);
     await _type(tester, '5');
     await _save(tester);
     expect(data.levelEditor_.calls, ['editNumber(1, 5)']);
     expect(find.byType(LevelDialog), findsNothing);
+  });
+
+  testWidgets('the unit beside the field takes the plural form of the whole '
+      'number typed, or of the number that applies while the field holds '
+      'none (decision D56 (h))', (tester) async {
+    final pl = lookupAppLocalizations(const Locale('pl'));
+    await _openEditor(tester, fixtureLevelsData(), locale: const Locale('pl'));
+    await _tapIn(tester, 1, const Key('levelChange'));
+    String suffix() => tester
+        .widget<TextField>(find.byKey(const Key('levelNumber')))
+        .decoration!
+        .suffixText!;
+    expect(suffix(), pl.levelsSuffixMonths(7));
+    for (final (typed, form) in [
+      ('1', 1),
+      ('2', 2),
+      ('22', 22),
+      ('5', 5),
+      ('', 7),
+      ('abc', 7),
+    ]) {
+      await _type(tester, typed);
+      expect(suffix(), pl.levelsSuffixMonths(form), reason: typed);
+    }
+    expect({
+      for (final n in [1, 2, 5]) pl.levelsSuffixMonths(n),
+    }, hasLength(3));
+  });
+
+  testWidgets('the introduction says that a change applies at once to the '
+      'warnings of the cells and to the next checklist, as decision D56 (h) '
+      'words it from D40 (h); it no longer speaks of "its side"', (
+    tester,
+  ) async {
+    await _openEditor(tester, fixtureLevelsData());
+    expect(
+      tester.widget<Text>(find.byKey(const Key('levelsIntro'))).data,
+      allOf(
+        contains(
+          'applies at once to the warnings of the cells and to the next '
+          'checklist; a checklist in progress keeps the levels it started '
+          'with',
+        ),
+        isNot(contains('its side')),
+      ),
+    );
   });
 
   testWidgets('a number of millivolts takes a comma or a point, with the '

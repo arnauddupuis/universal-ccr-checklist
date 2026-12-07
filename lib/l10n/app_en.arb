@@ -564,9 +564,9 @@
   "@levelsNone": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (a). A guard: the editor when the application ships no level, which the shipped files never give."
   },
-  "levelsIntro": "Only the number of a level can be changed: its warning level and its side stay as shipped. A change applies from the next checklist; a checklist in progress keeps the levels it started with.",
+  "levelsIntro": "Only the number of a level can be changed: its warning level, and whether it warns below or above the number, stay as shipped. A change applies at once to the warnings of the cells and to the next checklist; a checklist in progress keeps the levels it started with.",
   "@levelsIntro": {
-    "description": "Draft, not validated by Arnaud: new wording. Kind (b), a behaviour of the application, no diving fact. At the top of the editor of the levels. Decision D40 (i): \"The cell-type editor changes the NUMBER of a level and nothing else (not its warning level, not its side)\"; D40 (h): \"A run keeps the levels it started with … the edit applies from the next run\"."
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b), a behaviour of the application, no diving fact. At the top of the editor of the levels. Decision D40 (i): \"The cell-type editor changes the NUMBER of a level and nothing else (not its warning level, not its side)\", said in plain words (decision D56 (h)); D40 (h): a run keeps the levels it started with, and the home screen judges with the levels as they are now: a change applies at once to the warnings of the cells and to the next checklist (decision D56 (h))."
   },
   "levelsGroupAll": "Every cell type",
   "@levelsGroupAll": {
@@ -637,6 +637,78 @@
     "placeholders": {
       "value": {
         "type": "String"
+      }
+    }
+  },
+  "levelsAtOrAboveMonths": "{count, plural, =1{at or above 1 month} other{at or above {count} months}}",
+  "@levelsAtOrAboveMonths": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The condition \"at or above N months\" of a level counted in whole months, after the word of its level (\"Warning: at or above 12 months\"), with the plural form of each language (decision D56 (h)); the number and the side come from the files.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "levelsAboveMonths": "{count, plural, =1{above 1 month} other{above {count} months}}",
+  "@levelsAboveMonths": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The condition \"above N months\" of a level counted in whole months, after the word of its level (\"Warning: at or above 12 months\"), with the plural form of each language (decision D56 (h)); the number and the side come from the files.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "levelsAtOrBelowMonths": "{count, plural, =1{at or below 1 month} other{at or below {count} months}}",
+  "@levelsAtOrBelowMonths": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The condition \"at or below N months\" of a level counted in whole months, after the word of its level (\"Warning: at or above 12 months\"), with the plural form of each language (decision D56 (h)); the number and the side come from the files.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "levelsBelowMonths": "{count, plural, =1{below 1 month} other{below {count} months}}",
+  "@levelsBelowMonths": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The condition \"below N months\" of a level counted in whole months, after the word of its level (\"Warning: at or above 12 months\"), with the plural form of each language (decision D56 (h)); the number and the side come from the files.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "levelsAtOrAboveYears": "{count, plural, =1{at or above 1 year} other{at or above {count} years}}",
+  "@levelsAtOrAboveYears": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The condition \"at or above N years\" of a level counted in whole years, after the word of its level (\"Warning: at or above 12 months\"), with the plural form of each language (decision D56 (h)); the number and the side come from the files.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "levelsAboveYears": "{count, plural, =1{above 1 year} other{above {count} years}}",
+  "@levelsAboveYears": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The condition \"above N years\" of a level counted in whole years, after the word of its level (\"Warning: at or above 12 months\"), with the plural form of each language (decision D56 (h)); the number and the side come from the files.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "levelsAtOrBelowYears": "{count, plural, =1{at or below 1 year} other{at or below {count} years}}",
+  "@levelsAtOrBelowYears": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The condition \"at or below N years\" of a level counted in whole years, after the word of its level (\"Warning: at or above 12 months\"), with the plural form of each language (decision D56 (h)); the number and the side come from the files.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "levelsBelowYears": "{count, plural, =1{below 1 year} other{below {count} years}}",
+  "@levelsBelowYears": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The condition \"below N years\" of a level counted in whole years, after the word of its level (\"Warning: at or above 12 months\"), with the plural form of each language (decision D56 (h)); the number and the side come from the files.",
+    "placeholders": {
+      "count": {
+        "type": "int"
       }
     }
   },
@@ -798,13 +870,23 @@
       }
     }
   },
-  "levelsSuffixMonths": "months",
+  "levelsSuffixMonths": "{count, plural, =1{month} other{months}}",
   "@levelsSuffixMonths": {
-    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The unit beside the field of a level counted in months."
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The unit beside the field of a level counted in months, in the plural form of the number in the field (decision D56 (h)).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
-  "levelsSuffixYears": "years",
+  "levelsSuffixYears": "{count, plural, =1{year} other{years}}",
   "@levelsSuffixYears": {
-    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The unit beside the field of a level counted in years."
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The unit beside the field of a level counted in years, in the plural form of the number in the field (decision D56 (h)).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "levelsSuffixMillivolts": "mV",
   "@levelsSuffixMillivolts": {

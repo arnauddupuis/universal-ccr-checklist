@@ -464,7 +464,7 @@
   "@levelsNone": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "levelsIntro": "Można zmienić tylko liczbę poziomu: jego poziom ostrzeżenia i kierunek pozostają takie, jak dostarczono. Zmiana obowiązuje od następnej listy; lista w toku zachowuje poziomy, z którymi się zaczęła.",
+  "levelsIntro": "Można zmienić tylko liczbę poziomu: jego poziom ostrzeżenia oraz to, czy ostrzega poniżej, czy powyżej tej liczby, pozostają takie, jak dostarczono. Zmiana obowiązuje od razu dla ostrzeżeń ogniw i dla następnej listy; lista w toku zachowuje poziomy, z którymi się zaczęła.",
   "@levelsIntro": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
@@ -518,6 +518,38 @@
   },
   "levelsBelow": "poniżej {value}",
   "@levelsBelow": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsAtOrAboveMonths": "{count, plural, =1{1 miesiąc lub więcej} few{{count} miesiące lub więcej} many{{count} miesięcy lub więcej} other{{count} miesiąca lub więcej}}",
+  "@levelsAtOrAboveMonths": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsAboveMonths": "{count, plural, =1{ponad 1 miesiąc} few{ponad {count} miesiące} many{ponad {count} miesięcy} other{ponad {count} miesiąca}}",
+  "@levelsAboveMonths": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsAtOrBelowMonths": "{count, plural, =1{1 miesiąc lub mniej} few{{count} miesiące lub mniej} many{{count} miesięcy lub mniej} other{{count} miesiąca lub mniej}}",
+  "@levelsAtOrBelowMonths": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsBelowMonths": "{count, plural, =1{mniej niż 1 miesiąc} few{mniej niż {count} miesiące} many{mniej niż {count} miesięcy} other{mniej niż {count} miesiąca}}",
+  "@levelsBelowMonths": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsAtOrAboveYears": "{count, plural, =1{1 rok lub więcej} few{{count} lata lub więcej} many{{count} lat lub więcej} other{{count} roku lub więcej}}",
+  "@levelsAtOrAboveYears": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsAboveYears": "{count, plural, =1{ponad 1 rok} few{ponad {count} lata} many{ponad {count} lat} other{ponad {count} roku}}",
+  "@levelsAboveYears": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsAtOrBelowYears": "{count, plural, =1{1 rok lub mniej} few{{count} lata lub mniej} many{{count} lat lub mniej} other{{count} roku lub mniej}}",
+  "@levelsAtOrBelowYears": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsBelowYears": "{count, plural, =1{mniej niż 1 rok} few{mniej niż {count} lata} many{mniej niż {count} lat} other{mniej niż {count} roku}}",
+  "@levelsBelowYears": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
   "levelsFartherThan": "dalej niż {distance} od {centre}",
@@ -608,11 +640,11 @@
   "@levelsNumberLabelOther": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "levelsSuffixMonths": "miesięcy",
+  "levelsSuffixMonths": "{count, plural, =1{miesiąc} few{miesiące} many{miesięcy} other{miesiąca}}",
   "@levelsSuffixMonths": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "levelsSuffixYears": "lat",
+  "levelsSuffixYears": "{count, plural, =1{rok} few{lata} many{lat} other{roku}}",
   "@levelsSuffixYears": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
