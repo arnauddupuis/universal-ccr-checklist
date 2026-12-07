@@ -328,7 +328,7 @@
 - Duration: none
 - Hardware: always
 - Questions: Q13
-- Arnaud:
+- Arnaud: That field is never going to be filled, it's useless. We should have a field to input the current voltage of the battery (like my manual addition on the Protec sheet). It's redundant with R20 (which is much better)
 
 #### R13
 - Kind: step
@@ -961,7 +961,7 @@
   - Quote: MANUAL M5
   - Quote: REQ "The Sidewinder pre-configured checklist merges the Protec sheet with the manufacturer's own "Predive Checklist" (KISS manual R.5)."
   - Quote: REQ "That tab also names the manufacturer's document and revision the checklist was made from."
-- Arnaud:
+- Arnaud: c
 
 ### Q2
 - About: L1
@@ -969,14 +969,14 @@
   - Quote: PRINTED PROTEC other "Protec Sidewinder Checklist (Adapted from Edd Sorenson)"
   - Quote: PRINTED KISS other "Predive Checklist"
   - Quote: REQ "It is one merged list."
-- Arnaud:
+- Arnaud: b
 
 ### Q3
 - About: S1
 - Question: Neither form prints a section title. (a) One section with no title, as drafted; (b) three sections (first KISS sheet, Protec assembly, second KISS sheet), with titles you give.
   - Quote: REQ "A checklist can be divided into sections (like "Closed loop", "Open Loop", "Negative", etc.), we need to be able to represent these sections."
   - Quote: REQ "The Protec assembly steps go between the two sheets of the KISS checklist, whose second sheet is done on the assembled unit."
-- Arnaud:
+- Arnaud: a
 
 ### Q4
 - About: N1, N2
@@ -985,32 +985,32 @@
   - Quote: PRINTED KISS header "DATE:"
   - Quote: PRINTED PROTEC header "Diver:"
   - Quote: PRINTED PROTEC header "Date:"
-- Arnaud:
+- Arnaud: Yes
 
 ### Q5
 - About: R7
 - Question: No form prints a buddy field. REQUIREMENTS.md allows it on any checklist, and the plan gives every run a buddy (plan, "Data model", Run: "notes, location and buddy"). Add the optional "Dive Buddy" field to this checklist? Yes or no.
   - Quote: REQ ""Dive Location" and "Dive Buddy" are optional fields that any checklist can have."
-- Arnaud:
+- Arnaud: Yes
 
 ### Q6
 - About: R4, R9
 - Question: The header "PLANNED DEPTH:" (R4) and the step on the bailout system (R9) both ask for the planned depth. One value for both? Yes or no.
   - Quote: PRINTED KISS header "PLANNED DEPTH:"
   - Quote: PRINTED KISS S1.2 "the dive depth I am planning of,"
-- Arnaud:
+- Arnaud: Yes
 
 ### Q7
 - About: R5
 - Question: Which unit for the "PLANNED SET POINT:"? The form prints none.
   - Quote: PRINTED KISS header "PLANNED SET POINT:"
-- Arnaud:
+- Arnaud: bar (the setpoint is the PO2 a hCCR or eCCR automatically maintain, the commonly accepted value is 1.3)
 
 ### Q8
 - About: R6
 - Question: What does "TODAY’S DIVE NUMBER:" count? (a) the dives of the day; (b) something else: what?
   - Quote: PRINTED KISS header "TODAY’S DIVE NUMBER:"
-- Arnaud:
+- Arnaud: a (it's important for successive dives and decompression but we don't have to manage it)
 
 ### Q9
 - About: R4, R9, R24, R40, R41
@@ -1019,20 +1019,20 @@
   - Quote: PRINTED KISS S1.2 "feet/meter"
   - Quote: PRINTED KISS S1.17 "lb/kg of weight."
   - Quote: PRINTED KISS S2.6 "PSI/BAR in it."
-- Arnaud:
+- Arnaud: a) by the Metric/Imperial setting. b) Only the unit used. The exception being PO2 that is always in bar or other exceptions that we previously defined.
 
 ### Q10
 - About: R4, R5, R6, R9, R10, R12, R13, R14, R15, R16, R22, R23, R24, R40, R41
 - Question: For each value of these rows: must the diver write it to complete the checklist (required), or not (optional)?
 - Waits for: F16
-- Arnaud:
+- Arnaud: Optional: R4, R5, R6, R16, R22, R23. The others are mandatory.
 
 ### Q11
 - About: R10
 - Question: Sensor age. (a) Keep it as printed: one value typed for all the sensors; (b) one value per cell; (c) the application shows the age of each cell from its installation date.
   - Quote: PRINTED KISS S1.3 "months old."
   - Quote: REQ "A cell records its manufacture date as well as its installation date."
-- Arnaud:
+- Arnaud: c
 
 ### Q12
 - About: R11
@@ -1041,7 +1041,7 @@
   - Quote: PRINTED PROTEC S1.1 "Turn on computer, note millivolts and fill in coloumn 1 and 2 of Linearity Worksheet"
   - Quote: REQ "The style is that of Protec, and when both documents have the same step the Protec words are kept."
   - Quote: REQ "When the two documents order things differently the KISS order leads, except for the gases, where the Protec order makes more sense: the millivolts in air first, then the oxygen flush."
-- Arnaud:
+- Arnaud: Yes
 
 ### Q13
 - About: R12
@@ -1049,7 +1049,7 @@
   - Quote: PRINTED KISS S1.5 "My PPO2 display uses"
   - Quote: PRINTED KISS S1.12 "My dive computer is in perfect working order."
   - Quote: PRINTED PROTEC S1.2 "Check voltage of computer battery (>1.25V)"
-- Arnaud:
+- Arnaud: Yes
 
 ### Q14
 - About: R14, R15, R16, R17
@@ -1057,14 +1057,14 @@
   - Quote: PRINTED KISS S1.10 "If I am using more cylinders I will also write down the mixture and ensure that I have analysed them and have confirmed what percentage of O2/Helium/Nitrogen they contain."
   - Quote: REQ "a checklist can be completed with a step left unanswered if and only if that step is marked optional."
   - Quote: REQ "A step that is not optional cannot be skipped."
-- Arnaud:
+- Arnaud: a) yes b) yes for each
 
 ### Q15
 - About: R18
 - Question: Scrubber time: the KISS sheet prints hours used and hours left. Keep (a) both, (b) hours used only, (c) hours left only?
   - Quote: PRINTED KISS S1.11 "My absorbent has been used for ________ hours, which means that I have ________ hours left on it."
   - Quote: REQ "in scope as an optional field (we usually have our scrubber time on our computer)."
-- Arnaud:
+- Arnaud: b
 
 ### Q16
 - About: R20
@@ -1073,27 +1073,27 @@
   - Quote: PRINTED PROTEC S1.2 "Check voltage of computer battery (>1.25V)"
   - Quote: REQ "The Sidewinder checklist gets a real field for the computer battery voltage (for statistics purposes). Ticking the box is mandatory and recording the measured voltage is optional."
   - Quote: REQ "The style is that of Protec, and when both documents have the same step the Protec words are kept."
-- Arnaud:
+- Arnaud: Yes
 
 ### Q17
 - About: R20
 - Question: Is a voltage of exactly 1.25 V a warning?
   - Quote: PRINTED PROTEC S1.2 "(>1.25V)"
 - Waits for: F2
-- Arnaud:
+- Arnaud: Yes a warning (orange)
 
 ### Q18
 - About: R20
 - Question: Which label, if any, does the voltage field show?
 - Waits for: F6
-- Arnaud:
+- Arnaud: none
 
 ### Q19
 - About: R22, R23
 - Question: (a) Surface interval (R22): a free text, or a duration in hours and minutes? (b) CNS (R23): which unit? The form prints none.
   - Quote: PRINTED KISS S1.15 "My surface interval before this dive is ________."
   - Quote: PRINTED KISS S1.16 "My CNS before this dive is ________."
-- Arnaud:
+- Arnaud: a) duration in hours and minutes. b) It is a percentage (example: "My CNS before this dive is 50%)
 
 ### Q20
 - About: R33
@@ -1101,7 +1101,7 @@
   - Quote: PRINTED KISS S2.1 "I have ensured that the Valve Disks (mushroom valves) on the Valve Plates are flat and smooth. I have done a BOV/DSV positive and negative diaphragm test to ensure that they are sealing properly. I have also ensured that they have been installed correctly and the gas flow is going in the correct direction, left to right."
   - Quote: PRINTED PROTEC S1.8 "Inspect mouthpiece, and perform mushroom valve check"
   - Quote: REQ "The style is that of Protec, and when both documents have the same step the Protec words are kept."
-- Arnaud:
+- Arnaud: Yes they are the same step (Protec wording is better)
 
 ### Q21
 - About: R35
@@ -1109,7 +1109,7 @@
   - Quote: PRINTED KISS S2.3 "I have done a negative pressure test on the fully assembled KISS rebreather and it maintains full vacuum pressure."
   - Quote: PRINTED PROTEC S1.11 "Perform negative check on air (should hold .18/.19)"
   - Quote: REQ "The style is that of Protec, and when both documents have the same step the Protec words are kept."
-- Arnaud:
+- Arnaud: Yes
 
 ### Q22
 - About: R35, R37
@@ -1120,7 +1120,7 @@
   - Quote: REQ "in the Sidewinder checklist, the PO2 during the negative check should hold around 0.18 or 0.19 bar."
   - Quote: ANSWER PROTEC "bar (PO2 is always in bar even for people using imperial units. It represent the partial pressure of oxygen in the breathing mix)."
   - Quote: REQ "a value outside a range printed by a checklist is a warning also for battery voltages, intermediate pressures and PO2."
-- Arnaud:
+- Arnaud: a
 
 ### Q23
 - About: R37, R38
@@ -1129,7 +1129,7 @@
   - Quote: PRINTED PROTEC S1.13 "Perform positive check. Check that cells maintain above 1.00"
   - Quote: REQ "The style is that of Protec, and when both documents have the same step the Protec words are kept."
   - Quote: ANSWER P13
-- Arnaud:
+- Arnaud: a) Yes. b) Yes. Additional information: the positive check from Protec does not cover the counter lung not being twisted, it's actually a good step to have.
 
 ### Q24
 - About: R37, R41, R42
@@ -1138,14 +1138,14 @@
   - Quote: PRINTED KISS S2.7 "I’ve opened the oxygen valve"
   - Quote: MANUAL M9
   - Quote: REQ "When the two documents order things differently the KISS order leads, except for the gases, where the Protec order makes more sense: the millivolts in air first, then the oxygen flush."
-- Arnaud:
+- Arnaud: b (Protec order makes a lot more sense: after the O2 flush, we know the gas inside the loop)
 
 ### Q25
 - About: R39
 - Question: Is "Turn displays on" the same step as "Turn on computer" of R11? (a) Yes: keep only R11; (b) no: keep both.
   - Quote: PRINTED KISS S2.5 "I have turned my displays on."
   - Quote: PRINTED PROTEC S1.1 "Turn on computer"
-- Arnaud:
+- Arnaud: a
 
 ### Q26
 - About: R42, R43
@@ -1154,7 +1154,7 @@
   - Quote: PRINTED PROTEC S1.12 "Open mouthpiece slightly, flush with oxygen. Monitor cells for smooth, even increases. Calibrate if necessary. Fill coloumn 3 and 4 of Linearity worksheet"
   - Quote: REQ "When the two documents order things differently the KISS order leads, except for the gases, where the Protec order makes more sense: the millivolts in air first, then the oxygen flush."
   - Quote: ANSWER P13
-- Arnaud:
+- Arnaud: a) Yes (Keep Protec word only). b) No. Additional information: the procedure is to flush the loop with oxygen and monitor the cell (smooth increase). When it's stable we perform we make sure that the reading is ok or we calibrate the sensors in pure oxygen. Then we do the positive pressure check. I honnestly don't like KISS procedure, it's misleading. For things that are in both checklist, Protec's one should have the priority.
 
 ### Q27
 - About: R46
@@ -1162,14 +1162,14 @@
   - Quote: PRINTED KISS S2.10 "I have pre‐breathed my KISS rebreather for at least 5 minutes before entering the water."
   - Quote: REQ "The step can stay unticked when the checklist is completed"
   - Quote: REQ "The pre-breathe is different: it is a full 5 minutes of breathing and monitoring just before entering the water (final ok check)."
-- Arnaud:
+- Arnaud: Yes
 
 ### Q28
 - About: R46
 - Question: When the timer reaches 5 minutes, may the diver let it run on?
   - Quote: PRINTED KISS S2.10 "for at least 5 minutes"
 - Waits for: F17
-- Arnaud:
+- Arnaud: Yes
 
 ### Q29
 - About: R47
@@ -1177,13 +1177,13 @@
   - Quote: PRINTED KISS S2.11 "I will double check that my oxygen and diluent cylinders are open, that my displays are on, and my computer is properly programmed before I enter the water."
   - Quote: REQ "steps that happen at or after entering the water are shown as a reminder only."
   - Quote: REQ "A reminder that is one step inside a checklist, such as the FX CCR pre-jump drill, is shown in place, without a tick."
-- Arnaud:
+- Arnaud: b
 
 ### Q30
 - About: L1
 - Question: Drafted: every step is mandatory, except the rows of Q14 and Q27, still open. Is any other step optional (its tick may stay empty)? Which?
   - Quote: REQ "a checklist can be completed with a step left unanswered if and only if that step is marked optional."
-- Arnaud:
+- Arnaud: I answered in Q10
 
 ### Q31
 - About: R11, R42
@@ -1197,7 +1197,7 @@
   - Quote: REQ "The 9 mV is the lower side of the KISS range for the K-22D sensor ("safe to dive if the millivolt reading is between 9 and 13")."
   - Quote: REQ "The cell type has no upper limit in air."
   - Quote: REQ "mV in O2: we don't want to dive with cells below 35 mV. This is a critical warning. The cell type has no upper limit in O2."
-- Arnaud:
+- Arnaud: a) Yes. b) Orange (it should not happen but could)
 
 ### Q32
 - About: N3, N7
@@ -1205,7 +1205,7 @@
   - Quote: PRINTED KISS other "INITIALS"
   - Quote: REQ "every step of a checklist becomes a tick in the application, also when the paper form prints no tick box."
   - Quote: REQ "No one checks if you wrongfully tick a box on a paper checklist either: that is the diver's responsibility."
-- Arnaud:
+- Arnaud: Yes
 
 ### Q34
 - About: R35, R37, R40, R41, R45
@@ -1216,21 +1216,21 @@
   - Quote: PRINTED KISS S2.7 "checked that the cylinder is full."
   - Quote: PRINTED KISS S2.9 "that it is full"
   - Quote: REQ "a value outside a range printed by a checklist is a warning also for battery voltages, intermediate pressures and PO2."
-- Arnaud:
+- Arnaud: a
 
 ### Q36
 - About: R33
 - Question: Where does R33 (the mouthpiece and mushroom valve check) go? (a) As drafted: first row of the second KISS sheet, the place of the KISS item; (b) in the Protec assembly, between R29 and R30, the place of the Protec step.
   - Quote: REQ "When the two documents order things differently the KISS order leads, except for the gases, where the Protec order makes more sense: the millivolts in air first, then the oxygen flush."
   - Quote: REQ "The Protec assembly steps go between the two sheets of the KISS checklist, whose second sheet is done on the assembled unit."
-- Arnaud:
+- Arnaud: b
 
 ### Q37
 - About: R44
 - Question: Protec prints "Open mouthpiece to put loop to ambient pressure, close DSV" (R44) right after the positive check. KISS has no such step. Where does R44 go? (a) As drafted, after R43; (b) right after R37, wherever R37 goes.
   - Quote: PRINTED PROTEC S1.14 "Open mouthpiece to put loop to ambient pressure, close DSV"
   - Quote: PRINTED PROTEC S1.13 "Perform positive check. Check that cells maintain above 1.00"
-- Arnaud:
+- Arnaud: a (the Protec style)
 
 ### Q38
 - About: R39, R40, R41, R45, R46, R47
@@ -1241,7 +1241,7 @@
   - Quote: PRINTED KISS S2.9 "wing and drysuit inflation"
   - Quote: PRINTED KISS S2.10 "my KISS rebreather"
   - Quote: PRINTED KISS S2.5 "displays"
-- Arnaud:
+- Arnaud: None they are ok
 
 ### Q39
 - About: N4, N5, N6
@@ -1249,10 +1249,10 @@
   - Quote: PRINTED PROTEC other "PROTEC DIVE CENTERS"
   - Quote: PRINTED KISS other "53"
   - Quote: PRINTED KISS other "54"
-- Arnaud:
+- Arnaud: Yes
 
 ### Q40
 - About: L1, R1, R2, R3, R4, R5, R6, R7
 - Question: The header is drafted in this order: Diver, Date, Dive Location, Planned Depth, Planned Set Point, Today’s Dive Number, Dive Buddy. That is the KISS order, with the two Protec fields first and the new "Dive Buddy" last. Keep this order? Yes or no.
   - Quote: REQ "When the two documents order things differently the KISS order leads, except for the gases, where the Protec order makes more sense: the millivolts in air first, then the oxygen flush."
-- Arnaud:
+- Arnaud: Yes
