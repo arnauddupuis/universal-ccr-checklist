@@ -4,14 +4,49 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:universal_ccr_checklist/core/log/app_log.dart';
 import 'package:universal_ccr_checklist/data/settings/settings_repository.dart';
 import 'package:universal_ccr_checklist/data/settings/settings_store.dart';
+import 'package:universal_ccr_checklist/data/settings/shell_choices.dart';
 
 import '../../support/app_fixtures.dart';
 
 /// Test fixture: a store whose reads never answer.
 class _SilentStore extends InMemorySettingsStore {
+  _SilentStore([super.initial]);
+
   @override
   Future<int?> readInt(SettingKey key) => Completer<int?>().future;
+
+  @override
+  Future<String?> readString(SettingKey key) => Completer<String?>().future;
+
+  @override
+  Future<bool?> readBool(SettingKey key) => Completer<bool?>().future;
 }
+
+/// Test fixture: a store that reads but cannot write.
+class _ReadOnlyStore extends InMemorySettingsStore {
+  _ReadOnlyStore([super.initial]);
+
+  Never _refuse() => throw StateError('fixture: cannot write');
+
+  @override
+  Future<void> writeString(SettingKey key, String value) async => _refuse();
+
+  @override
+  Future<void> writeBool(SettingKey key, bool value) async => _refuse();
+
+  @override
+  Future<void> remove(SettingKey key) async => _refuse();
+}
+
+/// Test fixture: a word that no choice has, which must never reach the log.
+const String _unknownWord = 'fixture-word-of-a-later-version';
+
+/// Whether [word] appears in an entry of [log]: its message or a field.
+bool _logHolds(RecordingLog log, String word) => log.entries.any(
+  (entry) =>
+      entry.message.contains(word) ||
+      entry.fields.any((field) => field.text.contains(word)),
+);
 
 void main() {
   late RecordingLog log;
@@ -101,6 +136,176 @@ void main() {
       expect(log.entries, hasLength(2));
       expect(log.entries.first.level, LogLevel.warning);
       expect(log.entries.first.message, contains('Could not keep'));
+    });
+  });
+  group('the theme and the language chosen (decision D40 (m), D43 (d) and '
+      '(e))', () {
+    test('absent, they read as the phone, and the notice on translations '
+        'as not dismissed, with nothing logged', () async {
+      final settings = over(InMemorySettingsStore());
+      expect(await settings.themeChoice(), ThemeChoice.phone);
+      expect(await settings.languageChoice(), LanguageChoice.phone);
+      expect(await settings.translationNoticeDismissed(), isFalse);
+      expect(log.entries, isEmpty);
+    });
+
+    test(
+      'each choice kept is read back, the phone as an absent value',
+      () async {
+        final store = InMemorySettingsStore();
+        final settings = over(store);
+        for (final choice in ThemeChoice.values.reversed) {
+          expect(await settings.setThemeChoice(choice), isTrue);
+          expect(await settings.themeChoice(), choice);
+          expect(store.values, {
+            if (choice.storageName case final String word)
+              SettingKey.themeMode: word,
+          });
+        }
+        for (final choice in LanguageChoice.values.reversed) {
+          expect(await settings.setLanguageChoice(choice), isTrue);
+          expect(await settings.languageChoice(), choice);
+          expect(store.values, {
+            if (choice.storageName case final String word)
+              SettingKey.language: word,
+          });
+        }
+        expect(await settings.dismissTranslationNotice(), isTrue);
+        expect(await settings.translationNoticeDismissed(), isTrue);
+        expect(store.values, {SettingKey.translationNoticeDismissed: true});
+        expect(log.entries, isEmpty);
+      },
+    );
+
+    test('the theme and the language are kept under their own keys, apart '
+        'from each other and from the disclaimer', () async {
+      final store = storeWithDisclaimerSkipped();
+      final settings = over(store);
+      await settings.setThemeChoice(ThemeChoice.dark);
+      await settings.setLanguageChoice(LanguageChoice.polish);
+      await settings.dismissTranslationNotice();
+      expect(store.values, {
+        ...storeWithDisclaimerSkipped().values,
+        SettingKey.themeMode: 'dark',
+        SettingKey.language: 'pl',
+        SettingKey.translationNoticeDismissed: true,
+      });
+      expect(await settings.themeChoice(), ThemeChoice.dark);
+      expect(await settings.languageChoice(), LanguageChoice.polish);
+    });
+
+    test('a word this version does not know reads as the phone, with one '
+        'warning that does not hold the word', () async {
+      final store = InMemorySettingsStore({
+        SettingKey.themeMode: _unknownWord,
+        SettingKey.language: _unknownWord,
+      });
+      final settings = over(store);
+      expect(await settings.themeChoice(), ThemeChoice.phone);
+      expect(log.entries.single.level, LogLevel.warning);
+      expect(log.entries.single.fields.single.toString(), 'setting=themeMode');
+      expect(await settings.languageChoice(), LanguageChoice.phone);
+      expect(log.entries, hasLength(2));
+      expect(log.entries.last.level, LogLevel.warning);
+      expect(log.entries.last.fields.single.toString(), 'setting=language');
+      expect(_logHolds(log, _unknownWord), isFalse);
+      // Nothing is written back: the word stays for the version that knows it.
+      expect(store.values, {
+        SettingKey.themeMode: _unknownWord,
+        SettingKey.language: _unknownWord,
+      });
+    });
+
+    test('a value of another type reads as the default, with one warning '
+        'each', () async {
+      final settings = over(
+        InMemorySettingsStore({
+          // Test fixtures: values of the wrong type.
+          SettingKey.themeMode: 1,
+          SettingKey.language: true,
+          SettingKey.translationNoticeDismissed: 'fixture',
+        }),
+      );
+      expect(await settings.themeChoice(), ThemeChoice.phone);
+      expect(await settings.languageChoice(), LanguageChoice.phone);
+      expect(await settings.translationNoticeDismissed(), isFalse);
+      expect(log.entries, hasLength(3));
+      for (final entry in log.entries) {
+        expect(entry.level, LogLevel.warning);
+        expect(entry.error, isA<TypeError>());
+      }
+    });
+
+    test('a store that fails reads as the default, with one warning each, '
+        'never as a choice kept before', () async {
+      final store = InMemorySettingsStore({
+        SettingKey.themeMode: 'dark',
+        SettingKey.language: 'fr',
+        SettingKey.translationNoticeDismissed: true,
+      })..failing = true;
+      final settings = over(store);
+      expect(await settings.themeChoice(), ThemeChoice.phone);
+      expect(await settings.languageChoice(), LanguageChoice.phone);
+      expect(await settings.translationNoticeDismissed(), isFalse);
+      expect(log.entries, hasLength(3));
+      expect(log.entries.map((entry) => entry.fields.single.toString()), [
+        'setting=themeMode',
+        'setting=language',
+        'setting=translationNoticeDismissed',
+      ]);
+      for (final entry in log.entries) {
+        expect(entry.level, LogLevel.warning);
+        expect(entry.error, isA<StateError>());
+        expect(entry.message, contains('Could not read'));
+      }
+      expect(_logHolds(log, 'dark'), isFalse);
+      expect(_logHolds(log, 'fr'), isFalse);
+    });
+
+    test('a store that does not answer within the time limit reads as the '
+        'default, with one warning each', () async {
+      // Test fixture: a short time limit, and choices the store holds but
+      // never gives.
+      const limit = Duration(milliseconds: 10);
+      final settings = over(
+        _SilentStore({
+          SettingKey.themeMode: 'dark',
+          SettingKey.language: 'fr',
+          SettingKey.translationNoticeDismissed: true,
+        }),
+        readTimeLimit: limit,
+      );
+      expect(await settings.themeChoice(), ThemeChoice.phone);
+      expect(await settings.languageChoice(), LanguageChoice.phone);
+      expect(await settings.translationNoticeDismissed(), isFalse);
+      expect(log.entries, hasLength(3));
+      for (final entry in log.entries) {
+        expect(entry.level, LogLevel.warning);
+        expect(entry.message, contains('time limit'));
+        expect(entry.fields.last.toString(), 'limit=10ms');
+      }
+    });
+
+    test('a write that fails returns false, is logged without the value, and '
+        'leaves what was kept before', () async {
+      final kept = {SettingKey.themeMode: 'light', SettingKey.language: 'de'};
+      final store = _ReadOnlyStore(kept);
+      final settings = over(store);
+      expect(await settings.setThemeChoice(ThemeChoice.dark), isFalse);
+      expect(await settings.setThemeChoice(ThemeChoice.phone), isFalse);
+      expect(await settings.setLanguageChoice(LanguageChoice.spanish), isFalse);
+      expect(await settings.setLanguageChoice(LanguageChoice.phone), isFalse);
+      expect(await settings.dismissTranslationNotice(), isFalse);
+      expect(store.values, kept);
+      expect(log.entries, hasLength(5));
+      for (final entry in log.entries) {
+        expect(entry.level, LogLevel.warning);
+        expect(entry.message, contains('Could not keep'));
+        expect(entry.error, isA<StateError>());
+      }
+      for (final word in ['dark', 'es', 'true']) {
+        expect(_logHolds(log, word), isFalse, reason: word);
+      }
     });
   });
 }

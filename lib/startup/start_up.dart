@@ -90,7 +90,15 @@ class StartedApplication {
 /// A read of [settings] at start that takes longer than
 /// [settingsReadTimeLimit] counts as failed: the disclaimer is shown, and a
 /// warning is logged (see `SettingsRepository` and
-/// [defaultSettingsReadTimeLimit], an engineering default).
+/// [defaultSettingsReadTimeLimit], an engineering default). The theme and
+/// the language chosen by the diver are read at start too, at the same time
+/// and within the same limit, under the same empty page (`ShellSettings`;
+/// decision D43 (b)); one that cannot be read in time follows the phone.
+/// Nothing is written to [settings] at start.
+///
+/// [locale] forces a language, winning over the language chosen in the
+/// settings; it is for tests, and `lib/main.dart` never gives it (decision
+/// D43 (c)).
 ///
 /// In a release build a part of the screen that fails to build shows
 /// [TranslatedBrokenPart]. [clock], [debugMode] and [console] are given to

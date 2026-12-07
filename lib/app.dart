@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'core/log/app_log.dart';
 import 'data/settings/settings_repository.dart';
 import 'data/settings/settings_store.dart';
+import 'data/settings/shell_settings.dart';
 import 'l10n/app_localizations.dart';
 import 'navigation/app_navigation.dart';
 import 'startup/application_data.dart';
@@ -33,7 +34,8 @@ const List<LocalizationsDelegate<dynamic>> applicationLocalizationsDelegates =
 /// Dependencies are wired with provider, as the plan says ("Technical
 /// choices", row "Architecture": views, view models, repositories). Above
 /// `MaterialApp` are the [AppLog], the [SettingsRepository] over the
-/// [SettingsStore] given here, the [DisclaimerViewModel], the
+/// [SettingsStore] given here, the [ShellSettings] over it, the
+/// [DisclaimerViewModel], the
 /// [ApplicationData] given here, the [CellRulesData] when it gives one, and
 /// the [HomeViewModel] over it; screens
 /// read them with `context.read` or listen with `context.watch`, and own no
@@ -42,15 +44,21 @@ const List<LocalizationsDelegate<dynamic>> applicationLocalizationsDelegates =
 /// To add a repository or a view model shared by several screens, add a
 /// provider to the list in [build].
 ///
-/// The themes are the four of `lib/theme`, and the theme follows the phone
-/// (default P14 of the plan) until the settings of milestone M4.
+/// The themes are the four of `lib/theme`. The theme and the language are
+/// those of the [ShellSettings]: the phone's by default, or the ones the
+/// diver chose (decision D40 (m)); a change applies at once. In every
+/// choice the high contrast versions follow the phone. The first frame
+/// shows nothing of the application until they are read: the cover of the
+/// [DisclaimerGate] waits for them, within the same time limit as the
+/// disclaimer (decision D43 (b)). Nothing is written at start.
 ///
 /// The [DisclaimerGate] is the `builder` of `MaterialApp`, above the
 /// navigator, so that nothing the navigator shows can be seen before the
 /// disclaimer is accepted.
 class UniversalCcrChecklistApp extends StatelessWidget {
   /// Creates the application on [settings], logging to [log], in [locale]
-  /// if given, else in the language of the device; a language the
+  /// if given, else in the language the diver chose in the settings, else
+  /// in the language of the device; a language the
   /// application does not have falls back to English. REQUIREMENTS.md,
   /// "Languages": "English by default"; "The application follows the
   /// language of the phone." The fall back to English is Arnaud's answer to
@@ -81,7 +89,9 @@ class UniversalCcrChecklistApp extends StatelessWidget {
   /// The log of the application.
   final AppLog log;
 
-  /// The language chosen by the user, or null to follow the device.
+  /// A language forced by a test, which wins over the language chosen in
+  /// the settings; null to follow the settings. `lib/main.dart` never gives
+  /// it (decision D43 (c)).
   final Locale? locale;
 
   /// How long a read of the settings may take before it counts as failed.
@@ -99,6 +109,11 @@ class UniversalCcrChecklistApp extends StatelessWidget {
             readTimeLimit: settingsReadTimeLimit,
           ),
         ),
+        ChangeNotifierProvider<ShellSettings>(
+          create: (context) =>
+              ShellSettings(settings: context.read<SettingsRepository>())
+                ..load(),
+        ),
         ChangeNotifierProvider<DisclaimerViewModel>(
           create: (context) =>
               DisclaimerViewModel(settings: context.read<SettingsRepository>())
@@ -115,21 +130,30 @@ class UniversalCcrChecklistApp extends StatelessWidget {
           create: (_) => HomeViewModel(data: data, log: log)..load(),
         ),
       ],
-      child: MaterialApp(
-        onGenerateTitle: (context) =>
-            AppLocalizations.of(context).applicationName,
-        theme: AppThemes.light,
-        darkTheme: AppThemes.dark,
-        highContrastTheme: AppThemes.lightHighContrast,
-        highContrastDarkTheme: AppThemes.darkHighContrast,
-        themeMode: ThemeMode.system,
-        locale: locale,
-        supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: applicationLocalizationsDelegates,
-        onGenerateRoute: AppNavigation.onGenerateRoute,
-        onGenerateInitialRoutes: AppNavigation.onGenerateInitialRoutes,
-        // The navigator is never null here: the routes are given above.
-        builder: (context, navigator) => DisclaimerGate(child: navigator!),
+      // Built again when the theme or the language changes, and only then.
+      child: Builder(
+        builder: (context) => MaterialApp(
+          onGenerateTitle: (context) =>
+              AppLocalizations.of(context).applicationName,
+          theme: AppThemes.light,
+          darkTheme: AppThemes.dark,
+          highContrastTheme: AppThemes.lightHighContrast,
+          highContrastDarkTheme: AppThemes.darkHighContrast,
+          themeMode: context.select<ShellSettings, ThemeMode>(
+            (shell) => shell.themeMode,
+          ),
+          // Null follows the phone: MaterialApp then follows a change of the
+          // phone's language while the application runs.
+          locale:
+              locale ??
+              context.select<ShellSettings, Locale?>((shell) => shell.locale),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: applicationLocalizationsDelegates,
+          onGenerateRoute: AppNavigation.onGenerateRoute,
+          onGenerateInitialRoutes: AppNavigation.onGenerateInitialRoutes,
+          // The navigator is never null here: the routes are given above.
+          builder: (context, navigator) => DisclaimerGate(child: navigator!),
+        ),
       ),
     );
   }
