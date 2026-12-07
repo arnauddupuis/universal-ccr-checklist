@@ -11,6 +11,12 @@ library;
 /// Each key has a [storageName], the name it is written under. It is
 /// written out by hand, not taken from the name of the enum value, so that
 /// renaming a value in the code never loses what a diver already chose.
+///
+/// The settings of later milestones that belong to the phone, such as what
+/// the end of a timer does, the delay of the offer to redo the positive
+/// check or forcing full brightness, come here as keys of their own when
+/// their milestone designs them (decisions D41 (e) and D43 (f)); none is
+/// reserved before, because a storage name, once shipped, can never change.
 enum SettingKey {
   /// No longer read. The first code of the disclaimer kept here, as a
   /// boolean, whether the diver ticked "Do not show anymore". That choice
@@ -26,15 +32,23 @@ enum SettingKey {
   /// unticked. See `DisclaimerViewModel` for how it is compared.
   disclaimerDoNotShowForVersion('disclaimer.doNotShowForVersion'),
 
-  /// Reserved for the settings of milestone M4: the theme mode chosen by the
-  /// diver. Nothing writes or reads it yet, and nothing gives a meaning to
-  /// its absence.
+  /// The theme chosen by the diver, a text: the storage name of a
+  /// `ThemeChoice` (`lib/data/settings/shell_choices.dart`). Absent when the
+  /// theme follows the phone, which is the default (decision D40 (m)).
   themeMode('appearance.themeMode'),
 
-  /// Reserved for the settings of milestone M4: the language chosen by the
-  /// diver. Nothing writes or reads it yet, and nothing gives a meaning to
-  /// its absence.
-  language('appearance.language');
+  /// The language chosen by the diver, a text: the storage name of a
+  /// `LanguageChoice` (`lib/data/settings/shell_choices.dart`). Absent when
+  /// the language follows the phone, which is the default (decision D40
+  /// (m)).
+  language('appearance.language'),
+
+  /// Whether the diver dismissed the notice on translations, a boolean:
+  /// true once dismissed, absent before. One value for every language, so
+  /// that the notice does not come back after a change of language
+  /// (decision D40 (m)). Which languages show it is held beside its text
+  /// (decision D43 (g)).
+  translationNoticeDismissed('notice.translationDismissed');
 
   const SettingKey(this.storageName);
 
