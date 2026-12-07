@@ -301,17 +301,27 @@ final class CellReminderScheduler {
           ),
         );
 
-    /// Runs [call], which reaches the phone for the remembered reminder of
-    /// [facts]. When it throws, the scheduled row is forgotten first, then
-    /// the error goes on (decision D45 (n)): the next pass does not read a
-    /// row whose alarm was never set as a reminder that fired (D43 (x)).
+    /// Runs [call], which reaches the phone for the remembered reminder [id]
+    /// of [facts]. When it throws (decisions D45 (n), D48 (f)): the number
+    /// [id] is cancelled on the phone, an error of that cancel ignored, so
+    /// that an alarm set by an earlier pass cannot ring for a row that is
+    /// no longer remembered; then the scheduled rows of that cell and level
+    /// only are forgotten, so that the next pass does not read a row whose
+    /// alarm was never set as a reminder that fired (D43 (x)); then the
+    /// first error goes on.
     Future<T> onThePhone<T>(
+      int id,
       CellReminderFacts facts,
       Future<T> Function() call,
     ) async {
       try {
         return await call();
       } catch (_) {
+        try {
+          await _notifications.cancel(NotificationKey(id));
+        } catch (_) {
+          // Ignored: the error of the call is the one that goes on.
+        }
         await _database.forgetScheduledCellNotifications(
           facts.cellId,
           levelKey: facts.levelKey,
@@ -324,6 +334,7 @@ final class CellReminderScheduler {
     /// it was (D41 (l)), else forgotten (D43 (w)).
     Future<void> showNow(int id, CellReminderFacts facts) async {
       final outcome = await onThePhone(
+        id,
         facts,
         () => _notifications.show(
           cellReminderContent(NotificationKey(id), facts, wordsOfNow()),
@@ -342,6 +353,7 @@ final class CellReminderScheduler {
 
     Future<ScheduleOutcome> schedule(int id, CellReminderFacts facts) =>
         onThePhone(
+          id,
           facts,
           () => _notifications.schedule(
             ScheduledNotification(

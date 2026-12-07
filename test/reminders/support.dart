@@ -296,6 +296,85 @@ class Bench {
   List<int> shade() => [for (final n in phone.shown) n.key.value];
 }
 
+/// [Notifications] over [inner] that counts each display of a key, by the
+/// alarm of the phone ([fire]) or by a show, and whose calls can throw:
+/// [failWith] is asked before each call that changes the phone, with the
+/// call written as `schedule <key>`, `show <key>` or `cancel <key>`, and the
+/// call throws what it returns, unless it returns null. [now] is the clock
+/// of [inner].
+class CountingNotifications implements Notifications {
+  CountingNotifications(this.inner, {required this.now});
+
+  final FakeNotifications inner;
+  final DateTime Function() now;
+
+  /// The number of displays of each key.
+  final Map<int, int> displays = {};
+
+  /// The calls that changed the phone or were refused, in order.
+  final List<String> calls = [];
+  Object? Function(String call)? failWith;
+
+  /// Every display of every key.
+  int get total => displays.values.fold(0, (a, b) => a + b);
+
+  void _count(int key) => displays[key] = (displays[key] ?? 0) + 1;
+
+  void _call(String call) {
+    calls.add(call);
+    final error = failWith?.call(call);
+    if (error != null) throw error;
+  }
+
+  /// The alarms whose moment has passed ring, as [FakeNotifications.fire].
+  void fire() {
+    if (inner.permitted) {
+      for (final n in inner.scheduled) {
+        if (!n.localMoment.isAfter(now())) _count(n.content.key.value);
+      }
+    }
+    inner.fire();
+  }
+
+  @override
+  Future<void> start() => inner.start();
+
+  @override
+  Future<bool> isPermitted() => inner.isPermitted();
+
+  @override
+  Future<bool> askPermission() => inner.askPermission();
+
+  @override
+  Future<ScheduleOutcome> schedule(ScheduledNotification notification) async {
+    _call('schedule ${notification.content.key.value}');
+    return inner.schedule(notification);
+  }
+
+  @override
+  Future<ShowOutcome> show(NotificationContent content) async {
+    _call('show ${content.key.value}');
+    final outcome = await inner.show(content);
+    if (outcome == ShowOutcome.shown) _count(content.key.value);
+    return outcome;
+  }
+
+  @override
+  Future<void> cancel(NotificationKey key) async {
+    _call('cancel ${key.value}');
+    return inner.cancel(key);
+  }
+
+  @override
+  Future<void> cancelAll() => inner.cancelAll();
+
+  @override
+  Future<List<PendingNotification>> pending() => inner.pending();
+
+  @override
+  Stream<NotificationTouch> get touches => inner.touches;
+}
+
 /// [Notifications] that passes every call to [inner] and writes it down.
 /// [beforeCall] runs before each call that changes the phone, with the call
 /// as written down (a test reads the database at that moment);

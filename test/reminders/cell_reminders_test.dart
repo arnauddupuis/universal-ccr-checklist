@@ -543,6 +543,221 @@ void main() {
       expect(report.shownAtOnce, 1);
       expect(fresh.shown, hasLength(1));
     });
+
+    /// A bench at [start] whose phone counts the displays; its clock is the
+    /// bench's plus [skew] (the clock of the phone passes 09:00 during a
+    /// pass when it is set).
+    Future<(Bench, CountingNotifications, CellReminderScheduler)> counting(
+      DateTime start, {
+      Duration Function()? skew,
+    }) async {
+      final b = await Bench.open(start);
+      DateTime phoneNow() => b.now.add(skew?.call() ?? Duration.zero);
+      final phone = CountingNotifications(
+        FakeNotifications(now: phoneNow, permitted: true),
+        now: phoneNow,
+      );
+      return (b, phone, b.newScheduler(notifications: phone));
+    }
+
+    /// The error made by the fixture phone for [call].
+    StateError fixtureError(String call) => StateError('fixture: $call failed');
+
+    /// After the failing pass: no row, nothing pending; at 12:00 of the day
+    /// the old alarm, if any, rings, then two passes: the reminder of [cell]
+    /// is displayed once, and recorded as shown (decision D48 (f)).
+    Future<void> thenOnce(
+      Bench b,
+      CountingNotifications phone,
+      CellReminderScheduler scheduler,
+      int cell,
+    ) async {
+      expect(await b.remembered(), isEmpty);
+      expect(phone.inner.scheduled, isEmpty);
+      phone.failWith = null;
+      b.now = at(day, 12, 0);
+      phone.fire();
+      await scheduler.run();
+      phone.fire();
+      await scheduler.run();
+      expect(phone.total, 1, reason: 'displays ${phone.displays}');
+      expect(await b.remembered(), ['c$cell LV21 $day shown']);
+    }
+
+    test('schedule() throws when a remembered reminder is scheduled again, '
+        'its alarm still set by the earlier pass: the number is cancelled on '
+        'the phone before the row is forgotten, so that the old alarm cannot '
+        'ring; the reminder is displayed once (D48 (f), review S2)', () async {
+      final (b, phone, scheduler) = await counting(before);
+      final cell = await b.addCell();
+      await scheduler.run();
+      final id = (await b.rememberedIds()).single;
+      final error = fixtureError('schedule');
+      phone.failWith = (call) => call == 'schedule $id' ? error : null;
+      await expectLater(
+        scheduler.run(),
+        throwsA(predicate((e) => identical(e, error))),
+      );
+      expect(phone.calls.sublist(phone.calls.length - 2), [
+        'schedule $id',
+        'cancel $id',
+      ]);
+      await thenOnce(b, phone, scheduler, cell);
+    });
+
+    test('show() throws for a remembered reminder whose moment passed '
+        'during the pass (ScheduleAgain): its number is cancelled, the row '
+        'forgotten; the reminder is displayed once (D48 (f), review '
+        'S2)', () async {
+      var skew = Duration.zero;
+      final (b, phone, scheduler) = await counting(before, skew: () => skew);
+      final cell = await b.addCell();
+      await scheduler.run();
+      final id = (await b.rememberedIds()).single;
+      b.now = at(day, 8, 59);
+      skew = const Duration(minutes: 2);
+      final error = fixtureError('show');
+      phone.failWith = (call) => call == 'show $id' ? error : null;
+      await expectLater(
+        scheduler.run(),
+        throwsA(predicate((e) => identical(e, error))),
+      );
+      skew = Duration.zero;
+      await thenOnce(b, phone, scheduler, cell);
+    });
+
+    test('show() throws for a reminder still listed whose moment has passed '
+        '(ShowNow): its number is cancelled, the row forgotten; the reminder '
+        'is displayed once (D48 (f))', () async {
+      final (b, phone, scheduler) = await counting(before);
+      final cell = await b.addCell();
+      await scheduler.run();
+      final id = (await b.rememberedIds()).single;
+      b.now = at(day, 9, 5);
+      final error = fixtureError('show');
+      phone.failWith = (call) => call == 'show $id' ? error : null;
+      await expectLater(
+        scheduler.run(),
+        throwsA(predicate((e) => identical(e, error))),
+      );
+      await thenOnce(b, phone, scheduler, cell);
+    });
+
+    test('schedule() throws for a new reminder (ScheduleNew): its number is '
+        'cancelled, the row forgotten; the reminder is displayed once '
+        '(D48 (f))', () async {
+      final (b, phone, scheduler) = await counting(at(day, 8, 0));
+      final cell = await b.addCell();
+      final error = fixtureError('schedule');
+      phone.failWith = (call) => call.startsWith('schedule') ? error : null;
+      await expectLater(
+        scheduler.run(),
+        throwsA(predicate((e) => identical(e, error))),
+      );
+      final id = int.parse(phone.calls.first.split(' ').last);
+      expect(phone.calls, ['schedule $id', 'cancel $id']);
+      await thenOnce(b, phone, scheduler, cell);
+    });
+
+    test('the cancel after the error throws too: the row is forgotten all '
+        'the same, and the FIRST error goes on (D48 (f))', () async {
+      final (b, phone, scheduler) = await counting(before);
+      await b.addCell();
+      await scheduler.run();
+      final id = (await b.rememberedIds()).single;
+      final first = fixtureError('schedule');
+      final second = fixtureError('cancel');
+      phone.failWith = (call) => switch (call) {
+        _ when call == 'schedule $id' => first,
+        _ when call == 'cancel $id' => second,
+        _ => null,
+      };
+      await expectLater(
+        scheduler.run(),
+        throwsA(predicate((e) => identical(e, first))),
+      );
+      expect(phone.calls.sublist(phone.calls.length - 2), [
+        'schedule $id',
+        'cancel $id',
+      ]);
+      expect(await b.remembered(), isEmpty);
+    });
+
+    test('two levels of one cell: an error on one level forgets the row of '
+        'that level only; the other stays remembered and on the phone '
+        '(D48 (f), review R1)', () async {
+      final (b, phone, scheduler) = await counting(before);
+      final cell = await b.addCell(
+        manufactured: ManufactureDate.day(d('2024-05-10')),
+      );
+      await scheduler.run();
+      // LV22 of F: 23 months from 2024-05-10, its time before 2 months
+      // earlier (R13 of rules.md), as in the test of CELL-24 above.
+      expect(await b.remembered(), [
+        'c$cell LV21 $day scheduled',
+        'c$cell LV22 2026-02-10 scheduled',
+      ]);
+      final rows = await b.db.cellNotificationsOf(cell);
+      final lv21 = rows.singleWhere((r) => short(r.levelKey) == 'LV21').id!;
+      final lv22 = rows.singleWhere((r) => short(r.levelKey) == 'LV22').id!;
+      final error = fixtureError('schedule');
+      phone.failWith = (call) => call == 'schedule $lv21' ? error : null;
+      await expectLater(
+        scheduler.run(),
+        throwsA(predicate((e) => identical(e, error))),
+      );
+      expect(await b.remembered(), ['c$cell LV22 2026-02-10 scheduled']);
+      expect([
+        for (final n in phone.inner.scheduled) n.content.key.value,
+      ], contains(lv22));
+    });
+
+    test('present behaviour, accepted for M4 (decision D48 (g)): a day moved '
+        'by a correction, a reminder already shown for that limit on its '
+        'first day, then an error of the phone: the row is forgotten and '
+        'the reminder of the moved day is not sent (D43 (y) reads the '
+        'forgotten row as never scheduled; review S1)', () async {
+      final b = await Bench.open(at(d('2024-10-20'), 12, 0));
+      final cell = await b.addCell();
+      await b.scheduler.run();
+      b.now = at(d('2024-11-02'), 12, 0);
+      b.phone.fire();
+      await b.scheduler.run();
+      expect(await b.remembered(), ['c$cell LV21 $day shown']);
+      await b.db.correctCell(
+        cell,
+        cellTypeId: b.ct21,
+        position: 1,
+        manufactureDate: null,
+        installationDate: d('2024-06-10'),
+      );
+      await b.scheduler.run();
+      final moved = d('2024-11-10');
+      expect(await b.remembered(), [
+        'c$cell LV21 $day shown',
+        'c$cell LV21 $moved scheduled',
+      ]);
+      // A phone that lost its storage, and whose schedule() then fails.
+      final fresh = FakeNotifications(now: () => b.now, permitted: true);
+      final error = fixtureError('schedule');
+      final phone = CountingNotifications(fresh, now: () => b.now)
+        ..failWith = (call) => call.startsWith('schedule') ? error : null;
+      final scheduler = b.newScheduler(notifications: phone);
+      b.now = at(d('2024-11-05'), 12, 0);
+      await expectLater(
+        scheduler.run(),
+        throwsA(predicate((e) => identical(e, error))),
+      );
+      expect(await b.remembered(), ['c$cell LV21 $day shown']);
+      phone.failWith = null;
+      b.now = at(moved, 12, 0);
+      phone.fire();
+      final report = await scheduler.run();
+      expect(report.shownAtOnce, 0);
+      expect(report.markedShown, 0);
+      expect(phone.total, 0);
+      expect(await b.remembered(), ['c$cell LV21 $day shown']);
+    });
   });
 
   test('a report is a value', () async {
