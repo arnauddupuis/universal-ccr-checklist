@@ -113,7 +113,7 @@ Questions: Q30, Q40. Arnaud:
 | N5 | KISS other "53" | no |  |  |
 | N6 | KISS other "54" | no |  |  |
 
-## Questions for Arnaud: still open (8)
+## Questions for Arnaud: still open (7)
 
 ### Q9 (about R4, R9, R24, R40, R41)
 
@@ -139,29 +139,24 @@ In Q6 you answered "Yes": one value for the planned depth of the header (R4) and
 - ANSWER Q10
 - PRINTED KISS header "PLANNED DEPTH:"
 - PRINTED KISS S1.2 "the dive depth I am planning of,"
-- Arnaud: 
-
-### Q42 (about R12, R20)
-
-On R12 you wrote: "That field is never going to be filled, it's useless. We should have a field to input the current voltage of the battery (like my manual addition on the Protec sheet). It's redundant with R20 (which is much better)". In Q10 you answered "Optional: R4, R5, R6, R16, R22, R23. The others are mandatory.", which leaves the two values of R12 mandatory. Which one applies to R12? a) R12 is removed, as your remark says. b) R12 is kept, with its two values mandatory, as Q10 says. a or b.
-- PRINTED KISS S1.5 "My PPO2 display uses"
-- PRINTED PROTEC S1.2 "Check voltage of computer battery (>1.25V)"
-- ANSWER Q10
-- Arnaud: 
+- Answered, and "? (Q41)" is still written in: R4
+- Arnaud: No (it's optional)
 
 ### Q43 (about R17)
 
 In Q14 you answered "a) yes b) yes for each": R17 is optional and gets a text field for the other mixtures. When the diver ticks R17, must that field be filled? Yes or no.
 - PRINTED KISS S1.10 "I will also write down the mixture"
 - ANSWER Q14
-- Arnaud: 
+- Answered, and "? (Q43)" is still written in: R17
+- Arnaud: Yes (I might come back on this later after I field test the app)
 
 ### Q44 (about R22, R23)
 
 In Q30 you answered "I answered in Q10". Q10 was about the values to write, and Q30 is about the ticks. In Q10 you named R22 (surface interval) and R23 (CNS) as optional. May the ticks of R22 and R23 also stay empty when the checklist is completed? Yes or no.
 - ANSWER Q30
 - ANSWER Q10
-- Arnaud: 
+- Answered, and "? (Q44)" is still written in: R22, R23
+- Arnaud: Yes
 
 ### Q45 (about C1)
 
@@ -170,7 +165,8 @@ In Q31 you answered "a) Yes. b) Orange (it should not happen but could)" for a r
 - MANUAL M6
 - MANUAL M8
 - REQ "If the manufacturer's manual says that diving is "prohibited" outside the limit, it is a critical warning (red)."
-- Arnaud: 
+- Answered, and "? (Q45)" is still written in: C1
+- Arnaud: b (I understand why they say that, it's the safe way of doing it).
 
 ### Q46 (about C1, C3)
 
@@ -179,9 +175,10 @@ In Q31 you answered "a) Yes. b) Orange (it should not happen but could)": a read
 - MANUAL M6
 - MANUAL M7
 - Waits for F2
-- Arnaud: 
+- Answered, and "? (Q46)" is still written in: C1, C3
+- Arnaud: No (greater than these values)
 
-## Questions for Arnaud: answered (36)
+## Questions for Arnaud: answered (37)
 
 | Question | About | His answer |
 |---|---|---|
@@ -221,3 +218,4 @@ In Q31 you answered "a) Yes. b) Orange (it should not happen but could)": a read
 | Q38 | R39 (removed), R40, R41, R45, R46, R47 | None they are ok |
 | Q39 | N4, N5, N6 | Yes |
 | Q40 | L1, R1, R2, R3, R4, R5, R6, R7 | Yes |
+| Q42 | R12, R20 | a |
