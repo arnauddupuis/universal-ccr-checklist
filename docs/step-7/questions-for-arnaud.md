@@ -197,7 +197,7 @@ Yes to the three, or your words?
 
 Yes to the two, or your words?
 
-- Arnaud:
+- Arnaud: "W10 a. Yes" "W10 b. Yes" (chat, 2026-12-07)
 
 ## Part 2: needed soon (milestones M2 and M3)
 
