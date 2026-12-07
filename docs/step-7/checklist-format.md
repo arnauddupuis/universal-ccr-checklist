@@ -175,7 +175,7 @@ The format has **no key that says where a checklist comes from**. The plan: "A c
 
 - **Equal models are encoded to the same bytes.** The entries of a text are written in the order of `formatLanguages` (`en`, `fr`, `es`, `de`, `pl`), the placeholders of an application text sorted by name. Every list keeps its own order: the order of a list is part of the file (the order of the rows, of the lists, of the sources the "About" tab names), and two models whose lists differ in order are not equal. The hash of a run and the comparison of a regenerated file rest on this.
 - **The model is deeply immutable:** every list and map of a model class is copied and unmodifiable, also inside a `Known` that a constructor receives.
-- **The classes refuse what the format cannot write** (an `ArgumentError`): a formula with no divisor or two; a number of the domain that is negative, longer than 40 characters or whose digits do not fit a 64-bit integer; a duration or a divisor of zero; a sheet with a fingerprint and a date when it is a draft, or without them when it is sealed; a column with both a part and keys of its own, or neither; a text with no entry, in a language that is not one of the five, or with an entry that shows nothing or holds a refused character; a file whose default language is not one of the five, or with a text that has no entry in it (the file walks all its texts when it is built); a question named twice in one list of questions; a `LoadedModelFile` that keeps a sheet when its origin is not `shipped`. So every model the classes allow is written by the encoder without loss. The decoder reads it back to an equal model when its identifiers, references and placeholders follow this specification, which the classes do not check.
+- **The classes refuse what the format cannot write** (an `ArgumentError`): a formula with no divisor or two; a number of the domain that is negative, longer than 40 characters or whose digits do not fit a 64-bit integer; a duration or a divisor of zero; a sheet with a fingerprint and a date when it is a draft, or without them when it is sealed; a column with both a part and keys of its own, or neither; limits of a column of its own (`WorksheetColumn.limits`) on a column of a printed table, whose limits are those of its own keys; a value with `unitBySetting` whose `unit` is not a known `null`; a text with no entry, in a language that is not one of the five, or with an entry that shows nothing or holds a refused character; a file whose default language is not one of the five, or with a text that has no entry in it (the file walks all its texts when it is built); a question named twice in one list of questions; a `LoadedModelFile` that keeps a sheet when its origin is not `shipped`. So every model the classes allow is written by the encoder without loss. The decoder reads it back to an equal model when its identifiers, references and placeholders follow this specification, which the classes do not check.
 
 ### The JSON Schema
 
@@ -187,7 +187,8 @@ The format has **no key that says where a checklist comes from**. The plan: "A c
 
 **What the schema accepts and the decoder refuses, by design** (a file valid under the schema is not always a file of the format):
 
-- what ties objects together: references to identifiers, values, columns, options, batteries and texts (`unknownReference`), an identifier given twice (`duplicateIdentifier`), placeholders (`badPlaceholder`), a column no row fills (`notFilled`), units against their values, parts and columns (`unitMismatch`), a maximum that keeps going (`maximumKeepsGoing`), a default duration without its role (`defaultWithoutRole`);
+- what ties objects together: references to identifiers, values, columns, options, batteries and texts (`unknownReference`), an identifier given twice (`duplicateIdentifier`), placeholders (`badPlaceholder`), a column no row fills (`notFilled`), units against their values, parts and columns (`unitMismatch`), the limits of a column on a part that the diver does not fill (`columnLimitNotDiverAcross`), a maximum that keeps going (`maximumKeepsGoing`), a default duration without its role (`defaultWithoutRole`);
+- what a type allows beside it: `unitBySetting` on a value that is not a `number`, or that has a unit (`unitBySettingNotNumber`, `unitBySettingWithUnit`); a `cellAgeFromInstallation` that is not per cell, or not `"required": false` (`cellAgeNotPerCell`, `computedValueRequired`);
 - the keys each kind of row, value, part and list allows or asks for (`missingKey`, `notAllowedHere`), the sources a shipped file must give (`missingSource`), the key `sheet` a shipped model file must have, an undecided marker or `questions` outside a draft;
 - an integer written with a point, such as `1000.0`: JSON Schema 2020-12 counts it as an integer, the decoder refuses it; no keyword of the schema can refuse it;
 - a text of spaces or of characters that show nothing, a lone surrogate, a zero (of a duration or a divisor), a decimal whose digits do not fit a 64-bit integer, a key written twice, a text that nests deeper than 64 levels: the schema does not say these, a pattern could say the first two only roughly.
@@ -281,10 +282,33 @@ The number of cells of a unit is chosen when the unit is created, among `cellsAl
 
 A column: `id` (`<m>.C<n>`) and `label` (a text, `null`, or undecided), then
 
-- with a definition: `part`, `"cell-types.WP<n>"` or undecided;
+- with a definition: `part`, `"cell-types.WP<n>"` or undecided; and `limits` (optional), the limits of this checklist on the part the column shows (decision D47 of [decisions.md](decisions.md)), see below;
 - with `printedTable`: the keys of a part (see "Parts"), whose `formula` names columns of the same worksheet, and whose `limits` may have `printed` and `{"none": true, …}`.
 
 Every column is filled by at least one row (`fills`), unless the form prints it already filled (`"filled": "printed"`).
+
+**The limits of a column with a part** (decision D47: a range of a manufacturer's manual on the millivolt columns of a model, where the worksheet definition belongs to every model):
+
+| Key | Required | Value |
+|---|---|---|
+| `limits` | no; written only when the column has one or more, after `part` | bounds, tolerances, `{"none": true, "printed": …}` or undecided, each with `printed` and `sources` as a limit of a value has them; no `hardware`, no `{"part": …}` |
+
+- They are allowed **only where the diver fills the part** the column shows: the part must be known, be a part of the definition of the worksheet, and have `"filled": "diver"`. A column whose part, or whose worksheet's definition, is undecided, or whose part is filled by the application, printed, or undecided, is refused (`columnLimitNotDiverAcross`, by `checkModelReferences`, since the part is in the cell types file).
+- Their unit is the unit of what the part holds (`columnLimitUnitAcross`). A unit that the part leaves undecided is not compared, as for the limits of a part itself.
+- A shipped file gives at least one source on each bound, tolerance and `none`, as on a value.
+- The rules judge a reading of such a column by the limits of its part, by the levels of the cell type of its cell, and by the limits of the column: one warning per reading, at the highest level raised, keyed `<m>.C<n>#limits[i]` for a limit of the column ([rules.md](rules.md), R14).
+
+```
+{"id": "example.C1", "label": {"en": "In air"}, "part": "cell-types.WP1",
+ "limits": [
+   {"level": "warning", "side": "high", "numberRaises": {"undecided": "example.Q2"},
+    "number": "12.5", "unit": "mV",
+    "sources": [{"kind": "manual", "reference": "M1, PDF page 3"}, {"kind": "arnaud", "reference": "Q2"}]},
+   {"none": true, "printed": "(invented range words)", "sources": [{"kind": "proposed", "reference": "invented"}]}
+ ]}
+```
+
+(Invented numbers and words, as every example of this document.) A column with no limit has no key `limits`: an older file is encoded to the same bytes.
 
 ### `lists[]`
 
@@ -326,25 +350,53 @@ A reminder list is text only: its rows are reminders, notes or sub-steps without
 
 "A row with a tick" is a `step`, or a `subStep` whose `tick` is `mandatory` or `optional`. A `subStep` with `tick` `none`, or under a reminder or a note, has no tick keys: a value printed in it is written on the row that holds the tick (FORMAT.md, "Sub-steps"). A row of undecided kind has only `parent`, `text`, `hardware` and `shows`. A pre-breathe never has a `mandatory` tick (REQUIREMENTS.md: "The step can stay unticked when the checklist is completed").
 
-**Placeholders.** A blank of a text is `{<m>.V<n>}`, `{<m>.V<n>.<cell>}` for one cell of a value that is one per cell (the cells in the order of the dive computer, from 1), `{<m>.C<n>}` or `{<m>.C<n>.<cell>}` for a column the row fills. In a sub-step they may name a value or a column of a row above it through `parent`. Every language of a text holds the same placeholders as the default language. A cell beyond the largest of `cellsAllowed` is refused.
+**Placeholders.** A blank of a text is `{<m>.V<n>}`, `{<m>.V<n>.<cell>}` for one cell of a value that is one per cell (the cells in the order of the dive computer, from 1), `{<m>.C<n>}` or `{<m>.C<n>.<cell>}` for a column the row fills. In a sub-step they may name a value or a column of a row above it through `parent`. Any row may name a value of a header row of the **same list** (decision D47: one value shared by a header field and a step, the planned depth of the Sidewinder), never one of a header of another list (`placeholderNoValue`):
+
+```
+{"id": "example.R9", "kind": "step", "text": {"en": "Invented step for the planned depth of {example.V1}"},
+ "tick": "mandatory", "values": [], "hardware": "always"}
+```
+
+where `example.V1` is the value of a header row of the list of `example.R9`. Every language of a text holds the same placeholders as the default language. A cell beyond the largest of `cellsAllowed` is refused.
 
 ### Values
 
 | Key | Required | Value |
 |---|---|---|
 | `id` | yes | `<m>.V<n>` |
-| `type` | yes | `number`, `choice`, `text`, `date`, `cellMillivoltsInAir`, `cellMillivoltsInOxygen`, `battery`, or undecided |
+| `type` | yes | `number`, `choice`, `text`, `date`, `cellMillivoltsInAir`, `cellMillivoltsInOxygen`, `battery`, `hoursAndMinutes`, `cellAgeFromInstallation`, or undecided |
 | `battery` | with `battery`, and only then | `<m>.B<n>` |
-| `unit` | yes | `mV`, `V`, `bar`, `%`, `s`, `min`, `h`, `months`, `years`, `null` for none, or undecided. `choice`, `text`, `date`: `null`. The two millivolt types: `mV`. `battery`: `V` or `%`. |
-| `required` | yes | `true` (the value must be filled before the checklist is completed), `false`, or undecided |
-| `perCell` | no | `true`: one value per cell of the unit. Always for the two millivolt types; never for `choice`, `text`, `battery`. |
+| `unit` | yes | `mV`, `V`, `bar`, `%`, `s`, `min`, `h`, `months`, `years`, `null` for none, or undecided. `choice`, `text`, `date`, `hoursAndMinutes`: `null`. The two millivolt types: `mV`. `battery`: `V` or `%`. `cellAgeFromInstallation`: `months` or `years`. |
+| `unitBySetting` | no; only on a `number` whose `unit` is `null` | `depth` or `weight`: the unit of the number follows the Metric or Imperial setting of the application (decision D47). Refused on another type, also an undecided one (`unitBySettingNotNumber`), and beside a unit or an undecided unit (`unitBySettingWithUnit`). |
+| `required` | yes | `true` (the value must be filled before the checklist is completed), `false`, or undecided. `cellAgeFromInstallation`: `false` only (`computedValueRequired`). |
+| `perCell` | no | `true`: one value per cell of the unit. Always for the two millivolt types and `cellAgeFromInstallation` (`millivoltsNotPerCell`, `cellAgeNotPerCell`); never for `choice`, `text`, `battery`, `hoursAndMinutes` (`neverPerCell`). |
 | `label` | yes, except on a header row, which has none | a text, `null` for none, or undecided |
 | `options` | on a `choice`, two or more, and only there | `{"id": "<m>.V<n>.<letter>", "text": text or undecided}` |
 | `maxDecimals` | no; only on a number, a millivolt or a battery value | the largest number of decimals typed, 0 or more (D21) |
 | `hardware` | no | as on a row |
-| `limits` | no; never on the value of a header row (FORMAT.md, check 29, `header`: "A `header` row never has a `Limit`, `Rule` or `Duration` line") | the limits of this checklist on the value; on a `choice`, `text` or `date` only `none` or undecided |
+| `limits` | no; never on the value of a header row (FORMAT.md, check 29, `header`: "A `header` row never has a `Limit`, `Rule` or `Duration` line") | the limits of this checklist on the value; on a `choice`, `text`, `date`, `hoursAndMinutes` or `cellAgeFromInstallation` only `none` or undecided |
 
 `required` is about the value, `tick` about the step: two flags (plan, "Data model", Step).
+
+**The words of decision D47** (for the answers of Arnaud on the Sidewinder sheet; the examples are invented):
+
+- `"unitBySetting": "depth"` or `"weight"`, written by the encoder right after `unit`. A depth is shown in the unit of the setting (REQUIREMENTS.md, "Units": "the Imperial setting only changes depths to feet"); the weight follows the setting by Arnaud's answer Q9 of the Sidewinder sheet, which REQUIREMENTS.md follows only after his yes (decision D46 (h)). Which unit each setting shows, and how a typed number is stored, is milestone M5's (decision D47, "For M5"). A limit with a unit on such a value is refused as on any value without unit (`limitUnitNone`).
+
+  ```
+  {"id": "example.V1", "type": "number", "unit": null, "unitBySetting": "depth", "required": true}
+  ```
+
+- `"type": "hoursAndMinutes"`: a duration typed in hours and minutes, with no unit (`"unit": null`), never per cell, no `maxDecimals`, no limit with a number. How it is typed and stored is milestone M5's.
+
+  ```
+  {"id": "example.V15", "type": "hoursAndMinutes", "unit": null, "required": false, "label": null}
+  ```
+
+- `"type": "cellAgeFromInstallation"`: the age of each cell from its installation date, in `months` or `years`, which the application shows on the row and the diver never types: always `"perCell": true`, always `"required": false`, no `maxDecimals`, no limit with a number. It is not judged as a value: the age levels of the cell types judge the age of each cell (`quantityOfValue` gives it no quantity). How it is computed and shown is milestone M5's.
+
+  ```
+  {"id": "example.V5", "type": "cellAgeFromInstallation", "unit": "months", "required": false, "perCell": true, "label": null}
+  ```
 
 ### Limits
 
@@ -356,7 +408,7 @@ A reminder list is text only: its rows are reminders, notes or sub-steps without
 | undecided | `"undecided": "<m>.Q<n>"` |
 | the limit of a part (a level of the linearity only) | `"part": "cell-types.WP<n>"` |
 
-Every form but the last two may have `printed` (the words the form prints, as printed) and `sources`; a limit of a value may have `hardware`, a `none` included (a sheet writes it as a `Hardware` sub-line under a `Limit V<n>: none` that decides a printed limit). The unit of a limit is the unit of its value, or of the part or column it judges: another unit is refused. A shipped file gives at least one source on a bound, a tolerance and a `none`. A value of the default levels of the cell type still applies to a cell value with no limit here (FORMAT.md, "Limits").
+Every form but the last two may have `printed` (the words the form prints, as printed) and `sources`; a limit of a value may have `hardware`, a `none` included (a sheet writes it as a `Hardware` sub-line under a `Limit V<n>: none` that decides a printed limit). The unit of a limit is the unit of its value, or of the part or column it judges (for the limits of a column with a part, the unit of that part): another unit is refused. A shipped file gives at least one source on a bound, a tolerance and a `none`. A value of the default levels of the cell type still applies to a cell value with no limit here (FORMAT.md, "Limits").
 
 `sources[]`: `{"kind": "printed" | "manual" | "requirements" | "arnaud" | "proposed" | "user", "reference": "<free text>"}`. `user`: written or changed by the user (see "Where a checklist comes from").
 
@@ -735,7 +787,7 @@ Every key of the tables of keys of FORMAT.md ("Tables of keys"), table by table.
 8. **A negative number:** the grammar has no sign, as the sheets have none.
 9. **A level raised by a choice of the diver** (FORMAT.md, "Limits": "A level raised by a choice of the diver has no form in this version"): neither has the format.
 10. **`Holds` as a `choice` or a `battery B<n>`.** FORMAT.md, "Tables of keys": `HOLDS = TYPE or linearity, …`, and `TYPE` includes `choice` and `battery B<n>`. The `holds.type` of the format has `number`, `text`, `date`, the two millivolt types and `linearity` only. Either FORMAT.md narrows `HOLDS`, or the format gets the options of a choice and the battery on a part (main session, before the next unit sheet).
-11. **A unit of depth that follows the Metric or Imperial setting.** REQUIREMENTS.md: "the Imperial setting only changes depths to feet". Neither FORMAT.md nor the format has a depth unit (the Sidewinder sheet waits on Q9 for V1 and V4). It is added together with FORMAT.md.
+11. **A unit of depth that follows the Metric or Imperial setting.** REQUIREMENTS.md: "the Imperial setting only changes depths to feet". Since decision D47 the format carries it (`unitBySetting`, "Values"), with the weight; FORMAT.md grows its words `m or ft` and `kg or lb` in the second round of that task, and until then no sheet can write it.
 12. **No key of a sheet feeds `maxDecimals`.** FORMAT.md has no key for the number of decimals a diver may type, so the generator never writes `maxDecimals`, and every shipped value falls back on the rule of decision D21 (two decimals). Either FORMAT.md gets a key, or the key stays for the files of the user.
 13. **A number of cells that depends on an option** (the rEvo: "3 minimum for a mCCR, 4 minimum for a hCCR", REQUIREMENTS.md, "Pre-configured checklists"): `cellsAllowed` is not tied to an option, in FORMAT.md or in the format.
 14. **A hardware condition on two options at once:** `Hardware` names one option, or its absence; neither FORMAT.md nor the format can say "O1 and O2" or "O1 or O2". Whether the rEvo needs it is decided on the rEvo sheet.
@@ -764,6 +816,13 @@ Kept: `tools/content/sheet.py` checks a unit against its type (check 28, `unit`)
 Found by the second correction round of M2, wave 1: FORMAT.md, "Part", gives `Shown` as required "when filled `by the application`", without "and only then" (as `Formula` has), and `sheet.py check` accepts `tools/content/tests/fixtures/sample-unit.md`, whose Column C3 is filled by the diver and has `Shown: 1 decimals, rounded`. The decoder refuses `shown` on a part filled by the diver (`diverPartComputed`).
 
 - `shown` on a part or a column filled by the diver.
+
+Added by the first round of decision D47 (the file format and the rules), before the grammar of the sheets can write any of these forms: no sheet can produce one of them today, since the grammar of FORMAT.md version 2 has none of their words. The second round of D47, which grows the grammar, must make the checks of the sheets refuse each of them, or the generator refuse it with the sheet and the line (D29):
+
+- `unitBySetting` (`m or ft`, `kg or lb` on a sheet) on a value whose type is not `number`, **also when the type is undecided** (`? (Qn), m or ft, …`: check 28 `unit` compares a unit with a decided type only); and beside a unit, or in place of a unit that is `? (Qn)` (the two come from one slot of the line, so the sheet cannot write both);
+- `cellAgeFromInstallation` whose third word is not `filled by the application`, **also `? (Qn)`**, and one that is not `per cell`; a unit of it other than `months` or `years`;
+- `hoursAndMinutes` with a unit, or `per cell`;
+- the limits of a column with a part where the part is not known to be filled by the diver: a part that is `? (Qn)`, a worksheet whose `Definition` is `? (Qn)`, a part filled by the application, printed, or whose `Filled` is `? (Qn)` (in the sibling `cell-types.md`); and a limit of such a column in another unit than the `Holds` of its part (decision D47 (12)).
 
 ## Accepted today, to decide
 

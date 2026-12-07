@@ -8,8 +8,10 @@
 library;
 
 import 'format_error.dart';
+import 'format_parts.dart' show limitUnit;
 import 'format_model.dart';
 import 'format_reader.dart';
+import 'format_values.dart' show Known;
 
 /// The errors of [model] against the [cellTypes] and [appTexts] files the
 /// application holds. The paths are those of the model file.
@@ -47,9 +49,8 @@ List<FormatError> checkModelReferences(
     final path = '\$.worksheets[$i]';
     shows(w.shows, path);
     final id = w.definition.valueOrNull;
-    if (id == null) continue;
-    final definition = definitions[id];
-    if (definition == null) {
+    final definition = id == null ? null : definitions[id];
+    if (id != null && definition == null) {
       missing(
         '$path.definition',
         FormatMessage.definitionMissingAcross,
@@ -58,15 +59,25 @@ List<FormatError> checkModelReferences(
       );
       continue;
     }
-    final parts = {for (final p in definition.parts) p.id};
+    final parts = {
+      for (final p in definition?.parts ?? const <WorksheetPart>[])
+        p.id: p.body,
+    };
     for (var j = 0; j < w.columns.length; j++) {
-      final part = w.columns[j].part?.valueOrNull;
-      if (part != null && !parts.contains(part)) {
+      final column = w.columns[j];
+      final part = column.part?.valueOrNull;
+      if (id != null && part != null && !parts.containsKey(part)) {
         missing(
           '$path.columns[$j].part',
           FormatMessage.partMissingAcross,
           'part of ${cutText(id)}',
           part,
+        );
+        continue;
+      }
+      if (column.limits.isNotEmpty) {
+        errors.addAll(
+          _columnLimits(column, parts[part], '$path.columns[$j].limits'),
         );
       }
     }
@@ -125,6 +136,49 @@ List<FormatError> checkModelReferences(
     }
   }
   return errors;
+}
+
+/// The errors of the limits of [column], a column of a worksheet with a
+/// definition, against [body], the part it shows (null when its part or the
+/// definition of its worksheet is undecided). A column has limits of its own
+/// only where the diver fills its part, and they are in the unit of the
+/// part (decision D47). A unit that the part leaves undecided is
+/// not compared, as for the limits of a part itself.
+List<FormatError> _columnLimits(
+  WorksheetColumn column,
+  PartBody? body,
+  String path,
+) {
+  if (body == null || body.filled != const Known(FilledBy.diver)) {
+    return [
+      FormatError(
+        path,
+        FormatMessage.columnLimitNotDiverAcross,
+        'A column has limits of its own only when the part it shows is '
+        'filled by the diver; ${showValue(column.id)} shows '
+        '${body == null ? 'a part that is not decided' : 'a part that '
+                  'the diver does not fill, or not known to be'}.',
+      ),
+    ];
+  }
+  final unit = body.holds?.valueOrNull?.unit;
+  if (unit == null || !unit.isKnown) return const [];
+  return [
+    for (var k = 0; k < column.limits.length; k++)
+      if (limitUnit(column.limits[k]) case final lu?
+          when lu != unit.valueOrNull)
+        FormatError(
+          '$path[$k].unit',
+          FormatMessage.columnLimitUnitAcross,
+          unit.valueOrNull == null
+              ? 'The limit is in ${lu.wire}, but the part that the column '
+                    'shows holds a number without unit: a limit judges a '
+                    'number in its own unit.'
+              : 'The limit is in ${lu.wire}, but the part that the column '
+                    'shows holds ${unit.valueOrNull!.wire}: write the limit in '
+                    'the unit of what it judges.',
+        ),
+  ];
 }
 
 /// The errors of [cellTypes] against the [appTexts] file. The paths are

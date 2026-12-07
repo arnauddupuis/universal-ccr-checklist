@@ -209,7 +209,17 @@ enum ValueType implements WireEnum {
   cellMillivoltsInOxygen('cellMillivoltsInOxygen'),
 
   /// A value of one battery of the unit.
-  battery('battery');
+  battery('battery'),
+
+  /// A duration typed in hours and minutes, with no unit of its own
+  /// (decision D47). Not a number judged by limits.
+  hoursAndMinutes('hoursAndMinutes'),
+
+  /// The age of each cell from its installation date, in months or years:
+  /// shown by the application, never typed, one value per cell, never
+  /// required (decision D47). Not a number judged by limits: the
+  /// age levels of the cell types judge the age of a cell.
+  cellAgeFromInstallation('cellAgeFromInstallation');
 
   const ValueType(this.wire);
   @override
@@ -221,6 +231,23 @@ enum ValueType implements WireEnum {
       this == cellMillivoltsInAir ||
       this == cellMillivoltsInOxygen ||
       this == battery;
+}
+
+/// What a typed number measures when its unit follows the Metric or
+/// Imperial setting of the application, in place of a unit of
+/// [FormatUnit] (decision D47): the value then has no unit of its
+/// own. Which unit each setting shows is the application's, not the file's.
+enum UnitBySetting implements WireEnum {
+  /// A depth (REQUIREMENTS.md, "Units": "the Imperial setting only changes
+  /// depths to feet").
+  depth('depth'),
+
+  /// A weight.
+  weight('weight');
+
+  const UnitBySetting(this.wire);
+  @override
+  final String wire;
 }
 
 /// The closed list of units (docs/content/FORMAT.md, "Values and their
@@ -974,6 +1001,7 @@ final class RowValue extends FormatValue {
     required this.type,
     this.battery,
     required this.unit,
+    this.unitBySetting,
     required this.required,
     this.perCell = false,
     this.label,
@@ -982,7 +1010,13 @@ final class RowValue extends FormatValue {
     this.hardware,
     List<Limit> limits = const [],
   }) : options = List.unmodifiable(options),
-       limits = List.unmodifiable(limits);
+       limits = List.unmodifiable(limits) {
+    if (unitBySetting != null && unit != const Known<FormatUnit?>(null)) {
+      throw ArgumentError(
+        'a value whose unit follows the setting has no unit of its own',
+      );
+    }
+  }
 
   /// The identifier.
   final String id;
@@ -995,6 +1029,10 @@ final class RowValue extends FormatValue {
 
   /// The unit; a known null means none.
   final Decided<FormatUnit?> unit;
+
+  /// What the number measures when its unit follows the Metric or Imperial
+  /// setting; [unit] is then a known null. Null when the file gives none.
+  final UnitBySetting? unitBySetting;
 
   /// Whether the value must be filled (REQUIREMENTS.md, "Mandatory").
   final Decided<bool> required;
@@ -1025,6 +1063,7 @@ final class RowValue extends FormatValue {
     type,
     battery,
     unit,
+    unitBySetting,
     required,
     perCell,
     label,
@@ -1442,16 +1481,25 @@ final class Worksheet extends FormatValue {
 /// A column of a worksheet.
 final class WorksheetColumn extends FormatValue {
   /// A column: [part] with a definition, [own] for a printed table.
+  /// [limits] are the column's own limits on the part it shows (decision
+  /// D47); a column of a printed table has its limits in [own].
   ///
-  /// Throws an [ArgumentError] unless exactly one of them is given.
+  /// Throws an [ArgumentError] unless exactly one of [part] and [own] is
+  /// given, and for [limits] on a column of a printed table.
   WorksheetColumn({
     required this.id,
     required this.label,
     this.part,
     this.own,
-  }) {
+    List<Limit> limits = const [],
+  }) : limits = List.unmodifiable(limits) {
     if ((part == null) == (own == null)) {
       throw ArgumentError('a column has a part or its own keys, never both');
+    }
+    if (own != null && limits.isNotEmpty) {
+      throw ArgumentError(
+        'the limits of a column of a printed table are those of its own keys',
+      );
     }
   }
 
@@ -1467,8 +1515,12 @@ final class WorksheetColumn extends FormatValue {
   /// What the column holds, for a printed table.
   final PartBody? own;
 
+  /// The limits of this checklist on the part the column shows, beside the
+  /// limits of the part itself; only on a column with a [part].
+  final List<Limit> limits;
+
   @override
-  List<Object?> get props => [id, label, part, own];
+  List<Object?> get props => [id, label, part, own, limits];
 }
 
 /// What a part of a worksheet definition, or a column of a printed table,

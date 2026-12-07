@@ -479,6 +479,21 @@ enum FormatMessage {
   /// A value per cell of a type that never is.
   neverPerCell(FormatErrorKind.notAllowedHere),
 
+  /// The age of the cells from their installation that is not one value
+  /// per cell.
+  cellAgeNotPerCell(FormatErrorKind.notAllowedHere),
+
+  /// A value that the application fills, required or with "required"
+  /// undecided.
+  computedValueRequired(FormatErrorKind.notAllowedHere),
+
+  /// "unitBySetting" on a value that is not a number.
+  unitBySettingNotNumber(FormatErrorKind.notAllowedHere),
+
+  /// "unitBySetting" on a value that has a unit, or whose unit is
+  /// undecided.
+  unitBySettingWithUnit(FormatErrorKind.unitMismatch),
+
   /// An option whose identifier is not that of its value and a letter.
   optionIdForm(FormatErrorKind.badIdentifier),
 
@@ -607,6 +622,12 @@ enum FormatMessage {
 
   /// A model names a part that its definition does not have.
   partMissingAcross(FormatErrorKind.unknownReference),
+
+  /// Limits on a column whose part is not known to be filled by the diver.
+  columnLimitNotDiverAcross(FormatErrorKind.notAllowedHere),
+
+  /// A limit of a column in another unit than the part the column shows.
+  columnLimitUnitAcross(FormatErrorKind.unitMismatch),
 
   /// A default duration that the cell types file does not have.
   defaultMissingAcross(FormatErrorKind.defaultWithoutRole),
