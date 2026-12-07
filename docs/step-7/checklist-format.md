@@ -831,7 +831,7 @@ After the review of these refusals (decision D50 (a)), two checks refuse what th
 - a limit with a number whose unit is `? (Qn)` on a value whose unit follows the setting: check 29 (`setting-limit`). The decoder reads it, and the run gives "not judged" with the question of the unit (rules.md, R5); no answer could be written in place of that unit, so the sheet never writes it;
 - a placeholder of a value `filled by the application` in the text of its row: check 18 (`filled-by-application`). The decoder reads it as any placeholder of a value of the row; the application shows that value under the sentence (decision D47 (7)).
 
-A limit with a number on a value of a type that holds no number left the list "What the generator refuses" in the same round: check 29 (`number-limit`) refuses it, and the decoder refuses it too (`LimitPlace.numbers`).
+A limit with a number on a value of a type that holds no number is, since the same round, no longer among the refusals that the generator alone holds (it stays in the list "What the generator refuses", as a refusal that a check holds first): check 29 (`number-limit`) refuses it, and the decoder refuses it too (`LimitPlace.numbers`).
 
 ## Accepted today, to decide
 

@@ -570,7 +570,7 @@ A row has no `Role` line, or one line per role: a step that holds two tests has 
 | `m or ft` | m | ft | REQUIREMENTS.md: "the Imperial setting only changes depths to feet" |
 | `kg or lb` | kg | lb | Arnaud's answer Q9 (a) of the Sidewinder sheet, "by the Metric/Imperial setting", for the weight; REQUIREMENTS.md is to follow it after his yes to W9 (a) of [docs/step-7/questions-for-arnaud.md](../step-7/questions-for-arnaud.md) (decision D46 (h)), and no sheet writes it before that yes |
 
-The application shows each of these values in the unit of the column of the setting, and the shipped file carries the word of the first column, never a unit (docs/step-7/checklist-format.md, "Values": the same table).
+The application shows each of these values in the unit of the column of the setting, and the shipped file carries the word `depth` or `weight` for it, never a unit (docs/step-7/checklist-format.md, "Values": the same table).
 
 Each value has a `Label` line: the text the diver reads beside the field, with its origin, `none` when the field has no label of its own, or `? (Qn)`. A header row has no `Label` line: its `Text` is the label. A `choice` has one `Option` line per option, each a quoted text with its origin, or `? (Qn)`:
 
