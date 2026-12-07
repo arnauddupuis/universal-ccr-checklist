@@ -26,6 +26,11 @@ String? cellKindText(AppLocalizations texts, Decided<CellKind>? kind) =>
       Undecided() => texts.cellKindNotDecided,
     };
 
+/// The kind of a cell type to show under its [name]: [kind], unless the
+/// name already says it in the same words (the shipped cell types are named
+/// after their kind), so that a line never repeats the one above it.
+String? kindUnderName(String? kind, String name) => kind == name ? null : kind;
+
 /// The message of a date field of the cells for [error]; [earliest] is the
 /// earliest date the field accepts, when it has one.
 String cellDateError(

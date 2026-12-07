@@ -189,7 +189,10 @@ class _ChangeForm extends StatelessWidget {
                       key: ValueKey('type:${type.typeKey}'),
                       value: type.id,
                       title: Text(cellTypeName(context, texts, type.name)),
-                      subtitle: switch (cellKindText(texts, type.kind)) {
+                      subtitle: switch (kindUnderName(
+                        cellKindText(texts, type.kind),
+                        cellTypeName(context, texts, type.name),
+                      )) {
                         null => null,
                         final String kind => Text(kind),
                       },

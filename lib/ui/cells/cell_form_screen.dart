@@ -296,7 +296,7 @@ class _TypeTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kind = this.kind;
+    final kind = kindUnderName(this.kind, name);
     return RadioListTile<int>(
       value: id,
       title: Text(name),
@@ -314,7 +314,7 @@ class _TypeText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kind = this.kind;
+    final kind = kindUnderName(this.kind, name);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

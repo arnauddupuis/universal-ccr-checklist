@@ -109,7 +109,8 @@ class _CellBody extends StatelessWidget {
     final cell = detail.cell;
     final unit = detail.unit;
     final archived = unit.archived;
-    final kind = cellKindText(texts, cell.kind);
+    final typeName = cellTypeName(context, texts, cell.typeName);
+    final kind = kindUnderName(cellKindText(texts, cell.kind), typeName);
     final manufacture = cell.manufactureDate;
     final installation = cell.installationDate;
     final removal = cell.removalDate;
@@ -137,10 +138,7 @@ class _CellBody extends StatelessWidget {
                 container: true,
                 header: true,
                 child: Text(
-                  texts.homeCellLine(
-                    cell.position,
-                    cellTypeName(context, texts, cell.typeName),
-                  ),
+                  texts.homeCellLine(cell.position, typeName),
                   key: const Key('cellName'),
                   style: theme.textTheme.titleLarge,
                 ),

@@ -8,6 +8,9 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:universal_ccr_checklist/data/format/format_model.dart'
+    show CellKind;
+import 'package:universal_ccr_checklist/data/format/format_values.dart';
 import 'package:universal_ccr_checklist/data/repositories/units_repository.dart';
 import 'package:universal_ccr_checklist/l10n/app_localizations.dart';
 import 'package:universal_ccr_checklist/navigation/app_navigation.dart';
@@ -179,6 +182,27 @@ void main() {
           findsOneWidget,
         );
       }
+    });
+
+    testWidgets('a type named in the words of its kind shows them once', (
+      tester,
+    ) async {
+      final units = fixtureCellUnits(units: [_unit5()])
+        ..cellTypes = [
+          CellTypeChoice(
+            id: 4,
+            typeKey: 'fixture.CT-named',
+            // TEST FIXTURE: a name that says the kind in the same words.
+            name: Known(LocalizedText({'en': _en.cellKindGalvanic})),
+            kind: const Known(CellKind.galvanic),
+          ),
+        ];
+      await _openNew(tester, units);
+      final tile = find.byKey(const ValueKey('type:fixture.CT-named'));
+      expect(
+        find.descendant(of: tile, matching: find.text(_en.cellKindGalvanic)),
+        findsOneWidget,
+      );
     });
 
     testWidgets('present behaviour, not decided (question R9): every cell '

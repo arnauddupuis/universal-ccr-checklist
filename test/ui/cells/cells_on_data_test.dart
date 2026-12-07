@@ -235,11 +235,12 @@ void main() {
         find.descendant(of: tile, matching: find.byType(RadioListTile<int>)),
       );
       expect(shown.value, type.id, reason: type.typeKey);
-      expect(
-        (shown.subtitle! as Text).data,
-        kindOf(type.kind),
-        reason: type.typeKey,
-      );
+      // The kind under the name, or the name itself when it says the kind
+      // in the same words (the kind is then not repeated).
+      final title = (shown.title! as Text).data;
+      final subtitle = (shown.subtitle as Text?)?.data;
+      expect(subtitle ?? title, kindOf(type.kind), reason: type.typeKey);
+      if (subtitle == null) expect(title, kindOf(type.kind));
     }
 
     final galvanic = await _galvanic(tester, units);
