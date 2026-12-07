@@ -416,6 +416,33 @@ void main() {
       expect(find.byKey(const Key('removeCell')), findsNothing);
     });
 
+    testWidgets('is told by "installed", never by a null age: a removed cell '
+        'that a read gives with an age and dates still shows neither '
+        '(decision D45; fault M8 of the review wave-3-review-i-cells.md)', (
+      tester,
+    ) async {
+      final removed = fixtureRemovedCellDetail();
+      // TEST FIXTURE: the age and the dates of the installed cell 71, put
+      // on the removed cell 77; the repository gives none for a removed
+      // cell, so only the guard of the screen keeps them off.
+      final full = fixtureFullCellDetail();
+      expect(full.age, isNotNull);
+      expect(full.dates, isNotNull);
+      final withAge = CellDetail(
+        cell: removed.cell,
+        unit: removed.unit,
+        age: full.age,
+        dates: full.dates,
+      );
+      expect(withAge.cell.installed, isFalse);
+      await _open(tester, fixtureCellUnits(cells: [withAge]), 77);
+      expect(find.byKey(const Key('cellRemovedNotice')), findsOneWidget);
+      expect(find.byKey(const Key('cellWarnings')), findsNothing);
+      expect(find.byKey(const Key('cellAgeLimits')), findsNothing);
+      expect(find.text(_en.cellAgeHeader), findsNothing);
+      expect(find.text(_en.cellDatesHeader), findsNothing);
+    });
+
     testWidgets('"Put the cell back" asks first; kept, nothing is written; '
         'confirmed, its removal date is cleared', (tester) async {
       final units = await _open(

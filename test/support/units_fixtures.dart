@@ -11,7 +11,8 @@ import 'dart:async';
 import 'package:flutter/rendering.dart'
     show DebugSemanticsDumpOrder, SemanticsNode;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart' show Scrollable, ScrollableState;
+import 'package:material_ui/material_ui.dart'
+    show ButtonStyleButton, Key, Scrollable, ScrollableState, TextInputAction;
 import 'package:universal_ccr_checklist/data/format/format_model.dart'
     show CellKind, FormatUnit, NamedThing, Quantity, SheetStatus, WarningLevel;
 import 'package:universal_ccr_checklist/data/format/format_values.dart';
@@ -796,3 +797,43 @@ List<String> readLabels(WidgetTester tester, Finder of) => [
 /// The one node from the node of [of] down whose label is [label].
 SemanticsNode nodeLabelled(WidgetTester tester, Finder of, String label) =>
     readNodes(tester, of).singleWhere((n) => n.label == label);
+
+/// Holds that a write of [units] runs, asked once by a touch on [button],
+/// and that nothing more is written while it runs (decision D56 (e)): the
+/// button is disabled and says [running]; a second touch writes nothing;
+/// the done key of the keyboard in [field], when given, writes nothing;
+/// back neither leaves [screen] nor asks whether to leave it.
+Future<void> expectWriteHeld(
+  WidgetTester tester,
+  RecordingUnits units, {
+  required Key button,
+  required String running,
+  required Type screen,
+  Finder? field,
+}) async {
+  expect(units.writesAsked, 1, reason: 'the first touch asks one write');
+  final shown = find.byKey(button);
+  expect(
+    find.descendant(of: shown, matching: find.text(running)),
+    findsOneWidget,
+  );
+  final pressable = find.descendant(
+    of: shown,
+    matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
+  );
+  expect(tester.widget<ButtonStyleButton>(pressable).onPressed, isNull);
+  await tester.tap(shown, warnIfMissed: false);
+  await tester.pumpAndSettle();
+  expect(units.writesAsked, 1, reason: 'a second touch writes nothing');
+  if (field != null) {
+    await tester.showKeyboard(field);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(units.writesAsked, 1, reason: 'the done key writes nothing');
+  }
+  await tester.binding.handlePopRoute();
+  await tester.pumpAndSettle();
+  expect(find.byType(screen), findsOneWidget, reason: 'back waits');
+  expect(find.byKey(const Key('formLeave')), findsNothing);
+  expect(units.writesAsked, 1);
+}

@@ -484,6 +484,35 @@ void main() {
       ]);
     });
 
+    test('an installation date moved EARLIER with recorded checklists before '
+        'the new date: the number is said before anything is written, as '
+        'for a later date (decisions D40 (g), D44 (y); fault O14 of the '
+        'review wave-3-review-i-cells.md)', () async {
+      units
+        ..cells = {51: _cell(51, installed: CalendarDate(2025, 3, 1))}
+        ..recordedBefore = 3;
+      final model = CellFormViewModel.correct(
+        diver: data,
+        cellId: 51,
+        day: day,
+        log: log,
+      );
+      addTearDown(model.dispose);
+      await model.start();
+      model.typeInstalled(Parsed(CalendarDate(2024, 11, 1)));
+      final step = await model.save();
+      expect(step, isA<CellAsks>());
+      expect((step as CellAsks).count, 3);
+      expect(step.date, CalendarDate(2024, 11, 1));
+      expect(units.countsAsked, [(51, CalendarDate(2024, 11, 1))]);
+      expect(units.calls, isEmpty);
+      expect(await model.confirmSave(), isA<CellSaved>());
+      expect(
+        units.correctedCells.single.installationDate,
+        CalendarDate(2024, 11, 1),
+      );
+    });
+
     test('the number is not asked when the installation date is emptied or '
         'only the manufacture date changes', () async {
       units.cells = {51: _cell(51, installed: CalendarDate(2025, 1, 1))};
