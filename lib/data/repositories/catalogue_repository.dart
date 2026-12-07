@@ -127,13 +127,13 @@ abstract interface class CatalogueRepository {
 class DatabaseCatalogueRepository implements CatalogueRepository {
   /// The catalogue of [database].
   DatabaseCatalogueRepository({
-    required this.database,
+    required this._database,
     required this.cellTypes,
     required this.appTexts,
   });
 
   /// Where the rows are read.
-  final LocalDatabase database;
+  final LocalDatabase _database;
 
   /// The shipped cell types file.
   final CellTypesFile cellTypes;
@@ -144,14 +144,14 @@ class DatabaseCatalogueRepository implements CatalogueRepository {
   @override
   Future<List<CatalogueModel>> shippedModels() async {
     final models = [
-      for (final m in await database.models())
+      for (final m in await _database.models())
         if (m.origin == Origin.shipped && !m.retired) m,
     ]..sort((a, b) => a.modelKey.compareTo(b.modelKey));
     final result = <CatalogueModel>[];
     final decoded = <String, ModelFile>{};
     for (final model in models) {
       final definitions = [
-        for (final d in await database.definitionsOf(model.id))
+        for (final d in await _database.definitionsOf(model.id))
           if (d.origin == Origin.shipped && !d.retired) d,
       ];
       ModelFile? file;
@@ -185,22 +185,13 @@ class DatabaseCatalogueRepository implements CatalogueRepository {
           name: file.model.name,
           defaultLanguage: file.defaultLanguage,
           sheet: file.sheetStatus,
-          showsDraftNotice: !_allSealed(file),
+          showsDraftNotice: showsDraftNoticeOf(file, cellTypes, appTexts),
           lists: [for (final (_, l) in lists) l],
         ),
       );
     }
     return result;
   }
-
-  /// Whether [model], the shipped cell types file and the shipped
-  /// application texts file are all sealed: only [SheetStatus.sealed] counts
-  /// as validated by Arnaud (decision D24).
-  bool _allSealed(ModelFile model) => [
-    model.sheetStatus,
-    cellTypes.sheetStatus,
-    appTexts.sheetStatus,
-  ].every((status) => status == SheetStatus.sealed);
 
   ModelFile? _decode(DefinitionRow d) => decodeModelFileText(
     d.bodyJson,
@@ -209,3 +200,21 @@ class DatabaseCatalogueRepository implements CatalogueRepository {
     appTexts: appTexts,
   ).file?.file;
 }
+
+/// Whether a unit of the model [model] carries the notice of a unit that
+/// Arnaud has not validated yet (REQUIREMENTS.md, "Platform and
+/// distribution": "On a unit that I have not validated yet, the application
+/// shows a visible notice"): unless [model], the cell types file
+/// [cellTypes] and the application texts file [appTexts] are all sealed.
+/// Only [SheetStatus.sealed] counts as validated by Arnaud (decisions D24
+/// and D32): a sealed model over a draft cell types or texts file is not
+/// validated either. The one rule, for the catalogue and for the units.
+bool showsDraftNoticeOf(
+  ModelFile model,
+  CellTypesFile cellTypes,
+  AppTextsFile appTexts,
+) => ![
+  model.sheetStatus,
+  cellTypes.sheetStatus,
+  appTexts.sheetStatus,
+].every((status) => status == SheetStatus.sealed);

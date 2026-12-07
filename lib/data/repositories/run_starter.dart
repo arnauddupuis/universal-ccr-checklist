@@ -24,13 +24,13 @@ import '../seeding/shipped_content.dart';
 class RunStarter {
   /// Starts the runs of [database], with the shipped [content] of this
   /// start of the application.
-  RunStarter({required this.database, required this.content});
+  RunStarter({required this._database, required this._content});
 
   /// Where the run is written.
-  final LocalDatabase database;
+  final LocalDatabase _database;
 
   /// The shipped files, read and decoded at this start.
-  final ShippedContent content;
+  final ShippedContent _content;
 
   /// Starts a run of the list [definitionId] on the unit [unitId], and
   /// returns its identifier.
@@ -50,11 +50,11 @@ class RunStarter {
     String? diverName,
   }) async {
     final copies = frozenCopiesOf(
-      content,
-      await database.currentLevels(),
-      await database.cellTypes(),
+      _content,
+      await _database.currentLevels(),
+      await _database.cellTypes(),
     );
-    return database.startRun(
+    return _database.startRun(
       NewRun(
         unitId: unitId,
         definitionId: definitionId,

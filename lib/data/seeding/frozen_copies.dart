@@ -114,7 +114,9 @@ List<CellLevel> appliedLevels(
 ///
 /// It applies only while that place is the place of the shipped level (the
 /// same scope, the same cell type, named through [typeKeys], the cell types
-/// of the database by identifier, and the same quantity), and while the
+/// of the database by identifier, and the same quantity) and a decided one
+/// (never where the sheet leaves the cell type of the level open: decision
+/// D45 (h)), and while the
 /// shipped level is decided, a bound or a tolerance, with the warning level,
 /// the side, the edge and the unit of the edit, which are those that the
 /// shipped level had when the diver edited its number (`editLevel` refuses
@@ -137,7 +139,11 @@ bool editApplies(
         Known(:final value) =>
           edit.scope == db.LevelScope.type &&
               typeKeys[edit.cellTypeId] == value,
-        Undecided() => edit.scope == db.LevelScope.undecided,
+        // A level whose cell type the sheet left open is not edited, and an
+        // edit made there before (when the layer took it) no longer applies:
+        // the place of a level is part of what the sheet decides (decision
+        // D45 (h), D44 (l)).
+        Undecided() => false,
       };
   final unit = switch (edit.limit) {
     db.BoundLevel(:final unit) || db.ToleranceLevel(:final unit) => unit,

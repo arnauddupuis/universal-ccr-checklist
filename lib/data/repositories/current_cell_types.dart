@@ -27,15 +27,15 @@ abstract interface class CurrentCellTypes {
 class DatabaseCurrentCellTypes implements CurrentCellTypes {
   /// Reads [database], with the shipped [content] of this start.
   const DatabaseCurrentCellTypes({
-    required this.database,
-    required this.content,
+    required this._database,
+    required this._content,
   });
 
   /// Where the levels and their edits are.
-  final LocalDatabase database;
+  final LocalDatabase _database;
 
   /// The shipped files, read and decoded at this start.
-  final ShippedContent content;
+  final ShippedContent _content;
 
   /// Exactly the copy that a run started now would freeze, decoded as the
   /// run would decode it (`frozenCopiesOf`, then the decoder of the cell
@@ -44,9 +44,9 @@ class DatabaseCurrentCellTypes implements CurrentCellTypes {
   @override
   Future<CellTypesFile> asTheyApplyNow() async {
     final copies = frozenCopiesOf(
-      content,
-      await database.currentLevels(),
-      await database.cellTypes(),
+      _content,
+      await _database.currentLevels(),
+      await _database.cellTypes(),
     );
     // frozenCopiesOf has decoded the text already, and throws when it does
     // not decode.

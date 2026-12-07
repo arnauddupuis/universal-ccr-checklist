@@ -290,9 +290,11 @@ void main() {
       });
     }
 
-    test('a level edited for a cell type that the sheet leaves undecided '
-        'applies while it is shipped for an undecided type; shipped for a '
-        'cell type, it is left aside', () async {
+    test('a level whose cell type the sheet leaves undecided is not edited, '
+        'also when its limit is decided: the layer refuses the edit, nothing '
+        'is written, and a run freezes the shipped level; shipped later for a '
+        'cell type, its number is edited there and applies (decisions D45 '
+        '(h), D44 (l))', () async {
       final s = await _start();
       // LV4 with an invented decided bound: a level whose limit the sheet
       // leaves undecided is not edited (decision D40 (i)); its cell type
@@ -308,25 +310,36 @@ void main() {
       await s.reseed(inventedFiles(cellTypes: decided));
       final lv4 = await levelOf(s.db, 'cell-types.LV4');
       expect(lv4.scope, LevelScope.undecided);
-      await s.db.editLevel(
-        lv4.id!,
-        _edit(),
-        shipped: await shippedAsStored(s.db, lv4.id!),
+      final before = await s.db.levels();
+      await expectLater(
+        s.db.editLevel(
+          lv4.id!,
+          _edit(),
+          shipped: await shippedAsStored(s.db, lv4.id!),
+        ),
+        throwsA(
+          isA<RefusalException>().having(
+            (e) => e.refusal,
+            'refusal',
+            Refusal.levelNotDecided,
+          ),
+        ),
       );
+      expect(await s.db.levels(), before);
       expect(
         _isTheUsers(_frozenLevel(await s.runAndRead(), 'cell-types.LV4')),
-        isTrue,
+        isFalse,
       );
       await s.reseed(
         inventedFiles(
           cellTypes: mutate(decided, r'$.levels[3].cellType', 'cell-types.CT1'),
         ),
       );
-      expect(
-        _isTheUsers(_frozenLevel(await s.runAndRead(), 'cell-types.LV4')),
-        isFalse,
+      await s.db.editLevel(
+        lv4.id!,
+        _edit(),
+        shipped: await shippedAsStored(s.db, lv4.id!),
       );
-      await s.reseed(inventedFiles(cellTypes: decided));
       expect(
         _isTheUsers(_frozenLevel(await s.runAndRead(), 'cell-types.LV4')),
         isTrue,
