@@ -3,7 +3,7 @@
 - Sheet: unit
 - Format: 3
 - Last numbers: L1 S1 R51 V20 Q46 O0 B1 W1 C4 M10 N8
-- Removed: Q33, Q35, V13, N1, N2, V4, R39, R43
+- Removed: Q33, Q35, V13, N1, N2, V4, R39, R43, R12, V6, V7
 
 ## Sources
 
@@ -120,9 +120,13 @@
   - Origin: ANSWER PROTEC "yes column are labelled but referred at as number: 1 = "MV", 2 = "/.21", 3 = "Actual" and 4 = "%""
   - Origin: ANSWER PROTEC "Column 1 and 3 are milliVolts read on the dive computer."
   - Origin: REQ "Note the millivolts of the O2 sensor in the air."
-- Limit: ? (Q45) when at ? (Q46) or above 13 mV
+- Limit: critical when above 13 mV
   - Origin: MANUAL M6
   - Origin: ANSWER Q31
+  - Origin: MANUAL M8
+  - Origin: REQ "If the manufacturer's manual says that diving is "prohibited" outside the limit, it is a critical warning (red)."
+  - Origin: ANSWER Q45
+  - Origin: ANSWER Q46
 - Arnaud:
 
 ### Column C2
@@ -140,9 +144,10 @@
   - Origin: ANSWER PROTEC "yes column are labelled but referred at as number: 1 = "MV", 2 = "/.21", 3 = "Actual" and 4 = "%""
   - Origin: ANSWER PROTEC "Column 1 and 3 are milliVolts read on the dive computer."
   - Origin: REQ "When doing the O2 flush, note the millivolts."
-- Limit: warning when at ? (Q46) or above 60 mV
+- Limit: warning when above 60 mV
   - Origin: MANUAL M7
   - Origin: ANSWER Q31
+  - Origin: ANSWER Q46
 - Arnaud:
 
 ### Column C4
@@ -206,10 +211,12 @@
   - Origin: ANSWER A27 a
   - Origin: PROPOSED
 - Field: other
-- Value V1: number, m or ft, ? (Q41)
+- Value V1: number, m or ft, optional
   - Origin: PRINTED KISS header "PLANNED DEPTH:"
   - Origin: REQ "the Imperial setting only changes depths to feet."
   - Origin: ANSWER Q9
+  - Origin: ANSWER Q10
+  - Origin: ANSWER Q41
 - Questions: Q6
 - Arnaud:
 
@@ -354,29 +361,6 @@
   - Origin: PROPOSED
 - Arnaud:
 
-#### R12
-- Kind: step
-- Text: "Check that PPO2 display uses {V6} batteries and they have {V7} hours left on them"
-- Source: changed, KISS S1.5
-- Printed: KISS S1.5 "My PPO2 display uses ________ batteries and they have ________ hours left on them."
-- Why: Protec style: an instruction, not a statement in the first person. No final full stop.
-  - Origin: REQ "The style is that of Protec, and when both documents have the same step the Protec words are kept."
-  - Origin: ANSWER A27 a
-  - Origin: PROPOSED
-- Step: mandatory
-- Value V6: text, none, ? (Q10)
-  - Origin: PRINTED KISS S1.5 "batteries"
-- Label V6: none
-- Limit V6: none
-- Value V7: number, h, ? (Q10)
-  - Origin: PRINTED KISS S1.5 "hours left on them."
-- Label V7: none
-- Limit V7: none
-- Duration: none
-- Hardware: always
-- Questions: Q13
-- Arnaud: That field is never going to be filled, it's useless. We should have a field to input the current voltage of the battery (like my manual addition on the Protec sheet). It's redundant with R20 (which is much better)
-
 #### R13
 - Kind: step
 - Text: "Analyse O2 cylinder: {V8}% O2"
@@ -467,8 +451,9 @@
   - Origin: PROPOSED
 - Step: optional
   - Origin: ANSWER Q14
-- Value V20: text, none, ? (Q43)
+- Value V20: text, none, required
   - Origin: ANSWER Q14
+  - Origin: ANSWER Q43
 - Label V20: "Mixtures"
   - Origin: ANSWER Q14
   - Origin: PROPOSED
@@ -519,9 +504,14 @@
 - Source: as printed, PROTEC S1.2
 - Source: merged, KISS S1.13
 - Printed: KISS S1.13 "The battery voltage on my computer is ________."
-- Why: the KISS item on the battery voltage is the same step: one row with the Protec words and the voltage field, at this place
+- Source: merged, KISS S1.5
+- Printed: KISS S1.5 "My PPO2 display uses ________ batteries and they have ________ hours left on them."
+- Why: the KISS item on the battery voltage is the same step: one row with the Protec words and the voltage field, at this place. The KISS item on the batteries of the PPO2 display is not a row of its own: the PPO2 display is the dive computer whose battery is on this row, the remark on its removed row calls it redundant with this row, and that row is removed. Its two blanks (the batteries, the hours left) get no value.
   - Origin: ANSWER Q16
   - Origin: REQ "The style is that of Protec, and when both documents have the same step the Protec words are kept."
+  - Origin: ANSWER Q13
+  - Origin: ANSWER R20 2026-12-06
+  - Origin: ANSWER Q42
 - Step: mandatory
 - Value V14: battery B1, V, optional
   - Origin: REQ "The Sidewinder checklist gets a real field for the computer battery voltage (for statistics purposes). Ticking the box is mandatory and recording the measured voltage is optional."
@@ -534,6 +524,7 @@
 - Duration: none
 - Hardware: always
 - Questions: Q18
+- History: 2026-12-06, row R12 removed and merged into this row (Q42), Arnaud: "That field is never going to be filled, it's useless. We should have a field to input the current voltage of the battery (like my manual addition on the Protec sheet). It's redundant with R20 (which is much better)"
 - Arnaud:
 
 #### R21
@@ -561,7 +552,8 @@
   - Origin: REQ "The style is that of Protec, and when both documents have the same step the Protec words are kept."
   - Origin: ANSWER A27 a
   - Origin: PROPOSED
-- Step: ? (Q44)
+- Step: optional
+  - Origin: ANSWER Q44
 - Value V15: hours and minutes, none, optional
   - Origin: ANSWER Q19
   - Origin: ANSWER Q10
@@ -581,7 +573,8 @@
   - Origin: REQ "The style is that of Protec, and when both documents have the same step the Protec words are kept."
   - Origin: ANSWER A27 a
   - Origin: PROPOSED
-- Step: ? (Q44)
+- Step: optional
+  - Origin: ANSWER Q44
 - Value V16: number, %, optional
   - Origin: PRINTED KISS S1.16 "My CNS before this dive is"
   - Origin: ANSWER Q19

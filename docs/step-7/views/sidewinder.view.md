@@ -41,8 +41,8 @@ M10, from KISS, PDF page 68, Sidewinder addendum, "DSV—MOUTHPIECE:": "The mout
 | | C1 "MV" | C2 "/ .21" | C3 "Actual" | C4 "%" |
 |---|---|---|---|---|
 | Part | WP1 | WP2 | WP3 | WP4 |
-| Limits | ? (Q45) when above 13 mV (exactly 13 mV: ? (Q46)) |  | warning when above 60 mV (exactly 60 mV: ? (Q46)) |  |
-| Questions | Q45, Q46 |  | Q46 |  |
+| Limits | critical when above 13 mV |  | warning when above 60 mV |  |
+| Questions |  |  |  |  |
 | Arnaud |  |  |  |  |
 
 ## List L1: "Predive Checklist" (checklist, version 1, made from PROTEC, KISS)
@@ -54,7 +54,7 @@ Questions: Q30, Q40. Arnaud:
 | R1 | header, field diver | "Diver:"<br>(as printed, PROTEC header "Diver:"; merged, KISS header "NAME:"; why: the KISS header field "NAME:" is the same field: one field with the Protec words) |  |  |  |  |
 | R2 | header, field date | "Date:"<br>(as printed, PROTEC header "Date:"; merged, KISS header "DATE:"; why: the KISS header field "DATE:" is the same field: one field with the Protec words) |  |  |  |  |
 | R3 | header, field location | "Dive Location:"<br>(changed, KISS header "DIVE LOCATION:"; why: capitals only at the start of each word, as the Protec header fields "Diver:" and "Date:") |  |  |  |  |
-| R4 | header, field other | "Planned Depth:"<br>(changed, KISS header "PLANNED DEPTH:"; why: capitals only at the start of each word, as the Protec header fields "Diver:" and "Date:") | V1: number, m or ft, ? (Q41) (in m or ft, as the Metric or Imperial setting says) |  | Q41, Q6 |  |
+| R4 | header, field other | "Planned Depth:"<br>(changed, KISS header "PLANNED DEPTH:"; why: capitals only at the start of each word, as the Protec header fields "Diver:" and "Date:") | V1: number, m or ft, optional (in m or ft, as the Metric or Imperial setting says) |  | Q6 |  |
 | R5 | header, field other | "Planned Set Point:"<br>(changed, KISS header "PLANNED SET POINT:"; why: capitals only at the start of each word, as the Protec header fields "Diver:" and "Date:") | V2: number, bar, optional |  |  |  |
 | R6 | header, field other | "Today’s Dive Number:"<br>(changed, KISS header "TODAY’S DIVE NUMBER:"; why: capitals only at the start of each word, as the Protec header fields "Diver:" and "Date:") | V3: number, none, optional |  | Q8 |  |
 | R7 | header, field buddy | "Dive Buddy:"<br>(new; why: no form prints it; REQUIREMENTS.md lets any checklist have it, and it is added to this checklist) |  |  | Q5 |  |
@@ -64,18 +64,17 @@ Questions: Q30, Q40. Arnaud:
 | R10 | step, tick mandatory | "Check age of sensors"<br>(changed, KISS S1.3; printed "My sensors are ________ months old."; why: Protec style: an instruction, not a statement in the first person. The diver types no age: the application shows the age of each cell from its installation date, in a field under the sentence, so the sentence holds no blank and "months old" is not in it. No final full stop.) | V5: cell age from installation, months, filled by the application, per cell (not typed: the application shows the age of each cell from its installation date)<br>label none | V5: none<br>no timer | Q11 |  |
 | R11 | step, tick mandatory | "Turn on computer, note millivolts and fill in column 1 and 2 of Linearity Worksheet"<br>(changed, PROTEC S1.1; printed "Turn on computer, note millivolts and fill in coloumn 1 and 2 of Linearity Worksheet"; merged, KISS S1.4; printed "The millivolt readings on my sensors is: _____; _____; _____."; merged, KISS S2.5; printed "I have turned my displays on."; why: spelling of "coloumn". The KISS item on the millivolt readings is the same step: one row with the Protec words, at this place. The KISS item "I have turned my displays on." is the same step as "Turn on computer": it is not a row of its own.) | fills W1 C1, C2 | no limit<br>no timer | Q31 |  |
 | ↳ R50 | note | "Range of the KISS manual in air: 9 to 13 mV"<br>(new; why: the range of the KISS manual for the millivolts in air (M6, "between 9 and 13"), shown with the step where they are noted. New words: the sentence of the manual is cut before its subject, so it would start in lower case, and it adds the calibration in both gases, which is not the range. No final full stop.) |  |  |  |  |
-| R12 | step, tick mandatory | "Check that PPO2 display uses {V6} batteries and they have {V7} hours left on them"<br>(changed, KISS S1.5; printed "My PPO2 display uses ________ batteries and they have ________ hours left on them."; why: Protec style: an instruction, not a statement in the first person. No final full stop.) | V6: text, none, ? (Q10)<br>label none<br>V7: number, h, ? (Q10)<br>label none | V6: none<br>V7: none<br>no timer | Q10, Q13 | That field is never going to be filled, it's useless. We should have a field to input the current voltage of the battery (like my manual addition on the Protec sheet). It's redundant with R20 (which is much better) |
 | R13 | step, tick mandatory | "Analyse O2 cylinder: {V8}% O2"<br>(changed, KISS S1.6; printed "I have analysed my O2 cylinder and it has ________% O2"; why: Protec style: an instruction, not a statement in the first person. "and it has" becomes a colon before the blank.) | V8: number, %, required<br>label none | V8: none<br>no timer |  |  |
 | R14 | step, tick mandatory | "Note diluent in main diluent/bailout cylinder: {V9}. Analyse it and confirm what percentage of O2/Helium/Nitrogen it contains"<br>(changed, KISS S1.7; printed "I am diving with _______________ diluent in my main diluent/bailout cylinder. I have analysed it and have confirmed what percentage of O2/Helium/Nitrogen it contains."; why: Protec style: an instruction, not a statement in the first person. "I am diving with ___ diluent in my main diluent/bailout cylinder." becomes "Note diluent in main diluent/bailout cylinder: ___." No final full stop.) | V9: text, none, required<br>label none | V9: none<br>no timer | Q14 |  |
 | R15 | step, tick optional | "Note mix in secondary bailout cylinder: {V10}. Analyse it and confirm what percentage of O2/Helium/Nitrogen it contains"<br>(changed, KISS S1.8; printed "I am diving with _______________ mix in my secondary bailout cylinder. I have analysed it and have confirmed what percentage of O2/Helium/Nitrogen it contains."; why: Protec style: an instruction, not a statement in the first person. "I am diving with ___ mix in my secondary bailout cylinder." becomes "Note mix in secondary bailout cylinder: ___." No final full stop.) | V10: text, none, required<br>label none | V10: none<br>no timer |  |  |
 | R16 | step, tick optional | "Note mix in third bailout cylinder: {V11}. Analyse it and confirm what percentage of O2/Helium/Nitrogen it contains"<br>(changed, KISS S1.9; printed "I am diving with _______________ mix in my third bailout cylinder. I have analysed it and have confirmed what percentage of O2/Helium/Nitrogen it contains."; why: Protec style: an instruction, not a statement in the first person. "I am diving with ___ mix in my third bailout cylinder." becomes "Note mix in third bailout cylinder: ___." No final full stop.) | V11: text, none, optional<br>label none | V11: none<br>no timer |  |  |
-| R17 | step, tick optional | "If using more cylinders, also write down the mixture, analyse them and confirm what percentage of O2/Helium/Nitrogen they contain"<br>(changed, KISS S1.10; printed "If I am using more cylinders I will also write down the mixture and ensure that I have analysed them and have confirmed what percentage of O2/Helium/Nitrogen they contain."; why: Protec style: an instruction, not a statement in the first person. "I will" becomes a comma and "and ensure that I have analysed them" becomes ", analyse them". No final full stop.) | V20: text, none, ? (Q43)<br>label "Mixtures" | V20: none<br>no timer | Q43 |  |
+| R17 | step, tick optional | "If using more cylinders, also write down the mixture, analyse them and confirm what percentage of O2/Helium/Nitrogen they contain"<br>(changed, KISS S1.10; printed "If I am using more cylinders I will also write down the mixture and ensure that I have analysed them and have confirmed what percentage of O2/Helium/Nitrogen they contain."; why: Protec style: an instruction, not a statement in the first person. "I will" becomes a comma and "and ensure that I have analysed them" becomes ", analyse them". No final full stop.) | V20: text, none, required<br>label "Mixtures" | V20: none<br>no timer |  |  |
 | R18 | step, tick mandatory | "Check that absorbent has been used for {V12} hours"<br>(changed, KISS S1.11 part "My absorbent has been used for ________ hours,"; why: Protec style: an instruction, not a statement in the first person. Only the hours used are kept; the hours left are not asked. No comma and no final full stop.) | V12: number, h, optional<br>label none | V12: none<br>no timer | Q15 |  |
 | R19 | step, tick mandatory | "Check that dive computer is in perfect working order"<br>(changed, KISS S1.12; printed "My dive computer is in perfect working order."; why: Protec style: an instruction, not a statement in the first person. No final full stop.) | nothing typed | no limit<br>no timer |  |  |
-| R20 | step, tick mandatory | "Check voltage of computer battery (>1.25V)"<br>(as printed, PROTEC S1.2; merged, KISS S1.13; printed "The battery voltage on my computer is ________."; why: the KISS item on the battery voltage is the same step: one row with the Protec words and the voltage field, at this place) | V14: battery B1, V, optional<br>label none | printed "(>1.25V)" →<br>V14: warning when at or below 1.25 V<br>no timer | Q18 |  |
+| R20 | step, tick mandatory | "Check voltage of computer battery (>1.25V)"<br>(as printed, PROTEC S1.2; merged, KISS S1.13; printed "The battery voltage on my computer is ________."; merged, KISS S1.5; printed "My PPO2 display uses ________ batteries and they have ________ hours left on them."; why: the KISS item on the battery voltage is the same step: one row with the Protec words and the voltage field, at this place. The KISS item on the batteries of the PPO2 display is not a row of its own: the PPO2 display is the dive computer whose battery is on this row, the remark on its removed row calls it redundant with this row, and that row is removed. Its two blanks (the batteries, the hours left) get no value.) | V14: battery B1, V, optional<br>label none | printed "(>1.25V)" →<br>V14: warning when at or below 1.25 V<br>no timer | Q18 |  (History: 1) |
 | R21 | step, tick mandatory | "Check that you and your buddy have practiced bailout procedures and understand what to do in an emergency"<br>(changed, KISS S1.14; printed "My buddy and I have practiced bailout procedures and understand what to do in an emergency."; why: Protec style: an instruction, not a statement in the first person. "My buddy and I" becomes "you and your buddy". No final full stop.) | nothing typed | no limit<br>no timer |  |  |
-| R22 | step, tick ? (Q44) | "Note surface interval before this dive: {V15}"<br>(changed, KISS S1.15; printed "My surface interval before this dive is ________."; why: Protec style: an instruction, not a statement in the first person. A colon before the blank. No final full stop.) | V15: hours and minutes, none, optional (a duration typed in hours and minutes)<br>label none | V15: none<br>no timer | Q44, Q10 |  |
-| R23 | step, tick ? (Q44) | "Note CNS before this dive: {V16}"<br>(changed, KISS S1.16; printed "My CNS before this dive is ________."; why: Protec style: an instruction, not a statement in the first person. A colon before the blank. No final full stop.) | V16: number, %, optional<br>label none | V16: none<br>no timer | Q44 |  |
+| R22 | step, tick optional | "Note surface interval before this dive: {V15}"<br>(changed, KISS S1.15; printed "My surface interval before this dive is ________."; why: Protec style: an instruction, not a statement in the first person. A colon before the blank. No final full stop.) | V15: hours and minutes, none, optional (a duration typed in hours and minutes)<br>label none | V15: none<br>no timer | Q10 |  |
+| R23 | step, tick optional | "Note CNS before this dive: {V16}"<br>(changed, KISS S1.16; printed "My CNS before this dive is ________."; why: Protec style: an instruction, not a statement in the first person. A colon before the blank. No final full stop.) | V16: number, %, optional<br>label none | V16: none<br>no timer |  |  |
 | R24 | step, tick mandatory | "Note weight used: {V17}"<br>(changed, KISS S1.17; printed "I am using ________ lb/kg of weight."; why: Protec style: an instruction, not a statement in the first person. "I am using ___ lb/kg of weight." becomes "Note weight used: ___". The printed units "lb/kg" are not in the text: only the unit used is shown, and the weight follows the Metric/Imperial setting. No final full stop.) | V17: number, ? (Q9), required<br>label none | V17: none<br>no timer | Q9 |  |
 | R25 | step, tick mandatory | "Pack scrubber canisters, put screens in place"<br>(as printed, PROTEC S1.3) | nothing typed | no limit<br>no timer |  |  |
 | R26 | step, tick mandatory | "Inspect and lube canister o-rings"<br>(as printed, PROTEC S1.4) | nothing typed | no limit<br>no timer |  |  |
@@ -113,7 +112,7 @@ Questions: Q30, Q40. Arnaud:
 | N5 | KISS other "53" | no |  |  |
 | N6 | KISS other "54" | no |  |  |
 
-## Questions for Arnaud: still open (7)
+## Questions for Arnaud: still open (1)
 
 ### Q9 (about R4, R9, R24, R40, R41)
 
@@ -125,60 +124,7 @@ Depths and pressures are decided by the sentence quoted below. Two points are le
 - Answered, and "? (Q9)" is still written in: R24
 - Arnaud: a) by the Metric/Imperial setting. b) Only the unit used. The exception being PO2 that is always in bar or other exceptions that we previously defined.
 
-### Q10 (about R4, R5, R6, R9, R10, R12, R13, R14, R15, R16, R22, R23, R24, R40, R41)
-
-For each value of these rows: must the diver write it to complete the checklist (required), or not (optional)?
-- Waits for F16
-- Answered, and "? (Q10)" is still written in: R12
-- Arnaud: Optional: R4, R5, R6, R16, R22, R23. The others are mandatory.
-
-### Q41 (about R4, R9)
-
-In Q6 you answered "Yes": one value for the planned depth of the header (R4) and of the step on the bailout system (R9). In Q10 you answered "Optional: R4, R5, R6, R16, R22, R23. The others are mandatory.", so R4 is optional and R9 is mandatory. Must the planned depth be written to complete the checklist? Yes or no.
-- ANSWER Q6
-- ANSWER Q10
-- PRINTED KISS header "PLANNED DEPTH:"
-- PRINTED KISS S1.2 "the dive depth I am planning of,"
-- Answered, and "? (Q41)" is still written in: R4
-- Arnaud: No (it's optional)
-
-### Q43 (about R17)
-
-In Q14 you answered "a) yes b) yes for each": R17 is optional and gets a text field for the other mixtures. When the diver ticks R17, must that field be filled? Yes or no.
-- PRINTED KISS S1.10 "I will also write down the mixture"
-- ANSWER Q14
-- Answered, and "? (Q43)" is still written in: R17
-- Arnaud: Yes (I might come back on this later after I field test the app)
-
-### Q44 (about R22, R23)
-
-In Q30 you answered "I answered in Q10". Q10 was about the values to write, and Q30 is about the ticks. In Q10 you named R22 (surface interval) and R23 (CNS) as optional. May the ticks of R22 and R23 also stay empty when the checklist is completed? Yes or no.
-- ANSWER Q30
-- ANSWER Q10
-- Answered, and "? (Q44)" is still written in: R22, R23
-- Arnaud: Yes
-
-### Q45 (about C1)
-
-In Q31 you answered "a) Yes. b) Orange (it should not happen but could)" for a reading above 13 mV in air or above 60 mV in oxygen. The page of the KISS manual that gives 9 to 13 mV in air also says: "If even just one of these 3 items doesn't comply, DO NOT DIVE!!!!", and REQUIREMENTS.md says that a limit outside which the manual prohibits diving is a critical warning (red). Above 13 mV in air: a) orange, as you answered; b) red, as that sentence gives. a or b.
-- ANSWER Q31
-- MANUAL M6
-- MANUAL M8
-- REQ "If the manufacturer's manual says that diving is "prohibited" outside the limit, it is a critical warning (red)."
-- Answered, and "? (Q45)" is still written in: C1
-- Arnaud: b (I understand why they say that, it's the safe way of doing it).
-
-### Q46 (about C1, C3)
-
-In Q31 you answered "a) Yes. b) Orange (it should not happen but could)": a reading above the range of the KISS manual raises a level, above 13 mV in air ("between 9 and 13") and above 60 mV in oxygen ("35‐ 60 mV"). Does a reading of exactly 13 mV in air, or exactly 60 mV in oxygen, raise it? Yes or no.
-- ANSWER Q31
-- MANUAL M6
-- MANUAL M7
-- Waits for F2
-- Answered, and "? (Q46)" is still written in: C1, C3
-- Arnaud: No (greater than these values)
-
-## Questions for Arnaud: answered (37)
+## Questions for Arnaud: answered (43)
 
 | Question | About | His answer |
 |---|---|---|
@@ -190,9 +136,10 @@ In Q31 you answered "a) Yes. b) Orange (it should not happen but could)": a read
 | Q6 | R4, R9 | Yes |
 | Q7 | R5 | bar (the setpoint is the PO2 a hCCR or eCCR automatically maintain, the commonly accepted value is 1.3) |
 | Q8 | R6 | a (it's important for successive dives and decompression but we don't have to manage it) |
+| Q10 | R4, R5, R6, R9, R10, R12 (removed), R13, R14, R15, R16, R22, R23, R24, R40, R41 | Optional: R4, R5, R6, R16, R22, R23. The others are mandatory. |
 | Q11 | R10 | c |
 | Q12 | R11 | Yes |
-| Q13 | R12 | Yes |
+| Q13 | R12 (removed) | Yes |
 | Q14 | R14, R15, R16, R17 | a) yes b) yes for each |
 | Q15 | R18 | b |
 | Q16 | R20 | Yes |
@@ -218,4 +165,9 @@ In Q31 you answered "a) Yes. b) Orange (it should not happen but could)": a read
 | Q38 | R39 (removed), R40, R41, R45, R46, R47 | None they are ok |
 | Q39 | N4, N5, N6 | Yes |
 | Q40 | L1, R1, R2, R3, R4, R5, R6, R7 | Yes |
-| Q42 | R12, R20 | a |
+| Q41 | R4, R9 | No (it's optional) |
+| Q42 | R12 (removed), R20 | a |
+| Q43 | R17 | Yes (I might come back on this later after I field test the app) |
+| Q44 | R22, R23 | Yes |
+| Q45 | C1 | b (I understand why they say that, it's the safe way of doing it). |
+| Q46 | C1, C3 | No (greater than these values) |
