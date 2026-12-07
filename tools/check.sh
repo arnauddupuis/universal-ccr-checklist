@@ -53,6 +53,19 @@ test ! -e ios                                             # PLAT-01: no ios fold
 # add, is read on a built package by the device run of each gate that has one (docs/step-7/gates.md).
 # Written as an "if": bash does not stop on a command that is negated with "!", whatever its result.
 if grep -q 'android.permission.INTERNET' "$MANIFEST"; then echo "the manifest of the release asks for a network permission"; false; fi   # PLAT-07
+# The cell reminders (decision D41; docs/step-7/reviews/m4/review-c-notifications.md): the manifest of the
+# release asks for one permission, the one that sets the reminders again after a restart of the phone, and
+# for no other; it declares the two receivers of the notification plugin and no other, neither exported;
+# and the only exported component is the activity of the launcher. A line added to the manifest fails here
+# until this script says why it is there.
+[ "$(grep -c 'uses-permission' "$MANIFEST")" = 1 ]
+[ "$(grep -o '<uses-permission[^>]*>' "$MANIFEST" | tr -d ' ')" = '<uses-permissionandroid:name="android.permission.RECEIVE_BOOT_COMPLETED"/>' ]
+[ "$(grep -c '<receiver' "$MANIFEST")" = 2 ]
+[ "$(grep '<receiver' "$MANIFEST" | grep -c 'android:exported="false"')" = 2 ]
+[ "$(grep -c 'com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"' "$MANIFEST")" = 1 ]
+[ "$(grep -c 'com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver"' "$MANIFEST")" = 1 ]
+if grep -q '<service\|<provider\|<activity-alias' "$MANIFEST"; then echo "the manifest of the release declares a component that this script does not know"; false; fi
+[ "$(grep -c 'android:exported="true"' "$MANIFEST")" = 1 ]
 
 step "the tools the plan names: Flutter 3.50.1 and Dart 3.14.0"
 "$F" --version --machine | python3 -I -c 'import json,sys; d=json.load(sys.stdin); v=(d["frameworkVersion"], d["dartSdkVersion"]); print(*v); sys.exit(0 if v==("3.50.1", "3.14.0") else 1)'   # PLAT-01

@@ -15,9 +15,10 @@
 // The list of pending notifications is read by the plugin from its own
 // storage, not from the alarms of the system: that the alarm is set again
 // after a restart is read on the device with `adb shell dumpsys alarm`,
-// before the application is launched again (the steps are in the report of
-// the correction round of task C of the first wave of M4). For that run, the
-// notification is left scheduled when the test ends:
+// before the application is launched again (the steps are in
+// docs/step-7/reviews/m4/correction-report-c-notifications.md, with the
+// corrections S2 and S3 of correction-review-c-notifications.md beside it).
+// For that run, the notification is left scheduled when the test ends:
 //
 //   flutter test integration_test/cell_notification_test.dart -d <serial> \
 //     --no-uninstall --dart-define=CELL_NOTIFICATION_PROBE_KEEP=true
