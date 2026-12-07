@@ -12,7 +12,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:universal_ccr_checklist/data/format/format_model.dart'
-    show CellKind;
+    show CellKind, Quantity, WarningLevel;
 import 'package:universal_ccr_checklist/data/format/format_values.dart';
 import 'package:universal_ccr_checklist/data/repositories/units_repository.dart';
 import 'package:universal_ccr_checklist/l10n/app_localizations.dart';
@@ -381,6 +381,62 @@ void main() {
       expect(
         find.descendant(of: limits, matching: find.byType(NoticeBox)),
         findsNothing,
+      );
+    });
+
+    testWidgets('a limit counted from the manufacture date that the diver '
+        'edited carries the mark of an edited limit, as one counted from '
+        'the installation date does (fault R8)', (tester) async {
+      // TEST FIXTURE: one limit from the manufacture date, edited.
+      final dates = CellDatesRead(
+        CellAgeDates([
+          AgeLimitDates(
+            fixtureManufactureKey,
+            Quantity.ageFromManufacture,
+            AgeDated(
+              from: CalendarDate(2019, 8, 28),
+              limitDate: fixtureReachedDay,
+              limitDateRaises: true,
+              reachedFrom: AgeDayGiven(fixtureReachedDay),
+              reachedLevel: AgeWarningLevel(WarningLevel.warning),
+              nearingFrom: null,
+              nearingLevel: null,
+              editedByUser: true,
+            ),
+          ),
+        ]),
+      );
+      final full = fixtureFullCellDetail();
+      await _open(
+        tester,
+        fixtureCellUnits(
+          cells: [
+            CellDetail(
+              cell: full.cell,
+              unit: full.unit,
+              age: full.age,
+              dates: dates,
+            ),
+          ],
+        ),
+        71,
+      );
+      final limit = find.byKey(ValueKey('ageLimit:$fixtureManufactureKey'));
+      await scrollTo(tester, limit);
+      expect(
+        [
+          for (final t in tester.widgetList<Text>(
+            find.descendant(of: limit, matching: find.byType(Text)),
+          ))
+            t.data!,
+        ],
+        [
+          _en.cellDatesFromManufactureEdited,
+          _en.cellDatesFrom(
+            _en.warningLevelWarning,
+            fixtureReachedDay.format(),
+          ),
+        ],
       );
     });
   });

@@ -188,4 +188,76 @@ void main() {
     expect(find.byType(CellScreen), findsNothing);
     expect(find.byType(HomeScreen), findsOneWidget);
   });
+
+  for (final (name, cell, opening) in [
+    (
+      'an installed cell',
+      fixtureFullCellDetail,
+      [
+        const Key('correctCell'),
+        const Key('changeCell'),
+        const Key('removeCell'),
+      ],
+    ),
+    (
+      'a removed cell',
+      fixtureRemovedCellDetail,
+      [const Key('correctCell'), const Key('correctRemoval')],
+    ),
+  ]) {
+    testWidgets('while the deletion of $name runs, nothing opens another '
+        'screen: its buttons are disabled, a touch opens nothing, and the '
+        'deletion that ends closes the screen of the cell, never a form '
+        'opened over it (decision D58 (b); probe P7)', (tester) async {
+      // A tall view, so that every button of the screen is built.
+      tester.view.physicalSize = const Size(800, 6000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final detail = cell();
+      final units = await _open(
+        tester,
+        fixtureCellUnits(cells: [detail]),
+        (c) => UnitsRoutes.openCell(c, detail.cell.id),
+      );
+      Finder pressable(Key key) => find.descendant(
+        of: find.byKey(key),
+        matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
+      );
+      for (final key in opening) {
+        expect(
+          tester.widget<ButtonStyleButton>(pressable(key)).onPressed,
+          isNotNull,
+          reason: '$key',
+        );
+      }
+      await tapScrolled(tester, find.byKey(const Key('deleteCell')));
+      await tapScrolled(tester, find.byKey(const Key('confirmDeleteCell')));
+      expect(units.writesAsked, 1);
+      for (final key in opening) {
+        expect(
+          tester.widget<ButtonStyleButton>(pressable(key)).onPressed,
+          isNull,
+          reason: '$key',
+        );
+        await scrollTo(tester, find.byKey(key));
+        await tester.tap(find.byKey(key), warnIfMissed: false);
+        await tester.pumpAndSettle();
+        expect(find.byType(CellScreen), findsOneWidget, reason: '$key');
+        for (final form in [
+          CellFormScreen,
+          ChangeCellScreen,
+          RemoveCellScreen,
+        ]) {
+          expect(find.byType(form), findsNothing, reason: '$key');
+        }
+      }
+      await _release(tester, units);
+      expect(units.calls, ['deleteCell(${detail.cell.id})']);
+      expect(find.byType(CellScreen), findsNothing);
+      for (final form in [CellFormScreen, ChangeCellScreen, RemoveCellScreen]) {
+        expect(find.byType(form), findsNothing);
+      }
+      expect(find.byType(HomeScreen), findsOneWidget);
+    });
+  }
 }

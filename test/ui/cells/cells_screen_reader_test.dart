@@ -19,6 +19,7 @@ import 'package:universal_ccr_checklist/navigation/routes/units_routes.dart';
 import 'package:universal_ccr_checklist/theme/app_theme.dart';
 import 'package:universal_ccr_checklist/ui/common/notice_box.dart';
 import 'package:universal_ccr_checklist/ui/home/home_screen.dart';
+import 'package:universal_ccr_checklist/ui/units/units_parts.dart';
 import 'package:universal_ccr_checklist/widgets/date_field/date_field.dart';
 
 import '../../support/app_fixtures.dart';
@@ -120,11 +121,12 @@ void main() {
       await _openNewCell(tester);
       await _typeAndLeave(tester, 'cellInstalled', '2026-13-01');
       final node = _fieldNode(tester, 'cellInstalled');
+      // Its name first, then its error, in its node (decision D58 (c)).
       expect(
         node.label,
-        _en.cellDateFieldSpoken(_en.cellInstallationLabel, _en.cellDateHint),
+        '${_en.cellDateFieldSpoken(_en.cellInstallationLabel, _en.cellDateHint)}'
+        '\n${_en.cellDateErrorMonth}',
       );
-      expect(node.hint, _en.cellDateErrorMonth);
       semantics.dispose();
     });
 
@@ -210,6 +212,159 @@ void main() {
       isSemantics(label: lines.first, isHeader: true),
     );
     semantics.dispose();
+  });
+
+  testWidgets('the days of the age limits are read after their heading, '
+      'each limit a node of its own, its lines in the order drawn; every '
+      'date and level drawn is read once, none missing (decision D58 (a))', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    _tall(tester);
+    // Several limits, the first one edited by the diver (TEST FIXTURE).
+    await _open(
+      tester,
+      fixtureCellUnits(cells: [fixtureFullCellDetail()]),
+      (c) => UnitsRoutes.openCell(c, 71),
+    );
+    final area = find.byKey(const Key('cellAgeLimits'));
+    final limits = find.descendant(
+      of: area,
+      matching: find.byWidgetPredicate(
+        (w) =>
+            w.key is ValueKey<String> &&
+            (w.key! as ValueKey<String>).value.startsWith('ageLimit:'),
+      ),
+    );
+    expect(limits.evaluate().length, greaterThan(1));
+    // What is drawn, limit by limit, in the order drawn.
+    final drawn = [
+      for (final limit in limits.evaluate())
+        [
+          for (final t in tester.widgetList<Text>(
+            find.descendant(
+              of: find.byWidget(limit.widget),
+              matching: find.byType(Text),
+            ),
+          ))
+            t.data!,
+        ],
+    ];
+    expect(
+      drawn.first.first,
+      _en.cellDatesFromInstallationEdited,
+      reason: 'the mark of an edited limit is drawn',
+    );
+    final tops = [
+      for (final limit in limits.evaluate())
+        tester.getTopLeft(find.byWidget(limit.widget)).dy,
+    ];
+    expect([...tops]..sort(), tops);
+    final read = readLabels(tester, find.byType(Scaffold).last);
+    final heading = read.indexOf(_en.cellDatesHeader);
+    expect(heading, isNot(-1));
+    // Right after the heading, one node per limit, its lines in order.
+    expect(read.sublist(heading + 1, heading + 1 + drawn.length), [
+      for (final lines in drawn) lines.join('\n'),
+    ]);
+    // Every line that gives a date is read exactly as often as it is drawn.
+    final day = RegExp(r'\d{4}-\d{2}-\d{2}');
+    final readLines = [for (final label in read) ...label.split('\n')];
+    for (final line in {
+      for (final lines in drawn) ...lines.where(day.hasMatch),
+    }) {
+      expect(
+        readLines.where((l) => l == line).length,
+        drawn.expand((lines) => lines).where((l) => l == line).length,
+        reason: line,
+      );
+    }
+    semantics.dispose();
+  });
+
+  testWidgets('the error under a date field is read once, in the node of '
+      'its field after its name, announced as it appears (a live region), '
+      'as the messages of the forms are; the drawn error is not a node of '
+      'its own (decision D58 (c); faults N11, N12)', (tester) async {
+    final semantics = tester.ensureSemantics();
+    _tall(tester);
+    await _openNewCell(tester);
+    for (final (key, typed, heading, form, message) in [
+      (
+        'cellMade',
+        '2026-1',
+        _en.cellManufactureLabel,
+        _en.cellManufactureHint,
+        _en.cellManufactureErrorShape,
+      ),
+      (
+        'cellInstalled',
+        '2026-04-31',
+        _en.cellInstallationLabel,
+        _en.cellDateHint,
+        _en.cellDateErrorDay,
+      ),
+    ]) {
+      final spoken = _en.cellDateFieldSpoken(heading, form);
+      expect(_fieldNode(tester, key).label, spoken, reason: key);
+      expect(
+        _fieldNode(tester, key),
+        isNot(isSemantics(isLiveRegion: true)),
+        reason: key,
+      );
+      await _typeAndLeave(tester, key, typed);
+      final node = _fieldNode(tester, key);
+      expect(node.label, '$spoken\n$message', reason: key);
+      expect(node, isSemantics(isLiveRegion: true), reason: key);
+      final read = readLabels(tester, find.byType(Scaffold).last);
+      expect(
+        [
+          for (final label in read)
+            ...label.split('\n').where((l) => l == message),
+        ],
+        hasLength(1),
+        reason: key,
+      );
+    }
+    semantics.dispose();
+  });
+
+  testWidgets('the error under a date field has the look of the message of '
+      'a form: the same text style, the same icon size, the same space '
+      'from its icon, and it starts at the left edge of its field as that '
+      'message does (decision D58 (c))', (tester) async {
+    _tall(tester);
+    await _openNewCell(tester);
+    await tapScrolled(tester, find.byKey(const Key('saveCell')));
+    await _typeAndLeave(tester, 'cellInstalled', '2026-04-31');
+    final form = find.byType(FieldMessage);
+    final date = find.descendant(
+      of: find.byKey(const Key('cellInstalled')),
+      matching: find.byType(DateFieldMessage),
+    );
+    expect(form, findsOneWidget);
+    expect(date, findsOneWidget);
+    Text text(Finder of) => tester.widget<Text>(
+      find.descendant(of: of, matching: find.byType(Text)),
+    );
+    Finder icon(Finder of) =>
+        find.descendant(of: of, matching: find.byIcon(neutralIcon));
+    expect(text(date).style, text(form).style);
+    expect(tester.getSize(icon(date)), tester.getSize(icon(form)));
+    double gap(Finder of) =>
+        tester
+            .getTopLeft(find.descendant(of: of, matching: find.byType(Text)))
+            .dx -
+        tester.getTopRight(icon(of)).dx;
+    expect(gap(date), gap(form));
+    expect(
+      tester.getTopLeft(icon(date)).dx,
+      tester.getTopLeft(_input('cellInstalled')).dx,
+    );
+    expect(
+      tester.getTopLeft(icon(form)).dx,
+      tester.getTopLeft(_input('cellInstalled')).dx,
+    );
   });
 
   testWidgets('the group of the cell types is read with its heading and '
@@ -395,6 +550,36 @@ void main() {
     await tapScrolled(tester, find.byKey(const Key('saveCell')));
     expect(units.addedCells, isEmpty);
     expect(find.text(_en.cellDateErrorMonth), findsOneWidget);
+  });
+
+  testWidgets('a cell entered with a manufacture month alone keeps the words '
+      'of a month, not those of a day, where the two differ (French; fault '
+      'R9; decision D56 (h))', (tester) async {
+    final cell = fixtureCellDetail(
+      fixtureCellWith(
+        id: 92,
+        unitId: 7,
+        position: 1,
+        manufactureDate: ManufactureDate.month(2026, 8),
+      ),
+      unit: fixtureFullUnitDetail().today.unit,
+    );
+    final fr = lookupAppLocalizations(const Locale('fr'));
+    // The test means something only where the two texts differ.
+    expect(fr.cellMadeOn('2026-08'), isNot(fr.cellMadeOnDay('2026-08')));
+    await startApp(
+      tester,
+      storeWithDisclaimerSkipped(),
+      data: fixtureUnitsData(units: fixtureCellUnits(cells: [cell])),
+      clock: _now,
+      locale: const Locale('fr'),
+    );
+    unawaited(
+      UnitsRoutes.openCell(tester.element(find.byType(HomeScreen)), 92),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(fr.cellMadeOn('2026-08')), findsOneWidget);
+    expect(find.text(fr.cellMadeOnDay('2026-08')), findsNothing);
   });
 
   testWidgets('a cell entered with a calendar date as its manufacture date '

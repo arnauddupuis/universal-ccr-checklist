@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/dates/calendar_date.dart';
 import '../../core/dates/parse_result.dart';
-import '../../ui/common/notice_box.dart' show neutralIcon;
+import 'field_message_line.dart';
 
 /// Why the text of a [CalendarDateField] is not a date it accepts.
 enum DateFieldError {
@@ -373,8 +373,6 @@ class _CalendarDateFieldState extends State<CalendarDateField> {
     final error = _shownError;
     final message = error == null ? null : widget.errorMessage(error);
     final spoken = widget.semanticsLabel;
-    Widget said(String text) =>
-        spoken == null ? Text(text) : ExcludeSemantics(child: Text(text));
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -383,11 +381,12 @@ class _CalendarDateFieldState extends State<CalendarDateField> {
             constraints: BoxConstraints(minHeight: target),
             child: DateFieldMessage.neutralTheme(
               context,
-              // The message is read with the field, as the hint of its node.
-              child: Semantics(
-                label: spoken,
-                hint: message,
-                child: TextField(
+              child: DateFieldMessage.readWithField(
+                // The name is read first, before the error: the label drawn
+                // in the field is not read a second time.
+                name: spoken ?? widget.label,
+                message: message,
+                field: TextField(
                   controller: _controller,
                   focusNode: _focusNode,
                   keyboardType: TextInputType.datetime,
@@ -399,7 +398,7 @@ class _CalendarDateFieldState extends State<CalendarDateField> {
                   onSubmitted: _onSubmitted,
                   decoration: InputDecoration(
                     // A widget, not labelText: labelText is cut to one line.
-                    label: said(widget.label),
+                    label: ExcludeSemantics(child: Text(widget.label)),
                     // A widget, not hintText: hintText is cut to the
                     // lines of the field, one.
                     hint: ExcludeSemantics(
@@ -430,12 +429,15 @@ class _CalendarDateFieldState extends State<CalendarDateField> {
   }
 }
 
-/// The message under a date field that refuses its text: a neutral line
-/// with the icon of the neutral notices ([neutralIcon]), in the colour of
-/// the text, never in the red of the critical level (decision D44 (ad);
+/// The message under a date field that refuses its text, drawn by
+/// [FieldMessageLine], the look of the messages of the forms (decision D56
+/// (c)): a neutral line with the icon of the neutral notices, in the colour
+/// of the text, never in the red of the critical level (decision D44 (ad);
 /// rule R5.28 of docs/step-5/research/uiux.md), on as many lines as it needs
-/// (rule R2.9: no clipped text). The field reads it with its own node: the
-/// icon is not read.
+/// (rule R2.9: no clipped text).
+///
+/// What is drawn is not read: the field reads the message in its own node
+/// ([readWithField]), so that a screen reader reads it once.
 class DateFieldMessage extends StatelessWidget {
   /// Says [text].
   const DateFieldMessage({super.key, required this.text});
@@ -460,6 +462,28 @@ class DateFieldMessage extends StatelessWidget {
     );
   }
 
+  /// The text [field] as a screen reader reads it: by its [name] (null: by
+  /// the label drawn in the field), then the [message] under it, in the
+  /// same node, read once; the drawn message is not a node of its own.
+  ///
+  /// While it shows a message, the node is a live region, so that the
+  /// message is announced when it appears or changes, as the messages of
+  /// the forms are (`FieldMessage`). The message is in the label of the
+  /// node, not in its hint: Flutter announces a live region when its label
+  /// changes, not its hint (the Android bridge of the engine,
+  /// AccessibilityBridge.java, `IS_LIVE_REGION && didChangeLabel()`), and
+  /// Android reads the label and the hint of a text field together
+  /// (BaseRoleConfigurator.java, `setHintText(getTextFieldHint())`).
+  static Widget readWithField({
+    required String? name,
+    required String? message,
+    required Widget field,
+  }) => Semantics(
+    label: name,
+    liveRegion: message != null,
+    child: Semantics(label: message, child: field),
+  );
+
   /// The style of the hint of a text field, as `InputDecorator` draws a
   /// hintText (material_ui 1.12.0, `input_decorator.dart`, the hint style of
   /// Material 3): `bodyLarge` in `onSurfaceVariant`.
@@ -472,21 +496,6 @@ class DateFieldMessage extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colour = theme.colorScheme.onSurface;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        ExcludeSemantics(child: Icon(neutralIcon, color: colour, size: 18)),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            text,
-            style: theme.textTheme.bodyMedium?.copyWith(color: colour),
-          ),
-        ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) =>
+      ExcludeSemantics(child: FieldMessageLine(text: text));
 }

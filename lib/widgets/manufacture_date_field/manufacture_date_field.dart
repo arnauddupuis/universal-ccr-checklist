@@ -308,11 +308,12 @@ class _ManufactureDateFieldState extends State<ManufactureDateField> {
             constraints: BoxConstraints(minHeight: target),
             child: DateFieldMessage.neutralTheme(
               context,
-              // The message is read with the field, as the hint of its node.
-              child: Semantics(
-                label: spoken,
-                hint: message,
-                child: TextField(
+              child: DateFieldMessage.readWithField(
+                // The name is read first, before the error: the label, or
+                // the hint when there is none, is not read a second time.
+                name: spoken ?? label ?? widget.hint,
+                message: message,
+                field: TextField(
                   controller: _controller,
                   focusNode: _focusNode,
                   keyboardType: TextInputType.datetime,
@@ -326,13 +327,11 @@ class _ManufactureDateFieldState extends State<ManufactureDateField> {
                     // A widget, not labelText: labelText is cut to one line.
                     label: label == null
                         ? null
-                        : (spoken == null
-                              ? Text(label)
-                              : ExcludeSemantics(child: Text(label))),
+                        : ExcludeSemantics(child: Text(label)),
                     // A widget, not hintText: hintText is cut to the
                     // lines of the field, one.
                     hint: ExcludeSemantics(
-                      excluding: spoken != null,
+                      excluding: spoken != null || label == null,
                       child: Text(
                         widget.hint,
                         style: DateFieldMessage.hintStyle(context),

@@ -78,8 +78,9 @@ class _UnitPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final texts = AppLocalizations.of(context);
     final model = context.watch<UnitViewModel>();
-    // While a write runs, back waits (decision D56 (e)): a deletion that
-    // ends leaves this screen, never the one under it.
+    // While a write runs, back waits (decision D56 (e)), and no button
+    // opens another screen (see `_UnitBody`): a deletion that ends leaves
+    // this screen, never the one opened over it.
     return PopScope<Object?>(
       canPop: model.running == null,
       child: Scaffold(
@@ -119,6 +120,9 @@ class _UnitBody extends StatelessWidget {
       _ => null,
     };
     final running = model.running;
+    // While a write runs, nothing opens another screen: the screen that a
+    // deletion closes when it ends is this one, never a form opened over it
+    // with what the diver typed in it (decision D58 (b)).
     final busy = running != null;
     return ListView(
       padding: const EdgeInsets.symmetric(vertical: 8),
@@ -184,18 +188,24 @@ class _UnitBody extends StatelessWidget {
             key: ValueKey('position:${position.position}'),
             unit: unit,
             position: position,
+            busy: busy,
           ),
         if (detail.removedCells.isNotEmpty) ...[
           UnitsHeader(text: texts.unitRemovedHeader),
           for (final cell in detail.removedCells)
-            _CellRow(key: ValueKey('removedCell:${cell.id}'), cell: cell),
+            _CellRow(
+              key: ValueKey('removedCell:${cell.id}'),
+              cell: cell,
+              busy: busy,
+            ),
         ],
         const SizedBox(height: 16),
         WideButton(
           key: const Key('correctUnit'),
           label: texts.unitCorrect,
-          onPressed: () =>
-              unawaited(UnitsRoutes.openUnitEdit(context, unit.id)),
+          onPressed: busy
+              ? null
+              : () => unawaited(UnitsRoutes.openUnitEdit(context, unit.id)),
         ),
         if (unit.archived) ...[
           WideButton(
@@ -302,12 +312,19 @@ Future<bool> confirmUnitDeletion(BuildContext context, String name) async {
 }
 
 /// One position of the unit: its cells, or the neutral line of a position
-/// with no cell, and what can be done there.
+/// with no cell, and what can be done there; nothing opens while a write of
+/// the screen runs ([busy]).
 class _Position extends StatelessWidget {
-  const _Position({super.key, required this.unit, required this.position});
+  const _Position({
+    super.key,
+    required this.unit,
+    required this.position,
+    required this.busy,
+  });
 
   final UnitSummary unit;
   final PositionToday position;
+  final bool busy;
 
   @override
   Widget build(BuildContext context) {
@@ -326,12 +343,18 @@ class _Position extends StatelessWidget {
               label: texts.unitEnterCell,
               // The button is repeated at each position (decision D56 (g)).
               semanticsLabel: texts.unitEnterCellAt(p),
-              onPressed: () =>
-                  unawaited(UnitsRoutes.openNewCell(context, unit.id, p)),
+              onPressed: busy
+                  ? null
+                  : () =>
+                        unawaited(UnitsRoutes.openNewCell(context, unit.id, p)),
             ),
         ] else ...[
           for (final cell in position.cells) ...[
-            _CellRow(key: ValueKey('cell:${cell.cell.id}'), cell: cell.cell),
+            _CellRow(
+              key: ValueKey('cell:${cell.cell.id}'),
+              cell: cell.cell,
+              busy: busy,
+            ),
             // What the home screen shows under the cell (decision D44 (x)).
             if (CellAgeWarnings.showsAnything(cell.age, CellAgeMode.home))
               CellAgeWarnings(
@@ -356,8 +379,11 @@ class _Position extends StatelessWidget {
               label: texts.cellChange,
               // The button is repeated at each position (decision D56 (g)).
               semanticsLabel: texts.cellChangeAt(p),
-              onPressed: () =>
-                  unawaited(UnitsRoutes.openChangeCell(context, unit.id, p)),
+              onPressed: busy
+                  ? null
+                  : () => unawaited(
+                      UnitsRoutes.openChangeCell(context, unit.id, p),
+                    ),
             ),
         ],
       ],
@@ -365,11 +391,13 @@ class _Position extends StatelessWidget {
   }
 }
 
-/// A cell: its position and type, its dates; a touch opens its screen.
+/// A cell: its position and type, its dates; a touch opens its screen,
+/// except while a write of the screen runs ([busy]).
 class _CellRow extends StatelessWidget {
-  const _CellRow({super.key, required this.cell});
+  const _CellRow({super.key, required this.cell, required this.busy});
 
   final CellView cell;
+  final bool busy;
 
   @override
   Widget build(BuildContext context) {
@@ -397,6 +425,7 @@ class _CellRow extends StatelessWidget {
         ),
         subtitle: Text(lines.join('\n')),
         trailing: const ExcludeSemantics(child: Icon(Icons.chevron_right)),
+        enabled: !busy,
         onTap: () => unawaited(UnitsRoutes.openCell(context, cell.id)),
       ),
     );

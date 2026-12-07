@@ -77,8 +77,9 @@ class _CellPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final texts = AppLocalizations.of(context);
     final model = context.watch<CellViewModel>();
-    // While a write runs, back waits (decision D56 (e)): a deletion that
-    // ends leaves this screen, never the one under it.
+    // While a write runs, back waits (decision D56 (e)), and no button
+    // opens another screen (see `_CellBody`): a deletion that ends leaves
+    // this screen, never the one opened over it.
     return PopScope<Object?>(
       canPop: model.running == null,
       child: Scaffold(
@@ -132,6 +133,9 @@ class _CellBody extends StatelessWidget {
       _ => null,
     };
     final running = model.running;
+    // While a write runs, nothing opens another screen: the screen that a
+    // deletion closes when it ends is this one, never a form opened over it
+    // with what the diver typed in it (decision D58 (b)).
     final busy = running != null;
     return ListView(
       padding: const EdgeInsets.symmetric(vertical: 8),
@@ -206,22 +210,26 @@ class _CellBody extends StatelessWidget {
         WideButton(
           key: const Key('correctCell'),
           label: texts.cellCorrect,
-          onPressed: () =>
-              unawaited(UnitsRoutes.openCellEdit(context, cell.id)),
+          onPressed: busy
+              ? null
+              : () => unawaited(UnitsRoutes.openCellEdit(context, cell.id)),
         ),
         if (cell.installed && !archived) ...[
           WideButton(
             key: const Key('changeCell'),
             label: texts.cellChange,
-            onPressed: () => unawaited(
-              UnitsRoutes.openChangeCell(context, unit.id, cell.position),
-            ),
+            onPressed: busy
+                ? null
+                : () => unawaited(
+                    UnitsRoutes.openChangeCell(context, unit.id, cell.position),
+                  ),
           ),
           WideButton(
             key: const Key('removeCell'),
             label: texts.cellRemove,
-            onPressed: () =>
-                unawaited(UnitsRoutes.openRemoveCell(context, cell.id)),
+            onPressed: busy
+                ? null
+                : () => unawaited(UnitsRoutes.openRemoveCell(context, cell.id)),
           ),
         ],
         if (!cell.installed) ...[
@@ -229,8 +237,9 @@ class _CellBody extends StatelessWidget {
           WideButton(
             key: const Key('correctRemoval'),
             label: texts.cellCorrectRemoval,
-            onPressed: () =>
-                unawaited(UnitsRoutes.openRemoveCell(context, cell.id)),
+            onPressed: busy
+                ? null
+                : () => unawaited(UnitsRoutes.openRemoveCell(context, cell.id)),
           ),
           if (!archived) ...[
             WideButton(
@@ -320,33 +329,46 @@ class _AgeLimits extends StatelessWidget {
   Widget build(BuildContext context) {
     final texts = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    // The heading is a node of its own, read first; then each limit is a
+    // node of its own, its lines read in the order drawn (decision D56 (a)):
+    // no line is left loose, which would merge all the limits into one node
+    // read before their heading.
     return Column(
       key: const Key('cellAgeLimits'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: switch (dates) {
         CellDatesNotRead() => [
           UnitsHeader(text: texts.cellDatesHeader),
-          CellLine(
-            key: const Key('cellDatesNotRead'),
-            text: texts.cellDatesNotRead,
+          Semantics(
+            container: true,
+            child: CellLine(
+              key: const Key('cellDatesNotRead'),
+              text: texts.cellDatesNotRead,
+            ),
           ),
         ],
         CellDatesRead(dates: final read) => [
           if (read.limits.isNotEmpty || read.notDated != null)
             UnitsHeader(text: texts.cellDatesHeader),
           if (read.notDated case final why?)
-            CellLine(text: _whyText(texts, why)),
+            Semantics(
+              container: true,
+              child: CellLine(text: _whyText(texts, why)),
+            ),
           for (final limit in read.limits)
-            Column(
+            Semantics(
               key: ValueKey('ageLimit:${limit.levelKey}'),
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                CellLine(
-                  text: _heading(texts, limit),
-                  style: theme.textTheme.titleSmall,
-                ),
-                for (final line in _lines(texts, limit)) CellLine(text: line),
-              ],
+              container: true,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  CellLine(
+                    text: _heading(texts, limit),
+                    style: theme.textTheme.titleSmall,
+                  ),
+                  for (final line in _lines(texts, limit)) CellLine(text: line),
+                ],
+              ),
             ),
         ],
       },

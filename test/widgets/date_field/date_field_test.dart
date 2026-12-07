@@ -376,7 +376,13 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect((decoration.label! as Text).data, fieldLabel);
+      expect(
+        find.descendant(
+          of: find.byWidget(decoration.label!),
+          matching: find.text(fieldLabel),
+        ),
+        findsOneWidget,
+      );
       await tester.tap(textField);
       await tester.pump();
       expect(find.text(fieldHint), findsOneWidget);
@@ -847,9 +853,11 @@ void main() {
             ?.color,
         scheme.onSurface,
       );
+      // Read with the field, in its node, after its label (decision D58
+      // (c)).
       expect(
-        tester.getSemantics(textField).hint,
-        'error $long ${DateFieldError.dayOutOfRange.name}',
+        tester.getSemantics(textField).label,
+        'label $long\nerror $long ${DateFieldError.dayOutOfRange.name}',
       );
       handle.dispose();
     });

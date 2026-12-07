@@ -18,6 +18,7 @@ import 'package:universal_ccr_checklist/ui/units/unit_edit_screen.dart';
 import 'package:universal_ccr_checklist/ui/units/unit_screen.dart';
 
 import '../../support/app_fixtures.dart';
+import '../../support/home_fixtures.dart';
 import '../../support/units_fixtures.dart';
 
 final AppLocalizations _en = lookupAppLocalizations(const Locale('en'));
@@ -149,6 +150,92 @@ void main() {
     expect(units.calls, ['deleteUnit(8)']);
     expect(units.writesAsked, 1);
     expect(find.byType(UnitScreen), findsNothing);
+    expect(find.byType(HomeScreen), findsOneWidget);
+  });
+
+  testWidgets('while the deletion of a unit runs, nothing opens another '
+      'screen: "Correct the unit", "Enter the cell", "Change the cell" and '
+      'the rows of the cells are disabled, a touch opens nothing, and the '
+      'deletion that ends closes the screen of the unit, never a form '
+      'opened over it (decision D58 (b); probe P4)', (tester) async {
+    // TEST FIXTURE: a unit with a cell, a position with no cell and a
+    // removed cell, and no checklist recorded, so that it may be deleted.
+    final detail = fixtureUnitDetail(
+      fixtureUnitWith(id: 3),
+      positions: [
+        PositionToday(1, [
+          CellToday(
+            fixtureCellWith(id: 31, unitId: 3, position: 1),
+            fixtureNothing(),
+            fixtureBothDates(),
+          ),
+        ]),
+        PositionToday(2, const []),
+        PositionToday(3, const []),
+      ],
+      removedCells: [
+        fixtureCellWith(
+          id: 32,
+          unitId: 3,
+          position: 2,
+          removalDate: CalendarDate(2026, 1, 2),
+        ),
+      ],
+    );
+    // A tall view, so that every button of the screen is built.
+    tester.view.physicalSize = const Size(800, 6000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final units = await _start(tester, _with([detail]));
+    await _openFromHome(tester, (c) => AppNavigation.openUnit(c, 3));
+    final opening = [
+      const Key('correctUnit'),
+      const ValueKey('changeCell:1'),
+      const ValueKey('enterCell:2'),
+      const ValueKey('enterCell:3'),
+    ];
+    final rows = [const ValueKey('cell:31'), const ValueKey('removedCell:32')];
+    Finder pressable(Key key) => find.descendant(
+      of: find.byKey(key),
+      matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
+    );
+    Finder tile(Key key) =>
+        find.descendant(of: find.byKey(key), matching: find.byType(ListTile));
+    // Before the deletion, each of them opens.
+    for (final key in opening) {
+      expect(
+        tester.widget<ButtonStyleButton>(pressable(key)).onPressed,
+        isNotNull,
+        reason: '$key',
+      );
+    }
+    for (final key in rows) {
+      expect(tester.widget<ListTile>(tile(key)).enabled, isTrue);
+    }
+    await tapScrolled(tester, find.byKey(const Key('deleteUnit')));
+    await tapScrolled(tester, find.byKey(const Key('confirmDeleteUnit')));
+    expect(units.writesAsked, 1);
+    for (final key in opening) {
+      expect(
+        tester.widget<ButtonStyleButton>(pressable(key)).onPressed,
+        isNull,
+        reason: '$key',
+      );
+    }
+    for (final key in rows) {
+      expect(tester.widget<ListTile>(tile(key)).enabled, isFalse);
+    }
+    for (final key in [...opening, ...rows]) {
+      await scrollTo(tester, find.byKey(key));
+      await tester.tap(find.byKey(key), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(find.byType(UnitScreen), findsOneWidget, reason: '$key');
+      expect(find.byType(UnitEditScreen), findsNothing, reason: '$key');
+    }
+    await _release(tester, units);
+    expect(units.calls, ['deleteUnit(3)']);
+    expect(find.byType(UnitScreen), findsNothing);
+    expect(find.byType(UnitEditScreen), findsNothing);
     expect(find.byType(HomeScreen), findsOneWidget);
   });
 }

@@ -274,6 +274,18 @@ void main() {
       final read = readLabels(tester, _screen);
       expect(read, isNot(contains(_en.unitOptionFitted)));
       expect(read, isNot(contains(_en.unitOptionNotFitted)));
+      // The name of an option is read once, as the label of its group: the
+      // name drawn above the answers is not read a second time (fault N14).
+      for (final option in tester.widgetList<OptionChoice>(options)) {
+        expect(
+          [
+            for (final label in read)
+              ...label.split('\n').where((l) => l == option.name),
+          ],
+          hasLength(1),
+          reason: option.name,
+        );
+      }
       semantics.dispose();
     });
   });

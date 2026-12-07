@@ -822,6 +822,11 @@ Future<void> expectWriteHeld(
     matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
   );
   expect(tester.widget<ButtonStyleButton>(pressable).onPressed, isNull);
+  // A screen reader reads it by what it says while it runs: it keeps a
+  // name (decision D58 (c); fault N13).
+  final semantics = tester.ensureSemantics();
+  expect(tester.getSemantics(pressable).label, running);
+  semantics.dispose();
   await tester.tap(shown, warnIfMissed: false);
   await tester.pumpAndSettle();
   expect(units.writesAsked, 1, reason: 'a second touch writes nothing');
