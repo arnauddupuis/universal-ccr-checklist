@@ -31,7 +31,8 @@ enum CellAgeMode {
 ///   limit with the `levelKey` of a date of [dates] (decision D45 (j)): the
 ///   limit, read from the file, from the installation or from the
 ///   manufacture, the day the limit is reached when the dates give it, and
-///   "(edited)" when the diver edited the limit (decision D44 (h)). A cause
+///   "(edited)" beside the number when the diver edited the limit
+///   (decision D44 (h)). A cause
 ///   with no sentence of its own is shown with a general sentence.
 /// - Each entry that cannot be judged for a reason that is not an open
 ///   question: a neutral box, with no colour of a level (decision D43 (o)).
@@ -140,37 +141,36 @@ class CellAgeWarnings extends StatelessWidget {
     bool nearing,
   ) {
     final limit = _limitOf(warning);
-    final count = _count(texts, warning.limit);
-    final String sentence;
-    if (limit == null || count == null) {
-      sentence = nearing
+    final edited = warning.limit.editedByUser;
+    final number = _count(texts, warning.limit);
+    if (limit == null || number == null) {
+      final sentence = nearing
           ? texts.cellAgeNearingNoLimit
           : texts.cellAgeReachedNoLimit;
-    } else {
-      final installation = limit.quantity == Quantity.ageFromInstallation;
-      if (nearing) {
-        final day = _reachedDay(limit);
-        sentence = switch ((installation, day)) {
-          (true, final CalendarDate day) => texts.cellAgeNearingInstallation(
-            count,
-            day.format(),
-          ),
-          (false, final CalendarDate day) => texts.cellAgeNearingManufacture(
-            count,
-            day.format(),
-          ),
-          (true, null) => texts.cellAgeNearingInstallationNoDate(count),
-          (false, null) => texts.cellAgeNearingManufactureNoDate(count),
-        };
-      } else {
-        sentence = installation
-            ? texts.cellAgeReachedInstallation(count)
-            : texts.cellAgeReachedManufacture(count);
-      }
+      // No number to stand beside: after the sentence.
+      return edited ? '$sentence ${texts.cellEditedLevel}' : sentence;
     }
-    return warning.limit.editedByUser
-        ? '$sentence ${texts.cellEditedLevel}'
-        : sentence;
+    // "(edited)" stands beside the number of the limit, "12 months
+    // (edited)", in every language (decision D44 (h)).
+    final count = edited ? '$number ${texts.cellEditedLevel}' : number;
+    final installation = limit.quantity == Quantity.ageFromInstallation;
+    if (!nearing) {
+      return installation
+          ? texts.cellAgeReachedInstallation(count)
+          : texts.cellAgeReachedManufacture(count);
+    }
+    return switch ((installation, _reachedDay(limit))) {
+      (true, final CalendarDate day) => texts.cellAgeNearingInstallation(
+        count,
+        day.format(),
+      ),
+      (false, final CalendarDate day) => texts.cellAgeNearingManufacture(
+        count,
+        day.format(),
+      ),
+      (true, null) => texts.cellAgeNearingInstallationNoDate(count),
+      (false, null) => texts.cellAgeNearingManufactureNoDate(count),
+    };
   }
 
   /// The age limit of [dates] that raised [warning]: the one whose

@@ -179,9 +179,9 @@
       }
     }
   },
-  "cellAgeNearingInstallation": "Nearing its end of life: it reaches {limit} from its installation on {date}.",
+  "cellAgeNearingInstallation": "Nearing its end of life: on {date} it reaches {limit} from its installation.",
   "@cellAgeNearingInstallation": {
-    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The warning of the time before an age limit counted from the installation date (cause cellAgeNearing), with the limit and the day it is reached, both read from the cell types file and the dates of the rules. REQUIREMENTS.md, line 179: \"We need to display a warning when the galvanic cells are nearing their end of life.\"; \"It starts 1 month before the limit\"; \"It applies to the three age limits (installation, manufacture, solid state).\"",
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The warning of the time before an age limit counted from the installation date (cause cellAgeNearing), with the day it is reached, first, so that it is never read as the day of the installation (decision D51 (i)), and the limit, both read from the cell types file and the dates of the rules. REQUIREMENTS.md, line 179: \"We need to display a warning when the galvanic cells are nearing their end of life.\"; \"It starts 1 month before the limit\"; \"It applies to the three age limits (installation, manufacture, solid state).\"",
     "placeholders": {
       "limit": {
         "type": "String"
@@ -191,9 +191,9 @@
       }
     }
   },
-  "cellAgeNearingManufacture": "Nearing its end of life: it reaches {limit} from its manufacture on {date}.",
+  "cellAgeNearingManufacture": "Nearing its end of life: on {date} it reaches {limit} from its manufacture.",
   "@cellAgeNearingManufacture": {
-    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The same, for the age limit counted from the manufacture date. REQUIREMENTS.md, line 179, as above; line 147: \"a second warning at 18 months from the date of manufacture\" (the number is read from the file).",
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The same, the day first (decision D51 (i)), for the age limit counted from the manufacture date. REQUIREMENTS.md, line 179, as above; line 147: \"a second warning at 18 months from the date of manufacture\" (the number is read from the file).",
     "placeholders": {
       "limit": {
         "type": "String"
@@ -261,7 +261,7 @@
   },
   "cellEditedLevel": "(edited)",
   "@cellEditedLevel": {
-    "description": "Draft, not validated by Arnaud: new wording. Kind (b). After a limit that the diver edited in the settings (decision D40 (i): \"An edited level shows that it was edited\"; D44 (h))."
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). Beside the number of a limit that the diver edited in the settings, right after it, as in \"12 months (edited)\", or after the sentence when it shows no number (decision D40 (i): \"An edited level shows that it was edited\"; D44 (h): \"A limit that the diver edited says so beside it\")."
   },
   "cellAgeCannotBeJudgedAll": "The cell types cannot be read: the age of this cell cannot be judged.",
   "@cellAgeCannotBeJudgedAll": {
@@ -403,7 +403,7 @@
   },
   "translationNotice": "This translation was not checked by a human diver.",
   "@translationNotice": {
-    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The notice on translations, TX9 of docs/content/app-texts.md, not validated yet. REQUIREMENTS.md, line 38: \"the other languages are reviewed by independent agents, and the application says in those languages that the translation was not checked by a human diver.\" Shown on the home screen only when the application follows the language of the phone into Spanish, German or Polish (TX9, Shown; decision D44 (k)); under the choice of language in the settings (task H; D44 (p))."
+    "description": "Draft, not validated by Arnaud: not new wording, the text TX9 of docs/content/app-texts.md word for word (a test holds it equal to TX9 of the shipped application texts file), not validated yet. Kind (b). The notice on translations. REQUIREMENTS.md, line 38: \"the other languages are reviewed by independent agents, and the application says in those languages that the translation was not checked by a human diver.\" Shown on the home screen only when the application follows the language of the phone into Spanish, German or Polish (TX9, Shown; decision D44 (k)); under the choice of language in the settings (task H; D44 (p))."
   },
   "translationNoticeHide": "Hide this notice",
   "@translationNoticeHide": {

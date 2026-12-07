@@ -318,7 +318,7 @@
   },
   "translationNotice": "Diese Übersetzung wurde nicht von einem menschlichen Taucher geprüft.",
   "@translationNotice": {
-    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, text TX9 of docs/content/app-texts.md, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
   "translationNoticeHide": "Diesen Hinweis ausblenden",
   "@translationNoticeHide": {

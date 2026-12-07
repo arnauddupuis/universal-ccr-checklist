@@ -140,11 +140,11 @@
   "@ageYears": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "cellAgeNearingInstallation": "Se acerca al final de su vida útil: alcanza {limit} desde su instalación el {date}.",
+  "cellAgeNearingInstallation": "Se acerca al final de su vida útil: el {date} alcanza {limit} desde su instalación.",
   "@cellAgeNearingInstallation": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "cellAgeNearingManufacture": "Se acerca al final de su vida útil: alcanza {limit} desde su fabricación el {date}.",
+  "cellAgeNearingManufacture": "Se acerca al final de su vida útil: el {date} alcanza {limit} desde su fabricación.",
   "@cellAgeNearingManufacture": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
@@ -318,7 +318,7 @@
   },
   "translationNotice": "Esta traducción no ha sido revisada por un buceador humano.",
   "@translationNotice": {
-    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, text TX9 of docs/content/app-texts.md, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
   "translationNoticeHide": "Ocultar este aviso",
   "@translationNoticeHide": {

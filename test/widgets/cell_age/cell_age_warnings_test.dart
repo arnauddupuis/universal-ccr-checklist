@@ -130,9 +130,8 @@ void main() {
   });
 
   testWidgets('a limit reached, counted in years, edited by the diver, whose '
-      'level may be higher: "or higher: not decided yet" and "(edited)"', (
-    tester,
-  ) async {
+      'level may be higher: "or higher: not decided yet" and "(edited)" '
+      'beside the number (decision D44 (h))', (tester) async {
     await _show(
       tester,
       _one(
@@ -152,10 +151,81 @@ void main() {
       _boxes(tester).single.text,
       _en.warningAtLeastLine(
         _en.warningLevelWarning,
-        '${_en.cellAgeReachedManufacture(years)} ${_en.cellEditedLevel}',
+        _en.cellAgeReachedManufacture('$years ${_en.cellEditedLevel}'),
       ),
     );
   });
+
+  testWidgets('the time before a limit edited by the diver: "(edited)" right '
+      'after the number, the day first (decisions D44 (h), D51 (i))', (
+    tester,
+  ) async {
+    await _show(
+      tester,
+      _one(
+        fixtureWarning(
+          level: WarningLevel.info,
+          cause: WarningCause.cellAgeNearing,
+          edited: true,
+        ),
+      ),
+      fixtureBothDates(),
+    );
+    final text = _boxes(tester).single.text;
+    expect(
+      text,
+      _en.warningLine(
+        _en.warningLevelInfo,
+        _en.cellAgeNearingInstallation('$months ${_en.cellEditedLevel}', day),
+      ),
+    );
+    expect(text, contains('$months ${_en.cellEditedLevel} '));
+    expect(text.indexOf(day), lessThan(text.indexOf(months)));
+  });
+
+  testWidgets('an edited limit whose number cannot be told: "(edited)" after '
+      'the sentence, the only place left', (tester) async {
+    await _show(
+      tester,
+      _one(
+        fixtureWarning(
+          level: WarningLevel.warning,
+          cause: WarningCause.cellAge,
+          number: null,
+          unit: null,
+          edited: true,
+        ),
+      ),
+      fixtureBothDates(),
+    );
+    expect(
+      _boxes(tester).single.text,
+      _en.warningLine(
+        _en.warningLevelWarning,
+        '${_en.cellAgeReachedNoLimit} ${_en.cellEditedLevel}',
+      ),
+    );
+  });
+
+  for (final locale in AppLocalizations.supportedLocales) {
+    test('${locale.languageCode}: the sentence of a limit that is near puts '
+        'the day before the limit, so that the day is never read as the day '
+        'of the installation or of the manufacture (decision D51 (i))', () {
+      final texts = lookupAppLocalizations(locale);
+      // TEST FIXTURES: markers in place of the limit and of the day.
+      for (final sentence in [
+        texts.cellAgeNearingInstallation('LIMIT', 'DAY'),
+        texts.cellAgeNearingManufacture('LIMIT', 'DAY'),
+      ]) {
+        expect(
+          sentence.indexOf('DAY'),
+          lessThan(sentence.indexOf('LIMIT')),
+          reason: sentence,
+        );
+        expect(sentence.indexOf('DAY'), isNonNegative, reason: sentence);
+      }
+    });
+  }
 
   testWidgets('a day that the sheet leaves open: the limit without the day', (
     tester,

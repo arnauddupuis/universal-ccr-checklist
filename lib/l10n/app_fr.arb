@@ -140,11 +140,11 @@
   "@ageYears": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
-  "cellAgeNearingInstallation": "Approche de sa fin de vie : elle atteint {limit} depuis son installation le {date}.",
+  "cellAgeNearingInstallation": "Approche de sa fin de vie : le {date}, elle atteint {limit} depuis son installation.",
   "@cellAgeNearingInstallation": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
-  "cellAgeNearingManufacture": "Approche de sa fin de vie : elle atteint {limit} depuis sa fabrication le {date}.",
+  "cellAgeNearingManufacture": "Approche de sa fin de vie : le {date}, elle atteint {limit} depuis sa fabrication.",
   "@cellAgeNearingManufacture": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
@@ -318,7 +318,7 @@
   },
   "translationNotice": "Cette traduction n'a pas été vérifiée par un plongeur humain.",
   "@translationNotice": {
-    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, text TX9 of docs/content/app-texts.md, made by the implementing agent."
   },
   "translationNoticeHide": "Masquer cet avis",
   "@translationNoticeHide": {
