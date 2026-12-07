@@ -69,6 +69,34 @@ void main() {
       }
     });
 
+    test('$language: the condition of a level of millivolts or percent '
+        'follows the side and the edge that the file gives', () {
+      for (final (unit, value) in [
+        ('mV', texts.levelsValueMillivolts('9.5')),
+        ('%', texts.levelsValuePercent('9.5')),
+      ]) {
+        BoundLevel bound(LimitSide side, bool raises) => fixtureBound(
+          WarningLevel.warning,
+          side,
+          '9.5',
+          unit,
+          raises: raises,
+        );
+        for (final (side, raises, said) in [
+          (LimitSide.high, true, texts.levelsAtOrAbove(value)),
+          (LimitSide.high, false, texts.levelsAbove(value)),
+          (LimitSide.low, true, texts.levelsAtOrBelow(value)),
+          (LimitSide.low, false, texts.levelsBelow(value)),
+        ]) {
+          expect(
+            boundCondition(texts, bound(side, raises), '.'),
+            said,
+            reason: '$unit, $side, $raises',
+          );
+        }
+      }
+    });
+
     test('$language: the unit beside the field of months or years takes the '
         'plural form of the number in it', () {
       for (final n in [1, 2, 5, 22]) {
