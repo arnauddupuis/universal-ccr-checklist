@@ -12,6 +12,7 @@ import '../../data/settings/shell_settings.dart';
 import '../../l10n/app_localizations.dart';
 import '../../navigation/app_navigation.dart';
 import '../../navigation/routes/settings_routes.dart';
+import '../../navigation/routes/units_routes.dart';
 import '../../startup/application_data.dart';
 import '../../theme/warning_level_colours.dart';
 import '../common/localized_text.dart';
@@ -254,7 +255,8 @@ class _NameSectionState extends State<_NameSection> {
   }
 }
 
-/// The units of the diver, the archived ones, and the default one.
+/// The units of the diver, the row that opens the archived ones, and the
+/// default one.
 class _UnitsSection extends StatelessWidget {
   const _UnitsSection({required this.model, required this.data});
 
@@ -287,15 +289,15 @@ class _UnitsSection extends StatelessWidget {
             child: Text(texts.settingsAddUnit),
           ),
         ),
-        if (data.archived.isNotEmpty) ...[
-          _Header(text: texts.settingsArchivedHeader, small: true),
-          for (final unit in data.archived)
-            _UnitRow(
-              key: ValueKey('settingsArchived:${unit.id}'),
-              unit: unit,
-              isDefault: false,
-            ),
-        ],
+        // One row opens the list of the archived units, with their number
+        // (decision D44 (j)); none is listed here.
+        if (data.archived.isNotEmpty)
+          ListTile(
+            key: const Key('settingsArchivedUnits'),
+            title: Text(texts.settingsArchivedUnits(data.archived.length)),
+            trailing: const ExcludeSemantics(child: Icon(Icons.chevron_right)),
+            onTap: () => unawaited(UnitsRoutes.openArchivedUnits(context)),
+          ),
         if (units.isNotEmpty)
           _Header(text: texts.settingsDefaultHeader, small: true),
         if (units.length == 1)

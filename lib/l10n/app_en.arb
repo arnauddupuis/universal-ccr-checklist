@@ -437,9 +437,14 @@
   "@settingsAddUnit": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (a). The button of the settings that opens the creation of a unit."
   },
-  "settingsArchivedHeader": "Archived units",
-  "@settingsArchivedHeader": {
-    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The heading of the archived units, listed in the settings beside the units of the diver (decision D44 (j)); each opens the screen of its unit. Shown only when a unit is archived."
+  "settingsArchivedUnits": "Archived units ({count})",
+  "@settingsArchivedUnits": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The one row of the settings that opens the list of the archived units (decision D44 (j); decision D56 (f)); {count} is how many units are archived. Shown only when one or more is archived.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "settingsDefaultHeader": "Default unit",
   "@settingsDefaultHeader": {

@@ -23,6 +23,7 @@ import 'package:universal_ccr_checklist/theme/warning_level_colours.dart';
 import 'package:universal_ccr_checklist/ui/common/notice_box.dart';
 import 'package:universal_ccr_checklist/ui/levels/levels_screen.dart';
 import 'package:universal_ccr_checklist/ui/settings/settings_screen.dart';
+import 'package:universal_ccr_checklist/ui/units/archived_units_screen.dart';
 import 'package:universal_ccr_checklist/ui/units/new_unit_screen.dart';
 import 'package:universal_ccr_checklist/ui/units/unit_screen.dart';
 
@@ -235,25 +236,66 @@ void main() {
       expect(find.byType(NewUnitScreen), findsOneWidget);
     });
 
-    testWidgets('the archived units are listed apart, beside the units of '
-        'the diver (decision D44 (j)), and open their screen; none is offered '
-        'as the default one', (tester) async {
-      final archived = fixtureUnit(
-        id: 3,
-        name: 'Fixture archived unit',
-        archivedOn: CalendarDate(2026, 1, 2),
+    testWidgets('the archived units are reached by one row that gives their '
+        'number and opens their list (decisions D44 (j), D56 (f)); the '
+        'settings list none of them, and none is offered as the default one', (
+      tester,
+    ) async {
+      final archived = [
+        for (final id in [3, 4])
+          fixtureUnit(
+            id: id,
+            name: 'Fixture archived unit $id',
+            archivedOn: CalendarDate(2026, 1, 2),
+          ),
+      ];
+      final data = _data(_view(_two()), archived: archived);
+      await _open(tester, data);
+      final row = find.byKey(const Key('settingsArchivedUnits'));
+      expect(
+        find.descendant(
+          of: row,
+          matching: find.text(_en.settingsArchivedUnits(2)),
+        ),
+        findsOneWidget,
       );
-      await _open(tester, _data(_view(_two()), archived: [archived]));
-      expect(find.text(_en.settingsArchivedHeader), findsOneWidget);
-      expect(find.byKey(const ValueKey('settingsDefault:3')), findsNothing);
-      await _tap(tester, find.byKey(const ValueKey('settingsArchived:3')));
-      expect(tester.widget<UnitScreen>(find.byType(UnitScreen)).unitId, 3);
+      for (final unit in archived) {
+        expect(find.text(unit.name), findsNothing);
+        expect(
+          find.byKey(ValueKey('settingsDefault:${unit.id}')),
+          findsNothing,
+        );
+      }
+      await _tap(tester, row);
+      expect(find.byType(ArchivedUnitsScreen), findsOneWidget);
+      // The list of task I shows them.
+      for (final unit in archived) {
+        expect(
+          find.descendant(
+            of: find.byType(ArchivedUnitsScreen),
+            matching: find.text(unit.name),
+          ),
+          findsOneWidget,
+        );
+      }
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byType(SettingsScreen), findsOneWidget);
     });
 
-    testWidgets('no unit: it says so, and no archived heading', (tester) async {
+    testWidgets('no unit archived: no row of the archived units', (
+      tester,
+    ) async {
+      await _open(tester, _data(_view(_two())));
+      expect(find.byKey(const Key('settingsArchivedUnits')), findsNothing);
+    });
+
+    testWidgets('no unit: it says so, and no row of the archived units', (
+      tester,
+    ) async {
       await _open(tester, _data(_view(const [])));
       expect(find.text(_en.settingsNoUnit), findsOneWidget);
-      expect(find.text(_en.settingsArchivedHeader), findsNothing);
+      expect(find.byKey(const Key('settingsArchivedUnits')), findsNothing);
       expect(find.text(_en.settingsDefaultHeader), findsNothing);
     });
   });

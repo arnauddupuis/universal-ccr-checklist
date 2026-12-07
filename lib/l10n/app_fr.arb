@@ -352,8 +352,8 @@
   "@settingsAddUnit": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
-  "settingsArchivedHeader": "Recycleurs archivés",
-  "@settingsArchivedHeader": {
+  "settingsArchivedUnits": "Recycleurs archivés ({count})",
+  "@settingsArchivedUnits": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
   "settingsDefaultHeader": "Recycleur par défaut",

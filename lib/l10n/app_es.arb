@@ -352,8 +352,8 @@
   "@settingsAddUnit": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "settingsArchivedHeader": "Equipos archivados",
-  "@settingsArchivedHeader": {
+  "settingsArchivedUnits": "Equipos archivados ({count})",
+  "@settingsArchivedUnits": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
   "settingsDefaultHeader": "Equipo predeterminado",
