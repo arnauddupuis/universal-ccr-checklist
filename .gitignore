@@ -60,3 +60,6 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# The editor's own settings of a machine (VS Code writes a CMake path there).
+.vscode/settings.json
