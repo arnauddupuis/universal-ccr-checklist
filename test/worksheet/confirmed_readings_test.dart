@@ -276,13 +276,25 @@ final runDate = CalendarDate(2026, 6, 15);
 /// map, from position 1). [order] lists the cell identifiers in the order
 /// the values were typed (by default the order of the map).
 class SwRun {
-  SwRun(this.readings, {Map<int, int>? positions, this.order})
-    : positions =
-          positions ?? {for (final (i, id) in readings.keys.indexed) id: i + 1};
+  SwRun(
+    this.readings, {
+    Map<int, int>? positions,
+    this.order,
+    this.model,
+    this.cellTypes,
+  }) : positions =
+           positions ??
+           {for (final (i, id) in readings.keys.indexed) id: i + 1};
 
   final Map<int, (String?, String?)> readings;
   final Map<int, int> positions;
   final List<int>? order;
+
+  /// An INVENTED variant of the shipped model file, or null for the file.
+  final ModelFile? model;
+
+  /// An INVENTED variant of the shipped cell types file, or null.
+  final CellTypesFile? cellTypes;
 
   List<RunValue> get values {
     final out = <RunValue>[];
@@ -326,8 +338,8 @@ class SwRun {
 
   RunJudgementInput get input => RunJudgementInput(
     list: shipped.list,
-    model: shipped.model,
-    cellTypes: shipped.cellTypes,
+    model: model ?? shipped.model,
+    cellTypes: cellTypes ?? shipped.cellTypes,
     date: runDate,
     values: values,
     cells: {for (final c in cells) c.cellId: c},
@@ -364,6 +376,83 @@ String shownAt(WorksheetTable t, int position) {
   expect(e, isA<EntryComputed>(), reason: 'position $position: $e');
   return (e as EntryComputed).shown.toString();
 }
+
+// ------------------------------------------ INVENTED variants of the files
+
+/// The shipped model file with [worksheet] in place of its worksheet.
+ModelFile withWorksheet(Worksheet worksheet) => ModelFile(
+  defaultLanguage: shipped.model.defaultLanguage,
+  sheet: shipped.model.sheet,
+  model: shipped.model.model,
+  sources: shipped.model.sources,
+  worksheets: [worksheet],
+  lists: shipped.model.lists,
+);
+
+/// The shipped worksheet with [definition] and [columns] given in place of
+/// its own.
+Worksheet worksheetWith({
+  Decided<String?>? definition,
+  List<WorksheetColumn>? columns,
+}) => Worksheet(
+  id: shipped.worksheet.id,
+  title: shipped.worksheet.title,
+  definition: definition ?? shipped.worksheet.definition,
+  shows: shipped.worksheet.shows,
+  columns: columns ?? shipped.worksheet.columns,
+);
+
+/// [c] showing [part] in place of its own.
+WorksheetColumn columnShowing(WorksheetColumn c, Decided<String> part) =>
+    WorksheetColumn(id: c.id, label: c.label, part: part, limits: c.limits);
+
+/// [b] with the parts given in place of its own; [shown] gives the new
+/// `shown`, null included.
+PartBody bodyWith(
+  PartBody b, {
+  Decided<FilledBy>? filled,
+  Decided<Holds>? holds,
+  Decided<Shown>? Function()? shown,
+}) => PartBody(
+  filled: filled ?? b.filled,
+  content: b.content,
+  holds: holds ?? b.holds,
+  formula: b.formula,
+  shown: shown == null ? b.shown : shown(),
+  limits: b.limits,
+);
+
+/// The shipped cell types file with the part that [column] shows given
+/// the body [body].
+CellTypesFile withBody(WorksheetColumn column, PartBody body) {
+  final f = shipped.cellTypes;
+  return CellTypesFile(
+    defaultLanguage: f.defaultLanguage,
+    sheet: f.sheet,
+    version: f.version,
+    cellTypes: f.cellTypes,
+    levels: f.levels,
+    generalRules: f.generalRules,
+    definitions: [
+      for (final d in f.definitions)
+        WorksheetDefinition(
+          id: d.id,
+          what: d.what,
+          shows: d.shows,
+          questions: d.questions,
+          parts: [
+            for (final p in d.parts)
+              p.id == column.part!.valueOrNull
+                  ? WorksheetPart(id: p.id, body: body, questions: p.questions)
+                  : p,
+          ],
+        ),
+    ],
+  );
+}
+
+/// The INVENTED question of every variant: no sheet asks it.
+const inventedQuestion = 'invented.Q1';
 
 // ------------------------------------------- the confirmed readings file
 
@@ -812,6 +901,231 @@ void main() {
         EntryNotShown(WaitsFor(question)),
       );
       expect(entryAt(t, 2, shipped.theoretical), const EntryEmpty());
+    });
+  });
+
+  group('INVENTED variants of the files: what the table cannot show is '
+      'said, never guessed', () {
+    final readings = {1: ('10.4', '44.4')}; // INVENTED
+
+    test('a definition left open: every entry waits for its question', () {
+      final t = SwRun(
+        readings,
+        model: withWorksheet(
+          worksheetWith(definition: const Undecided(inventedQuestion)),
+        ),
+      ).table();
+      expect(t.notDone, const WaitsFor(inventedQuestion));
+      for (final c in t.columns) {
+        expect(c.body, isNull);
+        expect(
+          t.rows.single.entries[c.id],
+          const EntryNotShown(WaitsFor(inventedQuestion)),
+        );
+      }
+    });
+
+    test('a definition that the cell types file does not have', () {
+      final t = SwRun(
+        readings,
+        model: withWorksheet(
+          worksheetWith(definition: const Known('invented.WD9')),
+        ),
+      ).table();
+      expect(t.notDone, const Because(NotJudgedReason.notInDefinition));
+      expect(t.shows, shipped.worksheet.shows);
+    });
+
+    test('a column whose part is left open, or names a part that the '
+        'definition does not have', () {
+      final t = SwRun(
+        readings,
+        model: withWorksheet(
+          worksheetWith(
+            columns: [
+              for (final c in shipped.worksheet.columns)
+                c.id == shipped.linearity.id
+                    ? columnShowing(c, const Undecided(inventedQuestion))
+                    : c.id == shipped.theoretical.id
+                    ? columnShowing(c, const Known('invented.WP9'))
+                    : c,
+            ],
+          ),
+        ),
+      ).table();
+      expect(t.notDone, isNull);
+      expect(
+        entryAt(t, 1, shipped.linearity),
+        const EntryNotShown(WaitsFor(inventedQuestion)),
+      );
+      expect(
+        entryAt(t, 1, shipped.theoretical),
+        const EntryNotShown(Because(NotJudgedReason.notInDefinition)),
+      );
+      expect(
+        (entryAt(t, 1, shipped.air) as EntryTyped).number,
+        ExactDecimal.parse('10.4'),
+      );
+      expect(t.columns.last.unit, isNull);
+    });
+
+    test('the linearity whose filling, holding or rounding is left open, or '
+        'rounded: not shown, with the question or the reason', () {
+      final body = shipped.bodyOf(shipped.linearity);
+      final holds = body.holds!.valueOrNull!;
+      final shown = body.shown!.valueOrNull!;
+      for (final (variant, expected) in [
+        (
+          bodyWith(body, filled: const Undecided(inventedQuestion)),
+          const EntryNotShown(WaitsFor(inventedQuestion)),
+        ),
+        (
+          bodyWith(body, holds: const Undecided(inventedQuestion)),
+          const EntryNotShown(WaitsFor(inventedQuestion)),
+        ),
+        (
+          bodyWith(
+            body,
+            holds: Known(
+              Holds(type: const Undecided(inventedQuestion), unit: holds.unit),
+            ),
+          ),
+          const EntryNotShown(WaitsFor(inventedQuestion)),
+        ),
+        (
+          bodyWith(
+            body,
+            shown: () => Known(
+              Shown(
+                decimals: shown.decimals,
+                rounding: const Known(Rounding.rounded),
+              ),
+            ),
+          ),
+          const EntryNotShown(Because(NotJudgedReason.roundingNotDefined)),
+        ),
+      ]) {
+        final t = SwRun(
+          readings,
+          cellTypes: withBody(shipped.linearity, variant),
+        ).table();
+        expect(entryAt(t, 1, shipped.linearity), expected, reason: '$variant');
+      }
+    });
+
+    test('a computed value that is not the linearity: shown at the decimals '
+        'its sheet gives, cut; not shown while they are open, nor rounded', () {
+      final body = shipped.bodyOf(shipped.theoretical);
+      final decimals = shipped.bodyOf(shipped.linearity).shown!.valueOrNull!;
+      final cut = Known(
+        Shown(decimals: decimals.decimals, rounding: const Known(Rounding.cut)),
+      );
+      final t = SwRun(
+        readings,
+        cellTypes: withBody(
+          shipped.theoretical,
+          bodyWith(body, shown: () => cut),
+        ),
+      ).table();
+      final e = entryAt(t, 1, shipped.theoretical) as EntryComputed;
+      expect(
+        e.shown.toString(),
+        (Q.read('10.4') / oracleDivisor).cutTo(oracleDecimals),
+      );
+      for (final (shown, expected) in <(Decided<Shown>? Function(), Object)>[
+        (
+          () => null,
+          const EntryNotShown(Because(NotJudgedReason.roundingNotDefined)),
+        ),
+        (
+          () => const Known(
+            Shown(
+              decimals: Undecided(inventedQuestion),
+              rounding: Known(Rounding.cut),
+            ),
+          ),
+          const EntryNotShown(WaitsFor(inventedQuestion)),
+        ),
+        (
+          () => Known(
+            Shown(
+              decimals: decimals.decimals,
+              rounding: const Undecided(inventedQuestion),
+            ),
+          ),
+          const EntryNotShown(WaitsFor(inventedQuestion)),
+        ),
+        (
+          () => Known(
+            Shown(
+              decimals: decimals.decimals,
+              rounding: const Known(Rounding.rounded),
+            ),
+          ),
+          const EntryNotShown(Because(NotJudgedReason.roundingNotDefined)),
+        ),
+      ]) {
+        final t = SwRun(
+          readings,
+          cellTypes: withBody(
+            shipped.theoretical,
+            bodyWith(body, shown: shown),
+          ),
+        ).table();
+        expect(entryAt(t, 1, shipped.theoretical), expected);
+      }
+    });
+
+    test('a printed table of the model itself: each column its own body, a '
+        'printed text shown as printed', () {
+      final printed = LocalizedText({'en': 'Invented'});
+      final linearity = shipped.bodyOf(shipped.linearity);
+      final columns = [
+        WorksheetColumn(
+          id: shipped.air.id,
+          label: shipped.air.label,
+          own: shipped.bodyOf(shipped.air),
+        ),
+        WorksheetColumn(
+          id: shipped.theoretical.id,
+          label: shipped.theoretical.label,
+          own: PartBody(
+            filled: const Known(FilledBy.printed),
+            content: Known(printed),
+          ),
+        ),
+        WorksheetColumn(
+          id: shipped.oxygen.id,
+          label: shipped.oxygen.label,
+          own: shipped.bodyOf(shipped.oxygen),
+        ),
+        WorksheetColumn(
+          id: shipped.linearity.id,
+          label: shipped.linearity.label,
+          own: PartBody(
+            filled: linearity.filled,
+            holds: linearity.holds,
+            shown: linearity.shown,
+            // INVENTED: the reading in oxygen divided by the reading in air.
+            formula: Known(
+              Formula(dividend: shipped.oxygen.id, divisorPart: shipped.air.id),
+            ),
+          ),
+        ),
+      ];
+      final t = SwRun(
+        readings,
+        model: withWorksheet(
+          worksheetWith(definition: const Known(null), columns: columns),
+        ),
+      ).table();
+      expect(t.notDone, isNull);
+      expect(entryAt(t, 1, shipped.theoretical), EntryPrinted(Known(printed)));
+      expect(
+        shownAt(t, 1),
+        (Q.read('44.4') / Q.read('10.4') * perCent).cutTo(oracleDecimals),
+      );
+      expect(t.shows, shipped.worksheet.shows);
     });
   });
 
