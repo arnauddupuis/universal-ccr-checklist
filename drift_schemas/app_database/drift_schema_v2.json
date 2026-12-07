@@ -874,7 +874,7 @@
             "getter_name": "id",
             "moor_type": "int",
             "nullable": false,
-            "customConstraints": "NOT NULL PRIMARY KEY AUTOINCREMENT CHECK (id BETWEEN 1 AND 2147483647)",
+            "customConstraints": "NOT NULL PRIMARY KEY AUTOINCREMENT CHECK (id BETWEEN 1 AND 1999999999)",
             "default_dart": null,
             "default_client_dart": null,
             "dsl_features": [
@@ -3098,7 +3098,7 @@
       "sql": [
         {
           "dialect": "sqlite",
-          "sql": "CREATE TABLE IF NOT EXISTS \"cell_notifications\" (\"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT CHECK (id BETWEEN 1 AND 2147483647), \"cell_id\" INTEGER NOT NULL REFERENCES cells(id)ON DELETE CASCADE, \"level_key\" TEXT NOT NULL CHECK (length(level_key) > 0), \"nearing_start\" TEXT NOT NULL CHECK (nearing_start GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND nearing_start >= '0001-01-01' AND date(nearing_start) IS nearing_start), \"state\" TEXT NOT NULL CHECK (state IN ('scheduled', 'shown')), UNIQUE(cell_id, level_key, nearing_start)) STRICT;"
+          "sql": "CREATE TABLE IF NOT EXISTS \"cell_notifications\" (\"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT CHECK (id BETWEEN 1 AND 1999999999), \"cell_id\" INTEGER NOT NULL REFERENCES cells(id)ON DELETE CASCADE, \"level_key\" TEXT NOT NULL CHECK (length(level_key) > 0), \"nearing_start\" TEXT NOT NULL CHECK (nearing_start GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND nearing_start >= '0001-01-01' AND date(nearing_start) IS nearing_start), \"state\" TEXT NOT NULL CHECK (state IN ('scheduled', 'shown')), UNIQUE(cell_id, level_key, nearing_start)) STRICT;"
         }
       ]
     },

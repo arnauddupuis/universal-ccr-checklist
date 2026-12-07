@@ -1018,11 +1018,11 @@ void main() {
     );
 
     test('a cell, a limit and a day are one entry, with an identifier of its '
-        'own between 1 and the largest 32-bit integer, the same when it is '
+        'own between 1 and 1999999999 (decision D41 (f)), the same when it is '
         'written over; once shown it is never scheduled again', () async {
       final (db, s) = await _seeded();
       final id = await db.rememberCellNotification(note(s.cellId));
-      expect(id, inInclusiveRange(1, 0x7FFFFFFF));
+      expect(id, inInclusiveRange(1, 1999999999));
       expect(await db.rememberCellNotification(note(s.cellId)), id);
       final other = await db.rememberCellNotification(
         note(s.cellId, day: _day(11, 2)),
@@ -1193,16 +1193,26 @@ void main() {
       // What the listener read when each signal arrived.
       Future<String> Function()? read;
       final heard = <(DataChange, String)>[];
-      final listening = db.changes().listen((change) async {
+      // The reads of the listener still running.
+      final reading = <Future<void>>[];
+      final listening = db.changes().listen((change) {
         final reader = read;
-        heard.add((change, reader == null ? '' : await reader()));
+        reading.add(() async {
+          heard.add((change, reader == null ? '' : await reader()));
+        }());
       });
       addTearDown(listening.cancel);
+      Future<void> settled() async {
+        await pumpEventQueue();
+        await Future.wait(reading);
+        reading.clear();
+      }
+
       Future<(DataChange, String)?> next(
         Future<Object?> Function() write,
         Future<String> Function() reader,
       ) async {
-        await pumpEventQueue();
+        await settled();
         heard.clear();
         read = reader;
         try {
@@ -1210,7 +1220,7 @@ void main() {
         } on Object {
           // A refused write: it announces nothing, checked below.
         }
-        await pumpEventQueue();
+        await settled();
         expect(heard.length, lessThanOrEqualTo(1), reason: '$heard');
         return heard.firstOrNull;
       }

@@ -461,7 +461,9 @@ void main() {
     });
 
     test('the settings hold one row, a name that is not empty, and Metric or '
-        'Imperial only; a notification identifier fits Android', () {
+        'Imperial only; a remembered notification is numbered from 1 to '
+        '1999999999, the numbers from 2000000000 on being kept for the '
+        'notifications that are not rows (decision D41 (f))', () {
       refused(
         'INSERT INTO diver_settings (id) VALUES (2)',
         'CHECK constraint failed',
@@ -474,10 +476,25 @@ void main() {
         "INSERT INTO diver_settings (id, measurement_system) VALUES (1, 'x')",
         'CHECK constraint failed',
       );
-      refused(
+      for (final id in [0, 2000000000, 2147483647, 2147483648]) {
+        refused(
+          'INSERT INTO cell_notifications (id, cell_id, level_key, '
+              "nearing_start, state) VALUES (?, ?, 'k', '2026-11-01', "
+              "'shown')",
+          'CHECK constraint failed',
+          [id, s.cellId],
+        );
+      }
+      file.execute(
         'INSERT INTO cell_notifications (id, cell_id, level_key, '
-            "nearing_start, state) VALUES (2147483648, ?, 'k', '2026-11-01', "
-            "'shown')",
+        "nearing_start, state) VALUES (1999999999, ?, 'k', '2026-11-01', "
+        "'shown')",
+        [s.cellId],
+      );
+      // The next number that AUTOINCREMENT gives is kept: refused.
+      refused(
+        'INSERT INTO cell_notifications (cell_id, level_key, nearing_start, '
+            "state) VALUES (?, 'k', '2026-11-02', 'shown')",
         'CHECK constraint failed',
         [s.cellId],
       );

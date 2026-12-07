@@ -42,7 +42,7 @@ const Map<int, Set<String>> keptSchemaFingerprints = {
   1: {'35eaecafb8f4fe0f6a55a77d8242000253ac2832051077460f2c617ec17c5bd5'},
   // Version 2 creates no table by `ALTER TABLE`: a file migrated from
   // version 1 holds the SQL that a new file holds (a test checks it).
-  2: {'e10b9627f4e4e16ebb7ac2316eeaf3d3afa5a442b06fbbb538896485b7c2f50c'},
+  2: {'1a9a588fa6aea17574276ace32404ce96c49a4000ec9a3a4f7cf5ea60a171c06'},
 };
 
 /// The generated database of schema.drift.

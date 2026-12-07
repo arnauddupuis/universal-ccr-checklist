@@ -308,10 +308,13 @@ Future<RunsFixture> makeFixture() async {
         scope: LevelScope.type,
         cellTypeId: 1,
         quantity: 'millivoltsInAir',
+        // Only its number differs from the invented LV1 (info, low, the
+        // number does not raise the level): an edit applies only so
+        // (decision D41 (d)).
         limit: BoundLevel(
-          level: WarningLevel.warning,
+          level: WarningLevel.info,
           side: LimitSide.low,
-          numberRaisesLevel: true,
+          numberRaisesLevel: false,
           value: ExactDecimal.parse('8.25'),
           unit: 'mV',
         ),
