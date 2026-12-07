@@ -321,9 +321,16 @@ void main() {
     testWidgets('"Archive the unit" archives it on the day of today, with no '
         'question, and the screen stays', (tester) async {
       final unit = fixtureUnitWith(id: 3);
-      final units = await _open(tester, _with([fixtureUnitDetail(unit)]), 3);
+      // TEST FIXTURE: an invented day, not the day the test runs, so that a
+      // screen that read the clock itself would be seen.
+      final units = await _open(
+        tester,
+        _with([fixtureUnitDetail(unit)]),
+        3,
+        clock: () => DateTime(2030, 3, 15, 10),
+      );
       await tapScrolled(tester, find.byKey(const Key('archiveUnit')));
-      expect(units.calls, ['archiveUnit(3, 2026-12-07)']);
+      expect(units.calls, ['archiveUnit(3, 2030-03-15)']);
       expect(find.byType(AlertDialog), findsNothing);
       expect(find.byType(UnitScreen), findsOneWidget);
     });
