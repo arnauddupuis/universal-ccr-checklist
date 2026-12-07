@@ -206,6 +206,10 @@ Where the labels come from: K = GitHub and tools; N = the sheets of 2026-12-04; 
 
 - Arnaud:
 
+**R11. The numbers a diver may type for a level.** The application lets you change the number of a level of a cell type: for example the critical level of a galvanic cell in air (shipped "below 9 mV"), the warning at 12 months from installation, or the 5 years of a solid state sensor. (a) Does the application refuse some numbers, or warn when they are typed: 0 mV, 0 months, 1000 months, 100 years? (b) May a diver set the levels of one reading out of order, for example a warning below 8 mV while the critical level is below 9 mV? (c) The age limits are counted in whole months or whole years, as on the sheet ("12 months", "18 months", "5 years"); four and a half years cannot be typed. Is that enough? Today the application refuses only what it cannot store or count: a minus sign, more digits than it can keep, and decimals for months or years.
+
+- Arnaud:
+
 **R5. "So it is decided case by case".** REQUIREMENTS.md, on durations that are a maximum, ends with "so it is decided case by case". Your answer of 2026-12-02 stopped before these words; they were added when it was recorded. Keep them, or strike them?
 
 - Arnaud:
