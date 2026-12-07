@@ -1,0 +1,386 @@
+/// The notifications of the phone, behind an interface of ours (plan,
+/// "Technical choices": "Every plugin must support iOS and sits behind an
+/// interface of ours, so that the port stays possible").
+///
+/// Pure Dart: no type of a plugin appears here. The application uses
+/// `PluginNotifications` on Android, the only code that imports the
+/// notification plugins; tests and the other targets use
+/// `FakeNotifications`, which behaves the same way.
+///
+/// This file says HOW a notification is scheduled, shown, cancelled and
+/// touched. WHICH notification is scheduled for which cell, on which day, is
+/// decided elsewhere (decision D40 (l)); every text a diver reads (title,
+/// body, the name and description of a channel) is given by the caller.
+library;
+
+import 'package:flutter/foundation.dart';
+
+import '../../core/dates/calendar_date.dart';
+import '../../core/dates/clock_time.dart';
+
+/// The identifier of one notification, ours.
+///
+/// It is the number Android gives the notification: Android wants a 32-bit
+/// signed integer (`validateId` of flutter_local_notifications), so the
+/// value is kept between [minimum] and [maximum]. The numbers are shared out
+/// in two ranges (decision D41 (f)):
+///
+/// - [minimum] to [rowsMaximum] (1 to 1,999,999,999) are the rows of the
+///   table that remembers the cell notifications (decision D40 (a)): the
+///   number of a notification is the primary key of its row;
+/// - [othersMinimum] to [maximum] (2,000,000,000 and above) are kept for
+///   notifications that are not rows (the timers of M6, the probe of the
+///   integration test).
+///
+/// Two notifications never share a number only if the caller keeps the
+/// ranges and cancels what the table no longer holds: the scheduler cancels
+/// every pending notification of the range of the rows that the table does
+/// not hold, at each start and after an import, and cancels a number before
+/// its row or its cell is deleted (decision D41 (g)). A row number can come
+/// back after an import or a restore; an alarm left on the phone under it
+/// would otherwise be taken for the new row's. A second notification
+/// scheduled under a key that is pending replaces the first.
+@immutable
+final class NotificationKey implements Comparable<NotificationKey> {
+  /// The key [value]; throws an [ArgumentError] when it is not between 1
+  /// and [maximum].
+  NotificationKey(this.value) {
+    if (value < minimum || value > maximum) {
+      throw ArgumentError.value(
+        value,
+        'value',
+        'a notification key is between $minimum and $maximum',
+      );
+    }
+  }
+
+  /// The smallest key. Zero is left out on purpose: a key never means
+  /// "nothing chosen".
+  static const int minimum = 1;
+
+  /// The largest key of the range of the rows of the table that remembers
+  /// the cell notifications (decision D41 (f)).
+  static const int rowsMaximum = 1999999999;
+
+  /// The smallest key of the range of the notifications that are not rows
+  /// (decision D41 (f)).
+  static const int othersMinimum = 2000000000;
+
+  /// The largest key: the largest 32-bit signed integer, the largest
+  /// identifier of a notification on Android.
+  static const int maximum = 0x7FFFFFFF;
+
+  /// Whether this key is in the range of the rows of the table that
+  /// remembers the cell notifications.
+  bool get isRow => value <= rowsMaximum;
+
+  /// The number of the notification.
+  final int value;
+
+  @override
+  bool operator ==(Object other) =>
+      other is NotificationKey && other.value == value;
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  int compareTo(NotificationKey other) => value.compareTo(other.value);
+
+  @override
+  String toString() => 'NotificationKey($value)';
+}
+
+/// How much a channel interrupts the diver, as Android names it: the
+/// importance levels that flutter_local_notifications 23.0.4 offers
+/// (`Importance` of its `enums.dart`), each the Android level of the same
+/// name (`NotificationManagerCompat.IMPORTANCE_*`). Which channel uses which
+/// is the caller's.
+enum NotificationImportance {
+  /// `IMPORTANCE_UNSPECIFIED`.
+  unspecified,
+
+  /// `IMPORTANCE_NONE`.
+  none,
+
+  /// `IMPORTANCE_MIN`.
+  min,
+
+  /// `IMPORTANCE_LOW`.
+  low,
+
+  /// `IMPORTANCE_DEFAULT`, the default importance of Android.
+  defaultImportance,
+
+  /// `IMPORTANCE_HIGH`.
+  high,
+
+  /// `IMPORTANCE_MAX`.
+  max,
+}
+
+/// A channel of notifications: on Android, what the diver can turn off or
+/// make quiet in the settings of the phone (uiux R6.15: "One channel per
+/// kind of notification").
+///
+/// Android creates the channel the first time a notification uses it, and
+/// keeps its name and its [importance] from then on: the importance is given
+/// explicitly by the caller (decision D41 (j)), and cannot be changed by the
+/// application once the channel exists on a phone.
+@immutable
+final class NotificationChannel {
+  /// A channel; [id] is never shown, [name] and [description] are.
+  const NotificationChannel({
+    required this.id,
+    required this.name,
+    required this.description,
+    required this.importance,
+  });
+
+  /// The identifier of the channel. Never change it once shipped: Android
+  /// would keep the old channel and create a second one.
+  final String id;
+
+  /// The name of the channel, as the settings of the phone show it.
+  final String name;
+
+  /// What the channel is for, as the settings of the phone show it.
+  final String description;
+
+  /// How much its notifications interrupt the diver.
+  final NotificationImportance importance;
+
+  @override
+  bool operator ==(Object other) =>
+      other is NotificationChannel &&
+      other.id == id &&
+      other.name == name &&
+      other.description == description &&
+      other.importance == importance;
+
+  @override
+  int get hashCode => Object.hash(id, name, description, importance);
+}
+
+/// What a notification says and what a touch on it opens.
+@immutable
+final class NotificationContent {
+  /// The content of the notification [key].
+  const NotificationContent({
+    required this.key,
+    required this.title,
+    required this.body,
+    required this.opens,
+    required this.channel,
+  });
+
+  /// Its identifier.
+  final NotificationKey key;
+
+  /// Its title, in the language of the moment it is scheduled.
+  final String title;
+
+  /// Its text.
+  final String body;
+
+  /// What the application opens when the diver touches it, written by the
+  /// caller and given back unchanged in [NotificationTouch.opens]
+  /// (decision D40 (l): "A touch on a notification opens the unit of the
+  /// cell").
+  final String opens;
+
+  /// Its channel.
+  final NotificationChannel channel;
+
+  @override
+  bool operator ==(Object other) =>
+      other is NotificationContent &&
+      other.key == key &&
+      other.title == title &&
+      other.body == body &&
+      other.opens == opens &&
+      other.channel == channel;
+
+  @override
+  int get hashCode => Object.hash(key, title, body, opens, channel);
+}
+
+/// A notification to show on a [day], at a [time] of the phone's own time
+/// zone.
+@immutable
+final class ScheduledNotification {
+  /// The notification [content], on [day] at [time].
+  const ScheduledNotification({
+    required this.content,
+    required this.day,
+    required this.time,
+  });
+
+  /// What it says.
+  final NotificationContent content;
+
+  /// The day it is shown.
+  final CalendarDate day;
+
+  /// The time of that day, in the time zone that the phone has at the
+  /// moment it is scheduled (read at each scheduling: decision D41 (k)).
+  final ClockTime time;
+
+  /// The same moment as a [DateTime] in the local time zone of this
+  /// process: what "is it still in the future" is judged on.
+  DateTime get localMoment =>
+      DateTime(day.year, day.month, day.day, time.hour, time.minute);
+
+  @override
+  bool operator ==(Object other) =>
+      other is ScheduledNotification &&
+      other.content == content &&
+      other.day == day &&
+      other.time == time;
+
+  @override
+  int get hashCode => Object.hash(content, day, time);
+}
+
+/// A notification that is scheduled and not shown yet.
+///
+/// On Android the plugin reads this list from its own storage, not from the
+/// alarms of the system: that a notification is pending does not prove that
+/// the system holds its alarm (docs/step-7/reviews/m4/map.md, section 5).
+/// The list does not give the day of the notification.
+@immutable
+final class PendingNotification {
+  /// A pending notification.
+  const PendingNotification({
+    required this.key,
+    required this.title,
+    required this.body,
+    required this.opens,
+  });
+
+  /// Its identifier.
+  final NotificationKey key;
+
+  /// Its title.
+  final String? title;
+
+  /// Its text.
+  final String? body;
+
+  /// What a touch on it opens.
+  final String opens;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PendingNotification &&
+      other.key == key &&
+      other.title == title &&
+      other.body == body &&
+      other.opens == opens;
+
+  @override
+  int get hashCode => Object.hash(key, title, body, opens);
+
+  @override
+  String toString() => 'PendingNotification(${key.value}, $title, $opens)';
+}
+
+/// The diver touched a notification.
+@immutable
+final class NotificationTouch {
+  /// A touch on the notification [key], which opens [opens].
+  const NotificationTouch({required this.key, required this.opens});
+
+  /// The notification touched.
+  final NotificationKey key;
+
+  /// What it opens, as it was given in [NotificationContent.opens].
+  final String opens;
+
+  @override
+  bool operator ==(Object other) =>
+      other is NotificationTouch && other.key == key && other.opens == opens;
+
+  @override
+  int get hashCode => Object.hash(key, opens);
+
+  @override
+  String toString() => 'NotificationTouch(${key.value}, $opens)';
+}
+
+/// What became of a notification given to [Notifications.schedule].
+enum ScheduleOutcome {
+  /// It is pending, and will be shown on its day at its time (roughly:
+  /// the alarm is inexact).
+  scheduled,
+
+  /// Its moment is not in the future: nothing was scheduled. The caller
+  /// decides whether to show it at once ([Notifications.show]).
+  momentPassed,
+}
+
+/// What became of a notification given to [Notifications.show].
+enum ShowOutcome {
+  /// It is in the notification shade.
+  shown,
+
+  /// The phone does not let the application post notifications: nothing was
+  /// shown, and nothing else changed (a pending notification of the same key
+  /// stays pending). The caller does not record it as shown (decision
+  /// D41 (l)).
+  notAllowed,
+}
+
+/// The notifications of the phone.
+///
+/// [start] comes first; every other method throws a [StateError] before it.
+/// Scheduling needs no permission to post notifications: on Android a
+/// notification is scheduled without it, and is simply not shown when its
+/// moment comes (docs/step-5/research/build-test.md, 3.1), though it leaves
+/// the pending list then. Showing at once says whether it could
+/// ([ShowOutcome]). The application works without the permission (uiux
+/// R6.13).
+abstract interface class Notifications {
+  /// Prepares the notifications: the time zone database, the plugin, and
+  /// the touch that started the application, if one did, which [touches]
+  /// then gives first. Calling it again does nothing.
+  Future<void> start();
+
+  /// Whether the phone lets the application post notifications now.
+  Future<bool> isPermitted();
+
+  /// Asks the diver, through the dialog of the phone, to let the
+  /// application post notifications; true when it may. The caller explains
+  /// first and asks only from an action of the diver (uiux R6.12; decision
+  /// D40 (l)).
+  Future<bool> askPermission();
+
+  /// Schedules [notification] on its day at its time, in the time zone that
+  /// the phone has now (read at each call: decision D41 (k)), inexact but
+  /// shown also while the phone is idle (docs/step-5/research/build-test.md,
+  /// Recommendation 3). It replaces a pending notification of the same key.
+  /// When its moment is not in the future, nothing is scheduled and the
+  /// outcome says so.
+  Future<ScheduleOutcome> schedule(ScheduledNotification notification);
+
+  /// Shows [content] now when the phone lets the application post
+  /// notifications: it then replaces the pending or shown notification of
+  /// the same key, and the outcome is [ShowOutcome.shown]. Otherwise nothing
+  /// changes and the outcome is [ShowOutcome.notAllowed].
+  Future<ShowOutcome> show(NotificationContent content);
+
+  /// Cancels the notification [key]: pending, it will not be shown; shown,
+  /// it leaves the notification shade. Nothing happens if there is none.
+  Future<void> cancel(NotificationKey key);
+
+  /// Cancels every notification of the application, pending or shown.
+  Future<void> cancelAll();
+
+  /// The notifications that are scheduled and not shown yet, by key.
+  Future<List<PendingNotification>> pending();
+
+  /// The notifications the diver touches, the one that started the
+  /// application first. One listener only: the events that come before it
+  /// listens are kept for it.
+  Stream<NotificationTouch> get touches;
+}

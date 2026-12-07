@@ -10,6 +10,8 @@ android {
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
+        // flutter_local_notifications needs desugaring (README of the plugin 23.0.4, "Gradle setup").
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -27,6 +29,8 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // README of flutter_local_notifications 23.0.4, "Gradle setup".
+        multiDexEnabled = true
     }
 
     buildTypes {
@@ -46,4 +50,9 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    // README of flutter_local_notifications 23.0.4, "Gradle setup".
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }
