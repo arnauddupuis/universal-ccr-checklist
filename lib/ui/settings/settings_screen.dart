@@ -88,13 +88,15 @@ class SettingsScreen extends StatelessWidget {
               ),
             const _LanguageSection(),
             const SizedBox(height: 16),
-            ListTile(
-              key: const Key('openLevels'),
-              title: Text(texts.settingsLevelsLink),
-              trailing: const ExcludeSemantics(
-                child: Icon(Icons.chevron_right),
+            _OwnNode(
+              child: ListTile(
+                key: const Key('openLevels'),
+                title: Text(texts.settingsLevelsLink),
+                trailing: const ExcludeSemantics(
+                  child: Icon(Icons.chevron_right),
+                ),
+                onTap: () => unawaited(SettingsRoutes.openLevels(context)),
               ),
-              onTap: () => unawaited(SettingsRoutes.openLevels(context)),
             ),
             _Header(text: texts.settingsRemindersHeader),
             _Paragraph(
@@ -314,11 +316,15 @@ class _UnitsSection extends StatelessWidget {
         // One row opens the list of the archived units, with their number
         // (decision D44 (j)); none is listed here.
         if (data.archived.isNotEmpty)
-          ListTile(
-            key: const Key('settingsArchivedUnits'),
-            title: Text(texts.settingsArchivedUnits(data.archived.length)),
-            trailing: const ExcludeSemantics(child: Icon(Icons.chevron_right)),
-            onTap: () => unawaited(UnitsRoutes.openArchivedUnits(context)),
+          _OwnNode(
+            child: ListTile(
+              key: const Key('settingsArchivedUnits'),
+              title: Text(texts.settingsArchivedUnits(data.archived.length)),
+              trailing: const ExcludeSemantics(
+                child: Icon(Icons.chevron_right),
+              ),
+              onTap: () => unawaited(UnitsRoutes.openArchivedUnits(context)),
+            ),
           ),
         if (units.isNotEmpty)
           _Header(text: texts.settingsDefaultHeader, small: true),
@@ -386,24 +392,40 @@ class _UnitRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final texts = AppLocalizations.of(context);
-    return ListTile(
-      title: Text(unit.name),
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(_modelName(context, unit)),
-          if (isDefault)
-            Text(
-              texts.homeDefaultUnit,
-              key: const Key('settingsDefaultMarker'),
-              style: Theme.of(context).textTheme.labelLarge,
-            ),
-        ],
+    return _OwnNode(
+      child: ListTile(
+        title: Text(unit.name),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(_modelName(context, unit)),
+            if (isDefault)
+              Text(
+                texts.homeDefaultUnit,
+                key: const Key('settingsDefaultMarker'),
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
+          ],
+        ),
+        trailing: const ExcludeSemantics(child: Icon(Icons.chevron_right)),
+        onTap: () => unawaited(AppNavigation.openUnit(context, unit.id)),
       ),
-      trailing: const ExcludeSemantics(child: Icon(Icons.chevron_right)),
-      onTap: () => unawaited(AppNavigation.openUnit(context, unit.id)),
     );
   }
+}
+
+/// A row that opens a screen, as a node of its own: alone in its section, a
+/// `ListTile` would give its button to the node of the section, and the
+/// heading and the lines of that section would be read after it, as its
+/// children (decision D56 (a)).
+class _OwnNode extends StatelessWidget {
+  const _OwnNode({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      Semantics(container: true, child: child);
 }
 
 /// The theme: the phone, light or dark (decision D40 (m)), drawn from the

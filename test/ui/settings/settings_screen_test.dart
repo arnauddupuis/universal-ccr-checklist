@@ -149,26 +149,74 @@ Future<void> _leaveField(WidgetTester tester) async {
 
 /// What a screen reader reads on the settings, node by node, in
 /// its order; a heading starts with "# ", a group of choices with "group: ".
+/// A node read as a child of a button starts with "(in a button) ": a
+/// screen reader reads it after the button, as a part of it.
 List<String> _readingOrder(WidgetTester tester) {
   final read = <String>[];
-  void visit(SemanticsNode node) {
+  void visit(SemanticsNode node, {required bool inButton}) {
     final data = node.getSemanticsData();
     final label = node.label;
+    final within = inButton ? '(in a button) ' : '';
     if (data.role == SemanticsRole.radioGroup) {
-      read.add('group: $label');
+      read.add('${within}group: $label');
     } else if (label.isNotEmpty) {
-      read.add(data.flagsCollection.isHeader ? '# $label' : label);
+      read.add('$within${data.flagsCollection.isHeader ? '# $label' : label}');
     }
     for (final child in node.debugListChildrenInOrder(
       DebugSemanticsDumpOrder.traversalOrder,
     )) {
-      visit(child);
+      visit(child, inButton: inButton || data.flagsCollection.isButton);
     }
   }
 
-  visit(tester.getSemantics(find.byType(SettingsScreen)));
+  visit(tester.getSemantics(find.byType(SettingsScreen)), inButton: false);
   return read;
 }
+
+/// What a screen reader reads on the settings from the theme to the end,
+/// the same with any unit, in English, the phone in English, nothing
+/// chosen.
+List<String> _readFromTheTheme() {
+  String translation(String code) =>
+      lookupAppLocalizations(Locale(code)).translationNotice;
+  return [
+    '# ${_en.settingsThemeHeader}',
+    'group: ${_en.settingsThemeHeader}',
+    _en.settingsThemePhone,
+    _en.settingsThemeLight,
+    _en.settingsThemeDark,
+    '# ${_en.settingsMeasurementHeader}',
+    'group: ${_en.settingsMeasurementHeader}',
+    _en.settingsMetric,
+    _en.settingsImperial,
+    _en.settingsMeasurementNotChosen,
+    _en.settingsMeasurementNote,
+    '# ${_en.settingsLanguageHeader}',
+    'group: ${_en.settingsLanguageHeader}',
+    _en.settingsLanguagePhone(_en.settingsLanguageEnglish),
+    _en.settingsLanguageEnglish,
+    _en.settingsLanguageFrench,
+    _en.settingsLanguageSpanish,
+    translation('es'),
+    _en.settingsLanguageGerman,
+    translation('de'),
+    _en.settingsLanguagePolish,
+    translation('pl'),
+    _en.settingsLevelsLink,
+    '# ${_en.settingsRemindersHeader}',
+    _en.settingsRemindersText,
+  ];
+}
+
+/// What a screen reader reads on the settings up to the units.
+List<String> _readUpToTheUnits() => [
+  const DefaultMaterialLocalizations().backButtonTooltip,
+  '# ${_en.settingsTitle}',
+  '# ${_en.settingsNameHeader}',
+  _en.settingsNameLabel,
+  _en.settingsNameOptional,
+  '# ${_en.settingsUnitsHeader}',
+];
 
 Brightness _brightness(WidgetTester tester) =>
     Theme.of(tester.element(find.byType(SettingsScreen))).brightness;
@@ -377,6 +425,29 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
       expect(find.byType(SettingsScreen), findsOneWidget);
+    });
+
+    testWidgets('exactly one unit archived: the row is shown, with its '
+        'number, and opens the list (decision D44 (j))', (tester) async {
+      final archived = [
+        fixtureUnit(
+          id: 3,
+          name: 'Fixture archived unit',
+          archivedOn: CalendarDate(2026, 1, 2),
+        ),
+      ];
+      await _open(tester, _data(_view(_two()), archived: archived));
+      final row = find.byKey(const Key('settingsArchivedUnits'));
+      expect(
+        find.descendant(
+          of: row,
+          matching: find.text(_en.settingsArchivedUnits(1)),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Fixture archived unit'), findsNothing);
+      await _tap(tester, row);
+      expect(find.byType(ArchivedUnitsScreen), findsOneWidget);
     });
 
     testWidgets('no unit archived: no row of the archived units', (
@@ -733,15 +804,8 @@ void main() {
       'heading as its label (decision D56 (g))', (tester) async {
     final semantics = tester.ensureSemantics();
     await _open(tester, _data(_view(_two())));
-    String translation(String code) =>
-        lookupAppLocalizations(Locale(code)).translationNotice;
     expect(_readingOrder(tester), [
-      const DefaultMaterialLocalizations().backButtonTooltip,
-      '# ${_en.settingsTitle}',
-      '# ${_en.settingsNameHeader}',
-      _en.settingsNameLabel,
-      _en.settingsNameOptional,
-      '# ${_en.settingsUnitsHeader}',
+      ..._readUpToTheUnits(),
       'Fixture unit one\nFixture model\n${_en.homeDefaultUnit}',
       'Fixture unit two\nFixture other model',
       _en.settingsAddUnit,
@@ -750,31 +814,65 @@ void main() {
       'Fixture unit one\nFixture model',
       'Fixture unit two\nFixture other model',
       _en.settingsDefaultNoneChosen,
-      '# ${_en.settingsThemeHeader}',
-      'group: ${_en.settingsThemeHeader}',
-      _en.settingsThemePhone,
-      _en.settingsThemeLight,
-      _en.settingsThemeDark,
-      '# ${_en.settingsMeasurementHeader}',
-      'group: ${_en.settingsMeasurementHeader}',
-      _en.settingsMetric,
-      _en.settingsImperial,
-      _en.settingsMeasurementNotChosen,
-      _en.settingsMeasurementNote,
-      '# ${_en.settingsLanguageHeader}',
-      'group: ${_en.settingsLanguageHeader}',
-      _en.settingsLanguagePhone(_en.settingsLanguageEnglish),
-      _en.settingsLanguageEnglish,
-      _en.settingsLanguageFrench,
-      _en.settingsLanguageSpanish,
-      translation('es'),
-      _en.settingsLanguageGerman,
-      translation('de'),
-      _en.settingsLanguagePolish,
-      translation('pl'),
-      _en.settingsLevelsLink,
-      '# ${_en.settingsRemindersHeader}',
-      _en.settingsRemindersText,
+      ..._readFromTheTheme(),
+    ]);
+    semantics.dispose();
+  });
+
+  testWidgets('a screen reader reads the settings in the order they are '
+      'drawn with ONE unit and none archived, the most common state: the row '
+      'of the unit is a node of its own, read after the heading "Your '
+      'units", and no heading or sentence is read as a part of a row '
+      '(decision D56 (a); accessibility review of the correction, Must 1)', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final one = [fixtureUnit(id: 1, name: 'Fixture unit one')];
+    await _open(tester, _data(_view(one)));
+    expect(_readingOrder(tester), [
+      ..._readUpToTheUnits(),
+      'Fixture unit one\nFixture model\n${_en.homeDefaultUnit}',
+      _en.settingsAddUnit,
+      '# ${_en.settingsDefaultHeader}',
+      _en.settingsDefaultOnly('Fixture unit one'),
+      ..._readFromTheTheme(),
+    ]);
+    semantics.dispose();
+  });
+
+  testWidgets('a screen reader reads the settings in the order they are '
+      'drawn with no unit and none archived (decision D56 (a))', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await _open(tester, _data(_view(const [])));
+    expect(_readingOrder(tester), [
+      ..._readUpToTheUnits(),
+      _en.settingsNoUnit,
+      _en.settingsAddUnit,
+      ..._readFromTheTheme(),
+    ]);
+    semantics.dispose();
+  });
+
+  testWidgets('a screen reader reads the settings in the order they are '
+      'drawn with no unit and one archived: the row of the archived units is '
+      'a node of its own (decision D56 (a))', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final archived = [
+      fixtureUnit(
+        id: 3,
+        name: 'Fixture archived unit',
+        archivedOn: CalendarDate(2026, 1, 2),
+      ),
+    ];
+    await _open(tester, _data(_view(const []), archived: archived));
+    expect(_readingOrder(tester), [
+      ..._readUpToTheUnits(),
+      _en.settingsNoUnit,
+      _en.settingsAddUnit,
+      _en.settingsArchivedUnits(1),
+      ..._readFromTheTheme(),
     ]);
     semantics.dispose();
   });
