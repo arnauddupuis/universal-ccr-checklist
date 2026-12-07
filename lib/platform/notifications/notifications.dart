@@ -285,6 +285,52 @@ final class PendingNotification {
   String toString() => 'PendingNotification(${key.value}, $title, $opens)';
 }
 
+/// A notification of the application that is in the notification shade now
+/// ([Notifications.active]).
+///
+/// On Android the list comes from the system (`getActiveNotifications` of
+/// flutter_local_notifications 23.0.4, which calls
+/// `NotificationManager.getActiveNotifications`): what Android shows, not
+/// what the plugin keeps. It does not give what a touch opens (the plugin
+/// returns the payload on iOS and macOS only: `ActiveNotification.payload`
+/// of flutter_local_notifications_platform_interface 13.0.0).
+@immutable
+final class ShadeNotification {
+  /// A notification in the shade.
+  const ShadeNotification({
+    required this.key,
+    required this.channelId,
+    required this.title,
+    required this.body,
+  });
+
+  /// Its identifier.
+  final NotificationKey key;
+
+  /// The identifier of its channel, when the phone gives it.
+  final String? channelId;
+
+  /// Its title.
+  final String? title;
+
+  /// Its text.
+  final String? body;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ShadeNotification &&
+      other.key == key &&
+      other.channelId == channelId &&
+      other.title == title &&
+      other.body == body;
+
+  @override
+  int get hashCode => Object.hash(key, channelId, title, body);
+
+  @override
+  String toString() => 'ShadeNotification(${key.value}, $channelId, $title)';
+}
+
 /// The diver touched a notification.
 @immutable
 final class NotificationTouch {
@@ -378,6 +424,19 @@ abstract interface class Notifications {
 
   /// The notifications that are scheduled and not shown yet, by key.
   Future<List<PendingNotification>> pending();
+
+  /// The notifications of the application that are in the notification
+  /// shade now, by key (decision D59 (h)). Used by the device test of the
+  /// gate of M4 only: the scheduler does not read it (docs/step-7/
+  /// cell-reminders.md, section 6, point 5: "No behaviour changes for
+  /// them").
+  Future<List<ShadeNotification>> active();
+
+  /// Opens the settings of the notifications of this application in the
+  /// settings of the phone, where the diver allows or refuses them (uiux
+  /// R6.14; decisions D44 (r), D59 (f) and (h)). Returns once the phone has
+  /// been asked; what the diver chooses there is read with [isPermitted].
+  Future<void> openSettings();
 
   /// The notifications the diver touches, the one that started the
   /// application first. One listener only: the events that come before it

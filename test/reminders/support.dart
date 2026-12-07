@@ -372,6 +372,12 @@ class CountingNotifications implements Notifications {
   Future<List<PendingNotification>> pending() => inner.pending();
 
   @override
+  Future<List<ShadeNotification>> active() => inner.active();
+
+  @override
+  Future<void> openSettings() => inner.openSettings();
+
+  @override
   Stream<NotificationTouch> get touches => inner.touches;
 }
 
@@ -441,6 +447,18 @@ class RecordingNotifications implements Notifications {
   Future<List<PendingNotification>> pending() {
     calls.add('pending');
     return inner.pending();
+  }
+
+  @override
+  Future<List<ShadeNotification>> active() {
+    calls.add('active');
+    return inner.active();
+  }
+
+  @override
+  Future<void> openSettings() async {
+    await _note('openSettings');
+    return inner.openSettings();
   }
 
   @override

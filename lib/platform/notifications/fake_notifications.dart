@@ -125,6 +125,30 @@ final class FakeNotifications implements Notifications {
   }
 
   @override
+  Future<List<ShadeNotification>> active() async {
+    _mustBeStarted();
+    return [
+      for (final c in shown)
+        ShadeNotification(
+          key: c.key,
+          channelId: c.channel.id,
+          title: c.title,
+          body: c.body,
+        ),
+    ];
+  }
+
+  /// How many times the settings of the notifications of the phone were
+  /// opened.
+  int settingsOpened = 0;
+
+  @override
+  Future<void> openSettings() async {
+    _mustBeStarted();
+    settingsOpened++;
+  }
+
+  @override
   Stream<NotificationTouch> get touches => _touches.stream;
 
   /// The alarm of the system rings for every pending notification whose

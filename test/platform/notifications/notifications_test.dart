@@ -62,6 +62,10 @@ abstract class Phone {
   /// The alarm of the system rings for every pending notification whose
   /// moment is not after the clock given to [build].
   void fire();
+
+  /// How many times the settings of the notifications of the application
+  /// were opened in the settings of the phone.
+  int get settingsOpened;
 }
 
 const fixtureChannel = NotificationChannel(
@@ -113,6 +117,8 @@ void notificationsContract(String name, Phone Function() makePhone) {
         () => notifications.cancel(NotificationKey(1)),
         notifications.cancelAll,
         notifications.pending,
+        notifications.active,
+        notifications.openSettings,
       ];
       for (final call in calls) {
         await expectLater(call(), throwsStateError);
@@ -212,6 +218,55 @@ void notificationsContract(String name, Phone Function() makePhone) {
       await notifications.schedule(fixtureOn(fixtureContent(6), now, 30));
       expect(await notifications.show(fixtureContent(6)), ShowOutcome.shown);
       expect(phone.shownKeys, [6]);
+      expect(await notifications.pending(), isEmpty);
+    });
+
+    test('active() lists the notifications in the shade, by key, with their '
+        'channel, title and body, and not the pending ones (decision D59 '
+        '(h))', () async {
+      phone.permitted = true;
+      await notifications.start();
+      expect(await notifications.active(), isEmpty);
+      await notifications.schedule(fixtureOn(fixtureContent(3), now, 30));
+      await notifications.show(fixtureContent(7));
+      await notifications.show(fixtureContent(2));
+      expect(await notifications.active(), [
+        ShadeNotification(
+          key: NotificationKey(2),
+          channelId: fixtureChannel.id,
+          title: 'Title',
+          body: 'Body of 2',
+        ),
+        ShadeNotification(
+          key: NotificationKey(7),
+          channelId: fixtureChannel.id,
+          title: 'Title',
+          body: 'Body of 7',
+        ),
+      ]);
+      await notifications.cancel(NotificationKey(7));
+      expect([for (final n in await notifications.active()) n.key.value], [2]);
+    });
+
+    test('active() after an alarm that rang without the permission is '
+        'empty: Android posted nothing', () async {
+      phone.permitted = false;
+      await notifications.start();
+      await notifications.schedule(fixtureOn(fixtureContent(1), now, 30));
+      now = now.add(const Duration(days: 31));
+      phone.fire();
+      expect(await notifications.active(), isEmpty);
+    });
+
+    test('openSettings() opens the settings of the notifications of the '
+        'application on the phone, once per call, and changes nothing else '
+        '(uiux R6.14; decision D59 (h))', () async {
+      await notifications.start();
+      expect(phone.settingsOpened, 0);
+      await notifications.openSettings();
+      await notifications.openSettings();
+      expect(phone.settingsOpened, 2);
+      expect(await notifications.isPermitted(), isFalse);
       expect(await notifications.pending(), isEmpty);
     });
 
@@ -396,6 +451,9 @@ final class _FakePhone implements Phone {
 
   @override
   void fire() => _fake!.fire();
+
+  @override
+  int get settingsOpened => _fake!.settingsOpened;
 }
 
 void _fakeTests() {
@@ -599,6 +657,42 @@ void _fakeTests() {
         NotificationTouch(key: NotificationKey(1), opens: 'o').hashCode,
       );
       expect(t.toString(), 'NotificationTouch(1, o)');
+      final shade = ShadeNotification(
+        key: NotificationKey(1),
+        channelId: 'c',
+        title: 'T',
+        body: 'B',
+      );
+      expect(
+        shade,
+        ShadeNotification(
+          key: NotificationKey(1),
+          channelId: 'c',
+          title: 'T',
+          body: 'B',
+        ),
+      );
+      expect(
+        shade.hashCode,
+        ShadeNotification(
+          key: NotificationKey(1),
+          channelId: 'c',
+          title: 'T',
+          body: 'B',
+        ).hashCode,
+      );
+      expect(
+        shade,
+        isNot(
+          ShadeNotification(
+            key: NotificationKey(1),
+            channelId: 'd',
+            title: 'T',
+            body: 'B',
+          ),
+        ),
+      );
+      expect(shade.toString(), 'ShadeNotification(1, c, T)');
     });
   });
 }
@@ -708,9 +802,34 @@ final class _AndroidSide implements Phone {
       case 'requestNotificationsPermission':
         _permitted = _permitted || _grants;
         return _permitted;
+      case 'getActiveNotifications':
+        // getActiveNotifications of FlutterLocalNotificationsPlugin.java:
+        // what Android shows, with the channel of each.
+        return [
+          ...othersInShade,
+          for (final MapEntry(key: id, value: n) in inShade.entries)
+            {
+              'id': id,
+              'channelId':
+                  (n['platformSpecifics']
+                      as Map<Object?, Object?>?)?['channelId'],
+              'title': n['title'],
+              'body': n['body'],
+            },
+        ];
+      case 'openAppNotificationSettings':
+        settingsOpened++;
+        return true;
     }
     throw MissingPluginException(call.method);
   }
+
+  @override
+  int settingsOpened = 0;
+
+  /// Notifications in the shade that the plugin did not post: no identifier
+  /// (one of another code of the phone), or one that is not ours.
+  final List<Map<String, Object?>> othersInShade = [];
 
   @override
   set permitted(bool value) => _permitted = value;
@@ -1027,6 +1146,25 @@ void _pluginTests() {
         s.localMoment.toUtc().toIso8601String().split('.').first,
       );
     });
+
+    test(
+      'active() leaves out a notification of the shade with no identifier '
+      'or with one that is not ours, and asks the plugin nothing else',
+      () async {
+        final side = _AndroidSide()..permitted = true;
+        side.othersInShade.addAll([
+          {'id': null, 'channelId': 'other', 'title': 'Other', 'body': null},
+          {'id': 0, 'channelId': 'other', 'title': 'Zero', 'body': null},
+        ]);
+        final n = side.build(now: DateTime.now);
+        await n.start();
+        await n.show(fixtureContent(31));
+        expect([for (final a in await n.active()) a.key.value], [31]);
+        expect(side.calls.last.method, 'getActiveNotifications');
+        await n.openSettings();
+        expect(side.calls.last.method, 'openAppNotificationSettings');
+      },
+    );
 
     test('the time zone is not read before start()', () async {
       final side = _AndroidSide();
