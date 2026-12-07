@@ -344,7 +344,9 @@ void main() {
       expect(file.select('SELECT * FROM cell_notifications'), isEmpty);
       expect(file.select('SELECT * FROM unit_archives'), isEmpty);
       expect(
-        file.select('SELECT default_unit_id FROM diver_settings').single[0],
+        file
+            .select('SELECT default_unit_id FROM diver_settings')
+            .single['default_unit_id'],
         isNull,
       );
     });

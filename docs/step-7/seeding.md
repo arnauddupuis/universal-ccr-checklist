@@ -14,7 +14,8 @@ Nothing here is a domain value (gate 2 of the plan): the seeding copies what the
 | `lib/data/seeding/frozen_copies.dart` | `appliedLevels` and `editApplies`: the levels as they apply now; `frozenCopiesOf`: the copies a run takes when it starts, decoded before they are given; `decodeFrozenRun`: a run read back from its own row, by the reader of the format version of its copies |
 | `lib/data/repositories/run_starter.dart` | `RunStarter`: the one way the application starts a run |
 | `lib/data/db/drift_local_database.dart` | `writeShippedContent`: the one transaction that writes the rows over what the database holds |
-| `lib/data/repositories/catalogue_repository.dart` | `CatalogueRepository`: what the home screen lists |
+| `lib/data/repositories/catalogue_repository.dart` | `CatalogueRepository`: what the home screen lists, and what the screen that creates a unit needs |
+| `lib/data/repositories/level_editor.dart` | `LevelEditor`: the number of a level edited, an edited level put back to its shipped value (milestone M4, decision D40 (i)) |
 | `lib/startup/database_location.dart` | `DatabaseLocation`: the folders of the database, an interface of ours over path_provider |
 | `lib/startup/application_data.dart` | `DatabaseApplicationData`: the data opened at start |
 | `lib/ui/home/` | the home screen, its view model, the failure screen |
@@ -86,7 +87,7 @@ The plan: "each run stores ... a frozen copy of the checklist and limits it was 
 |---|---|---|
 | `definition_json` | the body of its definition: the model file | the definition, by `startRun` (a trigger holds it) |
 | `definition_key` | the key of its list in that file | the definition, by `startRun` (a trigger holds it) |
-| `cell_types_json` | the cell types file **as it applies when the run starts**: the shipped file of the installed application, in which each level that the user edited (still shipped, and the edit valid for it) stands with the user's limit, marked as edited by its source `user` alone; the worksheet definitions and the general rules as shipped | `RunStarter`: `frozenCopiesOf(content, db.currentLevels(), db.cellTypes())` (decision D23 leaves it open while the run is in progress) |
+| `cell_types_json` | the cell types file **as it applies when the run starts**: the shipped file of the installed application, in which each level that the user edited (still shipped, and the edit valid for it) stands with the user's limit, marked as edited by its source `user` alone; the worksheet definitions and the general rules as shipped | `RunStarter`: `frozenCopiesOf(content, db.currentLevels(), db.cellTypes())`; held by a trigger while the run is in progress since schema version 2 (decision D40 (h): an edit of a level applies from the next run) |
 | `app_texts_json` | the application texts file, as shipped | `RunStarter`: `frozenCopiesOf`, held by a trigger while the run is in progress |
 | `definition_origin` | `shipped`, `created` or `imported`: the origin the body is decoded with | the definition (a trigger holds it) |
 
@@ -128,6 +129,12 @@ The text of the failure screen says "Nothing was deleted", not "Nothing was dele
 - under a model, the notice of REQUIREMENTS.md unless its model file, the cell types file and the application texts file are all sealed (its checklists show levels of the second and texts of the third; review of part b, start-up 1): computed by the repository (`CatalogueModel.showsDraftNotice`), never by a widget. Its English words are those of the example of REQUIREMENTS.md, "Draft, not validated: do not use it for a dive", and a test holds them equal to the text TX8 of the shipped application texts file (the four other languages are drafts). Only `sealed` counts as validated (decision D24);
 - touching a list does nothing yet.
 
+**For the screen that creates a unit** (milestone M4; the handoff: "The catalogue carries no hardware options and no numbers of cells allowed"), each `CatalogueModel` also carries `modelId` (the stored model, the `modelId` of a new unit), `cellsAllowed` (the numbers of cells of `model.cellsAllowed`, in the order of the file; empty when the sheet leaves them undecided, and then no unit of the model can be created), `cellsByDefault` (null when undecided) and `hardwareOptions` (each option with its identifier and its name, read from the body, in the order of the file; an undecided name stays undecided). A unit created from them is accepted by the database (`test/data/repositories/catalogue_repository_test.dart`).
+
+## The editor of the levels (milestone M4)
+
+`LevelEditor` (decision D40 (i)) is what a screen calls: `editNumber(levelId, number)` gives a bound a new number, with its warning level, side, edge and unit unchanged (`editLevel` itself refuses a limit that differs from the stored one in anything but its numbers, an undecided level and the limit of a part); `backToShipped(levelId)` puts the level back to the shipped value of the installed application, at its shipped place, not edited (`resetLevel`): the next seeding writes the next shipped value over it, as over a level never edited. A level the installed application no longer ships has nothing to go back to (`Refusal.notShipped`). An edit made while a run is in progress changes nothing of that run, which keeps its frozen copy; it applies from the next run (D40 (h)).
+
 ## Decisions taken
 
 | # | Decision | Why |
@@ -148,3 +155,5 @@ The text of the failure screen says "Nothing was deleted", not "Nothing was dele
 | 14 | Corrections. The draft notice is shown unless the model, the cell types and the application texts files are all sealed. | Review of part b, start-up 1: a sealed model over a draft cell types file would have shown draft levels as validated. |
 | 15 | Corrections. The failure screen says "Nothing was deleted." in the five languages. | It is true in every case that shows it; "or changed" was not. |
 | 16 | Second correction round. An edited level keeps the place it was made for (scope, cell type, quantity); its edit applies only while that place is the shipped one, and the frozen copies take the cell types of the database to name the cell type of the edit. The rule of the form is kept (a bound, a tolerance or undecided as shipped). | Review of the correction round, database B2. Passing the cell types to `appliedLevels` and `frozenCopiesOf` changes no stored row and no schema; a key carried on each stored level would have changed the equality of `CellTypeLevel` read by many tests. A stricter rule of the form (the shipped form equal to the form of the edit) would have dropped the edit whose shipped value became undecided, which R4 keeps. |
+| 17 | M4. The catalogue carries the stored identifier, the numbers of cells, the number of a new unit and the named hardware options of each model, read from the model file. | The screen that creates a unit needs them; the names live in the body (above), the rows only hold the keys. |
+| 18 | M4. The editor of the levels edits the number of a bound only. | D40 (i). No shipped level is a tolerance today; `editLevel` still accepts a tolerance of the same form, for a later sheet. |
