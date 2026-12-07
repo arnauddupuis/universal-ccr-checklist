@@ -70,7 +70,7 @@ export '../../rules/run_input.dart'
     show AboutBattery, AboutCell, AboutNothing, AnswerState, ValueSubject;
 export '../format/format_values.dart'
     show Decided, Known, LocalizedText, Undecided;
-export 'cell_age_today.dart' show CellAgeToday, CellDatesToday;
+export 'cell_age_today.dart';
 
 // ------------------------------------------------------------- the run
 

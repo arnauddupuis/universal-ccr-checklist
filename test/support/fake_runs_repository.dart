@@ -1,0 +1,282 @@
+// Test fixtures: the runs repository held in memory, for the widget tests of
+// the run screen, the parts, the closing screens, the entry points and the
+// history (tasks S, P, C, E, H of the trip build). Every value it gives is a
+// TEST FIXTURE that a test puts in; it holds no rule and no domain value, and
+// judges nothing.
+//
+// As the fakes of fake_repositories.dart: it records the writes it is asked
+// in [calls], throws [writeFailure] from every write (or the failure of
+// [failures] from one kind of write) when it is set, throws [readFailure]
+// from a read when it is set, holds its reads on [holdReads] and its writes
+// on [holdWrites] (a save that runs, decision D56 (e)), and announces a
+// change only when a test calls [emit]: a write never changes what it reads
+// by itself, the change signal does.
+import 'dart:async';
+
+import 'package:universal_ccr_checklist/data/repositories/runs_repository.dart';
+
+/// TEST FIXTURE: the writes of [RunsRepository], to fail one kind only.
+enum FakeRunWrite {
+  /// [RunsRepository.start].
+  start,
+
+  /// [RunsRepository.saveRunText].
+  saveRunText,
+
+  /// [RunsRepository.saveDateTime].
+  saveDateTime,
+
+  /// [RunsRepository.saveStepState].
+  saveStepState,
+
+  /// [RunsRepository.saveNumber].
+  saveNumber,
+
+  /// [RunsRepository.saveText].
+  saveText,
+
+  /// [RunsRepository.saveChoice].
+  saveChoice,
+
+  /// [RunsRepository.saveTimer].
+  saveTimer,
+
+  /// [RunsRepository.complete].
+  complete,
+
+  /// [RunsRepository.abort].
+  abort,
+
+  /// [RunsRepository.cancel].
+  cancel,
+}
+
+/// TEST FIXTURE: the runs, in memory.
+class FakeRunsRepository implements RunsRepository {
+  /// An empty fake: no run in progress, no list, every run gone.
+  FakeRunsRepository();
+
+  final StreamController<DataChange> _changes =
+      StreamController<DataChange>.broadcast();
+
+  // ------------------------------------------------------------ the data
+
+  /// What [inProgress] gives.
+  RunHead? running;
+
+  /// What [startableLists] gives, by unit; an empty list for a unit that is
+  /// not there.
+  Map<int, List<StartableList>> startable = {};
+
+  /// What [run] gives, by run; [RunGone] for a run that is not there.
+  Map<int, RunRead> runs = {};
+
+  /// What [summaries] gives, by unit; null for a unit that is not there.
+  Map<int, List<RunSummary>> summariesOf = {};
+
+  /// What [record] gives, by run; [RunGone] for a run that is not there.
+  Map<int, RecordRead> records = {};
+
+  // ------------------------------------------------------------ outcomes
+
+  /// What [start] gives; null gives [RunStarted] with [nextId], counted up.
+  StartOutcome? startOutcome;
+
+  /// The number the next run started gets when [startOutcome] is null.
+  int nextId = 1000;
+
+  /// What each save gives, by kind; [Saved] for a kind that is not there.
+  Map<FakeRunWrite, SaveOutcome> saveOutcomes = {};
+
+  /// What [complete] gives.
+  CompleteOutcome completeOutcome = const RunCompleted();
+
+  /// What [abort] gives.
+  AbortOutcome abortOutcome = const RunAborted(reasonKept: true);
+
+  /// What [cancel] gives.
+  CancelOutcome cancelOutcome = const RunCancelled();
+
+  // ------------------------------------------------------------ the parts
+
+  /// The writes asked, in order, written as `name(arguments)`; recorded
+  /// when each is asked, before it waits on [holdWrites].
+  final List<String> calls = [];
+
+  /// Thrown by every read while it is set.
+  Object? readFailure;
+
+  /// Thrown by every write while it is set.
+  Object? writeFailure;
+
+  /// Thrown by the writes of one kind while it is set, after
+  /// [writeFailure].
+  Map<FakeRunWrite, Object> failures = {};
+
+  /// While it is set, every read waits for it to complete.
+  Completer<void>? holdReads;
+
+  /// While it is set, every write waits for it to complete before it ends.
+  Completer<void>? holdWrites;
+
+  /// How many reads were asked.
+  int reads = 0;
+
+  /// Announces [change], as the layer does once a write is kept.
+  void emit(DataChange change) => _changes.add(change);
+
+  /// Whether a screen listens to the change signal.
+  bool get hasListener => _changes.hasListener;
+
+  Future<void> _read() async {
+    reads++;
+    final hold = holdReads;
+    if (hold != null) await hold.future;
+    final failure = readFailure;
+    if (failure != null) throw failure;
+  }
+
+  Future<T> _write<T>(FakeRunWrite kind, String call, T Function() give) async {
+    calls.add(call);
+    final hold = holdWrites;
+    if (hold != null) await hold.future;
+    final failure = writeFailure ?? failures[kind];
+    if (failure != null) throw failure;
+    return give();
+  }
+
+  Future<SaveOutcome> _save(FakeRunWrite kind, String call) =>
+      _write(kind, call, () => saveOutcomes[kind] ?? const Saved());
+
+  // ------------------------------------------------------------ reads
+
+  @override
+  Stream<DataChange> changes() => _changes.stream;
+
+  @override
+  Future<RunHead?> inProgress() async {
+    await _read();
+    return running;
+  }
+
+  @override
+  Future<List<StartableList>> startableLists(int unitId) async {
+    await _read();
+    return startable[unitId] ?? const [];
+  }
+
+  @override
+  Future<RunRead> run(int runId) async {
+    await _read();
+    return runs[runId] ?? const RunGone();
+  }
+
+  @override
+  Future<List<RunSummary>?> summaries(int unitId) async {
+    await _read();
+    return summariesOf[unitId];
+  }
+
+  @override
+  Future<RecordRead> record(int runId) async {
+    await _read();
+    return records[runId] ?? const RunGone();
+  }
+
+  // ------------------------------------------------------------ writes
+
+  @override
+  Future<StartOutcome> start({
+    required int unitId,
+    required int definitionId,
+    required CalendarDate date,
+    required ClockTime time,
+  }) => _write(
+    FakeRunWrite.start,
+    'start($unitId, $definitionId, $date, $time)',
+    () => startOutcome ?? RunStarted(nextId++),
+  );
+
+  @override
+  Future<SaveOutcome> saveRunText(int runId, RunText field, String text) =>
+      _save(
+        FakeRunWrite.saveRunText,
+        'saveRunText($runId, ${field.name}, $text)',
+      );
+
+  @override
+  Future<SaveOutcome> saveDateTime(
+    int runId,
+    CalendarDate date,
+    ClockTime? time,
+  ) => _save(FakeRunWrite.saveDateTime, 'saveDateTime($runId, $date, $time)');
+
+  @override
+  Future<SaveOutcome> saveStepState(
+    int runId,
+    String stepKey,
+    AnswerState state,
+  ) => _save(
+    FakeRunWrite.saveStepState,
+    'saveStepState($runId, $stepKey, ${state.name})',
+  );
+
+  @override
+  Future<SaveOutcome> saveNumber(
+    int runId,
+    RunValueTarget target, {
+    required ExactDecimal? number,
+    required String? typedText,
+    required RunUnit typedIn,
+  }) => _save(
+    FakeRunWrite.saveNumber,
+    'saveNumber($runId, ${_target(target)}, $number, $typedText, $typedIn)',
+  );
+
+  @override
+  Future<SaveOutcome> saveText(
+    int runId,
+    RunValueTarget target,
+    String? text,
+  ) => _save(
+    FakeRunWrite.saveText,
+    'saveText($runId, ${_target(target)}, $text)',
+  );
+
+  @override
+  Future<SaveOutcome> saveChoice(
+    int runId,
+    RunValueTarget target,
+    String? optionId,
+  ) => _save(
+    FakeRunWrite.saveChoice,
+    'saveChoice($runId, ${_target(target)}, $optionId)',
+  );
+
+  @override
+  Future<SaveOutcome> saveTimer(
+    int runId,
+    String stepKey, {
+    required DateTime startedAt,
+    required Duration? held,
+  }) => _save(
+    FakeRunWrite.saveTimer,
+    'saveTimer($runId, $stepKey, ${startedAt.toUtc().toIso8601String()}, '
+    '${held?.inMicroseconds})',
+  );
+
+  @override
+  Future<CompleteOutcome> complete(int runId) =>
+      _write(FakeRunWrite.complete, 'complete($runId)', () => completeOutcome);
+
+  @override
+  Future<AbortOutcome> abort(int runId, {String? reason}) =>
+      _write(FakeRunWrite.abort, 'abort($runId, $reason)', () => abortOutcome);
+
+  @override
+  Future<CancelOutcome> cancel(int runId) =>
+      _write(FakeRunWrite.cancel, 'cancel($runId)', () => cancelOutcome);
+
+  static String _target(RunValueTarget t) =>
+      '${t.stepKey}, ${t.valueKey}, ${t.subject}';
+}
