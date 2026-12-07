@@ -633,6 +633,45 @@ void main() {
     expect(find.byKey(const Key('levelNumber')), findsNothing);
   });
 
+  testWidgets('a level that can no longer be changed while its dialog is '
+      'open (its cell type left undecided by a new sheet) shows its limit '
+      'and why, with no field and no "Save" (decision D44 (l); review of '
+      'task H, fault N15)', (tester) async {
+    final data = fixtureLevelsData();
+    await _openEditor(tester, data);
+    await _tapIn(tester, 1, const Key('levelChange'));
+    expect(find.byKey(const Key('levelNumber')), findsOneWidget);
+    final before = fixtureLevels().first;
+    // TEST FIXTURE: the same bound, now in a cell type left undecided.
+    final undecided = fixtureLevel(
+      id: 1,
+      quantity: before.stored.quantity,
+      shipped: before.shipped!.limit,
+      scope: LevelScope.undecided,
+      typeKey: null,
+      storedTypeId: null,
+    );
+    expect(undecided.editable, isFalse);
+    data.levelEditor_.all = [
+      for (final l in fixtureLevels()) l.stored.id == 1 ? undecided : l,
+    ];
+    data.levelEditor_.emit(DataChange({DataArea.levels}));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('levelNumber')), findsNothing);
+    expect(find.byKey(const Key('levelSave')), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(LevelDialog),
+        matching: find.text(_en.refusalLevelNotDecided),
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const Key('levelCancel')));
+    await tester.pumpAndSettle();
+    expect(find.byType(LevelDialog), findsNothing);
+    expect(data.levelEditor_.calls, isEmpty);
+  });
+
   testWidgets('a change of the levels is read again: the screen shows it', (
     tester,
   ) async {

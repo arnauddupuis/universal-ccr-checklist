@@ -176,5 +176,54 @@ void main() {
       expect(await model.save(fx('9')), isA<WriteGone<void>>());
       model.dispose();
     });
+
+    testWidgets('a read that finds another row gone (another kind, or '
+        'another level) is a failed read, never "this level is gone": the '
+        'view model does not stop, and reads again (review of task H, fault '
+        'M13)', (tester) async {
+      for (final other in const [
+        DiverRowGoneException(DiverRowKind.unit, 1),
+        DiverRowGoneException(DiverRowKind.level, 2),
+      ]) {
+        final editor = _GoneEditor()
+          ..all = fixtureLevels()
+          ..gone = other;
+        final model = LevelViewModel(
+          diver: FixedApplicationData(levelEditor: editor),
+          levelId: 1,
+          day: day,
+          log: RecordingLog(),
+        );
+        unawaited(model.start());
+        await tester.pump();
+        expect(
+          model.state,
+          isA<ScreenReadFailed<LevelReading>>(),
+          reason: '$other',
+        );
+        editor.gone = null;
+        unawaited(model.retry());
+        await tester.pump();
+        expect(
+          (model.state as ScreenReady<LevelReading>).data,
+          isA<LevelFound>(),
+          reason: '$other',
+        );
+        model.dispose();
+      }
+    });
   });
+}
+
+/// TEST FIXTURE: an editor whose read of a level throws [gone] while it is
+/// set, as a layer that finds another row gone would.
+class _GoneEditor extends FakeLevelEditor {
+  DiverRowGoneException? gone;
+
+  @override
+  Future<EditableLevel> level(int levelId) async {
+    final error = gone;
+    if (error != null) throw error;
+    return super.level(levelId);
+  }
 }
