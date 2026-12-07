@@ -605,14 +605,21 @@ final class _AndroidSide implements Phone {
     );
   }
 
-  /// A call that the Android side of the plugin makes to Dart.
+  /// A call that the Android side of the plugin makes to Dart. The reply of
+  /// the Dart side is decoded: an error thrown by a handler of ours, which
+  /// the method channel would otherwise turn into an error envelope that
+  /// nobody reads, fails the test (decodeEnvelope throws it as a
+  /// PlatformException).
   Future<void> _fromAndroid(String method, Object? arguments) async {
+    ByteData? reply;
     await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .handlePlatformMessage(
           _plugin.name,
           _plugin.codec.encodeMethodCall(MethodCall(method, arguments)),
-          (_) {},
+          (data) => reply = data,
         );
+    final answer = reply;
+    if (answer != null) _plugin.codec.decodeEnvelope(answer);
   }
 
   Map<Object?, Object?> lastCall(String method) =>
@@ -744,6 +751,23 @@ void _pluginTests() {
       expect(touches, [
         NotificationTouch(key: NotificationKey(1), opens: 'unit/1'),
       ]);
+      await subscription.cancel();
+    });
+
+    test('a launch by a notification of another identifier (0, not one of '
+        'ours) gives no touch, and start() succeeds', () async {
+      final side = _AndroidSide();
+      side.launchDetails = {
+        'notificationLaunchedApp': true,
+        'notificationResponse': _AndroidSide._response(0, 'p'),
+      };
+      final n = side.build(now: DateTime.now);
+      await n.start();
+      final touches = <NotificationTouch>[];
+      final subscription = n.touches.listen(touches.add);
+      await pumpEventQueue();
+      expect(touches, isEmpty);
+      expect(await n.pending(), isEmpty);
       await subscription.cancel();
     });
 
