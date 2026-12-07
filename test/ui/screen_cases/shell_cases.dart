@@ -2,6 +2,7 @@
 // The data is INVENTED (test/support/).
 import 'dart:async';
 
+import 'package:material_ui/material_ui.dart' show Locale;
 import 'package:universal_ccr_checklist/startup/application_data.dart';
 import 'package:universal_ccr_checklist/ui/disclaimer/disclaimer_screen.dart';
 import 'package:universal_ccr_checklist/ui/home/home_screen.dart';
@@ -28,6 +29,21 @@ final List<ScreenCase> shellCases = [
     screen: HomeScreen,
     data: () => FixedApplicationData(
       units: FakeUnitsRepository(home: fixtureHomeUnits()),
+    ),
+  ),
+  ScreenCase(
+    name: 'home, the phone in German: the notice on translations',
+    screen: HomeScreen,
+    data: () => FixedApplicationData(
+      units: FakeUnitsRepository(home: fixtureHomeUnits()),
+    ),
+    phoneLanguage: const Locale('de'),
+  ),
+  ScreenCase(
+    name: 'home, long names, five positions and three warnings on one cell',
+    screen: HomeScreen,
+    data: () => FixedApplicationData(
+      units: FakeUnitsRepository(home: fixtureLongHomeUnits()),
     ),
   ),
   ScreenCase(

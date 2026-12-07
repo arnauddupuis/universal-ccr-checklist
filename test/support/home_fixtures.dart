@@ -257,3 +257,80 @@ HomeUnits fixtureHomeUnits() {
     }, firstCellId: 10),
   ], defaultUnitId: 2);
 }
+
+/// TEST FIXTURE: the longest card that the screen tests try at the largest
+/// text: an invented unit with a long name and a long model name, five
+/// positions, and three warnings on one cell (an info, a warning that may
+/// be higher, a critical warning), then a cell that cannot be judged, a
+/// position with no cell and a cell with nothing to show; the draft notice
+/// above them.
+HomeUnits fixtureLongHomeUnits() {
+  final unit = fixtureUnit(
+    id: 1,
+    name:
+        'Fixture unit with a long invented name that does not fit on one '
+        'line of a small phone',
+    modelName: Known(
+      LocalizedText({
+        'en':
+            'Fixture model with a long invented name that does not fit on '
+            'one line either',
+      }),
+    ),
+    cellCount: 5,
+    showsDraftNotice: true,
+  );
+  final dates = fixtureBothDates();
+  return HomeUnits([
+    fixtureUnitToday(unit, {
+      1: (
+        CellAgeJudged(
+          warnings: [
+            ShownWarning(
+              fixtureWarning(
+                level: WarningLevel.info,
+                cause: WarningCause.cellAgeNearing,
+              ),
+            ),
+            ShownWarning(
+              fixtureWarning(
+                level: WarningLevel.warning,
+                cause: WarningCause.cellAge,
+                key: fixtureManufactureKey,
+                number: fixtureYears,
+                unit: FormatUnit.years,
+                edited: true,
+              ),
+              mayBeHigher: const [WaitsFor('fixture.Q2')],
+            ),
+            ShownWarning(
+              fixtureWarning(
+                level: WarningLevel.critical,
+                cause: WarningCause.valueLimit,
+              ),
+            ),
+          ],
+        ),
+        dates,
+      ),
+      2: (const CellAgeNotJudged(), const CellDatesNotRead()),
+      4: (fixtureNothing(), dates),
+      5: (
+        CellAgeJudged(
+          warnings: [
+            ShownWarning(
+              fixtureWarning(
+                level: WarningLevel.info,
+                cause: WarningCause.cellManufactureDateMissing,
+                cellId: 4,
+                number: null,
+                unit: null,
+              ),
+            ),
+          ],
+        ),
+        dates,
+      ),
+    }),
+  ], defaultUnitId: 1);
+}

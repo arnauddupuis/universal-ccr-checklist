@@ -3,14 +3,20 @@
 // failure, a notice). Each area adds its cases to its own file: shell and
 // home (task G), settings (task H), units and cells (task I).
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' show Locale;
 import 'package:universal_ccr_checklist/startup/application_data.dart';
 
 import '../../support/app_fixtures.dart';
 
+/// TEST FIXTURE: the moment of the clock of every case that gives none, an
+/// invented day, so that no case runs on the real day.
+DateTime screenCaseNow() => DateTime(2026, 12, 7, 10);
+
 /// One screen in one state, and how to reach it.
 class ScreenCase {
-  /// The case [name]: the application started on [store] and [data], then
-  /// [open] brings [screen] up.
+  /// The case [name]: the application started on [store] and [data], with
+  /// the phone in [phoneLanguage] (none: English) and its clock at [clock],
+  /// then [open] brings [screen] up.
   const ScreenCase({
     required this.name,
     required this.screen,
@@ -18,6 +24,8 @@ class ScreenCase {
     this.store = storeWithDisclaimerSkipped,
     this.open,
     this.settle = true,
+    this.clock = screenCaseNow,
+    this.phoneLanguage,
   });
 
   /// What the case is, in the names of the tests.
@@ -41,4 +49,14 @@ class ScreenCase {
   /// False for a screen whose spinner turns for ever: its frames are pumped,
   /// never settled.
   final bool settle;
+
+  /// The clock of the day of the screens ([screenCaseNow] by default): a
+  /// case that shows a date never runs on the real day.
+  final DateTime Function() clock;
+
+  /// The language of the phone in the tests of the themes, which follow
+  /// the phone (the notice on translations shows in German, Spanish and
+  /// Polish); null for English. The tests of the largest text set the
+  /// language of the application in each of the five.
+  final Locale? phoneLanguage;
 }
