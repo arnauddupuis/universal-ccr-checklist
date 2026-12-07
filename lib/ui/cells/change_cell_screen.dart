@@ -73,6 +73,7 @@ class _ChangeCellPage extends StatelessWidget {
     final model = context.watch<ChangeCellViewModel>();
     return UnsavedFormGuard(
       dirty: model.dirty,
+      busy: model.busy,
       child: Scaffold(
         appBar: ScreenBar(
           title: texts.cellChange,
@@ -172,17 +173,19 @@ class _ChangeForm extends StatelessWidget {
             earliest: model.earliestOf(data),
           ),
           UnitsHeader(text: texts.cellNewTypeLabel),
-          if (data.types.isEmpty)
+          if (data.types.isEmpty) ...[
             CellLine(
               key: const Key('noTypeOffered'),
               text: texts.cellNoTypeOffered,
-            )
-          else
+            ),
+            if (model.typeMissing) FieldMessage(text: texts.cellChooseType),
+          ] else
             RadioGroup<int>(
               groupValue: model.typeId,
               onChanged: model.chooseType,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+              child: ChoiceGroup(
+                label: texts.cellNewTypeLabel,
+                message: model.typeMissing ? texts.cellChooseType : null,
                 children: [
                   for (final type in data.types)
                     RadioListTile<int>(
@@ -200,22 +203,24 @@ class _ChangeForm extends StatelessWidget {
                 ],
               ),
             ),
-          if (model.typeMissing) FieldMessage(text: texts.cellChooseType),
           CellManufactureField(
             key: const Key('changeMade'),
             heading: texts.cellNewManufactureLabel,
             value: model.made,
             onChanged: model.typeMade,
             latest: today,
+            message: model.madeAfterChange
+                ? texts.cellManufactureAfterChange
+                : null,
           ),
-          if (model.madeAfterChange)
-            FieldMessage(text: texts.cellManufactureAfterChange),
           const SizedBox(height: 16),
           WideButton(
             key: const Key('confirmChangeCell'),
             label: texts.cellChange,
             filled: true,
             onPressed: () => unawaited(_change(context)),
+            running: model.busy,
+            runningLabel: texts.unitSaving,
           ),
           OutcomeNotice(
             key: const Key('changeOutcome'),

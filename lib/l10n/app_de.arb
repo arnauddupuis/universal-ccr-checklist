@@ -716,7 +716,7 @@
   "@cellDateFieldLabel": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "cellDateCalendar": "Kalender öffnen",
+  "cellDateCalendar": "Kalender öffnen: {name}",
   "@cellDateCalendar": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
@@ -810,6 +810,46 @@
   },
   "cellSaveRemovalDate": "Ausbaudatum speichern",
   "@cellSaveRemovalDate": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDateFieldSpoken": "{name}, {form}",
+  "@cellDateFieldSpoken": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellMadeOnDay": "Hergestellt am {date}",
+  "@cellMadeOnDay": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDatesFromInstallationEdited": "Gezählt ab dem Einbaudatum (Grenze von Ihnen geändert)",
+  "@cellDatesFromInstallationEdited": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDatesFromManufactureEdited": "Gezählt ab dem Herstellungsdatum (Grenze von Ihnen geändert)",
+  "@cellDatesFromManufactureEdited": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitEnterCellAt": "Zelle {position} eintragen",
+  "@unitEnterCellAt": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellChangeAt": "Zelle {position} wechseln",
+  "@cellChangeAt": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitOptionFittedOf": "{option}: eingebaut",
+  "@unitOptionFittedOf": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitOptionNotFittedOf": "{option}: nicht eingebaut",
+  "@unitOptionNotFittedOf": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitSaving": "Wird gespeichert…",
+  "@unitSaving": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitDeleting": "Wird gelöscht…",
+  "@unitDeleting": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
   "commonWriteFailed": "Die Änderung konnte nicht gespeichert werden.",

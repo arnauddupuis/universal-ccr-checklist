@@ -77,19 +77,24 @@ class _CellPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final texts = AppLocalizations.of(context);
     final model = context.watch<CellViewModel>();
-    return Scaffold(
-      appBar: ScreenBar(
-        title: texts.cellTitle,
-        titleKey: const Key('cellTitle'),
-      ),
-      body: SafeArea(
-        child: ReadingBody<CellDetail?>(
-          state: model.state,
-          loading: texts.unitLoading,
-          readFailed: texts.cellReadFailed,
-          gone: goneText(texts, DiverRowKind.cell),
-          onRetry: () => unawaited(model.retry()),
-          ready: (context, detail) => _CellBody(detail: detail!),
+    // While a write runs, back waits (decision D56 (e)): a deletion that
+    // ends leaves this screen, never the one under it.
+    return PopScope<Object?>(
+      canPop: model.running == null,
+      child: Scaffold(
+        appBar: ScreenBar(
+          title: texts.cellTitle,
+          titleKey: const Key('cellTitle'),
+        ),
+        body: SafeArea(
+          child: ReadingBody<CellDetail?>(
+            state: model.state,
+            loading: texts.unitLoading,
+            readFailed: texts.cellReadFailed,
+            gone: goneText(texts, DiverRowKind.cell),
+            onRetry: () => unawaited(model.retry()),
+            ready: (context, detail) => _CellBody(detail: detail!),
+          ),
         ),
       ),
     );
@@ -126,9 +131,13 @@ class _CellBody extends StatelessWidget {
       ),
       _ => null,
     };
+    final running = model.running;
+    final busy = running != null;
     return ListView(
       padding: const EdgeInsets.symmetric(vertical: 8),
       children: [
+        // Each line is a node of its own, read in the order drawn: the cell
+        // first (decision D56 (a)).
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
           child: Column(
@@ -144,15 +153,10 @@ class _CellBody extends StatelessWidget {
                 ),
               ),
               if (kind != null)
-                Text(
-                  kind,
-                  key: const Key('cellKind'),
-                  style: theme.textTheme.bodyLarge,
-                ),
-              Text(
-                texts.cellOfUnit(unit.name),
-                key: const Key('cellUnit'),
-                style: theme.textTheme.bodyLarge,
+                HeadLine(text: kind, textKey: const Key('cellKind')),
+              HeadLine(
+                text: texts.cellOfUnit(unit.name),
+                textKey: const Key('cellUnit'),
               ),
             ],
           ),
@@ -172,9 +176,7 @@ class _CellBody extends StatelessWidget {
           ),
         CellLine(
           key: const Key('cellMade'),
-          text: manufacture == null
-              ? texts.cellMadeUnknown
-              : texts.cellMadeOn(manufacture.format()),
+          text: cellMadeText(texts, manufacture),
         ),
         CellLine(
           key: const Key('cellInstalled'),
@@ -234,7 +236,9 @@ class _CellBody extends StatelessWidget {
             WideButton(
               key: const Key('putBackCell'),
               label: texts.cellNotRemoved,
-              onPressed: () => unawaited(_putBack(context)),
+              onPressed: busy ? null : () => unawaited(_putBack(context)),
+              running: running == CellAction.putBack,
+              runningLabel: texts.unitSaving,
             ),
             OutcomeNotice(
               key: const Key('putBackOutcome'),
@@ -249,7 +253,9 @@ class _CellBody extends StatelessWidget {
           WideButton(
             key: const Key('deleteCell'),
             label: texts.cellDelete,
-            onPressed: () => unawaited(_delete(context)),
+            onPressed: busy ? null : () => unawaited(_delete(context)),
+            running: running == CellAction.delete,
+            runningLabel: texts.unitDeleting,
           ),
           OutcomeNotice(
             key: const Key('deleteCellOutcome'),
@@ -347,17 +353,21 @@ class _AgeLimits extends StatelessWidget {
     );
   }
 
-  /// Which date [limit] counts from, and "(edited)" when the diver edited
-  /// its number (decision D44 (h)).
+  /// Which date [limit] counts from, and that the diver edited its number
+  /// (decision D44 (h)): one text for each, never two joined here, so that
+  /// each language has its own order of words (decision D56 (h)).
   static String _heading(AppLocalizations texts, AgeLimitDates limit) {
-    final from = limit.quantity == Quantity.ageFromManufacture
-        ? texts.cellDatesFromManufacture
-        : texts.cellDatesFromInstallation;
     final edited = switch (limit.schedule) {
       AgeDated(:final editedByUser) => editedByUser,
       _ => false,
     };
-    return edited ? '$from ${texts.cellEditedLevel}' : from;
+    final fromManufacture = limit.quantity == Quantity.ageFromManufacture;
+    return switch ((fromManufacture, edited)) {
+      (true, true) => texts.cellDatesFromManufactureEdited,
+      (true, false) => texts.cellDatesFromManufacture,
+      (false, true) => texts.cellDatesFromInstallationEdited,
+      (false, false) => texts.cellDatesFromInstallation,
+    };
   }
 
   /// The lines of [limit]: the day each of its warnings starts.

@@ -6,6 +6,10 @@
 // the examples of REQUIREMENTS.md, line 137, only so that a reader
 // recognises them; no shipped file is read here), the names say "fixture",
 // and the warnings are those of home_fixtures.dart.
+import 'dart:async';
+
+import 'package:flutter/rendering.dart'
+    show DebugSemanticsDumpOrder, SemanticsNode;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show Scrollable, ScrollableState;
 import 'package:universal_ccr_checklist/data/format/format_model.dart'
@@ -41,6 +45,44 @@ class RecordingUnits extends FakeUnitsRepository {
   /// How many times `unit` was read (the home screen reads `unitsToday`).
   int unitReads = 0;
 
+  /// While it is set, every write waits for it to complete before it is
+  /// done (a save that runs, decision D56 (e)).
+  Completer<void>? holdWrites;
+
+  /// How many writes were asked, counted when each is asked, before it
+  /// waits on [holdWrites].
+  int writesAsked = 0;
+
+  /// Counts the write, waits on [holdWrites], then runs [write].
+  Future<T> _held<T>(Future<T> Function() write) async {
+    writesAsked++;
+    final hold = holdWrites;
+    if (hold != null) await hold.future;
+    return write();
+  }
+
+  @override
+  Future<void> archiveUnit(int unitId, CalendarDate date) =>
+      _held(() => super.archiveUnit(unitId, date));
+
+  @override
+  Future<void> unarchiveUnit(int unitId) =>
+      _held(() => super.unarchiveUnit(unitId));
+
+  @override
+  Future<void> deleteUnit(int unitId) => _held(() => super.deleteUnit(unitId));
+
+  @override
+  Future<void> deleteCell(int cellId) => _held(() => super.deleteCell(cellId));
+
+  @override
+  Future<void> setRemovalDate(int cellId, CalendarDate date) =>
+      _held(() => super.setRemovalDate(cellId, date));
+
+  @override
+  Future<void> clearRemovalDate(int cellId) =>
+      _held(() => super.clearRemovalDate(cellId));
+
   @override
   Future<UnitDetail?> unit(int unitId, CalendarDate today) {
     unitReads++;
@@ -60,18 +102,20 @@ class RecordingUnits extends FakeUnitsRepository {
       cellCount: cellCount,
       hardwareOptions: hardwareOptions,
     ));
-    return super.addUnit(
-      modelId: modelId,
-      name: name,
-      cellCount: cellCount,
-      hardwareOptions: hardwareOptions,
+    return _held(
+      () => super.addUnit(
+        modelId: modelId,
+        name: name,
+        cellCount: cellCount,
+        hardwareOptions: hardwareOptions,
+      ),
     );
   }
 
   @override
   Future<void> correctUnit(int unitId, UnitCorrection correction) {
     corrections.add((unitId, correction));
-    return super.correctUnit(unitId, correction);
+    return _held(() => super.correctUnit(unitId, correction));
   }
 
   /// What each `addCell` was given, in order.
@@ -89,7 +133,7 @@ class RecordingUnits extends FakeUnitsRepository {
   @override
   Future<int> addCell(NewCell cell) {
     addedCells.add(cell);
-    return super.addCell(cell);
+    return _held(() => super.addCell(cell));
   }
 
   @override
@@ -107,12 +151,14 @@ class RecordingUnits extends FakeUnitsRepository {
       manufactureDate: manufactureDate,
       installationDate: installationDate,
     ));
-    return super.correctCell(
-      cellId,
-      cellTypeId: cellTypeId,
-      position: position,
-      manufactureDate: manufactureDate,
-      installationDate: installationDate,
+    return _held(
+      () => super.correctCell(
+        cellId,
+        cellTypeId: cellTypeId,
+        position: position,
+        manufactureDate: manufactureDate,
+        installationDate: installationDate,
+      ),
     );
   }
 
@@ -131,12 +177,14 @@ class RecordingUnits extends FakeUnitsRepository {
       date: date,
       manufactureDate: manufactureDate,
     ));
-    return super.changeCell(
-      unitId,
-      position,
-      cellTypeId: cellTypeId,
-      date: date,
-      manufactureDate: manufactureDate,
+    return _held(
+      () => super.changeCell(
+        unitId,
+        position,
+        cellTypeId: cellTypeId,
+        date: date,
+        manufactureDate: manufactureDate,
+      ),
     );
   }
 
@@ -719,3 +767,32 @@ Future<void> typeScrolled(
   await tester.enterText(finder, text);
   await tester.pumpAndSettle();
 }
+
+/// The semantics nodes from the node of [of] down, in the order a screen
+/// reader reads them (the traversal order), each after its parent; a node
+/// merged into its parent is read with it, not on its own, and is left out.
+List<SemanticsNode> readNodes(WidgetTester tester, Finder of) {
+  final out = <SemanticsNode>[];
+  void visit(SemanticsNode node) {
+    if (!node.isMergedIntoParent) out.add(node);
+    for (final child in node.debugListChildrenInOrder(
+      DebugSemanticsDumpOrder.traversalOrder,
+    )) {
+      visit(child);
+    }
+  }
+
+  visit(tester.getSemantics(of));
+  return out;
+}
+
+/// The labels that a screen reader reads from the node of [of] down, in its
+/// order (the nodes with no label are left out).
+List<String> readLabels(WidgetTester tester, Finder of) => [
+  for (final node in readNodes(tester, of))
+    if (node.label.isNotEmpty) node.label,
+];
+
+/// The one node from the node of [of] down whose label is [label].
+SemanticsNode nodeLabelled(WidgetTester tester, Finder of, String label) =>
+    readNodes(tester, of).singleWhere((n) => n.label == label);

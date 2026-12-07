@@ -368,7 +368,8 @@ void main() {
       expect(fieldText(tester), '');
       final decoration = tester.widget<TextField>(textField).decoration!;
       expect(decoration.hintText, fieldHint);
-      expect(decoration.labelText, fieldLabel);
+      // A widget, not labelText, which is cut to one line.
+      expect((decoration.label! as Text).data, fieldLabel);
       await tester.tap(textField);
       await tester.pump();
       expect(find.text(fieldHint), findsOneWidget);

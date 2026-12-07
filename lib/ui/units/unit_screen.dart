@@ -78,19 +78,24 @@ class _UnitPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final texts = AppLocalizations.of(context);
     final model = context.watch<UnitViewModel>();
-    return Scaffold(
-      appBar: ScreenBar(
-        title: texts.unitTitle,
-        titleKey: const Key('unitTitle'),
-      ),
-      body: SafeArea(
-        child: ReadingBody<UnitDetail?>(
-          state: model.state,
-          loading: texts.unitLoading,
-          readFailed: texts.unitReadFailed,
-          gone: goneText(texts, DiverRowKind.unit),
-          onRetry: () => unawaited(model.retry()),
-          ready: (context, detail) => _UnitBody(detail: detail!),
+    // While a write runs, back waits (decision D56 (e)): a deletion that
+    // ends leaves this screen, never the one under it.
+    return PopScope<Object?>(
+      canPop: model.running == null,
+      child: Scaffold(
+        appBar: ScreenBar(
+          title: texts.unitTitle,
+          titleKey: const Key('unitTitle'),
+        ),
+        body: SafeArea(
+          child: ReadingBody<UnitDetail?>(
+            state: model.state,
+            loading: texts.unitLoading,
+            readFailed: texts.unitReadFailed,
+            gone: goneText(texts, DiverRowKind.unit),
+            onRetry: () => unawaited(model.retry()),
+            ready: (context, detail) => _UnitBody(detail: detail!),
+          ),
         ),
       ),
     );
@@ -113,9 +118,13 @@ class _UnitBody extends StatelessWidget {
       (final a, final outcome) when a == action => outcomeText(texts, outcome),
       _ => null,
     };
+    final running = model.running;
+    final busy = running != null;
     return ListView(
       padding: const EdgeInsets.symmetric(vertical: 8),
       children: [
+        // Each line is a node of its own, read in the order drawn: the name
+        // first (decision D56 (a)).
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
           child: Column(
@@ -130,25 +139,23 @@ class _UnitBody extends StatelessWidget {
                   style: theme.textTheme.titleLarge,
                 ),
               ),
-              Text(
-                unitModelName(context, texts, unit),
-                style: theme.textTheme.bodyLarge,
+              HeadLine(
+                text: unitModelName(context, texts, unit),
+                textKey: const Key('unitModel'),
               ),
-              Text(
-                texts.unitCellCount(unit.cellCount),
-                key: const Key('unitCellCount'),
-                style: theme.textTheme.bodyLarge,
+              HeadLine(
+                text: texts.unitCellCount(unit.cellCount),
+                textKey: const Key('unitCellCount'),
               ),
               if (unit.options.isNotEmpty)
-                Text(
-                  texts.unitOptionsLine(
+                HeadLine(
+                  text: texts.unitOptionsLine(
                     [
                       for (final o in unit.options)
                         optionName(context, texts, o.key, o.name),
                     ].join(', '),
                   ),
-                  key: const Key('unitOptions'),
-                  style: theme.textTheme.bodyLarge,
+                  textKey: const Key('unitOptions'),
                 ),
             ],
           ),
@@ -194,7 +201,9 @@ class _UnitBody extends StatelessWidget {
           WideButton(
             key: const Key('unarchiveUnit'),
             label: texts.unitUnarchive,
-            onPressed: () => unawaited(model.unarchive()),
+            onPressed: busy ? null : () => unawaited(model.unarchive()),
+            running: running == UnitAction.unarchive,
+            runningLabel: texts.unitSaving,
           ),
           OutcomeNotice(
             key: const Key('unarchiveOutcome'),
@@ -204,7 +213,9 @@ class _UnitBody extends StatelessWidget {
           WideButton(
             key: const Key('archiveUnit'),
             label: texts.unitArchive,
-            onPressed: () => unawaited(model.archive()),
+            onPressed: busy ? null : () => unawaited(model.archive()),
+            running: running == UnitAction.archive,
+            runningLabel: texts.unitSaving,
           ),
           OutcomeNotice(
             key: const Key('archiveOutcome'),
@@ -226,7 +237,11 @@ class _UnitBody extends StatelessWidget {
           WideButton(
             key: const Key('deleteUnit'),
             label: texts.unitDelete,
-            onPressed: () => unawaited(_delete(context, unit.name)),
+            onPressed: busy
+                ? null
+                : () => unawaited(_delete(context, unit.name)),
+            running: running == UnitAction.delete,
+            runningLabel: texts.unitDeleting,
           ),
           OutcomeNotice(
             key: const Key('deleteOutcome'),
@@ -309,6 +324,8 @@ class _Position extends StatelessWidget {
             WideButton(
               key: ValueKey('enterCell:$p'),
               label: texts.unitEnterCell,
+              // The button is repeated at each position (decision D56 (g)).
+              semanticsLabel: texts.unitEnterCellAt(p),
               onPressed: () =>
                   unawaited(UnitsRoutes.openNewCell(context, unit.id, p)),
             ),
@@ -337,6 +354,8 @@ class _Position extends StatelessWidget {
             WideButton(
               key: ValueKey('changeCell:$p'),
               label: texts.cellChange,
+              // The button is repeated at each position (decision D56 (g)).
+              semanticsLabel: texts.cellChangeAt(p),
               onPressed: () =>
                   unawaited(UnitsRoutes.openChangeCell(context, unit.id, p)),
             ),
@@ -359,9 +378,7 @@ class _CellRow extends StatelessWidget {
     final installation = cell.installationDate;
     final removal = cell.removalDate;
     final lines = [
-      manufacture == null
-          ? texts.cellMadeUnknown
-          : texts.cellMadeOn(manufacture.format()),
+      cellMadeText(texts, manufacture),
       installation == null
           ? texts.cellInstalledUnknown
           : texts.cellInstalledOn(installation.format()),

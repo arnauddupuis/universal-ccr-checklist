@@ -716,7 +716,7 @@
   "@cellDateFieldLabel": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
-  "cellDateCalendar": "Ouvrir le calendrier",
+  "cellDateCalendar": "Ouvrir le calendrier : {name}",
   "@cellDateCalendar": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
@@ -810,6 +810,46 @@
   },
   "cellSaveRemovalDate": "Enregistrer la date de retrait",
   "@cellSaveRemovalDate": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellDateFieldSpoken": "{name}, {form}",
+  "@cellDateFieldSpoken": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellMadeOnDay": "Fabriquée le {date}",
+  "@cellMadeOnDay": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellDatesFromInstallationEdited": "Comptée depuis la date d'installation (limite modifiée par vous)",
+  "@cellDatesFromInstallationEdited": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellDatesFromManufactureEdited": "Comptée depuis la date de fabrication (limite modifiée par vous)",
+  "@cellDatesFromManufactureEdited": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "unitEnterCellAt": "Saisir la cellule {position}",
+  "@unitEnterCellAt": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellChangeAt": "Changer la cellule {position}",
+  "@cellChangeAt": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "unitOptionFittedOf": "{option} : installée",
+  "@unitOptionFittedOf": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "unitOptionNotFittedOf": "{option} : non installée",
+  "@unitOptionNotFittedOf": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "unitSaving": "Enregistrement…",
+  "@unitSaving": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "unitDeleting": "Suppression…",
+  "@unitDeleting": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
   "commonWriteFailed": "La modification n'a pas pu être enregistrée.",

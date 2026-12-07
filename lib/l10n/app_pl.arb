@@ -716,7 +716,7 @@
   "@cellDateFieldLabel": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "cellDateCalendar": "Otwórz kalendarz",
+  "cellDateCalendar": "Otwórz kalendarz: {name}",
   "@cellDateCalendar": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
@@ -810,6 +810,46 @@
   },
   "cellSaveRemovalDate": "Zapisz datę wymontowania",
   "@cellSaveRemovalDate": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDateFieldSpoken": "{name}, {form}",
+  "@cellDateFieldSpoken": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellMadeOnDay": "Wyprodukowane {date}",
+  "@cellMadeOnDay": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDatesFromInstallationEdited": "Liczony od daty montażu (limit zmieniony przez Ciebie)",
+  "@cellDatesFromInstallationEdited": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDatesFromManufactureEdited": "Liczony od daty produkcji (limit zmieniony przez Ciebie)",
+  "@cellDatesFromManufactureEdited": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitEnterCellAt": "Wprowadź ogniwo {position}",
+  "@unitEnterCellAt": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellChangeAt": "Wymień ogniwo {position}",
+  "@cellChangeAt": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitOptionFittedOf": "{option}: zamontowana",
+  "@unitOptionFittedOf": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitOptionNotFittedOf": "{option}: niezamontowana",
+  "@unitOptionNotFittedOf": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitSaving": "Zapisywanie…",
+  "@unitSaving": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "unitDeleting": "Usuwanie…",
+  "@unitDeleting": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
   "commonWriteFailed": "Nie udało się zapisać zmiany.",

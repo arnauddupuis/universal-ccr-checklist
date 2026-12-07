@@ -332,7 +332,7 @@ void main() {
       final nearing = fixtureNearingDay.format();
       expect(
         lines(fixtureInstallationKey),
-        '${_en.cellDatesFromInstallation} ${_en.cellEditedLevel} | '
+        '${_en.cellDatesFromInstallationEdited} | '
         '${_en.cellDatesFrom(info, nearing)} | '
         '${_en.cellDatesFrom(warning, reached)}',
       );

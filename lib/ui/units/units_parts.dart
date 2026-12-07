@@ -36,6 +36,42 @@ class UnitsHeader extends StatelessWidget {
   );
 }
 
+/// A line of the head of a screen of the units or of the cells, under its
+/// title: a node of its own for the screen reader, so that the lines are
+/// read in the order drawn, after the title (decision D56 (a)), never merged
+/// into the node above them.
+class HeadLine extends StatelessWidget {
+  /// Says [text]; [textKey] is the key of its text.
+  const HeadLine({super.key, required this.text, this.textKey});
+
+  /// What it says.
+  final String text;
+
+  /// The key of the text, or null.
+  final Key? textKey;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    child: Text(
+      text,
+      key: textKey,
+      style: Theme.of(context).textTheme.bodyLarge,
+    ),
+  );
+}
+
+/// The manufacture date of a cell as it was entered: a month alone
+/// (YYYY-MM) or a day (YYYY-MM-DD), each in the words of its own text
+/// (REQUIREMENTS.md, line 135; decision D56 (h)), or that it is not
+/// entered.
+String cellMadeText(AppLocalizations texts, ManufactureDate? made) =>
+    switch (made) {
+      null => texts.cellMadeUnknown,
+      ManufactureDate(day: null) => texts.cellMadeOn(made.format()),
+      _ => texts.cellMadeOnDay(made.format()),
+    };
+
 /// What is missing in a field, under it: a neutral line with an icon, never
 /// in the red of the critical level (rule R5.28 of
 /// docs/step-5/research/uiux.md; decision D44 (ad)), announced as it
@@ -76,10 +112,162 @@ class FieldMessage extends StatelessWidget {
   }
 }
 
+/// The choices of a `RadioGroup`, put as its child: the group is read with
+/// its [label] (the heading drawn above it, or the name of a hardware
+/// option), and the [message] of what is missing in it, a [FieldMessage]
+/// under the choices, is read with the group, in its node (decision D56
+/// (g)).
+class ChoiceGroup extends StatelessWidget {
+  /// The [children] of a group named [label], with [message] under them.
+  const ChoiceGroup({
+    super.key,
+    required this.label,
+    required this.children,
+    this.message,
+  });
+
+  /// The name of the group.
+  final String label;
+
+  /// The choices.
+  final List<Widget> children;
+
+  /// What is missing in the group, or null.
+  final String? message;
+
+  @override
+  Widget build(BuildContext context) {
+    final said = message;
+    // Not a container: the label joins the node of the group above it.
+    return Semantics(
+      label: label,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ...children,
+          if (said != null) FieldMessage(text: said),
+        ],
+      ),
+    );
+  }
+}
+
+/// The answer for one hardware option of a unit: its [name] above two
+/// choices, "Fitted" and "Not fitted", each read with the name of its
+/// option, the group read with that name (decision D56 (g)), and the
+/// [message] of a missing answer under them.
+class OptionChoice extends StatelessWidget {
+  /// The answer [fitted] (null: none) for the option [optionKey] named
+  /// [name].
+  const OptionChoice({
+    super.key,
+    required this.optionKey,
+    required this.name,
+    required this.fitted,
+    required this.onChanged,
+    this.message,
+  });
+
+  /// The identifier of the option in its model file.
+  final String optionKey;
+
+  /// Its name, in the language of the application.
+  final String name;
+
+  /// The answer: true fitted, false not fitted, null none.
+  final bool? fitted;
+
+  /// A new answer.
+  final ValueChanged<bool?> onChanged;
+
+  /// What is missing, or null.
+  final String? message;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppLocalizations.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Read as the label of the group below.
+        ExcludeSemantics(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Text(name, style: Theme.of(context).textTheme.titleSmall),
+          ),
+        ),
+        RadioGroup<bool>(
+          groupValue: fitted,
+          onChanged: onChanged,
+          child: ChoiceGroup(
+            label: name,
+            message: message,
+            children: [
+              RadioListTile<bool>(
+                key: ValueKey('option:$optionKey:fitted'),
+                value: true,
+                title: Text(
+                  texts.unitOptionFitted,
+                  semanticsLabel: texts.unitOptionFittedOf(name),
+                ),
+              ),
+              RadioListTile<bool>(
+                key: ValueKey('option:$optionKey:notFitted'),
+                value: false,
+                title: Text(
+                  texts.unitOptionNotFitted,
+                  semanticsLabel: texts.unitOptionNotFittedOf(name),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A text field of a form with the [message] of what is missing in it, a
+/// [FieldMessage] under it, read with the field in one node (decision D56
+/// (g)).
+class FieldWithMessage extends StatelessWidget {
+  /// [field], with [message] under it.
+  const FieldWithMessage({super.key, required this.field, this.message});
+
+  /// The field.
+  final Widget field;
+
+  /// What is missing in it, or null.
+  final String? message;
+
+  @override
+  Widget build(BuildContext context) {
+    final said = message;
+    return Semantics(
+      container: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          field,
+          if (said != null) FieldMessage(text: said),
+        ],
+      ),
+    );
+  }
+}
+
 /// A button of the whole width of its screen, at least the height of a
 /// touch target (rule R1.1), alone on its row (rule R1.5: two actions with
 /// opposite outcomes are never side by side). [filled] for the main action
 /// of a form; outlined otherwise. Never red (rule R5.28).
+///
+/// While its write runs ([running] true, decision D56 (e)), it is disabled,
+/// so that a second touch writes nothing, and it shows that it runs: an
+/// hourglass and [runningLabel] in place of its label (rule R1.7 of
+/// docs/step-5/research/uiux.md: a touch is answered at once), read so by
+/// the screen reader. [semanticsLabel] is what the screen reader reads in
+/// place of [label], when the screen repeats the label for several things
+/// ("Change cell 2").
 class WideButton extends StatelessWidget {
   /// The button [label]; [onPressed] null draws it disabled.
   const WideButton({
@@ -87,7 +275,10 @@ class WideButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.filled = false,
-  });
+    this.semanticsLabel,
+    this.running = false,
+    this.runningLabel,
+  }) : assert(!running || runningLabel != null);
 
   /// What it does (rule R4.4: named after its outcome).
   final String label;
@@ -98,6 +289,15 @@ class WideButton extends StatelessWidget {
   /// Whether it is the main action of its screen.
   final bool filled;
 
+  /// What the screen reader reads in place of [label], or null.
+  final String? semanticsLabel;
+
+  /// Whether its write runs.
+  final bool running;
+
+  /// What it says while its write runs ("Saving…").
+  final String? runningLabel;
+
   @override
   Widget build(BuildContext context) {
     final sizes = Theme.of(context).extension<FieldSizes>()!;
@@ -106,12 +306,32 @@ class WideButton extends StatelessWidget {
         Size(double.infinity, sizes.minimumTouchTarget),
       ),
     );
-    final text = Text(label, textAlign: TextAlign.center);
+    final Widget text = running
+        ? Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const ExcludeSemantics(child: Icon(Icons.hourglass_top)),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  runningLabel!,
+                  key: const Key('wideButtonRunning'),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ],
+          )
+        : Text(
+            label,
+            textAlign: TextAlign.center,
+            semanticsLabel: semanticsLabel,
+          );
+    final pressed = running ? null : onPressed;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       child: filled
-          ? FilledButton(style: style, onPressed: onPressed, child: text)
-          : OutlinedButton(style: style, onPressed: onPressed, child: text),
+          ? FilledButton(style: style, onPressed: pressed, child: text)
+          : OutlinedButton(style: style, onPressed: pressed, child: text),
     );
   }
 }
@@ -149,7 +369,10 @@ class OutcomeNotice extends StatelessWidget {
   Widget build(BuildContext context) {
     final said = text;
     if (said == null) return const SizedBox.shrink();
-    return Semantics(liveRegion: true, child: NoticeBox(text: said));
+    // One node, the box's own, announced as it appears.
+    return MergeSemantics(
+      child: Semantics(liveRegion: true, child: NoticeBox(text: said)),
+    );
   }
 }
 
@@ -158,21 +381,34 @@ class OutcomeNotice extends StatelessWidget {
 /// back asks whether to leave without saving, with two buttons named after
 /// their outcomes on two rows, neither the default; a touch outside the
 /// question keeps the form. When nothing was typed, back leaves at once.
+///
+/// While a save runs ([busy]), back waits: it neither leaves nor asks, so
+/// that the diver never leaves believing that nothing was saved while it is
+/// being written (decision D56 (e)); the form closes itself once the save
+/// is kept.
 class UnsavedFormGuard extends StatelessWidget {
-  /// Guards [child] while [dirty].
-  const UnsavedFormGuard({super.key, required this.dirty, required this.child});
+  /// Guards [child] while [dirty] or [busy].
+  const UnsavedFormGuard({
+    super.key,
+    required this.dirty,
+    required this.child,
+    this.busy = false,
+  });
 
   /// Whether the form holds input that is not saved.
   final bool dirty;
+
+  /// Whether a save runs.
+  final bool busy;
 
   /// The form.
   final Widget child;
 
   @override
   Widget build(BuildContext context) => PopScope<Object?>(
-    canPop: !dirty,
+    canPop: !dirty && !busy,
     onPopInvokedWithResult: (didPop, result) {
-      if (didPop) return;
+      if (didPop || busy) return;
       unawaited(_ask(context));
     },
     child: child,

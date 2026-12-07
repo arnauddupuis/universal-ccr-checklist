@@ -1,19 +1,30 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/dates/calendar_date.dart' show CalendarDateError;
 import '../../core/dates/parse_result.dart';
 import '../../data/repositories/units_repository.dart'
     show CalendarDate, ManufactureDate;
-import '../date_field/date_field.dart' show defaultDateFieldGap;
+import '../date_field/date_field.dart'
+    show DateFieldMessage, defaultDateFieldGap;
 
 /// Why the text of a [ManufactureDateField] is not a date it accepts.
 enum ManufactureDateError {
   /// The text is empty, in a field that may not be empty.
   empty,
 
-  /// The text is neither YYYY-MM nor YYYY-MM-DD, or not a month or a day of
-  /// the calendar.
+  /// The text is neither YYYY-MM nor YYYY-MM-DD.
   wrongShape,
+
+  /// The text has the form of a date, but its year is 0000.
+  yearOutOfRange,
+
+  /// The text has the form of a date, but its month is not from 01 to 12.
+  monthOutOfRange,
+
+  /// The text has the form of a day, but that day does not exist in its
+  /// month (a 31 April, or a 29 February of a year that has none).
+  dayOutOfRange,
 
   /// The date comes after the latest date the caller allows: a day after
   /// it, or a month after its month.
@@ -46,6 +57,11 @@ typedef ManufactureDateResult =
 /// - The error of a typed text is shown, or updated, only when the field
 ///   loses the focus or the action key is pressed, never at each keystroke
 ///   (rule R3.18 of docs/step-5/research/uiux.md).
+/// - The error says which part of a date of the right form is wrong (the
+///   year, the month or the day), and the form only when the form is
+///   wrong. It is drawn as the shared date field draws its own
+///   (`DateFieldMessage`): neutral, with an icon, on as many lines as it
+///   needs, and read by the screen reader with the field.
 ///
 /// [latest] is the latest date it accepts (decision D43 (s): no day after
 /// today): a day after [latest] is refused, and so is a month after the
@@ -62,6 +78,7 @@ class ManufactureDateField extends StatefulWidget {
     required this.hint,
     required this.errorMessage,
     required this.calendarButtonLabel,
+    this.semanticsLabel,
     this.latest,
     this.minTouchTarget = kMinInteractiveDimension,
     this.gap = defaultDateFieldGap,
@@ -89,8 +106,14 @@ class ManufactureDateField extends StatefulWidget {
   /// The message shown for each reason a text is refused.
   final String Function(ManufactureDateError error) errorMessage;
 
-  /// The label of the button that opens the calendar.
+  /// The label of the button that opens the calendar: it names the field
+  /// when a screen holds several date fields.
   final String calendarButtonLabel;
+
+  /// What a screen reader reads for the field in place of its [label] and
+  /// [hint], or null to read them: the name of the date, whether it may be
+  /// empty, and its form.
+  final String? semanticsLabel;
 
   /// The latest date accepted, or null for no limit.
   final CalendarDate? latest;
@@ -122,12 +145,30 @@ class ManufactureDateField extends StatefulWidget {
           : const Refused(ManufactureDateError.empty);
     }
     final date = ManufactureDate.tryParse(text);
-    if (date == null) return const Refused(ManufactureDateError.wrongShape);
+    if (date == null) return Refused(_whyNot(text));
     if (latest != null && isAfter(date, latest)) {
       return const Refused(ManufactureDateError.afterLatest);
     }
     return Parsed(date);
   }
+
+  /// Why [text], which `ManufactureDate.tryParse` refuses, is not a date:
+  /// the part that is wrong when it has the form YYYY-MM or YYYY-MM-DD (a
+  /// month is read as the first day of that month), else its form.
+  static ManufactureDateError _whyNot(String text) {
+    final asDay = _monthForm.hasMatch(text) ? '$text-01' : text;
+    return switch (CalendarDate.parse(asDay)) {
+      Refused(reason: CalendarDateError.yearOutOfRange) =>
+        ManufactureDateError.yearOutOfRange,
+      Refused(reason: CalendarDateError.monthOutOfRange) =>
+        ManufactureDateError.monthOutOfRange,
+      Refused(reason: CalendarDateError.dayOutOfRange) =>
+        ManufactureDateError.dayOutOfRange,
+      _ => ManufactureDateError.wrongShape,
+    };
+  }
+
+  static final RegExp _monthForm = RegExp(r'^[0-9]{4}-[0-9]{2}$');
 
   @override
   State<ManufactureDateField> createState() => _ManufactureDateFieldState();
@@ -256,28 +297,53 @@ class _ManufactureDateFieldState extends State<ManufactureDateField> {
   Widget build(BuildContext context) {
     final target = widget.minTouchTarget;
     final error = _shownError;
+    final message = error == null ? null : widget.errorMessage(error);
+    final spoken = widget.semanticsLabel;
+    final label = widget.label;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
           child: ConstrainedBox(
             constraints: BoxConstraints(minHeight: target),
-            child: TextField(
-              controller: _controller,
-              focusNode: _focusNode,
-              keyboardType: TextInputType.datetime,
-              textInputAction: TextInputAction.done,
-              inputFormatters: [_allowed],
-              autocorrect: false,
-              enableSuggestions: false,
-              onChanged: (_) => _report(),
-              onSubmitted: (_) => _showCurrentError(),
-              decoration: InputDecoration(
-                labelText: widget.label,
-                hintText: widget.hint,
-                hintMaxLines: 6,
-                errorText: error == null ? null : widget.errorMessage(error),
-                errorMaxLines: 4,
+            child: DateFieldMessage.neutralTheme(
+              context,
+              // The message is read with the field, as the hint of its node.
+              child: Semantics(
+                label: spoken,
+                hint: message,
+                child: TextField(
+                  controller: _controller,
+                  focusNode: _focusNode,
+                  keyboardType: TextInputType.datetime,
+                  textInputAction: TextInputAction.done,
+                  inputFormatters: [_allowed],
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  onChanged: (_) => _report(),
+                  onSubmitted: (_) => _showCurrentError(),
+                  decoration: InputDecoration(
+                    // A widget, not labelText: labelText is cut to one line.
+                    label: label == null
+                        ? null
+                        : (spoken == null
+                              ? Text(label)
+                              : ExcludeSemantics(child: Text(label))),
+                    hint: spoken == null
+                        ? null
+                        : ExcludeSemantics(
+                            child: Text(
+                              widget.hint,
+                              style: DateFieldMessage.hintStyle(context),
+                            ),
+                          ),
+                    hintText: spoken == null ? widget.hint : null,
+                    hintMaxLines: spoken == null ? 6 : null,
+                    error: message == null
+                        ? null
+                        : DateFieldMessage(text: message),
+                  ),
+                ),
               ),
             ),
           ),

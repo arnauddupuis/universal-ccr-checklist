@@ -258,7 +258,9 @@ void main() {
       await tester.tap(
         find.descendant(
           of: find.byKey(const Key('cellInstalled')),
-          matching: find.byTooltip(_en.cellDateCalendar),
+          matching: find.byTooltip(
+            _en.cellDateCalendar(_en.cellInstallationLabel),
+          ),
         ),
       );
       await tester.pumpAndSettle();

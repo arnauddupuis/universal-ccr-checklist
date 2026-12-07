@@ -100,6 +100,7 @@ class _CellFormPage extends StatelessWidget {
     final model = context.watch<CellFormViewModel>();
     return UnsavedFormGuard(
       dirty: model.dirty,
+      busy: model.busy,
       child: Scaffold(
         appBar: ScreenBar(
           title: model.correcting ? texts.cellCorrect : texts.cellNewTitle,
@@ -195,8 +196,8 @@ class _CellForm extends StatelessWidget {
             RadioGroup<int>(
               groupValue: model.position,
               onChanged: model.choosePosition,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+              child: ChoiceGroup(
+                label: texts.cellPositionLabel,
                 children: [
                   for (final p in CellFormViewModel.positionsOf(data))
                     RadioListTile<int>(
@@ -215,17 +216,19 @@ class _CellForm extends StatelessWidget {
               name: cellTypeName(context, texts, cell.typeName),
               kind: cellKindText(texts, cell.kind),
             )
-          else if (data.types.isEmpty && cell == null)
+          else if (data.types.isEmpty && cell == null) ...[
             CellLine(
               key: const Key('noTypeOffered'),
               text: texts.cellNoTypeOffered,
-            )
-          else
+            ),
+            if (model.typeMissing) FieldMessage(text: texts.cellChooseType),
+          ] else
             RadioGroup<int>(
               groupValue: model.typeId,
               onChanged: model.chooseType,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+              child: ChoiceGroup(
+                label: texts.cellTypeLabel,
+                message: model.typeMissing ? texts.cellChooseType : null,
                 children: [
                   for (final type in data.types)
                     _TypeTile(
@@ -245,16 +248,16 @@ class _CellForm extends StatelessWidget {
                 ],
               ),
             ),
-          if (model.typeMissing) FieldMessage(text: texts.cellChooseType),
           CellManufactureField(
             key: const Key('cellMade'),
             heading: texts.cellManufactureLabel,
             value: model.made,
             onChanged: model.typeMade,
             latest: today,
+            message: model.madeAfterInstalled
+                ? texts.cellManufactureAfterInstallation
+                : null,
           ),
-          if (model.madeAfterInstalled)
-            FieldMessage(text: texts.cellManufactureAfterInstallation),
           CellDateField(
             key: const Key('cellInstalled'),
             heading: texts.cellInstallationLabel,
@@ -269,6 +272,8 @@ class _CellForm extends StatelessWidget {
             label: texts.cellSave,
             filled: true,
             onPressed: () => unawaited(_save(context)),
+            running: model.busy,
+            runningLabel: texts.unitSaving,
           ),
           OutcomeNotice(
             key: const Key('saveCellOutcome'),

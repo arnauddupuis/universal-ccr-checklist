@@ -58,6 +58,7 @@ class _NewUnitPage extends StatelessWidget {
     final model = context.watch<NewUnitViewModel>();
     return UnsavedFormGuard(
       dirty: model.dirty,
+      busy: model.busy,
       child: Scaffold(
         appBar: ScreenBar(
           title: texts.homeAddUnit,
@@ -136,35 +137,37 @@ class _NewUnitFormState extends State<_NewUnitForm> {
         RadioGroup<String>(
           groupValue: chosen?.modelKey,
           onChanged: model.chooseModel,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          child: ChoiceGroup(
+            label: texts.unitModelLabel,
+            message: model.modelMissing ? texts.unitChooseModel : null,
             children: [
               for (final m in widget.models) ..._modelRows(context, texts, m),
             ],
           ),
         ),
-        if (model.modelMissing) FieldMessage(text: texts.unitChooseModel),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-          child: TextField(
-            key: const Key('unitName'),
-            controller: _name,
-            focusNode: _nameFocus,
-            onChanged: model.typeName,
-            textCapitalization: TextCapitalization.sentences,
-            // A long name wraps, never scrolls out of sight (rule R2.9 of
-            // docs/step-5/research/uiux.md: no clipped text).
-            keyboardType: TextInputType.text,
-            textInputAction: TextInputAction.done,
-            maxLines: null,
-            decoration: InputDecoration(
-              labelText: texts.unitNameLabel,
-              floatingLabelBehavior: FloatingLabelBehavior.always,
-              border: const OutlineInputBorder(),
+        FieldWithMessage(
+          message: model.nameMissing ? texts.refusalEmptyName : null,
+          field: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+            child: TextField(
+              key: const Key('unitName'),
+              controller: _name,
+              focusNode: _nameFocus,
+              onChanged: model.typeName,
+              textCapitalization: TextCapitalization.sentences,
+              // A long name wraps, never scrolls out of sight (rule R2.9 of
+              // docs/step-5/research/uiux.md: no clipped text).
+              keyboardType: TextInputType.text,
+              textInputAction: TextInputAction.done,
+              maxLines: null,
+              decoration: InputDecoration(
+                labelText: texts.unitNameLabel,
+                floatingLabelBehavior: FloatingLabelBehavior.always,
+                border: const OutlineInputBorder(),
+              ),
             ),
           ),
         ),
-        if (model.nameMissing) FieldMessage(text: texts.refusalEmptyName),
         if (chosen != null) ...[
           UnitsHeader(text: texts.unitCellCountLabel),
           if (NewUnitViewModel.countsOf(chosen).length == 1)
@@ -180,8 +183,9 @@ class _NewUnitFormState extends State<_NewUnitForm> {
             RadioGroup<int>(
               groupValue: count,
               onChanged: model.chooseCount,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+              child: ChoiceGroup(
+                label: texts.unitCellCountLabel,
+                message: model.countMissing ? texts.unitChooseCount : null,
                 children: [
                   for (final n in NewUnitViewModel.countsOf(chosen))
                     RadioListTile<int>(
@@ -192,39 +196,18 @@ class _NewUnitFormState extends State<_NewUnitForm> {
                 ],
               ),
             ),
-          if (model.countMissing) FieldMessage(text: texts.unitChooseCount),
           if (chosen.hardwareOptions.isNotEmpty) ...[
             UnitsHeader(text: texts.unitOptionsLabel),
-            for (final option in chosen.hardwareOptions) ...[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                child: Text(
-                  optionName(context, texts, option.id, option.name),
-                  style: theme.textTheme.titleSmall,
-                ),
-              ),
-              RadioGroup<bool>(
-                groupValue: model.answer(option.id),
+            for (final option in chosen.hardwareOptions)
+              OptionChoice(
+                optionKey: option.id,
+                name: optionName(context, texts, option.id, option.name),
+                fitted: model.answer(option.id),
                 onChanged: (fitted) => model.answerOption(option.id, fitted),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    RadioListTile<bool>(
-                      key: ValueKey('option:${option.id}:fitted'),
-                      value: true,
-                      title: Text(texts.unitOptionFitted),
-                    ),
-                    RadioListTile<bool>(
-                      key: ValueKey('option:${option.id}:notFitted'),
-                      value: false,
-                      title: Text(texts.unitOptionNotFitted),
-                    ),
-                  ],
-                ),
+                message: model.optionMissing(option.id)
+                    ? texts.unitChooseOption
+                    : null,
               ),
-              if (model.optionMissing(option.id))
-                FieldMessage(text: texts.unitChooseOption),
-            ],
           ],
         ],
         const SizedBox(height: 16),
@@ -233,6 +216,8 @@ class _NewUnitFormState extends State<_NewUnitForm> {
           label: texts.unitCreate,
           filled: true,
           onPressed: () => unawaited(_create()),
+          running: model.busy,
+          runningLabel: texts.unitSaving,
         ),
         OutcomeNotice(
           key: const Key('createOutcome'),
@@ -261,12 +246,15 @@ class _NewUnitFormState extends State<_NewUnitForm> {
           title: title,
         )
       else
-        ListTile(
-          key: ValueKey('newUnitModel:${m.modelKey}'),
-          title: title,
-          subtitle: m.cellsAllowed.isEmpty
-              ? Text(texts.unitCellsNotDecided)
-              : null,
+        // A node of its own, not part of the name of the group.
+        MergeSemantics(
+          child: ListTile(
+            key: ValueKey('newUnitModel:${m.modelKey}'),
+            title: title,
+            subtitle: m.cellsAllowed.isEmpty
+                ? Text(texts.unitCellsNotDecided)
+                : null,
+          ),
         ),
       // Computed by the repository, never by the screen (decision D44 (u)).
       if (m.showsDraftNotice)

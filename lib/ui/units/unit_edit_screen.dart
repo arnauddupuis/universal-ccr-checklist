@@ -56,6 +56,7 @@ class _UnitEditPage extends StatelessWidget {
     final model = context.watch<UnitEditViewModel>();
     return UnsavedFormGuard(
       dirty: model.dirty,
+      busy: model.busy,
       child: Scaffold(
         appBar: ScreenBar(
           title: texts.unitCorrect,
@@ -125,26 +126,28 @@ class _UnitEditFormState extends State<_UnitEditForm> {
             text: texts.unitEditArchivedNotice,
             margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),
           ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-          child: TextField(
-            key: const Key('unitName'),
-            controller: _name,
-            onChanged: model.typeName,
-            textCapitalization: TextCapitalization.sentences,
-            // A long name wraps, never scrolls out of sight (rule R2.9 of
-            // docs/step-5/research/uiux.md: no clipped text).
-            keyboardType: TextInputType.text,
-            textInputAction: TextInputAction.done,
-            maxLines: null,
-            decoration: InputDecoration(
-              labelText: texts.unitNameLabel,
-              floatingLabelBehavior: FloatingLabelBehavior.always,
-              border: const OutlineInputBorder(),
+        FieldWithMessage(
+          message: model.nameMissing ? texts.refusalEmptyName : null,
+          field: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+            child: TextField(
+              key: const Key('unitName'),
+              controller: _name,
+              onChanged: model.typeName,
+              textCapitalization: TextCapitalization.sentences,
+              // A long name wraps, never scrolls out of sight (rule R2.9 of
+              // docs/step-5/research/uiux.md: no clipped text).
+              keyboardType: TextInputType.text,
+              textInputAction: TextInputAction.done,
+              maxLines: null,
+              decoration: InputDecoration(
+                labelText: texts.unitNameLabel,
+                floatingLabelBehavior: FloatingLabelBehavior.always,
+                border: const OutlineInputBorder(),
+              ),
             ),
           ),
         ),
-        if (model.nameMissing) FieldMessage(text: texts.refusalEmptyName),
         if (!unit.archived) ...[
           UnitsHeader(text: texts.unitCellCountLabel),
           if (counts.length == 1)
@@ -160,8 +163,8 @@ class _UnitEditFormState extends State<_UnitEditForm> {
             RadioGroup<int>(
               groupValue: model.count,
               onChanged: model.chooseCount,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+              child: ChoiceGroup(
+                label: texts.unitCellCountLabel,
                 children: [
                   for (final n in counts)
                     RadioListTile<int>(
@@ -174,34 +177,13 @@ class _UnitEditFormState extends State<_UnitEditForm> {
             ),
           if (options.isNotEmpty) ...[
             UnitsHeader(text: texts.unitOptionsLabel),
-            for (final option in options) ...[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                child: Text(
-                  optionName(context, texts, option.key, option.name),
-                  style: theme.textTheme.titleSmall,
-                ),
-              ),
-              RadioGroup<bool>(
-                groupValue: model.fitted(option.key),
+            for (final option in options)
+              OptionChoice(
+                optionKey: option.key,
+                name: optionName(context, texts, option.key, option.name),
+                fitted: model.fitted(option.key),
                 onChanged: (fitted) => model.chooseOption(option.key, fitted),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    RadioListTile<bool>(
-                      key: ValueKey('option:${option.key}:fitted'),
-                      value: true,
-                      title: Text(texts.unitOptionFitted),
-                    ),
-                    RadioListTile<bool>(
-                      key: ValueKey('option:${option.key}:notFitted'),
-                      value: false,
-                      title: Text(texts.unitOptionNotFitted),
-                    ),
-                  ],
-                ),
               ),
-            ],
           ],
         ],
         const SizedBox(height: 16),
@@ -210,6 +192,8 @@ class _UnitEditFormState extends State<_UnitEditForm> {
           label: texts.unitSave,
           filled: true,
           onPressed: () => unawaited(_save()),
+          running: model.busy,
+          runningLabel: texts.unitSaving,
         ),
         OutcomeNotice(
           key: const Key('saveOutcome'),

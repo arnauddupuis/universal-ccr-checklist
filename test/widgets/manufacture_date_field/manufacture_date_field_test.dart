@@ -98,24 +98,20 @@ void main() {
       );
     });
 
-    test('a text that is not YYYY-MM or YYYY-MM-DD, or not of the calendar, '
-        'is refused', () {
-      for (final text in [
-        '2026',
-        '2026-8',
-        '2026-13',
-        '2026-02-30',
-        '08-2026',
-      ]) {
-        expect(
-          ManufactureDateField.evaluate(text, allowEmpty: true),
-          const Refused<ManufactureDate?, ManufactureDateError>(
-            ManufactureDateError.wrongShape,
-          ),
-          reason: text,
-        );
-      }
-    });
+    test(
+      'a text that is not YYYY-MM or YYYY-MM-DD is refused for its form',
+      () {
+        for (final text in ['2026', '2026-8', '08-2026']) {
+          expect(
+            ManufactureDateField.evaluate(text, allowEmpty: true),
+            const Refused<ManufactureDate?, ManufactureDateError>(
+              ManufactureDateError.wrongShape,
+            ),
+            reason: text,
+          );
+        }
+      },
+    );
 
     test('no day after the latest date, no month after its month; the month '
         'of the latest date and the latest day are accepted (decision D43 '
