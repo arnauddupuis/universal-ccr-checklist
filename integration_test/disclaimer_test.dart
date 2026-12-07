@@ -143,6 +143,8 @@ Future<StartedApplication> _start(WidgetTester tester, Directory logs) async {
 /// Closes the database, puts the handlers back, so that the application can
 /// be started again, then checks that the log holds no error.
 Future<void> _stop(StartedApplication started) async {
+  // The passes of the cell reminders end before the data is closed.
+  await started.reminders.stop();
   await started.data.close();
   final log = started.log.target! as FileLog;
   final failedWrites = log.failedWrites;

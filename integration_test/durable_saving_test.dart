@@ -338,6 +338,8 @@ void main() {
       expect(times, isNotEmpty);
     } finally {
       ErrorHandlers.installed?.restore();
+      // The passes of the cell reminders end before the data is closed.
+      await started?.reminders.stop();
       await started?.data.close();
       root.deleteSync(recursive: true);
     }

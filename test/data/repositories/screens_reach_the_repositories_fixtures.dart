@@ -38,6 +38,8 @@ final class Checked {
 
   /// What the wall finds in it, all of it, each as its line (0 for what a
   /// file hands out), its kind and its detail: "12 dynamicCall d.open()".
+  /// In a copy ([from]), the line can be given as "[text]", the line of the
+  /// one occurrence of that text in the copy, counted from [from].
   /// A finding of a file of the same library is written with its path.
   final List<String> finds;
 
@@ -1210,8 +1212,10 @@ Future<void> p4(BuildContext context) =>
         '3 typedRefused OpenedData',
         '4 deletesOutsideSeam deleteUnit',
         // The copy is not lib/app.dart: it may not build the deletions of
-        // the frame (decision D53 (c)).
-        '11 buildsDeletions RepositoryDeletions',
+        // the frame (decision D53 (c)). Its line is read from the copy, so
+        // that the fixture does not move with lib/app.dart (decision D55
+        // (d)).
+        '[RepositoryDeletions(] buildsDeletions RepositoryDeletions',
       ], from: appChangeStart),
       // The screen calls a function that the frame gives: what refuses the
       // probe is the frame.

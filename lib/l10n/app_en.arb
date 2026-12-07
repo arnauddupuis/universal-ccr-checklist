@@ -251,6 +251,61 @@
   "@cellAgeReachedNoLimit": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (b). The warning of an age limit reached, when the application cannot tell which of the age limits raised it. REQUIREMENTS.md, line 146: \"A cell past its age limit is a warning.\""
   },
+  "reminderChannelName": "Cell age reminders",
+  "@reminderChannelName": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The name of the channel of the reminders of the age of the cells, as the settings of Android show it (uiux R6.15: one channel per kind of notification, its name translated). The same words as settingsRemindersHeader. Android keeps the name the channel had when it was created on a phone, until the application gives it again."
+  },
+  "reminderChannelDescription": "A notification when an O2 cell nears one of its age limits.",
+  "@reminderChannelDescription": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). What the channel of the reminders is for, as the settings of Android show it. REQUIREMENTS.md, line 179: \"We need to display a warning when the galvanic cells are nearing their end of life. The warning is shown on the home screen, during the checklist and as a notification.\" Decision D40 (l)."
+  },
+  "reminderTitle": "{unit}: cell {position} nears its end of life",
+  "@reminderTitle": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The title of a reminder of the age of a cell (decision D59 (d)): the name of the unit as the diver typed it, and the position of the cell, from 1 in the order of the dive computer. REQUIREMENTS.md, line 179: \"We need to display a warning when the galvanic cells are nearing their end of life. The warning is shown on the home screen, during the checklist and as a notification.\"",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      },
+      "position": {
+        "type": "int"
+      }
+    }
+  },
+  "reminderNearingInstallation": "On {date} it reaches its age limit from its installation.",
+  "@reminderNearingInstallation": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The text of a reminder of an age limit counted from the installation date, after the word of its level (warningLine): the day the limit is reached first (decision D51 (i)), read from the dates of the rules; the number of the limit is not given, the home screen gives it (decision D59 (d)). The age limit of a solid state sensor is counted from its installation too. REQUIREMENTS.md, line 179: \"We need to display a warning when the galvanic cells are nearing their end of life. The warning is shown on the home screen, during the checklist and as a notification.\" REQUIREMENTS.md, line 179: \"It applies to the three age limits (installation, manufacture, solid state).\"",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderNearingManufacture": "On {date} it reaches its age limit from its manufacture.",
+  "@reminderNearingManufacture": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The same, for the age limit counted from the manufacture date (decision D59 (d)). Same sources.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderNearingInstallationNoDate": "It nears its age limit from its installation.",
+  "@reminderNearingInstallationNoDate": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). As reminderNearingInstallation, when the day the limit is reached is not decided by the content sheet (decisions D41 (h), D59 (d)). Same sources."
+  },
+  "reminderNearingManufactureNoDate": "It nears its age limit from its manufacture.",
+  "@reminderNearingManufactureNoDate": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). As reminderNearingManufacture, when the day the limit is reached is not decided (decisions D41 (h), D59 (d)). Same sources."
+  },
+  "reminderEditedLine": "{text} (edited)",
+  "@reminderEditedLine": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The text of a reminder whose limit the diver edited in the settings: the sentence, then the mark of an edited limit, as the home screen puts it after a sentence that shows no number (cellEditedLevel; decisions D40 (i), D44 (h)). One text with its placeholder (decision D56 (h)).",
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
   "cellManufactureDateMissing": "Its manufacture date is missing: the warning from the manufacture date cannot be shown.",
   "@cellManufactureDateMissing": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (b). The warning of a cell without manufacture date (cause cellManufactureDateMissing), almost word for word REQUIREMENTS.md, line 135: \"When a cell has no manufacture date, the warning from the manufacture date cannot be shown: a warning tells the user that the cell is missing its manufacture date, and it stays as long as the date is empty.\""

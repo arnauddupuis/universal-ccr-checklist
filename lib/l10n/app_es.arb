@@ -176,6 +176,38 @@
   "@cellAgeReachedNoLimit": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
+  "reminderChannelName": "Recordatorios de la edad de las células",
+  "@reminderChannelName": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderChannelDescription": "Una notificación cuando una célula de O2 se acerca a uno de sus límites de edad.",
+  "@reminderChannelDescription": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderTitle": "{unit}: la célula {position} se acerca al final de su vida útil",
+  "@reminderTitle": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderNearingInstallation": "El {date} alcanza su límite de edad desde su instalación.",
+  "@reminderNearingInstallation": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderNearingManufacture": "El {date} alcanza su límite de edad desde su fabricación.",
+  "@reminderNearingManufacture": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderNearingInstallationNoDate": "Se acerca a su límite de edad desde su instalación.",
+  "@reminderNearingInstallationNoDate": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderNearingManufactureNoDate": "Se acerca a su límite de edad desde su fabricación.",
+  "@reminderNearingManufactureNoDate": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderEditedLine": "{text} (modificado)",
+  "@reminderEditedLine": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
   "cellManufactureDateMissing": "Falta su fecha de fabricación: no se puede mostrar el aviso basado en la fecha de fabricación.",
   "@cellManufactureDateMissing": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."

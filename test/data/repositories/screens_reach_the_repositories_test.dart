@@ -285,12 +285,13 @@ void main() {
           };
           // Each finding by its line, its kind and its detail, all of them.
           var found = _found(c.path, findings);
+          var finds = c.finds;
           if (c.from case final from?) {
             final text = overlay[c.path]!;
             expect(from.allMatches(text), hasLength(1));
-            final base = '\n'
-                .allMatches(text.substring(0, text.indexOf(from)))
-                .length;
+            int lineOf(String part) =>
+                '\n'.allMatches(text.substring(0, text.indexOf(part))).length;
+            final base = lineOf(from);
             found = [
               for (final f in found)
                 f.replaceFirstMapped(
@@ -298,8 +299,16 @@ void main() {
                   (m) => '${int.parse(m[0]!) - base}',
                 ),
             ];
+            // A line given by the text it holds, read from the copy.
+            finds = [
+              for (final f in finds)
+                f.replaceFirstMapped(RegExp(r'^\[(.+?)\]'), (m) {
+                  expect(m[1]!.allMatches(text), hasLength(1), reason: m[1]);
+                  return '${lineOf(m[1]!) - base + 1}';
+                }),
+            ];
           }
-          expect(found, c.finds, reason: c.path);
+          expect(found, finds, reason: c.path);
           final problems = await wall.problems(c.path);
           expect(
             problems.isNotEmpty,
