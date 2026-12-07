@@ -47,8 +47,10 @@ UNIT = r'[^\s,]+'
 LEVEL = r'info|warning|critical'
 WORD = r'at or below|at or above|below|above'
 IDENT = r'[A-Z]+\d+'
-BOUND = re.compile(f'(?P<level>{either(LEVEL)}) when (?P<word>{either(WORD)}) (?P<num>{either(NUMBER)}) '
-                   f'(?P<unit>{either(UNIT)})')
+# FORMAT.md version 3 (decision D47 (10)): "at ? (Qn) or above" and "at ? (Qn) or below" decide the side, and leave
+# to the question Qn whether the number itself raises the level.
+BOUND = re.compile(f'(?P<level>{either(LEVEL)}) when (?:(?P<word>{either(WORD)})|at (?P<eq>{QM}) or (?P<es>above|below)) '
+                   f'(?P<num>{either(NUMBER)}) (?P<unit>{either(UNIT)})')
 TOLERANCE_MORE_THAN = re.compile(
     f'(?P<level>{either(LEVEL)}) when (?P<tw>{either("more than")}) (?P<t>{either(NUMBER)}) (?P<tu>{either(UNIT)}) '
     f'from (?P<c>{either(NUMBER)}) (?P<cu>{either(UNIT)})')
@@ -160,6 +162,11 @@ class SheetNumbers:
             return {'level': self.val(m.group('level')), 'centre': self.val(m.group('c')),
                     'distance': self.val(m.group('t')), 'distanceRaises': raises, 'unit': self.val(units[0])}
         m = BOUND.fullmatch(v)
+        if m and m.group('eq'):
+            # checklist-format.md, "Limits": "side" from the word, "numberRaises" the marker of the question.
+            self.form('limit, a bound whose side alone is decided')
+            return {'level': self.val(m.group('level')), 'side': SIDES[m.group('es')][0], 'numberRaises': self.q(m.group('eq')),
+                    'number': self.val(m.group('num')), 'unit': self.val(m.group('unit'))}
         if m:
             self.form('limit, a bound')
             return {'level': self.val(m.group('level')), 'side': self.val(m.group('word'), lambda x: SIDES[x][0]),
@@ -426,6 +433,17 @@ class RealSheetNumbers(unittest.TestCase):
             with self.assertRaises(AssertionError) as e:
                 SheetNumbers(p)
             self.assertIn('does not know', str(e.exception))
+            # The side decided alone (decision D47 (10)) is read, in a column that shows a part as anywhere else.
+            p.write_text('- Sheet: unit\n- Id: x\n\n### Column C1\n- Limit: warning when at ? (Q3) or above 7 mV\n'
+                         '- Limit: info when at ? (Q4) or below 5 mV\n', encoding='utf-8')
+            self.assertEqual(SheetNumbers(p).expected[('x.C1', 'limits')], [
+                {'level': 'warning', 'side': 'high', 'numberRaises': {'undecided': 'x.Q3'}, 'number': '7', 'unit': 'mV'},
+                {'level': 'info', 'side': 'low', 'numberRaises': {'undecided': 'x.Q4'}, 'number': '5', 'unit': 'mV'}])
+            p.write_text('- Sheet: unit\n- Id: x\n\n### Column C1\n- Limit: warning when at or ? (Q3) above 7 mV\n',
+                         encoding='utf-8')
+            with self.assertRaises(AssertionError) as e:
+                SheetNumbers(p)
+            self.assertIn('cannot read', str(e.exception))
             for line in ('### Level LV1\n- Quantity: a sample word', '### Level LV1\n- Cell type: some', '### Cell type CT1\n- Kind: x',
                          '### General rule GR1\n- Default for: x'):
                 p.write_text(f'- Sheet: cell types\n\n{line}\n', encoding='utf-8')
@@ -494,6 +512,27 @@ def _extra(o):
 
 FAULTS = (('a number', _number), ('a side', _side), ('a level', _level), ('a unit', _unit),
           ('a duration', _duration), ('a marker', _marker))
+
+
+class InventedSample(unittest.TestCase):
+    def test_the_workable_sample_with_the_forms_of_version_3(self):
+        """The real sheets do not write every form yet (decision D47: a content-drafter writes them after this task),
+        so the same comparison runs on the invented sample of the fixtures, as test_generate.py makes it workable: its
+        column C1 holds a limit whose side alone is decided, on a part of the worksheet definition."""
+        spec = importlib.util.spec_from_file_location('content_generate_tests', HERE / 'test_generate.py')
+        tg = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(tg)
+        with tg.Folder() as f:
+            s = SheetNumbers(f.path / 'sample-unit.md')
+            data = json.loads(gen.generate(f.path / 'sample-unit.md', ROOT, tg.QUESTIONS))
+        self.assertEqual(s.read, s.always)
+        self.assertEqual(s.forms.get('limit, a bound whose side alone is decided'), 1)
+        self.assertEqual(differences(s, data), [])
+        # The comparison sees a fault of the new form: its question dropped, or its side turned.
+        for change in (lambda lim: lim.update(numberRaises=True), lambda lim: lim.update(side='low')):
+            bad = copy.deepcopy(data)
+            change(objects(bad)['sample-unit.C1']['limits'][0])
+            self.assertNotEqual(differences(s, bad), [])
 
 
 class FileFaults(unittest.TestCase):

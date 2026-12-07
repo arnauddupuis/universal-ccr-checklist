@@ -76,9 +76,13 @@ NOT_IDENT_KEYS = ('Last numbers', 'Source', 'Printed', 'Item', 'Printed limit', 
 WORDS = {'below': ('low', False), 'at or below': ('low', True), 'above': ('high', False), 'at or above': ('high', True)}
 ROLES = {'negative check': 'negativeCheck', 'positive check': 'positiveCheck', 'pre-breathe': 'preBreathe'}
 TYPES = {'number': 'number', 'choice': 'choice', 'text': 'text', 'date': 'date',
-         'cell millivolts in air': 'cellMillivoltsInAir', 'cell millivolts in oxygen': 'cellMillivoltsInOxygen'}
-# The types a part may hold in the format (checklist-format.md, "Parts", holds): no choice and no battery.
-HOLDS_TYPES = ('number', 'text', 'date', 'cell millivolts in air', 'cell millivolts in oxygen', 'linearity')
+         'cell millivolts in air': 'cellMillivoltsInAir', 'cell millivolts in oxygen': 'cellMillivoltsInOxygen',
+         'hours and minutes': 'hoursAndMinutes', 'cell age from installation': 'cellAgeFromInstallation'}
+# A unit that follows the Metric or Imperial setting: "unit": null and "unitBySetting" (checklist-format.md, "Values").
+UNIT_BY_SETTING = {'m or ft': 'depth', 'kg or lb': 'weight'}
+# The types whose value holds no number that a limit can judge (checklist-format.md, "Values", limits: "only none or
+# undecided").
+NO_NUMBER_TYPES = ('choice', 'text', 'date', 'hours and minutes', 'cell age from installation')
 ROW_KINDS = {'step': 'step', 'sub-step': 'subStep', 'note': 'note', 'reminder': 'reminder', 'header': 'header',
              'worksheet': 'worksheet'}
 FILLED = {'by the diver': 'diver', 'by the application': 'application', 'printed': 'printed'}
@@ -383,8 +387,12 @@ class Generator:
         if m.group('word') is not None:
             unit = m.group('unit')
             word = m.group('word')
-            side = self.dec(word, lambda x: WORDS[x][0])
-            raises = self.dec(word, lambda x: WORDS[x][1])
+            if m.group('eq') is not None:
+                # "at ? (Qn) or above": the side is decided, whether the number itself raises the level is Qn.
+                side, raises = WORDS[m.group('eqside')][0], self.und(m.group('eq'))
+            else:
+                side = self.dec(word, lambda x: WORDS[x][0])
+                raises = self.dec(word, lambda x: WORDS[x][1])
             number = self.dec(m.group('num'), lambda x: self.decimal(x, line, 'the number of the limit'))
             out = {'level': level, 'side': side, 'numberRaises': raises, 'number': number, 'unit': self.dec(unit, lambda x: x)}
         else:
@@ -403,6 +411,8 @@ class Generator:
                    'distance': self.dec(t, lambda x: self.decimal(x, line, 'the tolerance')),
                    'distanceRaises': raises, 'unit': self.dec(unit, lambda x: x)}
         if unit_of is not None and not sheet.is_qm(unit) and not sheet.is_qm(unit_of) and unit != unit_of:
+            # Check 29 (limit-unit) of sheet.py refuses it first (decision D47 (12)); kept here, so that no such file
+            # is ever written (decision D29).
             # Listed in checklist-format.md, "Refused by the decoder and by no check of the sheets".
             judged = 'no unit' if unit_of == 'none' else unit_of
             self.refuse(line, f'a limit in {unit} of something in {judged}: the format refuses a limit in another unit '
@@ -460,9 +470,7 @@ class Generator:
                 out['holds'] = self.und(hl.value)
             elif (m := self.match(HOLDS_RE, hl)) is not None:
                 t = m.group('type')
-                if not sheet.is_qm(t) and t not in HOLDS_TYPES:
-                    # checklist-format.md, "What a sheet can say and the format cannot yet", item 10.
-                    self.refuse(hl, f'"Holds: {t}": the format carries no part that holds a choice or a battery')
+                # The types a part holds are those of the format: the grammar of sheet.py (HOLDS) allows no other.
                 holds_unit = m.group('unit')
                 h = {'type': self.dec(t, lambda x: TYPES.get(x, x)),
                      'unit': self.dec(holds_unit, lambda x: None if x == 'none' else x)}
@@ -512,18 +520,23 @@ class Generator:
                 if m is not None:
                     out['shown'] = {'decimals': self.dec(m.group('d'), lambda x: self.whole(x, sl, 'the number of decimals')),
                                     'rounding': self.dec(m.group('r'), lambda x: x)}
+        limits = self.block_limits(b, holds_unit)
+        if limits: out['limits'] = limits
+        return out
+
+    def block_limits(self, b, unit_of):
+        """The Limit lines of a part or of a column, each with the words of the Printed limit before it."""
         limits, printed = [], None
         for l in b.lines:
             if l.key == 'Printed limit':
                 printed = self.s.address(l.value)['text']
             elif l.key == 'Limit':
                 # A Hardware sub-line under the Limit of a part or of a column is refused by check 3 (sub-line).
-                x = self.limit(l, unit_of=holds_unit, printed=printed, hardware=False)
+                x = self.limit(l, unit_of=unit_of, printed=printed, hardware=False)
                 if x is not None: limits.append(x)
             else:
                 printed = None
-        if limits: out['limits'] = limits
-        return out
+        return limits
 
     def ref(self, ident, code):
         """An identifier of a part (cell types sheet) or of a column (unit sheet)."""
@@ -586,6 +599,14 @@ class Generator:
                    'label': self.dec(c.val('Label'), lambda x: self.text_or_none(x, c.one('Label'), 'the label'))}
             if c.one('Part'):
                 col['part'] = self.dec(c.val('Part'), lambda x: f'{CELL_TYPES_ID}.{x}')
+                # The limits of this checklist on the part the column shows (decision D47 (8), (9)), in the unit of what
+                # that part holds in cell-types.md; without that sheet the unit is not compared here.
+                part = self.s.cell_part(c.val('Part')) if not sheet.is_qm(c.val('Part')) else None
+                unit_of = None
+                if part not in (None, 'missing') and part.one('Holds') is not None:
+                    unit_of = self.s.holds_unit(part.one('Holds').value) or None
+                limits = self.block_limits(c, unit_of)
+                if limits: col['limits'] = limits
             if c.one('Filled'):
                 col.update(self.body(c, 'C'))
             columns.append(col)
@@ -685,7 +706,9 @@ class Generator:
                 out['battery'] = f'{self.m}.{vtype.split(" ")[1]}'
             else:
                 out['type'] = self.dec(vtype, lambda x: TYPES[x])
-            out['unit'] = self.dec(unit, lambda x: None if x == 'none' else x)
+            out['unit'] = self.dec(unit, lambda x: None if x in ('none', *UNIT_BY_SETTING) else x)
+            if unit in UNIT_BY_SETTING: out['unitBySetting'] = UNIT_BY_SETTING[unit]
+            # "filled by the application": the diver never types it, so it is never required.
             out['required'] = self.dec(m.group('req'), lambda x: x == 'required')
             if m.group('pc'): out['perCell'] = True
         lab = next((x for x in r.get('Label V') if x.ident == l.ident), None)
@@ -700,7 +723,7 @@ class Generator:
             if x.ident != l.ident: continue
             lim = self.limit(x, unit_of=unit, printed=printed_of.get(x.n))
             if lim is None: continue
-            if vtype in ('choice', 'text', 'date') and ('side' in lim or 'centre' in lim):
+            if vtype in NO_NUMBER_TYPES and ('side' in lim or 'centre' in lim):
                 self.refuse(x, f'a limit with a number on a value of type {vtype}: the format allows only "none" or '
                                '"? (Qn)" there')
             limits.append(lim)

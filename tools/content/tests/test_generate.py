@@ -176,8 +176,15 @@ class UnitSheet(unittest.TestCase):
     def test_worksheet_of_a_definition(self):
         self.assertEqual(find(self.data, f'{P}.W1'), {
             'id': f'{P}.W1', 'title': en('Sample Grid'), 'definition': 'cell-types.WD1', 'shows': ['app-texts.TX1'],
-            'columns': [{'id': f'{P}.C1', 'label': en('Alpha'), 'part': 'cell-types.WP1'},
+            'columns': [{'id': f'{P}.C1', 'label': en('Alpha'), 'part': 'cell-types.WP1',
+                         # D47 (8) to (10): the limits of the column on the part it shows; the side decided alone.
+                         'limits': [{'level': 'warning', 'side': 'high', 'numberRaises': und(13), 'number': '23',
+                                     'unit': 'mV', 'sources': SRC},
+                                    {'none': True, 'printed': '(sample bound 7)', 'sources': SRC}]},
                         {'id': f'{P}.C2', 'label': None, 'part': und(9)}]})
+        # The key order of the Dart encoder: id, label, part, limits (draft_sheets_test.dart holds the bytes).
+        self.assertEqual(list(find(self.data, f'{P}.C1')), ['id', 'label', 'part', 'limits'])
+        self.assertEqual(list(find(self.data, f'{P}.C2')), ['id', 'label', 'part'])
         self.assertEqual(find(self.data, f'{P}.W3')['title'], und(9))
         self.assertEqual(find(self.data, f'{P}.W3')['definition'], und(9))
 
@@ -266,6 +273,33 @@ class UnitSheet(unittest.TestCase):
         self.assertEqual(r['hardware'], {'option': f'{P}.O1'})
         self.assertEqual(list(r), ['id', 'kind', 'text', 'tick', 'roles', 'values', 'rules', 'durations',
                                    'printedDurations', 'hardware'])
+
+    def test_the_values_of_format_version_3(self):
+        """Decision D47: the words of the first round of the task (the keys and words of the Dart encoder, in its key
+        order): "m or ft" and "kg or lb" are "unit": null with "unitBySetting"; "hours and minutes"; the age of the
+        cells, filled by the application, never required; a placeholder of the value of a header of the list."""
+        r = find(self.data, f'{P}.R25')
+        self.assertEqual(r['text'], en(f'Sample step of the forms of version 3, with the extra {{{P}.V1}}'))
+        v10, v11, v12, v13 = r['values']
+        self.assertEqual(v10, {'id': f'{P}.V10', 'type': 'number', 'unit': None, 'unitBySetting': 'depth', 'required': True,
+                               'label': None})
+        self.assertEqual(v11, {'id': f'{P}.V11', 'type': 'number', 'unit': None, 'unitBySetting': 'weight',
+                               'required': False, 'label': en('Sample weight')})
+        self.assertEqual(v12, {'id': f'{P}.V12', 'type': 'hoursAndMinutes', 'unit': None, 'required': False, 'label': None,
+                               'limits': [und(6)]})
+        self.assertEqual(v13, {'id': f'{P}.V13', 'type': 'cellAgeFromInstallation', 'unit': 'months', 'required': False,
+                               'perCell': True, 'label': None})
+        self.assertEqual([list(v) for v in (v10, v13)], [['id', 'type', 'unit', 'unitBySetting', 'required', 'label'],
+                                                         ['id', 'type', 'unit', 'required', 'perCell', 'label']])
+        self.assertNotIn('questions', r)   # Q6 is the marker of the limit of V12, not a question of the row
+
+    def test_a_limit_that_decides_its_side_alone(self):
+        for word, side in (('above', 'high'), ('below', 'low')):
+            with self.subTest(word), Folder() as f:
+                f.replace('sample-unit.md', 'Limit V2: warning when above 7 bar', f'Limit V2: warning when at ? (Q2) or {word} 7 bar')
+                lim = find(f.json('sample-unit.md'), f'{P}.V2')['limits'][0]
+                self.assertEqual({k: lim[k] for k in ('level', 'side', 'numberRaises', 'number', 'unit')},
+                                 {'level': 'warning', 'side': side, 'numberRaises': und(2), 'number': '7', 'unit': 'bar'})
 
     def test_placeholders_roles_and_durations_per_role(self):
         r = find(self.data, f'{P}.R8')
@@ -510,16 +544,31 @@ class Refusals(unittest.TestCase):
                   '- Shown: 1 decimals, cut\n  - Origin: PROPOSED\n- Arnaud:\n\n### Part WP2',
                   '"Shown" on a part')
 
+    def by_check(self, name, a, b, part):
+        """A sheet that "sheet.py check" refuses for one part, at the line changed: nothing is written."""
+        with Folder() as f:
+            line = f.replace(name, a, b)
+            msg = self.refused(f, name, 1, '"sheet.py check" refuses the sheet')
+            self.assertIn(f'{f.path / name}:{line}: check {part}', msg)
+            return msg
+
     def test_limit_in_another_unit(self):
-        self.case('sample-unit.md', 'Limit V2: warning when above 7 bar', 'Limit V2: warning when above 7 mV',
-                  'a limit in mV of something in bar')
-        self.case('cell-types.md', '- Limit: critical when below 41 %', '- Limit: critical when below 41 mV',
-                  'a limit in mV of something in %')
+        # Decision D47 (12): check 29 (limit-unit) of sheet.py refuses it, before the generator reads the sheet.
+        self.by_check('sample-unit.md', 'Limit V2: warning when above 7 bar', 'Limit V2: warning when above 7 mV', '29.limit-unit')
+        self.by_check('cell-types.md', '- Limit: critical when below 41 %', '- Limit: critical when below 41 mV', '29.limit-unit')
+        msg = self.by_check('sample-unit.md', '- Limit V6: none', '- Limit V6: info when below 7 mV\n  - Origin: PROPOSED',
+                            '29.limit-unit')
+        self.assertIn('a limit in mV of V6, which holds a number without unit', msg)
 
     def test_limit_with_a_number_on_a_value_without_number(self):
-        msg = self.case('sample-unit.md', '- Limit V6: none', '- Limit V6: info when below 7 mV\n  - Origin: PROPOSED',
-                        'a limit with a number on a value of type date')
-        self.assertIn('a limit in mV of something in no unit', msg)
+        # The unit of the limit left undecided, so that no check of the sheets refuses it: the generator does.
+        for at, line, words in (('- Limit V6: none', '- Limit V6: info when below 7 ? (Q4)\n  - Origin: PROPOSED', 'date'),
+                                ('- Limit V12: ? (Q6)', '- Limit V12: info when below 7 ? (Q6)\n  - Origin: PROPOSED',
+                                 'hours and minutes'),
+                                ('- Limit V13: none', '- Limit V13: warning when above 7 months\n  - Origin: PROPOSED',
+                                 'cell age from installation')):
+            with self.subTest(words):
+                self.case('sample-unit.md', at, line, f'a limit with a number on a value of type {words}')
 
     def test_zero(self):
         self.case('sample-unit.md', '- Duration: 11 min, minimum', '- Duration: 0 min, minimum', 'the duration is zero')
@@ -568,9 +617,9 @@ class Refusals(unittest.TestCase):
                          'the placeholder {Limit}: a name of small letters')
 
     def test_what_a_part_holds(self):
-        self.case('cell-types.md', 'Holds: number, mV, required', 'Holds: choice, none, required',
-                  '"Holds: choice": the format carries no part that holds a choice or a battery')
-        self.case('cell-types.md', 'Holds: number, mV, required', 'Holds: battery B1, V, required', '"Holds: battery B1"')
+        # Decision D47 (18): what a part holds is a list of its own, the types of the format; check 4 refuses another.
+        self.by_check('cell-types.md', 'Holds: number, mV, required', 'Holds: choice, none, required', '4.grammar')
+        self.by_check('cell-types.md', 'Holds: number, mV, required', 'Holds: battery B1, V, required', '4.grammar')
         self.case('cell-types.md', '- Holds: number, mV\n- Formula: WP1', '- Holds: number, mV, required\n- Formula: WP1',
                   '"required" on a part filled by the application')
         self.case('cell-types.md', 'Holds: number, mV, required', 'Holds: number, mV',
@@ -775,7 +824,7 @@ class CorrectionRound(unittest.TestCase):
     the findings 1 and 2 fail on the generator as reviewed (b5ffa93); the cases of S3, of a plain "none" with
     Hardware and of one question named twice pin what it already did (each fails when its refusal is taken
     out of a copy of the generator)."""
-    refused, case = Refusals.refused, Refusals.case
+    refused, case, by_check = Refusals.refused, Refusals.case, Refusals.by_check
 
     # ---------------------------------------------------------------- M1
     def test_m1_a_cell_written_with_a_leading_zero(self):
@@ -944,8 +993,29 @@ class CorrectionRound(unittest.TestCase):
         self.case('sample-unit.md', '- Id: sample-unit', '- Id: app-texts', 'the identifier of another file')
 
     def test_s3_a_column_limit_in_another_unit(self):
-        self.case('sample-unit.md', '- Limit: info when below 7 mV\n  - Origin: PROPOSED\n- Printed limit',
-                  '- Limit: info when below 7 bar\n  - Origin: PROPOSED\n- Printed limit', 'a limit in bar of something in mV')
+        Refusals.by_check(self, 'sample-unit.md', '- Limit: info when below 7 mV\n  - Origin: PROPOSED\n- Printed limit',
+                          '- Limit: info when below 7 bar\n  - Origin: PROPOSED\n- Printed limit', '29.limit-unit')
+        # Decision D47 (12): a limit of a column that shows a part, in another unit than that part of cell-types.md.
+        Refusals.by_check(self, 'sample-unit.md', 'or above 23 mV', 'or above 23 bar', '29.limit-unit')
+
+    def test_the_unit_of_a_column_that_shows_a_part_is_compared_by_the_generator_too(self):
+        """Decision D29: the generator never writes a file the decoder refuses, also if sheet.py did not refuse it:
+        here checks 1 to 28 only run, and the generator refuses the unit of the column C1 against WP1 itself."""
+        with Folder() as f:
+            line = f.replace('sample-unit.md', 'or above 23 mV', 'or above 23 bar')
+            g = gen.Generator(f.path / 'sample-unit.md', ROOT, QUESTIONS)
+            g.s.check = lambda: sheet.Sheet.check(g.s, upto=28)
+            with self.assertRaises(gen.Refused) as e:
+                g.generate()
+            self.assertIn(f':{line}: refused: a limit in bar of something in mV', e.exception.message())
+
+    def test_the_limits_of_a_column_without_cell_types(self):
+        """Without cell-types.md the unit of a column that shows a part is "not checked" by sheet.py and not
+        compared here: the decoder compares it across the files."""
+        with Folder() as f:
+            (f.path / 'cell-types.md').unlink()
+            c1 = find(f.json('sample-unit.md'), f'{P}.C1')
+            self.assertEqual(c1['limits'][0]['number'], '23')
 
     def test_s3_strings_of_printed_words_and_of_references(self):
         """Printed words resolve in the transcription of their source, which a test cannot change: the address
