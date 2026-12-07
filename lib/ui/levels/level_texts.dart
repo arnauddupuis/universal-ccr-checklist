@@ -24,7 +24,8 @@ import '../common/notice_box.dart';
 /// Held here until the frame gives one shared helper (D44 (o)): task H asks
 /// the main session to move it to `lib/ui/common`.
 String phoneDecimalMark(BuildContext context) {
-  final phone = View.of(context).platformDispatcher.locale;
+  final dispatcher = View.of(context).platformDispatcher;
+  final phone = dispatcher.locales.firstOrNull ?? dispatcher.locale;
   final symbols =
       numberFormatSymbols[Intl.canonicalizedLocale(phone.toString())] ??
       numberFormatSymbols[phone.languageCode];
