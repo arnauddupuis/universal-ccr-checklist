@@ -1,0 +1,886 @@
+// The methods of the layer that milestone M4 needs (decision D40): the
+// units, the cells, the settings of the diver's data, the memory of the cell
+// notifications and the change signal, on a file of this machine, with no
+// device. Every value is an invented TEST FIXTURE (support.dart): no limit,
+// level, date or text of a real rebreather.
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sqlite3/sqlite3.dart' as raw;
+import 'package:universal_ccr_checklist/core/dates/calendar_date.dart';
+import 'package:universal_ccr_checklist/core/numbers/exact_decimal.dart';
+import 'package:universal_ccr_checklist/data/db/local_database.dart';
+import 'package:universal_ccr_checklist/data/db/manufacture_date.dart';
+
+import 'support.dart';
+
+/// Throws a [RefusalException] for [refusal].
+Matcher _refused(Refusal refusal) => throwsA(
+  isA<RefusalException>().having((e) => e.refusal, 'refusal', refusal),
+);
+
+/// Throws a [ConstraintViolationException] of [kind].
+Matcher _constraint(ConstraintKind kind) => throwsA(
+  isA<ConstraintViolationException>().having((e) => e.kind, 'kind', kind),
+);
+
+/// An invented day.
+CalendarDate _day(int month, int day) => CalendarDate(2026, month, day);
+
+/// A second unit of the invented model of [s], with no cell and no run.
+Future<int> _secondUnit(LocalDatabase db, Seeded s, {String name = 'B'}) =>
+    db.addUnit(NewUnit(modelId: s.modelId, name: name, cellCount: 3));
+
+/// A database of a test with the invented data of [seed].
+Future<(LocalDatabase, Seeded)> _seeded() async {
+  final db = await openIn(testFolder());
+  addTearDown(db.close);
+  return (db, await seed(db));
+}
+
+void main() {
+  group('the settings of the diver\'s data', () {
+    test(
+      'PLAT-11 "Units: a setting, Metric or Imperial." CHK-01a "Settings '
+      'with the user\'s name, its owned CCR units and default one (if only '
+      'one unit is owned it is the default one), the possibility to select '
+      'dark/light/system mode, the units (Metric / Imperial) and the '
+      'language.": the name and Metric or Imperial are stored in the file '
+      'and read back after it is reopened; a new file holds none of them, '
+      'not even a measurement system (REQUIREMENTS.md gives no default)',
+      () async {
+        final dir = testFolder();
+        var db = await openIn(dir);
+        expect(await db.diverSettings(), const DiverSettings());
+        await db.setDiverName('Invented diver');
+        await db.setMeasurementSystem(MeasurementSystem.imperial);
+        await db.close();
+        db = await openIn(dir);
+        addTearDown(db.close);
+        expect(
+          await db.diverSettings(),
+          const DiverSettings(
+            diverName: 'Invented diver',
+            measurementSystem: MeasurementSystem.imperial,
+          ),
+        );
+        await db.setMeasurementSystem(MeasurementSystem.metric);
+        expect(
+          (await db.diverSettings()).measurementSystem,
+          MeasurementSystem.metric,
+        );
+      },
+    );
+
+    test('an emptied name is stored as none; a name that the database cannot '
+        'store as given is refused before anything is written', () async {
+      final (db, _) = await _seeded();
+      await db.setDiverName('Invented diver');
+      await db.setDiverName('');
+      expect((await db.diverSettings()).diverName, isNull);
+      await db.setDiverName('Invented diver');
+      await db.setDiverName(null);
+      expect((await db.diverSettings()).diverName, isNull);
+      await db.setDiverName('Invented diver');
+      expect(() => db.setDiverName('\uD800'), throwsArgumentError);
+      expect(() => db.setDiverName('﻿x'), throwsArgumentError);
+      expect((await db.diverSettings()).diverName, 'Invented diver');
+    });
+  });
+
+  group('the default unit (decision D40 (c))', () {
+    test('CHK-01c "its owned CCR units and default one (if only one unit is '
+        'owned it is the default one)": with one unit it is the default, '
+        'whatever was chosen; with several, the one the diver chose; with '
+        'none chosen, the unit created first', () async {
+      final db = await openIn(testFolder());
+      addTearDown(db.close);
+      expect(await db.defaultUnit(), isNull);
+      final s = await seed(db);
+      expect((await db.defaultUnit())!.id, s.unitId);
+      final b = await _secondUnit(db, s);
+      expect((await db.defaultUnit())!.id, s.unitId, reason: 'first created');
+      await db.chooseDefaultUnit(b);
+      expect((await db.diverSettings()).chosenDefaultUnitId, b);
+      expect((await db.defaultUnit())!.id, b);
+      await db.chooseDefaultUnit(null);
+      expect((await db.defaultUnit())!.id, s.unitId);
+      await db.chooseDefaultUnit(b);
+      // The only unit that is not archived is the default one.
+      await db.archiveUnit(b, _day(2, 1));
+      expect((await db.defaultUnit())!.id, s.unitId);
+      await db.unarchiveUnit(b);
+      expect((await db.defaultUnit())!.id, b);
+    });
+
+    test('the chosen unit archived or deleted: the unit created first; every '
+        'unit archived: none; an archived unit is not chosen; a unit that '
+        'does not exist is not chosen', () async {
+      final (db, s) = await _seeded();
+      final b = await _secondUnit(db, s);
+      final c = await _secondUnit(db, s, name: 'C');
+      await db.chooseDefaultUnit(c);
+      await db.archiveUnit(c, _day(2, 1));
+      expect((await db.defaultUnit())!.id, s.unitId);
+      await db.unarchiveUnit(c);
+      await db.deleteUnit(c);
+      expect((await db.diverSettings()).chosenDefaultUnitId, isNull);
+      expect((await db.defaultUnit())!.id, s.unitId);
+      await db.archiveUnit(b, _day(2, 1));
+      await expectLater(
+        db.chooseDefaultUnit(b),
+        _refused(Refusal.archivedUnit),
+      );
+      await expectLater(db.chooseDefaultUnit(999), throwsStateError);
+      await db.archiveUnit(s.unitId, _day(2, 1));
+      expect(await db.defaultUnit(), isNull);
+    });
+  });
+
+  group('units', () {
+    test('CHK-01b "its owned CCR units": the units of the diver, each with its '
+        'model, name, number of cells and options. CELL-04 "The number of '
+        'cells is mostly defined by the model: the vast majority of CCR '
+        'models have 3 O2 cells, but some models like the rEvo *can* have 5." '
+        'CELL-05a "The O2ptima CM exists with 3 or 4 cells: we support both, '
+        'as both exist in the real world.": a unit takes each number of cells '
+        'its model allows (an invented model of 3 or 4), never another one, '
+        'at its creation and when it is corrected', () async {
+      final (db, s) = await _seeded();
+      final four = await db.addUnit(
+        NewUnit(modelId: s.modelId, name: 'Four', cellCount: 4),
+      );
+      expect((await db.unit(four))!.cellCount, 4);
+      expect((await db.unit(s.unitId))!.cellCount, 3);
+      await expectLater(
+        db.addUnit(NewUnit(modelId: s.modelId, name: 'Five', cellCount: 5)),
+        _constraint(ConstraintKind.foreignKey),
+      );
+      await db.correctUnit(four, UnitCorrection(cellCount: 3));
+      expect((await db.unit(four))!.cellCount, 3);
+      await expectLater(
+        db.correctUnit(four, UnitCorrection(cellCount: 5)),
+        _constraint(ConstraintKind.foreignKey),
+      );
+      expect(
+        [for (final u in await db.units()) u.name],
+        ['My invented unit', 'Four'],
+      );
+    });
+
+    test('a unit is corrected in one transaction: its name always, also '
+        'while a checklist is in progress; its number of cells and its '
+        'options within its model, and not while a checklist is in '
+        'progress', () async {
+      final (db, s) = await _seeded();
+      await db.correctUnit(
+        s.unitId,
+        UnitCorrection(name: 'Renamed', cellCount: 4, hardwareOptions: {}),
+      );
+      var unit = (await db.unit(s.unitId))!;
+      expect(unit.name, 'Renamed');
+      expect(unit.cellCount, 4);
+      expect(unit.hardwareOptions, isEmpty);
+      // An option of no model, then a name that is empty: nothing written.
+      await expectLater(
+        db.correctUnit(
+          s.unitId,
+          UnitCorrection(name: 'Other', hardwareOptions: {'not-an-option'}),
+        ),
+        _constraint(ConstraintKind.foreignKey),
+      );
+      await expectLater(
+        db.correctUnit(s.unitId, UnitCorrection(name: '')),
+        _constraint(ConstraintKind.check),
+      );
+      expect((await db.unit(s.unitId))!.name, 'Renamed');
+      final run = await startInventedRun(db, s);
+      await db.correctUnit(s.unitId, UnitCorrection(name: 'During'));
+      await expectLater(
+        db.correctUnit(s.unitId, UnitCorrection(cellCount: 3)),
+        _refused(Refusal.runInProgress),
+      );
+      await expectLater(
+        db.correctUnit(
+          s.unitId,
+          UnitCorrection(hardwareOptions: {'invented-option'}),
+        ),
+        _refused(Refusal.runInProgress),
+      );
+      // The same number and options are no change.
+      await db.correctUnit(
+        s.unitId,
+        UnitCorrection(cellCount: 4, hardwareOptions: {}),
+      );
+      await db.cancelRun(run);
+      await db.correctUnit(
+        s.unitId,
+        UnitCorrection(cellCount: 3, hardwareOptions: {'invented-option'}),
+      );
+      unit = (await db.unit(s.unitId))!;
+      expect(unit.name, 'During');
+      expect(unit.cellCount, 3);
+      expect(unit.hardwareOptions, {'invented-option'});
+      await expectLater(
+        db.correctUnit(999, UnitCorrection(name: 'x')),
+        throwsStateError,
+      );
+    });
+
+    test('the number of cells does not go below an installed cell; a removed '
+        'cell does not hold it (decision D40 (a))', () async {
+      final (db, s) = await _seeded();
+      await db.correctUnit(s.unitId, UnitCorrection(cellCount: 4));
+      final fourth = await db.addCell(
+        NewCell(unitId: s.unitId, cellTypeId: s.cellTypeId, position: 4),
+      );
+      await expectLater(
+        db.correctUnit(s.unitId, UnitCorrection(cellCount: 3)),
+        _refused(Refusal.cellBeyondCount),
+      );
+      await db.setCellRemovalDate(fourth, _day(2, 1));
+      await db.correctUnit(s.unitId, UnitCorrection(cellCount: 3));
+      expect((await db.unit(s.unitId))!.cellCount, 3);
+      await expectLater(
+        db.clearCellRemovalDate(fourth),
+        _refused(Refusal.cellBeyondCount),
+      );
+    });
+
+    test('a unit on which no checklist was started is deleted with its '
+        'cells, options, archive mark and remembered notifications; one with '
+        'a run, in progress or recorded, is refused and can be archived '
+        '(decision D40 (d))', () async {
+      final (db, s) = await _seeded();
+      final b = await _secondUnit(db, s);
+      final cell = await db.addCell(
+        NewCell(unitId: b, cellTypeId: s.cellTypeId, position: 1),
+      );
+      await db.rememberCellNotification(
+        CellNotification(
+          cellId: cell,
+          levelKey: 'invented-level',
+          nearingStart: _day(11, 1),
+          state: NotificationState.shown,
+        ),
+      );
+      await db.archiveUnit(b, _day(2, 1));
+      await db.deleteUnit(b);
+      expect(await db.unit(b), isNull);
+      expect(await db.cell(cell), isNull);
+      expect(await db.cellNotifications(), isEmpty);
+      await expectLater(db.deleteUnit(b), throwsStateError);
+
+      final run = await startInventedRun(db, s);
+      await expectLater(
+        db.deleteUnit(s.unitId),
+        _refused(Refusal.recordedRuns),
+      );
+      await db.completeRun(run);
+      await expectLater(
+        db.deleteUnit(s.unitId),
+        _refused(Refusal.recordedRuns),
+      );
+      await db.archiveUnit(s.unitId, _day(2, 1));
+      expect((await db.unit(s.unitId))!.archived, isTrue);
+      expect(await db.runsOf(s.unitId), hasLength(1));
+    });
+
+    test('a unit is archived with its date, once; not while a checklist is '
+        'in progress on it; no run starts on it; taken out of the archive, '
+        'it runs again', () async {
+      final (db, s) = await _seeded();
+      final run = await startInventedRun(db, s);
+      await expectLater(
+        db.archiveUnit(s.unitId, _day(2, 1)),
+        _refused(Refusal.runInProgress),
+      );
+      await db.cancelRun(run);
+      await db.archiveUnit(s.unitId, _day(2, 1));
+      await db.archiveUnit(s.unitId, _day(3, 1));
+      expect((await db.unit(s.unitId))!.archivedOn, _day(2, 1));
+      expect((await db.units()).single.archived, isTrue);
+      await expectLater(
+        startInventedRun(db, s),
+        _refused(Refusal.archivedUnit),
+      );
+      await db.unarchiveUnit(s.unitId);
+      expect((await db.unit(s.unitId))!.archivedOn, isNull);
+      await startInventedRun(db, s);
+      await expectLater(db.archiveUnit(999, _day(2, 1)), throwsStateError);
+      await expectLater(db.unarchiveUnit(999), throwsStateError);
+    });
+  });
+
+  group('cells', () {
+    test('CELL-01 "Every cell has its own identity." Two cells of one type, '
+        'with the same dates, at two positions, are two cells, each read by '
+        'its own identifier', () async {
+      final (db, s) = await _seeded();
+      final other = await db.addCell(
+        NewCell(
+          unitId: s.unitId,
+          cellTypeId: s.cellTypeId,
+          position: 2,
+          installationDate: CalendarDate(2026, 1, 1),
+        ),
+      );
+      final one = (await db.cell(s.cellId))!;
+      final two = (await db.cell(other))!;
+      expect(one.id, isNot(two.id));
+      expect(one.cellTypeId, two.cellTypeId);
+      expect(one.installationDate, two.installationDate);
+      expect([one.position, two.position], [1, 2]);
+      expect(await db.cell(999), isNull);
+    });
+
+    test('CELL-02 "A cell records its manufacture date as well as its '
+        'installation date." CELL-22 "On my cells the manufacture date is '
+        'just a year and a month, with no day (for example `2026-08`).": '
+        'both dates are kept, the manufacture date with or without a day, '
+        'and each may be empty', () async {
+      final (db, s) = await _seeded();
+      final month = await db.addCell(
+        NewCell(
+          unitId: s.unitId,
+          cellTypeId: s.cellTypeId,
+          position: 2,
+          manufactureDate: ManufactureDate.tryParse('2026-08'),
+          installationDate: CalendarDate(2026, 9, 1),
+        ),
+      );
+      final day = await db.addCell(
+        NewCell(
+          unitId: s.unitId,
+          cellTypeId: s.cellTypeId,
+          position: 3,
+          manufactureDate: ManufactureDate.day(CalendarDate(2026, 8, 15)),
+        ),
+      );
+      final m = (await db.cell(month))!;
+      expect(m.manufactureDate!.format(), '2026-08');
+      expect(m.manufactureDate!.day, isNull);
+      expect(m.installationDate, CalendarDate(2026, 9, 1));
+      final d = (await db.cell(day))!;
+      expect(d.manufactureDate!.format(), '2026-08-15');
+      expect(d.installationDate, isNull);
+      // Corrected: the dates of a cell can always be corrected, also to a
+      // month without a day.
+      await db.correctCell(
+        day,
+        cellTypeId: s.cellTypeId,
+        position: 3,
+        manufactureDate: ManufactureDate.tryParse('2025-12'),
+        installationDate: CalendarDate(2026, 1, 3),
+      );
+      expect((await db.cell(day))!.manufactureDate!.format(), '2025-12');
+      expect((await db.cell(day))!.installationDate, CalendarDate(2026, 1, 3));
+    });
+
+    test('CELL-03 "A cell does not need to record which device reads it '
+        '(controller or backup)." The table of the cells holds no column for '
+        'the device that reads it', () async {
+      final dir = testFolder();
+      final db = await openIn(dir);
+      await db.close();
+      final file = raw.sqlite3.open(databaseFile(dir).path);
+      addTearDown(file.close);
+      expect(
+        [
+          for (final r in file.select(
+            "SELECT name FROM pragma_table_info('cells')",
+          ))
+            r['name'],
+        ],
+        [
+          'id',
+          'unit_id',
+          'cell_type_id',
+          'position',
+          'manufacture_date',
+          'installation_date',
+          'removal_date',
+        ],
+      );
+    });
+
+    test('CELL-20 "A cell does not change position and does not move to '
+        'another unit, not in the first version (technically possible but '
+        'highly unlikely).": a cell is never moved to another unit, and once '
+        'a recorded value points to it its position and its type are not '
+        'corrected (decision D40 (f)); its dates still are', () async {
+      final (db, s) = await _seeded();
+      final run = await startInventedRun(db, s);
+      await db.saveValue(
+        run,
+        'invented.R1',
+        'mv-air',
+        subject: CellSubject(s.cellId),
+        number: ExactDecimal.parse('9.10'),
+      );
+      await db.cancelRun(run);
+      final closed = await closedRun(db, s, aborted: false);
+      expect(closed, isPositive);
+      Future<void> correct({int position = 1, int? type}) => db.correctCell(
+        s.cellId,
+        cellTypeId: type ?? s.cellTypeId,
+        position: position,
+        manufactureDate: null,
+        installationDate: CalendarDate(2025, 12, 1),
+      );
+      await expectLater(
+        correct(position: 2),
+        _refused(Refusal.valuesPointToCell),
+      );
+      final otherType = await db.addCellType(
+        typeKey: 'invented-other-type',
+        technology: CellTechnology.galvanic,
+        levels: const [],
+      );
+      await expectLater(
+        correct(type: otherType),
+        _refused(Refusal.valuesPointToCell),
+      );
+      await correct();
+      final cell = (await db.cell(s.cellId))!;
+      expect(cell.position, 1);
+      expect(cell.unitId, s.unitId);
+      expect(cell.installationDate, CalendarDate(2025, 12, 1));
+    });
+
+    test('a cell no value points to: its type and its position are corrected '
+        '(a mistake when it was typed), within its unit, never onto an '
+        'installed cell, and not while a checklist is in progress; its dates '
+        'are corrected also then', () async {
+      final (db, s) = await _seeded();
+      final otherType = await db.addCellType(
+        typeKey: 'invented-other-type',
+        technology: CellTechnology.solidState,
+        levels: const [],
+      );
+      final cell = await db.addCell(
+        NewCell(unitId: s.unitId, cellTypeId: s.cellTypeId, position: 2),
+      );
+      Future<void> correct({
+        int position = 2,
+        int? type,
+        CalendarDate? installed,
+      }) => db.correctCell(
+        cell,
+        cellTypeId: type ?? s.cellTypeId,
+        position: position,
+        manufactureDate: null,
+        installationDate: installed,
+      );
+      await correct(position: 3, type: otherType);
+      expect((await db.cell(cell))!.position, 3);
+      expect((await db.cell(cell))!.cellTypeId, otherType);
+      await expectLater(
+        correct(position: 1),
+        _refused(Refusal.secondInstalledCell),
+      );
+      await expectLater(
+        correct(position: 4),
+        _refused(Refusal.cellBeyondCount),
+      );
+      await expectLater(
+        correct(type: 999),
+        _constraint(ConstraintKind.foreignKey),
+      );
+      final run = await startInventedRun(db, s);
+      await expectLater(correct(), _refused(Refusal.runInProgress));
+      await correct(position: 3, type: otherType, installed: _day(1, 1));
+      expect((await db.cell(cell))!.installationDate, _day(1, 1));
+      await db.cancelRun(run);
+      // An installation date after the removal date is refused.
+      await db.setCellRemovalDate(cell, _day(1, 10));
+      await expectLater(
+        correct(position: 3, type: otherType, installed: _day(1, 20)),
+        _constraint(ConstraintKind.check),
+      );
+      await expectLater(
+        db.correctCell(
+          999,
+          cellTypeId: s.cellTypeId,
+          position: 1,
+          manufactureDate: null,
+          installationDate: null,
+        ),
+        throwsStateError,
+      );
+    });
+
+    test('a removal date typed by mistake is cleared: the cell is installed '
+        'again, unless another cell is installed at its position or a '
+        'checklist is in progress', () async {
+      final (db, s) = await _seeded();
+      await db.setCellRemovalDate(s.cellId, _day(1, 5));
+      await db.clearCellRemovalDate(s.cellId);
+      expect((await db.cell(s.cellId))!.removalDate, isNull);
+      // Clearing a cell that is installed changes nothing.
+      await db.clearCellRemovalDate(s.cellId);
+      final newer = await db.changeCell(
+        s.unitId,
+        1,
+        cellTypeId: s.cellTypeId,
+        date: _day(1, 6),
+      );
+      await expectLater(
+        db.clearCellRemovalDate(s.cellId),
+        _refused(Refusal.secondInstalledCell),
+      );
+      await db.setCellRemovalDate(newer, _day(1, 7));
+      final run = await startInventedRun(db, s);
+      await expectLater(
+        db.clearCellRemovalDate(s.cellId),
+        _refused(Refusal.runInProgress),
+      );
+      await db.cancelRun(run);
+      await db.clearCellRemovalDate(s.cellId);
+      expect((await db.cell(s.cellId))!.removalDate, isNull);
+      await expectLater(db.clearCellRemovalDate(999), throwsStateError);
+    });
+
+    test('CELL-19 "Cells are changed one by one: we are not supposed to '
+        'change all cells at the same time.": a change of cell is about one '
+        'position, in one transaction: the cell in place gets its removal '
+        'date and the new cell its installation date, the same day '
+        '(decision D40 (e)); the other positions do not change', () async {
+      final (db, s) = await _seeded();
+      final second = await db.addCell(
+        NewCell(
+          unitId: s.unitId,
+          cellTypeId: s.cellTypeId,
+          position: 2,
+          installationDate: CalendarDate(2026, 1, 1),
+        ),
+      );
+      final newCell = await db.changeCell(
+        s.unitId,
+        1,
+        cellTypeId: s.cellTypeId,
+        date: _day(3, 4),
+        manufactureDate: ManufactureDate.tryParse('2026-02'),
+      );
+      final old = (await db.cell(s.cellId))!;
+      final now = (await db.cell(newCell))!;
+      expect(old.removalDate, _day(3, 4));
+      expect(now.installationDate, _day(3, 4));
+      expect(now.removalDate, isNull);
+      expect(now.position, 1);
+      expect(now.manufactureDate!.format(), '2026-02');
+      expect((await db.cell(second))!.removalDate, isNull);
+      expect(
+        [for (final c in await db.cellsInstalledAt(s.unitId, _day(3, 4))) c.id],
+        [newCell, second],
+      );
+    });
+
+    test(
+      'a change of cell that fails writes nothing: a type that does not '
+      'exist, a day before the installation of the cell in place, a '
+      'position the unit does not have, a run in progress, a unit that '
+      'does not exist; at an empty position it installs the new cell',
+      () async {
+        final (db, s) = await _seeded();
+        Future<List<CellRow>> cells() => db.cellsOf(s.unitId);
+        final before = await cells();
+        await expectLater(
+          db.changeCell(s.unitId, 1, cellTypeId: 999, date: _day(3, 4)),
+          _constraint(ConstraintKind.foreignKey),
+        );
+        await expectLater(
+          db.changeCell(
+            s.unitId,
+            1,
+            cellTypeId: s.cellTypeId,
+            date: CalendarDate(2025, 12, 31),
+          ),
+          _constraint(ConstraintKind.check),
+        );
+        for (final position in [0, 4]) {
+          await expectLater(
+            db.changeCell(
+              s.unitId,
+              position,
+              cellTypeId: s.cellTypeId,
+              date: _day(3, 4),
+            ),
+            _refused(Refusal.cellBeyondCount),
+          );
+        }
+        final run = await startInventedRun(db, s);
+        await expectLater(
+          db.changeCell(
+            s.unitId,
+            1,
+            cellTypeId: s.cellTypeId,
+            date: _day(3, 4),
+          ),
+          _refused(Refusal.runInProgress),
+        );
+        await db.cancelRun(run);
+        await expectLater(
+          db.changeCell(999, 1, cellTypeId: s.cellTypeId, date: _day(3, 4)),
+          throwsStateError,
+        );
+        expect(await cells(), before);
+        final third = await db.changeCell(
+          s.unitId,
+          3,
+          cellTypeId: s.cellTypeId,
+          date: _day(3, 4),
+        );
+        expect((await cells()).map((c) => c.id), [
+          ...before.map((c) => c.id),
+          third,
+        ]);
+      },
+    );
+
+    test('the cells installed in a unit at a date: installed on or before '
+        'it (or with no installation date), not removed on or before it; '
+        'on the day of a change, the new cell', () async {
+      final (db, s) = await _seeded();
+      final undated = await db.addCell(
+        NewCell(unitId: s.unitId, cellTypeId: s.cellTypeId, position: 2),
+      );
+      final newCell = await db.changeCell(
+        s.unitId,
+        1,
+        cellTypeId: s.cellTypeId,
+        date: _day(3, 4),
+      );
+      Future<List<int>> at(CalendarDate date) async => [
+        for (final c in await db.cellsInstalledAt(s.unitId, date)) c.id,
+      ];
+      expect(await at(CalendarDate(2025, 12, 31)), [undated]);
+      expect(await at(_day(1, 1)), [s.cellId, undated]);
+      expect(await at(_day(3, 3)), [s.cellId, undated]);
+      expect(await at(_day(3, 4)), [newCell, undated]);
+      expect(await at(_day(12, 31)), [newCell, undated]);
+    });
+
+    test(
+      'how many recorded checklists hold values of a cell dated before a '
+      'date (decision D40 (g)): completed and aborted runs only, each once',
+      () async {
+        final (db, s) = await _seeded();
+        // Each closed run of the fixture is dated 2026-01-02 and holds a value
+        // of the cell of the seed.
+        await closedRun(db, s, aborted: false);
+        await closedRun(db, s, aborted: true);
+        final open = await startInventedRun(db, s);
+        await db.saveValue(
+          open,
+          'invented.R1',
+          'mv-air',
+          subject: CellSubject(s.cellId),
+          number: ExactDecimal.parse('9.10'),
+        );
+        expect(
+          await db.closedRunsWithValuesOfCellBefore(s.cellId, _day(1, 3)),
+          2,
+        );
+        expect(
+          await db.closedRunsWithValuesOfCellBefore(s.cellId, _day(1, 2)),
+          0,
+        );
+        final other = await db.addCell(
+          NewCell(unitId: s.unitId, cellTypeId: s.cellTypeId, position: 2),
+        );
+        expect(
+          await db.closedRunsWithValuesOfCellBefore(other, _day(12, 1)),
+          0,
+        );
+      },
+    );
+  });
+
+  group('the memory of the cell notifications (decision D40 (l))', () {
+    CellNotification note(
+      int cellId, {
+      String level = 'invented-level',
+      CalendarDate? day,
+      NotificationState state = NotificationState.scheduled,
+    }) => CellNotification(
+      cellId: cellId,
+      levelKey: level,
+      nearingStart: day ?? _day(11, 1),
+      state: state,
+    );
+
+    test('a cell, a limit and a day are one entry, with an identifier of its '
+        'own between 1 and the largest 32-bit integer, the same when it is '
+        'written over; once shown it is never scheduled again', () async {
+      final (db, s) = await _seeded();
+      final id = await db.rememberCellNotification(note(s.cellId));
+      expect(id, inInclusiveRange(1, 0x7FFFFFFF));
+      expect(await db.rememberCellNotification(note(s.cellId)), id);
+      final other = await db.rememberCellNotification(
+        note(s.cellId, day: _day(11, 2)),
+      );
+      expect(other, isNot(id));
+      expect(
+        await db.rememberCellNotification(
+          note(s.cellId, state: NotificationState.shown),
+        ),
+        id,
+      );
+      await expectLater(
+        db.rememberCellNotification(note(s.cellId)),
+        _refused(Refusal.shownAlready),
+      );
+      expect(await db.cellNotificationsOf(s.cellId), [
+        CellNotification(
+          id: id,
+          cellId: s.cellId,
+          levelKey: 'invented-level',
+          nearingStart: _day(11, 1),
+          state: NotificationState.shown,
+        ),
+        CellNotification(
+          id: other,
+          cellId: s.cellId,
+          levelKey: 'invented-level',
+          nearingStart: _day(11, 2),
+          state: NotificationState.scheduled,
+        ),
+      ]);
+      await expectLater(
+        db.rememberCellNotification(note(999)),
+        _constraint(ConstraintKind.foreignKey),
+      );
+      await expectLater(
+        db.rememberCellNotification(note(s.cellId, level: '\uD800')),
+        throwsArgumentError,
+      );
+    });
+
+    test('forgetting takes the scheduled entries only, of one limit when it '
+        'is given; what was shown stays; an identifier is never given again, '
+        'not even one forgotten; a removed cell keeps its entries', () async {
+      final (db, s) = await _seeded();
+      final a = await db.rememberCellNotification(note(s.cellId));
+      await db.rememberCellNotification(
+        note(s.cellId, level: 'invented-other-level'),
+      );
+      await db.rememberCellNotification(
+        note(s.cellId, day: _day(10, 1), state: NotificationState.shown),
+      );
+      expect(
+        await db.forgetScheduledCellNotifications(
+          s.cellId,
+          levelKey: 'invented-other-level',
+        ),
+        1,
+      );
+      expect(await db.forgetScheduledCellNotifications(s.cellId), 1);
+      final left = await db.cellNotificationsOf(s.cellId);
+      expect(left.single.state, NotificationState.shown);
+      final again = await db.rememberCellNotification(note(s.cellId));
+      expect(again, greaterThan(a));
+      await db.setCellRemovalDate(s.cellId, _day(1, 9));
+      expect(await db.cellNotificationsOf(s.cellId), hasLength(2));
+      expect(await db.cellNotifications(), hasLength(2));
+      await expectLater(
+        db.forgetScheduledCellNotifications(999),
+        throwsStateError,
+      );
+    });
+  });
+
+  group('the change signal', () {
+    test('each kept write announces what it changed, once it is kept, with '
+        'its unit; a write that fails announces nothing', () async {
+      final (db, s) = await _seeded();
+      final heard = <DataChange>[];
+      final listening = db.changes().listen(heard.add);
+      addTearDown(listening.cancel);
+      Future<DataChange?> next(Future<Object?> Function() write) async {
+        // What an earlier write announced arrives first.
+        await pumpEventQueue();
+        heard.clear();
+        try {
+          await write();
+        } on Object {
+          // A refused write: what it announced is checked below.
+        }
+        await pumpEventQueue();
+        expect(heard.length, lessThanOrEqualTo(1), reason: '$heard');
+        return heard.firstOrNull;
+      }
+
+      final b = await _secondUnit(db, s);
+      Future<Object?> addCellB() =>
+          db.addCell(NewCell(unitId: b, cellTypeId: s.cellTypeId, position: 1));
+      final expected = <Future<Object?> Function(), DataChange?>{
+        () => db.setDiverName('x'): DataChange({DataArea.settings}),
+        () => db.setMeasurementSystem(MeasurementSystem.metric): DataChange({
+          DataArea.settings,
+        }),
+        () => db.chooseDefaultUnit(b): DataChange({DataArea.settings}),
+        () => db.correctUnit(b, UnitCorrection(name: 'y')): DataChange({
+          DataArea.units,
+        }, unitId: b),
+        () => db.archiveUnit(b, _day(2, 1)): DataChange({
+          DataArea.units,
+        }, unitId: b),
+        () => db.unarchiveUnit(b): DataChange({DataArea.units}, unitId: b),
+        addCellB: DataChange({DataArea.cells}, unitId: b),
+        () => db.changeCell(b, 2, cellTypeId: s.cellTypeId, date: _day(3, 1)):
+            DataChange({DataArea.cells}, unitId: b),
+        () => db.setCellRemovalDate(s.cellId, _day(3, 1)): DataChange({
+          DataArea.cells,
+        }, unitId: s.unitId),
+        () => db.clearCellRemovalDate(s.cellId): DataChange({
+          DataArea.cells,
+        }, unitId: s.unitId),
+        () => db.rememberCellNotification(
+          CellNotification(
+            cellId: s.cellId,
+            levelKey: 'k',
+            nearingStart: _day(11, 1),
+            state: NotificationState.scheduled,
+          ),
+        ): DataChange({
+          DataArea.cellNotifications,
+        }, unitId: s.unitId),
+        () => db.forgetScheduledCellNotifications(s.cellId): DataChange({
+          DataArea.cellNotifications,
+        }, unitId: s.unitId),
+        () => startInventedRun(db, s): DataChange({
+          DataArea.runs,
+        }, unitId: s.unitId),
+        // Refused: nothing is announced.
+        () => db.correctUnit(b, UnitCorrection(name: '')): null,
+        () => db.deleteUnit(s.unitId): null,
+        () => db.setDiverName('\uD800'): null,
+        () => db.deleteUnit(b): DataChange({
+          DataArea.units,
+          DataArea.cells,
+          DataArea.settings,
+          DataArea.cellNotifications,
+        }, unitId: b),
+        () => db.addCellType(
+          typeKey: 'invented-announced-type',
+          technology: CellTechnology.galvanic,
+          levels: const [],
+        ): DataChange({
+          DataArea.levels,
+        }),
+      };
+      for (final MapEntry(key: write, value: change) in expected.entries) {
+        expect(await next(write), change);
+      }
+    });
+
+    test('the signal ends when the database is closed', () async {
+      final db = await openIn(testFolder());
+      final done = Completer<void>();
+      db.changes().listen((_) {}, onDone: done.complete);
+      await db.close();
+      await done.future;
+    });
+  });
+}
