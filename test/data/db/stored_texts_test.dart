@@ -240,7 +240,7 @@ void main() {
             ),
           ),
         'reason': () => db.abortRun(run, reason: bad),
-        'edit unit': () => db.editLevel(
+        'edit unit': () async => db.editLevel(
           level,
           BoundLevel(
             level: WarningLevel.info,
@@ -249,6 +249,7 @@ void main() {
             value: ExactDecimal.parse('1'),
             unit: bad,
           ),
+          shipped: await shippedAsStored(db, level),
         ),
         // The texts of the shipped rows that the seeding writes.
         for (final field in [

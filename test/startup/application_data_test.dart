@@ -102,6 +102,32 @@ void main() {
     });
   });
 
+  test('the diver\'s data for the screens of milestone M4: the opened '
+      'database, with its settings, units and change signal, and the editor '
+      'of the levels over what the application ships; none when the folders '
+      'cannot be found', () async {
+    final location = TemporaryDatabaseLocation(_temporaryFolder());
+    final data = _data(location, inventedFiles(), RecordingLog());
+    final DiverData diver = data;
+    final opened = await data.open();
+    expect(identical(await diver.database(), opened.database), isTrue);
+    expect(identical(await diver.levelEditor(), opened.levelEditor), isTrue);
+    expect(identical(opened.levelEditor.database, opened.database), isTrue);
+    expect(identical(opened.levelEditor.content, opened.content), isTrue);
+    final database = await diver.database();
+    expect(await database.diverSettings(), const DiverSettings());
+
+    final failing = _data(_NoFolders(), inventedFiles(), RecordingLog());
+    await expectLater(
+      failing.database(),
+      throwsA(isA<ApplicationDataException>()),
+    );
+    await expectLater(
+      failing.levelEditor(),
+      throwsA(isA<ApplicationDataException>()),
+    );
+  });
+
   test('DATA-05 "The data needs to be saved locally on the device as a '
       'sqlite or json database.": the database is opened in the folder '
       'given, created when it does not exist, and seeded; the catalogue '

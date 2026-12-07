@@ -77,6 +77,25 @@ CellTypeLevel inventedLevel({
   ),
 );
 
+/// The shipped row of the level [levelId] for `LocalDatabase.editLevel`,
+/// as a TEST FIXTURE: the level as the database holds it, its cell type
+/// named by its key. Before any edit, and after a seeding, the stored row of
+/// a level is its shipped value; the tests of this layer have no shipped
+/// file. Throws a [StateError] when there is no such level.
+Future<ShippedLevelRow> shippedAsStored(LocalDatabase db, int levelId) async {
+  final level = (await db.levels()).singleWhere((l) => l.id == levelId);
+  final types = {for (final t in await db.cellTypes()) t.id: t.typeKey};
+  return ShippedLevelRow(
+    levelKey: level.levelKey,
+    scope: level.scope,
+    cellTypeKey: level.scope == LevelScope.type
+        ? types[level.cellTypeId]
+        : null,
+    quantity: level.quantity,
+    limit: level.limit,
+  );
+}
+
 /// The identifiers of the invented data of [seed].
 class Seeded {
   Seeded({

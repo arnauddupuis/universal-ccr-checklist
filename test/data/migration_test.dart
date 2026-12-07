@@ -36,6 +36,7 @@ import 'package:universal_ccr_checklist/data/format/format_model.dart'
 import 'package:universal_ccr_checklist/data/seeding/frozen_copies.dart';
 
 import 'db/generated/schema.dart';
+import 'db/kept/kept_file_test.dart' show addRowsOfVersion2;
 import 'db/run_hash_storage_test.dart' show readByTheDocument;
 import 'db/support.dart';
 import 'immutability_test.dart'
@@ -298,6 +299,60 @@ int brokenForeignKeys(File file) {
   }
 }
 
+/// Expects the rows of version 2 that the kept file of version 2 holds
+/// beside its runs (`addRowsOfVersion2` of kept/kept_file_test.dart) to
+/// stand in [file]: the settings of the diver's data, the archived unit that
+/// went back to 3 cells with a removed fourth cell and a changed first one,
+/// and a notification scheduled and one shown.
+void expectRowsOfVersion2(File file) {
+  final db = raw.sqlite3.open(file.path);
+  try {
+    final settings = db.select('SELECT * FROM diver_settings').single;
+    expect(settings['diver_name'], 'Invented diver');
+    expect(settings['measurement_system'], 'imperial');
+    expect(settings['default_unit_id'], isA<int>());
+    final archived = db
+        .select(
+          'SELECT u.id, u.cell_count, a.archived_on FROM units u '
+          'JOIN unit_archives a ON a.unit_id = u.id',
+        )
+        .single;
+    expect(archived['cell_count'], 3);
+    expect(archived['archived_on'], '2026-01-01');
+    expect(archived['id'], isNot(settings['default_unit_id']));
+    expect(
+      [
+        for (final r in db.select(
+          'SELECT position, installation_date, removal_date FROM cells '
+          'WHERE unit_id = ? ORDER BY position, id',
+          [archived['id']],
+        ))
+          '${r['position']} ${r['installation_date']} ${r['removal_date']}',
+      ],
+      [
+        '1 2025-10-01 2025-12-01',
+        '1 2025-12-01 null',
+        '4 2025-10-01 2025-11-01',
+      ],
+    );
+    expect(
+      [
+        for (final r in db.select(
+          'SELECT level_key, nearing_start, state FROM cell_notifications '
+          'ORDER BY id',
+        ))
+          '${r['level_key']} ${r['nearing_start']} ${r['state']}',
+      ],
+      [
+        'invented-level 2026-11-01 scheduled',
+        'invented-other-level 2026-06-01 shown',
+      ],
+    );
+  } finally {
+    db.close();
+  }
+}
+
 /// Each of the [count] closed runs of [db] is read from its own row, through
 /// the one entry point of a model file, with the files it froze
 /// (docs/step-7/seeding.md, "What a run freezes").
@@ -357,6 +412,7 @@ void main() {
       await expectEveryClosedRunDecodes(db, 4);
       await db.close();
       expectEveryHashedFieldHolds(file);
+      if (version >= 2) expectRowsOfVersion2(file);
       final drift = AppDriftDatabase(
         NativeDatabase(file, setup: configureConnection),
       );
@@ -368,8 +424,20 @@ void main() {
     });
   }
 
-  test('CHK-14 CHK-37 a version 1 database holding a completed and an aborted '
-      'run is reopened with its runs, its schema and its triggers', () async {
+  test('the rows of version 2 that the kept file of version 2 holds beside '
+      'its runs are written by the layer of this version as the kept file '
+      'holds them', () async {
+    final f = await makeFixture();
+    await addRowsOfVersion2(f);
+    expectRowsOfVersion2(databaseFile(f.dir));
+    final db = await openIn(f.dir);
+    await expectEveryHashMatches(db, 4);
+    await db.close();
+  });
+
+  test('CHK-14 CHK-37 a database of the current version holding a completed '
+      'and an aborted run is reopened with its runs, its schema and its '
+      'triggers', () async {
     final dir = testFolder();
     var db = await openIn(dir);
     final s = await seed(db);
@@ -379,7 +447,7 @@ void main() {
     await db.close();
 
     final file = raw.sqlite3.open(databaseFile(dir).path);
-    expect(file.userVersion, 1);
+    expect(file.userVersion, currentSchemaVersion);
     file.close();
 
     // The schema of the file is the one drift expects.
@@ -436,7 +504,7 @@ void main() {
     final upgraded = _RebuildingRuns(
       NativeDatabase(file, setup: configureConnection),
     );
-    // Opening the file runs the migration from version 1.
+    // Opening the file runs the migration from the current version.
     final foreignKeys = await upgraded
         .customSelect('PRAGMA foreign_keys')
         .getSingle();
@@ -460,7 +528,7 @@ void main() {
     // drift wrote the table again, under its own name.
     expect(rootPage(), isNot(runsBefore));
     final rawFile = raw.sqlite3.open(file.path);
-    expect(rawFile.userVersion, 2);
+    expect(rawFile.userVersion, currentSchemaVersion + 1);
     expect(rawFile.select('PRAGMA foreign_key_check'), isEmpty);
     rawFile.close();
     expect(snapshot(file), before);
@@ -512,6 +580,87 @@ void main() {
     expect(foreignKeys.data.values.single, 1);
     await db.close();
     expect(brokenForeignKeys(file), 0);
+    expect(snapshot(file), before);
+  });
+
+  test('a row that pointed to nothing before the migration is not the '
+      "migration's doing: the migration goes on and keeps it; one that the "
+      'migration itself leaves pointing to nothing still rolls it back, also '
+      'in the table of the older one', () async {
+    final f = await makeFixture();
+    final file = databaseFile(f.dir);
+    final tool = raw.sqlite3.open(file.path);
+    // A unit with a cell, that a step below deletes; made first, so that the
+    // unit deleted by the tool keeps the highest identifier and no new row
+    // takes it again.
+    tool.execute(
+      'INSERT INTO units (model_id, name, cell_count) '
+      "SELECT model_id, 'Invented unit deleted by a step', cell_count "
+      'FROM units ORDER BY id LIMIT 1',
+    );
+    final deletedByAStep = tool.lastInsertRowId;
+    // A cell of a unit deleted by a tool with the foreign keys off.
+    tool
+      ..execute(
+        'INSERT INTO cells (unit_id, cell_type_id, position) '
+        'SELECT ?, id, 1 FROM cell_types ORDER BY id LIMIT 1',
+        [deletedByAStep],
+      )
+      ..execute(
+        'INSERT INTO units (model_id, name, cell_count) '
+        "SELECT model_id, 'Invented unit deleted by a tool', cell_count "
+        'FROM units ORDER BY id LIMIT 1',
+      )
+      ..execute(
+        'INSERT INTO cells (unit_id, cell_type_id, position) '
+        'SELECT ?, id, 1 FROM cell_types ORDER BY id LIMIT 1',
+        [tool.lastInsertRowId],
+      )
+      ..execute('DELETE FROM units WHERE id = (SELECT max(id) FROM units)')
+      ..close();
+    expect(brokenForeignKeys(file), 1);
+    final before = snapshot(file);
+    final db = AppDriftDatabase(
+      NativeDatabase(file, setup: configureConnection),
+    );
+    await expectLater(
+      upgradeSchema(db, () async {
+        await db.customStatement('DELETE FROM model_cell_counts');
+      }),
+      throwsA(
+        isA<StateError>().having(
+          (e) => e.message,
+          'message',
+          contains('point to nothing'),
+        ),
+      ),
+    );
+    expect(snapshot(file), before);
+    // A row that the migration breaks in the same table as the row that
+    // already pointed to nothing, pointing to the same table: still
+    // stopped (review of the corrections, migration and schema, S1: the
+    // rows already broken are known by their row, not by their table).
+    await expectLater(
+      upgradeSchema(db, () async {
+        await db.customStatement('DELETE FROM units WHERE id = ?', [
+          deletedByAStep,
+        ]);
+      }),
+      throwsA(
+        isA<StateError>().having(
+          (e) => e.message,
+          'message',
+          allOf(contains('point to nothing'), contains('cells')),
+        ),
+      ),
+    );
+    expect(snapshot(file), before);
+    await upgradeSchema(db, () async {
+      await rebuildTable(db.createMigrator(), db.runs);
+      await recreateTriggersAndViews(db.createMigrator());
+    });
+    await db.close();
+    expect(brokenForeignKeys(file), 1);
     expect(snapshot(file), before);
   });
 

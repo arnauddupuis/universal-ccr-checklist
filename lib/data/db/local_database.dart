@@ -250,6 +250,76 @@ final class ConstraintViolationException extends LocalDatabaseException {
   String toString() => 'ConstraintViolationException(${kind.name}): $message';
 }
 
+/// Why the layer refused a change that a screen can explain (decision D40,
+/// milestone M4). Each is checked in the transaction of the change, before
+/// anything is written.
+enum Refusal {
+  /// A checklist is in progress on the unit: the type and the position of
+  /// its cells, its number of cells and its hardware options cannot change
+  /// until it is completed, aborted or cancelled (decision D40 (f)).
+  runInProgress,
+
+  /// A recorded value points to the cell: its type and its position cannot
+  /// be corrected; the cell is changed, not corrected (decision D40 (f)).
+  valuesPointToCell,
+
+  /// A checklist was recorded on the unit: it cannot be deleted, only
+  /// archived (decision D40 (d)).
+  recordedRuns,
+
+  /// The unit is archived: it is not chosen as the default unit, and no run
+  /// starts on it (decision D40 (c) and (d)).
+  archivedUnit,
+
+  /// Another cell is installed at that position of the unit: one installed
+  /// cell per position (decision D40 (a) and (e)).
+  secondInstalledCell,
+
+  /// A cell would be installed beyond the number of cells of its unit, or
+  /// the number of cells of a unit would go below the position of one of
+  /// its installed cells.
+  cellBeyondCount,
+
+  /// The level is no longer shipped by the installed application: there is
+  /// no shipped value to go back to.
+  notShipped,
+
+  /// The notification was shown already: a cell, a limit and a day notify
+  /// once (decision D40 (l)), so it is never scheduled again.
+  shownAlready,
+
+  /// The removal date of a cell would come before its installation date: a
+  /// change of the cell of a position dated before the installation of the
+  /// cell in place, a removal date before the installation, or an
+  /// installation date corrected to after the removal.
+  removalBeforeInstallation,
+
+  /// Two cells of one position of a unit would be installed on the same day
+  /// (decision D41 (b)): the life of a cell, from its installation to its
+  /// removal, would overlap the life of another cell of that position. The
+  /// day of a change belongs to both cells: the removal of one and the
+  /// installation of the next on the same day do not overlap.
+  cellsOverlap,
+
+  /// The shipped level is not decided by its sheet: its number is not
+  /// edited (decision D40 (i): "A level that the sheet has not decided cannot
+  /// be edited"; decision D41 (d)).
+  levelNotDecided,
+}
+
+/// A change was refused for a [Refusal] that a screen can explain; nothing
+/// was written.
+final class RefusalException extends LocalDatabaseException {
+  /// A change refused for [refusal], said in [message].
+  const RefusalException(this.refusal, super.message);
+
+  /// Why it was refused.
+  final Refusal refusal;
+
+  @override
+  String toString() => 'RefusalException(${refusal.name}): $message';
+}
+
 /// Why a database file is not opened (`openLocalDatabase`).
 enum DatabaseFileProblem {
   /// The file is not a SQLite database.
@@ -456,13 +526,92 @@ class UnitRow extends NewUnit {
     required super.name,
     required super.cellCount,
     required super.hardwareOptions,
+    this.archivedOn,
   });
 
   /// Its identifier.
   final int id;
 
+  /// The day the diver archived it, or null when it is not archived
+  /// (decision D40 (d): it leaves the home screen, its history stays).
+  final CalendarDate? archivedOn;
+
+  /// Whether it is archived.
+  bool get archived => archivedOn != null;
+
   @override
-  List<Object?> get _fields => [id, ...super._fields];
+  List<Object?> get _fields => [id, ...super._fields, archivedOn];
+}
+
+/// A correction of a unit (decision D40 (f)): its name always; its number
+/// of cells and its hardware options within what its model allows, and not
+/// while a checklist is in progress on it. A field left null is not changed.
+@immutable
+class UnitCorrection with _ValueEquality {
+  /// The correction; the set is copied.
+  UnitCorrection({this.name, this.cellCount, Set<String>? hardwareOptions})
+    : hardwareOptions = hardwareOptions == null
+          ? null
+          : Set.unmodifiable(hardwareOptions);
+
+  /// The new name, or null to keep it.
+  final String? name;
+
+  /// The new number of cells, or null to keep it.
+  final int? cellCount;
+
+  /// The new hardware options (the whole set), or null to keep them.
+  final Set<String>? hardwareOptions;
+
+  @override
+  List<Object?> get _fields => [name, cellCount, hardwareOptions];
+}
+
+/// The measurement system of the settings (REQUIREMENTS.md, "Platform and
+/// distribution": "Units: a setting, Metric or Imperial.").
+enum MeasurementSystem {
+  /// Metric.
+  metric('metric'),
+
+  /// Imperial.
+  imperial('imperial');
+
+  const MeasurementSystem(this.storageName);
+
+  /// The text stored in the database. Never change it.
+  final String storageName;
+}
+
+/// The settings that belong to the diver's data, kept in the database so
+/// that they travel with it (decision D40 (b)). A new database holds none:
+/// every field is null until the diver writes it.
+@immutable
+class DiverSettings with _ValueEquality {
+  /// Built by the database layer.
+  const DiverSettings({
+    this.diverName,
+    this.chosenDefaultUnitId,
+    this.measurementSystem,
+  });
+
+  /// The diver's name, or null when none is given (never empty).
+  final String? diverName;
+
+  /// The unit the diver chose as the default one, or null when none is
+  /// chosen or the chosen one was deleted. The default unit itself follows
+  /// the rule of decision D40 (c): `LocalDatabase.defaultUnit`.
+  final int? chosenDefaultUnitId;
+
+  /// Metric or Imperial; null while the diver has not chosen: REQUIREMENTS.md
+  /// gives no default ("Units: a setting, Metric or Imperial.").
+  final MeasurementSystem? measurementSystem;
+
+  @override
+  List<Object?> get _fields => [
+    diverName,
+    chosenDefaultUnitId,
+    measurementSystem,
+  ];
 }
 
 /// What a level of the cell types applies to (docs/step-7/seeding.md).
@@ -585,6 +734,26 @@ final class UndecidedLevel extends LevelLimit {
   @override
   List<Object?> get _fields => const [];
 }
+
+/// Whether [edit] is the decided limit [shipped] with other numbers only:
+/// the same form (a bound or a tolerance), warning level, side, edges and
+/// unit (decision D40 (i): "the level word, the side and the edge stay those
+/// of the shipped level"; decision D41 (d)). False when [shipped] is the
+/// limit of a part or undecided: such a level is not edited, and an edit of
+/// it does not apply.
+bool sameButTheNumbers(LevelLimit shipped, LevelLimit edit) =>
+    switch ((shipped, edit)) {
+      (final BoundLevel a, final BoundLevel b) =>
+        a.level == b.level &&
+            a.side == b.side &&
+            a.numberRaisesLevel == b.numberRaisesLevel &&
+            a.unit == b.unit,
+      (final ToleranceLevel a, final ToleranceLevel b) =>
+        a.level == b.level &&
+            a.distanceRaisesLevel == b.distanceRaisesLevel &&
+            a.unit == b.unit,
+      _ => false,
+    };
 
 /// One level of the cell types (plan, "Data model": Cell type, "Each level
 /// remembers whether it is the shipped value or was edited by the user").
@@ -733,6 +902,111 @@ class CellRow extends NewCell {
 
   @override
   List<Object?> get _fields => [id, ...super._fields, removalDate];
+}
+
+/// Whether a remembered notification of a cell is scheduled or was shown
+/// (decision D40 (l)).
+enum NotificationState {
+  /// Scheduled, not shown yet.
+  scheduled('scheduled'),
+
+  /// Shown: the same cell, limit and day never notify again.
+  shown('shown');
+
+  const NotificationState(this.storageName);
+
+  /// The text stored in the database. Never change it.
+  final String storageName;
+}
+
+/// What the application remembers of a notification of the age of a cell
+/// (REQUIREMENTS.md, "Checklists": "The notification is sent once per cell
+/// and per limit, when the month before the limit starts."): the cell, the
+/// key of the level of its limit, the day the time before the limit starts,
+/// and whether it is scheduled or was shown.
+@immutable
+class CellNotification with _ValueEquality {
+  /// A notification of [cellId] for the level [levelKey], whose time before
+  /// starts on [nearingStart].
+  const CellNotification({
+    required this.cellId,
+    required this.levelKey,
+    required this.nearingStart,
+    required this.state,
+    this.id,
+  });
+
+  /// The identifier of the entry, as the layer reads it back: never given
+  /// to two entries, the same while the entry lives, between 1 and
+  /// 1999999999, so that it is the number of the notification on Android
+  /// (a 32-bit signed integer); 2000000000 and above are kept for the
+  /// notifications that are not rows (decision D41 (f)). Null in what a caller gives to
+  /// [LocalDatabase.rememberCellNotification], which returns it.
+  final int? id;
+
+  /// The cell.
+  final int cellId;
+
+  /// The key of the level of the limit, as the cell types file names it.
+  final String levelKey;
+
+  /// The day the time before the limit starts.
+  final CalendarDate nearingStart;
+
+  /// Scheduled, or shown.
+  final NotificationState state;
+
+  @override
+  List<Object?> get _fields => [id, cellId, levelKey, nearingStart, state];
+}
+
+/// What a write of the layer changed, as [LocalDatabase.changes] announces
+/// it once the write is kept (a write that fails announces nothing).
+enum DataArea {
+  /// The models and their lists (the seeding, a model or a list added).
+  catalogue,
+
+  /// A unit: added, corrected, archived, unarchived, deleted.
+  units,
+
+  /// The cells of a unit: added, corrected, removed, changed.
+  cells,
+
+  /// The levels of the cell types: added, edited, back to shipped, seeded.
+  levels,
+
+  /// The settings of the diver's data.
+  settings,
+
+  /// A run: started, a field saved, completed, aborted, cancelled.
+  runs,
+
+  /// The remembered notifications of the cells.
+  cellNotifications,
+}
+
+/// One kept write of the layer: the [areas] it changed, and the unit it is
+/// about when it is about one unit ([unitId]; null otherwise).
+@immutable
+class DataChange with _ValueEquality {
+  /// A change of [areas]; the set is copied.
+  DataChange(Set<DataArea> areas, {this.unitId})
+    : areas = Set.unmodifiable(areas);
+
+  /// What changed.
+  final Set<DataArea> areas;
+
+  /// The unit whose rows changed, or null when the change is not about one
+  /// unit.
+  final int? unitId;
+
+  @override
+  List<Object?> get _fields => [areas, unitId];
+
+  @override
+  String toString() =>
+      'DataChange(${[for (final a in areas) a.name].join(', ')}'
+      '${unitId == null ? '' : ', unit $unitId'})';
 }
 
 /// A checklist definition to add (plan, "Data model": Checklist definition).
@@ -1760,6 +2034,67 @@ abstract interface class LocalDatabase {
   /// Every unit, by identifier.
   Future<List<UnitRow>> units();
 
+  /// Corrects the unit [unitId] in one transaction (decision D40 (f)): its
+  /// name always; its number of cells and its hardware options within what
+  /// its model allows, the number never below the position of one of its
+  /// installed cells. A field of [correction] left null is kept. Throws a
+  /// [StateError] when there is no such unit; a [RefusalException]:
+  /// [Refusal.runInProgress] when the number of cells or the options change
+  /// while a checklist is in progress on the unit, [Refusal.cellBeyondCount]
+  /// for a number of cells below the position of an installed cell; a
+  /// [ConstraintViolationException]: [ConstraintKind.foreignKey] for a
+  /// number of cells or an option that its model does not allow,
+  /// [ConstraintKind.check] for an empty name. Nothing is then written. A
+  /// run keeps its own copies of the number of cells and of the options.
+  Future<void> correctUnit(int unitId, UnitCorrection correction);
+
+  /// Deletes the unit [unitId], on which no checklist was ever started or
+  /// recorded, with its cells, its hardware options, its archive mark and
+  /// the notifications remembered for its cells, in one transaction; when
+  /// it was the default unit chosen in the settings, none is chosen any
+  /// more (decision D40 (d)). Throws a [StateError] when there is no such
+  /// unit; a [RefusalException]: [Refusal.runInProgress] when a checklist
+  /// is in progress on it, whatever its other checklists (decisions D41 (n)
+  /// and D42 (a): it is completed or cancelled first; archiving is refused
+  /// too while it is in progress), else [Refusal.recordedRuns] when a
+  /// completed or aborted run points to it (such a unit is archived).
+  Future<void> deleteUnit(int unitId);
+
+  /// Archives the unit [unitId] on [date] (decision D40 (d)): it leaves the
+  /// home screen, its history stays, no run starts on it. Archiving it
+  /// again keeps the first date. Throws a [StateError] when there is no
+  /// such unit; a [RefusalException] ([Refusal.runInProgress]) while a
+  /// checklist is in progress on it.
+  Future<void> archiveUnit(int unitId, CalendarDate date);
+
+  /// Takes the unit [unitId] out of the archive. Throws a [StateError] when
+  /// there is no such unit.
+  Future<void> unarchiveUnit(int unitId);
+
+  /// The default unit (REQUIREMENTS.md, "Checklists": "its owned CCR units
+  /// and default one (if only one unit is owned it is the default one)"),
+  /// by the rule of decision D40 (c), among the units that are not
+  /// archived: the only one when there is one; else the one the diver chose
+  /// ([chooseDefaultUnit]); when none is chosen, or the chosen one is
+  /// archived, the unit created first (the smallest identifier). Null when
+  /// every unit is archived or there is none.
+  Future<UnitRow?> defaultUnit();
+
+  /// Records the diver's choice of the default unit, or none when [unitId]
+  /// is null. Throws a [StateError] when there is no such unit; a
+  /// [RefusalException] ([Refusal.archivedUnit]) for an archived unit.
+  Future<void> chooseDefaultUnit(int? unitId);
+
+  /// The settings of the diver's data; every field null in a new database.
+  Future<DiverSettings> diverSettings();
+
+  /// Records the diver's name; an empty [name] is stored as none, as null
+  /// is.
+  Future<void> setDiverName(String? name);
+
+  /// Records Metric or Imperial.
+  Future<void> setMeasurementSystem(MeasurementSystem system);
+
   /// Adds a cell type with its levels, which apply to it alone (their
   /// [CellTypeLevel.scope] and [CellTypeLevel.cellTypeId] are not read).
   /// Throws a [ConstraintViolationException] for a key used twice
@@ -1797,33 +2132,171 @@ abstract interface class LocalDatabase {
 
   /// Gives the level [levelId] the limit [limit], a bound or a tolerance,
   /// marked as edited by the user: the seeding keeps it (the plan,
-  /// "Upgrades": "The user's edits of levels are kept, as edits"). Throws a
-  /// [StateError] when there is no such level; an [ArgumentError], before
-  /// anything is written, for a limit that is not a bound or a tolerance, a
-  /// level whose limit is that of a part of a worksheet definition, a level
-  /// of a quantity that the file format does not know, a unit that is not
-  /// one of the quantity of the level (docs/step-7/checklist-format.md,
-  /// "The cell types file"), and a number that the file format cannot write
-  /// (a sign, or more characters or digits than the format allows), so that
-  /// every edit can be frozen in a run. The edit is made for the place of
-  /// the level as the row holds it (what it applies to, its cell type, its
-  /// quantity), which the seeding then leaves as it is.
-  Future<void> editLevel(int levelId, LevelLimit limit);
+  /// "Upgrades": "The user's edits of levels are kept, as edits"). Only its
+  /// NUMBER changes (decision D40 (i)), and it is compared with the SHIPPED
+  /// level, [shipped] (its place and its limit as the installed application
+  /// ships them), never with the row as stored, which may hold an earlier
+  /// edit (decision D41 (d)): [limit] must be of the form of the shipped
+  /// limit, with its warning level, its side, whether its number (or its
+  /// distance) raises the level, and its unit. A level that the sheet left
+  /// undecided, and the limit of a part of a worksheet definition, are not
+  /// edited. The edit is made for the shipped place (what the level applies
+  /// to, its cell type, its quantity), which the seeding then leaves as it
+  /// is; it applies to a run only while the shipped level at that place is
+  /// decided with the warning level, the side, the edge and the unit of the
+  /// edit (`editApplies` of lib/data/seeding). A run keeps the levels it
+  /// started with (decision D40 (h)): an edit applies from the next run.
+  ///
+  /// Throws a [StateError] when there is no such level; a
+  /// [RefusalException] ([Refusal.levelNotDecided]) when the shipped limit
+  /// is undecided; an [ArgumentError], before anything is written, when
+  /// [shipped] is not of that level (another key) or of a cell type that the
+  /// database does not hold, for a limit that is not a bound or a tolerance,
+  /// a shipped limit that is the limit of a part, a limit that differs from
+  /// the shipped one in anything but its numbers, a level of a quantity that
+  /// the file format does not know, a unit that is not one of the quantity
+  /// of the level (docs/step-7/checklist-format.md, "The cell types file"),
+  /// and a number that the file format cannot write (a sign, or more
+  /// characters or digits than the format allows), so that every edit can be
+  /// frozen in a run.
+  Future<void> editLevel(
+    int levelId,
+    LevelLimit limit, {
+    required ShippedLevelRow shipped,
+  });
 
-  /// Adds a cell. Throws a [ConstraintViolationException]: for a unit or a
+  /// Puts the level [levelId] back to its shipped value, [shipped] (its
+  /// place and its limit as the installed application ships them), not
+  /// edited: the seeding then treats it as never edited. Throws a
+  /// [StateError] when there is no such level; an [ArgumentError] when
+  /// [shipped] is not of that level (another key).
+  Future<void> resetLevel(int levelId, ShippedLevelRow shipped);
+
+  /// Adds a cell, installed. Throws a [RefusalException]:
+  /// [Refusal.runInProgress] while a checklist is in progress on the unit
+  /// (decision D41 (a): which cell is installed at a position does not
+  /// change under a run), [Refusal.secondInstalledCell] when a cell is
+  /// installed at that position, [Refusal.cellsOverlap] when another cell of
+  /// that position was installed on its installation date or after it
+  /// (decision D41 (b)); a [ConstraintViolationException]: for a unit or a
   /// type that does not exist ([ConstraintKind.foreignKey]), a position the
   /// unit does not have ([ConstraintKind.rule]), a date that does not exist
-  /// ([ConstraintKind.check]).
+  /// ([ConstraintKind.check]). Nothing is then written.
   Future<int> addCell(NewCell cell);
 
-  /// Records that the cell [cellId] was removed on [date]. Throws a
-  /// [StateError] when there is no such cell, a
-  /// [ConstraintViolationException] ([ConstraintKind.check]) for a date
-  /// before its installation.
+  /// Records that the cell [cellId] was removed on [date], or corrects its
+  /// removal date. Throws a [StateError] when there is no such cell; a
+  /// [RefusalException]: [Refusal.runInProgress] while a checklist is in
+  /// progress on its unit (decision D41 (a)),
+  /// [Refusal.removalBeforeInstallation] for a date before its
+  /// installation, [Refusal.cellsOverlap] when the cell would then be
+  /// installed on a day that another cell of its position was installed
+  /// (decision D41 (b)). Nothing is then written.
   Future<void> setCellRemovalDate(int cellId, CalendarDate date);
 
   /// The cells of the unit [unitId], by position, then oldest first.
   Future<List<CellRow>> cellsOf(int unitId);
+
+  /// The cell [cellId], or null.
+  Future<CellRow?> cell(int cellId);
+
+  /// Corrects the cell [cellId] in one transaction (decision D40 (f)): its
+  /// dates always, given here whole ([manufactureDate] and
+  /// [installationDate], null for none); its type and its position only
+  /// while no value of a run points to it and no checklist is in progress
+  /// on its unit. Its removal date is not changed here. A run keeps the
+  /// copy of the position and the type that each of its values holds.
+  ///
+  /// Throws a [StateError] when there is no such cell; a
+  /// [RefusalException]: [Refusal.valuesPointToCell] or
+  /// [Refusal.runInProgress] when its type or its position would change,
+  /// [Refusal.cellBeyondCount] for a position beyond the number of cells of
+  /// its unit, [Refusal.secondInstalledCell] for a position where another
+  /// cell is installed, [Refusal.removalBeforeInstallation] for an
+  /// installation date after its removal date, [Refusal.cellsOverlap] when
+  /// the cell would be installed on a day that another cell of that position
+  /// was installed and that it did not share with it before (decision D41
+  /// (b): a correction that leaves an overlap already in the file as it was,
+  /// or makes it smaller, is kept); a [ConstraintViolationException]
+  /// ([ConstraintKind.foreignKey]) for a type that does not exist. Nothing is
+  /// then written.
+  Future<void> correctCell(
+    int cellId, {
+    required int cellTypeId,
+    required int position,
+    required ManufactureDate? manufactureDate,
+    required CalendarDate? installationDate,
+  });
+
+  /// Clears the removal date of the cell [cellId], typed by mistake: it is
+  /// installed again. Throws a [StateError] when there is no such cell; a
+  /// [RefusalException]: [Refusal.runInProgress] while a checklist is in
+  /// progress on its unit, [Refusal.secondInstalledCell] when another cell
+  /// is installed at its position, [Refusal.cellBeyondCount] when its
+  /// position is beyond the number of cells of its unit now,
+  /// [Refusal.cellsOverlap] when another cell of its position was installed
+  /// after its removal (decision D41 (b)).
+  Future<void> clearCellRemovalDate(int cellId);
+
+  /// Changes the cell at [position] of the unit [unitId], in one
+  /// transaction (decision D40 (e); REQUIREMENTS.md, "Checklists": "the user
+  /// need to have the ability to tell the application that it changed the
+  /// O2 cells (this sets the change date to now)"): every cell installed
+  /// there gets the removal date [date], and a new cell of [cellTypeId],
+  /// with [manufactureDate], is installed there on [date], the same day.
+  /// With no cell installed at the position, the new cell is installed and
+  /// nothing is removed. Returns the identifier of the new cell.
+  ///
+  /// Not while a checklist is in progress on the unit: which cell is
+  /// installed at a position does not change under a run, so that two
+  /// values of one run never belong to two cells of one position because of
+  /// a change made during it (the rule of decision D40 (f) for the type and
+  /// the position of a cell, applied to a change of cell).
+  ///
+  /// Throws a [StateError] when there is no such unit; a
+  /// [RefusalException]: [Refusal.cellBeyondCount] for a position that
+  /// the unit does not have, [Refusal.runInProgress] while a checklist is
+  /// in progress on the unit, [Refusal.removalBeforeInstallation] for a
+  /// date before the installation of the cell in place,
+  /// [Refusal.cellsOverlap] for a date on which a cell of that position,
+  /// removed since, was still installed (decision D41 (b)); a
+  /// [ConstraintViolationException] ([ConstraintKind.foreignKey]) for a type
+  /// that does not exist. Nothing is then written. Changed twice on one day,
+  /// the cell of the first change is installed and removed that day: it was
+  /// installed on no day, and overlaps nothing.
+  Future<int> changeCell(
+    int unitId,
+    int position, {
+    required int cellTypeId,
+    required CalendarDate date,
+    ManufactureDate? manufactureDate,
+  });
+
+  /// The cells of the unit [unitId] installed on [date], by position, then
+  /// oldest first: installed on or before [date] (or with no installation
+  /// date), and not removed on or before it. Several cells at one position
+  /// are all given: a file of version 1 may hold two installed cells, or two
+  /// cells whose lives overlap, at one position; and a file of any version
+  /// may hold a cell without an installation date beside a cell dated
+  /// before its removal (below).
+  ///
+  /// Present behaviour, not decided (question R8 of
+  /// docs/step-7/questions-for-arnaud.md, decision D41 (c)): on the day of a
+  /// change, the new cell is given, not the cell removed that day. Present
+  /// behaviour, not decided either (question R2, decisions D41 (c) and D42
+  /// (b)): a cell without an installation date counts as installed at every
+  /// date before its removal, and the overlap rule (D41 (b)) compares only
+  /// cells that both have an installation date. So the writes of version 2
+  /// too can put two cells at one position on one date: an undated cell
+  /// removed on 2026-01-01, then a cell added at its position installed on
+  /// 2025-01-01, are both given on 2025-06-01. Milestone M5 settles it
+  /// before it maps the positions of a past checklist to cells.
+  Future<List<CellRow>> cellsInstalledAt(int unitId, CalendarDate date);
+
+  /// How many completed or aborted runs dated before [date] hold a value
+  /// of the cell [cellId] (decision D40 (g): said before a corrected
+  /// installation date is saved).
+  Future<int> closedRunsWithValuesOfCellBefore(int cellId, CalendarDate date);
 
   /// Adds a checklist definition. Throws a [ConstraintViolationException]:
   /// for a model that does not exist ([ConstraintKind.foreignKey]), a body
@@ -1853,7 +2326,8 @@ abstract interface class LocalDatabase {
   ///
   /// Throws a [RunAlreadyInProgressException] when another run is in
   /// progress; a [StateError] when the definition or the unit does not
-  /// exist; a [ConstraintViolationException]: [ConstraintKind.retired] for a
+  /// exist; a [RefusalException] ([Refusal.archivedUnit]) for an archived
+  /// unit; a [ConstraintViolationException]: [ConstraintKind.retired] for a
   /// definition that the installed application no longer ships,
   /// [ConstraintKind.rule] for a definition that is a reminder or of another
   /// model than the unit's, and when rows that a run deleted behind the
@@ -1969,6 +2443,36 @@ abstract interface class LocalDatabase {
   /// The values recorded for the battery [name] of the unit [unitId] in its
   /// completed and aborted runs, oldest first.
   Future<List<BatteryValue>> batteryValues(int unitId, String name);
+
+  /// Remembers [notification] (decision D40 (l)): its cell, its level and
+  /// its day are one entry, written over with its state; its
+  /// [CellNotification.id] is not read. Returns the identifier of the
+  /// entry, the same when it is written over ([CellNotification.id]). Throws a
+  /// [RefusalException] ([Refusal.shownAlready]) to schedule an entry that
+  /// was shown: the same three never notify twice; a
+  /// [ConstraintViolationException] ([ConstraintKind.foreignKey]) for a
+  /// cell that does not exist.
+  Future<int> rememberCellNotification(CellNotification notification);
+
+  /// The notifications remembered for the cell [cellId], scheduled and
+  /// shown, by level and day. What is pending is what is scheduled.
+  Future<List<CellNotification>> cellNotificationsOf(int cellId);
+
+  /// Every remembered notification, by cell, level and day.
+  Future<List<CellNotification>> cellNotifications();
+
+  /// Forgets the notifications of the cell [cellId] that are scheduled and
+  /// not shown, those of the level [levelKey] only when it is given (a cell
+  /// that is changed loses its pending notifications: decision D40 (l)).
+  /// What was shown is kept, so that it never notifies again. Returns how
+  /// many were forgotten.
+  Future<int> forgetScheduledCellNotifications(int cellId, {String? levelKey});
+
+  /// Every kept write of this layer, once it is kept: what it changed
+  /// ([DataChange]). A write that fails announces nothing. A screen listens
+  /// to it and reads again what it shows. Only the writes of this
+  /// connection are announced.
+  Stream<DataChange> changes();
 
   /// Checks the hash of the completed or aborted run [runId] against its
   /// content: null when it matches, else what differs. Changes nothing. A

@@ -2,6 +2,7 @@
 /// drift (docs/step-7/database.md).
 library;
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
@@ -16,7 +17,7 @@ import '../../core/numbers/exact_decimal.dart';
 import '../format/format_model.dart' show Quantity;
 import '../format/format_values.dart'
     show isFormatDecimal, maxDecimalCharacters;
-import 'app_database.dart' hide BatteryValue;
+import 'app_database.dart' hide BatteryValue, DiverSettings;
 import 'local_database.dart';
 import 'manufacture_date.dart';
 import 'run_hash.dart';
@@ -27,6 +28,17 @@ const String closedRunMarker = 'closed run is immutable';
 /// The text that starts the error of every trigger that refuses a new row on
 /// a shipped row that the installed application no longer ships.
 const String retiredRowMarker = 'retired row';
+
+/// The text that starts the error of the triggers that refuse a second
+/// installed cell at a position of a unit (schema version 2).
+const String secondInstalledCellMarker = 'second installed cell';
+
+/// The text that starts the error of the trigger that refuses a run on an
+/// archived unit (schema version 2).
+const String archivedUnitMarker = 'archived unit';
+
+/// The key of the one row of `diver_settings` (a `CHECK` holds it).
+const int _settingsRow = 1;
 
 /// The message of SQLite when the unique index `runs_one_in_progress` refuses
 /// a second run in progress.
@@ -63,6 +75,13 @@ LocalDatabaseException mapDatabaseError(Object error, StackTrace stack) {
     }
     if (code == _constraintUnique && message == _secondRunInProgress) {
       return RunAlreadyInProgressException(message);
+    }
+    if (code == _constraintTrigger &&
+        message.startsWith(secondInstalledCellMarker)) {
+      return RefusalException(Refusal.secondInstalledCell, message);
+    }
+    if (code == _constraintTrigger && message.startsWith(archivedUnitMarker)) {
+      return RefusalException(Refusal.archivedUnit, message);
     }
     return ConstraintViolationException(switch (code) {
       _constraintForeignKey => ConstraintKind.foreignKey,
@@ -107,12 +126,47 @@ class DriftLocalDatabase implements LocalDatabase {
 
   final AppDriftDatabase _db;
   final DateTime Function() _now;
+  final StreamController<DataChange> _changes =
+      StreamController<DataChange>.broadcast();
 
   int _instant() => _now().toUtc().millisecondsSinceEpoch;
 
   /// Runs [write] in one transaction: all of it is written, or nothing.
-  Future<T> _write<T>(Future<T> Function() write) =>
-      guardDatabase(() => _db.transaction(write));
+  /// Once it is kept, [changed] says what it changed, which [changes]
+  /// announces; a write that fails announces nothing.
+  Future<T> _write<T>(
+    Future<T> Function() write,
+    DataChange Function() changed,
+  ) async {
+    final result = await guardDatabase(() => _db.transaction(write));
+    if (!_changes.isClosed) _changes.add(changed());
+    return result;
+  }
+
+  /// Runs [write], a write of the run [runId], as [_write] does; once it is
+  /// kept, [changes] announces the runs of the unit of that run (review of
+  /// the first wave of M4: a history that listens to one unit).
+  Future<T> _writeOfRun<T>(int runId, Future<T> Function() write) {
+    int? unit;
+    return _write(() async {
+      unit = await _unitOfRun(runId);
+      return write();
+    }, () => DataChange({DataArea.runs}, unitId: unit));
+  }
+
+  /// The unit of the run [runId], or null when there is no such run.
+  Future<int?> _unitOfRun(int runId) async {
+    final runs = _db.runs;
+    final row =
+        await (_db.selectOnly(runs)
+              ..addColumns([runs.unitId])
+              ..where(runs.id.equals(runId)))
+            .getSingleOrNull();
+    return row?.read(runs.unitId);
+  }
+
+  @override
+  Stream<DataChange> changes() => _changes.stream;
 
   /// Runs the reading [read].
   Future<T> _read<T>(Future<T> Function() read) => guardDatabase(read);
@@ -160,36 +214,39 @@ class DriftLocalDatabase implements LocalDatabase {
           );
     }
     return id;
-  });
+  }, () => DataChange({DataArea.catalogue}));
 
   @override
-  Future<int> addUnit(NewUnit unit) => _write(() async {
-    _storable(unit.name, 'name');
-    for (final o in unit.hardwareOptions) {
-      _storable(o, 'hardwareOptions');
-    }
-    final id = await _db
-        .into(_db.units)
-        .insert(
-          UnitsCompanion.insert(
-            modelId: unit.modelId,
-            name: unit.name,
-            cellCount: unit.cellCount,
-          ),
-        );
-    for (final option in unit.hardwareOptions) {
-      await _db
-          .into(_db.unitHardwareOptions)
+  Future<int> addUnit(NewUnit unit) {
+    int? added;
+    return _write(() async {
+      _storable(unit.name, 'name');
+      for (final o in unit.hardwareOptions) {
+        _storable(o, 'hardwareOptions');
+      }
+      final id = await _db
+          .into(_db.units)
           .insert(
-            UnitHardwareOptionsCompanion.insert(
-              unitId: id,
+            UnitsCompanion.insert(
               modelId: unit.modelId,
-              optionKey: option,
+              name: unit.name,
+              cellCount: unit.cellCount,
             ),
           );
-    }
-    return id;
-  });
+      for (final option in unit.hardwareOptions) {
+        await _db
+            .into(_db.unitHardwareOptions)
+            .insert(
+              UnitHardwareOptionsCompanion.insert(
+                unitId: id,
+                modelId: unit.modelId,
+                optionKey: option,
+              ),
+            );
+      }
+      return added = id;
+    }, () => DataChange({DataArea.units}, unitId: added));
+  }
 
   @override
   Future<ModelRow?> model(int id) => _read(() async {
@@ -245,12 +302,16 @@ class DriftLocalDatabase implements LocalDatabase {
     final options = await (_db.select(
       _db.unitHardwareOptions,
     )..where((o) => o.unitId.equals(row.id))).get();
+    final archive = await (_db.select(
+      _db.unitArchives,
+    )..where((a) => a.unitId.equals(row.id))).getSingleOrNull();
     return UnitRow(
       id: row.id,
       modelId: row.modelId,
       name: row.name,
       cellCount: row.cellCount,
       hardwareOptions: {for (final o in options) o.optionKey},
+      archivedOn: _dateOrNull(archive?.archivedOn),
     );
   }
 
@@ -288,7 +349,7 @@ class DriftLocalDatabase implements LocalDatabase {
           );
     }
     return id;
-  });
+  }, () => DataChange({DataArea.levels}));
 
   @override
   Future<List<CellTypeRow>> cellTypes() => _read(() async {
@@ -356,7 +417,11 @@ class DriftLocalDatabase implements LocalDatabase {
   );
 
   @override
-  Future<void> editLevel(int levelId, LevelLimit limit) => _write(() async {
+  Future<void> editLevel(
+    int levelId,
+    LevelLimit limit, {
+    required ShippedLevelRow shipped,
+  }) => _write(() async {
     if (limit is! BoundLevel && limit is! ToleranceLevel) {
       throw ArgumentError.value(
         limit.runtimeType,
@@ -365,6 +430,7 @@ class DriftLocalDatabase implements LocalDatabase {
       );
     }
     _storableLevel('level', 'quantity', limit);
+    _storable(shipped.cellTypeKey, 'cellTypeKey');
     // Every number of the edit is one that the checklist file format can
     // write and read back (no sign, no more characters than the format
     // allows, digits that fit its integer: `isFormatDecimal`, the rule of the
@@ -387,21 +453,48 @@ class DriftLocalDatabase implements LocalDatabase {
       _db.cellTypeLevels,
     )..where((l) => l.id.equals(levelId))).getSingleOrNull();
     if (row == null) throw StateError('no level $levelId');
-    // The limit of a part lives in the worksheet definition: the level holds
-    // no number to edit, and a bound written over it would leave the part.
-    if (row.form == 'part') {
+    if (row.levelKey != shipped.levelKey) {
       throw ArgumentError.value(
-        levelId,
-        'levelId',
-        'the limit of this level is that of a part of a worksheet '
-            'definition: it is not edited as a level',
+        shipped.levelKey,
+        'shipped',
+        'not the shipped value of this level',
+      );
+    }
+    // The edit is compared with the SHIPPED level, never with the row as
+    // stored, which may hold an earlier edit made for a level that the sheet
+    // has changed since (decision D41 (d)).
+    switch (shipped.limit) {
+      // The limit of a part lives in the worksheet definition: the level
+      // holds no number to edit, and a bound written over it would leave the
+      // part.
+      case PartLevel():
+        throw ArgumentError.value(
+          levelId,
+          'levelId',
+          'the limit of this level is that of a part of a worksheet '
+              'definition: it is not edited as a level',
+        );
+      // The user does not decide what the sheet has not (decision D40 (i)).
+      case UndecidedLevel():
+        throw const RefusalException(
+          Refusal.levelNotDecided,
+          'this level is not decided by its sheet: it is not edited',
+        );
+      case BoundLevel() || ToleranceLevel():
+        break;
+    }
+    if (!sameButTheNumbers(shipped.limit, limit)) {
+      throw ArgumentError(
+        'only the number of a level is edited: its form, warning level, '
+            'side, edge and unit stay those of the shipped level',
+        'limit',
       );
     }
     // The unit of the edit is one that the quantity of the level allows
     // (docs/step-7/checklist-format.md, "The cell types file"), so that the
     // cell types file with the edit decodes.
     final quantity =
-        Quantity.values.where((q) => q.wire == row.quantity).firstOrNull ??
+        Quantity.values.where((q) => q.wire == shipped.quantity).firstOrNull ??
         (throw ArgumentError.value(
           levelId,
           'levelId',
@@ -417,13 +510,59 @@ class DriftLocalDatabase implements LocalDatabase {
         'limit',
       );
     }
-    await (_db.update(_db.cellTypeLevels)..where((l) => l.id.equals(levelId)))
-        .write(_levelColumns(limit).copyWith(edited: const Value(1)));
-  });
+    // The edit is made for the shipped place, so that a new edit of a level
+    // that a later sheet moved is not left at the old place.
+    await (_db.update(
+      _db.cellTypeLevels,
+    )..where((l) => l.id.equals(levelId))).write(
+      _levelColumns(limit).copyWith(
+        appliesTo: Value(shipped.scope.storageName),
+        cellTypeId: Value(await _cellTypeIdOf(shipped)),
+        quantity: Value(shipped.quantity),
+        edited: const Value(1),
+      ),
+    );
+  }, () => DataChange({DataArea.levels}));
+
+  /// The identifier of the cell type of the shipped level [shipped], or null
+  /// when it applies to every type or to an undecided one. Throws an
+  /// [ArgumentError] for a cell type that the database does not hold.
+  Future<int?> _cellTypeIdOf(ShippedLevelRow shipped) async {
+    if (shipped.scope != LevelScope.type) return null;
+    final type = await (_db.select(
+      _db.cellTypes,
+    )..where((t) => t.typeKey.equals(shipped.cellTypeKey!))).getSingleOrNull();
+    if (type == null) {
+      throw ArgumentError.value(
+        shipped.levelKey,
+        'shipped',
+        'a level of a cell type that the database does not hold',
+      );
+    }
+    return type.id;
+  }
 
   @override
-  Future<int> addCell(NewCell cell) => _write(
-    () => _db
+  Future<int> addCell(NewCell cell) => _write(() async {
+    // A new cell is an installed cell: which cell is installed at a position
+    // does not change under a run (decision D41 (a)).
+    await _noRunInProgressOn(cell.unitId, 'the cells installed in it');
+    // The triggers hold it too; said first, as the plainer refusal.
+    if ((await _installedAt(cell.unitId, cell.position)).isNotEmpty) {
+      throw const RefusalException(
+        Refusal.secondInstalledCell,
+        'another cell is installed at that position',
+      );
+    }
+    final installation = cell.installationDate?.format();
+    await _noNewOverlap(
+      cell.unitId,
+      cell.position,
+      cellId: null,
+      installation: installation,
+      removal: null,
+    );
+    return _db
         .into(_db.cells)
         .insert(
           CellsCompanion.insert(
@@ -431,19 +570,33 @@ class DriftLocalDatabase implements LocalDatabase {
             cellTypeId: cell.cellTypeId,
             position: cell.position,
             manufactureDate: Value(cell.manufactureDate?.format()),
-            installationDate: Value(cell.installationDate?.format()),
+            installationDate: Value(installation),
           ),
-        ),
-  );
+        );
+  }, () => DataChange({DataArea.cells}, unitId: cell.unitId));
 
   @override
-  Future<void> setCellRemovalDate(int cellId, CalendarDate date) => _write(
-    () async {
-      final n = await (_db.update(_db.cells)..where((c) => c.id.equals(cellId)))
-          .write(CellsCompanion(removalDate: Value(date.format())));
-      if (n != 1) throw StateError('no cell $cellId');
-    },
-  );
+  Future<void> setCellRemovalDate(int cellId, CalendarDate date) {
+    int? unit;
+    return _write(() async {
+      final old = await _cellRecord(cellId);
+      unit = old.unitId;
+      // No cell of a unit gets a removal date under a run (decision D41 (a)).
+      await _noRunInProgressOn(old.unitId, 'the cells installed in it');
+      final removal = date.format();
+      _removalNotBeforeInstallation(old.installationDate, removal);
+      await _noNewOverlap(
+        old.unitId,
+        old.position,
+        cellId: cellId,
+        installation: old.installationDate,
+        removal: removal,
+      );
+      await (_db.update(_db.cells)..where((c) => c.id.equals(cellId))).write(
+        CellsCompanion(removalDate: Value(removal)),
+      );
+    }, () => DataChange({DataArea.cells}, unitId: unit));
+  }
 
   @override
   Future<List<CellRow>> cellsOf(int unitId) => _read(() async {
@@ -455,21 +608,7 @@ class DriftLocalDatabase implements LocalDatabase {
                 (c) => OrderingTerm.asc(c.id),
               ]))
             .get();
-    return [
-      for (final r in rows)
-        CellRow(
-          id: r.id,
-          unitId: r.unitId,
-          cellTypeId: r.cellTypeId,
-          position: r.position,
-          manufactureDate: r.manufactureDate == null
-              ? null
-              : ManufactureDate.tryParse(r.manufactureDate!) ??
-                    (throw StateError('bad date ${r.manufactureDate}')),
-          installationDate: _dateOrNull(r.installationDate),
-          removalDate: _dateOrNull(r.removalDate),
-        ),
-    ];
+    return [for (final r in rows) _cellRow(r)];
   });
 
   @override
@@ -492,7 +631,7 @@ class DriftLocalDatabase implements LocalDatabase {
             retired: const Value(0),
           ),
         );
-  });
+  }, () => DataChange({DataArea.catalogue}));
 
   @override
   Future<DefinitionRow?> definition(int id) => _read(() async {
@@ -550,7 +689,7 @@ class DriftLocalDatabase implements LocalDatabase {
           }
         }
         return id;
-      });
+      }, () => DataChange({DataArea.runs}, unitId: run.unitId));
     } catch (_) {
       final refused = refusal;
       if (refused != null) Error.throwWithStackTrace(refused, refusalStack!);
@@ -580,6 +719,14 @@ class DriftLocalDatabase implements LocalDatabase {
       _db.units,
     )..where((u) => u.id.equals(run.unitId))).getSingleOrNull();
     if (unit == null) throw StateError('no unit ${run.unitId}');
+    // No run starts on an archived unit (decision D40 (d)); the schema
+    // refuses it too, on any connection.
+    if (await _archived(run.unitId)) {
+      throw const RefusalException(
+        Refusal.archivedUnit,
+        'no run starts on an archived unit',
+      );
+    }
     final options =
         await (_db.select(_db.unitHardwareOptions)
               ..where((o) => o.unitId.equals(run.unitId))
@@ -645,7 +792,7 @@ class DriftLocalDatabase implements LocalDatabase {
 
   @override
   Future<void> saveRunText(int runId, RunTextField field, String? text) =>
-      _write(() async {
+      _writeOfRun(runId, () async {
         _storable(text, field.name);
         // An empty name, location or buddy is "nothing": a screen that
         // clears the field stores NULL, never a refused empty text (review
@@ -663,7 +810,8 @@ class DriftLocalDatabase implements LocalDatabase {
 
   @override
   Future<void> saveRunDateTime(int runId, CalendarDate date, ClockTime? time) =>
-      _write(
+      _writeOfRun(
+        runId,
         () => _updateRun(
           runId,
           RunsCompanion(
@@ -701,7 +849,7 @@ class DriftLocalDatabase implements LocalDatabase {
 
   @override
   Future<void> saveStepState(int runId, String stepKey, StepState state) =>
-      _write(() async {
+      _writeOfRun(runId, () async {
         _storable(stepKey, 'stepKey');
         await _touch(runId);
         final id = await _answerId(runId, stepKey);
@@ -716,7 +864,7 @@ class DriftLocalDatabase implements LocalDatabase {
     String stepKey, {
     required DateTime? startedAt,
     required Duration? held,
-  }) => _write(() async {
+  }) => _writeOfRun(runId, () async {
     _storable(stepKey, 'stepKey');
     await _touch(runId);
     final id = await _answerId(runId, stepKey);
@@ -736,7 +884,7 @@ class DriftLocalDatabase implements LocalDatabase {
     ValueSubject subject = const NoSubject(),
     ExactDecimal? number,
     String? text,
-  }) => _write(() async {
+  }) => _writeOfRun(runId, () async {
     final unscaled = number == null ? null : _scaled(number);
     final cellId = subject is CellSubject ? subject.cellId : null;
     final battery = subject is BatterySubject ? subject.name : null;
@@ -790,11 +938,12 @@ class DriftLocalDatabase implements LocalDatabase {
   });
 
   @override
-  Future<int> recordWarning(NewWarning warning) => _write(() async {
-    _storableWarning(warning);
-    await _touch(warning.runId);
-    return _insertWarning(warning);
-  });
+  Future<int> recordWarning(NewWarning warning) =>
+      _writeOfRun(warning.runId, () async {
+        _storableWarning(warning);
+        await _touch(warning.runId);
+        return _insertWarning(warning);
+      });
 
   /// Refuses, before anything is written, a warning whose texts the
   /// database cannot store as given, or whose numbers it cannot hold.
@@ -892,7 +1041,7 @@ class DriftLocalDatabase implements LocalDatabase {
     Object? refusal;
     StackTrace? refusalStack;
     try {
-      await _write(() async {
+      await _writeOfRun(runId, () async {
         _storable(reason, 'reason');
         if (warnings != null) {
           // Refused here for a completed or aborted run (a
@@ -1193,7 +1342,7 @@ class DriftLocalDatabase implements LocalDatabase {
   /// the rows are deleted here, children first, in one transaction. The
   /// triggers refuse it for a completed or aborted run.
   @override
-  Future<void> cancelRun(int runId) => _write(() async {
+  Future<void> cancelRun(int runId) => _writeOfRun(runId, () async {
     final run = await (_db.select(
       _db.runs,
     )..where((r) => r.id.equals(runId))).getSingleOrNull();
@@ -1380,7 +1529,10 @@ class DriftLocalDatabase implements LocalDatabase {
 
   @override
   Future<ShippedWriteReport> writeShippedContent(ShippedContentRows rows) =>
-      _write(() => _writeShipped(rows));
+      _write(
+        () => _writeShipped(rows),
+        () => DataChange({DataArea.catalogue, DataArea.levels}),
+      );
 
   Future<ShippedWriteReport> _writeShipped(ShippedContentRows rows) async {
     for (final m in rows.models) {
@@ -1712,7 +1864,754 @@ class DriftLocalDatabase implements LocalDatabase {
   });
 
   @override
-  Future<void> close() => guardDatabase(_db.close);
+  Future<void> close() async {
+    try {
+      await guardDatabase(_db.close);
+    } finally {
+      await _changes.close();
+    }
+  }
+
+  // Milestone M4: units, cells, settings, levels, notifications (schema
+  // version 2; decision D40).
+
+  /// The row of the cell [cellId]; a [StateError] when there is none.
+  Future<CellRecord> _cellRecord(int cellId) async =>
+      await (_db.select(
+        _db.cells,
+      )..where((c) => c.id.equals(cellId))).getSingleOrNull() ??
+      (throw StateError('no cell $cellId'));
+
+  /// The row of the unit [unitId]; a [StateError] when there is none.
+  Future<UnitRecord> _unitRecord(int unitId) async =>
+      await (_db.select(
+        _db.units,
+      )..where((u) => u.id.equals(unitId))).getSingleOrNull() ??
+      (throw StateError('no unit $unitId'));
+
+  /// Whether the unit [unitId] is archived.
+  Future<bool> _archived(int unitId) async =>
+      await (_db.select(
+        _db.unitArchives,
+      )..where((a) => a.unitId.equals(unitId))).getSingleOrNull() !=
+      null;
+
+  /// Refuses with [Refusal.runInProgress] while a run of the unit [unitId] is
+  /// in progress: [what] says what cannot change.
+  Future<void> _noRunInProgressOn(int unitId, String what) async {
+    final inProgress =
+        await (_db.select(_db.runs)..where(
+              (r) =>
+                  r.unitId.equals(unitId) &
+                  r.status.equals(RunStatus.inProgress.storageName),
+            ))
+            .get();
+    if (inProgress.isNotEmpty) {
+      throw RefusalException(
+        Refusal.runInProgress,
+        '$what cannot change while a checklist is in progress on the unit',
+      );
+    }
+  }
+
+  /// Refuses with [Refusal.removalBeforeInstallation] a cell whose
+  /// [removal] date would come before its [installation] date (texts
+  /// `YYYY-MM-DD`, which compare as the days they are).
+  static void _removalNotBeforeInstallation(
+    String? installation,
+    String? removal,
+  ) {
+    if (installation != null &&
+        removal != null &&
+        removal.compareTo(installation) < 0) {
+      throw const RefusalException(
+        Refusal.removalBeforeInstallation,
+        'the removal date of the cell would come before its installation date',
+      );
+    }
+  }
+
+  /// Refuses with [Refusal.cellsOverlap] a write that gives the cell
+  /// [cellId] (null for a new cell) of the unit [unitId] the [position], the
+  /// [installation] and the [removal] dates, when its life would then overlap
+  /// the life of another cell of that position more than it already did
+  /// (decision D41 (b)). The life of a cell runs from its installation date
+  /// to its removal date, or for ever while it is installed; the day of a
+  /// change belongs to both cells, so a removal and an installation on the
+  /// same day do not overlap. Only cells that both have an installation date
+  /// are compared.
+  ///
+  /// A file written before this rule (by version 1, or by a tool) may already
+  /// hold two cells of one position whose lives overlap: each can still be
+  /// corrected or given a removal date. A write is refused only when the
+  /// overlap of the cell with another one, after it, holds a day that the
+  /// overlap of the two did not hold before it (at another position, or
+  /// without an installation date, the cell overlapped nothing): a write that
+  /// leaves an existing overlap as it was, or makes it smaller, is kept.
+  Future<void> _noNewOverlap(
+    int unitId,
+    int position, {
+    required int? cellId,
+    required String? installation,
+    required String? removal,
+  }) async {
+    if (installation == null) return;
+    final old = cellId == null ? null : await _cellRecord(cellId);
+    final others =
+        await (_db.select(_db.cells)..where(
+              (c) =>
+                  c.unitId.equals(unitId) &
+                  c.position.equals(position) &
+                  c.installationDate.isNotNull() &
+                  (cellId == null
+                      ? const Constant(true)
+                      : c.id.equals(cellId).not()),
+            ))
+            .get();
+    for (final other in others) {
+      final after = _overlap(
+        (installation, removal),
+        (other.installationDate!, other.removalDate),
+      );
+      if (after == null) continue;
+      final oldInstallation = old?.installationDate;
+      final before =
+          old == null || old.position != position || oldInstallation == null
+          ? null
+          : _overlap(
+              (oldInstallation, old.removalDate),
+              (other.installationDate!, other.removalDate),
+            );
+      if (before == null || !_within(after, before)) {
+        throw const RefusalException(
+          Refusal.cellsOverlap,
+          'another cell of that position was installed on one of these days',
+        );
+      }
+    }
+  }
+
+  /// The days that two lives of cells, each from its installation to its
+  /// removal (null: still installed), have in common, or null when they have
+  /// none; the day of a removal and an installation is not in common.
+  static (String, String?)? _overlap((String, String?) a, (String, String?) b) {
+    final start = a.$1.compareTo(b.$1) >= 0 ? a.$1 : b.$1;
+    final String? end;
+    if (a.$2 == null) {
+      end = b.$2;
+    } else if (b.$2 == null) {
+      end = a.$2;
+    } else {
+      end = a.$2!.compareTo(b.$2!) <= 0 ? a.$2 : b.$2;
+    }
+    if (end != null && start.compareTo(end) >= 0) return null;
+    return (start, end);
+  }
+
+  /// Whether the days [inner] are all days of [outer].
+  static bool _within((String, String?) inner, (String, String?) outer) =>
+      inner.$1.compareTo(outer.$1) >= 0 &&
+      (outer.$2 == null ||
+          (inner.$2 != null && inner.$2!.compareTo(outer.$2!) <= 0));
+
+  /// The cells installed at [position] of the unit [unitId], [except] one.
+  Future<List<CellRecord>> _installedAt(
+    int unitId,
+    int position, {
+    int? except,
+  }) =>
+      (_db.select(_db.cells)..where(
+            (c) =>
+                c.unitId.equals(unitId) &
+                c.position.equals(position) &
+                c.removalDate.isNull() &
+                (except == null
+                    ? const Constant(true)
+                    : c.id.equals(except).not()),
+          ))
+          .get();
+
+  CellRow _cellRow(CellRecord r) => CellRow(
+    id: r.id,
+    unitId: r.unitId,
+    cellTypeId: r.cellTypeId,
+    position: r.position,
+    manufactureDate: r.manufactureDate == null
+        ? null
+        : ManufactureDate.tryParse(r.manufactureDate!) ??
+              (throw StateError('bad date ${r.manufactureDate}')),
+    installationDate: _dateOrNull(r.installationDate),
+    removalDate: _dateOrNull(r.removalDate),
+  );
+
+  @override
+  Future<void> correctUnit(int unitId, UnitCorrection correction) =>
+      _write(() async {
+        final name = correction.name;
+        final count = correction.cellCount;
+        final options = correction.hardwareOptions;
+        _storable(name, 'name');
+        for (final o in options ?? const <String>{}) {
+          _storable(o, 'hardwareOptions');
+        }
+        final unit = await _unitRecord(unitId);
+        final oldOptions = {
+          for (final o in await (_db.select(
+            _db.unitHardwareOptions,
+          )..where((o) => o.unitId.equals(unitId))).get())
+            o.optionKey,
+        };
+        final countChanges = count != null && count != unit.cellCount;
+        final optionsChange =
+            options != null &&
+            (options.length != oldOptions.length ||
+                !options.every(oldOptions.contains));
+        if (countChanges || optionsChange) {
+          await _noRunInProgressOn(
+            unitId,
+            'its number of cells and its hardware options',
+          );
+        }
+        if (countChanges) {
+          final beyond =
+              await (_db.select(_db.cells)..where(
+                    (c) =>
+                        c.unitId.equals(unitId) &
+                        c.removalDate.isNull() &
+                        c.position.isBiggerThanValue(count),
+                  ))
+                  .get();
+          if (beyond.isNotEmpty) {
+            throw const RefusalException(
+              Refusal.cellBeyondCount,
+              'an installed cell of the unit is beyond this number of cells',
+            );
+          }
+        }
+        await (_db.update(_db.units)..where((u) => u.id.equals(unitId))).write(
+          UnitsCompanion(
+            name: name == null ? const Value.absent() : Value(name),
+            cellCount: count == null ? const Value.absent() : Value(count),
+          ),
+        );
+        if (optionsChange) {
+          await (_db.delete(
+            _db.unitHardwareOptions,
+          )..where((o) => o.unitId.equals(unitId))).go();
+          for (final option in options) {
+            await _db
+                .into(_db.unitHardwareOptions)
+                .insert(
+                  UnitHardwareOptionsCompanion.insert(
+                    unitId: unitId,
+                    modelId: unit.modelId,
+                    optionKey: option,
+                  ),
+                );
+          }
+        }
+      }, () => DataChange({DataArea.units}, unitId: unitId));
+
+  @override
+  Future<void> deleteUnit(int unitId) => _write(
+    () async {
+      await _unitRecord(unitId);
+      final runs = await (_db.select(
+        _db.runs,
+      )..where((r) => r.unitId.equals(unitId))).get();
+      // A checklist in progress is refused first, whatever the other
+      // checklists of the unit (decisions D41 (n) and D42 (a)): the diver
+      // completes or cancels it first. The advice of the other refusal, to
+      // archive the unit, cannot be followed while it is in progress, as
+      // archiving is refused then too.
+      if (runs.any((r) => r.status == RunStatus.inProgress.storageName)) {
+        throw const RefusalException(
+          Refusal.runInProgress,
+          'a checklist is in progress on the unit: it is completed or '
+          'cancelled first',
+        );
+      }
+      if (runs.isNotEmpty) {
+        throw const RefusalException(
+          Refusal.recordedRuns,
+          'a checklist was recorded on the unit: it is archived, not deleted',
+        );
+      }
+      final cells = await (_db.select(
+        _db.cells,
+      )..where((c) => c.unitId.equals(unitId))).get();
+      for (final c in cells) {
+        await (_db.delete(
+          _db.cellNotifications,
+        )..where((n) => n.cellId.equals(c.id))).go();
+      }
+      await (_db.delete(_db.cells)..where((c) => c.unitId.equals(unitId))).go();
+      await (_db.delete(
+        _db.unitHardwareOptions,
+      )..where((o) => o.unitId.equals(unitId))).go();
+      await (_db.delete(
+        _db.unitArchives,
+      )..where((a) => a.unitId.equals(unitId))).go();
+      await (_db.update(_db.diverSettings)
+            ..where((d) => d.defaultUnitId.equals(unitId)))
+          .write(const DiverSettingsCompanion(defaultUnitId: Value(null)));
+      await (_db.delete(_db.units)..where((u) => u.id.equals(unitId))).go();
+    },
+    () => DataChange({
+      DataArea.units,
+      DataArea.cells,
+      DataArea.settings,
+      DataArea.cellNotifications,
+    }, unitId: unitId),
+  );
+
+  @override
+  Future<void> archiveUnit(int unitId, CalendarDate date) => _write(() async {
+    await _unitRecord(unitId);
+    await _noRunInProgressOn(unitId, 'whether it is archived');
+    if (await _archived(unitId)) return;
+    await _db
+        .into(_db.unitArchives)
+        .insert(
+          UnitArchivesCompanion.insert(
+            unitId: Value(unitId),
+            archivedOn: date.format(),
+          ),
+        );
+  }, () => DataChange({DataArea.units}, unitId: unitId));
+
+  @override
+  Future<void> unarchiveUnit(int unitId) => _write(() async {
+    await _unitRecord(unitId);
+    await (_db.delete(
+      _db.unitArchives,
+    )..where((a) => a.unitId.equals(unitId))).go();
+  }, () => DataChange({DataArea.units}, unitId: unitId));
+
+  @override
+  Future<UnitRow?> defaultUnit() => _readConsistently(() async {
+    final archived = {
+      for (final a in await _db.select(_db.unitArchives).get()) a.unitId,
+    };
+    final units = [
+      for (final u in await (_db.select(
+        _db.units,
+      )..orderBy([(u) => OrderingTerm.asc(u.id)])).get())
+        if (!archived.contains(u.id)) u,
+    ];
+    if (units.isEmpty) return null;
+    final chosen = (await _settingsRecord())?.defaultUnitId;
+    final unit = units.length == 1
+        ? units.single
+        : units.where((u) => u.id == chosen).firstOrNull ?? units.first;
+    return _unitRow(unit);
+  });
+
+  @override
+  Future<void> chooseDefaultUnit(int? unitId) => _write(() async {
+    if (unitId != null) {
+      await _unitRecord(unitId);
+      if (await _archived(unitId)) {
+        throw const RefusalException(
+          Refusal.archivedUnit,
+          'an archived unit is not chosen as the default unit',
+        );
+      }
+    }
+    await _writeSettings(DiverSettingsCompanion(defaultUnitId: Value(unitId)));
+  }, () => DataChange({DataArea.settings}));
+
+  @override
+  Future<DiverSettings> diverSettings() => _read(() async {
+    final r = await _settingsRecord();
+    return DiverSettings(
+      diverName: r?.diverName,
+      chosenDefaultUnitId: r?.defaultUnitId,
+      measurementSystem: r?.measurementSystem == null
+          ? null
+          : _enum(
+              MeasurementSystem.values,
+              (v) => v.storageName,
+              r!.measurementSystem!,
+            ),
+    );
+  });
+
+  @override
+  Future<void> setDiverName(String? name) => _write(() async {
+    _storable(name, 'name');
+    await _writeSettings(
+      DiverSettingsCompanion(diverName: Value(name == '' ? null : name)),
+    );
+  }, () => DataChange({DataArea.settings}));
+
+  @override
+  Future<void> setMeasurementSystem(MeasurementSystem system) => _write(
+    () => _writeSettings(
+      DiverSettingsCompanion(measurementSystem: Value(system.storageName)),
+    ),
+    () => DataChange({DataArea.settings}),
+  );
+
+  /// The one row of the settings, or null while none was written.
+  Future<DiverSettingsRecord?> _settingsRecord() => (_db.select(
+    _db.diverSettings,
+  )..where((d) => d.id.equals(_settingsRow))).getSingleOrNull();
+
+  /// Writes [change] on the one row of the settings, created when there is
+  /// none, in the transaction of the caller.
+  Future<void> _writeSettings(DiverSettingsCompanion change) async {
+    if (await _settingsRecord() == null) {
+      await _db
+          .into(_db.diverSettings)
+          .insert(change.copyWith(id: const Value(_settingsRow)));
+      return;
+    }
+    await (_db.update(
+      _db.diverSettings,
+    )..where((d) => d.id.equals(_settingsRow))).write(change);
+  }
+
+  @override
+  Future<void> resetLevel(int levelId, ShippedLevelRow shipped) =>
+      _write(() async {
+        _storable(shipped.cellTypeKey, 'cellTypeKey');
+        _storableLevel(shipped.levelKey, shipped.quantity, shipped.limit);
+        final row = await (_db.select(
+          _db.cellTypeLevels,
+        )..where((l) => l.id.equals(levelId))).getSingleOrNull();
+        if (row == null) throw StateError('no level $levelId');
+        if (row.levelKey != shipped.levelKey) {
+          throw ArgumentError.value(
+            shipped.levelKey,
+            'shipped',
+            'not the shipped value of this level',
+          );
+        }
+        final cellTypeId = await _cellTypeIdOf(shipped);
+        await (_db.update(
+          _db.cellTypeLevels,
+        )..where((l) => l.id.equals(levelId))).write(
+          _levelColumns(shipped.limit).copyWith(
+            appliesTo: Value(shipped.scope.storageName),
+            cellTypeId: Value(cellTypeId),
+            quantity: Value(shipped.quantity),
+            edited: const Value(0),
+            retired: const Value(0),
+          ),
+        );
+      }, () => DataChange({DataArea.levels}));
+
+  @override
+  Future<CellRow?> cell(int cellId) => _read(() async {
+    final r = await (_db.select(
+      _db.cells,
+    )..where((c) => c.id.equals(cellId))).getSingleOrNull();
+    return r == null ? null : _cellRow(r);
+  });
+
+  @override
+  Future<void> correctCell(
+    int cellId, {
+    required int cellTypeId,
+    required int position,
+    required ManufactureDate? manufactureDate,
+    required CalendarDate? installationDate,
+  }) {
+    int? unit;
+    return _write(() async {
+      final old = await _cellRecord(cellId);
+      unit = old.unitId;
+      if (cellTypeId != old.cellTypeId || position != old.position) {
+        final values = await (_db.select(
+          _db.answerValues,
+        )..where((v) => v.cellId.equals(cellId))).get();
+        if (values.isNotEmpty) {
+          throw const RefusalException(
+            Refusal.valuesPointToCell,
+            'a recorded value points to the cell: its type and its position '
+            'are not corrected, the cell is changed',
+          );
+        }
+        await _noRunInProgressOn(
+          old.unitId,
+          'the type and the position of its cells',
+        );
+      }
+      if (position != old.position) {
+        final owner = await _unitRecord(old.unitId);
+        if (position > owner.cellCount) {
+          throw const RefusalException(
+            Refusal.cellBeyondCount,
+            'the unit does not have that position',
+          );
+        }
+        if (old.removalDate == null &&
+            (await _installedAt(
+              old.unitId,
+              position,
+              except: cellId,
+            )).isNotEmpty) {
+          throw const RefusalException(
+            Refusal.secondInstalledCell,
+            'another cell is installed at that position',
+          );
+        }
+      }
+      final installation = installationDate?.format();
+      _removalNotBeforeInstallation(installation, old.removalDate);
+      await _noNewOverlap(
+        old.unitId,
+        position,
+        cellId: cellId,
+        installation: installation,
+        removal: old.removalDate,
+      );
+      await (_db.update(_db.cells)..where((c) => c.id.equals(cellId))).write(
+        CellsCompanion(
+          cellTypeId: Value(cellTypeId),
+          position: Value(position),
+          manufactureDate: Value(manufactureDate?.format()),
+          installationDate: Value(installation),
+        ),
+      );
+    }, () => DataChange({DataArea.cells}, unitId: unit));
+  }
+
+  @override
+  Future<void> clearCellRemovalDate(int cellId) {
+    int? unit;
+    return _write(() async {
+      final old = await _cellRecord(cellId);
+      unit = old.unitId;
+      if (old.removalDate == null) return;
+      await _noRunInProgressOn(old.unitId, 'the cells installed in it');
+      final owner = await _unitRecord(old.unitId);
+      if (old.position > owner.cellCount) {
+        throw const RefusalException(
+          Refusal.cellBeyondCount,
+          'the unit no longer has the position of this cell',
+        );
+      }
+      if ((await _installedAt(
+        old.unitId,
+        old.position,
+        except: cellId,
+      )).isNotEmpty) {
+        throw const RefusalException(
+          Refusal.secondInstalledCell,
+          'another cell is installed at the position of this cell',
+        );
+      }
+      await _noNewOverlap(
+        old.unitId,
+        old.position,
+        cellId: cellId,
+        installation: old.installationDate,
+        removal: null,
+      );
+      await (_db.update(_db.cells)..where((c) => c.id.equals(cellId))).write(
+        const CellsCompanion(removalDate: Value(null)),
+      );
+    }, () => DataChange({DataArea.cells}, unitId: unit));
+  }
+
+  @override
+  Future<int> changeCell(
+    int unitId,
+    int position, {
+    required int cellTypeId,
+    required CalendarDate date,
+    ManufactureDate? manufactureDate,
+  }) => _write(() async {
+    final unit = await _unitRecord(unitId);
+    if (position < 1 || position > unit.cellCount) {
+      throw const RefusalException(
+        Refusal.cellBeyondCount,
+        'the unit does not have that position',
+      );
+    }
+    await _noRunInProgressOn(unitId, 'the cells installed in it');
+    final day = date.format();
+    for (final old in await _installedAt(unitId, position)) {
+      _removalNotBeforeInstallation(old.installationDate, day);
+      await (_db.update(_db.cells)..where((c) => c.id.equals(old.id))).write(
+        CellsCompanion(removalDate: Value(day)),
+      );
+    }
+    // The cells in place are removed on [day]: the new cell, installed on
+    // that day, overlaps none of them, but may overlap a cell removed before
+    // that the diver dated after [day] (decision D41 (b)).
+    await _noNewOverlap(
+      unitId,
+      position,
+      cellId: null,
+      installation: day,
+      removal: null,
+    );
+    return _db
+        .into(_db.cells)
+        .insert(
+          CellsCompanion.insert(
+            unitId: unitId,
+            cellTypeId: cellTypeId,
+            position: position,
+            manufactureDate: Value(manufactureDate?.format()),
+            installationDate: Value(day),
+          ),
+        );
+  }, () => DataChange({DataArea.cells}, unitId: unitId));
+
+  @override
+  Future<List<CellRow>> cellsInstalledAt(int unitId, CalendarDate date) =>
+      _read(() async {
+        final day = date.format();
+        final rows =
+            await (_db.select(_db.cells)
+                  ..where(
+                    (c) =>
+                        c.unitId.equals(unitId) &
+                        (c.installationDate.isNull() |
+                            c.installationDate.isSmallerOrEqualValue(day)) &
+                        (c.removalDate.isNull() |
+                            c.removalDate.isBiggerThanValue(day)),
+                  )
+                  ..orderBy([
+                    (c) => OrderingTerm.asc(c.position),
+                    (c) => OrderingTerm.asc(c.id),
+                  ]))
+                .get();
+        return [for (final r in rows) _cellRow(r)];
+      });
+
+  @override
+  Future<int> closedRunsWithValuesOfCellBefore(int cellId, CalendarDate date) =>
+      _read(() async {
+        final runs = _db.runs;
+        final values = _db.answerValues;
+        final query =
+            _db.selectOnly(runs, distinct: true).join([
+                innerJoin(values, values.runId.equalsExp(runs.id)),
+              ])
+              ..addColumns([runs.id])
+              ..where(
+                values.cellId.equals(cellId) &
+                    runs.status.isIn([
+                      RunStatus.completed.storageName,
+                      RunStatus.aborted.storageName,
+                    ]) &
+                    runs.runDate.isSmallerThanValue(date.format()),
+              );
+        return (await query.get()).length;
+      });
+
+  @override
+  Future<int> rememberCellNotification(CellNotification notification) {
+    int? unit;
+    return _write(() async {
+      _storable(notification.levelKey, 'levelKey');
+      final key = _notificationKey(
+        notification.cellId,
+        notification.levelKey,
+        notification.nearingStart.format(),
+      );
+      final old = await (_db.select(
+        _db.cellNotifications,
+      )..where(key)).getSingleOrNull();
+      if (old != null &&
+          old.state == NotificationState.shown.storageName &&
+          notification.state != NotificationState.shown) {
+        throw const RefusalException(
+          Refusal.shownAlready,
+          'this notification was shown: it is never scheduled again',
+        );
+      }
+      final int id;
+      if (old == null) {
+        id = await _db
+            .into(_db.cellNotifications)
+            .insert(
+              CellNotificationsCompanion.insert(
+                cellId: notification.cellId,
+                levelKey: notification.levelKey,
+                nearingStart: notification.nearingStart.format(),
+                state: notification.state.storageName,
+              ),
+            );
+      } else {
+        id = old.id;
+        await (_db.update(_db.cellNotifications)..where(key)).write(
+          CellNotificationsCompanion(
+            state: Value(notification.state.storageName),
+          ),
+        );
+      }
+      unit = (await _cellRecord(notification.cellId)).unitId;
+      return id;
+    }, () => DataChange({DataArea.cellNotifications}, unitId: unit));
+  }
+
+  /// The one entry of [cellId], [levelKey] and [nearingStart].
+  Expression<bool> Function(CellNotifications) _notificationKey(
+    int cellId,
+    String levelKey,
+    String nearingStart,
+  ) =>
+      (n) =>
+          n.cellId.equals(cellId) &
+          n.levelKey.equals(levelKey) &
+          n.nearingStart.equals(nearingStart);
+
+  @override
+  Future<List<CellNotification>> cellNotificationsOf(int cellId) =>
+      _read(() => _notifications(cellId));
+
+  @override
+  Future<List<CellNotification>> cellNotifications() =>
+      _read(() => _notifications(null));
+
+  Future<List<CellNotification>> _notifications(int? cellId) async {
+    final rows =
+        await (_db.select(_db.cellNotifications)
+              ..where(
+                (n) => cellId == null
+                    ? const Constant(true)
+                    : n.cellId.equals(cellId),
+              )
+              ..orderBy([
+                (n) => OrderingTerm.asc(n.cellId),
+                (n) => OrderingTerm.asc(n.levelKey),
+                (n) => OrderingTerm.asc(n.nearingStart),
+              ]))
+            .get();
+    return [
+      for (final r in rows)
+        CellNotification(
+          id: r.id,
+          cellId: r.cellId,
+          levelKey: r.levelKey,
+          nearingStart: _date(r.nearingStart),
+          state: _enum(NotificationState.values, (v) => v.storageName, r.state),
+        ),
+    ];
+  }
+
+  @override
+  Future<int> forgetScheduledCellNotifications(int cellId, {String? levelKey}) {
+    int? unit;
+    return _write(() async {
+      unit = (await _cellRecord(cellId)).unitId;
+      return (_db.delete(_db.cellNotifications)..where(
+            (n) =>
+                n.cellId.equals(cellId) &
+                n.state.equals(NotificationState.scheduled.storageName) &
+                (levelKey == null
+                    ? const Constant(true)
+                    : n.levelKey.equals(levelKey)),
+          ))
+          .go();
+    }, () => DataChange({DataArea.cellNotifications}, unitId: unit));
+  }
 
   RunRow _runRow(RunRecord r) => RunRow(
     id: r.id,

@@ -508,10 +508,17 @@ void main() {
         db.setCellRemovalDate(999, CalendarDate(2026, 6, 1)),
         throwsStateError,
       );
-      // Removed before it was installed: refused.
+      // Removed before it was installed: refused, as a refusal that a screen
+      // can explain (review of the first wave of M4, S3).
       await expectLater(
         db.setCellRemovalDate(replacement, CalendarDate(2026, 5, 1)),
-        throwsConstraint(ConstraintKind.check),
+        throwsA(
+          isA<RefusalException>().having(
+            (e) => e.refusal,
+            'refusal',
+            Refusal.removalBeforeInstallation,
+          ),
+        ),
       );
       await db.close();
     });
@@ -538,6 +545,7 @@ void main() {
           value: ExactDecimal.parse('7.50'),
           unit: bound.unit,
         ),
+        shipped: await shippedAsStored(db, shipped.id!),
       );
       final edited = (await db.levelsOf(s.cellTypeId)).single;
       expect(edited.edited, isTrue);
@@ -548,15 +556,30 @@ void main() {
         edited.hashCode,
         (await db.levelsOf(s.cellTypeId)).single.hashCode,
       );
-      await expectLater(db.editLevel(999, bound), throwsStateError);
+      await expectLater(
+        db.editLevel(
+          999,
+          bound,
+          shipped: await shippedAsStored(db, shipped.id!),
+        ),
+        throwsStateError,
+      );
       // Only a bound or a tolerance is edited: a part or an undecided limit
       // is not a number the user can give.
       await expectLater(
-        db.editLevel(shipped.id!, const PartLevel('invented-part')),
+        db.editLevel(
+          shipped.id!,
+          const PartLevel('invented-part'),
+          shipped: await shippedAsStored(db, shipped.id!),
+        ),
         throwsArgumentError,
       );
       await expectLater(
-        db.editLevel(shipped.id!, const UndecidedLevel()),
+        db.editLevel(
+          shipped.id!,
+          const UndecidedLevel(),
+          shipped: await shippedAsStored(db, shipped.id!),
+        ),
         throwsArgumentError,
       );
       await db.close();
@@ -601,21 +624,44 @@ void main() {
         // The quantity of the invented level is millivolts in air: in mV only.
         for (final unit in ['years', 'V', '%', 'invented-unit']) {
           await expectLater(
-            db.editLevel(shipped.id!, inUnit(unit)),
+            db.editLevel(
+              shipped.id!,
+              inUnit(unit),
+              shipped: await shippedAsStored(db, shipped.id!),
+            ),
             throwsArgumentError,
             reason: unit,
           );
         }
         await expectLater(
-          db.editLevel(partLevel.id!, inUnit('%')),
+          db.editLevel(
+            partLevel.id!,
+            inUnit('%'),
+            shipped: await shippedAsStored(db, partLevel.id!),
+          ),
           throwsArgumentError,
         );
         await expectLater(
-          db.editLevel(unknown.id!, inUnit('mV')),
+          db.editLevel(
+            unknown.id!,
+            inUnit('mV'),
+            // As shipped: a bound of a quantity the format does not know.
+            shipped: ShippedLevelRow(
+              levelKey: unknown.levelKey,
+              scope: LevelScope.type,
+              cellTypeKey: 'invented-part-type',
+              quantity: unknown.quantity,
+              limit: inUnit('mV'),
+            ),
+          ),
           throwsArgumentError,
         );
         expect(await db.levels(), before);
-        await db.editLevel(shipped.id!, inUnit('mV'));
+        await db.editLevel(
+          shipped.id!,
+          inUnit('mV'),
+          shipped: await shippedAsStored(db, shipped.id!),
+        );
         expect((await db.levelsOf(s.cellTypeId)).single.edited, isTrue);
         await db.close();
       },
@@ -756,7 +802,10 @@ void main() {
       final run = (await db.run(runId))!;
       expect(run.status, RunStatus.aborted);
       expect(run.cellTypesJson, inventedCellTypesJson);
-      // The copy is never left out, not even while the run is in progress.
+      // The copy is never left out, not even while the run is in progress:
+      // since schema version 2 the trigger that keeps the copies of a run in
+      // progress refuses it first (decision D40 (h)), the column stays NOT
+      // NULL behind it.
       final other = await startInventedRun(db, s);
       final file = raw.sqlite3.open(databaseFile(dir).path);
       addTearDown(file.close);
@@ -767,9 +816,9 @@ void main() {
         ),
         throwsA(
           isA<raw.SqliteException>().having(
-            (e) => e.extendedResultCode,
-            'extendedResultCode',
-            raw.SqlExtendedError.SQLITE_CONSTRAINT_NOTNULL,
+            (e) => e.message,
+            'message',
+            startsWith('run keeps its unit, its definition'),
           ),
         ),
       );
@@ -889,10 +938,12 @@ void main() {
     test('a value points to the cell, not to its position', () async {
       final db = await openIn(testFolder());
       final s = await seed(db);
-      final runId = await startInventedRun(db, s);
+      // The cell is added before the run starts: no cell is installed under
+      // a run (decision D41 (a)).
       final other = await db.addCell(
         NewCell(unitId: s.unitId, cellTypeId: s.cellTypeId, position: 2),
       );
+      final runId = await startInventedRun(db, s);
       await db.saveValue(
         runId,
         'invented.R1',

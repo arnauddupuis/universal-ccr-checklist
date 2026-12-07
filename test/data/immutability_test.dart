@@ -308,10 +308,13 @@ Future<RunsFixture> makeFixture() async {
         scope: LevelScope.type,
         cellTypeId: 1,
         quantity: 'millivoltsInAir',
+        // Only its number differs from the invented LV1 (info, low, the
+        // number does not raise the level): an edit applies only so
+        // (decision D41 (d)).
         limit: BoundLevel(
-          level: WarningLevel.warning,
+          level: WarningLevel.info,
           side: LimitSide.low,
-          numberRaisesLevel: true,
+          numberRaisesLevel: false,
           value: ExactDecimal.parse('8.25'),
           unit: 'mV',
         ),
@@ -691,6 +694,9 @@ void main() {
     final f = await makeFixture();
     final db = rawOpen(f.dir);
     for (final status in _closed) {
+      // Since schema version 2 the trigger that keeps the copies of a run in
+      // progress refuses it first (decision D40 (h)); the column stays NOT
+      // NULL behind it.
       expect(
         () => db.execute(
           "UPDATE runs SET status = ?, content_hash = 'h', "
@@ -699,13 +705,22 @@ void main() {
         ),
         throwsA(
           isA<raw.SqliteException>().having(
-            (e) => e.extendedResultCode,
-            'extendedResultCode',
-            raw.SqlExtendedError.SQLITE_CONSTRAINT_NOTNULL,
+            (e) => e.message,
+            'message',
+            startsWith('run keeps its unit, its definition'),
           ),
         ),
       );
     }
+    expect(
+      db
+          .select(
+            'SELECT "notnull" AS n FROM pragma_table_info(\'runs\') '
+            "WHERE name = 'cell_types_json'",
+          )
+          .single['n'],
+      1,
+    );
     expect(
       db
           .select(
@@ -895,8 +910,9 @@ void main() {
         .split('\n')
         .where((line) => !line.trimLeft().startsWith('///'))
         .join('\n');
+    // A stream of the layer (its change signal) is a method too.
     final methods = RegExp(
-      r'^\s+Future<[^\n]*?>\s+(\w+)\(',
+      r'^\s+(?:Future|Stream)<[^\n]*?>\s+(\w+)\(',
       multiLine: true,
     ).allMatches(body).map((m) => m.group(1)).toList();
     expect(methods, [
@@ -906,15 +922,31 @@ void main() {
       'addUnit',
       'unit',
       'units',
+      'correctUnit',
+      'deleteUnit',
+      'archiveUnit',
+      'unarchiveUnit',
+      'defaultUnit',
+      'chooseDefaultUnit',
+      'diverSettings',
+      'setDiverName',
+      'setMeasurementSystem',
       'addCellType',
       'cellTypes',
       'levelsOf',
       'levels',
       'currentLevels',
       'editLevel',
+      'resetLevel',
       'addCell',
       'setCellRemovalDate',
       'cellsOf',
+      'cell',
+      'correctCell',
+      'clearCellRemovalDate',
+      'changeCell',
+      'cellsInstalledAt',
+      'closedRunsWithValuesOfCellBefore',
       'addDefinition',
       'definition',
       'definitionsOf',
@@ -935,6 +967,11 @@ void main() {
       'valuesOf',
       'warningsOf',
       'batteryValues',
+      'rememberCellNotification',
+      'cellNotificationsOf',
+      'cellNotifications',
+      'forgetScheduledCellNotifications',
+      'changes',
       'verifyRunHash',
       'verifyClosedRunHashes',
       'writeShippedContent',

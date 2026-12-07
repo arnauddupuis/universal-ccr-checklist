@@ -37,7 +37,9 @@ class CatalogueList {
 /// of the plan: "The lists of a unit are shown in the order of their source
 /// documents").
 class CatalogueModel {
-  /// The model [modelKey]; the list is copied.
+  /// The model [modelKey]; the lists are copied. [modelId], [cellsAllowed],
+  /// [cellsByDefault] and [hardwareOptions] are what the screen that
+  /// creates a unit needs (milestone M4).
   CatalogueModel({
     required this.modelKey,
     required this.name,
@@ -45,10 +47,34 @@ class CatalogueModel {
     required this.sheet,
     required this.showsDraftNotice,
     required List<CatalogueList> lists,
-  }) : lists = List.unmodifiable(lists);
+    this.modelId,
+    List<int> cellsAllowed = const [],
+    this.cellsByDefault,
+    List<NamedThing> hardwareOptions = const [],
+  }) : lists = List.unmodifiable(lists),
+       cellsAllowed = List.unmodifiable(cellsAllowed),
+       hardwareOptions = List.unmodifiable(hardwareOptions);
 
   /// The identifier of the model in its file.
   final String modelKey;
+
+  /// The stored model: the model of a new unit (`NewUnit.modelId`); null
+  /// only where a test builds a model without a database.
+  final int? modelId;
+
+  /// The numbers of cells a unit of this model may have, in the order of its
+  /// file; empty when its sheet leaves them undecided, and then no unit of
+  /// it can be created (docs/step-7/seeding.md, "Each key of each file").
+  final List<int> cellsAllowed;
+
+  /// The number of cells of a new unit, or null when its sheet leaves it
+  /// undecided.
+  final int? cellsByDefault;
+
+  /// The hardware options a unit of this model has or has not, each with
+  /// its identifier (`NewUnit.hardwareOptions`) and its name, in the order
+  /// of its file.
+  final List<NamedThing> hardwareOptions;
 
   /// Its name, or undecided.
   final Decided<LocalizedText> name;
@@ -151,7 +177,11 @@ class DatabaseCatalogueRepository implements CatalogueRepository {
       lists.sort((a, b) => a.$1.compareTo(b.$1));
       result.add(
         CatalogueModel(
+          modelId: model.id,
           modelKey: model.modelKey,
+          cellsAllowed: file.model.cellsAllowed.valueOrNull ?? const [],
+          cellsByDefault: file.model.cellsByDefault.valueOrNull,
+          hardwareOptions: file.model.options,
           name: file.model.name,
           defaultLanguage: file.defaultLanguage,
           sheet: file.sheetStatus,

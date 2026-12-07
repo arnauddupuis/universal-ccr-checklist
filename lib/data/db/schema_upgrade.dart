@@ -23,8 +23,13 @@ import 'package:drift/drift.dart';
 /// pattern followed here (lines 594-614).
 ///
 /// Before the transaction commits, `PRAGMA foreign_key_check` must find no
-/// row that points to nothing; else a [StateError] is thrown and nothing of
-/// the migration is kept. `PRAGMA foreign_keys` does nothing inside a
+/// row that points to nothing that did not already point to nothing before
+/// the [steps]; else a [StateError] is thrown and nothing of the migration is
+/// kept. A row that pointed to nothing before the migration (a tool with the
+/// foreign keys off wrote it, and the file of the older version opened with
+/// it) is not the migration's doing: it is left as it is, and the file
+/// migrates (review of the migration of version 2, M1: otherwise such a file
+/// could never be opened again). `PRAGMA foreign_keys` does nothing inside a
 /// transaction, so it is read back after each change, and a [StateError] is
 /// thrown when it did not take.
 Future<void> upgradeSchema(
@@ -37,12 +42,15 @@ Future<void> upgradeSchema(
       throw StateError('the foreign keys could not be turned off');
     }
     await db.transaction(() async {
+      final before = await _rowsPointingToNothing(db);
       await steps();
-      final broken = await db.customSelect('PRAGMA foreign_key_check;').get();
+      final broken = (await _rowsPointingToNothing(
+        db,
+      )).difference(before).toList()..sort();
       if (broken.isNotEmpty) {
         throw StateError(
           'the migration leaves ${broken.length} rows that point to nothing: '
-          '${broken.map((r) => r.data).toList()}',
+          '$broken',
         );
       }
     });
@@ -53,6 +61,15 @@ Future<void> upgradeSchema(
     throw StateError('the foreign keys could not be turned on again');
   }
 }
+
+/// Each row of the file that points to nothing (`PRAGMA foreign_key_check`),
+/// as its table, its row identifier and the table it points to. A rebuilt
+/// table keeps the identifier of every row (`rebuildTable`), so a row that
+/// pointed to nothing before a step is found under the same words after it.
+Future<Set<String>> _rowsPointingToNothing(GeneratedDatabase db) async => {
+  for (final row in await db.customSelect('PRAGMA foreign_key_check;').get())
+    '${row.data['table']} ${row.data['rowid']} ${row.data['parent']}',
+};
 
 Future<bool> _foreignKeysOn(GeneratedDatabase db) async =>
     (await db.customSelect('PRAGMA foreign_keys;').getSingle())
