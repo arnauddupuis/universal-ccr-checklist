@@ -1,22 +1,27 @@
 // The screens reach the diver's data through the repositories, never
-// through the database layer (decisions D42 (d), D43 (p) and (ag), D45 (d),
-// D48 (a) and (e), D49 (a)). The sources are read with the analyzer package
-// (wall.dart): the directives as the compiler reads them, and the static
-// types, also when they are inferred and never written.
+// through the database layer (decisions D42 (d), D43 (p) and (ag), D45 (d)
+// and (o), D48 (a) and (e), D49 (a), D51 (a) to (d)). The sources are read
+// with the analyzer package (wall.dart): the directives as the compiler
+// reads them, and the static types, also when they are inferred and never
+// written.
 //
-// - No file of lib/ui, lib/navigation or lib/widgets imports, exports or
-//   holds as a part a file of lib/data/db or a package of the database
-//   (drift, sqlite3), whatever the form of the directive, nor imports
-//   lib/startup/start_up.dart; none names, nor holds a value whose static
+// - Every file of lib/ is a screen but lib/data, lib/startup, lib/reminders
+//   and lib/main.dart: a new folder is a screen too. No screen imports,
+//   exports or holds as a part a file of lib/data/db or a package of the
+//   database (drift, sqlite3), whatever the form of the directive, nor a
+//   file of lib/startup other than application_data.dart, nor lib/main.dart,
+//   nor a file of lib/reminders; none names, nor holds a value whose static
 //   type is or contains, the layer, the shipped content, the opened data,
-//   its application data or an implementation of a repository; none calls
-//   anything on a receiver of type `dynamic`, or a value of type `Function`.
-// - No file that a screen may import (every file of lib/data/repositories
-//   and lib/startup/application_data.dart, with what they export, through
-//   every export) hands out a declaration of lib/data/db other than the value
-//   types of database.md, nor a public name whose type is or contains the
-//   layer or the shipped content; the fields of the opened data alone do,
-//   for the code that is not a screen.
+//   its application data or an implementation of a repository; none makes a
+//   member access that the analyzer does not resolve, nor any other dynamic
+//   call; none but the seam of the frame deletes a unit or a cell through
+//   the repository.
+// - No file that a screen may import and that is not a screen (every file
+//   of lib/data/repositories and lib/startup/application_data.dart, with
+//   what they export, through every export) hands out a declaration of
+//   lib/data/db other than the value types of database.md, nor a public
+//   name whose type is or contains the layer or the shipped content; the
+//   fields of the opened data alone do, for the code that is not a screen.
 // - Outside lib/data/db, only level_editor.dart calls or tears off the edit
 //   of a level and its reset.
 //
@@ -40,34 +45,38 @@ Map<String, String> _lib() => {
       f.path.replaceAll(r'\', '/'): f.readAsStringSync(),
 };
 
-/// Whether [path] is a file of the screens.
-bool isScreen(String path) => screenFolders.any(path.startsWith);
+/// What the wall found in [path], as [Checked.finds] writes it, sorted.
+List<String> _found(String path, List<Finding> findings) => [
+  for (final f in findings)
+    [
+      '${f.line}',
+      f.kind.name,
+      if (f.path != path) '${f.path}:',
+      f.detail,
+    ].join(' '),
+]..sort();
 
-/// Whether [path] is a file that a screen may import and that is read for
-/// what it hands out.
-bool isExposed(String path) =>
-    path.startsWith(repositoriesFolder) || path == applicationDataFile;
-
-Set<FindingKind> _kinds(List<Finding> findings) => {
-  for (final f in findings) f.kind,
-};
+/// [text] with each of [changes] made once, where the review made it.
+String _changed(String id, String text, List<(String, String)> changes) =>
+    changes.fold(text, (text, change) {
+      expect(change.$1.allMatches(text), hasLength(1), reason: id);
+      return text.replaceFirst(change.$1, change.$2);
+    });
 
 void main() {
   late Wall wall;
   late Map<String, String> lib;
+  late Map<String, String> overlay;
 
   setUpAll(() {
     lib = _lib();
     final units = lib['lib/data/repositories/units_repository.dart']!;
-    final overlay = <String, String>{
+    overlay = <String, String>{
       for (final fixture in fixtures) ...fixture.files,
       for (final MapEntry(key: id, value: changes)
           in unitsRepositoryChanges.entries)
-        unitsRepositoryCopy(id): changes.fold(units, (text, change) {
-          // Each change is made once, where the review made it.
-          expect(change.$1.allMatches(text), hasLength(1), reason: id);
-          return text.replaceFirst(change.$1, change.$2);
-        }),
+        unitsRepositoryCopy(id): _changed(id, units, changes),
+      appCopy: _changed('p4', lib['lib/app.dart']!, appChanges),
     };
     // The fixtures are added to the project: none replaces a file of lib/.
     for (final path in overlay.keys) {
@@ -78,29 +87,76 @@ void main() {
 
   tearDownAll(() => wall.dispose());
 
+  test('every file of lib/ is a screen, but lib/data, lib/startup, '
+      'lib/reminders and lib/main.dart (decision D51 (a))', () {
+    final notScreens = lib.keys.where((p) => !isScreen(p)).toList();
+    expect(
+      notScreens.where(
+        (p) =>
+            !p.startsWith('lib/data/') &&
+            !p.startsWith('lib/startup/') &&
+            !p.startsWith('lib/reminders/'),
+      ),
+      ['lib/main.dart'],
+    );
+    for (final path in [
+      'lib/app.dart',
+      'lib/ui/home/home_screen.dart',
+      'lib/navigation/app_navigation.dart',
+      'lib/widgets/date_field/date_field.dart',
+      'lib/core/log/app_log.dart',
+      'lib/rules/general_rules.dart',
+      'lib/theme/app_theme.dart',
+      'lib/platform/notifications/notifications.dart',
+      'lib/l10n/app_localizations.dart',
+      deletionsSeamFile,
+    ]) {
+      expect(lib, contains(path));
+      expect(isScreen(path), isTrue, reason: path);
+    }
+    // A new folder is a screen.
+    expect(isScreen('lib/features/x.dart'), isTrue);
+    for (final path in [
+      'lib/data/repositories/units_repository.dart',
+      'lib/data/format/format_model.dart',
+      'lib/reminders/cell_reminders.dart',
+      applicationDataFile,
+      'lib/startup/start_up.dart',
+      'lib/main.dart',
+    ]) {
+      expect(lib, contains(path));
+      expect(isScreen(path), isFalse, reason: path);
+    }
+  });
+
   test(
-    'no file of lib/ui, lib/navigation or lib/widgets imports the layer '
-    'or the start, names or holds a value of the layer, the shipped '
-    'content, the opened data or an implementation, or calls on dynamic',
+    'no screen imports the layer, the start or the reminders, names or '
+    'holds a value of the layer, the shipped content, the opened data or an '
+    'implementation, makes a dynamic call, or deletes but through the seam',
     () async {
       final screens = lib.keys.where(isScreen).toList()..sort();
-      // The three folders are read, each with its files.
-      for (final folder in screenFolders) {
-        expect(screens.where((p) => p.startsWith(folder)), isNotEmpty);
-      }
-      for (final path in screens) {
-        expect(await wall.screen(path), isEmpty, reason: path);
-        expect(await wall.problems(path), isEmpty, reason: path);
-      }
-      // The code that is not a screen may import the layer.
-      for (final path in [
-        'lib/data/repositories/units_repository.dart',
-        'lib/reminders/cell_reminders.dart',
-        'lib/startup/application_data.dart',
-        'lib/app.dart',
-      ]) {
-        expect(isScreen(path), isFalse, reason: path);
-      }
+      // Every file that fails is listed, each with what it does.
+      expect(await wall.refusals(screens), isEmpty);
+      // So it is of fixtures: every file that fails, with what the analysis
+      // refuses, and none that passes.
+      expect(
+        await wall.refusals([
+          'lib/ui/zzwall_form/allowed.dart',
+          'lib/ui/zzwall_form/sqlite3.dart',
+          'lib/ui/zzwall_form/broken.dart',
+          'lib/ui/zzwall_p13/p13.dart',
+        ]),
+        [
+          'lib/ui/zzwall_form/sqlite3.dart:2: importsLayer: '
+              'package:sqlite3/sqlite3.dart',
+          'analysis: lib/ui/zzwall_form/broken.dart:2: missing_identifier',
+          'analysis: lib/ui/zzwall_form/broken.dart:2: missing_function_body',
+          'analysis: lib/ui/zzwall_form/broken.dart:2: expected_token',
+          'analysis: lib/ui/zzwall_form/broken.dart:2: expected_token',
+          'lib/ui/zzwall_p13/p13.dart:1: importsStartUp: '
+              'lib/startup/zzwall_p13_other.dart',
+        ],
+      );
     },
   );
 
@@ -190,9 +246,10 @@ void main() {
       'is refused by the wall or by the analysis', () {
     for (final fixture in fixtures) {
       test('${fixture.id} (${fixture.origin})', () async {
+        var refused = false;
         for (final c in fixture.checked) {
           // A fixture is where the test of lib/ would read it so: a screen
-          // in one of the three folders, an exposed file where a screen may
+          // where lib/ has screens, an exposed file where a screen may
           // import it.
           expect(
             c.read == Read.screen ? isScreen(c.path) : isExposed(c.path),
@@ -203,21 +260,41 @@ void main() {
             Read.screen => await wall.screen(c.path),
             Read.exposed => await wall.exposed(c.path),
           };
-          expect(_kinds(findings), c.finds, reason: '${c.path}: $findings');
+          // Each finding by its line, its kind and its detail, all of them.
+          var found = _found(c.path, findings);
+          if (c.from case final from?) {
+            final text = overlay[c.path]!;
+            expect(from.allMatches(text), hasLength(1));
+            final base = '\n'
+                .allMatches(text.substring(0, text.indexOf(from)))
+                .length;
+            found = [
+              for (final f in found)
+                f.replaceFirstMapped(
+                  RegExp(r'^\d+'),
+                  (m) => '${int.parse(m[0]!) - base}',
+                ),
+            ];
+          }
+          expect(found, c.finds, reason: c.path);
           final problems = await wall.problems(c.path);
           expect(
             problems.isNotEmpty,
             c.analysis,
             reason: '${c.path}: $problems',
           );
-          // Each fixture is refused by one of the two.
-          if (c.finds.isEmpty && !c.analysis) {
-            expect(
-              fixture.id,
-              anyOf('old-allowed', 'kept-value-types', startsWith('n')),
-            );
-          }
+          refused = refused || findings.isNotEmpty || problems.isNotEmpty;
         }
+        // Each fixture is refused by the wall or by the analysis, but those
+        // that show what is allowed.
+        expect(
+          refused,
+          !const {
+            'old-allowed',
+            'kept-value-types',
+            'form-allowed',
+          }.contains(fixture.id),
+        );
       });
     }
 

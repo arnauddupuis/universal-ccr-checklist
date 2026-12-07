@@ -20,20 +20,47 @@ import 'package:analyzer/diagnostic/diagnostic.dart';
 import 'package:analyzer/file_system/overlay_file_system.dart';
 import 'package:analyzer/file_system/physical_file_system.dart';
 
-/// The folders of the screens, from the root of the project.
-const screenFolders = ['lib/ui/', 'lib/navigation/', 'lib/widgets/'];
+/// The parts of lib/ that are not screens (decision D51 (a)): every other
+/// file of lib/, in a new folder too, is read as a screen.
+const notScreenFolders = ['lib/data/', 'lib/startup/', 'lib/reminders/'];
+
+/// The files of lib/ outside [notScreenFolders] that are not screens.
+const notScreenFiles = {'lib/main.dart'};
+
+/// Whether [path] (from the root of the project) is read as a screen.
+bool isScreen(String path) =>
+    path.startsWith('lib/') &&
+    path.endsWith('.dart') &&
+    !notScreenFolders.any(path.startsWith) &&
+    !notScreenFiles.contains(path);
+
+/// Whether [path] is a file that a screen may import and that is read for
+/// what it hands out: every file of lib/data/repositories, a new one
+/// included, and lib/startup/application_data.dart.
+bool isExposed(String path) =>
+    path.startsWith(repositoriesFolder) || path == applicationDataFile;
 
 /// The folder of the database layer, from the root of the project.
 const layerFolder = 'lib/data/db/';
 
-/// The start of the application: it hands out the implementation of the
-/// data, `StartedApplication.data` (review of the last round, r2).
-const startUpFile = 'lib/startup/start_up.dart';
+/// The folder of the start of the application: `start_up.dart` hands out
+/// the implementation of the data, `StartedApplication.data` (review of the
+/// last round, r2). A screen imports no file of it but [applicationDataFile]
+/// (decision D51 (a)), nor lib/main.dart.
+const startUpFolder = 'lib/startup/';
 
-/// The files that a screen may import and that are read for what they hand
-/// out, with what they export, through every export: every file of
-/// lib/data/repositories, a new one included, and this one.
+/// The start of the application, which is not a screen either.
+const mainFile = 'lib/main.dart';
+
+/// The one file of [startUpFolder] that a screen may import: it is read for
+/// what it hands out, with what it exports, through every export, as the
+/// files of lib/data/repositories are ([isExposed]).
 const applicationDataFile = 'lib/startup/application_data.dart';
+
+/// The folder of the cell reminders: a screen imports no file of it
+/// (decision D51 (a)). Wave 4 wires the scheduler into the seam of the
+/// deletions by a named exception, with its reason.
+const remindersFolder = 'lib/reminders/';
 
 /// The folder of the repositories.
 const repositoriesFolder = 'lib/data/repositories/';
@@ -106,6 +133,15 @@ const openedDataMembers = {
 /// outside the layer.
 const levelWrites = {'editLevel', 'resetLevel'};
 
+/// The deletion of a unit and of a cell by the repository of the units: a
+/// screen deletes only through the seam of the frame, [deletionsSeamFile]
+/// (decisions D45 (o), D51 (d)).
+const seamDeletions = {'deleteUnit', 'deleteCell'};
+
+/// The seam of the deletions, the one screen that calls [seamDeletions] of
+/// the repository.
+const deletionsSeamFile = 'lib/ui/common/diver_deletions.dart';
+
 /// One thing that the wall refuses: where, and what.
 final class Finding {
   /// [kind] found in [path] (from the root of the project) at [line].
@@ -132,8 +168,12 @@ enum FindingKind {
   /// A directive of a screen whose address is a file of lib/data/db.
   importsLayer,
 
-  /// A directive of a screen whose address is lib/startup/start_up.dart.
+  /// A directive of a screen whose address is a file of lib/startup other
+  /// than application_data.dart, or lib/main.dart.
   importsStartUp,
+
+  /// A directive of a screen whose address is a file of lib/reminders.
+  importsReminders,
 
   /// A directive whose address the analyzer could not read: it is refused,
   /// since it cannot be told where it leads.
@@ -148,9 +188,19 @@ enum FindingKind {
   /// field, a return, a type written.
   typedRefused,
 
-  /// A call in a screen on a receiver of type `dynamic`, or of a value of
-  /// type `Function`.
+  /// In a screen, a member access whose element the analyzer does not
+  /// resolve (a method, a getter, a setter, an index, an operator, a field
+  /// of an object pattern, an assignment), anything on a receiver of type
+  /// `dynamic` (or a type parameter bounded by it), a call whose type is not
+  /// a function type (a value of type `dynamic` or `Function`), a loop or a
+  /// spread over `dynamic`, an object pattern of type `dynamic` or
+  /// `Function`, a type parameter bounded by `dynamic` or `Function`, and
+  /// `Function.apply`.
   dynamicCall,
+
+  /// In a screen other than [deletionsSeamFile], a call, a tear-off or a
+  /// symbol of [seamDeletions] of the repository of the units.
+  deletesOutsideSeam,
 
   /// A file that a screen may import hands out a declaration of lib/data/db
   /// that is not a value type.
@@ -235,6 +285,16 @@ final class Wall {
                 '${d.diagnosticCode.lowerCaseName}',
     ];
   }
+
+  /// What the wall and the analysis refuse in each of the screens [paths]
+  /// (from the root): every file that fails is reported, not the first
+  /// only (review of the wall of task G, remark).
+  Future<List<String>> refusals(Iterable<String> paths) async => [
+    for (final path in paths) ...[
+      for (final f in await screen(path)) '$f',
+      for (final p in await problems(path)) 'analysis: $p',
+    ],
+  ];
 
   /// What the file [path] (from the root), that a screen may import, hands
   /// out of the layer: through its own public names and through every
@@ -330,6 +390,13 @@ final class Wall {
         if (names == screenRefusedTypes && _isOfDatabasePackage(element)) {
           return '${element.library.uri}: ${element.name}';
         }
+        // An extension type holds its representation (review of the wall of
+        // task G, P12).
+        if (element is ExtensionTypeElement) {
+          if (_contains(type.extensionTypeErasure, names) case final n?) {
+            return n;
+          }
+        }
         for (final a in type.typeArguments) {
           if (_contains(a, names) case final n?) return n;
         }
@@ -393,6 +460,11 @@ final class Wall {
             out.add('$name is a ${s.element.name}');
           }
         }
+        if (element is ExtensionTypeElement) {
+          if (_contains(element.typeErasure, layerTypes) case final n?) {
+            out.add('$name holds a $n');
+          }
+        }
         // The members of the class and of the classes of lib/ it inherits.
         for (final e in [
           element,
@@ -452,13 +524,24 @@ class _ScreenVisitor extends GeneralizingAstVisitor<void> {
       _add(node, FindingKind.unreadableAddress, node.toSource());
       return;
     }
-    final target = wall._relative(uri.source.fullName);
     if (databasePackages.any('${uri.source.uri}'.startsWith)) {
       _add(node, FindingKind.importsLayer, '${uri.source.uri}');
-    } else if (target.startsWith(layerFolder)) {
+    } else {
+      _target(node, wall._relative(uri.source.fullName));
+    }
+  }
+
+  /// A directive, or the library of a part, that leads to [target] (from
+  /// the root): refused when it is not a file that a screen may reach.
+  void _target(AstNode node, String target) {
+    if (target.startsWith(layerFolder)) {
       _add(node, FindingKind.importsLayer, target);
-    } else if (target == startUpFile) {
+    } else if (target.startsWith(startUpFolder) &&
+            target != applicationDataFile ||
+        target == mainFile) {
       _add(node, FindingKind.importsStartUp, target);
+    } else if (target.startsWith(remindersFolder)) {
+      _add(node, FindingKind.importsReminders, target);
     }
   }
 
@@ -468,7 +551,65 @@ class _ScreenVisitor extends GeneralizingAstVisitor<void> {
     }
   }
 
-  bool _isDynamic(Expression? e) => e?.staticType is DynamicType;
+  /// Whether [type] is `dynamic`, or a type parameter bounded by it.
+  static bool _isDynamicType(DartType? type) => switch (type) {
+    DynamicType() => true,
+    // The bound as declared: an unbounded parameter has none.
+    TypeParameterType(:final element) => _isDynamicType(element.bound),
+    _ => false,
+  };
+
+  /// Whether [type] lets any member be called: `dynamic` or `Function`, or
+  /// a type parameter bounded by either.
+  static bool _isLoose(DartType? type) => switch (type) {
+    DynamicType() => true,
+    // The bound as declared: an unbounded parameter has none.
+    TypeParameterType(:final element) => _isLoose(element.bound),
+    _ => type?.isDartCoreFunction ?? false,
+  };
+
+  /// Whether [type] is a record, whose fields have no element.
+  static bool _isRecord(DartType? type) => switch (type) {
+    RecordType() => true,
+    // The bound as declared: an unbounded parameter has none.
+    TypeParameterType(:final element) => _isRecord(element.bound),
+    _ => false,
+  };
+
+  bool _isDynamic(Expression? e) => _isDynamicType(e?.staticType);
+
+  /// Whether [node] is written by its parent (an assignment, `++`, `--`):
+  /// the parent is read for it, with its read and its write elements.
+  static bool _isWritten(AstNode node) => switch (node.parent) {
+    AssignmentExpression(:final leftHandSide) => identical(leftHandSide, node),
+    PrefixExpression(:final operand, :final operator) =>
+      identical(operand, node) && operator.type.isIncrementOperator,
+    PostfixExpression(:final operand, :final operator) =>
+      identical(operand, node) && operator.type.isIncrementOperator,
+    _ => false,
+  };
+
+  /// Whether [element] is `Function.apply` of dart:core.
+  static bool _isFunctionApply(Element? element) =>
+      element is MethodElement &&
+      element.name == 'apply' &&
+      element.enclosingElement?.name == 'Function' &&
+      element.library.isDartCore;
+
+  /// Whether [element] is a member of the repository of the units, or of
+  /// a class of lib/data that declares it, that [seamDeletions] names.
+  bool _isRepositoryDeletion(Element? element) {
+    if (element is! ExecutableElement) return false;
+    final name = element.name;
+    if (!seamDeletions.contains(name)) return false;
+    final owner = element.enclosingElement;
+    if (owner is! InterfaceElement) return false;
+    return [owner, for (final s in owner.allSupertypes) s.element].any(
+      (c) =>
+          (wall._libraryPath(c)?.startsWith('lib/data/') ?? false) &&
+          c.methods.any((m) => m.name == name),
+    );
+  }
 
   @override
   void visitComment(Comment node) {
@@ -495,9 +636,12 @@ class _ScreenVisitor extends GeneralizingAstVisitor<void> {
         // is read with that library: its library is refused when it is the
         // layer.
         final library = unit.libraryElement.firstFragment.source.fullName;
-        final target = wall._relative(library);
-        if (target.startsWith(layerFolder)) {
-          _add(node, FindingKind.importsLayer, target);
+        _target(node, wall._relative(library));
+      case TypeParameter():
+        // `T extends dynamic` or `T extends Function`: a value of type T
+        // takes any call.
+        if (_isLoose(node.declaredFragment?.element.bound)) {
+          _add(node, FindingKind.dynamicCall, node.toSource());
         }
       case Declaration():
         final element = node.declaredFragment?.element;
@@ -533,6 +677,20 @@ class _ScreenVisitor extends GeneralizingAstVisitor<void> {
         if (wall._isRefused(owner, screenRefusedTypes)) {
           _add(node, FindingKind.namesRefused, node.name);
         }
+        if (_isFunctionApply(element)) {
+          _add(node, FindingKind.dynamicCall, 'Function.apply');
+        }
+        if (path != deletionsSeamFile &&
+            !node.inDeclarationContext() &&
+            _isRepositoryDeletion(element)) {
+          _add(node, FindingKind.deletesOutsideSeam, node.name);
+        }
+      case SymbolLiteral():
+        for (final c in node.components) {
+          if (path != deletionsSeamFile && seamDeletions.contains(c.lexeme)) {
+            _add(node, FindingKind.deletesOutsideSeam, '#${c.lexeme}');
+          }
+        }
       default:
         break;
     }
@@ -541,35 +699,60 @@ class _ScreenVisitor extends GeneralizingAstVisitor<void> {
     super.visitNode(node);
   }
 
-  /// A call on `dynamic`, or of a value of type `dynamic` or `Function`.
+  /// A member access that the analyzer does not resolve, anything on
+  /// `dynamic`, a call of a value of type `dynamic` or `Function`, a loop or
+  /// a spread over `dynamic`, an object pattern of a loose type (decision
+  /// D51 (b)). A record field has no element and is not refused.
   void _dynamic(AstNode node) {
     final call = switch (node) {
       MethodInvocation() =>
+        _isDynamic(node.realTarget) || node.staticInvokeType is! FunctionType,
+      PropertyAccess() =>
         _isDynamic(node.realTarget) ||
-            node.realTarget == null &&
-                node.staticInvokeType is DynamicType &&
-                node.methodName.element is! ExecutableElement,
-      PropertyAccess() => _isDynamic(node.realTarget),
-      PrefixedIdentifier() => _isDynamic(node.prefix),
-      IndexExpression() => _isDynamic(node.realTarget),
+            !_isWritten(node) &&
+                node.propertyName.element == null &&
+                !_isRecord(node.realTarget.staticType),
+      PrefixedIdentifier() =>
+        _isDynamic(node.prefix) ||
+            !_isWritten(node) &&
+                node.identifier.element == null &&
+                !_isRecord(node.prefix.staticType),
+      IndexExpression() =>
+        _isDynamic(node.realTarget) ||
+            !_isWritten(node) && node.element == null,
       FunctionExpressionInvocation() =>
-        _isDynamic(node.function) ||
-            (node.function.staticType?.isDartCoreFunction ?? false),
+        _isLoose(node.function.staticType) ||
+            node.staticInvokeType is! FunctionType,
       BinaryExpression() =>
-        _isDynamic(node.leftOperand) &&
-            !const {
+        !const {
               TokenType.AMPERSAND_AMPERSAND,
               TokenType.BAR_BAR,
               TokenType.QUESTION_QUESTION,
-            }.contains(node.operator.type),
+            }.contains(node.operator.type) &&
+            (_isDynamic(node.leftOperand) ||
+                // `==` on a nullable type has no element: every value has it.
+                node.element == null && !node.operator.type.isEqualityOperator),
       PrefixExpression() =>
-        _isDynamic(node.operand) && node.operator.type != TokenType.BANG,
+        node.operator.type != TokenType.BANG &&
+            (_isDynamic(node.operand) ||
+                node.element == null ||
+                node.operator.type.isIncrementOperator &&
+                    (node.readElement == null || node.writeElement == null)),
       PostfixExpression() =>
-        _isDynamic(node.operand) && node.operator.type != TokenType.BANG,
+        node.operator.type != TokenType.BANG &&
+            (_isDynamic(node.operand) ||
+                node.element == null ||
+                node.readElement == null ||
+                node.writeElement == null),
       AssignmentExpression() =>
-        node.readType is DynamicType &&
+        node.writeElement == null ||
             node.operator.type != TokenType.EQ &&
-            node.operator.type != TokenType.QUESTION_QUESTION_EQ,
+                (node.readElement == null ||
+                    node.readType is DynamicType ||
+                    node.operator.type != TokenType.QUESTION_QUESTION_EQ &&
+                        node.element == null),
+      PatternField() => node.parent is ObjectPattern && node.element == null,
+      ObjectPattern() => _isLoose(node.type.type),
       ForEachParts() => _isDynamic(node.iterable),
       SpreadElement() => _isDynamic(node.expression),
       _ => false,

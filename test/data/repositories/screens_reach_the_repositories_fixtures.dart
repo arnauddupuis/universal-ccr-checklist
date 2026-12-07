@@ -4,7 +4,6 @@
 // and the ways around the wall that its author tried. Test fixtures only:
 // none is a file of lib/, and the test gives them to the analyzer in memory,
 // never on disk. They hold no domain value.
-import 'wall.dart';
 
 /// How a file of a fixture is read.
 enum Read {
@@ -19,9 +18,17 @@ enum Read {
 /// in it and whether the analysis of tools/check.sh refuses it.
 final class Checked {
   /// [path] (from the root of the project) read as [read]; the wall finds
-  /// exactly the kinds [finds]; [analysis] is whether the analyzer gives an
-  /// error or a warning in it.
-  const Checked(this.path, this.read, this.finds, {this.analysis = false});
+  /// exactly [finds]; [analysis] is whether the analyzer gives an error or a
+  /// warning in it.
+  /// [from] is for a copy of a file of lib/: the lines of [finds] are then
+  /// counted from the first line that holds it, which is line 1.
+  const Checked(
+    this.path,
+    this.read,
+    this.finds, {
+    this.analysis = false,
+    this.from,
+  });
 
   /// The file, from the root of the project.
   final String path;
@@ -29,11 +36,16 @@ final class Checked {
   /// How it is read.
   final Read read;
 
-  /// The kinds of what the wall finds in it, all of them.
-  final Set<FindingKind> finds;
+  /// What the wall finds in it, all of it, each as its line (0 for what a
+  /// file hands out), its kind and its detail: "12 dynamicCall d.open()".
+  /// A finding of a file of the same library is written with its path.
+  final List<String> finds;
 
   /// Whether the analysis refuses it.
   final bool analysis;
+
+  /// The text from whose line [finds] counts, or null.
+  final String? from;
 }
 
 /// A fixture: files added to the project in memory, and what is read.
@@ -57,13 +69,6 @@ final class Fixture {
 
 const _s = Read.screen;
 const _x = Read.exposed;
-const _importsLayer = FindingKind.importsLayer;
-const _importsStartUp = FindingKind.importsStartUp;
-const _names = FindingKind.namesRefused;
-const _typed = FindingKind.typedRefused;
-const _dynamic = FindingKind.dynamicCall;
-const _exports = FindingKind.exportsLayer;
-const _gives = FindingKind.givesLayer;
 
 // The fixtures that only import, or only keep a private field, are not
 // refused by the analysis for that alone.
@@ -78,6 +83,10 @@ const _editorReview =
 const _lastReview = 'docs/step-7/reviews/m4/wave-2-last-round-review.md';
 const _before = 'held by the test before it read the sources with the analyzer';
 const _around = 'a way around the wall tried by the author of this test';
+const _wallReview = 'docs/step-7/reviews/m4/wave-3-review-g-wall.md';
+const _forms =
+    'a form that docs/step-7/database.md lists (decision D51 (c); '
+    '$_wallReview, point 3)';
 
 /// The fixtures that a file of lib/ itself gives, built when the test runs:
 /// a copy of units_repository.dart under another name, with the change that
@@ -118,6 +127,28 @@ const unitsRepositoryChanges = {
 String unitsRepositoryCopy(String id) =>
     'lib/data/repositories/zzwall_${id}_units_repository.dart';
 
+/// The fixture P4 of the review of the wall of task G: a copy of
+/// lib/app.dart under another name, read as a screen, with the change that
+/// the review made in it (a provider of a callback that deletes a unit
+/// through the opened data).
+const appChanges = [
+  (
+    '        Provider<DiverData>.value(value: data as DiverData),\n',
+    '        Provider<DiverData>.value(value: data as DiverData),\n'
+        '        Provider<Future<void> Function(int)>.value(\n'
+        '          value: (id) async =>\n'
+        '              (await (data as DatabaseApplicationData).open()).database\n'
+        '                  .deleteUnit(id),\n'
+        '        ),\n',
+  ),
+];
+
+/// The first line of the change of the fixture P4.
+const appChangeStart = '        Provider<Future<void> Function(int)>.value(\n';
+
+/// The path of the copy of lib/app.dart of the fixture P4.
+const appCopy = 'lib/zzwall_p4_app.dart';
+
 /// The fixtures written here.
 const fixtures = [
   // ------------------------------------------- the first review of E: a to d
@@ -138,12 +169,16 @@ Future<void> probeA(LevelEditor editor) async {
 ''',
     },
     [
-      Checked(
-        'lib/ui/zzwall_a/probe_a_editor_database.dart',
-        _s,
-        {},
-        analysis: true,
-      ),
+      Checked('lib/ui/zzwall_a/probe_a_editor_database.dart', _s, [
+        '6 dynamicCall editor.database',
+        '6 dynamicCall editor.database.deleteUnit(1)',
+        '7 dynamicCall (await editor.database.cell(1))!.installationDate',
+        '7 dynamicCall editor.database',
+        '7 dynamicCall editor.database.cell(1)',
+        '7 dynamicCall editor.database.setCellRemovalDate(1, (await editor.database.cell(1))!.installationDate!)',
+        '8 dynamicCall editor.database',
+        '8 dynamicCall editor.database.cancelRun(1)',
+      ], analysis: true),
     ],
   ),
   Fixture(
@@ -158,11 +193,12 @@ Future<void> probeB(LocalDatabase d) => d.deleteUnit(1);
 ''',
     },
     [
-      Checked('lib/ui/zzwall_b/probe_b_package_dotdot.dart', _s, {
-        _importsLayer,
-        _names,
-        _typed,
-      }),
+      Checked('lib/ui/zzwall_b/probe_b_package_dotdot.dart', _s, [
+        '2 importsLayer lib/data/db/local_database.dart',
+        '4 deletesOutsideSeam deleteUnit',
+        '4 namesRefused LocalDatabase',
+        '4 typedRefused LocalDatabase',
+      ]),
     ],
   ),
   Fixture(
@@ -178,7 +214,9 @@ Object probeC() => DataChange;
 ''',
     },
     [
-      Checked('lib/ui/zzwall_c/probe_c_conditional.dart', _s, {_importsLayer}),
+      Checked('lib/ui/zzwall_c/probe_c_conditional.dart', _s, [
+        '3 importsLayer lib/data/db/local_database.dart',
+      ]),
     ],
   ),
   Fixture(
@@ -195,7 +233,12 @@ Future<void> probeD(DiverData data) async {
 }
 ''',
     },
-    [Checked('lib/ui/zzwall_d/probe_d_diverdata.dart', _s, {}, analysis: true)],
+    [
+      Checked('lib/ui/zzwall_d/probe_d_diverdata.dart', _s, [
+        '6 dynamicCall editor.database',
+        '6 dynamicCall editor.database.addUnit(throw UnimplementedError())',
+      ], analysis: true),
+    ],
   ),
   // ------------------------------------------- the review of the units: e to m
   Fixture(
@@ -223,10 +266,21 @@ Object probeE2(UnitsRepository u) => (u as DatabaseUnitsRepository).content;
 ''',
     },
     [
-      Checked('lib/ui/zzwall_e/probe_e_units_cast.dart', _s, {
-        _names,
-        _typed,
-      }, analysis: true),
+      Checked('lib/ui/zzwall_e/probe_e_units_cast.dart', _s, [
+        '10 dynamicCall layer.cancelRun(1)',
+        '11 dynamicCall layer.completeRun(1)',
+        '12 dynamicCall layer.deleteCell(1)',
+        '14 dynamicCall (settings as DatabaseDiverSettingsRepository).database',
+        '14 dynamicCall (settings as DatabaseDiverSettingsRepository).database.deleteUnit(1)',
+        '14 namesRefused DatabaseDiverSettingsRepository',
+        '14 typedRefused DatabaseDiverSettingsRepository',
+        '17 dynamicCall (u as DatabaseUnitsRepository).content',
+        '17 namesRefused DatabaseUnitsRepository',
+        '17 typedRefused DatabaseUnitsRepository',
+        '9 dynamicCall (units as DatabaseUnitsRepository).database',
+        '9 namesRefused DatabaseUnitsRepository',
+        '9 typedRefused DatabaseUnitsRepository',
+      ], analysis: true),
     ],
   ),
   Fixture(
@@ -245,7 +299,16 @@ Future<void> probeF(DiverData data) async {
 ''',
     },
     [
-      Checked('lib/ui/zzwall_f/probe_f_open.dart', _s, {_names, _typed}),
+      Checked('lib/ui/zzwall_f/probe_f_open.dart', _s, [
+        '5 namesRefused DatabaseApplicationData',
+        '5 typedRefused DatabaseApplicationData',
+        '5 typedRefused OpenedData',
+        '6 typedRefused LocalDatabase',
+        '6 typedRefused OpenedData',
+        '7 deletesOutsideSeam deleteUnit',
+        '7 typedRefused LocalDatabase',
+        '7 typedRefused OpenedData',
+      ]),
     ],
   ),
   Fixture(
@@ -267,10 +330,16 @@ Future<void> probeG(ApplicationData app, CellRulesData rules) async {
 ''',
     },
     [
-      Checked('lib/navigation/zzwall_g/probe_g_others.dart', _s, {
-        _names,
-        _typed,
-      }, analysis: true),
+      Checked('lib/navigation/zzwall_g/probe_g_others.dart', _s, [
+        '10 dynamicCall (t as DatabaseCurrentCellTypes).database',
+        '10 dynamicCall (t as DatabaseCurrentCellTypes).database.deleteUnit(1)',
+        '10 namesRefused DatabaseCurrentCellTypes',
+        '10 typedRefused DatabaseCurrentCellTypes',
+        '8 dynamicCall (c as DatabaseCatalogueRepository).database',
+        '8 dynamicCall (c as DatabaseCatalogueRepository).database.cancelRun(1)',
+        '8 namesRefused DatabaseCatalogueRepository',
+        '8 typedRefused DatabaseCatalogueRepository',
+      ], analysis: true),
     ],
   ),
   Fixture(
@@ -285,11 +354,12 @@ Future<void> probeH(LocalDatabase d) => d.deleteUnit(1);
 ''',
     },
     [
-      Checked('lib/ui/zzwall_h/probe_h_comment.dart', _s, {
-        _importsLayer,
-        _names,
-        _typed,
-      }),
+      Checked('lib/ui/zzwall_h/probe_h_comment.dart', _s, [
+        '2 importsLayer lib/data/db/local_database.dart',
+        '4 deletesOutsideSeam deleteUnit',
+        '4 namesRefused LocalDatabase',
+        '4 typedRefused LocalDatabase',
+      ]),
     ],
   ),
   Fixture(
@@ -304,11 +374,12 @@ Future<void> probeI(LocalDatabase d) => d.deleteUnit(1);
 ''',
     },
     [
-      Checked('lib/ui/zzwall_i/probe_i_adjacent.dart', _s, {
-        _importsLayer,
-        _names,
-        _typed,
-      }),
+      Checked('lib/ui/zzwall_i/probe_i_adjacent.dart', _s, [
+        '2 importsLayer lib/data/db/local_database.dart',
+        '4 deletesOutsideSeam deleteUnit',
+        '4 namesRefused LocalDatabase',
+        '4 typedRefused LocalDatabase',
+      ]),
     ],
   ),
   Fixture(
@@ -323,11 +394,12 @@ Future<void> probeJ(LocalDatabase d) => d.deleteUnit(1);
 ''',
     },
     [
-      Checked('lib/ui/zzwall_j/probe_j_percent.dart', _s, {
-        _importsLayer,
-        _names,
-        _typed,
-      }),
+      Checked('lib/ui/zzwall_j/probe_j_percent.dart', _s, [
+        '2 importsLayer lib/data/db/local_database.dart',
+        '4 deletesOutsideSeam deleteUnit',
+        '4 namesRefused LocalDatabase',
+        '4 typedRefused LocalDatabase',
+      ]),
     ],
   ),
   Fixture(
@@ -346,11 +418,12 @@ Future<void> probeK(Object d) async {
     },
     [
       // A deferred type in a cast: the analysis refuses it too.
-      Checked('lib/ui/zzwall_k/probe_k_deferred.dart', _s, {
-        _importsLayer,
-        _names,
-        _typed,
-      }, analysis: true),
+      Checked('lib/ui/zzwall_k/probe_k_deferred.dart', _s, [
+        '2 importsLayer lib/data/db/local_database.dart',
+        '6 deletesOutsideSeam deleteUnit',
+        '6 namesRefused LocalDatabase',
+        '6 typedRefused LocalDatabase',
+      ], analysis: true),
     ],
   ),
   Fixture(
@@ -370,8 +443,14 @@ export '../db/local_database.dart' show LocalDatabase;
 ''',
     },
     [
-      Checked('lib/ui/zzwall_l/probe_l_chain.dart', _s, {_names, _typed}),
-      Checked('lib/data/repositories/zzwall_l_chain.dart', _x, {_exports}),
+      Checked('lib/ui/zzwall_l/probe_l_chain.dart', _s, [
+        '5 deletesOutsideSeam deleteUnit',
+        '5 namesRefused LocalDatabase',
+        '5 typedRefused LocalDatabase',
+      ]),
+      Checked('lib/data/repositories/zzwall_l_chain.dart', _x, [
+        '0 exportsLayer LocalDatabase of lib/data/db/local_database.dart',
+      ]),
     ],
   ),
   Fixture(
@@ -386,11 +465,12 @@ Future<void> probeM(LocalDatabase d) => d.deleteUnit(1);
 ''',
     },
     [
-      Checked('lib/ui/zzwall_m/probe_m_upper.dart', _s, {
-        _importsLayer,
-        _names,
-        _typed,
-      }),
+      Checked('lib/ui/zzwall_m/probe_m_upper.dart', _s, [
+        '2 importsLayer lib/data/db/local_database.dart',
+        '4 deletesOutsideSeam deleteUnit',
+        '4 namesRefused LocalDatabase',
+        '4 typedRefused LocalDatabase',
+      ]),
     ],
   ),
   // ------------------------------------------- the review of the editor, S1
@@ -418,10 +498,23 @@ Future<void> probeEditorCast(DiverData data) async {
 ''',
     },
     [
-      Checked('lib/widgets/zzwall_editor/probe_e_cast.dart', _s, {
-        _names,
-        _typed,
-      }, analysis: true),
+      Checked('lib/widgets/zzwall_editor/probe_e_cast.dart', _s, [
+        '10 namesRefused DatabaseApplicationData',
+        '10 typedRefused DatabaseApplicationData',
+        '10 typedRefused OpenedData',
+        '11 deletesOutsideSeam deleteUnit',
+        '11 typedRefused LocalDatabase',
+        '11 typedRefused OpenedData',
+        '12 namesRefused DatabaseUnitsRepository',
+        '12 typedRefused DatabaseApplicationData',
+        '12 typedRefused DatabaseUnitsRepository',
+        '13 dynamicCall units.database',
+        '13 typedRefused DatabaseUnitsRepository',
+        '14 dynamicCall units.content',
+        '14 typedRefused DatabaseUnitsRepository',
+        '15 namesRefused DatabaseLevelEditor',
+        '15 typedRefused DatabaseLevelEditor',
+      ], analysis: true),
     ],
   ),
   // ------------------------------------------- the review of the last round
@@ -433,7 +526,64 @@ Future<void> probeEditorCast(DiverData data) async {
           "export '../db/local_database.dart';\n",
     },
     [
-      Checked('lib/data/repositories/zzwall_cf1.dart', _x, {_exports}),
+      Checked('lib/data/repositories/zzwall_cf1.dart', _x, [
+        '0 exportsLayer AnswerRow of lib/data/db/local_database.dart',
+        '0 exportsLayer AnswerValueRow of lib/data/db/local_database.dart',
+        '0 exportsLayer AppliedLimit of lib/data/db/local_database.dart',
+        '0 exportsLayer BatterySubject of lib/data/db/local_database.dart',
+        '0 exportsLayer BatteryValue of lib/data/db/local_database.dart',
+        '0 exportsLayer CellAtWriting of lib/data/db/local_database.dart',
+        '0 exportsLayer CellNotification of lib/data/db/local_database.dart',
+        '0 exportsLayer CellRow of lib/data/db/local_database.dart',
+        '0 exportsLayer CellSubject of lib/data/db/local_database.dart',
+        '0 exportsLayer CellTechnology of lib/data/db/local_database.dart',
+        '0 exportsLayer CellTypeRow of lib/data/db/local_database.dart',
+        '0 exportsLayer ClosedRunException of lib/data/db/local_database.dart',
+        '0 exportsLayer ClosingWarnings of lib/data/db/local_database.dart',
+        '0 exportsLayer ConnectionSettings of lib/data/db/local_database.dart',
+        '0 exportsLayer ConstraintKind of lib/data/db/local_database.dart',
+        '0 exportsLayer ConstraintViolationException of lib/data/db/local_database.dart',
+        '0 exportsLayer DatabaseEngine of lib/data/db/local_database.dart',
+        '0 exportsLayer DatabaseFailureException of lib/data/db/local_database.dart',
+        '0 exportsLayer DatabaseFileProblem of lib/data/db/local_database.dart',
+        '0 exportsLayer DatabaseFileRefusedException of lib/data/db/local_database.dart',
+        '0 exportsLayer DefinitionKind of lib/data/db/local_database.dart',
+        '0 exportsLayer DefinitionRow of lib/data/db/local_database.dart',
+        '0 exportsLayer DiverSettings of lib/data/db/local_database.dart',
+        '0 exportsLayer LocalDatabase of lib/data/db/local_database.dart',
+        '0 exportsLayer LocalDatabaseException of lib/data/db/local_database.dart',
+        '0 exportsLayer ModelRow of lib/data/db/local_database.dart',
+        '0 exportsLayer NewDefinition of lib/data/db/local_database.dart',
+        '0 exportsLayer NewModel of lib/data/db/local_database.dart',
+        '0 exportsLayer NewRun of lib/data/db/local_database.dart',
+        '0 exportsLayer NewUnit of lib/data/db/local_database.dart',
+        '0 exportsLayer NewWarning of lib/data/db/local_database.dart',
+        '0 exportsLayer NoSubject of lib/data/db/local_database.dart',
+        '0 exportsLayer NotificationState of lib/data/db/local_database.dart',
+        '0 exportsLayer Origin of lib/data/db/local_database.dart',
+        '0 exportsLayer Refusal of lib/data/db/local_database.dart',
+        '0 exportsLayer RefusalException of lib/data/db/local_database.dart',
+        '0 exportsLayer RunAlreadyInProgressException of lib/data/db/local_database.dart',
+        '0 exportsLayer RunAtClosing of lib/data/db/local_database.dart',
+        '0 exportsLayer RunCheck of lib/data/db/local_database.dart',
+        '0 exportsLayer RunHashMismatch of lib/data/db/local_database.dart',
+        '0 exportsLayer RunHashReport of lib/data/db/local_database.dart',
+        '0 exportsLayer RunOrigin of lib/data/db/local_database.dart',
+        '0 exportsLayer RunRow of lib/data/db/local_database.dart',
+        '0 exportsLayer RunStatus of lib/data/db/local_database.dart',
+        '0 exportsLayer RunTextField of lib/data/db/local_database.dart',
+        '0 exportsLayer ShippedCellTypeRow of lib/data/db/local_database.dart',
+        '0 exportsLayer ShippedContentRows of lib/data/db/local_database.dart',
+        '0 exportsLayer ShippedDefinitionRow of lib/data/db/local_database.dart',
+        '0 exportsLayer ShippedModelRow of lib/data/db/local_database.dart',
+        '0 exportsLayer ShippedWriteReport of lib/data/db/local_database.dart',
+        '0 exportsLayer StepState of lib/data/db/local_database.dart',
+        '0 exportsLayer UnitRow of lib/data/db/local_database.dart',
+        '0 exportsLayer ValueSubject of lib/data/db/local_database.dart',
+        '0 exportsLayer WarningRow of lib/data/db/local_database.dart',
+        '0 exportsLayer fromStorageName of lib/data/db/local_database.dart',
+        '0 exportsLayer sameButTheNumbers of lib/data/db/local_database.dart',
+      ]),
     ],
   ),
   Fixture(
@@ -445,7 +595,9 @@ Future<void> probeEditorCast(DiverData data) async {
           'show LocalDatabase;\n',
     },
     [
-      Checked('lib/data/repositories/zzwall_cf4.dart', _x, {_exports}),
+      Checked('lib/data/repositories/zzwall_cf4.dart', _x, [
+        '0 exportsLayer LocalDatabase of lib/data/db/local_database.dart',
+      ]),
     ],
   ),
   Fixture(
@@ -456,7 +608,10 @@ Future<void> probeEditorCast(DiverData data) async {
           "import '../startup/application_data.dart';\nOpenedData? o;\n",
     },
     [
-      Checked('lib/ui/zzwall_cf5.dart', _s, {_names, _typed}),
+      Checked('lib/ui/zzwall_cf5.dart', _s, [
+        '2 namesRefused OpenedData',
+        '2 typedRefused OpenedData',
+      ]),
     ],
   ),
   Fixture(
@@ -468,7 +623,10 @@ Future<void> probeEditorCast(DiverData data) async {
           'class Z { Z(this.database); final LocalDatabase database; }\n',
     },
     [
-      Checked('lib/data/repositories/zzwall_cf6.dart', _x, {_gives}),
+      Checked('lib/data/repositories/zzwall_cf6.dart', _x, [
+        '0 givesLayer Z.database: LocalDatabase',
+        '0 givesLayer Z.new(database): LocalDatabase',
+      ]),
     ],
   ),
   Fixture(
@@ -486,7 +644,11 @@ Future<void> probeR1(DiverData data) async {
 ''',
     },
     [
-      Checked('lib/ui/zzwall_r1/probe_r1_dynamic.dart', _s, {_dynamic}),
+      Checked('lib/ui/zzwall_r1/probe_r1_dynamic.dart', _s, [
+        '5 dynamicCall (data as dynamic).open()',
+        '6 dynamicCall opened.database',
+        '6 dynamicCall opened.database.cancelRun(1)',
+      ]),
     ],
   ),
   Fixture(
@@ -507,10 +669,17 @@ Future<void> probeR2(StartedApplication app) async {
 ''',
     },
     [
-      Checked('lib/ui/zzwall_r2/probe_r2_startup.dart', _s, {
-        _importsStartUp,
-        _typed,
-      }),
+      Checked('lib/ui/zzwall_r2/probe_r2_startup.dart', _s, [
+        '3 importsStartUp lib/startup/start_up.dart',
+        '6 typedRefused DatabaseApplicationData',
+        '6 typedRefused OpenedData',
+        '7 deletesOutsideSeam deleteUnit',
+        '7 typedRefused LocalDatabase',
+        '7 typedRefused OpenedData',
+        '8 typedRefused OpenedData',
+        '8 typedRefused ShippedContent',
+        '9 typedRefused ShippedContent',
+      ]),
     ],
   ),
   Fixture(
@@ -529,7 +698,10 @@ Future<void> probeR3(DiverData data) async {
 ''',
     },
     [
-      Checked('lib/ui/zzwall_r3/probe_r3_pattern.dart', _s, {_dynamic}),
+      Checked('lib/ui/zzwall_r3/probe_r3_pattern.dart', _s, [
+        '7 dynamicCall units._database',
+        '7 dynamicCall units._database.cancelRun(1)',
+      ]),
     ],
   ),
   // ------------------------------------------- held by the test before
@@ -559,14 +731,26 @@ Future<void> probeR3(DiverData data) async {
           '    show ManufactureDate;',
     },
     [
-      Checked('lib/ui/zzwall_old/a.dart', _s, {_importsLayer}),
-      Checked('lib/navigation/zzwall_old.dart', _s, {_importsLayer}),
-      Checked('lib/widgets/date_field/zzwall_old.dart', _s, {_importsLayer}),
-      Checked('lib/ui/zzwall_old.dart', _s, {_importsLayer}),
-      Checked('lib/ui/zzwall_old/b.dart', _s, {_importsLayer}),
+      Checked('lib/ui/zzwall_old/a.dart', _s, [
+        '2 importsLayer lib/data/db/local_database.dart',
+      ]),
+      Checked('lib/navigation/zzwall_old.dart', _s, [
+        '2 importsLayer lib/data/db/local_database.dart',
+      ]),
+      Checked('lib/widgets/date_field/zzwall_old.dart', _s, [
+        '1 importsLayer lib/data/db/manufacture_date.dart',
+      ]),
+      Checked('lib/ui/zzwall_old.dart', _s, [
+        '2 importsLayer lib/data/db/open_local_database.dart',
+      ]),
+      Checked('lib/ui/zzwall_old/b.dart', _s, [
+        '3 importsLayer lib/data/db/local_database.dart',
+      ]),
       // Its second address names a file that does not exist: the analysis
       // does not see it, since that condition is not the one it reads.
-      Checked('lib/widgets/zzwall_old.dart', _s, {_importsLayer}),
+      Checked('lib/widgets/zzwall_old.dart', _s, [
+        '3 importsLayer lib/data/db/manufacture_date.dart',
+      ]),
     ],
   ),
   Fixture(
@@ -604,7 +788,7 @@ Future<void> probeR3(DiverData data) async {
           '  o.toString();\n'
           '}\n',
     },
-    [Checked('lib/ui/zzwall_ok/a.dart', _s, {})],
+    [Checked('lib/ui/zzwall_ok/a.dart', _s, [])],
   ),
   Fixture(
     'old-gives',
@@ -638,15 +822,35 @@ Future<void> probeR3(DiverData data) async {
           'Future<LocalDatabase> database(LocalDatabase d) async => d;',
     },
     [
-      Checked('lib/data/repositories/zzwall_old_1.dart', _x, {_gives}),
-      Checked('lib/data/repositories/zzwall_old_2.dart', _x, {_gives}),
-      Checked('lib/data/repositories/zzwall_old_3.dart', _x, {_gives}),
-      Checked('lib/data/repositories/zzwall_old_4.dart', _x, {_exports}),
-      Checked('lib/data/repositories/zzwall_old_5.dart', _x, {_exports}),
-      Checked('lib/data/repositories/zzwall_old_6.dart', _x, {_exports}),
-      Checked('lib/data/repositories/zzwall_old_7.dart', _x, {_exports}),
-      Checked('lib/data/repositories/zzwall_old_8.dart', _x, {_gives}),
-      Checked('lib/data/repositories/zzwall_old_9.dart', _x, {_gives}),
+      Checked('lib/data/repositories/zzwall_old_1.dart', _x, [
+        '0 givesLayer A.database: LocalDatabase',
+        '0 givesLayer A.new(database): LocalDatabase',
+      ]),
+      Checked('lib/data/repositories/zzwall_old_2.dart', _x, [
+        '0 givesLayer B.content: ShippedContent',
+        '0 givesLayer B.new(content): ShippedContent',
+      ]),
+      Checked('lib/data/repositories/zzwall_old_3.dart', _x, [
+        '0 givesLayer C.content: ShippedContent',
+      ]),
+      Checked('lib/data/repositories/zzwall_old_4.dart', _x, [
+        '0 exportsLayer LocalDatabase of lib/data/db/local_database.dart',
+      ]),
+      Checked('lib/data/repositories/zzwall_old_5.dart', _x, [
+        '0 exportsLayer Refusal of lib/data/db/local_database.dart',
+      ]),
+      Checked('lib/data/repositories/zzwall_old_6.dart', _x, [
+        '0 exportsLayer RefusalException of lib/data/db/local_database.dart',
+      ]),
+      Checked('lib/data/repositories/zzwall_old_7.dart', _x, [
+        '0 exportsLayer ConstraintViolationException of lib/data/db/local_database.dart',
+      ]),
+      Checked('lib/data/repositories/zzwall_old_8.dart', _x, [
+        '0 givesLayer Editor.new(database): LocalDatabase',
+      ]),
+      Checked('lib/data/repositories/zzwall_old_9.dart', _x, [
+        '0 givesLayer database: LocalDatabase',
+      ]),
     ],
   ),
   Fixture(
@@ -672,7 +876,59 @@ Future<void> probeR3(DiverData data) async {
     // declaration of the layer that is not a value type is found, and the
     // private fields are not.
     [
-      Checked('lib/data/repositories/zzwall_ok.dart', _x, {_exports}),
+      Checked('lib/data/repositories/zzwall_ok.dart', _x, [
+        '0 exportsLayer AnswerRow of lib/data/db/local_database.dart',
+        '0 exportsLayer AnswerValueRow of lib/data/db/local_database.dart',
+        '0 exportsLayer AppliedLimit of lib/data/db/local_database.dart',
+        '0 exportsLayer BatterySubject of lib/data/db/local_database.dart',
+        '0 exportsLayer BatteryValue of lib/data/db/local_database.dart',
+        '0 exportsLayer CellAtWriting of lib/data/db/local_database.dart',
+        '0 exportsLayer CellNotification of lib/data/db/local_database.dart',
+        '0 exportsLayer CellRow of lib/data/db/local_database.dart',
+        '0 exportsLayer CellSubject of lib/data/db/local_database.dart',
+        '0 exportsLayer CellTechnology of lib/data/db/local_database.dart',
+        '0 exportsLayer CellTypeRow of lib/data/db/local_database.dart',
+        '0 exportsLayer ClosedRunException of lib/data/db/local_database.dart',
+        '0 exportsLayer ClosingWarnings of lib/data/db/local_database.dart',
+        '0 exportsLayer ConnectionSettings of lib/data/db/local_database.dart',
+        '0 exportsLayer ConstraintKind of lib/data/db/local_database.dart',
+        '0 exportsLayer ConstraintViolationException of lib/data/db/local_database.dart',
+        '0 exportsLayer DatabaseEngine of lib/data/db/local_database.dart',
+        '0 exportsLayer DatabaseFailureException of lib/data/db/local_database.dart',
+        '0 exportsLayer DefinitionKind of lib/data/db/local_database.dart',
+        '0 exportsLayer DefinitionRow of lib/data/db/local_database.dart',
+        '0 exportsLayer DiverSettings of lib/data/db/local_database.dart',
+        '0 exportsLayer LocalDatabaseException of lib/data/db/local_database.dart',
+        '0 exportsLayer ModelRow of lib/data/db/local_database.dart',
+        '0 exportsLayer NewDefinition of lib/data/db/local_database.dart',
+        '0 exportsLayer NewModel of lib/data/db/local_database.dart',
+        '0 exportsLayer NewRun of lib/data/db/local_database.dart',
+        '0 exportsLayer NewUnit of lib/data/db/local_database.dart',
+        '0 exportsLayer NewWarning of lib/data/db/local_database.dart',
+        '0 exportsLayer NoSubject of lib/data/db/local_database.dart',
+        '0 exportsLayer NotificationState of lib/data/db/local_database.dart',
+        '0 exportsLayer Origin of lib/data/db/local_database.dart',
+        '0 exportsLayer RunAlreadyInProgressException of lib/data/db/local_database.dart',
+        '0 exportsLayer RunAtClosing of lib/data/db/local_database.dart',
+        '0 exportsLayer RunCheck of lib/data/db/local_database.dart',
+        '0 exportsLayer RunHashMismatch of lib/data/db/local_database.dart',
+        '0 exportsLayer RunHashReport of lib/data/db/local_database.dart',
+        '0 exportsLayer RunOrigin of lib/data/db/local_database.dart',
+        '0 exportsLayer RunRow of lib/data/db/local_database.dart',
+        '0 exportsLayer RunStatus of lib/data/db/local_database.dart',
+        '0 exportsLayer RunTextField of lib/data/db/local_database.dart',
+        '0 exportsLayer ShippedCellTypeRow of lib/data/db/local_database.dart',
+        '0 exportsLayer ShippedContentRows of lib/data/db/local_database.dart',
+        '0 exportsLayer ShippedDefinitionRow of lib/data/db/local_database.dart',
+        '0 exportsLayer ShippedModelRow of lib/data/db/local_database.dart',
+        '0 exportsLayer ShippedWriteReport of lib/data/db/local_database.dart',
+        '0 exportsLayer StepState of lib/data/db/local_database.dart',
+        '0 exportsLayer UnitRow of lib/data/db/local_database.dart',
+        '0 exportsLayer ValueSubject of lib/data/db/local_database.dart',
+        '0 exportsLayer WarningRow of lib/data/db/local_database.dart',
+        '0 exportsLayer fromStorageName of lib/data/db/local_database.dart',
+        '0 exportsLayer sameButTheNumbers of lib/data/db/local_database.dart',
+      ]),
     ],
   ),
   Fixture(
@@ -691,7 +947,7 @@ Future<void> probeR3(DiverData data) async {
           '  final ShippedContent _content;\n'
           '}\n',
     },
-    [Checked('lib/data/repositories/zzwall_values.dart', _x, {})],
+    [Checked('lib/data/repositories/zzwall_values.dart', _x, [])],
   ),
   // ------------------------------------------- ways around, tried here
   Fixture(
@@ -707,8 +963,10 @@ Future<void> probeR3(DiverData data) async {
           'Object f(UnitsRepository u) => u as Units;\n',
     },
     [
-      Checked('lib/ui/zzwall_n1/screen.dart', _s, {_typed}),
-      Checked('lib/data/repositories/zzwall_n1.dart', _x, {}),
+      Checked('lib/ui/zzwall_n1/screen.dart', _s, [
+        '3 typedRefused DatabaseUnitsRepository',
+      ]),
+      Checked('lib/data/repositories/zzwall_n1.dart', _x, []),
     ],
   ),
   Fixture(
@@ -729,10 +987,13 @@ Future<void> probeR3(DiverData data) async {
           "    (h.handle as GeneratedDatabase).customStatement('');\n",
     },
     [
-      Checked('lib/ui/zzwall_n2/screen.dart', _s, {_importsLayer, _typed}),
+      Checked('lib/ui/zzwall_n2/screen.dart', _s, [
+        '1 importsLayer package:drift/drift.dart',
+        '4 typedRefused package:drift/src/runtime/api/runtime_api.dart: GeneratedDatabase',
+      ]),
       // A public name of type Object is not seen on its side: the screen
       // that casts it is.
-      Checked('lib/data/repositories/zzwall_n2.dart', _x, {}),
+      Checked('lib/data/repositories/zzwall_n2.dart', _x, []),
     ],
   ),
   Fixture(
@@ -752,8 +1013,13 @@ Future<void> probeR3(DiverData data) async {
           'Future<void>? f(UnitsRepository u) => u.layer?.deleteUnit(1);\n',
     },
     [
-      Checked('lib/ui/zzwall_n3/screen.dart', _s, {_typed}),
-      Checked('lib/data/repositories/zzwall_n3.dart', _x, {_gives}),
+      Checked('lib/ui/zzwall_n3/screen.dart', _s, [
+        '3 deletesOutsideSeam deleteUnit',
+        '3 typedRefused LocalDatabase',
+      ]),
+      Checked('lib/data/repositories/zzwall_n3.dart', _x, [
+        '0 givesLayer Layer.layer: LocalDatabase',
+      ]),
     ],
   ),
   Fixture(
@@ -773,8 +1039,13 @@ Future<void> probeR3(DiverData data) async {
           'Future<void> f(Runner r) => r.run((d) => d.deleteUnit(1));\n',
     },
     [
-      Checked('lib/ui/zzwall_n4/screen.dart', _s, {_typed}),
-      Checked('lib/data/repositories/zzwall_n4.dart', _x, {_gives}),
+      Checked('lib/ui/zzwall_n4/screen.dart', _s, [
+        '2 deletesOutsideSeam deleteUnit',
+        '2 typedRefused LocalDatabase',
+      ]),
+      Checked('lib/data/repositories/zzwall_n4.dart', _x, [
+        '0 givesLayer Runner.run: LocalDatabase',
+      ]),
     ],
   ),
   Fixture(
@@ -788,7 +1059,9 @@ Future<void> probeR3(DiverData data) async {
           'Object f() => 1;\n',
     },
     [
-      Checked('lib/ui/zzwall_n5/screen.dart', _s, {_importsLayer}),
+      Checked('lib/ui/zzwall_n5/screen.dart', _s, [
+        '1 importsLayer lib/data/db/zzwall_n5_part.dart',
+      ]),
     ],
   ),
   Fixture(
@@ -805,8 +1078,13 @@ Future<void> probeR3(DiverData data) async {
           'Object f(Sub s) => s;\n',
     },
     [
-      Checked('lib/ui/zzwall_n7/screen.dart', _s, {_importsLayer, _typed}),
-      Checked('lib/data/repositories/zzwall_n7.dart', _x, {_gives}),
+      Checked('lib/ui/zzwall_n7/screen.dart', _s, [
+        '2 importsLayer lib/data/db/drift_local_database.dart',
+        '4 typedRefused LocalDatabase',
+      ]),
+      Checked('lib/data/repositories/zzwall_n7.dart', _x, [
+        '0 givesLayer Sub is a LocalDatabase',
+      ]),
     ],
   ),
   Fixture(
@@ -821,7 +1099,567 @@ Future<void> probeR3(DiverData data) async {
           '}\n',
     },
     [
-      Checked('lib/ui/zzwall_n6/screen.dart', _s, {_dynamic}),
+      Checked('lib/ui/zzwall_n6/screen.dart', _s, [
+        '3 dynamicCall g(await d.units())',
+        '4 dynamicCall Function.apply',
+      ]),
     ],
+  ),
+  // ------------------------------------------- the review of the wall of G
+  Fixture(
+    'p1-p2-p3-p9',
+    '$_wallReview, P1, P2, P3, P9 (helpers of lib/core, now read as screens)',
+    {
+      'lib/core/zzwall_p/helpers.dart': r'''
+import '../../startup/application_data.dart';
+
+/// P1: a helper outside the screen folders that casts.
+Future<void> p1Wipe(DiverData data, int id) async =>
+    (await (data as DatabaseApplicationData).open()).database.deleteUnit(id);
+
+/// P2: an extension outside the screen folders.
+extension P2Wipe on ApplicationData {
+  /// Deletes.
+  Future<void> wipeUnit(int id) async =>
+      (await (this as DatabaseApplicationData).open()).database.deleteUnit(id);
+}
+
+/// P3: a mixin outside the screen folders.
+mixin P3Wiper {
+  /// Cancels a run.
+  Future<void> cancel(Object data, int id) async =>
+      (await (data as DatabaseApplicationData).open()).database.cancelRun(id);
+}
+
+/// P9: dynamic calls outside the screen folders.
+Future<void> p9(Object data) async {
+  final dynamic d = data;
+  await (await d.open()).database.cancelRun(1);
+}
+''',
+      'lib/ui/zzwall_p/p_screens.dart': r'''
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../../core/zzwall_p/helpers.dart';
+import '../../startup/application_data.dart';
+
+/// P1.
+Future<void> p1(BuildContext context) => p1Wipe(context.read<DiverData>(), 1);
+
+/// P2.
+Future<void> p2(BuildContext context) =>
+    context.read<ApplicationData>().wipeUnit(1);
+
+/// P3.
+class P3 with P3Wiper {
+  /// Uses the mixin.
+  Future<void> go(BuildContext context) =>
+      cancel(context.read<ApplicationData>(), 1);
+}
+
+/// P9.
+Future<void> p9Screen(BuildContext context) =>
+    p9(context.read<ApplicationData>());
+''',
+    },
+    [
+      Checked('lib/core/zzwall_p/helpers.dart', _s, [
+        '11 deletesOutsideSeam deleteUnit',
+        '11 namesRefused DatabaseApplicationData',
+        '11 typedRefused DatabaseApplicationData',
+        '11 typedRefused LocalDatabase',
+        '11 typedRefused OpenedData',
+        '18 namesRefused DatabaseApplicationData',
+        '18 typedRefused DatabaseApplicationData',
+        '18 typedRefused LocalDatabase',
+        '18 typedRefused OpenedData',
+        '24 dynamicCall (await d.open()).database',
+        '24 dynamicCall (await d.open()).database.cancelRun(1)',
+        '24 dynamicCall d.open()',
+        '5 deletesOutsideSeam deleteUnit',
+        '5 namesRefused DatabaseApplicationData',
+        '5 typedRefused DatabaseApplicationData',
+        '5 typedRefused LocalDatabase',
+        '5 typedRefused OpenedData',
+      ]),
+      // The screen calls the helpers: what refuses the probe is the helper.
+      Checked('lib/ui/zzwall_p/p_screens.dart', _s, []),
+    ],
+  ),
+  Fixture(
+    'p4',
+    '$_wallReview, P4 (in a copy of lib/app.dart, read as a screen)',
+    {
+      'lib/ui/zzwall_p4/p4.dart': r'''
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+/// P4: a callback that the frame provides.
+Future<void> p4(BuildContext context) =>
+    context.read<Future<void> Function(int)>()(1);
+''',
+    },
+    [
+      Checked(appCopy, _s, [
+        '3 namesRefused DatabaseApplicationData',
+        '3 typedRefused DatabaseApplicationData',
+        '3 typedRefused LocalDatabase',
+        '3 typedRefused OpenedData',
+        '4 deletesOutsideSeam deleteUnit',
+      ], from: appChangeStart),
+      // The screen calls a function that the frame gives: what refuses the
+      // probe is the frame.
+      Checked('lib/ui/zzwall_p4/p4.dart', _s, []),
+    ],
+  ),
+  Fixture(
+    'p5',
+    '$_wallReview, P5 (a screen in a new folder of lib/)',
+    {
+      'lib/features/zzwall_p5/p5_screen.dart': r'''
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../../data/db/local_database.dart';
+import '../../startup/application_data.dart';
+
+/// P5: a screen in a new folder.
+Future<void> p5(BuildContext context) async {
+  final LocalDatabase db =
+      (await (context.read<ApplicationData>() as DatabaseApplicationData)
+              .open())
+          .database;
+  await db.deleteUnit(1);
+}
+''',
+    },
+    [
+      Checked('lib/features/zzwall_p5/p5_screen.dart', _s, [
+        '10 namesRefused DatabaseApplicationData',
+        '10 typedRefused DatabaseApplicationData',
+        '10 typedRefused LocalDatabase',
+        '10 typedRefused OpenedData',
+        '11 typedRefused OpenedData',
+        '12 typedRefused LocalDatabase',
+        '13 deletesOutsideSeam deleteUnit',
+        '13 typedRefused LocalDatabase',
+        '4 importsLayer lib/data/db/local_database.dart',
+        '9 namesRefused LocalDatabase',
+        '9 typedRefused LocalDatabase',
+      ]),
+    ],
+  ),
+  Fixture(
+    'p6-p8',
+    '$_wallReview, P6 and P8 (type parameters bounded by dynamic, Function)',
+    {
+      'lib/ui/zzwall_p6/p6.dart': r'''
+/// P6: a type parameter bounded by dynamic.
+Future<void> p6<T extends dynamic>(T data) async {
+  final T opened = await data.open();
+  final T db = opened.database;
+  await db.deleteUnit(1);
+}
+
+/// P8: a value of a type parameter bounded by Function.
+void p8<T extends Function>(T f) => f();
+''',
+    },
+    [
+      Checked('lib/ui/zzwall_p6/p6.dart', _s, [
+        '2 dynamicCall T extends dynamic',
+        '3 dynamicCall data.open()',
+        '4 dynamicCall opened.database',
+        '5 dynamicCall db.deleteUnit(1)',
+        '9 dynamicCall T extends Function',
+        '9 dynamicCall f()',
+      ]),
+    ],
+  ),
+  Fixture(
+    'p7',
+    '$_wallReview, P7 (object patterns of type dynamic, Function.apply)',
+    {
+      'lib/ui/zzwall_p7/p7.dart': r'''
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../../startup/application_data.dart';
+
+/// P7: object patterns of type dynamic and Function.apply.
+Future<void> p7(BuildContext context) async {
+  final Object data = context.read<ApplicationData>();
+  if (data case dynamic(open: final Function open)) {
+    final Object? opened =
+        await (Function.apply(open, const []) as Future<Object?>);
+    if (opened case dynamic(database: final Object db)) {
+      if (db case dynamic(deleteUnit: final Function delete)) {
+        await (Function.apply(delete, const [1]) as Future<void>);
+      }
+    }
+  }
+}
+''',
+    },
+    [
+      Checked('lib/ui/zzwall_p7/p7.dart', _s, [
+        '11 dynamicCall Function.apply',
+        '12 dynamicCall database: final Object db',
+        '12 dynamicCall dynamic(database: final Object db)',
+        '13 dynamicCall deleteUnit: final Function delete',
+        '13 dynamicCall dynamic(deleteUnit: final Function delete)',
+        '14 dynamicCall Function.apply',
+        '9 dynamicCall dynamic(open: final Function open)',
+        '9 dynamicCall open: final Function open',
+      ]),
+    ],
+  ),
+  Fixture(
+    'p12',
+    '$_wallReview, P12 (an extension type of lib/core over the layer)',
+    {
+      'lib/core/zzwall_p12/p12_type.dart': r'''
+import '../../data/db/local_database.dart';
+import '../../startup/application_data.dart';
+
+/// P12: an extension type whose representation is the layer.
+extension type Layer(LocalDatabase _db) {
+  /// Deletes.
+  Future<void> wipe(int id) => _db.deleteUnit(id);
+}
+
+/// The layer, as a Layer.
+Future<Layer> layerOf(ApplicationData d) async =>
+    Layer((await (d as DatabaseApplicationData).open()).database);
+''',
+      'lib/ui/zzwall_p12/p12.dart': r'''
+import '../../core/zzwall_p12/p12_type.dart';
+import '../../startup/application_data.dart';
+
+/// P12: the screen holds the layer as a Layer.
+Future<void> p12(ApplicationData d) async {
+  final layer = await layerOf(d);
+  final Object? asObject = layer;
+  await layer.wipe(1);
+  asObject.toString();
+}
+''',
+    },
+    [
+      Checked('lib/core/zzwall_p12/p12_type.dart', _s, [
+        '1 importsLayer lib/data/db/local_database.dart',
+        '10 typedRefused LocalDatabase',
+        '11 typedRefused LocalDatabase',
+        '12 namesRefused DatabaseApplicationData',
+        '12 typedRefused DatabaseApplicationData',
+        '12 typedRefused LocalDatabase',
+        '12 typedRefused OpenedData',
+        '5 namesRefused LocalDatabase',
+        '5 typedRefused LocalDatabase',
+        '7 deletesOutsideSeam deleteUnit',
+        '7 typedRefused LocalDatabase',
+      ]),
+      Checked('lib/ui/zzwall_p12/p12.dart', _s, [
+        '6 typedRefused LocalDatabase',
+        '7 typedRefused LocalDatabase',
+        '8 typedRefused LocalDatabase',
+      ]),
+    ],
+  ),
+  Fixture(
+    'p13',
+    '$_wallReview, P13 (another file of lib/startup)',
+    {
+      'lib/startup/zzwall_p13_other.dart': r'''
+import '../data/db/local_database.dart';
+
+/// P13: another file of lib/startup that a screen may import.
+LocalDatabase? zzLayer;
+
+/// Its handle as an Object.
+Object? get zzHandle => zzLayer;
+''',
+      'lib/ui/zzwall_p13/p13.dart': r'''
+import '../../startup/zzwall_p13_other.dart';
+
+/// P13: an Object handle of a file outside lib/data/repositories.
+Object? p13() => zzHandle;
+''',
+    },
+    [
+      Checked('lib/ui/zzwall_p13/p13.dart', _s, [
+        '1 importsStartUp lib/startup/zzwall_p13_other.dart',
+      ]),
+    ],
+  ),
+  // ------------------------------------------- one fixture for each form
+  // Each check of wall.dart, alone on its line where another would see the
+  // same thing, so that a check removed or narrowed changes what is found.
+  Fixture(
+    'form-sqlite3',
+    _forms,
+    {
+      'lib/ui/zzwall_form/sqlite3.dart':
+          '$_unusedImport'
+          "import 'package:sqlite3/sqlite3.dart';\n",
+    },
+    [
+      Checked('lib/ui/zzwall_form/sqlite3.dart', _s, [
+        '2 importsLayer package:sqlite3/sqlite3.dart',
+      ]),
+    ],
+  ),
+  Fixture(
+    'form-part-of-the-layer',
+    _forms,
+    {
+      'lib/data/db/zzwall_form_library.dart':
+          "part '../../ui/zzwall_form/part_of.dart';\n",
+      'lib/ui/zzwall_form/part_of.dart':
+          "part of '../../data/db/zzwall_form_library.dart';\n"
+          'Object f() => 1;\n',
+    },
+    [
+      Checked('lib/ui/zzwall_form/part_of.dart', _s, [
+        '1 importsLayer lib/data/db/zzwall_form_library.dart',
+      ]),
+    ],
+  ),
+  Fixture(
+    'form-unreadable-address',
+    _forms,
+    {
+      'lib/ui/zzwall_form/unreadable.dart':
+          '$_unusedImport'
+          "import 'http://[';\n",
+    },
+    [
+      Checked('lib/ui/zzwall_form/unreadable.dart', _s, [
+        '2 unreadableAddress import \'http://[\';',
+      ], analysis: true),
+    ],
+  ),
+  Fixture(
+    'form-main-and-reminders',
+    _forms,
+    {
+      'lib/ui/zzwall_form/start.dart':
+          '$_unusedImport'
+          "import '../../main.dart';\n"
+          "import '../../startup/log_directory.dart';\n"
+          "export '../../reminders/cell_reminders.dart';\n",
+    },
+    [
+      Checked('lib/ui/zzwall_form/start.dart', _s, [
+        '2 importsStartUp lib/main.dart',
+        '3 importsStartUp lib/startup/log_directory.dart',
+        '4 importsReminders lib/reminders/cell_reminders.dart',
+      ]),
+    ],
+  ),
+  Fixture(
+    'form-types',
+    _forms,
+    {
+      'lib/ui/zzwall_form/types.dart': r'''
+import '../../startup/application_data.dart';
+
+typedef Hidden<T> = int;
+
+Hidden<
+  OpenedData
+>? hidden;
+
+void bound<
+  T extends
+    OpenedData
+>(
+  T t,
+) {}
+
+abstract class Sub
+    implements
+        OpenedData {}
+
+(int, {
+  OpenedData? named
+})? record;
+
+void Function<
+  T extends
+    OpenedData
+>()? generic;
+
+Object tearOff() =>
+    OpenedData
+        .new;
+
+void callback(void Function(OpenedData) f) {}
+void parameter() => callback((
+  o,
+) {});
+''',
+    },
+    [
+      Checked('lib/ui/zzwall_form/types.dart', _s, [
+        '11 namesRefused OpenedData',
+        '11 typedRefused OpenedData',
+        '13 typedRefused OpenedData',
+        '16 typedRefused OpenedData',
+        '18 namesRefused OpenedData',
+        '18 typedRefused OpenedData',
+        '21 namesRefused OpenedData',
+        '21 typedRefused OpenedData',
+        '22 typedRefused OpenedData',
+        '26 namesRefused OpenedData',
+        '26 typedRefused OpenedData',
+        '27 typedRefused OpenedData',
+        '30 namesRefused OpenedData',
+        '30 typedRefused OpenedData',
+        '31 namesRefused new',
+        '33 namesRefused OpenedData',
+        '33 typedRefused OpenedData',
+        '34 typedRefused OpenedData',
+        '35 typedRefused OpenedData',
+        '5 typedRefused OpenedData',
+        '6 namesRefused OpenedData',
+        '6 typedRefused OpenedData',
+        '7 typedRefused OpenedData',
+        '9 typedRefused OpenedData',
+      ]),
+    ],
+  ),
+  Fixture(
+    'form-gives',
+    _forms,
+    {
+      'lib/data/repositories/zzwall_form_gives.dart': r'''
+import '../db/local_database.dart';
+
+extension On on LocalDatabase {}
+
+class Setter {
+  set database(LocalDatabase d) {}
+}
+
+LocalDatabase? variable;
+
+extension type Wrap(LocalDatabase _database) {}
+''',
+    },
+    [
+      Checked('lib/data/repositories/zzwall_form_gives.dart', _x, [
+        '0 givesLayer On on: LocalDatabase',
+        '0 givesLayer Setter.database: LocalDatabase',
+        '0 givesLayer Setter.database=: LocalDatabase',
+        '0 givesLayer Wrap holds a LocalDatabase',
+        '0 givesLayer variable: LocalDatabase',
+      ]),
+    ],
+  ),
+  Fixture(
+    'form-dynamic',
+    _forms,
+    {
+      'lib/ui/zzwall_form/dynamic.dart': r'''
+void f(dynamic d, List<int> l) {
+  d.call();
+  d.a.b;
+  final e = d;
+  e.c;
+  d[0];
+  d + 1;
+  -d;
+  d.x = 1;
+  d.y += 1;
+  e.z++;
+  for (final _ in d) {}
+  [...d];
+  d();
+  d..m();
+  l[0] = 1;
+  l[0] += 1;
+}
+''',
+    },
+    [
+      Checked('lib/ui/zzwall_form/dynamic.dart', _s, [
+        '10 dynamicCall d.y',
+        '10 dynamicCall d.y += 1',
+        '11 dynamicCall e.z',
+        '11 dynamicCall e.z++',
+        '12 dynamicCall final _ in d',
+        '13 dynamicCall ...d',
+        '14 dynamicCall d()',
+        '15 dynamicCall ..m()',
+        '2 dynamicCall d.call()',
+        '3 dynamicCall d.a',
+        '3 dynamicCall d.a.b',
+        '5 dynamicCall e.c',
+        '6 dynamicCall d[0]',
+        '7 dynamicCall d + 1',
+        '8 dynamicCall -d',
+        '9 dynamicCall d.x',
+        '9 dynamicCall d.x = 1',
+      ]),
+    ],
+  ),
+  Fixture(
+    'form-deletions',
+    '$_forms (decision D51 (d))',
+    {
+      'lib/ui/zzwall_form/deletions.dart': r'''
+import '../../data/repositories/units_repository.dart';
+
+Future<void> f(UnitsRepository units) async {
+  await units.deleteUnit(1);
+  final delete = units
+      .deleteCell;
+  await delete(1);
+  #deleteUnit;
+}
+''',
+    },
+    [
+      Checked('lib/ui/zzwall_form/deletions.dart', _s, [
+        '4 deletesOutsideSeam deleteUnit',
+        '6 deletesOutsideSeam deleteCell',
+        '8 deletesOutsideSeam #deleteUnit',
+      ]),
+    ],
+  ),
+  Fixture(
+    'form-analysis',
+    '$_forms: a screen that only the analysis refuses',
+    {'lib/ui/zzwall_form/broken.dart': 'void f( {\n'},
+    [Checked('lib/ui/zzwall_form/broken.dart', _s, [], analysis: true)],
+  ),
+  Fixture(
+    'form-allowed',
+    '$_forms: what is not refused',
+    {
+      'lib/ui/zzwall_form/allowed.dart': r'''
+import '../common/diver_deletions.dart';
+
+Future<void> f<T>(DiverDeletions deletions, T t, (int, {int b}) r) async {
+  await deletions.deleteUnit(1);
+  await deletions.deleteCell(1);
+  r.$1;
+  r.b;
+  t == t;
+  t.toString();
+  final void Function() g = () {};
+  g();
+  var i = 0;
+  i++;
+  i += 1;
+  -i;
+  final l = [1, ...[2]];
+  l[0] = l[i] + 1;
+}
+''',
+    },
+    [Checked('lib/ui/zzwall_form/allowed.dart', _s, [])],
   ),
 ];
