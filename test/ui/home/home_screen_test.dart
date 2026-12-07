@@ -703,6 +703,55 @@ void main() {
     });
   });
 
+  group('what a screen reader reads of a card is what the card draws, in '
+      'the order drawn (decision D53 (j))', () {
+    for (final locale in AppLocalizations.supportedLocales) {
+      testWidgets('${locale.languageCode}: the long fixture (five positions, '
+          'three warnings on one cell, the draft notice)', (tester) async {
+        // A view tall enough for every card, so that each text is drawn.
+        tester.view.physicalSize = const Size(800, 6000);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final semantics = tester.ensureSemantics();
+        final units = fixtureLongHomeUnits();
+        await _home(tester, units: units, locale: locale);
+        expect(units.units, isNotEmpty);
+        for (final unit in units.units) {
+          final card = find.byKey(ValueKey('unit:${unit.unit.id}'));
+          // Each text of the card, in the order of the page: from the top,
+          // then from the start of the line.
+          final drawn =
+              [
+                for (final e
+                    in find
+                        .descendant(of: card, matching: find.byType(Text))
+                        .evaluate())
+                  (
+                    (e.renderObject! as RenderBox).localToGlobal(Offset.zero),
+                    (e.widget as Text).data!,
+                  ),
+              ]..sort((a, b) {
+                final byTop = a.$1.dy.compareTo(b.$1.dy);
+                return byTop != 0 ? byTop : a.$1.dx.compareTo(b.$1.dx);
+              });
+          expect(drawn, hasLength(greaterThan(5)));
+          final label = tester
+              .getSemantics(
+                find.descendant(of: card, matching: find.byType(InkWell)),
+              )
+              .getSemanticsData()
+              .label;
+          expect(
+            label,
+            [for (final (_, text) in drawn) text].join('\n'),
+            reason: 'unit ${unit.unit.id}',
+          );
+        }
+        semantics.dispose();
+      });
+    }
+  });
+
   group('how it is drawn', () {
     testWidgets('the headings are headings for a screen reader: the units, '
         'the checklists, and the name of each model', (tester) async {

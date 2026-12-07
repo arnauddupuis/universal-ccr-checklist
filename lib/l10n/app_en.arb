@@ -64,6 +64,10 @@
   "@homeOpenSettings": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (a). The tooltip and label of the button of the bar of the home screen that opens the settings."
   },
+  "homeTitle": "CCR Checklist",
+  "@homeTitle": {
+    "description": "Draft, not validated by Arnaud: not new wording, the name under the icon, word for word from REQUIREMENTS.md, \"Name\": \"The name under the icon is \"CCR Checklist\".\" The title of the bar of the home screen (decision D53 (g)): it holds on two lines at the largest text size on a small phone, where the full name \"Universal CCR Checklist\" (applicationName) needs three. The full name stays on the disclaimer and as the title of the application for the system."
+  },
   "homeUnitsHeader": "Your units",
   "@homeUnitsHeader": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (a). The heading of the units of the diver on the home screen."

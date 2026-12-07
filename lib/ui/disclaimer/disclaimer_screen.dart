@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../theme/field_sizes.dart';
+import '../common/screen_bar.dart';
 import 'disclaimer_view_model.dart';
 
 /// The disclaimer, shown when the application starts.
@@ -33,10 +34,9 @@ class DisclaimerScreen extends StatelessWidget {
     final sizes = theme.extension<FieldSizes>() ?? FieldSizes.standard;
     final viewModel = context.watch<DisclaimerViewModel>();
     return Scaffold(
-      appBar: AppBar(
-        title: Text(texts.applicationName),
-        automaticallyImplyLeading: false,
-      ),
+      // The full name of the application, where it presents itself
+      // (decision D53 (g)).
+      appBar: ScreenBar(title: texts.applicationName, back: false),
       body: SafeArea(
         // A column that scrolls, not a lazy list: the screen is short, and
         // every part of it is built, for the screen reader too.

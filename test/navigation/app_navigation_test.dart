@@ -100,19 +100,29 @@ void main() {
 
   testWidgets('a route opened with wrong arguments, or a name that is no '
       'screen, is harmless: the home screen, no exception at the caller, '
-      'and back comes back', (tester) async {
-    await startApp(tester, storeWithDisclaimerSkipped());
+      'and back comes back; ONE fixed warning is logged with the name of the '
+      'route, never its arguments (decision D53 (i))', (tester) async {
+    final log = RecordingLog();
+    await startApp(tester, storeWithDisclaimerSkipped(), log: log);
     final navigator = _navigator(tester);
     // Test fixture: wrong arguments, and a name no screen has.
     for (final (name, arguments) in <(String, Object?)>[
-      (UnitsRoutes.unit, 'fixture'),
+      (UnitsRoutes.unit, 'argument-of-the-fixture'),
       (UnitsRoutes.unit, null),
-      (SettingsRoutes.settings, const UnitRoute(1)),
+      (SettingsRoutes.settings, const UnitRoute(987)),
       ('/fixture/no/such/screen', null),
     ]) {
+      log.entries.clear();
       unawaited(navigator.pushNamed<void>(name, arguments: arguments));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: '$name $arguments');
+      expect(
+        [for (final e in log.entries) '${e.level.name} ${e.message}'],
+        ['warning ${AppNavigation.unknownRouteWarning} $name'],
+        reason: '$name $arguments',
+      );
+      expect(log.entries.single.fields, isEmpty);
+      expect(log.entries.single.error, isNull);
       expect(find.byType(HomeScreen), findsOneWidget);
       expect(find.byType(UnitScreen, skipOffstage: false), findsNothing);
       expect(find.byType(SettingsScreen, skipOffstage: false), findsNothing);
@@ -120,8 +130,25 @@ void main() {
       navigator.pop();
       await tester.pumpAndSettle();
       expect(navigator.canPop(), isFalse);
+      // Built again, it is not logged again.
+      expect(log.entries, hasLength(1));
     }
   });
+
+  test(
+    'the name of a route is logged as it is when it is a name of the '
+    'route files; anything else in it is replaced, and a long name is cut',
+    () {
+      for (final name in AppNavigation.screens.keys) {
+        expect(AppNavigation.loggedRouteName(name), name);
+      }
+      expect(AppNavigation.loggedRouteName(null), '(none)');
+      // Test fixture: a name with spaces, a line break and a quote.
+      expect(AppNavigation.loggedRouteName('/a b\n"c'), '/a_b__c');
+      final long = AppNavigation.loggedRouteName('/${'x' * 200}');
+      expect(long, '/${'x' * 79}...');
+    },
+  );
 
   testWidgets('the whole navigator is behind the one disclaimer gate', (
     tester,

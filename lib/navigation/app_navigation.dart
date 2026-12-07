@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
+import '../core/log/app_log.dart';
 import 'app_screen.dart';
 import 'route_arguments.dart';
 import 'routes/home_routes.dart';
@@ -78,12 +80,30 @@ abstract final class AppNavigation {
   /// not those of its screen: the home screen, so that a mistake of a
   /// caller is harmless in a release, with no exception at the caller and
   /// no screen built with wrong arguments. Its settings are those asked, so
-  /// that a debugger sees what was asked.
+  /// that a debugger sees what was asked. It logs ONE warning when it is
+  /// shown: [unknownRouteWarning] and the name of the route
+  /// ([loggedRouteName]), never its arguments (decision D53 (i)).
   static Route<dynamic> onUnknownRoute(RouteSettings settings) =>
       MaterialPageRoute<void>(
         settings: settings,
-        builder: (context) => screens[AppRoutes.home]!.build(context, null),
+        builder: (context) => _UnknownRoute(name: settings.name),
       );
+
+  /// The fixed sentence that the log gets when [onUnknownRoute] shows the
+  /// home screen, followed by the name of the route.
+  static const String unknownRouteWarning =
+      'No screen for this route, or not with these arguments: the home '
+      'screen is shown. Route:';
+
+  /// The name of a route as the log writes it: a name of the route files is
+  /// written as it is; anything else that a name holds (it can come from
+  /// outside the application) is replaced by `_`, and a name longer than
+  /// 80 characters is cut, so that a line of the log stays a line.
+  static String loggedRouteName(String? name) {
+    if (name == null) return '(none)';
+    final kept = name.replaceAll(RegExp(r'[^A-Za-z0-9/_.\-]'), '_');
+    return kept.length > 80 ? '${kept.substring(0, 80)}...' : kept;
+  }
 
   /// The routes the application starts with: the home screen alone. The
   /// initial route asked by the platform is not used, so that the
@@ -105,6 +125,33 @@ abstract final class AppNavigation {
   static Future<void> openUnit(BuildContext context, int unitId) =>
       Navigator.of(context)
           .pushNamed<void>(UnitsRoutes.unit, arguments: UnitRoute(unitId));
+}
+
+/// The home screen in place of a route that has none: logs its warning once,
+/// when it is first built.
+class _UnknownRoute extends StatefulWidget {
+  const _UnknownRoute({required this.name});
+
+  final String? name;
+
+  @override
+  State<_UnknownRoute> createState() => _UnknownRouteState();
+}
+
+class _UnknownRouteState extends State<_UnknownRoute> {
+  @override
+  void initState() {
+    super.initState();
+    context.read<AppLog>().log(
+      LogLevel.warning,
+      '${AppNavigation.unknownRouteWarning} '
+      '${AppNavigation.loggedRouteName(widget.name)}',
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      AppNavigation.screens[AppRoutes.home]!.build(context, null);
 }
 
 /// The navigator of the application, for the code that is not a screen and

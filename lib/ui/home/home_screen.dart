@@ -18,6 +18,7 @@ import '../common/draft_notice.dart';
 import '../common/localized_text.dart';
 import '../common/notice_box.dart';
 import '../common/reading_body.dart';
+import '../common/screen_bar.dart';
 import '../common/translation_notice.dart';
 import 'home_view_model.dart';
 
@@ -54,8 +55,10 @@ class HomeScreen extends StatelessWidget {
     final texts = AppLocalizations.of(context);
     final model = context.watch<HomeViewModel>();
     return Scaffold(
-      appBar: AppBar(
-        title: Text(texts.applicationName),
+      // The name under the icon (REQUIREMENTS.md, "Name"), which holds on
+      // two lines at the largest text size (decision D53 (g)).
+      appBar: ScreenBar(
+        title: texts.homeTitle,
         actions: [
           IconButton(
             key: const Key('openSettings'),

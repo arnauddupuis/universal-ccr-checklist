@@ -164,24 +164,21 @@ Future<void> _wholeScreenInView(
   }
 }
 
-/// No text of the body of the screen is cut: none ends in an ellipsis or
-/// loses lines (rule R2.9 of docs/step-5/research/uiux.md: "no clipped,
-/// truncated … text"). The title of the bar is left out: the bar of
-/// Material holds it on one line, and at 200% on a small phone the name of
-/// the application is cut there today, on every screen (reported for the
-/// device pass, decision D51 (g)).
+/// No text of the screen is cut, the title of its bar included (decision
+/// D53 (g)): none ends in an ellipsis or loses lines, and none is laid out
+/// in less height than its lines need (rule R2.9 of
+/// docs/step-5/research/uiux.md: "no clipped, truncated … text").
 void _expectNoTextCut(WidgetTester tester) {
-  final inBar = find
-      .descendant(of: find.byType(AppBar), matching: find.byType(RichText))
-      .evaluate()
-      .toSet();
   for (final element in find.byType(RichText).evaluate()) {
-    if (inBar.contains(element)) continue;
     final paragraph = element.renderObject! as RenderParagraph;
+    final text = paragraph.text.toPlainText();
+    expect(paragraph.didExceedMaxLines, isFalse, reason: '"$text" is cut');
     expect(
-      paragraph.didExceedMaxLines,
-      isFalse,
-      reason: '"${paragraph.text.toPlainText()}" is cut',
+      paragraph.size.height,
+      greaterThanOrEqualTo(
+        paragraph.getMinIntrinsicHeight(paragraph.size.width) - 0.5,
+      ),
+      reason: '"$text" is cut in height',
     );
   }
 }

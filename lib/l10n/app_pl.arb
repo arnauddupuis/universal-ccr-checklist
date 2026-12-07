@@ -64,6 +64,10 @@
   "@homeOpenSettings": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
+  "homeTitle": "CCR Checklist",
+  "@homeTitle": {
+    "description": "Draft, not validated by Arnaud. The name under the icon (REQUIREMENTS.md, \"Name\"), the same in every language, as the English text of the same key."
+  },
   "homeUnitsHeader": "Twoje rebreathery",
   "@homeUnitsHeader": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
