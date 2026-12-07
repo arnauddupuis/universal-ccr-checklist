@@ -212,6 +212,7 @@ class _UnitEditFormState extends State<_UnitEditForm> {
           onPressed: () => unawaited(_save()),
         ),
         OutcomeNotice(
+          key: const Key('saveOutcome'),
           text: outcomeText(
             texts,
             model.outcome,

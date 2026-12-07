@@ -196,14 +196,20 @@ class _UnitBody extends StatelessWidget {
             label: texts.unitUnarchive,
             onPressed: () => unawaited(model.unarchive()),
           ),
-          OutcomeNotice(text: said(UnitAction.unarchive)),
+          OutcomeNotice(
+            key: const Key('unarchiveOutcome'),
+            text: said(UnitAction.unarchive),
+          ),
         ] else ...[
           WideButton(
             key: const Key('archiveUnit'),
             label: texts.unitArchive,
             onPressed: () => unawaited(model.archive()),
           ),
-          OutcomeNotice(text: said(UnitAction.archive)),
+          OutcomeNotice(
+            key: const Key('archiveOutcome'),
+            text: said(UnitAction.archive),
+          ),
         ],
         // Rule R1.5: an action that discards data stands 24 dp apart.
         const SizedBox(height: 16),
@@ -222,7 +228,10 @@ class _UnitBody extends StatelessWidget {
             label: texts.unitDelete,
             onPressed: () => unawaited(_delete(context, unit.name)),
           ),
-          OutcomeNotice(text: said(UnitAction.delete)),
+          OutcomeNotice(
+            key: const Key('deleteOutcome'),
+            text: said(UnitAction.delete),
+          ),
         ],
         const SizedBox(height: 8),
       ],

@@ -51,7 +51,7 @@ final List<ScreenCase> unitsCases = [
       await _from(AppNavigation.openNewUnit)(tester);
       await tapScrolled(
         tester,
-        find.byKey(const ValueKey('model:fixture-three-or-four')),
+        find.byKey(const ValueKey('newUnitModel:fixture-three-or-four')),
       );
       await tapScrolled(tester, find.byKey(const Key('createUnit')));
     },
@@ -70,7 +70,7 @@ final List<ScreenCase> unitsCases = [
       await _from(AppNavigation.openNewUnit)(tester);
       await tapScrolled(
         tester,
-        find.byKey(const ValueKey('model:fixture-three')),
+        find.byKey(const ValueKey('newUnitModel:fixture-three')),
       );
       await typeScrolled(tester, find.byKey(const Key('unitName')), 'Fixture');
       await tapScrolled(tester, find.byKey(const Key('createUnit')));

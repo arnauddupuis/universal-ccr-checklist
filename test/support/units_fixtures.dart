@@ -7,7 +7,7 @@
 // recognises them; no shipped file is read here), the names say "fixture",
 // and the warnings are those of home_fixtures.dart.
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart' show Scrollable;
+import 'package:material_ui/material_ui.dart' show Scrollable, ScrollableState;
 import 'package:universal_ccr_checklist/data/format/format_model.dart'
     show FormatUnit, NamedThing, SheetStatus, WarningLevel;
 import 'package:universal_ccr_checklist/data/format/format_values.dart';
@@ -37,6 +37,15 @@ class RecordingUnits extends FakeUnitsRepository {
 
   /// What each `correctUnit` was given, in order.
   final List<(int, UnitCorrection)> corrections = [];
+
+  /// How many times `unit` was read (the home screen reads `unitsToday`).
+  int unitReads = 0;
+
+  @override
+  Future<UnitDetail?> unit(int unitId, CalendarDate today) {
+    unitReads++;
+    return super.unit(unitId, today);
+  }
 
   @override
   Future<int> addUnit({
@@ -400,6 +409,12 @@ FixedApplicationData fixtureUnitsData({
 /// Brings [finder] into view: scrolled to in the list of the screen when it
 /// is not built yet (a list builds only what is near its view).
 Future<void> scrollTo(WidgetTester tester, Finder finder) async {
+  if (finder.evaluate().isEmpty) {
+    // From the top of the list, then down until it is built.
+    final list = find.byType(Scrollable).first;
+    tester.state<ScrollableState>(list).position.jumpTo(0);
+    await tester.pumpAndSettle();
+  }
   if (finder.evaluate().isEmpty) {
     await tester.scrollUntilVisible(
       finder,

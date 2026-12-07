@@ -234,7 +234,10 @@ class _NewUnitFormState extends State<_NewUnitForm> {
           filled: true,
           onPressed: () => unawaited(_create()),
         ),
-        OutcomeNotice(text: outcomeText(texts, model.outcome)),
+        OutcomeNotice(
+          key: const Key('createOutcome'),
+          text: outcomeText(texts, model.outcome),
+        ),
       ],
     );
   }
@@ -253,13 +256,13 @@ class _NewUnitFormState extends State<_NewUnitForm> {
     return [
       if (NewUnitViewModel.choosable(m))
         RadioListTile<String>(
-          key: ValueKey('model:${m.modelKey}'),
+          key: ValueKey('newUnitModel:${m.modelKey}'),
           value: m.modelKey,
           title: title,
         )
       else
         ListTile(
-          key: ValueKey('model:${m.modelKey}'),
+          key: ValueKey('newUnitModel:${m.modelKey}'),
           title: title,
           subtitle: m.cellsAllowed.isEmpty
               ? Text(texts.unitCellsNotDecided)
