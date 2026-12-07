@@ -72,9 +72,15 @@ class AppDriftDatabase extends _$AppDriftDatabase {
   /// A file of an older version is upgraded in one transaction with the
   /// foreign keys off (`upgradeSchema`), which ends by creating again every
   /// trigger and view of the current version and by writing the new version
-  /// itself, inside that transaction: drift writes it only after the
-  /// migration, outside it, and a file left with the tables of version 2
-  /// under the version 1 would be refused for ever by `checkTheFile`
+  /// itself, inside that transaction, so that a file is never left with the
+  /// tables of version 2 under the version 1, which `checkTheFile` would
+  /// refuse for ever. drift 2.35.4 writes the version twice: after each step
+  /// of `runMigrationSteps`, on the connection of the migration, so inside
+  /// this transaction (`VersionedSchema.runMigrationSteps`,
+  /// lib/internal/versioned_schema.dart, lines 109 to 122, which ignores an
+  /// error of that write); and once more after `onUpgrade` returns, outside
+  /// it (`_runMigrations`, lib/src/runtime/executor/helpers/engines.dart,
+  /// lines 557 to 563). Our own write does not rest on the first one
   /// (docs/step-7/database.md, "Adding a schema version" and "Version 2").
   @override
   MigrationStrategy get migration => MigrationStrategy(
