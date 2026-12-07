@@ -11,14 +11,18 @@
 // gives it. The numbers typed, the times held, the dates and the variants
 // are invented fixtures.
 //
-// Since Arnaud answered the questions of the Sidewinder sheet (2026-12-06),
-// no shipped file leaves open a tick, a role, a "keep going" or the side of
-// a printed limit. The tests that held those cases on the real file hold
-// them on INVENTED COPIES of it, made in memory (never written), with an
-// invented question that no sheet asks; and what his answers decided is
-// held on the real generated file, beside the line of the sheet that gives
-// it. The sheet is a DRAFT, not validated: those tests hold what it says
-// today, not a validated fact.
+// Since Arnaud answered the questions of the Sidewinder sheet (2026-12-06,
+// written in two rounds, decisions D46 and D52), no shipped file leaves open
+// a role, a "keep going" or the side of a printed limit. The tests that
+// held those cases on the real file hold them on INVENTED COPIES of it,
+// made in memory (never written), with an invented question that no sheet
+// asks; and what his answers decided is held on the real generated file,
+// beside the line of the sheet that gives it. What the sheet leaves open
+// today is held on the real file too: the ticks of R22 and R23
+// (sidewinder.Q44), the level of the limit of the column C1 (sidewinder.Q45)
+// and the edge of the limits of the columns C1 and C3 (sidewinder.Q46). The
+// sheet is a DRAFT, not validated: those tests hold what it says today, not
+// a validated fact.
 
 import 'dart:convert';
 import 'dart:io';
@@ -60,6 +64,9 @@ const cell33 =
     'L135: "A cell without an installation date gets a warning that says so. '
     'It is an info (blue): if the cell is too old, the linearity check will '
     'show it."';
+const cell31 =
+    'L151: "a millivolt range printed by the model\'s checklist or manual '
+    'does"';
 const cell34 =
     'L151: "When a solid state sensor reads 0 mV in air, it is a critical '
     'warning: the potential causes are multiple (lack of power, faulty '
@@ -73,6 +80,8 @@ const unticked =
 const reminderInPlace =
     'L100: "A reminder that is one step inside a checklist, such as the FX '
     'CCR pre-jump drill, is shown in place, without a tick."';
+const depthBySetting =
+    'L37: "the Imperial setting only changes depths to feet."';
 
 /// The words of the sheet that say which side of its number raises a
 /// limit (docs/content/FORMAT.md, "Limits": "`below` | smaller than the
@@ -85,6 +94,21 @@ const limitWords = {
   'above': (LimitSide.high, false),
   'at or above': (LimitSide.high, true),
 };
+
+/// The words of the sheet for a limit whose side is decided and whose
+/// number itself raises it or not as a question (docs/content/FORMAT.md,
+/// "Limits": "`at ? (Qn) or below` | smaller than the number; whether the
+/// number itself raises it is the question Qn.", and the same of `above`,
+/// "larger than the number"): the side.
+const openEdgeWords = {'below': LimitSide.low, 'above': LimitSide.high};
+
+/// A limit line of a column block of the sheet whose edge is a question
+/// (FORMAT.md, "Limits"): its level (a word or `? (Qn)`), the question of
+/// its edge, its side word, its number and its unit.
+final _openEdgeLimit = RegExp(
+  r'^- Limit: (\w+|\? \((Q\d+)\)) when at \? \((Q\d+)\) or (above|below) '
+  r'([0-9.]+) (\S+)$',
+);
 
 void main() {
   final cellTypes = decodeCellTypesFileText(
@@ -214,9 +238,10 @@ void main() {
     expect(questionsIn(cellTypes), isNot(contains(_inventedTypesQuestion)));
   });
 
-  test('FIELD-35 $field35 On an invented file: no shipped file leaves this '
-      'open since 2026-12-06. On a copy of each shipped file whose ticks are '
-      'all made undecided, and on the shipped files, a failed step whose '
+  test('FIELD-35 $field35 On a copy of each shipped file whose ticks are '
+      'all made undecided (an invented file), and on the shipped files, '
+      'where the Sidewinder R22 and R23 leave their tick open again '
+      '(sidewinder.Q44, decision D52 (d)), a failed step whose '
       'tick the sheet has not decided records the lower of the two levels, '
       'and what is left waits for the question of the tick (decision D36 '
       '(1))', () {
@@ -232,12 +257,14 @@ void main() {
     });
     expect(copies, isNotEmpty);
     var met = 0;
+    var metShipped = 0;
     for (final model in [...models, ...copies]) {
       for (final list in model.lists) {
         for (final row in rowsOf(list)) {
           final tick = row.tick;
           if (tick is! Undecided<Tick>) continue;
           met++;
+          if (models.any((m) => identical(m, model))) metShipped++;
           final judged = judgeRun(
             RunJudgementInput(
               list: list,
@@ -266,8 +293,10 @@ void main() {
         }
       }
     }
-    // Not an empty loop: the copies leave every tick undecided.
+    // Not an empty loop: the copies leave every tick undecided, and the
+    // shipped files leave some open themselves.
     expect(met, isPositive);
+    expect(metShipped, isPositive);
   });
 
   test('FIELD-35 $field35 On the real Sidewinder file (draft sheet, not '
@@ -736,6 +765,516 @@ void main() {
     );
   });
 
+  test('FIELD-35 $field35 On the real Sidewinder file (draft sheet, not '
+      'validated), the ticks of R22 and R23 are their sheet line "- Step: ? '
+      '(Q44)": open (decision D52 (d)). Failed, each records the lower of the '
+      'levels of a failed optional and of a failed mandatory step, keyed by '
+      'its general rule, and whether it is the higher waits for the question '
+      'of the tick (decision D37 (c); rules.md, R10); passed, nothing', () {
+    expectQuoted(field35);
+    final optional = levelOf(failedOptionalLevelRule);
+    final mandatory = levelOf(failedMandatoryLevelRule);
+    // The lower of the two, GR8 at equal levels (rules.md, R10).
+    final (lower, lowerRule, otherRule) = optional.index <= mandatory.index
+        ? (optional, failedOptionalLevelRule, failedMandatoryLevelRule)
+        : (mandatory, failedMandatoryLevelRule, failedOptionalLevelRule);
+    for (final code in ['R22', 'R23']) {
+      final line = sheetLine(code, '- Step: ');
+      expect(line, '- Step: ? (Q44)', reason: code);
+      final question =
+          '${sidewinder.model.id}.${RegExp(r'Q\d+').firstMatch(line)![0]}';
+      final rowId = 'sidewinder.$code';
+      expect(rowOf(rowId).tick, Undecided<Tick>(question), reason: rowId);
+      List<String> judged(AnswerState state) => summarise(
+        judgeRun(
+          RunJudgementInput(
+            list: listOf(rowId),
+            model: sidewinder,
+            cellTypes: cellTypes,
+            date: d('2024-06-15'),
+            answers: [RunAnswer(answerId: 1, stepKey: rowId, state: state)],
+          ),
+        ),
+      );
+      expect(judged(AnswerState.failed), [
+        '${lower.wire}/failedStep/$lowerRule @$rowId',
+        if (optional != mandatory) 'nj $otherRule/$question raise @$rowId',
+      ], reason: rowId);
+      expect(judged(AnswerState.passed), isEmpty, reason: rowId);
+    }
+  });
+
+  // One reading of the column [columnId] of the real Sidewinder worksheet,
+  // about the invented cell [cell] of [cells], typed at the row that fills
+  // that column, the step passed (TEST FIXTURE: the reading is invented).
+  RunJudgement columnReading(String columnId, ExactDecimal reading, int cell) {
+    bool fillsIt(ChecklistRow r) =>
+        r.fills.any((f) => f.columns.contains(columnId));
+    final list = sidewinder.lists.firstWhere((l) => rowsOf(l).any(fillsIt));
+    final row = rowsOf(list).singleWhere(fillsIt);
+    final c = cells[cell]!;
+    return judgeRun(
+      RunJudgementInput(
+        list: list,
+        model: sidewinder,
+        cellTypes: cellTypes,
+        date: d('2024-06-15'),
+        answers: [
+          RunAnswer(answerId: 1, stepKey: row.id, state: AnswerState.passed),
+        ],
+        values: [
+          RunValue(
+            valueId: 1,
+            answerId: 1,
+            stepKey: row.id,
+            valueKey: columnId,
+            subject: AboutCell(cell),
+            number: reading,
+            cellTypeKey: c.typeKey,
+          ),
+        ],
+        cells: {
+          cell: RunCell(
+            cellId: cell,
+            position: c.position,
+            installationDate: c.installed,
+            manufacture: c.manufacture,
+          ),
+        },
+      ),
+    );
+  }
+
+  WorksheetColumn columnOf(String id) => sidewinder.worksheets
+      .expand((w) => w.columns)
+      .singleWhere((c) => c.id == id);
+
+  /// The limit line of the block "### Column [code]" of the sheet, read
+  /// with the words of FORMAT.md, and compared with the one limit of that
+  /// column in the generated file.
+  ({
+    Decided<WarningLevel> level,
+    LimitSide side,
+    String edge,
+    ExactDecimal number,
+    FormatUnit unit,
+  })
+  columnLimitOf(String code, String expectedLine) {
+    final line = sheetBlockLine('### Column $code', '- Limit: ');
+    expect(line, expectedLine);
+    final m = _openEdgeLimit.firstMatch(line);
+    expect(m, isNotNull, reason: line);
+    final model = sidewinder.model.id;
+    final words = (
+      level: m![2] != null
+          ? Undecided<WarningLevel>('$model.${m[2]}')
+          : Known(WarningLevel.values.singleWhere((l) => l.wire == m[1])),
+      side: openEdgeWords[m[4]]!,
+      edge: '$model.${m[3]}',
+      number: ExactDecimal.parse(m[5]!),
+      unit: FormatUnit.values.singleWhere((u) => u.wire == m[6]),
+    );
+    final limit = columnOf('$model.$code').limits.single as BoundLimit;
+    expect(limit.level, words.level);
+    expect(limit.side, Known(words.side));
+    expect(limit.numberRaises, Undecided<bool>(words.edge));
+    expect(limit.number, Known(words.number));
+    expect(limit.unit, Known(words.unit));
+    return words;
+  }
+
+  /// The warnings of the limits about the one reading of [judged].
+  List<JudgedWarning> aboutTheReading(RunJudgement judged) => [
+    for (final w in judged.warnings)
+      if (w.cause == WarningCause.valueLimit && w.place.valueId == 1) w,
+  ];
+
+  test('CELL-31 $cell31 On the real Sidewinder file (draft sheet, not '
+      'validated), the column C3 of the worksheet W1 (the reading in oxygen) '
+      'has its sheet line "- Limit: warning when at ? (Q46) or above 60 mV" '
+      '(the range of the KISS manual, sidewinder.Q31 answered; its edge waits '
+      'for sidewinder.Q46). For a galvanic cell and for a solid state sensor, '
+      'a reading strictly above its number records one warning at its '
+      'level, keyed by the column of the model file; strictly under it, '
+      'nothing of the column; exactly on it, not judged with the question of '
+      'its edge (decision D37 (d); rules.md, R14, rules 3 and 4)', () {
+    expectQuoted(cell31);
+    final words = columnLimitOf(
+      'C3',
+      '- Limit: warning when at ? (Q46) or above 60 mV',
+    );
+    expect(words.level, isA<Known<WarningLevel>>());
+    final level = words.level.valueOrNull!;
+    const key = 'sidewinder.C3#limits[0]';
+    for (final cell in [1, 2]) {
+      // Invented readings: twice the number, the number, half the number.
+      final above = columnReading(
+        'sidewinder.C3',
+        words.number * ExactDecimal.parse('2'),
+        cell,
+      );
+      final warned = aboutTheReading(above);
+      expect(warned.map((w) => (w.level, w.limit.key)), [
+        (level, key),
+      ], reason: 'cell $cell');
+      expect(warned.single.place.valueKey, 'sidewinder.C3');
+      expect(warned.single.limit.side, words.side);
+      expect(warned.single.limit.number, words.number);
+      expect(warned.single.limit.numberRaises, isNull);
+      expect(warned.single.limit.unit, words.unit);
+      expect(above.notJudged.where((e) => e.what == key), isEmpty);
+
+      final on = columnReading('sidewinder.C3', words.number, cell);
+      expect(on.warnings.where((w) => w.limit.key == key), isEmpty);
+      expect(
+        on.notJudged
+            .where((e) => e.what == key)
+            .map((e) => (e.question, e.wouldRaise)),
+        [(words.edge, false)],
+        reason: 'cell $cell',
+      );
+
+      final under = columnReading(
+        'sidewinder.C3',
+        words.number * ExactDecimal.parse('0.5'),
+        cell,
+      );
+      expect(under.warnings.where((w) => w.limit.key == key), isEmpty);
+      expect(under.notJudged.where((e) => e.what == key), isEmpty);
+    }
+  });
+
+  test('On the real Sidewinder file (draft sheet, not validated), the column '
+      'C1 of the worksheet W1 (the reading in air) has its sheet line '
+      '"- Limit: ? (Q45) when at ? (Q46) or above 13 mV": its level waits for '
+      'sidewinder.Q45 and its edge for sidewinder.Q46. For a galvanic cell '
+      'and for a solid state sensor, a reading strictly above its number '
+      'records the lowest level, which every answer of its level raises, and '
+      'whether it is higher is not judged with the question of its level '
+      '(decision D37 (c); rules.md, R5 and R14, rule 4): the record is "at '
+      'least" its level, never a decided level; exactly on its number, not '
+      'judged with the question of its edge (decision D37 (d)); strictly '
+      'under it, nothing of the column', () {
+    final words = columnLimitOf(
+      'C1',
+      '- Limit: ? (Q45) when at ? (Q46) or above 13 mV',
+    );
+    expect(words.level, isA<Undecided<WarningLevel>>());
+    final levelQuestion = (words.level as Undecided<WarningLevel>).question;
+    final lowest = WarningLevel.values.reduce(
+      (a, b) => a.index <= b.index ? a : b,
+    );
+    const key = 'sidewinder.C1#limits[0]';
+    for (final cell in [1, 2]) {
+      // Invented readings: twice the number, the number, half the number.
+      final above = columnReading(
+        'sidewinder.C1',
+        words.number * ExactDecimal.parse('2'),
+        cell,
+      );
+      final warned = aboutTheReading(above);
+      expect(warned.map((w) => (w.level, w.limit.key)), [
+        (lowest, key),
+      ], reason: 'cell $cell');
+      expect(warned.single.limit.numberRaises, isNull);
+      // Beside the warning, the entry that makes it "at least" its level
+      // (rules.md, 2.4.4): a screen never shows it as a decided level.
+      expect(
+        above.notJudged
+            .where((e) => e.what == key)
+            .map((e) => (e.question, e.wouldRaise, e.place.valueId)),
+        [(levelQuestion, true, 1)],
+        reason: 'cell $cell',
+      );
+
+      final on = columnReading('sidewinder.C1', words.number, cell);
+      expect(on.warnings.where((w) => w.limit.key == key), isEmpty);
+      expect(
+        on.notJudged
+            .where((e) => e.what == key)
+            .map((e) => (e.question, e.wouldRaise)),
+        [(words.edge, false)],
+        reason: 'cell $cell',
+      );
+
+      final under = columnReading(
+        'sidewinder.C1',
+        words.number * ExactDecimal.parse('0.5'),
+        cell,
+      );
+      expect(under.warnings.where((w) => w.limit.key == key), isEmpty);
+      expect(under.notJudged.where((e) => e.what == key), isEmpty);
+    }
+  });
+
+  test('On the real Sidewinder file (draft sheet, not validated), a reading '
+      'of a galvanic cell far under the levels of its cell type, in the '
+      'column C1 (in air) and in the column C3 (in oxygen), whose own limits '
+      'are above their numbers: the limit of the column and the levels of '
+      'the cell type judge the one reading, and one warning is recorded, at '
+      'the highest level raised, the level of the cell type; nothing of the '
+      'column is recorded or left not judged (rules.md, R14, rules 1 and '
+      '2)', () {
+    for (final (columnId, quantity) in [
+      ('sidewinder.C1', Quantity.millivoltsInAir),
+      ('sidewinder.C3', Quantity.millivoltsInOxygen),
+    ]) {
+      final column = columnOf(columnId).limits.single as BoundLimit;
+      expect(column.side, const Known(LimitSide.high));
+      final levels = [
+        for (final l in cellTypes.levels)
+          if (l.quantity == quantity &&
+              (l.cellType == Known<String?>(galvanic) ||
+                  l.cellType == const Known<String?>(null)))
+            if (l.limit case final BoundLimit b
+                when b.side == const Known(LimitSide.low) &&
+                    b.number.isKnown &&
+                    b.level.isKnown)
+              (l.id, b.level.valueOrNull!, b.number.valueOrNull!),
+      ];
+      expect(levels, isNotEmpty, reason: columnId);
+      // Invented reading: half the lowest number of those levels, so that
+      // every one of them raises its level.
+      final reading =
+          levels.map((l) => l.$3).reduce((a, b) => a < b ? a : b) *
+          ExactDecimal.parse('0.5');
+      expect(reading < column.number.valueOrNull!, isTrue);
+      final highest = levels
+          .map((l) => l.$2)
+          .reduce((a, b) => a.index >= b.index ? a : b);
+      final first = levels.firstWhere((l) => l.$2 == highest).$1;
+      final judged = columnReading(columnId, reading, 1);
+      expect(aboutTheReading(judged).map((w) => (w.level, w.limit.key)), [
+        (highest, first),
+      ], reason: columnId);
+      final key = '$columnId#limits[0]';
+      expect(judged.warnings.where((w) => w.limit.key == key), isEmpty);
+      expect(judged.notJudged.where((e) => e.what == key), isEmpty);
+    }
+  });
+
+  test('On the real Sidewinder file (draft sheet, not validated), V5 of R10 '
+      'is its sheet line "- Value V5: cell age from installation, months, '
+      'filled by the application, per cell" (sidewinder.Q11, answered): the '
+      'file says it is not required and gives it no limit; a number stored '
+      'for it is never judged as a number, whatever it is, and its absence '
+      'is judged nothing; the age of the cell is judged once, by the age '
+      'levels of its cell type, as judgeCellAge judges it', () {
+    final line = sheetLine('R10', '- Value V5: ');
+    expect(
+      line,
+      '- Value V5: cell age from installation, months, filled by the '
+      'application, per cell',
+    );
+    expect(sheetLine('R10', '- Limit V5: '), '- Limit V5: none');
+    const rowId = 'sidewinder.R10';
+    final value = rowOf(rowId).values!.valueOrNull!.single;
+    expect(value.id, 'sidewinder.V5');
+    expect(value.type, const Known(ValueType.cellAgeFromInstallation));
+    expect(
+      value.unit,
+      Known<FormatUnit?>(
+        FormatUnit.values.singleWhere((u) => u.wire == line.split(', ')[1]),
+      ),
+    );
+    expect(value.perCell, isTrue);
+    // FORMAT.md, "Values": "`filled by the application` ... It is never
+    // required."
+    expect(value.required, const Known(false));
+    expect(value.limits, isEmpty);
+    expect(quantityOfValue(ValueType.cellAgeFromInstallation), isNull);
+    // The invented galvanic cell 1, on an invented date past the age
+    // levels of its type: the age is judged by those levels.
+    final c = cells[1]!;
+    final runCell = RunCell(
+      cellId: 1,
+      position: c.position,
+      installationDate: c.installed,
+      manufacture: c.manufacture,
+    );
+    final date = d('2024-06-15');
+    final alone = judgeCellAge(runCell, c.typeKey, cellTypes, date);
+    expect(
+      alone.warnings.where((w) => w.cause == WarningCause.cellAge),
+      isNotEmpty,
+    );
+    RunJudgement run(String? stored) => judgeRun(
+      RunJudgementInput(
+        list: listOf(rowId),
+        model: sidewinder,
+        cellTypes: cellTypes,
+        date: date,
+        answers: [
+          RunAnswer(answerId: 1, stepKey: rowId, state: AnswerState.passed),
+        ],
+        values: [
+          if (stored != null)
+            RunValue(
+              valueId: 1,
+              answerId: 1,
+              stepKey: rowId,
+              valueKey: value.id,
+              subject: const AboutCell(1),
+              number: ExactDecimal.parse(stored),
+              cellTypeKey: c.typeKey,
+            ),
+        ],
+        cells: {1: runCell},
+      ),
+    );
+    // Nothing is asked of a value that the application fills.
+    expect(summarise(run(null)), isEmpty);
+    // Invented numbers stored for the age: none is judged as a number.
+    final judged = [
+      for (final stored in ['0', '999']) run(stored),
+    ];
+    expect(judged.first, judged.last);
+    final j = judged.first;
+    expect(
+      [
+        ...j.warnings.map((w) => w.limit.key),
+        ...j.notJudged.map((e) => e.what ?? ''),
+      ].where((k) => k.startsWith('${value.id}#')),
+      isEmpty,
+    );
+    // Once: the warnings of the run are those of the age of the cell.
+    expect(
+      j.warnings.map((w) => (w.level, w.cause, w.limit.key)),
+      alone.warnings.map((w) => (w.level, w.cause, w.limit.key)),
+    );
+    expect(
+      j.notJudged.map((e) => (e.what, e.question, e.reason, e.wouldRaise)),
+      alone.notJudged.map((e) => (e.what, e.question, e.reason, e.wouldRaise)),
+    );
+  });
+
+  test('On the real Sidewinder file (draft sheet, not validated), V15 of R22 '
+      'is its sheet line "- Value V15: hours and minutes, none, optional" '
+      '(sidewinder.Q19, answered) and V1 of the header R4 its sheet line '
+      '"- Value V1: number, m or ft, ? (Q41)", a depth that follows the '
+      'Metric or Imperial setting: neither is a quantity of a cell or has a '
+      'limit, and a number stored for either is judged nothing; R9 has the '
+      'sheet line "- Value: none" and shows V1 in its text, with no value of '
+      'its own (sidewinder.Q6, answered)', () {
+    expectQuoted(depthBySetting);
+    // V15.
+    expect(
+      sheetLine('R22', '- Value V15: '),
+      '- Value V15: hours and minutes, none, optional',
+    );
+    expect(sheetLine('R22', '- Limit V15: '), '- Limit V15: none');
+    final v15 = rowOf('sidewinder.R22').values!.valueOrNull!.single;
+    expect(v15.id, 'sidewinder.V15');
+    expect(v15.type, const Known(ValueType.hoursAndMinutes));
+    expect(v15.unit, const Known<FormatUnit?>(null));
+    expect(v15.required, const Known(false));
+    expect(v15.limits, isEmpty);
+    expect(quantityOfValue(ValueType.hoursAndMinutes), isNull);
+    // V1.
+    final v1Line = sheetLine('R4', '- Value V1: ');
+    expect(v1Line, '- Value V1: number, m or ft, ? (Q41)');
+    final v1 = rowOf('sidewinder.R4').values!.valueOrNull!.single;
+    expect(v1.id, 'sidewinder.V1');
+    expect(v1.type, const Known(ValueType.number));
+    expect(v1.unit, const Known<FormatUnit?>(null));
+    expect(v1.unitBySetting, UnitBySetting.depth);
+    expect(
+      v1.required,
+      Undecided<bool>(
+        '${sidewinder.model.id}.${RegExp(r'Q\d+').firstMatch(v1Line)![0]}',
+      ),
+    );
+    expect(v1.limits, isEmpty);
+    expect(quantityOfValue(ValueType.number), isNull);
+    // An invented number stored for each: nothing.
+    for (final (rowId, value) in [
+      ('sidewinder.R22', v15),
+      ('sidewinder.R4', v1),
+    ]) {
+      final row = rowOf(rowId);
+      final judged = judgeRun(
+        RunJudgementInput(
+          list: listOf(rowId),
+          model: sidewinder,
+          cellTypes: cellTypes,
+          date: d('2024-06-15'),
+          answers: [
+            RunAnswer(
+              answerId: 1,
+              stepKey: rowId,
+              state: row.tick == null
+                  ? AnswerState.notAnswered
+                  : AnswerState.passed,
+            ),
+          ],
+          values: [
+            RunValue(
+              valueId: 1,
+              answerId: 1,
+              stepKey: rowId,
+              valueKey: value.id,
+              subject: const AboutNothing(),
+              number: ExactDecimal.parse('1000'),
+            ),
+          ],
+        ),
+      );
+      expect(summarise(judged), isEmpty, reason: rowId);
+    }
+    // R9: no value of its own, V1 in its text.
+    expect(sheetLine('R9', '- Value: '), '- Value: none');
+    expect(sheetLine('R9', '- Text: '), contains('{V1}'));
+    final r9 = rowOf('sidewinder.R9');
+    expect(r9.values, const Known(<RowValue>[]));
+    expect(r9.text.single.valueOrNull!['en'], contains('{${v1.id}}'));
+  });
+
+  test('On the real Sidewinder file (draft sheet, not validated), R50 and R51 '
+      'are notes, their sheet lines "- Kind: note" under "- Parent: R11" and '
+      '"- Parent: R42" (the ranges of the KISS manual, sidewinder.Q31): they '
+      'have no tick, no value, no limit, no rule and no duration, and an '
+      'answer failed and held short on either is judged nothing', () {
+    for (final (code, parent) in [('R50', 'R11'), ('R51', 'R42')]) {
+      final kind = sheetLine(code, '- Kind: ');
+      expect(kind, '- Kind: note', reason: code);
+      expect(sheetLine(code, '- Parent: '), '- Parent: $parent');
+      final rowId = 'sidewinder.$code';
+      final row = rowOf(rowId);
+      expect(
+        row.kind,
+        Known(
+          RowKind.values.singleWhere(
+            (k) => k.wire == kind.substring('- Kind: '.length),
+          ),
+        ),
+      );
+      expect(row.parent, 'sidewinder.$parent');
+      expect(row.tick, isNull, reason: rowId);
+      expect(row.values?.valueOrNull ?? const <RowValue>[], isEmpty);
+      expect(row.limitsWithoutValue, isEmpty);
+      expect(row.rules, isEmpty);
+      expect(row.durations, isEmpty);
+      // The time held is an invented fixture.
+      final judged = judgeRun(
+        RunJudgementInput(
+          list: listOf(rowId),
+          model: sidewinder,
+          cellTypes: cellTypes,
+          date: d('2024-06-15'),
+          answers: [
+            RunAnswer(
+              answerId: 1,
+              stepKey: rowId,
+              state: AnswerState.failed,
+              held: const Duration(seconds: 1),
+            ),
+          ],
+        ),
+      );
+      expect(summarise(judged), isEmpty, reason: rowId);
+    }
+  });
+
   test('CELL-33 $cell33 With the shipped cell types file, a cell of each type '
       'without installation date gets the info, once, and no level of its age '
       'from installation is judged or left not judged', () {
@@ -942,6 +1481,45 @@ void main() {
     for (final list in model.lists) {
       group('${list.id} of ${model.model.id}', () {
         wholeRuns(model, list, cellTypes, shipped: true);
+      });
+    }
+  }
+
+  // The whole runs of the real Sidewinder file (draft sheet, not validated)
+  // with every reading of a column that carries limits typed exactly on the
+  // number of its first limit, then at twice that number (TEST FIXTURES):
+  // the open level (sidewinder.Q45) and the open edges (sidewinder.Q46) of
+  // the limits of the columns C1 and C3 are met by every run, on every
+  // date, and compared with the oracle.
+  final columnNumbers = {
+    for (final w in sidewinder.worksheets)
+      for (final c in w.columns)
+        if (c.limits.firstOrNull case BoundLimit(:final number)
+            when number.isKnown)
+          c.id: number.valueOrNull!,
+  };
+  test('the real Sidewinder file has columns with limits, each of them a '
+      'bound with its number', () {
+    expect(columnNumbers.keys, containsAll(['sidewinder.C1', 'sidewinder.C3']));
+  });
+  for (final (name, factor) in [
+    ('on the numbers', '1'),
+    ('at twice the numbers', '2'),
+  ]) {
+    for (final list in sidewinder.lists) {
+      group('${list.id} of sidewinder, the readings of its columns with '
+          'limits $name (draft sheet, not validated)', () {
+        wholeRuns(
+          sidewinder,
+          list,
+          cellTypes,
+          shipped: true,
+          meets: true,
+          fixed: {
+            for (final MapEntry(:key, :value) in columnNumbers.entries)
+              key: '${value * ExactDecimal.parse(factor)}',
+          },
+        );
       });
     }
   }
@@ -1314,15 +1892,22 @@ final List<String> _sheet = File(_sheetPath).readAsLinesSync();
 /// The one line of the block of row [code] (for example R46) of the
 /// Sidewinder sheet that starts with [start]: the block runs from its title
 /// "#### [code]" to the next title. Fails unless there is exactly one.
-String sheetLine(String code, String start) {
-  final title = _sheet.indexOf('#### $code');
-  expect(title, isNonNegative, reason: '$_sheetPath has no row $code');
+String sheetLine(String code, String start) =>
+    sheetBlockLine('#### $code', start);
+
+/// The one line that starts with [start] of the block of the Sidewinder
+/// sheet whose title line is [title] (for example "### Column C1"): the
+/// block runs from its title to the next title. Fails unless there is
+/// exactly one.
+String sheetBlockLine(String title, String start) {
+  final at = _sheet.indexOf(title);
+  expect(at, isNonNegative, reason: '$_sheetPath has no block "$title"');
   final block = _sheet
-      .skip(title + 1)
+      .skip(at + 1)
       .takeWhile((l) => !l.startsWith('#'))
       .where((l) => l.startsWith(start))
       .toList();
-  expect(block, hasLength(1), reason: '$_sheetPath, row $code: "$start"');
+  expect(block, hasLength(1), reason: '$_sheetPath, "$title": "$start"');
   return block.single;
 }
 
@@ -1577,6 +2162,26 @@ Object? _rule(CellTypesFile file, String id) =>
         if (v.subject case AboutCell(:final cellId)) {
           (typed[cellId] ??= {})[part] = v;
         }
+      }
+    }
+    // The limits of a column that shows a part that the diver fills
+    // (decision D47; rules.md, R14): they judge each reading typed in that
+    // column, in the unit of the part, as the limits of a value do.
+    for (final c in w.columns) {
+      final part = c.part?.valueOrNull;
+      final step = filled[c.id];
+      final body = part == null ? null : bodies[part];
+      if (c.limits.isEmpty || step == null || body == null) continue;
+      if (body.filled.valueOrNull != FilledBy.diver) continue;
+      final unit = body.holds?.valueOrNull?.unit ?? const Known(null);
+      final values = [
+        for (final v in valuesAt(step, c.id))
+          if (v.subject is AboutCell) v,
+      ];
+      for (final (i, limit) in c.limits.indexed) {
+        judge('${c.id}#limits[$i]', limit, [
+          for (final v in values) (v.number!, const [true], 'v${v.valueId}'),
+        ], unit);
       }
     }
     if (typed.isEmpty) continue;

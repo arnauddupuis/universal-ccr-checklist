@@ -23,7 +23,7 @@ const units = 'L37: "the Imperial setting only changes depths to feet."';
 
 /// Rows R12 and R13 added to the list, holding [v12] and [v13], and R12 the
 /// rule `[0]` warning when V12 below V13, or [rule] (decision D50 (b); R9.28
-/// to R9.34).
+/// to R9.36).
 void twoValues(Trial t, RowValue v12, RowValue v13, {AnswerRule? rule}) {
   t.extraRows = [
     Trial.row(
@@ -590,6 +590,52 @@ void main() {
       },
       ['nj trial.R12#rules[0]/unitsDiffer @R12.V12 c1'],
       line: r'''| R9.34 | MC | the same, the rule of R12 made a tolerance `[0]` warning when V12 more than 1 months from V13 | not judged `trial.R12#rules[0]`, reason `unitsDiffer`, about cell 1: a tolerance in the unit of both answers does not compare the age of a cell either | `nj trial.R12#rules[0]/unitsDiffer @R12.V12 c1` |''',
+    ),
+    // R9.35 and R9.36: the value that measures something else on the SECOND
+    // side (review-small-round.md, "Should be corrected" 1): the setting is
+    // compared also when the first value follows none, and the type of the
+    // second value is looked at.
+    RuleRow(
+      'R9.35',
+      'MC',
+      units,
+      (t, r) {
+        twoValues(
+          t,
+          Trial.value('V12', ValueType.number, const Known(null)),
+          Trial.value(
+            'V13',
+            ValueType.number,
+            const Known(null),
+            unitBySetting: UnitBySetting.depth,
+          ),
+        );
+        r.value('R12', 'V12', '4');
+        r.value('R13', 'V13', '5');
+      },
+      ['nj trial.R12#rules[0]/unitsDiffer @R12.V12'],
+      line: r'''| R9.35 | MC | the same, V12 a `number` with no unit and no unit by the setting and V13 a depth; V12 = 4, V13 = 5 | not judged `trial.R12#rules[0]`, reason `unitsDiffer`: the second follows the setting and the first does not | `nj trial.R12#rules[0]/unitsDiffer @R12.V12` |''',
+    ),
+    RuleRow(
+      'R9.36',
+      'MC',
+      units,
+      (t, r) {
+        twoValues(
+          t,
+          Trial.value('V12', ValueType.number, const Known(null)),
+          Trial.value(
+            'V13',
+            ValueType.hoursAndMinutes,
+            const Known(null),
+            required: false,
+          ),
+        );
+        r.value('R12', 'V12', '4');
+        r.value('R13', 'V13', '5');
+      },
+      ['nj trial.R12#rules[0]/unitsDiffer @R12.V12'],
+      line: r'''| R9.36 | MC | the same, V12 a `number` with no unit and V13 of type `hoursAndMinutes` (no unit); V12 = 4, V13 = 5 | not judged `trial.R12#rules[0]`, reason `unitsDiffer`: the type of the second value is looked at as that of the first | `nj trial.R12#rules[0]/unitsDiffer @R12.V12` |''',
     ),
   ]);
 }

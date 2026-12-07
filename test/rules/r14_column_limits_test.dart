@@ -319,11 +319,16 @@ void main() {
       'FIELD-04',
       field04,
       (t, r) {
-        t.w1ColumnLimits['trial.C2'] = [c1Limits().first];
+        // Two limits, so that the index in the key of each is held
+        // (review-small-round.md, "Should be corrected" 2, fault A9).
+        t.w1ColumnLimits['trial.C2'] = c1Limits();
         r.value('R8', 'C1', '20.66', cell: 2);
       },
-      ['nj trial.C2#limits[0]/partNotFilledByDiver @R8.C1 c2'],
-      line: r'''| R14.24 | FIELD-04 | column C2 (WP22, filled by the application) given the limit `[0]` of C1 (a file that the decoder refuses, `columnLimitNotDiverAcross`); C1 = 20.66, cell 2 | not judged `trial.C2#limits[0]`, reason `partNotFilledByDiver`, about C1 of R8 (rule 5): the limit is never judged, nor dropped in silence | `nj trial.C2#limits[0]/partNotFilledByDiver @R8.C1 c2` |''',
+      [
+        'nj trial.C2#limits[0]/partNotFilledByDiver @R8.C1 c2',
+        'nj trial.C2#limits[1]/partNotFilledByDiver @R8.C1 c2',
+      ],
+      line: r'''| R14.24 | FIELD-04 | column C2 (WP22, filled by the application) given the two limits `[0]` and `[1]` of C1 (a file that the decoder refuses, `columnLimitNotDiverAcross`); C1 = 20.66, cell 2 | not judged `trial.C2#limits[0]` and not judged `trial.C2#limits[1]`, each reason `partNotFilledByDiver`, about C1 of R8 (rule 5): no limit is judged, nor dropped in silence, and each is named by its own index | `nj trial.C2#limits[0]/partNotFilledByDiver @R8.C1 c2`; `nj trial.C2#limits[1]/partNotFilledByDiver @R8.C1 c2` |''',
     ),
   ]);
 }
