@@ -1,0 +1,142 @@
+{
+  "format": "universal-ccr-checklist",
+  "formatVersion": 1,
+  "kind": "appTexts",
+  "defaultLanguage": "en",
+  "sheet": {
+    "file": "app-texts.md",
+    "state": "draft"
+  },
+  "version": 1,
+  "texts": [
+    {
+      "id": "app-texts.TX1",
+      "text": {
+        "en": "The application does not replace the manufacturer's procedures or proper rebreather training. Your life is in danger if a checklist is not completed correctly. The application warns of an out-of-range or failed item and records it; a critical warning does not prevent finishing a checklist. Whether you dive your unit or not is your responsibility."
+      },
+      "questions": [
+        "app-texts.Q27"
+      ]
+    },
+    {
+      "id": "app-texts.TX2",
+      "text": {
+        "en": "Do not show anymore"
+      }
+    },
+    {
+      "id": "app-texts.TX3",
+      "text": {
+        "en": "Accept"
+      }
+    },
+    {
+      "id": "app-texts.TX4",
+      "text": {
+        "en": "Are you certain that you correctly checked everything (need I remind you that your life depends on it)?"
+      }
+    },
+    {
+      "id": "app-texts.TX5",
+      "text": {
+        "en": "Always perform a bubble check."
+      }
+    },
+    {
+      "id": "app-texts.TX6",
+      "text": {
+        "en": "Always know your PO2!"
+      }
+    },
+    {
+      "id": "app-texts.TX7",
+      "text": {
+        "en": "Aborted / Do not dive"
+      },
+      "questions": [
+        "app-texts.Q26"
+      ]
+    },
+    {
+      "id": "app-texts.TX8",
+      "text": {
+        "en": "Draft, not validated: do not use it for a dive"
+      }
+    },
+    {
+      "id": "app-texts.TX9",
+      "text": {
+        "en": "This translation was not checked by a human diver."
+      }
+    },
+    {
+      "id": "app-texts.TX10",
+      "text": {
+        "en": "The linearity worksheet assumes a correct calibration of the O2 sensors."
+      }
+    },
+    {
+      "id": "app-texts.TX11",
+      "text": {
+        "en": "This result is the linearity of the cell up to 1.0 bar at the surface. It is not a proof that the cell will read a setpoint of 1.2 or 1.3 correctly during the dive: current limiting cannot be checked before the dive."
+      }
+    },
+    {
+      "id": "app-texts.TX12",
+      "text": {
+        "en": "The manufacturer's manual forbids any re-use of the absorbent."
+      }
+    },
+    {
+      "id": "app-texts.TX13",
+      "text": {
+        "en": "This part of the screen could not be shown."
+      }
+    },
+    {
+      "id": "app-texts.TX14",
+      "text": {
+        "en": "Abort / Do not dive"
+      }
+    },
+    {
+      "id": "app-texts.TX15",
+      "text": {
+        "en": "Abort this checklist?"
+      }
+    },
+    {
+      "id": "app-texts.TX16",
+      "text": {
+        "en": "It is recorded as \"Aborted / Do not dive\" and can no longer be changed."
+      },
+      "questions": [
+        "app-texts.Q26"
+      ]
+    },
+    {
+      "id": "app-texts.TX17",
+      "text": {
+        "en": "Reason (optional)"
+      }
+    },
+    {
+      "id": "app-texts.TX18",
+      "text": {
+        "en": "Abort / Do not dive"
+      },
+      "questions": [
+        "app-texts.Q26"
+      ]
+    },
+    {
+      "id": "app-texts.TX19",
+      "text": {
+        "en": "Back to the checklist"
+      },
+      "questions": [
+        "app-texts.Q26"
+      ]
+    }
+  ]
+}

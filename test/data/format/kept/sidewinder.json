@@ -1,0 +1,1017 @@
+{
+  "format": "universal-ccr-checklist",
+  "formatVersion": 1,
+  "kind": "model",
+  "defaultLanguage": "en",
+  "sheet": {
+    "file": "sidewinder.md",
+    "state": "draft"
+  },
+  "model": {
+    "id": "sidewinder",
+    "name": {
+      "en": "Sidewinder"
+    },
+    "cellsAllowed": [
+      3
+    ],
+    "cellsByDefault": 3,
+    "batteries": [
+      {
+        "id": "sidewinder.B1",
+        "name": {
+          "en": "Computer battery"
+        }
+      }
+    ],
+    "questions": [
+      "sidewinder.Q4"
+    ]
+  },
+  "sources": [
+    {
+      "key": "PROTEC",
+      "document": {
+        "en": "Protec Sidewinder Checklist (Adapted from Edd Sorenson)"
+      },
+      "revision": "nonePrinted"
+    },
+    {
+      "key": "KISS",
+      "document": {
+        "en": "Predive Checklist, ORCA SPIRIT ‐ SPIRIT LTE ‐ SPIRIT SIDEWINDER MANUAL"
+      },
+      "revision": {
+        "en": "MSL 72.161 Jetsam/Orca Spirit manual R.5"
+      }
+    }
+  ],
+  "worksheets": [
+    {
+      "id": "sidewinder.W1",
+      "title": {
+        "en": "Linearity Worksheet"
+      },
+      "definition": "cell-types.WD1",
+      "shows": [
+        "app-texts.TX10",
+        "app-texts.TX11"
+      ],
+      "columns": [
+        {
+          "id": "sidewinder.C1",
+          "label": {
+            "en": "MV"
+          },
+          "part": "cell-types.WP1"
+        },
+        {
+          "id": "sidewinder.C2",
+          "label": {
+            "en": "/ .21"
+          },
+          "part": "cell-types.WP2"
+        },
+        {
+          "id": "sidewinder.C3",
+          "label": {
+            "en": "Actual"
+          },
+          "part": "cell-types.WP3"
+        },
+        {
+          "id": "sidewinder.C4",
+          "label": {
+            "en": "%"
+          },
+          "part": "cell-types.WP4"
+        }
+      ]
+    }
+  ],
+  "lists": [
+    {
+      "id": "sidewinder.L1",
+      "title": {
+        "en": "Predive Checklist"
+      },
+      "kind": "checklist",
+      "version": 1,
+      "madeFrom": [
+        "PROTEC",
+        "KISS"
+      ],
+      "headers": [
+        {
+          "id": "sidewinder.R1",
+          "kind": "header",
+          "text": {
+            "en": "Diver:"
+          },
+          "field": "diver"
+        },
+        {
+          "id": "sidewinder.R2",
+          "kind": "header",
+          "text": {
+            "en": "Date:"
+          },
+          "field": "date"
+        },
+        {
+          "id": "sidewinder.R3",
+          "kind": "header",
+          "text": {
+            "en": "Dive Location:"
+          },
+          "field": "location"
+        },
+        {
+          "id": "sidewinder.R4",
+          "kind": "header",
+          "text": {
+            "en": "Planned Depth:"
+          },
+          "field": "other",
+          "values": [
+            {
+              "id": "sidewinder.V1",
+              "type": "number",
+              "unit": {
+                "undecided": "sidewinder.Q9"
+              },
+              "required": {
+                "undecided": "sidewinder.Q41"
+              }
+            }
+          ],
+          "questions": [
+            "sidewinder.Q6"
+          ]
+        },
+        {
+          "id": "sidewinder.R5",
+          "kind": "header",
+          "text": {
+            "en": "Planned Set Point:"
+          },
+          "field": "other",
+          "values": [
+            {
+              "id": "sidewinder.V2",
+              "type": "number",
+              "unit": "bar",
+              "required": false
+            }
+          ]
+        },
+        {
+          "id": "sidewinder.R6",
+          "kind": "header",
+          "text": {
+            "en": "Today’s Dive Number:"
+          },
+          "field": "other",
+          "values": [
+            {
+              "id": "sidewinder.V3",
+              "type": "number",
+              "unit": null,
+              "required": false
+            }
+          ],
+          "questions": [
+            "sidewinder.Q8"
+          ]
+        },
+        {
+          "id": "sidewinder.R7",
+          "kind": "header",
+          "text": {
+            "en": "Dive Buddy:"
+          },
+          "field": "buddy",
+          "questions": [
+            "sidewinder.Q5"
+          ]
+        }
+      ],
+      "sections": [
+        {
+          "id": "sidewinder.S1",
+          "title": null,
+          "rows": [
+            {
+              "id": "sidewinder.R8",
+              "kind": "step",
+              "text": {
+                "en": "Check that diluent/bailout system is in perfect working order"
+              },
+              "tick": "mandatory",
+              "values": [],
+              "hardware": "always"
+            },
+            {
+              "id": "sidewinder.R9",
+              "kind": "step",
+              "text": {
+                "en": "Check that bailout system is appropriate for the planned dive depth of {sidewinder.V4}"
+              },
+              "tick": "mandatory",
+              "values": [
+                {
+                  "id": "sidewinder.V4",
+                  "type": "number",
+                  "unit": {
+                    "undecided": "sidewinder.Q9"
+                  },
+                  "required": {
+                    "undecided": "sidewinder.Q41"
+                  },
+                  "label": null
+                }
+              ],
+              "hardware": "always",
+              "questions": [
+                "sidewinder.Q6"
+              ]
+            },
+            {
+              "id": "sidewinder.R10",
+              "kind": "step",
+              "text": {
+                "en": "Check age of sensors: {sidewinder.V5} months old"
+              },
+              "tick": "mandatory",
+              "values": [
+                {
+                  "id": "sidewinder.V5",
+                  "type": "number",
+                  "unit": "months",
+                  "required": {
+                    "undecided": "sidewinder.Q10"
+                  },
+                  "label": null
+                }
+              ],
+              "hardware": "always",
+              "questions": [
+                "sidewinder.Q11"
+              ]
+            },
+            {
+              "id": "sidewinder.R11",
+              "kind": "step",
+              "text": {
+                "en": "Turn on computer, note millivolts and fill in column 1 and 2 of Linearity Worksheet"
+              },
+              "tick": "mandatory",
+              "values": [],
+              "hardware": "always",
+              "fills": [
+                {
+                  "worksheet": "sidewinder.W1",
+                  "columns": [
+                    "sidewinder.C1",
+                    "sidewinder.C2"
+                  ]
+                }
+              ],
+              "questions": [
+                "sidewinder.Q31"
+              ]
+            },
+            {
+              "id": "sidewinder.R12",
+              "kind": "step",
+              "text": {
+                "en": "Check that PPO2 display uses {sidewinder.V6} batteries and they have {sidewinder.V7} hours left on them"
+              },
+              "tick": "mandatory",
+              "values": [
+                {
+                  "id": "sidewinder.V6",
+                  "type": "text",
+                  "unit": null,
+                  "required": {
+                    "undecided": "sidewinder.Q10"
+                  },
+                  "label": null
+                },
+                {
+                  "id": "sidewinder.V7",
+                  "type": "number",
+                  "unit": "h",
+                  "required": {
+                    "undecided": "sidewinder.Q10"
+                  },
+                  "label": null
+                }
+              ],
+              "hardware": "always",
+              "questions": [
+                "sidewinder.Q13"
+              ]
+            },
+            {
+              "id": "sidewinder.R13",
+              "kind": "step",
+              "text": {
+                "en": "Analyse O2 cylinder: {sidewinder.V8}% O2"
+              },
+              "tick": "mandatory",
+              "values": [
+                {
+                  "id": "sidewinder.V8",
+                  "type": "number",
+                  "unit": "%",
+                  "required": true,
+                  "label": null
+                }
+              ],
+              "hardware": "always"
+            },
+            {
+              "id": "sidewinder.R14",
+              "kind": "step",
+              "text": {
+                "en": "Note diluent in main diluent/bailout cylinder: {sidewinder.V9}. Analyse it and confirm what percentage of O2/Helium/Nitrogen it contains"
+              },
+              "tick": "mandatory",
+              "values": [
+                {
+                  "id": "sidewinder.V9",
+                  "type": "text",
+                  "unit": null,
+                  "required": true,
+                  "label": null
+                }
+              ],
+              "hardware": "always",
+              "questions": [
+                "sidewinder.Q14"
+              ]
+            },
+            {
+              "id": "sidewinder.R15",
+              "kind": "step",
+              "text": {
+                "en": "Note mix in secondary bailout cylinder: {sidewinder.V10}. Analyse it and confirm what percentage of O2/Helium/Nitrogen it contains"
+              },
+              "tick": "optional",
+              "values": [
+                {
+                  "id": "sidewinder.V10",
+                  "type": "text",
+                  "unit": null,
+                  "required": true,
+                  "label": null
+                }
+              ],
+              "hardware": "always"
+            },
+            {
+              "id": "sidewinder.R16",
+              "kind": "step",
+              "text": {
+                "en": "Note mix in third bailout cylinder: {sidewinder.V11}. Analyse it and confirm what percentage of O2/Helium/Nitrogen it contains"
+              },
+              "tick": "optional",
+              "values": [
+                {
+                  "id": "sidewinder.V11",
+                  "type": "text",
+                  "unit": null,
+                  "required": false,
+                  "label": null
+                }
+              ],
+              "hardware": "always"
+            },
+            {
+              "id": "sidewinder.R17",
+              "kind": "step",
+              "text": {
+                "en": "If using more cylinders, also write down the mixture, analyse them and confirm what percentage of O2/Helium/Nitrogen they contain"
+              },
+              "tick": "optional",
+              "values": [
+                {
+                  "id": "sidewinder.V20",
+                  "type": "text",
+                  "unit": null,
+                  "required": {
+                    "undecided": "sidewinder.Q43"
+                  },
+                  "label": {
+                    "en": "Mixtures"
+                  }
+                }
+              ],
+              "hardware": "always"
+            },
+            {
+              "id": "sidewinder.R18",
+              "kind": "step",
+              "text": {
+                "en": "Check that absorbent has been used for {sidewinder.V12} hours"
+              },
+              "tick": "mandatory",
+              "values": [
+                {
+                  "id": "sidewinder.V12",
+                  "type": "number",
+                  "unit": "h",
+                  "required": false,
+                  "label": null
+                }
+              ],
+              "hardware": "always",
+              "questions": [
+                "sidewinder.Q15"
+              ]
+            },
+            {
+              "id": "sidewinder.R19",
+              "kind": "step",
+              "text": {
+                "en": "Check that dive computer is in perfect working order"
+              },
+              "tick": "mandatory",
+              "values": [],
+              "hardware": "always"
+            },
+            {
+              "id": "sidewinder.R20",
+              "kind": "step",
+              "text": {
+                "en": "Check voltage of computer battery (>1.25V)"
+              },
+              "tick": "mandatory",
+              "values": [
+                {
+                  "id": "sidewinder.V14",
+                  "type": "battery",
+                  "battery": "sidewinder.B1",
+                  "unit": "V",
+                  "required": false,
+                  "label": null,
+                  "limits": [
+                    {
+                      "level": "warning",
+                      "side": "low",
+                      "numberRaises": true,
+                      "number": "1.25",
+                      "unit": "V",
+                      "printed": "(>1.25V)",
+                      "sources": [
+                        {
+                          "kind": "printed",
+                          "reference": "PROTEC S1.2 \"(>1.25V)\""
+                        },
+                        {
+                          "kind": "requirements",
+                          "reference": "a value outside a range printed by a checklist is a warning also for battery voltages, intermediate pressures and PO2."
+                        },
+                        {
+                          "kind": "arnaud",
+                          "reference": "Q17"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "hardware": "always",
+              "questions": [
+                "sidewinder.Q18"
+              ]
+            },
+            {
+              "id": "sidewinder.R21",
+              "kind": "step",
+              "text": {
+                "en": "Check that you and your buddy have practiced bailout procedures and understand what to do in an emergency"
+              },
+              "tick": "mandatory",
+              "values": [],
+              "hardware": "always"
+            },
+            {
+              "id": "sidewinder.R22",
+              "kind": "step",
+              "text": {
+                "en": "Note surface interval before this dive: {sidewinder.V15}"
+              },
+              "tick": "mandatory",
+              "values": [
+                {
+                  "id": "sidewinder.V15",
+                  "type": {
+                    "undecided": "sidewinder.Q19"
+                  },
+                  "unit": {
+                    "undecided": "sidewinder.Q19"
+                  },
+                  "required": false,
+                  "label": null
+                }
+              ],
+              "hardware": "always",
+              "questions": [
+                "sidewinder.Q10"
+              ]
+            },
+            {
+              "id": "sidewinder.R23",
+              "kind": "step",
+              "text": {
+                "en": "Note CNS before this dive: {sidewinder.V16}"
+              },
+              "tick": "mandatory",
+              "values": [
+                {
+                  "id": "sidewinder.V16",
+                  "type": "number",
+                  "unit": "%",
+                  "required": false,
+                  "label": null
+                }
+              ],
+              "hardware": "always"
+            },
+            {
+              "id": "sidewinder.R24",
+              "kind": "step",
+              "text": {
+                "en": "Note weight used: {sidewinder.V17}"
+              },
+              "tick": "mandatory",
+              "values": [
+                {
+                  "id": "sidewinder.V17",
+                  "type": "number",
+                  "unit": {
+                    "undecided": "sidewinder.Q9"
+                  },
+                  "required": true,
+                  "label": null
+                }
+              ],
+              "hardware": "always"
+            },
+            {
+              "id": "sidewinder.R25",
+              "kind": "step",
+              "text": {
+                "en": "Pack scrubber canisters, put screens in place"
+              },
+              "tick": "mandatory",
+              "values": [],
+              "hardware": "always"
+            },
+            {
+              "id": "sidewinder.R26",
+              "kind": "step",
+              "text": {
+                "en": "Inspect and lube canister o-rings"
+              },
+              "tick": "mandatory",
+              "values": [],
+              "hardware": "always"
+            },
+            {
+              "id": "sidewinder.R27",
+              "kind": "step",
+              "text": {
+                "en": "Install heads with proper tower alignments"
+              },
+              "tick": "mandatory",
+              "values": [],
+              "hardware": "always"
+            },
+            {
+              "id": "sidewinder.R28",
+              "kind": "step",
+              "text": {
+                "en": "Inspect and lube counterlung o-rings, mount counterlung"
+              },
+              "tick": "mandatory",
+              "values": [],
+              "hardware": "always"
+            },
+            {
+              "id": "sidewinder.R29",
+              "kind": "step",
+              "text": {
+                "en": "Attach towers, secure with plastic clip, attach top boltsnaps to harness"
+              },
+              "tick": "mandatory",
+              "values": [],
+              "hardware": "always"
+            },
+            {
+              "id": "sidewinder.R33",
+              "kind": "step",
+              "text": {
+                "en": "Inspect mouthpiece, and perform mushroom valve check"
+              },
+              "tick": "mandatory",
+              "values": [],
+              "hardware": "always"
+            },
+            {
+              "id": "sidewinder.R30",
+              "kind": "step",
+              "text": {
+                "en": "Inspect and lube loop o-rings. Install loop to towers (verify EXHALE goes to RIGHT tower, and bayonets are closed)"
+              },
+              "tick": "mandatory",
+              "values": [],
+              "hardware": "always"
+            },
+            {
+              "id": "sidewinder.R31",
+              "kind": "step",
+              "text": {
+                "en": "Mount O2, properly route hose and 1st stage. Leave tank off."
+              },
+              "tick": "mandatory",
+              "values": [],
+              "hardware": "always"
+            },
+            {
+              "id": "sidewinder.R32",
+              "kind": "note",
+              "text": {
+                "en": "This pre‐dive check should be done after your unit has been assembled, your scrubber canister filled, lungs attached, all fittings/hoses checked & secure, etc. It should be done prior to entering the water."
+              }
+            },
+            {
+              "id": "sidewinder.R34",
+              "kind": "step",
+              "text": {
+                "en": "Perform breathing hose positive and negative pressure test to ensure that loop hoses are not damaged"
+              },
+              "tick": "mandatory",
+              "values": [],
+              "hardware": "always"
+            },
+            {
+              "id": "sidewinder.R35",
+              "kind": "step",
+              "text": {
+                "en": "Perform negative check on air (should hold .18/.19)"
+              },
+              "tick": "mandatory",
+              "roles": [
+                "negativeCheck"
+              ],
+              "values": [],
+              "limitsWithoutValue": [
+                {
+                  "none": true,
+                  "printed": "(should hold .18/.19)",
+                  "sources": [
+                    {
+                      "kind": "arnaud",
+                      "reference": "Q22"
+                    }
+                  ]
+                },
+                {
+                  "none": true,
+                  "printed": "it maintains full vacuum pressure",
+                  "sources": [
+                    {
+                      "kind": "arnaud",
+                      "reference": "Q34"
+                    }
+                  ]
+                }
+              ],
+              "durations": [
+                {
+                  "number": "60",
+                  "unit": "s",
+                  "kind": "maximum",
+                  "keepGoing": false,
+                  "sources": [
+                    {
+                      "kind": "requirements",
+                      "reference": "For the negative test: \"60 seconds is adequate\", and \"(Longer is not necessary and will damage the diaphragm.)\". Its timer stops at 60 seconds, with no possibility to keep going, and the application shows that sentence."
+                    },
+                    {
+                      "kind": "manual",
+                      "reference": "M2, PDF page 24"
+                    }
+                  ]
+                }
+              ],
+              "hardware": "always"
+            },
+            {
+              "id": "sidewinder.R36",
+              "kind": "note",
+              "parent": "sidewinder.R35",
+              "text": {
+                "en": "(Longer is not necessary and will damage the diaphragm.)"
+              }
+            },
+            {
+              "id": "sidewinder.R38",
+              "kind": "step",
+              "text": {
+                "en": "Ensure that counterlung is properly positioned and not twisted or restricted in any way"
+              },
+              "tick": "mandatory",
+              "values": [],
+              "hardware": "always",
+              "questions": [
+                "sidewinder.Q23"
+              ]
+            },
+            {
+              "id": "sidewinder.R39",
+              "kind": "step",
+              "text": {
+                "en": "Turn displays on"
+              },
+              "tick": "mandatory",
+              "values": [],
+              "hardware": "always",
+              "questions": [
+                "sidewinder.Q25",
+                "sidewinder.Q38"
+              ]
+            },
+            {
+              "id": "sidewinder.R40",
+              "kind": "step",
+              "text": {
+                "en": "Connect diluent/bailout cylinder to rebreather. Verify that the cylinder is full: {sidewinder.V18} bar. Check the pressure gauge for any sign of leakage of diluent in the system. Ensure that the ADV and the bailout regulator are working correctly. (The diluent gas used is appropriate for the planned dive)"
+              },
+              "tick": "mandatory",
+              "values": [
+                {
+                  "id": "sidewinder.V18",
+                  "type": "number",
+                  "unit": "bar",
+                  "required": true,
+                  "label": null
+                }
+              ],
+              "limitsWithoutValue": [
+                {
+                  "none": true,
+                  "printed": "I have verified that the cylinder is full.",
+                  "sources": [
+                    {
+                      "kind": "arnaud",
+                      "reference": "Q34"
+                    }
+                  ]
+                }
+              ],
+              "hardware": "always",
+              "questions": [
+                "sidewinder.Q9",
+                "sidewinder.Q38"
+              ]
+            },
+            {
+              "id": "sidewinder.R41",
+              "kind": "step",
+              "text": {
+                "en": "Open the oxygen valve and check that the cylinder is full: {sidewinder.V19} bar. Ensure that the manual add valve is working by pushing the button and watching the displays, while breathing on the unit. Also, ensure that the constant flow is working by listening for the flow"
+              },
+              "tick": "mandatory",
+              "values": [
+                {
+                  "id": "sidewinder.V19",
+                  "type": "number",
+                  "unit": "bar",
+                  "required": true,
+                  "label": null
+                }
+              ],
+              "limitsWithoutValue": [
+                {
+                  "none": true,
+                  "printed": "checked that the cylinder is full.",
+                  "sources": [
+                    {
+                      "kind": "arnaud",
+                      "reference": "Q34"
+                    }
+                  ]
+                }
+              ],
+              "hardware": "always",
+              "questions": [
+                "sidewinder.Q9",
+                "sidewinder.Q24",
+                "sidewinder.Q38"
+              ]
+            },
+            {
+              "id": "sidewinder.R42",
+              "kind": "step",
+              "text": {
+                "en": "Open mouthpiece slightly, flush with oxygen. Monitor cells for smooth, even increases. Calibrate if necessary. Fill column 3 and 4 of Linearity worksheet"
+              },
+              "tick": "mandatory",
+              "values": [],
+              "hardware": "always",
+              "fills": [
+                {
+                  "worksheet": "sidewinder.W1",
+                  "columns": [
+                    "sidewinder.C3",
+                    "sidewinder.C4"
+                  ]
+                }
+              ],
+              "questions": [
+                "sidewinder.Q24",
+                "sidewinder.Q31"
+              ]
+            },
+            {
+              "id": "sidewinder.R37",
+              "kind": "step",
+              "text": {
+                "en": "Perform positive check. Check that cells maintain above 1.00"
+              },
+              "tick": "mandatory",
+              "roles": [
+                "positiveCheck"
+              ],
+              "values": [],
+              "limitsWithoutValue": [
+                {
+                  "none": true,
+                  "printed": "Check that cells maintain above 1.00",
+                  "sources": [
+                    {
+                      "kind": "arnaud",
+                      "reference": "Q22"
+                    }
+                  ]
+                },
+                {
+                  "none": true,
+                  "printed": "it maintains full pressure",
+                  "sources": [
+                    {
+                      "kind": "arnaud",
+                      "reference": "Q34"
+                    }
+                  ]
+                }
+              ],
+              "durations": [
+                {
+                  "default": true,
+                  "keepGoing": true,
+                  "sources": [
+                    {
+                      "kind": "requirements",
+                      "reference": "For the positive test the manual gives no number (the counterlungs must stay firm \"for several minutes\"): we default to 3 minutes."
+                    },
+                    {
+                      "kind": "arnaud",
+                      "reference": "P30"
+                    }
+                  ]
+                }
+              ],
+              "hardware": "always"
+            },
+            {
+              "id": "sidewinder.R43",
+              "kind": "step",
+              "text": {
+                "en": "Verify the sensor readings in air"
+              },
+              "tick": "mandatory",
+              "values": [],
+              "hardware": "always",
+              "questions": [
+                "sidewinder.Q26"
+              ]
+            },
+            {
+              "id": "sidewinder.R44",
+              "kind": "step",
+              "text": {
+                "en": "Open mouthpiece to put loop to ambient pressure, close DSV"
+              },
+              "tick": "mandatory",
+              "values": [],
+              "hardware": "always",
+              "questions": [
+                "sidewinder.Q37"
+              ]
+            },
+            {
+              "id": "sidewinder.R45",
+              "kind": "step",
+              "text": {
+                "en": "Ensure that the size of bail‐out gas cylinder is adequate for the planned dive, that it is full and that the regulator is working correctly. Also ensure that wing and drysuit inflation are working correctly"
+              },
+              "tick": "mandatory",
+              "values": [],
+              "limitsWithoutValue": [
+                {
+                  "none": true,
+                  "printed": "that it is full",
+                  "sources": [
+                    {
+                      "kind": "arnaud",
+                      "reference": "Q34"
+                    }
+                  ]
+                }
+              ],
+              "hardware": "always",
+              "questions": [
+                "sidewinder.Q38"
+              ]
+            },
+            {
+              "id": "sidewinder.R46",
+              "kind": "step",
+              "text": {
+                "en": "Pre‐breathe the KISS rebreather for at least 5 minutes before entering the water"
+              },
+              "tick": "optional",
+              "roles": [
+                "preBreathe"
+              ],
+              "values": [],
+              "durations": [
+                {
+                  "number": "5",
+                  "unit": "min",
+                  "kind": "minimum",
+                  "keepGoing": true,
+                  "sources": [
+                    {
+                      "kind": "printed",
+                      "reference": "KISS S2.10 \"for at least 5 minutes\""
+                    },
+                    {
+                      "kind": "arnaud",
+                      "reference": "Q28"
+                    }
+                  ]
+                }
+              ],
+              "printedDurations": [
+                "for at least 5 minutes"
+              ],
+              "hardware": "always",
+              "questions": [
+                "sidewinder.Q38"
+              ]
+            },
+            {
+              "id": "sidewinder.R47",
+              "kind": "reminder",
+              "text": {
+                "en": "Double check that oxygen and diluent cylinders are open, that displays are on, and that computer is properly programmed before entering the water"
+              },
+              "hardware": "always",
+              "questions": [
+                "sidewinder.Q38"
+              ]
+            },
+            {
+              "id": "sidewinder.R48",
+              "kind": "reminder",
+              "text": {
+                "en": "Once in the water, do a bubble check with buddy to double check that there are no leaks in the system"
+              },
+              "hardware": "always"
+            },
+            {
+              "id": "sidewinder.R49",
+              "kind": "note",
+              "text": {
+                "en": "The diluent tank is NOT an adequate gas supply for emergency situations."
+              }
+            }
+          ],
+          "questions": [
+            "sidewinder.Q3"
+          ]
+        }
+      ],
+      "questions": [
+        "sidewinder.Q30",
+        "sidewinder.Q40"
+      ]
+    }
+  ]
+}

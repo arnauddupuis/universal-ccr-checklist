@@ -1,7 +1,7 @@
 # Content sheet: Sample cell types, invented for the tests of tools/content/sheet.py
 
 - Sheet: cell types
-- Format: 2
+- Format: 3
 - Version: 1
 - Last numbers: CT3 LV5 WD1 WP5 GR6 Q2
 - Removed: none

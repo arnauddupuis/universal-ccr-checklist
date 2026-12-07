@@ -385,14 +385,11 @@ final class _ModelReader {
         final id = _define(o['id'], o.at('id'), const ['C']);
         final label = r.decided(o['label'], o.at('label'), r.textOrNone);
         if (!printed) {
-          const own = [
-            'filled',
-            'content',
-            'holds',
-            'formula',
-            'shown',
-            'limits',
-          ];
+          // A column of a worksheet with a definition may carry limits of
+          // its own on the part it shows (decision D47); which
+          // part may have them, and their unit, are checked against the
+          // cell types file (checkModelReferences).
+          const own = ['filled', 'content', 'holds', 'formula', 'shown'];
           r.forbid(
             o,
             own,
@@ -412,8 +409,21 @@ final class _ModelReader {
             o.at('part'),
             (v, p) => r.crossId(v, p, cellTypesFileId, const ['WP']),
           );
-          if (id == null || label == null || part == null) return null;
-          return WorksheetColumn(id: id, label: label, part: part);
+          final limits = r.listAt(
+            o,
+            'limits',
+            (v, p) =>
+                readLimit(r, v, p, const LimitPlace(none: true, printed: true)),
+          );
+          if (id == null || label == null || part == null || limits == null) {
+            return null;
+          }
+          return WorksheetColumn(
+            id: id,
+            label: label,
+            part: part,
+            limits: limits,
+          );
         }
         r.forbid(
           o,
@@ -940,11 +950,23 @@ final class _ModelReader {
       o.at('unit'),
       (v, p) => v == null ? (null,) : r.word(v, p, FormatUnit.values),
     );
+    final unitBySetting = o.has('unitBySetting')
+        ? r.word(
+            o['unitBySetting'],
+            o.at('unitBySetting'),
+            UnitBySetting.values,
+          )
+        : (null,);
     final required = r.decided(o['required'], o.at('required'), r.boolean);
     final perCell = o.has('perCell')
         ? r.boolean(o['perCell'], o.at('perCell'))?.$1
         : false;
-    if (type == null || unit == null || perCell == null) return null;
+    if (type == null ||
+        unit == null ||
+        perCell == null ||
+        unitBySetting == null) {
+      return null;
+    }
     final t = type.valueOrNull;
     if (t == ValueType.battery) {
       r.need(
@@ -966,6 +988,17 @@ final class _ModelReader {
         : null;
     _checkTypeUnit(o, t, unit);
     if (t != null) _checkPerCell(o, t, perCell);
+    if (unitBySetting.$1 != null) _checkUnitBySetting(o, type, unit);
+    if (t == ValueType.cellAgeFromInstallation &&
+        required != null &&
+        required != const Known(false)) {
+      r.fail(
+        o.at('required'),
+        FormatMessage.computedValueRequired,
+        'The application fills a value of type "${t!.wire}" and the diver '
+        'never types it: write "required": false.',
+      );
+    }
     if (header) {
       r.forbid(
         o,
@@ -1049,7 +1082,8 @@ final class _ModelReader {
         required == null ||
         max == null ||
         options == null ||
-        limits == null) {
+        limits == null ||
+        (unitBySetting.$1 != null && unit != const Known<FormatUnit?>(null))) {
       return null;
     }
     return RowValue(
@@ -1057,6 +1091,7 @@ final class _ModelReader {
       type: type,
       battery: battery,
       unit: unit,
+      unitBySetting: unitBySetting.$1,
       required: required,
       perCell: perCell,
       label: label,
@@ -1076,6 +1111,9 @@ final class _ModelReader {
       ValueType.cellMillivoltsInAir ||
       ValueType.cellMillivoltsInOxygen => u == FormatUnit.millivolts,
       ValueType.battery => u == FormatUnit.volts || u == FormatUnit.percent,
+      ValueType.hoursAndMinutes => u == null,
+      ValueType.cellAgeFromInstallation =>
+        u == FormatUnit.months || u == FormatUnit.years,
     };
     if (!ok) {
       r.fail(
@@ -1092,7 +1130,10 @@ final class _ModelReader {
         t == ValueType.cellMillivoltsInAir ||
         t == ValueType.cellMillivoltsInOxygen;
     final never =
-        t == ValueType.choice || t == ValueType.text || t == ValueType.battery;
+        t == ValueType.choice ||
+        t == ValueType.text ||
+        t == ValueType.battery ||
+        t == ValueType.hoursAndMinutes;
     if (must && !perCell) {
       r.fail(
         o.at('perCell'),
@@ -1101,11 +1142,44 @@ final class _ModelReader {
         '"perCell": true.',
       );
     }
+    if (t == ValueType.cellAgeFromInstallation && !perCell) {
+      r.fail(
+        o.at('perCell'),
+        FormatMessage.cellAgeNotPerCell,
+        'The age of the cells is always one value per cell: write '
+        '"perCell": true.',
+      );
+    }
     if (never && perCell) {
       r.fail(
         o.at('perCell'),
         FormatMessage.neverPerCell,
         'A value of type "${t.wire}" is never one value per cell.',
+      );
+    }
+  }
+
+  /// A unit that follows the Metric or Imperial setting is on a typed
+  /// number only, in place of a unit of its own (decision D47).
+  void _checkUnitBySetting(
+    FormatObject o,
+    Decided<ValueType> type,
+    Decided<FormatUnit?> unit,
+  ) {
+    if (type != const Known(ValueType.number)) {
+      r.fail(
+        o.at('unitBySetting'),
+        FormatMessage.unitBySettingNotNumber,
+        'A unit that follows the Metric or Imperial setting is on a value '
+        'of type "number" only.',
+      );
+    }
+    if (unit != const Known<FormatUnit?>(null)) {
+      r.fail(
+        o.at('unitBySetting'),
+        FormatMessage.unitBySettingWithUnit,
+        'A value whose unit follows the Metric or Imperial setting has no '
+        'unit of its own: write "unit": null.',
       );
     }
   }
@@ -1146,6 +1220,9 @@ final class _ModelChecks {
 
   final Map<String, ChecklistRow> rows = {};
   final Map<String, RowValue> values = {};
+
+  /// The values of the header rows of the list of each row, by row.
+  final Map<String, List<RowValue>> headerValuesOfRow = {};
   final Map<String, Worksheet> worksheets = {};
   final Map<String, String> rowPaths = {};
 
@@ -1156,13 +1233,18 @@ final class _ModelChecks {
     for (var i = 0; i < file.lists.length; i++) {
       final list = file.lists[i];
       final listPath = '\$.lists[$i]';
+      final headerValues = [
+        for (final h in list.headers) ...?h.values?.valueOrNull,
+      ];
       for (var k = 0; k < list.headers.length; k++) {
         _index(list.headers[k], '$listPath.headers[$k]');
+        headerValuesOfRow[list.headers[k].id] = headerValues;
       }
       for (var j = 0; j < list.sections.length; j++) {
         final rows = list.sections[j].rows;
         for (var k = 0; k < rows.length; k++) {
           _index(rows[k], '$listPath.sections[$j].rows[$k]');
+          headerValuesOfRow[rows[k].id] = headerValues;
         }
       }
     }
@@ -1481,7 +1563,12 @@ final class _ModelChecks {
 
   void _placeholders(ChecklistRow row, String path) {
     final family = _family(row);
+    // A placeholder names a value of the row, of a row above it through
+    // `parent` for a sub-step, or of a header row of the same list
+    // (decision D47: one value shared by a header field
+    // and a step).
     final valuesHere = <String, RowValue>{
+      for (final v in headerValuesOfRow[row.id] ?? const <RowValue>[]) v.id: v,
       for (final x in family)
         for (final v in x.values?.valueOrNull ?? const <RowValue>[]) v.id: v,
     };
@@ -1567,9 +1654,10 @@ final class _ModelChecks {
                 ? FormatMessage.placeholderNoValueAbove
                 : FormatMessage.placeholderNoValue,
             row.kind.valueOrNull == RowKind.subStep
-                ? '$shown names no value of this row or of the rows above '
-                      'it.'
-                : '$shown names no value of this row.',
+                ? '$shown names no value of this row, of the rows above '
+                      'it or of a header of its list.'
+                : '$shown names no value of this row or of a header of its '
+                      'list.',
           );
         } else if (v.perCell && match.group(3) == null) {
           r.fail(

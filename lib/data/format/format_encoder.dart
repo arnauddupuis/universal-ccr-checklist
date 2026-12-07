@@ -190,6 +190,8 @@ Map<String, Object?> _worksheet(Worksheet w) => {
         'id': c.id,
         'label': _d(c.label, _textOrNone),
         if (c.part != null) 'part': _d<String>(c.part!, (v) => v),
+        if (c.limits.isNotEmpty)
+          'limits': [for (final l in c.limits) _limit(l)],
         if (c.own != null) ..._body(c.own!),
       },
   ],
@@ -378,6 +380,7 @@ Map<String, Object?> _value(RowValue v) => {
   'type': _d(v.type, _wire),
   if (v.battery != null) 'battery': v.battery,
   'unit': _d<FormatUnit?>(v.unit, (u) => u?.wire),
+  if (v.unitBySetting != null) 'unitBySetting': v.unitBySetting!.wire,
   'required': _bool(v.required),
   if (v.perCell) 'perCell': true,
   if (v.label != null) 'label': _d(v.label!, _textOrNone),

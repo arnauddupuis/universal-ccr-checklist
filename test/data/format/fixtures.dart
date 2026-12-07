@@ -84,7 +84,22 @@ Map<String, Object?> fullModelJson() => {
       'definition': 'cell-types.WD1',
       'shows': ['app-texts.TX1'],
       'columns': [
-        {'id': 'trial.C1', 'label': txt('A'), 'part': 'cell-types.WP1'},
+        {
+          'id': 'trial.C1',
+          'label': txt('A'),
+          'part': 'cell-types.WP1',
+          'limits': [
+            {
+              'level': 'warning',
+              'side': 'high',
+              'numberRaises': und('trial.Q41'),
+              'number': '12.5',
+              'unit': 'mV',
+              'sources': src('manual'),
+            },
+            {'none': true, 'printed': 'invented range words', 'sources': src()},
+          ],
+        },
         {'id': 'trial.C2', 'label': null, 'part': 'cell-types.WP2'},
         {'id': 'trial.C3', 'label': und('trial.Q16'), 'part': 'cell-types.WP3'},
         {'id': 'trial.C4', 'label': txt('D'), 'part': und('trial.Q2')},
@@ -221,6 +236,21 @@ Map<String, Object?> fullModelJson() => {
               'type': 'number',
               'unit': und('trial.Q3'),
               'required': false,
+            },
+          ],
+        },
+        {
+          'id': 'trial.R41',
+          'kind': 'header',
+          'text': txt('Invented planned depth:'),
+          'field': 'other',
+          'values': [
+            {
+              'id': 'trial.V41',
+              'type': 'number',
+              'unit': null,
+              'unitBySetting': 'depth',
+              'required': true,
             },
           ],
         },
@@ -610,6 +640,57 @@ Map<String, Object?> fullModelJson() => {
                       'sources': src('user'),
                     },
                   ],
+                },
+              ],
+              'hardware': 'always',
+            },
+            {
+              'id': 'trial.R42',
+              'kind': 'step',
+              'text': txt(
+                'Invented step for the depth {trial.V41}, a time {trial.V42} '
+                'and a weight {trial.V43}',
+              ),
+              'tick': 'mandatory',
+              'values': [
+                {
+                  'id': 'trial.V42',
+                  'type': 'hoursAndMinutes',
+                  'unit': null,
+                  'required': false,
+                  'label': null,
+                  'limits': [
+                    {
+                      'none': true,
+                      'printed': '(invented time words)',
+                      'sources': src(),
+                    },
+                  ],
+                },
+                {
+                  'id': 'trial.V43',
+                  'type': 'number',
+                  'unit': null,
+                  'unitBySetting': 'weight',
+                  'required': true,
+                  'label': txt('Invented weight'),
+                },
+              ],
+              'hardware': 'always',
+            },
+            {
+              'id': 'trial.R43',
+              'kind': 'step',
+              'text': txt('Invented step that shows the age of each cell'),
+              'tick': 'mandatory',
+              'values': [
+                {
+                  'id': 'trial.V44',
+                  'type': 'cellAgeFromInstallation',
+                  'unit': 'months',
+                  'required': false,
+                  'perCell': true,
+                  'label': null,
                 },
               ],
               'hardware': 'always',

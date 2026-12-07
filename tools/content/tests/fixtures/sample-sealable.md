@@ -1,7 +1,7 @@
 # Content sheet: Small sample unit that can be sealed, invented for the tests of tools/content/sheet.py
 
 - Sheet: unit
-- Format: 2
+- Format: 3
 - Last numbers: L1 S1 R1 V0 Q1 O0 B0 W0 C0 M0 N0
 - Removed: none
 

@@ -145,6 +145,8 @@ R15 = ('- Kind: note\n- Parent: R14\n- Text: "Sample quoted sentence of the othe
 SMALL_SOURCE = ('### Source SMALL\n- Document: "Small Sample Form For The Sheet Tests"\n  - Origin: PRINTED SMALL other "Small Sample Form For The Sheet Tests"\n'
                 '- Revision: none printed\n- File: tools/content/tests/fixtures/sample-document.txt\n'
                 '- Transcription: tools/content/tests/fixtures/sample-transcription-small.md\n- Arnaud: ok (2026-12-05)\n\n')
+# The printed limit of the column C1, which shows a part of the worksheet definition (decision D47 (9)).
+C1_PRINTED = '- Printed limit: SAMPLE S1.2 "(sample bound 7)"\n- Limit: none\n  - Origin: PROPOSED\n- Arnaud:\n\n### Column C2'
 NONE_A = '- Printed limit: OTHER S1.2 "Sample A"\n- Limit: none\n  - Origin: PROPOSED\n'
 
 CASES = [
@@ -152,8 +154,8 @@ CASES = [
     ('S1', UNIT, 'raw-utf8', None, {(1, 'utf8')}),
     ('S1', UNIT, 'raw-bom', None, {(1, 'bom')}),
     ('S1', UNIT, 'raw-cr', None, {(1, 'cr')}),
-    ('S1', UNIT, [('- Format: 2\n', '- Format:\t2\n')], None, {(1, 'tab')}),
-    ('S1', UNIT, [('- Format: 2\n', '- Format: 2 \n')], None, {(1, 'trailing-space')}),
+    ('S1', UNIT, [('- Format: 3\n', '- Format:\t3\n')], None, {(1, 'tab')}),
+    ('S1', UNIT, [('- Format: 3\n', '- Format: 3 \n')], None, {(1, 'trailing-space')}),
     ('S1', UNIT, 'raw-lf', None, {(1, 'final-lf')}),
     ('S1', UNIT, [('- Removed: R23, V9, V4.c\n', '- Removed: R23, V9, V4.c\nSome prose.\n')], None, {(2, 'line')}),
     ('S1', UNIT, [('- Removed: R23, V9, V4.c\n', '- Removed: R23, V9, V4.c\n\n  - Origin: PROPOSED\n')], None, {(2, 'sub-line')}),
@@ -223,17 +225,20 @@ CASES = [
     ('G', UNIT, [('- Limit: info when below 7 mV\n  - Origin: PROPOSED\n', '- Limit: none\n  - Origin: PROPOSED\n')], None, set()),
     # 5
     ('S1', UNIT, [('- Sheet: unit\n', '- Sheet: cell types\n')], None, {(5, 'sheet')}),
-    ('S1', CT, [('- Format: 2\n', '- Format: 3\n')], None, {(5, 'format')}),
+    ('S1', CT, [('- Format: 3\n', '- Format: 4\n')], None, {(5, 'format')}),
+    # D47 (1): version 3 only; a sheet of version 2 is refused, whatever it writes.
+    ('D47', UNIT, [('- Format: 3\n', '- Format: 2\n')], None, {(5, 'format')}),
     ('L', CT, [('- Version: 1\n', '')], None, {(5, 'version')}),
-    ('L', UNIT, [('- Format: 2\n', '- Format: 2\n- Version: 1\n')], None, {(5, 'version')}),
+    ('L', UNIT, [('- Format: 3\n', '- Format: 3\n- Version: 1\n')], None, {(5, 'version')}),
     # 6, 7, 8, 9: identifiers
     ('S1', UNIT, [('#### R24\n', '#### R22\n'), ('- Removed: R23, V9, V4.c\n', '- Removed: R23, R24, V9, V4.c\n')], None, {(6, 'block')}),
-    ('S1', UNIT, [('- Value V1: text', '- Value V7: text'), ('- Removed: R23, V9, V4.c\n', '- Removed: R23, V9, V4.c, V1\n')], None, {(6, 'value')}),
+    ('S1', UNIT, [('- Value V1: text', '- Value V7: text'), ('- Removed: R23, V9, V4.c\n', '- Removed: R23, V9, V4.c, V1\n'),
+                  ('with the extra {V1}"', 'with the extra {V7}"')], None, {(6, 'value')}),
     ('S1', SEALABLE, [(SMALL_SOURCE, SMALL_SOURCE + SMALL_SOURCE)], None, {(6, 'source-key')}),
     ('S1', UNIT, [('OTHER', 'OT', 'every')], None, {(6, 'key-form')}),
     ('O', UNIT, [('OTHER', 'GENERAL', 'every')], None, {(6, 'key-form')}),
     ('S1', AT, [('- Removed: TX4\n', '- Removed: TX3, TX4\n')], None, {(7, 'used-and-removed')}),
-    ('S1', UNIT, [('R24 V9', 'R25 V9')], None, {(7, 'not-every-number')}),
+    ('S1', UNIT, [('R25 V13', 'R26 V13')], None, {(7, 'not-every-number')}),
     ('S1', UNIT, [('V9, V4.c\n', 'V9, V4.b\n')], None, {(7, 'option-used-and-removed')}),
     ('S1', UNIT, [('V9, V4.c\n', 'V9, V4.d\n')], None, {(7, 'option-letters')}),
     ('S1', UNIT, [('battery B1, V', 'battery B9, V')], None, {(8, 'battery')}),
@@ -332,7 +337,8 @@ CASES = [
      None, {(20, 'sub')}),
     ('S1', UNIT, [('- Label V2: "Sample label"\n  - Origin: PROPOSED\n- Printed limit: SAMPLE S1.2 "(sample bound 7)"\n',
                    '- Label V2: "Sample label"\n  - Origin: PROPOSED\n'),
-                  ('- Printed limit: SAMPLE S1.2 "(sample bound 7)"\n- Limit: info when below 7 mV\n', '- Limit: info when below 7 mV\n')],
+                  ('- Printed limit: SAMPLE S1.2 "(sample bound 7)"\n- Limit: info when below 7 mV\n', '- Limit: info when below 7 mV\n'),
+                  (C1_PRINTED, '- Arnaud:\n\n### Column C2')],
      None, {(21, 'entry')}),
     ('G', UNIT, [(NONE_A, '- Printed limit: OTHER S1.2 "Sample A"\n')], None, {(21, 'decision-line')}),
     ('G', UNIT, [(NONE_A, '- Printed limit: OTHER S1.2 "Sample A"\n- Limit: none\n')], None, {(21, 'none-origin')}),
@@ -364,9 +370,9 @@ CASES = [
     ('S1', UNIT, [('- Parent: R10\n', '')], None, {(26, 'no-parent')}),
     ('S1', UNIT, [('- Source: as printed, SAMPLE S1.3 sub "A. Sample sub one"\n- Step: none\n', '- Source: as printed, SAMPLE S1.3 sub "A. Sample sub one"\n')],
      None, {(26, 'step-missing')}),
-    ('S1', UNIT, [(R24_END, R24_END.replace('- Arnaud:\n\n## Source', '- Arnaud:\n\n#### R25\n- Kind: sub-step\n- Parent: R24\n- Text: "Sample sub of a note"\n'
+    ('S1', UNIT, [(R24_END, R24_END.replace('- Arnaud:\n\n## Source', '- Arnaud:\n\n#### R26\n- Kind: sub-step\n- Parent: R24\n- Text: "Sample sub of a note"\n'
                                               '- Source: new\n- Why: invented for the tests\n  - Origin: PROPOSED\n- Step: none\n- Arnaud:\n\n## Source')),
-                  ('R24 V9', 'R25 V9')], None, {(26, 'step-extra')}),
+                  ('R25 V13', 'R26 V13')], None, {(26, 'step-extra')}),
     ('S1', UNIT, [('- Step: none\n', '- Step: none\n- Value: none\n')], None, {(27, 'tick-key')}),
     ('D', UNIT, [('- Step: none\n', '- Step: none\n- Fills: W2 C3\n')], None, set()),
     ('S1', UNIT, [('- Step: mandatory\n- Value: none\n- Limit: none\n- Duration: none\n- Hardware: always\n- Arnaud:\n\n#### R11',
@@ -380,13 +386,14 @@ CASES = [
     ('S1', UNIT, [('- Label V3: none\n', '- Label V3: none\n- Option V3.a: "Sample letter"\n  - Origin: PROPOSED\n')], None, {(28, 'options-not-choice')}),
     ('S1', UNIT, [('- Value V1: text, none, optional\n', '- Value V1: text, bar, optional\n')], None, {(28, 'unit')}),
     ('S1', UNIT, [('cell millivolts in air, mV, required, per cell', 'cell millivolts in air, mV, required'), ('{V5.2}', '{V5}')], None, {(28, 'mv-per-cell')}),
-    ('S1', UNIT, [('- Value V1: text, none, optional\n', '- Value V1: text, none, optional, per cell\n')], None, {(28, 'never-per-cell')}),
+    ('S1', UNIT, [('- Value V1: text, none, optional\n', '- Value V1: text, none, optional, per cell\n'), ('extra {V1}"', 'extra {V1.1}"')],
+     None, {(28, 'never-per-cell')}),
     ('S1', UNIT, [('- Source: as printed, SAMPLE S1.1\n- Step: mandatory\n- Value: none\n',
                    '- Source: as printed, SAMPLE S1.1\n- Step: mandatory\n- Value: none\n- Label V2: none\n')], None,
      {(28, 'label-other-row'), (3, 'label-after-value')}),
     ('S1', UNIT, [('- Field: diver\n', '- Field: diver\n- Value: none\n')], None, {(28, 'header-value')}),
     ('S1', UNIT, [('- Value V1: text, none, optional\n  - Origin: PRINTED SAMPLE header "Sample extra:"\n', ''),
-                  ('- Removed: R23, V9, V4.c\n', '- Removed: R23, V9, V4.c, V1\n')], None, {(28, 'header-one-value')}),
+                  ('- Removed: R23, V9, V4.c\n', '- Removed: R23, V9, V4.c, V1\n'), (', with the extra {V1}"', '"')], None, {(28, 'header-one-value')}),
     ('S1', UNIT, [('- Text: "Sample step seven"\n- Source: as printed, SAMPLE S1.7\n- Step: mandatory\n- Value: none\n- Limit: none\n',
                    '- Text: "Sample step seven"\n- Source: as printed, SAMPLE S1.7\n- Step: mandatory\n- Value: none\n- Limit: none\n- Limit: none\n')],
      None, {(29, 'plain-limit')}),
@@ -460,9 +467,61 @@ CASES = [
                    '- Arnaud: ok (2026-12-05)\n- History: 2026-12-04, sample change after his words, Arnaud: "sample words, invented for the tests"\n')],
      None, {(37, 'history-after')}),
     ('T-S17', UNIT, [('- Field: diver\n- Arnaud: ok (2026-12-05)\n', '- Field: diver\n- Arnaud: ok (2026-13-45)\n')], None, {(37, 'ok-date')}),
+    # ---- FORMAT.md version 3 (decision D47 of docs/step-7/decisions.md; docs/step-7/reviews/format-growth-1/map.md)
+    # (2), (3): "m or ft" and "kg or lb" are the unit of a typed number only, never of a limit, a part or a rule.
+    ('D47', UNIT, [('- Limit V2: warning when above 7 bar\n', '- Limit V2: warning when above 7 m or ft\n')], None, {(4, 'grammar')}),
+    ('D47', UNIT, [('- Holds: number, mV, required\n', '- Holds: number, kg or lb, required\n')], None, {(4, 'grammar')}),
+    ('D47', CT, [('- Value: 43\n', '- Value: 43 kg or lb\n')], None, {(4, 'grammar')}),
+    ('D47', UNIT, [('- Value V1: text, none, optional\n', '- Value V1: text, m or ft, optional\n')], None, {(28, 'unit')}),
+    ('D47', UNIT, [('- Value V8: ? (Q4)\n', '- Value V8: ? (Q4), m or ft, required\n  - Origin: PROPOSED\n')], None, {(28, 'setting-unit')}),
+    # (18): what a part holds is a list of its own: no choice, battery, duration or cell age.
+    ('D47', UNIT, [('- Holds: number, mV, required\n', '- Holds: choice, none, required\n')], None, {(4, 'grammar')}),
+    ('D47', UNIT, [('- Holds: number, mV, required\n', '- Holds: battery B1, V, required\n')], None, {(4, 'grammar')}),
+    ('D47', CT, [('- Holds: number, mV, required\n', '- Holds: hours and minutes, none, required\n')], None, {(4, 'grammar')}),
+    ('D47', CT, [('- Holds: number, mV, required\n', '- Holds: cell age from installation, months, required\n')], None, {(4, 'grammar')}),
+    # (5): hours and minutes, no unit, never per cell.
+    ('D47', UNIT, [('- Value V12: hours and minutes, none, optional\n', '- Value V12: hours and minutes, min, optional\n')], None, {(28, 'unit')}),
+    ('D47', UNIT, [('- Value V12: hours and minutes, none, optional\n', '- Value V12: hours and minutes, none, optional, per cell\n')],
+     None, {(28, 'never-per-cell')}),
+    # (6): the age of each cell, filled by the application, per cell, in months or years.
+    ('D47', UNIT, [('months, filled by the application, per cell\n', 'mV, filled by the application, per cell\n')], None, {(28, 'unit')}),
+    ('D47', UNIT, [('months, filled by the application, per cell\n', 'months, filled by the application\n')], None, {(28, 'age-per-cell')}),
+    ('D47', UNIT, [('months, filled by the application, per cell\n', 'months, optional, per cell\n')], None, {(28, 'filled-by-application')}),
+    ('D47', UNIT, [('months, filled by the application, per cell\n', 'months, ? (Q6), per cell\n')], None, {(28, 'filled-by-application')}),
+    ('D47', UNIT, [('- Value V10: number, m or ft, required\n', '- Value V10: number, m or ft, filled by the application\n')],
+     None, {(28, 'filled-by-application')}),
+    ('D47', UNIT, [('- Value V8: ? (Q4)\n', '- Value V8: ? (Q4), months, filled by the application, per cell\n  - Origin: PROPOSED\n')],
+     None, {(28, 'filled-by-application')}),
+    # (10): a limit decides its side while the number itself stays a question; a rule has no such word.
+    ('D47', UNIT, [('- Rule: info when V2 below V3\n', '- Rule: info when V2 at ? (Q2) or below V3\n')], None, {(4, 'grammar')}),
+    # (12): a limit is in the unit of what it judges: a value, a part, a column, the part that a column shows.
+    ('D47', UNIT, [('- Limit V2: warning when above 7 bar\n', '- Limit V2: warning when above 7 mV\n')], None, {(29, 'limit-unit')}),
+    ('D47', UNIT, [('- Limit V6: none\n', '- Limit V6: info when below 7 mV\n  - Origin: PROPOSED\n')], None, {(29, 'limit-unit')}),
+    ('D47', UNIT, [('- Limit V10: none\n', '- Limit V10: warning when above 7 bar\n  - Origin: PROPOSED\n')], None, {(29, 'limit-unit')}),
+    ('D47', UNIT, [('- Limit V12: ? (Q6)\n', '- Limit V12: warning when above 7 min\n  - Origin: PROPOSED\n')], None, {(29, 'limit-unit')}),
+    ('D47', UNIT, [('- Limit: info when below 7 mV\n', '- Limit: info when below 7 bar\n')], None, {(29, 'limit-unit')}),
+    ('D47', UNIT, [('or above 23 mV\n', 'or above 23 bar\n')], None, {(29, 'limit-unit')}),
+    ('D47', CT, [('- Limit: critical when below 41 %\n', '- Limit: critical when below 41 mV\n')], None, {(29, 'limit-unit')}),
+    # (8): the limits of a column only on a part that the diver fills, the part and the definition decided.
+    ('D47', UNIT, [('- Part: ? (Q9)\n- Arnaud:\n', '- Part: ? (Q9)\n- Limit: warning when above 7 mV\n  - Origin: PROPOSED\n- Arnaud:\n')],
+     None, {(33, 'column-limit')}),
+    ('D47', UNIT, [('- Part: WP1\n', '- Part: WP2\n')], None, {(33, 'column-limit')}),
+    ('D47', UNIT, [('- Part: WP1\n', '- Part: WP3\n')], None, {(33, 'column-limit')}),
+    ('D47', UNIT, [('- Definition: WD1\n', '- Definition: ? (Q9)\n'), ('- About: W3, C2, C4\n', '- About: W3, C2, C4, W1\n')],
+     None, {(33, 'column-limit')}),
+    # (13), (14): an answered question may name a removed block (Q14 does), an open one may not.
+    ('D47', UNIT, [('- About: R7, V4\n', '- About: R7, V4, R23\n')], None, {(36, 'about-removed')}),
+    ('D47', UNIT, [('- Arnaud: Sample answer fourteen, invented for the tests.\n', '- Arnaud:\n')], None, {(36, 'about-removed')}),
+    ('D47', UNIT, [('- About: R23\n', '- About: R23, R25\n'), ('- Why: invented for the tests\n  - Origin: PROPOSED\n- Step: mandatory\n- Value V10',
+                                                                 '- Why: invented for the tests ? (Q14)\n  - Origin: PROPOSED\n- Step: mandatory\n- Value V10')],
+     None, {(36, 'about-removed')}),
+    # (2): a placeholder names a value of a header of the same list (R25 names V1), never of another list nor of
+    # another row before it.
+    ('D47', UNIT, [('- Text: "Sample list three note"\n', '- Text: "Sample list three note {V1}"\n')], None, {(18, 'value')}),
+    ('D47', UNIT, [('with the extra {V1}"', 'with the extra {V2}"')], None, {(18, 'value')}),
 ]
 RAW = {'raw-utf8': lambda b: b.replace(b'Sample Unit', b'Sample \xffUnit'), 'raw-bom': lambda b: b'\xef\xbb\xbf' + b,
-       'raw-cr': lambda b: b.replace(b'- Format: 2\n', b'- Format: 2\r\n'), 'raw-lf': lambda b: b + b'\n'}
+       'raw-cr': lambda b: b.replace(b'- Format: 3\n', b'- Format: 3\r\n'), 'raw-lf': lambda b: b + b'\n'}
 # Parts that a test of TestSeal or TestDecisions asserts by name (the seal, and checks 38 and 39).
 SEAL_PARTS = {(38, 'keys'), (38, 'part-bytes'), (38, 'fingerprint'), (38, 'refusal'), (39, 'no-line'), (39, 'line-form'),
               (39, 'differs'), (40, 'sealed'), (41, 'checks'), (42, 'marker'), (42, 'not-ok'), (42, 'unanswered'),
@@ -493,6 +552,13 @@ for _i, _c in enumerate(CASES):
 
 
 class TestNotes(unittest.TestCase):
+    def test_29_33_the_limits_of_a_column_that_shows_a_part_are_not_checked_without_cell_types(self):
+        # D47 (8), (12): whether the diver fills the part, and its unit, are read in cell-types.md.
+        got, s = failed(UNIT, files=(UNIT, AT))
+        self.assertEqual(got, set(), s.failures)
+        for n in (29, 33):
+            self.assertTrue(any(x[0] == 'not checked' and x[1] == n and 'C1' in x[3] for x in s.notes), (n, s.notes))
+
     def test_9_other_sheet_missing_is_not_checked_and_does_not_fail(self):
         got, s = failed(UNIT, files=(UNIT, CT))
         self.assertEqual(got, set(), s.failures)
@@ -568,6 +634,37 @@ class TestDecisions(unittest.TestCase):
     # J
     def test_J10_a_header_field_of_a_second_document_is_merged_or_an_N_block(self):
         self.ok(UNIT)   # the N blocks of the sample hold items; the format text gives the rule (FORMAT.md, "Two ways", 10)
+
+    # D47
+    def test_D47_a_limit_that_decides_its_side_alone_in_a_value_a_level_and_a_part(self):
+        self.ok(UNIT, ('- Limit V2: warning when above 7 bar\n', '- Limit V2: warning when at ? (Q2) or above 7 bar\n'))
+        self.ok(CT, ('- Limit: info when below 7 mV\n', '- Limit: info when at ? (Q1) or below 7 mV\n'),
+                ('- About: CT2, CT3, LV3, LV4, LV5\n', '- About: CT2, CT3, LV3, LV4, LV5, LV1\n'))
+        self.ok(CT, ('- Limit: critical when below 41 %\n', '- Limit: critical when at ? (Q2) or below 41 %\n'))
+
+    def test_D47_the_new_forms_of_the_sample_and_their_neighbours_pass(self):
+        # The sample holds every form of version 3; each of its siblings passes too.
+        self.ok(UNIT, ('- Value V11: number, kg or lb, optional\n', '- Value V11: number, kg or lb, required, per cell\n'))
+        self.ok(UNIT, ('months, filled by the application, per cell\n', 'years, filled by the application, per cell\n'))
+        self.ok(UNIT, ('months, filled by the application, per cell\n', '? (Q6), filled by the application, per cell\n'))
+        self.ok(UNIT, ('- Value V12: hours and minutes, none, optional\n', '- Value V12: hours and minutes, none, ? (Q6)\n'))
+        # A column of a printed table still limits its own Holds; a column with a part keeps its decided limit.
+        self.ok(UNIT, (C1_PRINTED, '- Arnaud:\n\n### Column C2'))
+
+    def test_D47_the_reading_copy_says_each_new_form_in_plain_words(self):
+        with tempfile.TemporaryDirectory() as d:
+            out = pathlib.Path(d) / 'unit.view.md'
+            self.assertEqual(sheet.view(FIX / UNIT, out, root=ROOT), 0)
+            view = out.read_text(encoding='utf-8')
+        for words in ('V10: number, m or ft, required (in m or ft, as the Metric or Imperial setting says)',
+                      'V11: number, kg or lb, optional (in kg or lb, as the Metric or Imperial setting says)',
+                      'V12: hours and minutes, none, optional (a duration typed in hours and minutes)',
+                      'V13: cell age from installation, months, filled by the application, per cell (not typed: the '
+                      'application shows the age of each cell from its installation date)',
+                      'shows {V1}, the value of the header R2',
+                      'warning when above 23 mV (exactly 23 mV: ? (Q13)) printed SAMPLE S1.2 "(sample bound 7)" → no limit',
+                      '| Q14 | R23 (removed) | Sample answer fourteen, invented for the tests. |'):
+            self.assertIn(words, view)
 
     # K2: view
     def test_K_view_writes_a_reading_copy_and_reads_nothing_back(self):
@@ -909,7 +1006,7 @@ class TestSeal(unittest.TestCase):
 APP_TEXTS_SEALABLE = """# Content sheet: Sample application texts that can be sealed, invented for the tests
 
 - Sheet: application texts
-- Format: 2
+- Format: 3
 - Version: 1
 - Last numbers: TX1 Q0
 - Removed: none

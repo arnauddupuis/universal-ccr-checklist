@@ -1,7 +1,7 @@
 # Content sheet: Application texts
 
 - Sheet: application texts
-- Format: 2
+- Format: 3
 - Version: 1
 - Last numbers: TX19 Q27
 - Removed: none

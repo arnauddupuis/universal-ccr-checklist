@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Checks, seals, unseals and shows a content sheet. The specification is docs/content/FORMAT.md, format
-version 2 as corrected after the trial on real forms: its syntax, its tables of keys and its section
+version 3 (version 2 as corrected after the trial on real forms, grown by decision D47): its syntax, its tables of keys and its section
 "What the script checks", whose numbered checks are implemented below one by one, each under its number.
 
 Run from the repository root:
@@ -44,10 +44,20 @@ QM = r'\? \(Q\d+\)'
 NUM = r'(?:0|[1-9]\d*)(?:\.\d*[1-9])?'
 DATE = r'\d{4}-\d{2}-\d{2}'
 UNIT = r'(?:mV|V|bar|%|s|min|h|months|years)'
+# The unit of a typed number that follows the Metric or Imperial setting (FORMAT.md version 3, decision D47 (2) to
+# (4)): written on a value of type number only, never in a limit, a level, a part, a general rule or a tolerance.
+SETTING_UNIT = r'(?:m or ft|kg or lb)'
 LEVEL = r'(?:info|warning|critical)'
 WORD = r'(?:at or below|at or above|below|above)'
 ROLE = r'(?:negative check|positive check|pre-breathe)'
-TYPE = r'(?:number|choice|text|date|cell millivolts in air|cell millivolts in oxygen|battery B\d+)'
+TYPE = (r'(?:number|choice|text|date|cell millivolts in air|cell millivolts in oxygen|battery B\d+|hours and minutes'
+        r'|cell age from installation)')
+# What a part of a worksheet, or a column of a printed table, can hold: a list of its own (decision D47 (18)), the
+# types of the format (checklist-format.md, "Parts", holds).
+HOLDS_TYPE = r'(?:number|text|date|cell millivolts in air|cell millivolts in oxygen|linearity)'
+# The third word of a value that the application fills and the diver never types (decision D47 (6)): only the type
+# "cell age from installation" takes it, and it takes no other.
+FILLED_BY_APP = 'filled by the application'
 KEY = r'[A-Z]+'
 LABEL = r'[A-Z]\d+(?:\.\d+)?'
 QUOTED = r'"[^\n]*"'
@@ -66,10 +76,13 @@ def named(name, x):
 
 TOL = (f'{named("tw", f"more than|{QM}")} {named("t1", q(NUM))} {named("t1u", q(UNIT))} from {named("c1", q(NUM))} {named("c1u", q(UNIT))}'
        f'|{named("t2", q(NUM))} {named("t2u", q(UNIT))} or more from {named("c2", q(NUM))} {named("c2u", q(UNIT))}')
-LIMIT = f'{named("level", q(LEVEL))} when (?:{named("word", q(WORD))} {named("num", q(NUM))} {named("unit", q(UNIT))}|{TOL})'
-VALUE = (f'{named("type", q(TYPE))}, {named("unit", q(UNIT + "|none"))}, {named("req", q("required|optional"))}'
-         f'{named("pc", ", per cell")}?')
-HOLDS = f'{named("type", q(TYPE + "|linearity"))}, {named("unit", q(UNIT + "|none"))}(?:, {named("req", q("required|optional"))})?'
+# The word of a limit; "at ? (Qn) or above" decides the side while whether the number itself raises the level is the
+# question Qn (decision D47 (10)).
+LIMIT_WORD = f'{q(WORD)}|at {named("eq", QM)} or {named("eqside", "above|below")}'
+LIMIT = f'{named("level", q(LEVEL))} when (?:{named("word", LIMIT_WORD)} {named("num", q(NUM))} {named("unit", q(UNIT))}|{TOL})'
+VALUE = (f'{named("type", q(TYPE))}, {named("unit", q(UNIT + "|" + SETTING_UNIT + "|none"))}, '
+         f'{named("req", q("required|optional|" + FILLED_BY_APP))}{named("pc", ", per cell")}?')
+HOLDS = f'{named("type", q(HOLDS_TYPE))}, {named("unit", q(UNIT + "|none"))}(?:, {named("req", q("required|optional"))})?'
 DURATION = (f'(?:{named("n", q(NUM))} {named("u", q("s|min"))}, {named("k", q("minimum|maximum"))}, keep going {named("kg", q("yes|no"))}'
              f'|default, keep going {named("dkg", q("yes|no"))})(?:, for {named("role", ROLE)})?')
 HARDWARE = r'(?:always|O\d+|not O\d+)'
@@ -204,8 +217,15 @@ ROW_KINDS_OF = {'Parent': {'sub-step', 'note', '?'}, 'Text': 'not worksheet', 'S
                 'Fills': {'step', 'sub-step'}}
 QUANTITY_UNITS = {'age from installation': ('months', 'years'), 'age from manufacture': ('months', 'years'),
                   'millivolts in air': ('mV',), 'millivolts in oxygen': ('mV',), 'linearity': ('%',)}
-TYPE_UNITS = {'number': UNIT[3:-1].split('|') + ['none'], 'choice': ['none'], 'text': ['none'], 'date': ['none'],
-              'cell millivolts in air': ['mV'], 'cell millivolts in oxygen': ['mV'], 'battery': ['V', '%']}
+SETTING_UNITS = SETTING_UNIT[3:-1].split('|')
+TYPE_UNITS = {'number': UNIT[3:-1].split('|') + SETTING_UNITS + ['none'], 'choice': ['none'], 'text': ['none'],
+              'date': ['none'], 'cell millivolts in air': ['mV'], 'cell millivolts in oxygen': ['mV'], 'battery': ['V', '%'],
+              'hours and minutes': ['none'],
+              'cell age from installation': list(QUANTITY_UNITS['age from installation'])}
+# The types that are never "per cell" (check 28, never-per-cell), and the type that always is and that the
+# application fills (age-per-cell, filled-by-application).
+NEVER_PER_CELL = ('choice', 'text', 'hours and minutes')
+CELL_AGE = 'cell age from installation'
 
 # ------------------------------------------------------------------ the parts of each check
 # (check, part) -> what the part refuses. Every failure the script prints names one of these, and the
@@ -241,7 +261,7 @@ PARTS = {
     (4, 'tolerance-units'): 'a tolerance whose two units differ', (4, 'level-unit'): 'a unit not of the quantity',
     (4, 'level-linearity'): 'a linearity level that does not cite its part, or a part cited by another level',
     (4, 'last-numbers'): 'Last numbers without the codes of the sheet in their order',
-    (5, 'sheet'): 'Sheet not the kind of the file', (5, 'format'): 'Format not 2',
+    (5, 'sheet'): 'Sheet not the kind of the file', (5, 'format'): 'Format not 3',
     (5, 'version'): 'Version in a unit sheet, or missing in a sheet without lists',
     (6, 'block'): 'an identifier heads two blocks', (6, 'value'): 'an identifier heads two Value lines',
     (6, 'source-key'): 'two Source blocks have one key', (6, 'key-form'): 'a source key that is not three capital letters or more, or GENERAL',
@@ -278,7 +298,8 @@ PARTS = {
     (17, 'printed'): 'a PRINTED origin whose address does not resolve', (17, 'manual'): 'MANUAL of a Quote block that does not exist',
     (17, 'needed'): 'a line without the origin that its table asks for', (17, 'kept-no'): 'Kept: no without a REQ or ANSWER origin',
     (17, 'origin-on-qm'): 'an origin under a value that is a whole ? (Qn)',
-    (18, 'form'): 'a placeholder that is not a value or a column', (18, 'value'): 'a placeholder that names no value of the row',
+    (18, 'form'): 'a placeholder that is not a value or a column',
+    (18, 'value'): 'a placeholder that names no value of the row, of a row above it or of a header of its list',
     (18, 'per-cell'): 'a cell of a value that is not per cell', (18, 'per-cell-index'): 'a per cell value without its cell',
     (18, 'column'): 'a placeholder of a column that the row does not fill',
     (19, 'whole-and-piece'): 'an item cited as a whole and by a piece', (19, 'twice'): 'an item cited as a whole twice',
@@ -303,12 +324,17 @@ PARTS = {
     (28, 'mix'): 'a mix of Value lines', (28, 'header-label'): 'a header row with a Label',
     (28, 'label-count'): 'a value without exactly one Label', (28, 'choice-options'): 'a choice with fewer than two options',
     (28, 'options-not-choice'): 'options on a value that is not a choice', (28, 'unit'): 'a unit not of the type',
-    (28, 'mv-per-cell'): 'a millivolt value not per cell', (28, 'never-per-cell'): 'a choice, text or battery per cell',
+    (28, 'mv-per-cell'): 'a millivolt value not per cell',
+    (28, 'never-per-cell'): 'a choice, text, battery or hours and minutes per cell',
+    (28, 'setting-unit'): 'a unit that follows the Metric or Imperial setting on a value whose type is not decided',
+    (28, 'age-per-cell'): 'a cell age from installation that is not per cell',
+    (28, 'filled-by-application'): '"filled by the application" on another type, or a cell age from installation without it',
     (28, 'label-other-row'): 'a Label of a value of another row', (28, 'header-value'): 'a header row with a Value but not Field: other',
     (28, 'header-one-value'): 'Field: other without exactly one Value',
     (29, 'plain-limit'): 'a row without values whose Limit lines are not one per printed limit, or one',
     (29, 'value-limit'): 'a value without a Limit line', (29, 'limit-without-id'): 'a Limit line without identifier not after a Printed limit',
     (29, 'limit-origin'): 'a Limit of a value without an origin', (29, 'header'): 'a header row with a Limit, Rule or Duration',
+    (29, 'limit-unit'): 'a limit in another unit than what it judges',
     (30, 'origin'): 'a rule without an origin', (30, 'values'): 'a rule of a row on identifiers that are not values',
     (30, 'first-row'): 'a rule not on the row of its first value', (30, 'columns'): 'a rule of a worksheet not on its columns',
     (31, 'role-origin'): 'a Role without an origin', (31, 'optional-origin'): 'Step: optional without an origin',
@@ -329,6 +355,7 @@ PARTS = {
     (33, 'fills-printed-limit'): 'a Printed limit on a row that only fills columns',
     (33, 'content'): 'Content without Filled: printed, or the reverse',
     (33, 'shown'): 'a part filled by the application without Shown',
+    (33, 'column-limit'): 'limits on a column whose part is not known to be filled by the diver',
     (34, 'order'): 'rows that go back in the order of their source', (34, 'moved-origin'): 'Place: moved without an origin',
     (35, 'no-section'): 'a list without a section', (35, 'empty-section'): 'a section without a row',
     (35, 'made-from-source'): 'Made from names no Source block', (35, 'made-from-cited'): 'a source cited by a row and not in Made from',
@@ -337,6 +364,7 @@ PARTS = {
     (35, 'one-section-title'): 'the one section of a list repeats the title of the list',
     (36, 'missing-q'): 'a ? (Qn) or Questions line of a question that does not exist',
     (36, 'about'): 'a question whose About does not name the block', (36, 'about-exists'): 'an About that names nothing',
+    (36, 'about-removed'): 'an open question whose About names a removed block',
     (36, 'questions-and-marker'): 'a Questions line that names a question the block already shows',
     (36, 'waits-for'): 'Waits for names no general question',
     (37, 'ok-with-marker'): 'ok on a block that holds a ? (Qn)', (37, 'history-form'): 'a History line without its form',
@@ -717,6 +745,26 @@ class Sheet:
         p = r.parent
         while p is not None and p.btype != 'list': p = p.parent
         return p
+
+    def header_rows(self, lst):
+        """The header rows of a list: the rows written under the list, before its first section (check 24). The
+        generator puts these, and only these, in the headers of the list."""
+        return [x for x in self.rows() if lst is not None and x.parent is lst]
+
+    def removed(self):
+        """The identifiers that the head lists in Removed."""
+        h = self.head
+        v = h.val('Removed') if h else None
+        return set() if v in (None, 'none') else set(v.split(', '))
+
+    def cell_part(self, ident):
+        """The Part block WP<n> of the sibling cell-types.md: None when the sheet is cell-types.md, when the sibling
+        does not exist (the caller prints "not checked"), or 'missing' when it has no such part (check 9 reports)."""
+        if self.name == 'cell-types.md': return None
+        ct = self.sibling('cell-types.md')
+        if ct is None: return None
+        p = ct.ids.get(ident)
+        return p if p is not None and p.btype == 'part' else 'missing'
 
     def ancestors(self, r):
         rows = {x.ident: x for x in self.rows()}
@@ -1123,8 +1171,8 @@ class Sheet:
         if not h: return
         if h.val('Sheet') is not None and h.val('Sheet') != self.kind:
             self.fail(5, 'sheet', h.one('Sheet').n, h, f'"Sheet" must be "{self.kind}" in {self.name}')
-        if h.val('Format') is not None and h.val('Format') != '2':
-            self.fail(5, 'format', h.one('Format').n, h, '"Format" must be 2')
+        if h.val('Format') is not None and h.val('Format') != '3':
+            self.fail(5, 'format', h.one('Format').n, h, '"Format" must be 3')
         if (self.kind == 'unit') == bool(h.get('Version')):
             self.fail(5, 'version', h.n, h, '"Version" is in the head of a sheet without lists, and only there')
 
@@ -1499,7 +1547,9 @@ class Sheet:
         for r in self.rows():
             anc, _ = self.ancestors(r) if self.kind_of(r) == 'sub-step' else ([], True)
             vals = {}
-            for x in [r] + anc:
+            # The values of the row, of the rows above it for a sub-step, and of the header rows of its list
+            # (decision D47 (2): one value shared by a header field and a step).
+            for x in [r] + anc + self.header_rows(self.row_list(r)):
                 for l in x.get('Value V'): vals.setdefault(l.ident, l)
             cols = set()
             for x in [r] + anc:
@@ -1511,7 +1561,9 @@ class Sheet:
                     i = m.group(1)
                     if i.startswith('V'):
                         vl = vals.get(i)
-                        if vl is None: self.fail(18, 'value', l.n, r, f'placeholder {{{ph}}} names no value of the row or of the rows above it'); continue
+                        if vl is None:
+                            self.fail(18, 'value', l.n, r, f'placeholder {{{ph}}} names no value of the row, of the rows above it '
+                                                           'or of a header of its list'); continue
                         per_cell = vl.value.endswith(', per cell')
                         if m.group(2) and not per_cell: self.fail(18, 'per-cell', l.n, r, f'{{{ph}}}: {i} is not "per cell"')
                         if not m.group(2) and per_cell: self.fail(18, 'per-cell-index', l.n, r, f'{{{ph}}}: {i} is "per cell", write {{{i}.<cell>}}')
@@ -1712,10 +1764,19 @@ class Sheet:
                     base = 'battery' if typ.startswith('battery') else typ
                     if base in TYPE_UNITS and parts[1] not in TYPE_UNITS[base]:
                         self.fail(28, 'unit', l.n, r, f'unit {parts[1]} is not allowed for {typ}')
+                if len(parts) >= 2 and is_qm(typ) and parts[1] in SETTING_UNITS:
+                    # The decoder refuses "unitBySetting" on a type that is not decided (checklist-format.md, "Values").
+                    self.fail(28, 'setting-unit', l.n, r, f'{parts[1]} follows the Metric or Imperial setting: it is the unit '
+                                                          'of a "number" only, and the type is not decided')
                 per_cell = l.value.endswith(', per cell')
                 if typ.startswith('cell millivolts') and not per_cell: self.fail(28, 'mv-per-cell', l.n, r, 'a millivolt value that is not "per cell"')
-                if (typ in ('choice', 'text') or typ.startswith('battery')) and per_cell:
+                if (typ in NEVER_PER_CELL or typ.startswith('battery')) and per_cell:
                     self.fail(28, 'never-per-cell', l.n, r, f'{typ} is never "per cell"')
+                if typ == CELL_AGE and not per_cell:
+                    self.fail(28, 'age-per-cell', l.n, r, f'{CELL_AGE} is always "per cell": the age of each cell')
+                if len(parts) >= 3 and (parts[2] == FILLED_BY_APP) != (typ == CELL_AGE):
+                    self.fail(28, 'filled-by-application', l.n, r, f'"{FILLED_BY_APP}" is the third word of a "{CELL_AGE}", '
+                                                                   'and that type takes no other')
             for ident, ls in labels.items():
                 if ident not in {l.ident for l in ided} and ident in self.values:
                     self.fail(28, 'label-other-row', ls[0].n, r, f'"Label {ident}" on a row that does not hold {ident}')
@@ -1738,6 +1799,48 @@ class Sheet:
             for l in limv:
                 if l.value != 'none' and not is_qm(l.value) and not self.has_origin(l):
                     self.fail(29, 'limit-origin', l.n, r, f'"Limit {l.ident}" needs an origin')
+                if l.ident in self.values and self.values[l.ident][0] is r:
+                    self._limit_unit(r, l, self.value_unit(self.values[l.ident][1].value), f'{l.ident}')
+        # The limits of a part, of a column of a printed table, and of a column that shows a part of cell-types.md.
+        for b in self.by_type.get('part', []) + self.by_type.get('column', []):
+            lims = [l for l in b.get('Limit') if re.fullmatch(LIMIT, l.value)]
+            if not lims: continue
+            if b.get('Holds'):
+                judged, what = self.holds_unit(b.one('Holds').value), f'{b.ident} ("Holds")'
+            elif b.btype == 'column' and b.get('Part') and re.fullmatch(r'WP\d+', b.val('Part')):
+                part = self.cell_part(b.val('Part'))
+                if part is None:
+                    self.note(29, lims[0].n, b, f'cell-types.md does not exist yet: the unit of the limits of {b.ident} is not checked')
+                    continue
+                if part == 'missing' or not part.get('Holds'): continue   # check 9; a printed part holds nothing
+                judged, what = self.holds_unit(part.one('Holds').value), f'{b.val("Part")} of cell-types.md'
+            else:
+                continue
+            for l in lims: self._limit_unit(b, l, judged, what)
+
+    @staticmethod
+    def value_unit(v):
+        """The unit of a Value line ("none" included), or None when it is not decided."""
+        m = re.fullmatch(VALUE, v or '')
+        return None if m is None or is_qm(m.group('unit')) else m.group('unit')
+
+    @staticmethod
+    def holds_unit(v):
+        m = re.fullmatch(HOLDS, v or '')
+        return None if m is None or is_qm(m.group('unit')) else m.group('unit')
+
+    def _limit_unit(self, b, l, judged, what):
+        """Check 29, limit-unit: the unit of a limit is the unit of what it judges (decision D47 (12)). A unit that is
+        "? (Qn)" on either side is not compared; a tolerance whose two units differ is check 4 (tolerance-units)."""
+        m = re.fullmatch(LIMIT, l.value)
+        if m is None or judged is None: return
+        units = {m.group(g) for g in ('unit', 't1u', 'c1u', 't2u', 'c2u') if m.group(g) is not None and not is_qm(m.group(g))}
+        if len(units) != 1: return
+        u = units.pop()
+        if u != judged:
+            self.fail(29, 'limit-unit', l.n, b, f'a limit in {u} of {what}, which holds '
+                                                f'{"a number without unit" if judged == "none" else judged}: '
+                                                'a limit is in the unit of what it judges')
 
     def check_30(self):
         for b in self.rows() + self.by_type.get('worksheet', []):
@@ -1825,10 +1928,17 @@ class Sheet:
                 if c.ident not in filled and c.val('Filled') != 'printed':
                     self.fail(33, 'unfilled', c.n, c, f'{c.ident} is filled at no step')
                 has_part, has_fh = bool(c.get('Part')), bool(c.get('Filled') and (c.get('Holds') or c.val('Filled') == 'printed'))
-                own = [k for k in ('Filled', 'Content', 'Holds', 'Formula', 'Shown', 'Printed limit', 'Limit') if c.get(k)]
+                # A column that shows a part may carry limits of its own on that part (decision D47 (8), (9)), so its
+                # "Printed limit" and "Limit" lines are not keys of a part of its own, unless its worksheet is a
+                # printed table.
+                keys = ('Filled', 'Content', 'Holds', 'Formula', 'Shown') + \
+                    (() if has_part and not printed_table else ('Printed limit', 'Limit'))
+                own = [k for k in keys if c.get(k)]
                 if has_part and own: self.fail(33, 'part-and-own', c.n, c, 'a column has "Part" or its own keys, never both')
                 elif with_def and not has_part: self.fail(33, 'part-missing', c.n, c, 'a column of a worksheet with a definition has "Part"')
                 elif printed_table and not has_fh: self.fail(33, 'own-missing', c.n, c, 'a column of a printed table has "Filled" and "Holds"')
+                elif has_part and c.get('Limit'):
+                    self._column_limits(w, c)
         for b in self.by_type.get('part', []) + self.by_type.get('column', []):
             if not b.get('Filled'): continue
             app = b.val('Filled') == 'by the application'
@@ -1838,6 +1948,25 @@ class Sheet:
                 self.fail(33, 'content', b.n, b, 'a part printed already filled has "Content", and no other part has one')
             if app and not b.get('Shown'):
                 self.fail(33, 'shown', b.n, b, 'a part filled by the application has "Shown"')
+
+    def _column_limits(self, w, c):
+        """Check 33, column-limit: a column limits the part it shows only where the diver fills that part (decision
+        D47 (8)): its part and the definition of its worksheet are decided, and the part is filled "by the diver" in
+        cell-types.md. Without cell-types.md, "not checked"."""
+        line = c.get('Limit')[0].n
+        why = None
+        if is_qm(c.val('Part')): why = 'the part it shows is not decided'
+        elif is_qm(w.val('Definition')): why = 'the definition of its worksheet is not decided'
+        else:
+            part = self.cell_part(c.val('Part'))
+            if part is None:
+                self.note(33, line, c, f'cell-types.md does not exist yet: whether the diver fills {c.val("Part")} is not checked')
+                return
+            if part == 'missing': return   # check 9
+            filled = part.val('Filled')
+            if filled != 'by the diver':
+                why = f'{c.val("Part")} of cell-types.md is filled {"? (not decided)" if is_qm(filled) else filled}'
+        if why: self.fail(33, 'column-limit', line, c, f'a column has limits of its own only on a part that the diver fills: {why}')
 
     def check_34(self):
         for lst in self.by_type.get('list', []):
@@ -1915,10 +2044,17 @@ class Sheet:
                     if qid not in qs: self.fail(36, 'missing-q', ql.n, b, f'{qid} does not exist')
                     elif not (self.block_names(b) & about[qid]): self.fail(36, 'about', ql.n, b, f'the "About" of {qid} does not name {b.name}')
                     if qid in shown: self.fail(36, 'questions-and-marker', ql.n, b, f'{qid} is already shown by a "? ({qid})" of the block')
+        removed = self.removed()
+        marked = {'Q' + n for b in self.blocks for _, n in self.markers(b, seal=True)}
         for qid, b in qs.items():
             for x in about[qid]:
-                if x and x != 'Model' and x not in self.ids and x not in self.values and x not in self.sources:
+                if not x or x == 'Model' or x in self.ids or x in self.values or x in self.sources: continue
+                if x not in removed:
                     self.fail(36, 'about-exists', b.one('About').n, b, f'{x} in "About" does not exist')
+                elif not self.question_answered(b) or qid in marked:
+                    # An answered question keeps its About as the record of what he was asked (FORMAT.md, "Questions");
+                    # an open one would ask him about a block he can no longer read.
+                    self.fail(36, 'about-removed', b.one('About').n, b, f'{x} in "About" was removed, and {qid} is still open')
             w = b.one('Waits for')
             if w and w.value not in self.general():
                 self.fail(36, 'waits-for', w.n, b, f'{w.value} is not a question of {QUESTIONS_FILE}')
@@ -2125,6 +2261,29 @@ def plain_duration(v):
     return f'timer {v}'
 
 
+def plain_limit(v):
+    """A limit in plain words: the side that a question leaves open on the number itself is said in words; every other
+    form is read as written."""
+    m = re.fullmatch(LIMIT, v or '')
+    if m is None or m.group('eq') is None: return v
+    n, u = m.group('num'), m.group('unit')
+    return f'{m.group("level")} when {m.group("eqside")} {n} {u} (exactly {n} {u}: {m.group("eq")})'
+
+
+# What a value line says in plain words, beside the line itself (FORMAT.md version 3, decision D47).
+PLAIN_VALUE = {'m or ft': 'in m or ft, as the Metric or Imperial setting says',
+               'kg or lb': 'in kg or lb, as the Metric or Imperial setting says',
+               'hours and minutes': 'a duration typed in hours and minutes',
+               CELL_AGE: 'not typed: the application shows the age of each cell from its installation date'}
+
+
+def plain_value(v):
+    m = re.fullmatch(VALUE, v or '')
+    if m is None: return v
+    words = [PLAIN_VALUE[x] for x in (m.group('type'), m.group('unit')) if x in PLAIN_VALUE]
+    return v + ''.join(f' ({w})' for w in words)
+
+
 def view(path, out_path, root='.'):
     path, out_path = pathlib.Path(path), pathlib.Path(out_path)
     parts = out_path.resolve().parts
@@ -2196,7 +2355,7 @@ def view(path, out_path, root='.'):
                     out = []
                     for l in c.lines:
                         if l.key == 'Printed limit': out.append(f'printed {l.value} →')
-                        elif l.key == 'Limit': out.append(l.value)
+                        elif l.key == 'Limit': out.append('no limit' if l.value == 'none' else plain_limit(l.value))
                     return cell(' '.join(out))
                 lines.append('| Limits | ' + ' | '.join(lims(c) for c in cols) + ' |')
             lines.append('| Questions | ' + ' | '.join(qs(c) for c in cols) + ' |')
@@ -2228,21 +2387,25 @@ def view(path, out_path, root='.'):
                     elif l.key == 'Why': srcs.append(f'why: {l.value}')
                 text = f'{text}<br>({"; ".join(srcs)})' if srcs else text
                 typed, limits = [], []
+                # A placeholder of the value of a header of the list (decision D47 (2)): the step shows that field.
+                heads = {x.ident: h.ident for h in s.header_rows(s.row_list(r)) if h is not r for x in h.get('Value V')}
+                for ph in dict.fromkeys(PLACEHOLDER.findall(' '.join(l.value for l in r.get('Text')))):
+                    if ph in heads: typed.append(f'shows {{{ph}}}, the value of the header {heads[ph]}')
                 for l in r.lines:
                     if l.key == 'Value' and l.value == 'none':
                         if not r.get('Fills'): typed.append('nothing typed')
                     elif l.key == 'Value': typed.append(l.value)
                     elif l.key == 'Value V':
                         hw = ''.join(f' (hardware {x.value})' for x in l.subs if x.key == 'Hardware')
-                        typed.append(f'{l.ident}: {l.value}{hw}')
+                        typed.append(f'{l.ident}: {plain_value(l.value)}{hw}')
                     elif l.key == 'Label V': typed.append(f'label {l.value}')
                     elif l.key == 'Option V': typed.append(f'{l.ident} {l.value}')
                     elif l.key == 'Fills': typed.append(f'fills {l.value}')
                     elif l.key == 'Printed limit': limits.append(f'printed {l.value.split(" ", 2)[-1] if l.value.count(" ") >= 2 else l.value} →')
-                    elif l.key == 'Limit V': limits.append(f'{l.ident}: {l.value}' + ''.join(f' (hardware {x.value})' for x in l.subs if x.key == 'Hardware'))
+                    elif l.key == 'Limit V': limits.append(f'{l.ident}: {plain_limit(l.value)}' + ''.join(f' (hardware {x.value})' for x in l.subs if x.key == 'Hardware'))
                     elif l.key == 'Limit':
                         # A decided "no limit" is always shown: it must not look like a missing one.
-                        limits.append(('no limit' if l.value == 'none' else l.value)
+                        limits.append(('no limit' if l.value == 'none' else plain_limit(l.value))
                                       + ''.join(f' (hardware {x.value})' for x in l.subs if x.key == 'Hardware'))
                     elif l.key == 'Rule': limits.append(f'rule: {l.value}')
                     elif l.key == 'Printed duration': limits.append(f'printed {l.value.split(" ", 2)[-1]}')
@@ -2267,14 +2430,14 @@ def view(path, out_path, root='.'):
             lines.append(f'| {b.ident} | {cell(b.val("Name"))} | {cell(b.val("Kind"))} | {qs(b)} | {cell(arn(b))} |')
         lines += ['', '## Levels', '', '| Id | Cell type | Quantity | Limit | Questions | Arnaud |', '|---|---|---|---|---|---|']
         for b in s.by_type.get('level', []):
-            lines.append(f'| {b.ident} | {b.val("Cell type")} | {b.val("Quantity")} | {cell(b.val("Limit"))} | {qs(b)} | {cell(arn(b))} |')
+            lines.append(f'| {b.ident} | {b.val("Cell type")} | {b.val("Quantity")} | {cell(plain_limit(b.val("Limit")))} | {qs(b)} | {cell(arn(b))} |')
         for w in s.by_type.get('wd', []):
             ps = w.children
             lines += ['', f'## Worksheet definition {w.ident}: {w.val("What")}' + (f', shows {w.val("Shows")}' if w.get('Shows') else ''), '',
                       '| | ' + ' | '.join(p.ident for p in ps) + ' |', '|---|' + '---|' * len(ps)]
             for key in ('Filled', 'Content', 'Holds', 'Formula', 'Shown'):
                 if any(p.get(key) for p in ps): lines.append(f'| {key} | ' + ' | '.join(cell(p.val(key) or '') for p in ps) + ' |')
-            lines.append('| Limits | ' + ' | '.join(cell('; '.join(l.value for l in p.get('Limit'))) for p in ps) + ' |')
+            lines.append('| Limits | ' + ' | '.join(cell('; '.join(plain_limit(l.value) for l in p.get('Limit'))) for p in ps) + ' |')
             lines.append('| Questions | ' + ' | '.join(qs(p) for p in ps) + ' |')
             lines.append('| Arnaud | ' + ' | '.join(cell(arn(p)) for p in ps) + ' |')
         lines += ['', '## General rules', '', '| Id | What | Value | Kind | Default for | Questions | Arnaud |', '|---|---|---|---|---|---|---|']
@@ -2304,6 +2467,7 @@ def view(path, out_path, root='.'):
     questions = s.by_type.get('question', [])
     still_open = [b for b in questions if not s.question_answered(b) or b.ident in left]
     done = [b for b in questions if b not in still_open]
+    removed = s.removed()
     lines += [f'## Questions for Arnaud: still open ({len(still_open)})', '']
     if not still_open: lines += ['None.', '']
     for b in still_open:
@@ -2326,7 +2490,9 @@ def view(path, out_path, root='.'):
                 # Answered through the general question it waits for: his answer there is what is shown.
                 w, h = b.val('Waits for'), len(b.get('History'))
                 a = f'{s.general().get(w)} (his answer to {w} in the general list)' + (f' (History: {h})' if h else '')
-            lines.append(f'| {b.ident} | {cell(b.val("About"))} | {cell(a)} |')
+            # A block that was removed since he answered is said so (decision D47 (13), (14)).
+            about = ', '.join(x + (' (removed)' if x in removed else '') for x in (b.val('About') or '').split(', '))
+            lines.append(f'| {b.ident} | {cell(about)} | {cell(a)} |')
     else:
         lines.append('None.')
     lines.append('')

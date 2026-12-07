@@ -1,7 +1,7 @@
 # Content sheet: Sample application texts, invented for the tests of tools/content/sheet.py
 
 - Sheet: application texts
-- Format: 2
+- Format: 3
 - Version: 1
 - Last numbers: TX4 Q1
 - Removed: TX4

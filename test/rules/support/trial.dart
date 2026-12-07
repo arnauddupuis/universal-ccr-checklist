@@ -406,6 +406,10 @@ class Trial {
   /// default).
   List<AnswerRule> w1Rules = [];
 
+  /// The limits of a column of W1 of its own, on the part it shows, by
+  /// column (none by default; decision D47, rules.md, R14).
+  Map<String, List<Limit>> w1ColumnLimits = {};
+
   /// What the column C5 of the printed table W2 holds.
   Decided<Holds> c5Holds = const Known(
     Holds(type: Known(PartType.number), unit: Known(_mV)),
@@ -569,7 +573,12 @@ class Trial {
         definition: w1Definition,
         columns: [
           for (final MapEntry(:key, :value) in w1Columns.entries)
-            WorksheetColumn(id: key, label: const Known(null), part: value),
+            WorksheetColumn(
+              id: key,
+              label: const Known(null),
+              part: value,
+              limits: w1ColumnLimits[key] ?? const [],
+            ),
         ],
         rules: w1Rules,
       ),

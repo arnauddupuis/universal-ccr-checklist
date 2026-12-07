@@ -124,6 +124,277 @@ void expectWord<T extends WireEnum>(
   }
 }
 
+/// What DATA-04 asserts of the model file generated from the sheet at
+/// [sheetPath], whose identifier is [fileId]: the type and the unit of each
+/// value whose line the sheet decides, and of each part that a column of its
+/// worksheets cites in the cell types sheet at [cellTypesSheetPath]; and
+/// every number of a limit that the three generated files hold, read exactly
+/// (see the test DATA-04 below). Returns what it counted.
+({int values, int parts, int exact, List<String> open, Set<String> limits})
+typesUnitsAndNumbers({
+  required String sheetPath,
+  required String fileId,
+  required String cellTypesSheetPath,
+  required ModelFile model,
+  required CellTypesFile cellTypes,
+  required String modelJson,
+  required String cellTypesJson,
+  required String appTextsJson,
+}) {
+  // The lines of the sheets, as they are written.
+  final valueLines = {
+    for (final m in RegExp(
+      r'^- Value (V\d+): (.+)$',
+      multiLine: true,
+    ).allMatches(File(sheetPath).readAsStringSync()))
+      '$fileId.${m[1]}': m[2]!,
+  };
+  final holdsLines = <String, String>{};
+  String? part;
+  for (final line in File(cellTypesSheetPath).readAsLinesSync()) {
+    final heading = RegExp(r'^### Part (WP\d+)$').firstMatch(line);
+    if (heading != null) part = 'cell-types.${heading[1]}';
+    if (line.startsWith('#') && heading == null) part = null;
+    if (part != null && line.startsWith('- Holds: ')) {
+      holdsLines[part] = line.substring('- Holds: '.length);
+    }
+  }
+  final rows = [
+    for (final l in model.lists) ...[
+      ...l.headers,
+      for (final s in l.sections) ...s.rows,
+    ],
+  ];
+  final open = <String>[];
+  var decidedValues = 0, decidedParts = 0;
+  for (final row in rows) {
+    final values = row.values;
+    if (values == null) continue;
+    if (values is Undecided<List<RowValue>>) {
+      open.add('${row.id}: whether it has values (${values.question})');
+      continue;
+    }
+    for (final v in values.valueOrNull!) {
+      final line = valueLines[v.id];
+      expect(line, isNotNull, reason: '${v.id}: its line of the sheet');
+      if (RegExp(r'^\? \(Q\d+\)$').hasMatch(line!)) {
+        expect(v.type, isA<Undecided<ValueType>>(), reason: v.id);
+        open.add('${v.id}: its type and unit ($line)');
+        continue;
+      }
+      final (type, unit) = typeAndUnit(line);
+      expectWord<ValueType>(
+        v.type,
+        type,
+        fileId,
+        '${v.id} type',
+        word: (w) => w.startsWith('battery ') ? 'battery' : camel(w),
+      );
+      final bySetting = unitsBySetting[unit];
+      if (bySetting != null) {
+        // A unit that follows the Metric or Imperial setting (FORMAT.md
+        // version 3, decision D47): no unit of its own.
+        expect(v.unit, const Known<FormatUnit?>(null), reason: v.id);
+        expect(v.unitBySetting, bySetting, reason: v.id);
+      } else {
+        expectWord<FormatUnit>(
+          v.unit,
+          unit,
+          fileId,
+          '${v.id} unit',
+          word: (w) => w,
+        );
+        expect(v.unitBySetting, isNull, reason: v.id);
+      }
+      if (!v.type.isKnown) {
+        open.add('${v.id}: its type ($type)');
+      }
+      if (!v.unit.isKnown) open.add('${v.id}: its unit ($unit)');
+      if (!v.type.isKnown) continue;
+      decidedValues++;
+      final t = v.type.valueOrNull!;
+      if (t == ValueType.battery) {
+        // "Volts are floats": the battery value of the Sidewinder is a
+        // voltage (REQUIREMENTS.md: "The Sidewinder checklist gets a real
+        // field for the computer battery voltage"): a typed number.
+        expect(v.unit.valueOrNull, FormatUnit.volts, reason: v.id);
+        expect(t.isNumeric, isTrue, reason: v.id);
+      }
+      if (v.unit.valueOrNull == FormatUnit.bar) {
+        // "PO2 is in bar and bar is a floating number": a value in bar is
+        // a typed number (REQUIREMENTS.md: "every pressure is typed and
+        // shown in bar").
+        expect(t, ValueType.number, reason: v.id);
+      }
+      if (t == ValueType.cellAgeFromInstallation) {
+        // The age of a cell holds no typed number, and is counted in
+        // months or years (FORMAT.md version 3, the table of types).
+        expect(
+          v.unit.valueOrNull,
+          anyOf(FormatUnit.months, FormatUnit.years),
+          reason: v.id,
+        );
+      } else if (!t.isNumeric) {
+        expect(v.unit, const Known<FormatUnit?>(null), reason: v.id);
+      }
+      for (final limit in v.limits) {
+        final unit = switch (limit) {
+          BoundLimit(:final unit) || ToleranceLimit(:final unit) => unit,
+          _ => null,
+        };
+        if (unit == null || !unit.isKnown) continue;
+        expect(unit.valueOrNull, v.unit.valueOrNull, reason: v.id);
+      }
+    }
+  }
+  // The millivolts of the linearity worksheet are its columns: the parts
+  // of the worksheet definition of the cell types sheet type them.
+  final parts = {
+    for (final d in cellTypes.definitions)
+      for (final p in d.parts) p.id: p,
+  };
+  for (final w in model.worksheets) {
+    for (final c in w.columns) {
+      final id = c.part?.valueOrNull;
+      if (id == null) continue;
+      final line = holdsLines[id];
+      expect(line, isNotNull, reason: '$id: its Holds line');
+      final holds = parts[id]!.body.holds!;
+      if (RegExp(r'^\? \(Q\d+\)$').hasMatch(line!)) {
+        open.add('$id: what it holds ($line)');
+        continue;
+      }
+      final (type, unit) = typeAndUnit(line);
+      final h = holds.valueOrNull!;
+      expectWord<PartType>(h.type, type, 'cell-types', '$id type');
+      expectWord<FormatUnit>(
+        h.unit,
+        unit,
+        'cell-types',
+        '$id unit',
+        word: (w) => w,
+      );
+      final t = h.type.valueOrNull;
+      if (t == PartType.cellMillivoltsInAir ||
+          t == PartType.cellMillivoltsInOxygen) {
+        // "milliVolts ... are floats": the millivolts of a cell, in air
+        // and in oxygen, are typed in mV.
+        expect(h.unit.valueOrNull, FormatUnit.millivolts, reason: id);
+      }
+      decidedParts++;
+    }
+  }
+  // Every number of a limit, as the three files write it: the limit is
+  // found by the identifier of what holds it, its key and its place.
+  final written = <String, Map<String, String>>{};
+  void walk(Object? v) {
+    if (v is Map<String, Object?>) {
+      final id = v['id'];
+      void limit(String where, Object? l) {
+        if (l is! Map<String, Object?>) return;
+        final numbers = {
+          for (final k in const ['number', 'centre', 'distance'])
+            if (l[k] is String) k: l[k]! as String,
+        };
+        if (numbers.isNotEmpty) written[where] = numbers;
+      }
+
+      if (id is String) {
+        for (final key in const ['limits', 'limitsWithoutValue']) {
+          final list = v[key];
+          if (list is! List<Object?>) continue;
+          for (var i = 0; i < list.length; i++) {
+            limit('$id $key[$i]', list[i]);
+          }
+        }
+        limit('$id limit', v['limit']);
+      }
+      v.values.forEach(walk);
+    } else if (v is List) {
+      v.forEach(walk);
+    }
+  }
+
+  for (final text in [modelJson, cellTypesJson]) {
+    walk(jsonDecode(text));
+  }
+  // The texts file holds no limit: walked all the same, it adds none.
+  final before = written.length;
+  walk(jsonDecode(appTextsJson));
+  expect(written.length, before, reason: 'app-texts.json');
+  // The same limits, as the decoder read them.
+  final decoded = <String, Limit>{};
+  void add(String id, String key, List<Limit> limits) {
+    for (var i = 0; i < limits.length; i++) {
+      decoded['$id $key[$i]'] = limits[i];
+    }
+  }
+
+  for (final row in rows) {
+    add(row.id, 'limitsWithoutValue', row.limitsWithoutValue);
+    for (final v in row.values?.valueOrNull ?? const <RowValue>[]) {
+      add(v.id, 'limits', v.limits);
+    }
+  }
+  for (final w in model.worksheets) {
+    for (final c in w.columns) {
+      // A column of a printed table limits its own keys; a column that
+      // shows a part has limits of its own on that part (decision D47).
+      add(c.id, 'limits', c.own != null ? c.own!.limits : c.limits);
+    }
+  }
+  for (final d in cellTypes.definitions) {
+    for (final p in d.parts) {
+      add(p.id, 'limits', p.body.limits);
+    }
+  }
+  for (final l in cellTypes.levels) {
+    decoded['${l.id} limit'] = l.limit;
+  }
+  Map<String, ExactDecimal> numbersOf(Limit l) => {
+    if (l case BoundLimit(:final number) when number.isKnown)
+      'number': number.valueOrNull!,
+    if (l case ToleranceLimit(:final centre) when centre.isKnown)
+      'centre': centre.valueOrNull!,
+    if (l case ToleranceLimit(:final distance) when distance.isKnown)
+      'distance': distance.valueOrNull!,
+  };
+  var exact = 0;
+  for (final MapEntry(key: where, value: numbers) in written.entries) {
+    final limit = decoded[where];
+    expect(limit, isNotNull, reason: '$where: decoded');
+    final read = numbersOf(limit!);
+    expect(read.keys.toSet(), numbers.keys.toSet(), reason: where);
+    for (final MapEntry(key: k, value: w) in numbers.entries) {
+      // The decimal of the file is read exactly: no binary floating
+      // point number stands between the sheet and the limit applied.
+      expect(read[k], ExactDecimal.parse(w), reason: '$where $k');
+      expect(canonicalDecimal(read[k]!), w, reason: '$where $k');
+      exact++;
+    }
+  }
+  // And no decoded limit holds a number that the walk of the files
+  // missed.
+  expect({
+    for (final MapEntry(:key, :value) in decoded.entries)
+      if (numbersOf(value).isNotEmpty) key,
+  }, written.keys.toSet());
+  return (
+    values: decidedValues,
+    parts: decidedParts,
+    exact: exact,
+    open: open,
+    limits: written.keys.toSet(),
+  );
+}
+
+/// The units of a sheet that follow the Metric or Imperial setting, as the
+/// file carries them (docs/step-7/checklist-format.md, "Values").
+const unitsBySetting = {
+  'm or ft': UnitBySetting.depth,
+  'kg or lb': UnitBySetting.weight,
+};
+
 /// Runs the generator on [sheet]; returns its exit code and what it printed.
 Future<(int, String)> generate(String sheet, String out) async {
   final r = await Process.run('python3', [
@@ -215,232 +486,27 @@ void main() {
       final cellTypes = decodeCellTypes(read('cell-types.md'));
       final text = read('sidewinder.md');
       final model = decodeModel('sidewinder.md', text, appTexts, cellTypes);
-      // The lines of the sheets, as they are written.
-      final valueLines = {
-        for (final m in RegExp(
-          r'^- Value (V\d+): (.+)$',
-          multiLine: true,
-        ).allMatches(File('$sheetsFolder/sidewinder.md').readAsStringSync()))
-          'sidewinder.${m[1]}': m[2]!,
-      };
-      final holdsLines = <String, String>{};
-      String? part;
-      for (final line in File(
-        '$sheetsFolder/cell-types.md',
-      ).readAsLinesSync()) {
-        final heading = RegExp(r'^### Part (WP\d+)$').firstMatch(line);
-        if (heading != null) part = 'cell-types.${heading[1]}';
-        if (line.startsWith('#') && heading == null) part = null;
-        if (part != null && line.startsWith('- Holds: ')) {
-          holdsLines[part] = line.substring('- Holds: '.length);
-        }
-      }
-      final rows = [
-        for (final l in model.lists) ...[
-          ...l.headers,
-          for (final s in l.sections) ...s.rows,
-        ],
-      ];
-      final open = <String>[];
-      var decidedValues = 0, decidedParts = 0;
-      for (final row in rows) {
-        final values = row.values;
-        if (values == null) continue;
-        if (values is Undecided<List<RowValue>>) {
-          open.add('${row.id}: whether it has values (${values.question})');
-          continue;
-        }
-        for (final v in values.valueOrNull!) {
-          final line = valueLines[v.id];
-          expect(line, isNotNull, reason: '${v.id}: its line of the sheet');
-          if (RegExp(r'^\? \(Q\d+\)$').hasMatch(line!)) {
-            expect(v.type, isA<Undecided<ValueType>>(), reason: v.id);
-            open.add('${v.id}: its type and unit ($line)');
-            continue;
-          }
-          final (type, unit) = typeAndUnit(line);
-          expectWord<ValueType>(
-            v.type,
-            type,
-            'sidewinder',
-            '${v.id} type',
-            word: (w) => w.startsWith('battery ') ? 'battery' : camel(w),
-          );
-          expectWord<FormatUnit>(
-            v.unit,
-            unit,
-            'sidewinder',
-            '${v.id} unit',
-            word: (w) => w,
-          );
-          if (!v.type.isKnown) {
-            open.add('${v.id}: its type ($type)');
-          }
-          if (!v.unit.isKnown) open.add('${v.id}: its unit ($unit)');
-          if (!v.type.isKnown) continue;
-          decidedValues++;
-          final t = v.type.valueOrNull!;
-          if (t == ValueType.battery) {
-            // "Volts are floats": the battery value of the Sidewinder is a
-            // voltage (REQUIREMENTS.md: "The Sidewinder checklist gets a real
-            // field for the computer battery voltage"): a typed number.
-            expect(v.unit.valueOrNull, FormatUnit.volts, reason: v.id);
-            expect(t.isNumeric, isTrue, reason: v.id);
-          }
-          if (v.unit.valueOrNull == FormatUnit.bar) {
-            // "PO2 is in bar and bar is a floating number": a value in bar is
-            // a typed number (REQUIREMENTS.md: "every pressure is typed and
-            // shown in bar").
-            expect(t, ValueType.number, reason: v.id);
-          }
-          if (!t.isNumeric) {
-            expect(v.unit, const Known<FormatUnit?>(null), reason: v.id);
-          }
-          for (final limit in v.limits) {
-            final unit = switch (limit) {
-              BoundLimit(:final unit) || ToleranceLimit(:final unit) => unit,
-              _ => null,
-            };
-            if (unit == null || !unit.isKnown) continue;
-            expect(unit.valueOrNull, v.unit.valueOrNull, reason: v.id);
-          }
-        }
-      }
-      // The millivolts of the linearity worksheet are its columns: the parts
-      // of the worksheet definition of the cell types sheet type them.
-      final parts = {
-        for (final d in cellTypes.definitions)
-          for (final p in d.parts) p.id: p,
-      };
-      for (final w in model.worksheets) {
-        for (final c in w.columns) {
-          final id = c.part?.valueOrNull;
-          if (id == null) continue;
-          final line = holdsLines[id];
-          expect(line, isNotNull, reason: '$id: its Holds line');
-          final holds = parts[id]!.body.holds!;
-          if (RegExp(r'^\? \(Q\d+\)$').hasMatch(line!)) {
-            open.add('$id: what it holds ($line)');
-            continue;
-          }
-          final (type, unit) = typeAndUnit(line);
-          final h = holds.valueOrNull!;
-          expectWord<PartType>(h.type, type, 'cell-types', '$id type');
-          expectWord<FormatUnit>(
-            h.unit,
-            unit,
-            'cell-types',
-            '$id unit',
-            word: (w) => w,
-          );
-          final t = h.type.valueOrNull;
-          if (t == PartType.cellMillivoltsInAir ||
-              t == PartType.cellMillivoltsInOxygen) {
-            // "milliVolts ... are floats": the millivolts of a cell, in air
-            // and in oxygen, are typed in mV.
-            expect(h.unit.valueOrNull, FormatUnit.millivolts, reason: id);
-          }
-          decidedParts++;
-        }
-      }
-      // Every number of a limit, as the three files write it: the limit is
-      // found by the identifier of what holds it, its key and its place.
-      final written = <String, Map<String, String>>{};
-      void walk(Object? v) {
-        if (v is Map<String, Object?>) {
-          final id = v['id'];
-          void limit(String where, Object? l) {
-            if (l is! Map<String, Object?>) return;
-            final numbers = {
-              for (final k in const ['number', 'centre', 'distance'])
-                if (l[k] is String) k: l[k]! as String,
-            };
-            if (numbers.isNotEmpty) written[where] = numbers;
-          }
-
-          if (id is String) {
-            for (final key in const ['limits', 'limitsWithoutValue']) {
-              final list = v[key];
-              if (list is! List<Object?>) continue;
-              for (var i = 0; i < list.length; i++) {
-                limit('$id $key[$i]', list[i]);
-              }
-            }
-            limit('$id limit', v['limit']);
-          }
-          v.values.forEach(walk);
-        } else if (v is List) {
-          v.forEach(walk);
-        }
-      }
-
-      for (final sheet in const ['sidewinder.md', 'cell-types.md']) {
-        walk(jsonDecode(read(sheet)));
-      }
-      // The texts file holds no limit: walked all the same, it adds none.
-      final before = written.length;
-      walk(jsonDecode(read('app-texts.md')));
-      expect(written.length, before, reason: 'app-texts.json');
-      // The same limits, as the decoder read them.
-      final decoded = <String, Limit>{};
-      void add(String id, String key, List<Limit> limits) {
-        for (var i = 0; i < limits.length; i++) {
-          decoded['$id $key[$i]'] = limits[i];
-        }
-      }
-
-      for (final row in rows) {
-        add(row.id, 'limitsWithoutValue', row.limitsWithoutValue);
-        for (final v in row.values?.valueOrNull ?? const <RowValue>[]) {
-          add(v.id, 'limits', v.limits);
-        }
-      }
-      for (final w in model.worksheets) {
-        for (final c in w.columns) {
-          if (c.own != null) add(c.id, 'limits', c.own!.limits);
-        }
-      }
-      for (final d in cellTypes.definitions) {
-        for (final p in d.parts) {
-          add(p.id, 'limits', p.body.limits);
-        }
-      }
-      for (final l in cellTypes.levels) {
-        decoded['${l.id} limit'] = l.limit;
-      }
-      Map<String, ExactDecimal> numbersOf(Limit l) => {
-        if (l case BoundLimit(:final number) when number.isKnown)
-          'number': number.valueOrNull!,
-        if (l case ToleranceLimit(:final centre) when centre.isKnown)
-          'centre': centre.valueOrNull!,
-        if (l case ToleranceLimit(:final distance) when distance.isKnown)
-          'distance': distance.valueOrNull!,
-      };
-      var exact = 0;
-      for (final MapEntry(key: where, value: numbers) in written.entries) {
-        final limit = decoded[where];
-        expect(limit, isNotNull, reason: '$where: decoded');
-        final read = numbersOf(limit!);
-        expect(read.keys.toSet(), numbers.keys.toSet(), reason: where);
-        for (final MapEntry(key: k, value: w) in numbers.entries) {
-          // The decimal of the file is read exactly: no binary floating
-          // point number stands between the sheet and the limit applied.
-          expect(read[k], ExactDecimal.parse(w), reason: '$where $k');
-          expect(canonicalDecimal(read[k]!), w, reason: '$where $k');
-          exact++;
-        }
-      }
-      // And no decoded limit holds a number that the walk of the files
-      // missed.
-      expect({
-        for (final MapEntry(:key, :value) in decoded.entries)
-          if (numbersOf(value).isNotEmpty) key,
-      }, written.keys.toSet());
+      final (
+        values: decidedValues,
+        parts: decidedParts,
+        :exact,
+        :open,
+        limits: written,
+      ) = typesUnitsAndNumbers(
+        sheetPath: '$sheetsFolder/sidewinder.md',
+        fileId: 'sidewinder',
+        cellTypesSheetPath: '$sheetsFolder/cell-types.md',
+        model: model,
+        cellTypes: cellTypes,
+        modelJson: text,
+        cellTypesJson: read('cell-types.md'),
+        appTextsJson: read('app-texts.md'),
+      );
       // ignore: avoid_print
       print(
         'sidewinder.md: $decidedValues values with a decided type, '
         '$decidedParts parts cited by its worksheet; $exact numbers of '
-        'limits read exactly in the three files (${written.keys.join(', ')}); '
+        'limits read exactly in the three files (${written.join(', ')}); '
         'left open by the drafts: ${open.join('; ')}',
       );
       expect(decidedValues, greaterThan(0));
@@ -655,6 +721,56 @@ void main() {
         none.hardware,
         const Known<Hardware>(OptionHardware('sample-unit.O1', present: false)),
       );
+      // The forms of FORMAT.md version 3 (decision D47), as the decoder read
+      // them from what the generator wrote; the round trip above holds their
+      // bytes and the order of their keys.
+      final r25 = model.lists[0].sections[1].rows.last;
+      expect(r25.id, 'sample-unit.R25');
+      expect(
+        r25.text.single.valueOrNull!.entries['en'],
+        contains('{sample-unit.V1}'),
+        reason: 'a placeholder of the value of a header of the list',
+      );
+      final values = r25.values!.valueOrNull!;
+      expect(values.map((v) => v.id), [
+        'sample-unit.V10',
+        'sample-unit.V11',
+        'sample-unit.V12',
+        'sample-unit.V13',
+      ]);
+      expect(values[0].type, const Known(ValueType.number));
+      expect(values[0].unit, const Known<FormatUnit?>(null));
+      expect(values[0].unitBySetting, UnitBySetting.depth);
+      expect(values[1].unitBySetting, UnitBySetting.weight);
+      expect(values[2].type, const Known(ValueType.hoursAndMinutes));
+      expect(values[3].type, const Known(ValueType.cellAgeFromInstallation));
+      expect(values[3].unit, const Known<FormatUnit?>(FormatUnit.months));
+      expect(values[3].required, const Known(false));
+      expect(values[3].perCell, isTrue);
+      final c1 = model.worksheets[0].columns[0];
+      expect(c1.part, const Known('cell-types.WP1'));
+      expect(c1.limits, hasLength(2));
+      final bound = c1.limits[0] as BoundLimit;
+      expect(bound.side, const Known(LimitSide.high));
+      expect(bound.numberRaises, const Undecided<bool>('sample-unit.Q13'));
+      expect(bound.unit, const Known(FormatUnit.millivolts));
+      expect(c1.limits[1], isA<NoLimit>());
+      // What the test of the Sidewinder draft asserts, on the invented sample
+      // that holds every form of version 3: the unit by the setting, the age
+      // of the cells, and the limits of the column C1, read exactly.
+      final counted = typesUnitsAndNumbers(
+        sheetPath: path,
+        fileId: 'sample-unit',
+        cellTypesSheetPath: '${dir.path}/cell-types.md',
+        model: model,
+        cellTypes: cellTypes,
+        modelJson: File('${dir.path}/sample-unit.json').readAsStringSync(),
+        cellTypesJson: File('${dir.path}/cell-types.json').readAsStringSync(),
+        appTextsJson: File('${dir.path}/app-texts.json').readAsStringSync(),
+      );
+      expect(counted.limits, contains('sample-unit.C1 limits[0]'));
+      expect(counted.values, greaterThan(0));
+      expect(counted.parts, greaterThan(0));
     });
   });
 }
