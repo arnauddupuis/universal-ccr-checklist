@@ -176,7 +176,7 @@ void main() {
     );
     expect(
       tester.getSemantics(find.byKey(const Key('fixtureTitle'))),
-      containsSemantics(label: title, isHeader: true, namesRoute: true),
+      isSemantics(label: title, isHeader: true, namesRoute: true),
     );
     semantics.dispose();
   });

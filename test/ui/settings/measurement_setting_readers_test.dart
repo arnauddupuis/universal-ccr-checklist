@@ -2,9 +2,10 @@
 // D44 (ae)): no screen of M4 shows a pressure or a depth, so the setting
 // changes nothing else. The files of lib/ are read as text: a file that
 // names the setting, its type or its field, outside the layer, the
-// repositories and the settings screen, fails here. Whether this proves
-// PLAT-30 and PLAT-31 for the gate of M4 is decided at the review of the
-// gate (decision D44 (ae)): this test names neither.
+// repositories and the settings screen, fails here. Whether this proves the
+// two requirements of REQUIREMENTS.md, line 37, on the pressures and the
+// depths for the gate of M4 is decided at the review of the gate (decision
+// D44 (ae)): this test names no requirement.
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
