@@ -1,0 +1,747 @@
+// The scheduler of the cell reminders over a real database in a temporary
+// folder, the fake phone and the invented file "F" (test/rules/support/
+// trial.dart). TEST FIXTURES, INVENTED: the cells, dates, moments, keys and
+// texts. With F, a cell installed 2024-06-01 has the reminder of LV21 on
+// 2024-11-01 and reaches the limit 2025-01-01 (R13 of docs/step-7/rules.md);
+// a cell with no manufacture date has no reminder of LV22.
+
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:universal_ccr_checklist/data/db/local_database.dart';
+import 'package:universal_ccr_checklist/data/db/manufacture_date.dart';
+import 'package:universal_ccr_checklist/data/format/format_model.dart'
+    show SourceKind;
+import 'package:universal_ccr_checklist/platform/notifications/fake_notifications.dart';
+import 'package:universal_ccr_checklist/platform/notifications/notifications.dart';
+import 'package:universal_ccr_checklist/reminders/cell_reminders.dart';
+
+import '../rules/support/trial.dart';
+import 'support.dart';
+
+const notification =
+    'L179: "The notification is sent once per cell and per limit, when the '
+    'month before the limit starts."';
+const missingManufacture =
+    'L135: "When a cell has no manufacture date, the warning from the '
+    'manufacture date cannot be shown"';
+
+void main() {
+  final day = d('2024-11-01');
+  final before = at(d('2024-09-20'), 12, 0);
+
+  /// Waits until every pass asked of [b] so far has ended: a release of a
+  /// unit that does not exist waits for them, and changes nothing.
+  Future<void> drain(Bench b) async {
+    await pumpEventQueue();
+    await b.scheduler.releaseUnit(-1);
+    await pumpEventQueue();
+  }
+
+  final inside = at(d('2024-11-20'), 12, 0);
+
+  group('one reminder per installed cell and per limit, on its day', () {
+    test(
+      'CHK-46 $notification: scheduled on the first day of the time '
+      'before, at the time of decision D40 (l), on the channel of D43 (ae) '
+      'with the default importance (D41 (j)); a touch opens the unit',
+      () async {
+        expectQuoted(notification);
+        final b = await Bench.open(before);
+        final cell = await b.addCell();
+        final report = await b.scheduler.run();
+        expect(report.scheduled, 1);
+        expect(report.wantsPermission, isFalse);
+        final id = (await b.rememberedIds()).single;
+        expect(await b.remembered(), ['c$cell LV21 $day scheduled']);
+        expect(b.pendingOnPhone(), ['$id $day 09:00']);
+        final content = b.phone.scheduled.single.content;
+        expect(content.channel.id, 'cell-age');
+        expect(
+          content.channel.importance,
+          NotificationImportance.defaultImportance,
+        );
+        expect(content.channel.name, 'Fixture channel A');
+        expect(content.title, 'Fixture title A c$cell LV21');
+        expect(unitOpenedBy(content.opens), b.unitId);
+      },
+    );
+
+    test('CHK-46 $notification: a second pass, the same day or the next, '
+        'sends nothing more and keeps the same key', () async {
+      final b = await Bench.open(before);
+      await b.addCell();
+      await b.scheduler.run();
+      final ids = await b.rememberedIds();
+      await b.scheduler.run();
+      b.now = before.add(const Duration(days: 1));
+      final report = await b.scheduler.run();
+      expect(report.shownAtOnce, 0);
+      expect(await b.rememberedIds(), ids);
+      expect(b.pendingOnPhone(), ['${ids.single} $day 09:00']);
+      expect(b.shade(), isEmpty);
+    });
+
+    test('CHK-46 $notification: the phone lost its scheduled notifications '
+        '(a new phone object, as after its storage was cleared): the next '
+        'pass schedules the same reminder again under the same key '
+        '(D41 (g))', () async {
+      final b = await Bench.open(before);
+      await b.addCell();
+      await b.scheduler.run();
+      final ids = await b.rememberedIds();
+      final phone = FakeNotifications(now: () => b.now, permitted: true);
+      await b.newScheduler(notifications: phone).run();
+      expect(await b.rememberedIds(), ids);
+      expect([for (final n in phone.scheduled) n.content.key.value], ids);
+    });
+
+    test('CHK-46 $notification: the alarm fires on its day; the next pass '
+        'records it as shown (D43 (x)), and no later pass, on any phone, '
+        'sends it again', () async {
+      final b = await Bench.open(before);
+      final cell = await b.addCell();
+      await b.scheduler.run();
+      b.now = at(day, 9, 30);
+      b.phone.fire();
+      expect(b.shade(), hasLength(1));
+      final report = await b.scheduler.run();
+      expect(report.markedShown, 1);
+      expect(report.shownAtOnce, 0);
+      expect(await b.remembered(), ['c$cell LV21 $day shown']);
+      b.now = inside;
+      final phone = FakeNotifications(now: () => b.now, permitted: true);
+      await b.newScheduler(notifications: phone).run();
+      expect(phone.shown, isEmpty);
+      expect(phone.scheduled, isEmpty);
+    });
+
+    test('CHK-46 $notification: a cell entered inside its time before is '
+        'notified at once (D40 (l)), once', () async {
+      final b = await Bench.open(inside);
+      final cell = await b.addCell();
+      final report = await b.scheduler.run();
+      expect(report.shownAtOnce, 1);
+      expect(await b.remembered(), ['c$cell LV21 $day shown']);
+      expect(b.shade(), await b.rememberedIds());
+      await b.phone.cancelAll();
+      await b.scheduler.run();
+      expect(b.shade(), isEmpty);
+    });
+
+    test('CHK-46 $notification: one reminder for each installed cell of each '
+        'unit that is not archived', () async {
+      final b = await Bench.open(before);
+      final one = await b.addCell(position: 1);
+      final two = await b.addCell(position: 2, installed: '2024-07-15');
+      await b.scheduler.run();
+      expect(await b.remembered(), [
+        'c$one LV21 2024-11-01 scheduled',
+        'c$two LV21 2024-12-15 scheduled',
+      ]);
+      expect(b.phone.scheduled, hasLength(2));
+    });
+
+    test('past the limit, nothing is sent (D40 (l))', () async {
+      final b = await Bench.open(at(d('2025-01-01'), 12, 0));
+      await b.addCell();
+      final report = await b.scheduler.run();
+      expect(report, isA<CellReminderReport>());
+      expect(await b.remembered(), isEmpty);
+      expect(b.phone.scheduled, isEmpty);
+      expect(b.shade(), isEmpty);
+    });
+
+    test('CELL-24 $missingManufacture: no reminder of the age from '
+        'manufacture while the date is missing; once it is typed, the '
+        'reminder of that limit is scheduled', () async {
+      expectQuoted(missingManufacture);
+      final b = await Bench.open(before);
+      final cell = await b.addCell();
+      await b.scheduler.run();
+      expect(await b.remembered(), ['c$cell LV21 $day scheduled']);
+      await b.db.correctCell(
+        cell,
+        cellTypeId: b.ct21,
+        position: 1,
+        manufactureDate: ManufactureDate.day(d('2024-05-10')),
+        installationDate: d('2024-06-01'),
+      );
+      await b.scheduler.run();
+      // LV22 of F: 23 months from 2024-05-10, its time before 2 months
+      // earlier (R13 of rules.md).
+      expect(await b.remembered(), [
+        'c$cell LV21 $day scheduled',
+        'c$cell LV22 2026-02-10 scheduled',
+      ]);
+    });
+  });
+
+  group('the texts are those of the moment of each pass (D40 (l))', () {
+    test('a pass with texts A, then texts B: the pending notification is '
+        'written in B, under the same key', () async {
+      final b = await Bench.open(before);
+      await b.addCell();
+      await b.scheduler.run();
+      final ids = await b.rememberedIds();
+      b.texts = FixtureTexts('B');
+      await b.scheduler.run();
+      final content = b.phone.scheduled.single.content;
+      expect(content.key.value, ids.single);
+      expect(content.title, startsWith('Fixture title B'));
+      expect(content.channel.name, 'Fixture channel B');
+    });
+
+    test('the facts given to the texts are those of the rules', () async {
+      final b = await Bench.open(before);
+      final cell = await b.addCell();
+      final texts = FixtureTexts();
+      b.texts = texts;
+      await b.scheduler.run();
+      final facts = texts.written.single;
+      expect(facts.cellId, cell);
+      expect(facts.unitId, b.unitId);
+      expect(facts.unitName, 'Fixture unit');
+      expect(facts.day, day);
+      expect(facts.limitDate, d('2025-01-01'));
+    });
+  });
+
+  group('the permission (D40 (l), D41 (l), D43 (w))', () {
+    test('not permitted: no alarm, nothing remembered, and the report says '
+        'that reminders wait for it', () async {
+      final b = await Bench.open(before, permitted: false);
+      await b.addCell();
+      final report = await b.scheduler.run();
+      expect(report.permitted, isFalse);
+      expect(report.waitingForPermission, 1);
+      expect(report.wantsPermission, isTrue);
+      expect(b.phone.scheduled, isEmpty);
+      expect(await b.remembered(), isEmpty);
+    });
+
+    test('nothing waits: the report does not ask for it', () async {
+      final b = await Bench.open(before, permitted: false);
+      final report = await b.scheduler.run();
+      expect(report.wantsPermission, isFalse);
+    });
+
+    test('asked and granted: scheduled', () async {
+      final b = await Bench.open(before, permitted: false);
+      b.phone.grantsWhenAsked = true;
+      await b.addCell();
+      final report = await b.scheduler.askPermissionAndRun();
+      expect(b.phone.timesAsked, 1);
+      expect(report.scheduled, 1);
+      expect(b.phone.scheduled, hasLength(1));
+    });
+
+    test('asked and refused: nothing, still waiting', () async {
+      final b = await Bench.open(before, permitted: false);
+      await b.addCell();
+      final report = await b.scheduler.askPermissionAndRun();
+      expect(report.wantsPermission, isTrue);
+      expect(b.phone.scheduled, isEmpty);
+    });
+
+    test('inside the time before, not allowed: nothing shown and nothing '
+        'recorded; once granted, shown (D41 (l))', () async {
+      final b = await Bench.open(inside, permitted: false);
+      final cell = await b.addCell();
+      await b.scheduler.run();
+      expect(await b.remembered(), isEmpty);
+      b.phone.grantsWhenAsked = true;
+      final report = await b.scheduler.askPermissionAndRun();
+      expect(report.shownAtOnce, 1);
+      expect(await b.remembered(), ['c$cell LV21 $day shown']);
+    });
+
+    test('the permission taken away during a pass: the show is refused, '
+        '"shown" is never recorded, and nothing scheduled is left '
+        '(D41 (l))', () async {
+      final b = await Bench.open(inside);
+      await b.addCell();
+      final phone = RecordingNotifications(b.phone)
+        ..afterIsPermitted = () => b.phone.permitted = false;
+      final report = await b.newScheduler(notifications: phone).run();
+      expect(phone.calls.where((c) => c.startsWith('show')), hasLength(1));
+      expect(report.shownAtOnce, 0);
+      expect(await b.remembered(), isEmpty);
+      expect(b.shade(), isEmpty);
+    });
+
+    test('the permission taken away after a reminder was scheduled: it is '
+        'cancelled and forgotten (D43 (w))', () async {
+      final b = await Bench.open(before);
+      await b.addCell();
+      await b.scheduler.run();
+      b.phone.permitted = false;
+      final report = await b.scheduler.run();
+      expect(report.cancelled, 1);
+      expect(report.wantsPermission, isTrue);
+      expect(b.phone.scheduled, isEmpty);
+      expect(await b.remembered(), isEmpty);
+    });
+  });
+
+  group('the keys of the phone (D41 (f), (g))', () {
+    test('a pending notification of the range of the rows that no row '
+        'holds is cancelled; one of the other range is left', () async {
+      final b = await Bench.open(before);
+      await b.phone.start();
+      ScheduledNotification fixture(int key) => ScheduledNotification(
+        content: NotificationContent(
+          key: NotificationKey(key),
+          title: 'Fixture',
+          body: 'Fixture',
+          opens: 'fixture/unit/1',
+          channel: const NotificationChannel(
+            id: 'fixture',
+            name: 'Fixture',
+            description: 'Fixture',
+            importance: NotificationImportance.low,
+          ),
+        ),
+        day: day,
+        time: cellReminderTime,
+      );
+      await b.phone.schedule(fixture(77));
+      await b.phone.schedule(fixture(NotificationKey.othersMinimum + 1));
+      final report = await b.scheduler.run();
+      expect(report.cancelled, 1);
+      expect(
+        [for (final n in b.phone.scheduled) n.content.key.value],
+        [NotificationKey.othersMinimum + 1],
+      );
+    });
+  });
+
+  group('the changes of the data', () {
+    test('a cell changed (D40 (e)): the old cell loses its pending reminder '
+        '(D40 (l)), a reminder shown for it leaves the shade and stays '
+        'recorded (D43 (ab)); the new cell gets its own', () async {
+      final b = await Bench.open(before);
+      final old = await b.addCell(installed: '2024-05-01');
+      final other = await b.addCell(position: 2);
+      await b.scheduler.run();
+      // The old cell's reminder is 2024-10-01: fired and shown.
+      b.now = at(d('2024-10-02'), 12, 0);
+      b.phone.fire();
+      await b.scheduler.run();
+      expect(b.shade(), hasLength(1));
+      final changed = await b.db.changeCell(
+        b.unitId,
+        1,
+        cellTypeId: b.ct21,
+        date: d('2024-10-02'),
+      );
+      await b.scheduler.run();
+      expect(b.shade(), isEmpty);
+      expect(await b.remembered(), [
+        'c$old LV21 2024-10-01 shown',
+        'c$other LV21 2024-11-01 scheduled',
+        'c$changed LV21 2025-03-02 scheduled',
+      ]);
+      expect(b.phone.scheduled, hasLength(2));
+    });
+
+    test('a removal date: its scheduled reminder is cancelled and '
+        'forgotten; put back, it is scheduled again', () async {
+      final b = await Bench.open(before);
+      final cell = await b.addCell();
+      await b.scheduler.run();
+      await b.db.setCellRemovalDate(cell, d('2024-09-01'));
+      await b.scheduler.run();
+      expect(b.phone.scheduled, isEmpty);
+      expect(await b.remembered(), isEmpty);
+      await b.db.clearCellRemovalDate(cell);
+      await b.scheduler.run();
+      expect(await b.remembered(), ['c$cell LV21 $day scheduled']);
+    });
+
+    test('a corrected installation date moves the day: the old one is '
+        'cancelled, the new one scheduled under a new key (D40 (l), '
+        'D41 (i))', () async {
+      final b = await Bench.open(before);
+      final cell = await b.addCell();
+      await b.scheduler.run();
+      final old = (await b.rememberedIds()).single;
+      await b.db.correctCell(
+        cell,
+        cellTypeId: b.ct21,
+        position: 1,
+        manufactureDate: null,
+        installationDate: d('2024-07-01'),
+      );
+      await b.scheduler.run();
+      final now = (await b.rememberedIds()).single;
+      expect(now, isNot(old));
+      expect(await b.remembered(), ['c$cell LV21 2024-12-01 scheduled']);
+      expect(b.pendingOnPhone(), ['$now 2024-12-01 09:00']);
+    });
+
+    test('a corrected type: the reminder of the old level is cancelled and '
+        'forgotten, the level of the new type scheduled', () async {
+      final b = await Bench.open(before);
+      final cell = await b.addCell();
+      await b.scheduler.run();
+      await b.db.correctCell(
+        cell,
+        cellTypeId: b.ct22,
+        position: 1,
+        manufactureDate: null,
+        installationDate: d('2024-06-01'),
+      );
+      await b.scheduler.run();
+      // LV27 of F: 3 years from 2024-06-01, its time before 2 months
+      // earlier.
+      expect(await b.remembered(), ['c$cell LV27 2027-04-01 scheduled']);
+      expect(b.phone.scheduled, hasLength(1));
+    });
+
+    test('a corrected position: scheduled again under the same key with '
+        'the new facts', () async {
+      final b = await Bench.open(before);
+      final cell = await b.addCell();
+      await b.scheduler.run();
+      final ids = await b.rememberedIds();
+      await b.db.correctCell(
+        cell,
+        cellTypeId: b.ct21,
+        position: 3,
+        manufactureDate: null,
+        installationDate: d('2024-06-01'),
+      );
+      await b.scheduler.run();
+      expect(await b.rememberedIds(), ids);
+      expect(b.phone.scheduled.single.content.body, endsWith('position 3'));
+    });
+
+    test('an edited level (the cell types as they apply now) moves the day '
+        '(D40 (l))', () async {
+      final b = await Bench.open(before);
+      final cell = await b.addCell();
+      await b.scheduler.run();
+      b.types.file =
+          (Trial()..levelLimit('LV21', lv21('9', source: SourceKind.user)))
+              .cellTypes();
+      await b.scheduler.run();
+      expect(await b.remembered(), ['c$cell LV21 2025-01-01 scheduled']);
+      expect(b.phone.scheduled.single.day, d('2025-01-01'));
+    });
+
+    test('a unit archived: its reminders are cancelled, and a shown one '
+        'leaves the shade; brought back, what was shown is not repeated '
+        'and what is to come is scheduled again (D43 (z), (ab))', () async {
+      final b = await Bench.open(before);
+      final early = await b.addCell(installed: '2024-05-01');
+      final late = await b.addCell(position: 2);
+      await b.scheduler.run();
+      b.now = at(d('2024-10-02'), 12, 0);
+      b.phone.fire();
+      await b.scheduler.run();
+      await b.db.archiveUnit(b.unitId, d('2024-10-02'));
+      await b.scheduler.run();
+      expect(b.phone.scheduled, isEmpty);
+      expect(b.shade(), isEmpty);
+      expect(await b.remembered(), ['c$early LV21 2024-10-01 shown']);
+      await b.db.unarchiveUnit(b.unitId);
+      final report = await b.scheduler.run();
+      expect(report.shownAtOnce, 0);
+      expect(await b.remembered(), [
+        'c$early LV21 2024-10-01 shown',
+        'c$late LV21 2024-11-01 scheduled',
+      ]);
+    });
+
+    test('a unit deleted without releaseUnit: its pending numbers are '
+        'swept by the next pass (D41 (g))', () async {
+      final b = await Bench.open(before);
+      await b.addCell();
+      await b.scheduler.run();
+      await b.db.deleteUnit(b.unitId);
+      expect(b.phone.scheduled, hasLength(1));
+      final report = await b.scheduler.run();
+      expect(report.cancelled, 1);
+      expect(b.phone.scheduled, isEmpty);
+    });
+
+    test(
+      'releaseUnit before deleteUnit: pending and shown reminders of its '
+      'cells are cancelled, and no row is changed (D41 (g), D43 (ab))',
+      () async {
+        final b = await Bench.open(before);
+        await b.addCell(installed: '2024-05-01');
+        await b.addCell(position: 2);
+        await b.scheduler.run();
+        b.now = at(d('2024-10-02'), 12, 0);
+        b.phone.fire();
+        await b.scheduler.run();
+        expect(b.shade(), hasLength(1));
+        expect(b.phone.scheduled, hasLength(1));
+        final rows = await b.remembered();
+        await b.scheduler.releaseUnit(b.unitId);
+        expect(b.shade(), isEmpty);
+        expect(b.phone.scheduled, isEmpty);
+        expect(await b.remembered(), rows);
+        await b.db.deleteUnit(b.unitId);
+        expect(await b.remembered(), isEmpty);
+      },
+    );
+
+    test('a reminder already shown is never scheduled again: the layer\'s '
+        'refusal is read as "shown", never thrown out of a pass', () async {
+      final b = await Bench.open(inside);
+      final cell = await b.addCell();
+      // The row is written as shown after the pass read the rows and
+      // before it takes its steps (the cell types are read in between).
+      b.types.onRead = () => b.db.rememberCellNotification(
+        CellNotification(
+          cellId: cell,
+          levelKey: 'cell-types.LV21',
+          nearingStart: day,
+          state: NotificationState.shown,
+        ),
+      );
+      final report = await b.scheduler.run();
+      expect(report.shownAtOnce, 0);
+      expect(b.shade(), isEmpty);
+      expect(await b.remembered(), ['c$cell LV21 $day shown']);
+    });
+  });
+
+  group('the order of a pass', () {
+    test('cancelled before forgotten, remembered before scheduled', () async {
+      final b = await Bench.open(before);
+      final cell = await b.addCell();
+      final phone = RecordingNotifications(b.phone);
+      final rowsAtCall = <String, List<int>>{};
+      phone.beforeCall = (call) async =>
+          rowsAtCall[call] = await b.rememberedIds();
+      final scheduler = b.newScheduler(notifications: phone);
+      await scheduler.run();
+      final first = (await b.rememberedIds()).single;
+      expect(phone.calls, [
+        'start',
+        'isPermitted',
+        'pending',
+        'schedule $first',
+      ]);
+      expect(rowsAtCall['schedule $first'], [first]);
+      await b.db.correctCell(
+        cell,
+        cellTypeId: b.ct21,
+        position: 1,
+        manufactureDate: null,
+        installationDate: d('2024-07-01'),
+      );
+      phone.calls.clear();
+      await scheduler.run();
+      final second = (await b.rememberedIds()).single;
+      expect(phone.calls, [
+        'start',
+        'isPermitted',
+        'pending',
+        'cancel $first',
+        'schedule $second',
+      ]);
+      expect(rowsAtCall['cancel $first'], [first]);
+      expect(rowsAtCall['schedule $second'], [second]);
+    });
+
+    test(
+      'shown at once: remembered before shown, recorded shown after',
+      () async {
+        final b = await Bench.open(inside);
+        await b.addCell();
+        final phone = RecordingNotifications(b.phone);
+        final statesAtShow = <String>[];
+        phone.beforeCall = (call) async {
+          if (call.startsWith('show')) {
+            statesAtShow.addAll(await b.remembered());
+          }
+        };
+        await b.newScheduler(notifications: phone).run();
+        expect(statesAtShow, [endsWith('scheduled')]);
+        expect(await b.remembered(), [endsWith('shown')]);
+      },
+    );
+  });
+
+  group('the cell types file cannot be built', () {
+    test('the pass throws, after sweeping what needs no day; the next pass '
+        'with a good file repairs', () async {
+      final b = await Bench.open(before);
+      await b.addCell();
+      await b.phone.start();
+      await b.phone.schedule(
+        ScheduledNotification(
+          content: NotificationContent(
+            key: NotificationKey(77),
+            title: 'Fixture',
+            body: 'Fixture',
+            opens: '',
+            channel: cellAgeChannel(FixtureTexts()),
+          ),
+          day: day,
+          time: cellReminderTime,
+        ),
+      );
+      b.types.failure = StateError('fixture: the file cannot be built');
+      await expectLater(b.scheduler.run(), throwsStateError);
+      expect(b.phone.scheduled, isEmpty);
+      expect(await b.remembered(), isEmpty);
+      b.types.failure = null;
+      final report = await b.scheduler.run();
+      expect(report.scheduled, 1);
+    });
+  });
+
+  group('when it runs', () {
+    test('which changes call for a pass: units, cells, levels and the '
+        'catalogue; never its own writes, the runs or the settings', () {
+      for (final area in DataArea.values) {
+        expect(concernsCellReminders(DataChange({area})), switch (area) {
+          DataArea.units ||
+          DataArea.cells ||
+          DataArea.levels ||
+          DataArea.catalogue => isTrue,
+          DataArea.settings ||
+          DataArea.runs ||
+          DataArea.cellNotifications => isFalse,
+        }, reason: area.name);
+      }
+      expect(
+        concernsCellReminders(
+          DataChange({DataArea.cellNotifications, DataArea.units}),
+        ),
+        isTrue,
+      );
+    });
+
+    test('a burst of changes during one pass gives one following pass, and '
+        'the passes never overlap', () async {
+      final b = await Bench.open(before);
+      await b.addCell();
+      final entered = Completer<void>();
+      final gate = Completer<void>();
+      var running = 0;
+      var most = 0;
+      b.types.onRead = () async {
+        running++;
+        most = most > running ? most : running;
+        if (b.types.reads == 1) {
+          entered.complete();
+          await gate.future;
+        }
+        running--;
+      };
+      final changes = StreamController<DataChange>();
+      final errors = <Object>[];
+      final subscription = b.scheduler.followChanges(
+        changes.stream,
+        onError: (e, _) => errors.add(e),
+      );
+      changes.add(DataChange({DataArea.cells}));
+      await entered.future;
+      for (var i = 0; i < 5; i++) {
+        changes.add(DataChange({DataArea.units}));
+      }
+      changes.add(DataChange({DataArea.cellNotifications}));
+      await pumpEventQueue();
+      gate.complete();
+      await drain(b);
+      expect(b.types.reads, 2);
+      expect(most, 1);
+      expect(errors, isEmpty);
+      await subscription.cancel();
+      await changes.close();
+    });
+
+    test('following the layer itself: its own writes call for no pass, so '
+        'it does not loop', () async {
+      final b = await Bench.open(before);
+      final errors = <Object>[];
+      final subscription = b.scheduler.followChanges(
+        b.db.changes(),
+        onError: (e, _) => errors.add(e),
+      );
+      await b.addCell();
+      for (var i = 0; i < 4; i++) {
+        await drain(b);
+      }
+      expect(b.types.reads, 1);
+      expect(b.phone.scheduled, hasLength(1));
+      expect(errors, isEmpty);
+      await subscription.cancel();
+    });
+
+    test('the failure of a followed pass goes to onError', () async {
+      final b = await Bench.open(before);
+      b.types.failure = StateError('fixture');
+      final errors = <Object>[];
+      final changes = StreamController<DataChange>();
+      final subscription = b.scheduler.followChanges(
+        changes.stream,
+        onError: (e, _) => errors.add(e),
+      );
+      changes.add(DataChange({DataArea.levels}));
+      await drain(b);
+      expect(errors, [isA<StateError>()]);
+      await subscription.cancel();
+      await changes.close();
+    });
+
+    test(
+      'calls of run() during a pass share the one pass that follows',
+      () async {
+        final b = await Bench.open(before);
+        final entered = Completer<void>();
+        final gate = Completer<void>();
+        b.types.onRead = () async {
+          if (b.types.reads == 1) {
+            entered.complete();
+            await gate.future;
+          }
+        };
+        final first = b.scheduler.run();
+        await entered.future;
+        final second = b.scheduler.run();
+        final third = b.scheduler.run();
+        expect(identical(second, third), isTrue);
+        gate.complete();
+        await Future.wait([first, second, third]);
+        expect(b.types.reads, 2);
+      },
+    );
+  });
+
+  group('what a touch opens (D40 (l), D43 (ae))', () {
+    test('unit/<id>, read back; anything else names no unit', () {
+      expect(opensUnit(7), 'unit/7');
+      expect(unitOpenedBy(opensUnit(7)), 7);
+      expect(unitOpenedBy(opensUnit(123456789)), 123456789);
+      for (final other in [
+        '',
+        'fixture/unit/1',
+        'unit/',
+        'unit/x',
+        'unit/0',
+        'unit/07',
+        'unit/7/',
+        ' unit/7',
+        'unit/12345678901234567890',
+      ]) {
+        expect(unitOpenedBy(other), isNull, reason: other);
+      }
+      expect(() => opensUnit(0), throwsArgumentError);
+    });
+  });
+
+  test('the fixed choices of decision D40 (l) and D43 (ae), D41 (j)', () {
+    expect(cellAgeChannelId, 'cell-age');
+    expect(cellAgeImportance, NotificationImportance.defaultImportance);
+    expect((cellReminderTime.hour, cellReminderTime.minute), (9, 0));
+    expect(reminderMoment(day), DateTime(2024, 11, 1, 9));
+  });
+}

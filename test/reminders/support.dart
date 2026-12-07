@@ -6,15 +6,21 @@
 // ageLimitDates of lib/rules on the invented file "F" of
 // test/rules/support/trial.dart, or on the shipped file.
 
+import 'package:flutter_test/flutter_test.dart';
 import 'package:universal_ccr_checklist/core/dates/calendar_date.dart';
+import 'package:universal_ccr_checklist/data/db/local_database.dart' as ldb;
+import 'package:universal_ccr_checklist/data/db/manufacture_date.dart';
 import 'package:universal_ccr_checklist/data/format/format_model.dart';
 import 'package:universal_ccr_checklist/data/format/format_values.dart';
 import 'package:universal_ccr_checklist/data/repositories/current_cell_types.dart';
+import 'package:universal_ccr_checklist/platform/notifications/fake_notifications.dart';
+import 'package:universal_ccr_checklist/platform/notifications/notifications.dart';
 import 'package:universal_ccr_checklist/reminders/cell_reminder_plan.dart';
 import 'package:universal_ccr_checklist/reminders/cell_reminders.dart';
 import 'package:universal_ccr_checklist/rules/cell_age.dart';
 import 'package:universal_ccr_checklist/rules/run_input.dart';
 
+import '../data/db/support.dart' show openIn, testFolder;
 import '../rules/support/trial.dart';
 
 /// Invented texts of the reminders, marked with [tag] so that a test can
@@ -24,8 +30,8 @@ class FixtureTexts implements CellReminderTexts {
 
   final String tag;
 
-  /// How many reminders were written with these texts.
-  int written = 0;
+  /// The facts of every reminder written with these texts, in order.
+  final List<CellReminderFacts> written = [];
 
   @override
   String get channelName => 'Fixture channel $tag';
@@ -35,27 +41,32 @@ class FixtureTexts implements CellReminderTexts {
 
   @override
   String title(CellReminderFacts facts) {
-    written++;
+    written.add(facts);
     return 'Fixture title $tag c${facts.cellId} ${short(facts.levelKey)}';
   }
 
   @override
   String body(CellReminderFacts facts) =>
-      'Fixture body $tag ${facts.day} ${facts.level.wire}';
+      'Fixture body $tag ${facts.day} ${facts.level.wire} '
+      'position ${facts.position}';
 }
 
 /// [CurrentCellTypes] that gives [file] (a test changes it to edit a
-/// level), or throws [failure] when it is set.
+/// level), or throws [failure] when it is set. [onRead] runs at each read,
+/// before the answer: a pass reads the cell types after the remembered
+/// reminders and before it takes its steps.
 class FixtureCellTypes implements CurrentCellTypes {
   FixtureCellTypes(this.file);
 
   CellTypesFile file;
   Object? failure;
   int reads = 0;
+  Future<void> Function()? onRead;
 
   @override
   Future<CellTypesFile> asTheyApplyNow() async {
     reads++;
+    await onRead?.call();
     final f = failure;
     if (f != null) throw f;
     return file;
@@ -139,3 +150,208 @@ String describeStep(ReminderStep step) => switch (step) {
 /// The steps of [input], described.
 List<String> plan(ReminderInput input) =>
     planCellReminders(input).map(describeStep).toList();
+
+/// A real database in a temporary folder of this test, with an invented
+/// model, a unit of it, and the two invented cell types of "F" (their keys
+/// are those of test/rules/support/trial.dart), the fake phone, invented
+/// texts and the scheduler, all on the clock [now].
+class Bench {
+  Bench._(
+    this.db, {
+    required this.ct21,
+    required this.ct22,
+    required this.unitId,
+    required this.modelId,
+    required this.now,
+    required this.types,
+  });
+
+  /// Opens a bench at [now] judged with [file] (the invented file "F" by
+  /// default); the unit has the hardware options [options].
+  static Future<Bench> open(
+    DateTime now, {
+    CellTypesFile? file,
+    Set<String> options = const {},
+    bool permitted = true,
+  }) async {
+    final database = await openIn(testFolder());
+    addTearDown(database.close);
+    final modelId = await database.addModel(
+      ldb.NewModel(
+        modelKey: 'fixture-model',
+        name: 'Fixture model',
+        origin: ldb.Origin.created,
+        cellCounts: {2, 3},
+        hardwareOptions: {'trial.O1'},
+      ),
+    );
+    final ct21 = await database.addCellType(
+      typeKey: 'cell-types.CT21',
+      technology: ldb.CellTechnology.galvanic,
+      levels: const [],
+    );
+    final ct22 = await database.addCellType(
+      typeKey: 'cell-types.CT22',
+      technology: ldb.CellTechnology.solidState,
+      levels: const [],
+    );
+    final unitId = await database.addUnit(
+      ldb.NewUnit(
+        modelId: modelId,
+        name: 'Fixture unit',
+        cellCount: 3,
+        hardwareOptions: options,
+      ),
+    );
+    final bench = Bench._(
+      database,
+      ct21: ct21,
+      ct22: ct22,
+      unitId: unitId,
+      modelId: modelId,
+      now: now,
+      types: FixtureCellTypes(file ?? Trial().cellTypes()),
+    );
+    bench.phone.permitted = permitted;
+    return bench;
+  }
+
+  final ldb.LocalDatabase db;
+  final int ct21;
+  final int ct22;
+  final int unitId;
+  final int modelId;
+
+  /// The clock of the phone and of the scheduler.
+  DateTime now;
+
+  final FixtureCellTypes types;
+  late final FakeNotifications phone = FakeNotifications(now: () => now);
+  CellReminderTexts texts = FixtureTexts();
+  late CellReminderScheduler scheduler = newScheduler();
+
+  /// A scheduler on this bench, over [notifications] (the fake phone by
+  /// default).
+  CellReminderScheduler newScheduler({Notifications? notifications}) =>
+      CellReminderScheduler(
+        database: db,
+        cellTypes: types,
+        notifications: notifications ?? phone,
+        texts: () => texts,
+        now: () => now,
+      );
+
+  /// Adds a cell at [position] of [unit] (this unit by default), of the
+  /// type CT21 (CT22 when [solid]), installed on [installed] and made on
+  /// [manufactured].
+  Future<int> addCell({
+    int position = 1,
+    String? installed = '2024-06-01',
+    ManufactureDate? manufactured,
+    bool solid = false,
+    int? unit,
+  }) => db.addCell(
+    ldb.NewCell(
+      unitId: unit ?? unitId,
+      cellTypeId: solid ? ct22 : ct21,
+      position: position,
+      installationDate: installed == null ? null : d(installed),
+      manufactureDate: manufactured,
+    ),
+  );
+
+  /// Every remembered reminder, as `c<cell> <level> <day> <state>`.
+  Future<List<String>> remembered() async => [
+    for (final r in await db.cellNotifications())
+      'c${r.cellId} ${short(r.levelKey)} ${r.nearingStart} ${r.state.name}',
+  ];
+
+  /// The identifiers of the remembered reminders.
+  Future<List<int>> rememberedIds() async => [
+    for (final r in await db.cellNotifications()) r.id!,
+  ];
+
+  /// The pending notifications of the fake phone, each as its key, its day
+  /// and its time.
+  List<String> pendingOnPhone() => [
+    for (final n in phone.scheduled)
+      '${n.content.key.value} ${n.day} '
+          '${n.time.hour.toString().padLeft(2, '0')}:'
+          '${n.time.minute.toString().padLeft(2, '0')}',
+  ];
+
+  /// The keys of the notifications in the shade of the fake phone.
+  List<int> shade() => [for (final n in phone.shown) n.key.value];
+}
+
+/// [Notifications] that passes every call to [inner] and writes it down.
+/// [beforeCall] runs before each call that changes the phone, with the call
+/// as written down (a test reads the database at that moment);
+/// [afterIsPermitted] runs after each answer of isPermitted (a test uses it
+/// to take the permission away during a pass).
+class RecordingNotifications implements Notifications {
+  RecordingNotifications(this.inner);
+
+  final FakeNotifications inner;
+  final List<String> calls = [];
+  void Function()? afterIsPermitted;
+  Future<void> Function(String call)? beforeCall;
+
+  Future<void> _note(String call) async {
+    calls.add(call);
+    await beforeCall?.call(call);
+  }
+
+  @override
+  Future<void> start() {
+    calls.add('start');
+    return inner.start();
+  }
+
+  @override
+  Future<bool> isPermitted() async {
+    calls.add('isPermitted');
+    final answer = await inner.isPermitted();
+    afterIsPermitted?.call();
+    return answer;
+  }
+
+  @override
+  Future<bool> askPermission() async {
+    await _note('askPermission');
+    return inner.askPermission();
+  }
+
+  @override
+  Future<ScheduleOutcome> schedule(ScheduledNotification notification) async {
+    await _note('schedule ${notification.content.key.value}');
+    return inner.schedule(notification);
+  }
+
+  @override
+  Future<ShowOutcome> show(NotificationContent content) async {
+    await _note('show ${content.key.value}');
+    return inner.show(content);
+  }
+
+  @override
+  Future<void> cancel(NotificationKey key) async {
+    await _note('cancel ${key.value}');
+    return inner.cancel(key);
+  }
+
+  @override
+  Future<void> cancelAll() async {
+    await _note('cancelAll');
+    return inner.cancelAll();
+  }
+
+  @override
+  Future<List<PendingNotification>> pending() {
+    calls.add('pending');
+    return inner.pending();
+  }
+
+  @override
+  Stream<NotificationTouch> get touches => inner.touches;
+}
