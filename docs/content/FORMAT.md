@@ -1,6 +1,17 @@
 # Content sheets: where they are and how they are written
 
-Format version 2, of 2026-12-05, corrected on 2026-12-05 after a trial on the hardest items of the real printed forms, a review of the first script and the decisions of the main session that followed. Not used for a sheet yet: it stays version 2 until a sheet uses it. It replaces version 1, which three reviews found insufficient.
+Format version 3, of 2026-12-06. It grows version 2 (2026-12-05, corrected the same day after a trial on the hardest items of the real printed forms, a review of the first script and the decisions of the main session that followed) for the answers of Arnaud on the Sidewinder sheet: decision D47 of [docs/step-7/decisions.md](../step-7/decisions.md), mapped in [docs/step-7/reviews/format-growth-1/map.md](../step-7/reviews/format-growth-1/map.md). Version 3 adds:
+
+- a unit that follows the Metric or Imperial setting, `m or ft` and `kg or lb`, on a typed number only ("Values and their limits");
+- the type `hours and minutes`, and the type `cell age from installation`, a value that the application fills and the diver never types ("Values and their limits");
+- the types that a part can hold, a list of their own (`HOLDS`, "Tables of keys");
+- a limit that decides its side while the value exactly on its number stays a question: `at ? (Qn) or above`, `at ? (Qn) or below` ("Limits");
+- the limits and the printed limits of a column of a worksheet that has a definition ("Worksheets");
+- a placeholder that names a value of a header of the same list ("Blanks in a sentence");
+- a removed block named by an answered question, and the words of Arnaud on a removed block ("Who may change a sheet", "Questions");
+- check 29 (`limit-unit`): a limit is in the unit of what it judges.
+
+A sheet says `Format: 3`; check 5 refuses any other number. Version 2 replaced version 1, which three reviews found insufficient.
 
 `tools/content/sheet.py` checks a sheet against this document. The section "What the script checks" is its specification: each numbered check is a function of the script, each part of a check (written `part-name` after its sentence) is one kind of failure the script prints, and each part has a test in `tools/content/tests` that fails when the part is removed. `tools/check.sh` runs the tests and checks every sheet of `docs/content/`.
 
@@ -39,6 +50,8 @@ Who may change a sheet:
 | Before Arnaud's first answer: every `Arnaud:` line is empty | Everything, except the `Arnaud:` lines, the `History:` lines and the part `## Validation`. | The same. |
 | After his first answer, not sealed | Only what its task names, and only in blocks whose `Arnaud:` line is empty. It adds a row only to a list whose `Arnaud:` line is empty. For any other block it reports the change needed. | Copies his answers. Before a block with a filled `Arnaud:` line changes, moves his words to a `History:` line and empties the `Arnaud:` line. Does the same on a list before a row of it is added, removed or moved. |
 | Sealed | Nothing. It reports the change needed. | See "Changing a sealed sheet". |
+
+**A block removed after his answer** (decision D47 (13), (14)): when a block is removed because Arnaud answered that it is the same as another row (it is merged into that row), the main session first moves his words on the `Arnaud:` line of the removed block, and his `History:` lines, to `History:` lines of the row it is merged into, in the form of "The `Arnaud:` line and `History:`", saying what changed: `- History: 2026-12-06, row R12 removed and merged into this row (Q42), Arnaud: "…"`. Its identifier then goes to `Removed` in the head. A question that he answered keeps the removed identifier in its `About` (see "Questions").
 
 Arnaud may change anything at any time. The `domain-checker` changes nothing. No agent writes, changes or removes an `Arnaud:` line, a `History:` line or the part `## Validation`.
 
@@ -200,7 +213,7 @@ A sheet is long: a printed step of one line can need twenty lines of keys. Arnau
 python3 -I tools/content/sheet.py view docs/content/<sheet>.md <out.md>
 ```
 
-`view` writes a Markdown file. Its first line says that it is generated and from which sheet. Per list, one table row per row of the sheet: the identifier (a sub-step is marked `↳` once per level under its step), the kind with its tick, role and hardware, the text with its source, what is typed (values, labels, options, columns filled), the limits and durations in plain words, the questions the row raises, and its `Arnaud:` line. Then each worksheet as a table whose columns are its columns, the source items that are not a row, and the questions in two parts: first the questions that are still open, each with its quotes, then the answered ones as a table with his answer. A question is still open there when it is not answered (see "The `Arnaud:` line and `History:`"): its `Arnaud:` line holds no answer and it does not wait for an answered general question, or a `? (Qn)` with its number is still written in a block of the sheet, his own lines included, as `seal` reads them. An answered question is one table line: its identifier, the blocks it is about and his answer; its text and its quotes stay in the sheet. The view holds nothing that is not in the sheet, with one exception: whether a general question that a question waits for is answered, and that answer, are read in `docs/step-7/questions-for-arnaud.md`, so `view` is run from the root of the repository, as `check` is. Nothing ever reads a view back, and an answer is always given on the sheet or in the chat by identifier. `view` refuses to write inside `docs/content/`, so that a view can never be taken for a sheet.
+`view` writes a Markdown file. Its first line says that it is generated and from which sheet. Per list, one table row per row of the sheet: the identifier (a sub-step is marked `↳` once per level under its step), the kind with its tick, role and hardware, the text with its source, what is typed (values, labels, options, columns filled), the limits and durations in plain words, the questions the row raises, and its `Arnaud:` line. Then each worksheet as a table whose columns are its columns, the source items that are not a row, and the questions in two parts: first the questions that are still open, each with its quotes, then the answered ones as a table with his answer. A question is still open there when it is not answered (see "The `Arnaud:` line and `History:`"): its `Arnaud:` line holds no answer and it does not wait for an answered general question, or a `? (Qn)` with its number is still written in a block of the sheet, his own lines included, as `seal` reads them. An answered question is one table line: its identifier, the blocks it is about and his answer; its text and its quotes stay in the sheet. The view holds nothing that is not in the sheet, with one exception: whether a general question that a question waits for is answered, and that answer, are read in `docs/step-7/questions-for-arnaud.md`, so `view` is run from the root of the repository, as `check` is. Nothing ever reads a view back, and an answer is always given on the sheet or in the chat by identifier. `view` refuses to write inside `docs/content/`, so that a view can never be taken for a sheet. The forms of version 3 are said in plain words: a unit by the setting ("in m or ft, as the Metric or Imperial setting says"), a duration in hours and minutes, the age of the cells ("not typed: the application shows the age of each cell from its installation date"), a limit whose side alone is decided ("warning when above … mV (exactly … mV: ? (Q7))"), a placeholder of the value of a header ("shows {V1}, the value of the header R4"), and a removed block in the `About` of an answered question ("R39 (removed)").
 
 ## A unit sheet
 
@@ -212,7 +225,7 @@ The parts come in this order: the head, `## Sources`, `## Model`, the worksheets
 # Content sheet: Sidewinder
 
 - Sheet: unit
-- Format: 2
+- Format: 3
 - Last numbers: L1 S1 R14 V3 Q5 O0 B1 W1 C4 M1 N2
 - Removed: none
 ```
@@ -315,6 +328,18 @@ A worksheet is a table in which the application computes or compares (REQUIREMEN
 - `Label` is what the diver reads. With a `PRINTED` origin that is a `table` address, the script checks that the label equals the title or one cell of that table.
 - With a definition, each column names the part of the definition it shows: `Part: WP1`. What the part holds and how it is computed is in `cell-types.md`, once.
 - With `printed table`, each column defines itself with the keys of a part (`Filled`, `Content`, `Holds`, `Formula`, `Shown`, `Printed limit`, `Limit`, see "The cell types sheet"). A line that the form prints already filled is `Filled: printed`, and its `Content` is the printed text, quoted, with its `PRINTED` origin: a `table` address, so the script checks it against a cell of the table.
+- **With a definition, a column may also carry limits of its own** on the part it shows: a range that the form or the manufacturer's manual of this unit gives for that column, while the definition belongs to every unit (decision D47 (8), (9)). Its `Limit` lines and `Printed limit` lines come after `Part`, as in a column of a printed table, and each `Limit` has its origin (`PRINTED`, `MANUAL`, `ANSWER`, `REQ`, `PROPOSED`). The column may have them only where the diver fills the part: its `Part` and the `Definition` of its worksheet are decided, and the part is `Filled: by the diver` in `cell-types.md` (check 33, `column-limit`). Their unit is the unit of the `Holds` of that part (check 29, `limit-unit`). The levels of the cell type still apply to the same reading; the rules keep the most conservative of the two (REQUIREMENTS.md: "When a checklist gives its own range for a value and the cell type has its own levels, the most conservative of the two applies."). A sentence of a manual that shows the range to the diver is a `note` row with `Parent`, as for any sentence of a manual.
+
+  ```
+  ### Column C1
+  - Label: "MV"
+    - Origin: PRINTED PROTEC table "Linearity Worksheet"
+  - Part: WP1
+    - Origin: PROPOSED
+  - Limit: warning when at ? (Q7) or above … mV
+    - Origin: MANUAL M2
+  - Arnaud:
+  ```
 - **The printed limit of a worksheet line is written in the worksheet, never on a step row:** in its Column block, followed by the `Limit` lines of that column; or, when it compares two columns, in the Worksheet block, followed by the `Rule` lines that compare them. The script refuses a `Printed limit` on a row that has `Value: none` and a `Fills` line.
 - A linearity that no form prints (REQUIREMENTS.md: "Where both readings exist, the linearity is computed.") is a Worksheet block whose labels have the origin `PROPOSED`.
 - `Shows` names a text of `app-texts.md` shown with the worksheet, for example a warning.
@@ -465,6 +490,7 @@ The transcription has `The battery voltage on my computer is ________.`, and the
 - **A printed blank is a placeholder in the `Text` of the row that prints it.** A value has a field of its own, with no placeholder, only when no printed blank stands for it. Blanks printed on a line under a step (a sub-step) are placeholders of that sub-step that name values of the step.
 - A placeholder may be written more than once when several printed blanks are one value that is not `per cell` (the two words of a printed choice).
 - In a `sub-step`, a placeholder may name a value of a row above it, through `Parent`.
+- **Any row may name the value of a header row of the same list** (decision D47 (2)): the header field and the step then show one value, typed once. A step whose printed blank is that header field writes `Value: none` with the origin that says so (check 23), and its placeholder names the value of the header: `- Text: "Check that bailout system is appropriate for the planned dive depth of {V1}"`, where `V1` is the `Value` of a header row of its list. A value of a header of another list, or of any other row, is refused (check 18).
 - A text made of several printed cells (the transcriptions write the cell boundary as ` | `) is written cell by cell, one `Text` line per cell, in order. The script joins the lines with ` | ` before it compares.
 
 The format does not decide whether the application shows a field inside the sentence or under it, nor where a field of a cell that the form does not print (a fourth cell when the form prints three blanks) stands: that is a question for Arnaud on the sheet.
@@ -511,13 +537,18 @@ A row has no `Role` line, or one line per role: a step that holds two tests has 
 | `date` | date | `none` |
 | `cell millivolts in air`, `cell millivolts in oxygen` | cell value | `mV` |
 | `battery B1` | battery value, for the battery B1 of the Model part | `V` or `%` |
+| `hours and minutes` | a duration typed in hours and minutes (decision D47 (5)) | `none` |
+| `cell age from installation` | the age of each cell from its installation date, shown by the application, never typed (decision D47 (6)) | `months` or `years` |
 | any type with `per cell` | cell value | as above |
 | `Value: none`, no `Fills` line | tick | |
 | a `Fills` line, with `Value: none` or with values | worksheet, beside the values if any | |
 
-- **`per cell`** means one value per cell of the unit, in the order of the dive computer (REQUIREMENTS.md: "The cells are entered in the order of the dive computer."). The number of cells comes from the unit, never from the sheet. The two millivolt types are always `per cell`. `number` and `date` may be.
+- **`per cell`** means one value per cell of the unit, in the order of the dive computer (REQUIREMENTS.md: "The cells are entered in the order of the dive computer."). The number of cells comes from the unit, never from the sheet. The two millivolt types and `cell age from installation` are always `per cell`. `number` and `date` may be. `choice`, `text`, `battery` and `hours and minutes` never are.
 - **`required` or `optional`** is about the value. It is separate from `Step`, which is about the tick.
+- **`filled by the application`** takes the place of `required` or `optional` on a `cell age from installation`, and only there: the application shows the age of each cell under the row, from the installation date of the cell, and the diver types nothing (Arnaud's answer Q11 of the Sidewinder sheet; decision D47 (6), (7)). It is never required. Its limits are `none` or `? (Qn)`: the age is judged by the levels of quantity `age from installation` of the cell types, never a second time. Example: `- Value V5: cell age from installation, months, filled by the application, per cell`.
+- **`hours and minutes`** is a duration typed as hours and minutes, with no unit of the list (`none`): `- Value V15: hours and minutes, none, optional`. Its limits are `none` or `? (Qn)`.
 - **The units** are a closed list. A unit that is not on it is written `? (Qn)`; the list grows only with a new version of this format.
+- **A unit that follows the Metric or Imperial setting** is one of the two words of the second table below, in place of a unit, on a value of type `number` only (decision D47 (2) to (4)). The application shows and types the number in the unit of the setting. These words are never written in a limit, a level, a part, a general rule or a tolerance (check 4, `grammar`); a limit of such a value in a unit of the list is refused (check 29, `limit-unit`). Example: `- Value V1: number, m or ft, required`.
 
 | Unit | A sentence of REQUIREMENTS.md that uses it |
 |---|---|
@@ -530,6 +561,11 @@ A row has no `Role` line, or one line per role: a step that holds two tests has 
 | `h` | "The offer appears after 6 hours by default" |
 | `months` | "The limit is 12 months from the date of installation by default" |
 | `years` | "we start with a 5 year limit" |
+
+| Unit by the setting | Metric | Imperial | Its source |
+|---|---|---|---|
+| `m or ft` | m | ft | REQUIREMENTS.md: "the Imperial setting only changes depths to feet" |
+| `kg or lb` | kg | lb | Arnaud's answer Q9 (a) of the Sidewinder sheet, "by the Metric/Imperial setting", for the weight; REQUIREMENTS.md is to follow it after his yes (decision D46 (h)) |
 
 Each value has a `Label` line: the text the diver reads beside the field, with its origin, `none` when the field has no label of its own, or `? (Qn)`. A header row has no `Label` line: its `Text` is the label. A `choice` has one `Option` line per option, each a quoted text with its origin, or `? (Qn)`:
 
@@ -562,10 +598,14 @@ The printed words and the machine form are two lines.
 | `at or below` | smaller than the number, or equal to it. |
 | `above` | larger than the number. The number itself does not raise it. |
 | `at or above` | larger than the number, or equal to it. |
+| `at ? (Qn) or below` | smaller than the number; whether the number itself raises it is the question Qn. |
+| `at ? (Qn) or above` | larger than the number; whether the number itself raises it is the question Qn. |
 
+The two last words decide the side of a limit while the value exactly on its number stays a question (decision D47 (10)): an answer or a source that says "above 13" without saying whether 13 itself is inside. Writing the whole word `? (Qn)` would leave the side open too, and nothing would be judged. Example: `- Limit V1: warning when at ? (Q7) or above … mV`. A `Rule` has no such word.
 - The level is `info`, `warning` or `critical` (REQUIREMENTS.md: "there are three levels, info (in blue for example), warning (in orange) and critical warning (in red)").
 - A range is two lines, one per end. Each end then has its own word and its own origin.
 - **A centre and a tolerance printed as such** ("9.5 ± 0.5 bar") is one line, so that the two numbers on the sheet are the two printed numbers: `<level> when more than <tolerance> from <centre>` (a value exactly at the tolerance is inside), or `<level> when <tolerance> or more from <centre>` (a value exactly at the tolerance raises the level). The two units are the unit of the value. While the choice of the two is not decided, it is `? (Qn)`: `<level> when ? (Q4) <tolerance> from <centre>`. Nothing is computed from the printed numbers.
+- **The unit of a limit is the unit of what it judges** (decision D47 (12); check 29, `limit-unit`): the unit of its value, of the `Holds` of its part or column, or, on a column that shows a part, of the `Holds` of that part in `cell-types.md`. On a value or a part without unit (`none`), or whose unit follows the setting, a limit in a unit of the list is refused. A limit with a number on a value of type `choice`, `text`, `date`, `hours and minutes` or `cell age from installation` is refused by the generator (docs/step-7/checklist-format.md, "What the generator refuses"): their limits are `none` or `? (Qn)`.
 - **A limit printed in two units** is written in the unit of its value. The other printed figure stays in the text of the `Printed limit` line. If no sentence of REQUIREMENTS.md or of a source converts one unit into the other, the limit is `? (Qn)`.
 - **The drafter never turns a printed limit round by guessing.** A form prints a sign or a word beside a number, for example "(>1.25V)". The machine form needs the side that raises the level. If no source says which values raise the level, or whether the printed number itself does, that part is `? (Qn)`. A question about the side of every printed limit is a general question (see "Questions that concern every unit").
 - Each part of the line may be `? (Qn)`: the level, the word, the number, the unit.
@@ -675,7 +715,7 @@ Numbered once, never renumbered. An answered question stays in the sheet with it
 - Arnaud:
 ```
 
-`About` lists the blocks the question is about, by identifier (`Model` for the Model part, the key for a Source block), and may add values. `Quote` sub-lines give the sentences the question rests on; they are written and checked like origins, without `PROPOSED`. Once a question is answered, its quotes are a record of what Arnaud was asked and are never rewritten: when REQUIREMENTS.md is corrected afterwards, often by that very answer, a `REQ` quote of an answered question that is not found there is an `info` line of `check`, not a failure. Answered has here the meaning of "The `Arnaud:` line and `History:`": his answer, or the answer of the general question it waits for, and no `? (Qn)` with its number left in the sheet. A `REQ` quote of an open question, and every `REQ` origin, must still be found. The script cannot tell a sentence that was corrected from one that was never in REQUIREMENTS.md: the `domain-checker` compares each such info line with the file as it was when the question was answered (`git log -p -- REQUIREMENTS.md`). `Waits for` names a question of `docs/step-7/questions-for-arnaud.md` (see "Questions that concern every unit").
+`About` lists the blocks the question is about, by identifier (`Model` for the Model part, the key for a Source block), and may add values. A block removed after Arnaud answered the question stays in its `About`, since the question is the record of what he was asked: an answered question may name an identifier listed in `Removed`. A question that is still open never does: it would ask him about a block he can no longer read (check 36, `about-removed`; decision D47 (13), (14)). `Quote` sub-lines give the sentences the question rests on; they are written and checked like origins, without `PROPOSED`. Once a question is answered, its quotes are a record of what Arnaud was asked and are never rewritten: when REQUIREMENTS.md is corrected afterwards, often by that very answer, a `REQ` quote of an answered question that is not found there is an `info` line of `check`, not a failure. Answered has here the meaning of "The `Arnaud:` line and `History:`": his answer, or the answer of the general question it waits for, and no `? (Qn)` with its number left in the sheet. A `REQ` quote of an open question, and every `REQ` origin, must still be found. The script cannot tell a sentence that was corrected from one that was never in REQUIREMENTS.md: the `domain-checker` compares each such info line with the file as it was when the question was answered (`git log -p -- REQUIREMENTS.md`). `Waits for` names a question of `docs/step-7/questions-for-arnaud.md` (see "Questions that concern every unit").
 
 ## The cell types sheet
 
@@ -746,7 +786,7 @@ A definition has one Part block per thing noted or computed for each sensor (REQ
 
 - `Filled` is `by the diver`, `by the application`, or `printed` for a line that the form prints already filled.
 - `Content`, only with `printed` and always with it, is the printed text, quoted, with its origin.
-- `Holds` says what the part is: a type and a unit as for a value, and `required` or `optional` when the diver fills it. One more type exists here: `linearity`, the result that the levels of quantity `linearity` judge. A `linearity` holds the quotient of its formula and is shown as a percentage (REQUIREMENTS.md: "The coefficient is shown as a percentage with 2 decimals"): its limit is written in `%`. A part that is not `printed` has `Holds`.
+- `Holds` says what the part is: a type and a unit, and `required` or `optional` when the diver fills it. Its types are a list of their own (`HOLDS_TYPE`, decision D47 (18)): `number`, `text`, `date`, the two millivolt types, and `linearity`, the result that the levels of quantity `linearity` judge. A part never holds a `choice`, a battery, a duration in hours and minutes or the age of a cell, and its unit is never one that follows the setting. A `linearity` holds the quotient of its formula and is shown as a percentage (REQUIREMENTS.md: "The coefficient is shown as a percentage with 2 decimals"): its limit is written in `%`. A part that is not `printed` has `Holds`.
 - `Formula`, when the application fills the part and only then, is `<identifier> divided by <identifier>` or `<identifier> divided by <number>`. No other operation exists (REQUIREMENTS.md: "A general formula editor is not wanted for now").
 - `Shown` is `<whole number> decimals, <cut | rounded>`, or `? (Qn)`. A part filled by the application always has it.
 - `Limit` as in a Level block. In a Column of a printed table, a `Printed limit` line comes before the `Limit` lines it decides.
@@ -856,7 +896,7 @@ Between the two seals the sheet is a draft again: `check` passes and prints an `
 
 ## What the script checks
 
-`python3 -I tools/content/sheet.py check docs/content/<sheet>.md` runs every check below and prints one line per failure: the file, the line, the number of the check and its part (`check 4.empty-quote`), the block, and what is wrong. Its exit code is 0 only when no check fails. It writes nothing. It also prints `info` lines, which fail nothing, and `not checked` lines (checks 9 and 31).
+`python3 -I tools/content/sheet.py check docs/content/<sheet>.md` runs every check below and prints one line per failure: the file, the line, the number of the check and its part (`check 4.empty-quote`), the block, and what is wrong. Its exit code is 0 only when no check fails. It writes nothing. It also prints `info` lines, which fail nothing, and `not checked` lines (checks 9, 29, 31 and 33).
 
 In every check, "the text of an address" is the string the address names (see "Source addresses"), with the backticks of the transcription removed. In a transcription, a quoted string runs from a double quote to the next one.
 
@@ -868,7 +908,7 @@ In every check, "the text of an address" is the string the address names (see "S
 2. Every line is empty, a heading, a key line or a sub-line (`line`). A sub-line comes after a key line or after another sub-line (`sub-line`).
 3. Every heading has a form given in this document (`heading`); no key line stands outside a block that has keys (`orphan`). The parts come in the order given for the kind of sheet (`parts`), every block is in its part (`outside-part`), the Quote blocks follow the Source blocks (`quote-order`) and the Battery blocks follow the Option blocks (`option-order`). Every key is in the table of its block (`unknown-key`) and has an identifier exactly when its table says so (`key-ident`). The keys come in the order of the table (`order`). A key is repeated only where the table says so (`repeated`). Every required key is there (`required`). A sub-line stands only under a key that allows it (`sub-line`), and a `Hardware` sub-line comes before the `Origin` sub-lines (`sub-order`). In the value part of a row: a `Label` directly follows its `Value` (`label-after-value`), an `Option` follows the `Label` of its value or another `Option` of it (`option-after-label`), a `Limit` of a value stands among the lines of that value (`limit-in-group`), and no `Value` line follows the printed limits that judge no value or the rules (`value-after-trailing`). A `reminder` list has `Shown after` (`shown-after`). An N block that cites a whole item has `Printed` (`n-printed`). A part that is not `printed` has `Holds` (`holds`). A general rule has `Kind` exactly when it has `Default for` (`grule-kind`). `Rule` and `Printed limit` stand in a Worksheet block only with `printed table` (`rule-printed-table`). Each placeholder of an application text has its `Placeholder` line (`placeholder-missing`), and each `Placeholder` line names a placeholder of the text (`placeholder-extra`).
 4. Every value has the grammar of its table (`grammar`). Outside the free text keys: a line has at most one quoted string, from its first to its last double quote, and nothing follows it (`after-quote`); a quoted string is not empty (`empty-quote`) and is not only an ellipsis (`ellipsis`); every `?` outside the quoted string starts ` ? (Q<number>)` (`question-mark`). Every `Origin` and `Quote` sub-line has a form of the table of origins (`origin-grammar`), a `Quote` is never `PROPOSED` (`quote-proposed`), and `part` is written only on `Source` and `Item` lines (`part-only-citing`). A `Hardware` sub-line has its grammar (`hardware-sub`). The two units of a tolerance are the same (`tolerance-units`). The unit of a level is a unit of its quantity (`level-unit`). A level of quantity `linearity` cites its part, and only it does (`level-linearity`). `Last numbers` gives the codes of the sheet in their order (`last-numbers`).
-5. `Sheet` is `cell types` in `cell-types.md`, `application texts` in `app-texts.md` and `unit` in any other sheet (`sheet`). `Format` is `2` (`format`). `Version` is in the head of `cell-types.md` and `app-texts.md`, and not in the head of a unit sheet (`version`).
+5. `Sheet` is `cell types` in `cell-types.md`, `application texts` in `app-texts.md` and `unit` in any other sheet (`sheet`). `Format` is `3` (`format`). `Version` is in the head of `cell-types.md` and `app-texts.md`, and not in the head of a unit sheet (`version`).
 
 **Identifiers**
 
@@ -887,7 +927,7 @@ In every check, "the text of an address" is the string the address names (see "S
 15. A row has `new` alone (`new-alone`), or one or more lines with an address, of which at most one is `as printed` (`as-printed-once`). A Quote block is cited `as printed` only (`manual-status`). Each `changed`, `merged` or `? (Qn)` line that cites a whole item is followed by its `Printed` line (`printed-follows`). A row with a `changed`, `merged` or `new` line has a `Why` with at least one origin (`why`); for `merged`, one of them is a `REQ` or an `ANSWER` (`merged-origin`). A `reminder` row of a `checklist` list, and a `note` that cites an item, have a `Why` with an origin (`why-kind`).
 16. For each `Document`, `Revision`, `Name`, `Title`, `Label`, `Option`, `Content` and, in `app-texts.md`, `Text` that is a quoted text: it has at least one origin (`no-origin`). If none is `PROPOSED`, the text equals the text of one of its `PRINTED` or `MANUAL` origins, or is found in the quote of one of its `REQ` origins (`not-found`); with a `PRINTED` origin that is a `table` address, the text equals the title of the table or one of its cells, the spaces at both ends of a cell removed. A text that equals a cell of a table of its source is cited by its `table` address (`table-cell`). A text with `PROPOSED` and a `PRINTED` origin whose text differs has a `REQ` or `ANSWER` origin (`changed-reason`).
 17. Every origin and every `Quote` sub-line passes the check of its kind (table of "Origins"): `req`, `req-short`, `answer-plan`, `default-plan`, `answer-q`, `general`, `history`, `answer-key`, `printed` (which also fails on a source without transcription), `manual`. An origin is present where the tables ask for one and no other check names it (`needed`); `Kept: no` has a `REQ` or an `ANSWER` (`kept-no`). A whole `? (Qn)` has no origin (`origin-on-qm`).
-18. Every placeholder of a `Text` is a value or a column (`form`). A value placeholder names a value of the row, or of a row above it through `Parent` for a `sub-step` (`value`). `{V7.2}` names a value that is `per cell` (`per-cell`), and a value that is `per cell` is always written with its cell (`per-cell-index`). A column placeholder names a column of a `Fills` line of the row or of a row above it (`column`).
+18. Every placeholder of a `Text` is a value or a column (`form`). A value placeholder names a value of the row, of a row above it through `Parent` for a `sub-step`, or of a header row of the list of the row (`value`). `{V7.2}` names a value that is `per cell` (`per-cell`), and a value that is `per cell` is always written with its cell (`per-cell-index`). A column placeholder names a column of a `Fills` line of the row or of a row above it (`column`).
 
 **Nothing dropped**
 
@@ -903,18 +943,18 @@ In every check, "the text of an address" is the string the address names (see "S
 25. Every `step` row has `Step`, `Value`, `Limit`, `Duration` and `Hardware` (`missing`).
 26. `Parent` names a row of the same section that comes before (`parent`). Every `sub-step` has one (`no-parent`). A `sub-step` whose top parent is a `step` has `Step` (`step-missing`); any other `sub-step` has none (`step-extra`).
 27. A `sub-step` whose `Step` is `none` or `? (Qn)` has no `Role`, `Value`, `Label`, `Option`, `Printed limit`, `Limit`, `Rule`, `Printed duration` or `Duration` line (`tick-key`); it may have `Fills`. A `sub-step` whose `Step` is `mandatory` or `optional` has what check 25 asks of a step (`like-step`).
-28. Values. A row has `Value: none`, or `Value: ? (Qn)`, or `Value` lines with identifiers, never a mix (`mix`). Each value has one `Label` line (`label-count`), except on a `header` row, where it has none (`header-label`), and no row has the `Label` of a value of another row (`label-other-row`). A `choice` has two `Option` lines or more (`choice-options`); no other type has one (`options-not-choice`). The unit is one that the table of types allows (`unit`). The two millivolt types are `per cell` (`mv-per-cell`); `choice`, `text` and `battery` never are (`never-per-cell`). A `header` row has a `Value` line only with `Field: other` (`header-value`), and then exactly one (`header-one-value`).
-29. Limits. A row with `Value: none` or `Value: ? (Qn)` has one `Limit: none` or `Limit: ? (Qn)`, or exactly one after each `Printed limit` line, and no `Limit` with an identifier (`plain-limit`). Otherwise each value of the row has at least one `Limit` line with its identifier (`value-limit`), and a `Limit` line without identifier stands only directly after a `Printed limit` line (`limit-without-id`). A `Limit` of a value that is neither `none` nor a whole `? (Qn)` has an origin (`limit-origin`). A `header` row never has a `Limit`, `Rule` or `Duration` line (`header`).
+28. Values. A row has `Value: none`, or `Value: ? (Qn)`, or `Value` lines with identifiers, never a mix (`mix`). Each value has one `Label` line (`label-count`), except on a `header` row, where it has none (`header-label`), and no row has the `Label` of a value of another row (`label-other-row`). A `choice` has two `Option` lines or more (`choice-options`); no other type has one (`options-not-choice`). The unit is one that the table of types allows (`unit`); a unit that follows the setting stands on a value whose type is decided (`setting-unit`). The two millivolt types are `per cell` (`mv-per-cell`); `choice`, `text`, `battery` and `hours and minutes` never are (`never-per-cell`); `cell age from installation` always is (`age-per-cell`). `filled by the application` is the third word of a `cell age from installation`, and that type has no other (`filled-by-application`). A `header` row has a `Value` line only with `Field: other` (`header-value`), and then exactly one (`header-one-value`).
+29. Limits. A row with `Value: none` or `Value: ? (Qn)` has one `Limit: none` or `Limit: ? (Qn)`, or exactly one after each `Printed limit` line, and no `Limit` with an identifier (`plain-limit`). Otherwise each value of the row has at least one `Limit` line with its identifier (`value-limit`), and a `Limit` line without identifier stands only directly after a `Printed limit` line (`limit-without-id`). A `Limit` of a value that is neither `none` nor a whole `? (Qn)` has an origin (`limit-origin`). A `header` row never has a `Limit`, `Rule` or `Duration` line (`header`). The unit of a `Limit` is the unit of what it judges: the unit of its value, of the `Holds` of a part or of a column of a printed table, or of the `Holds` in `cell-types.md` of the part that a column shows; a unit that is `? (Qn)` on either side is not compared, nor are the two units of a tolerance that differ (check 4, `tolerance-units`) (`limit-unit`). When `cell-types.md` does not exist yet, the script prints "not checked" for the limits of a column that shows a part.
 30. Rules. Every rule that is not a whole `? (Qn)` has an origin (`origin`). On a row, both identifiers are values (`values`) and the rule is on the row of the first one (`first-row`). In a Worksheet block, both are columns of that worksheet (`columns`).
 31. Durations and roles. Each `Role` has an origin (`role-origin`). `Step: optional` has an origin (`optional-origin`). A row with `Role: pre-breathe` does not have `Step: mandatory` (`pre-breathe`). `maximum` never comes with `keep going yes` (`max-keep-going`). A `Duration` that is neither `none` nor a whole `? (Qn)` has an origin (`duration-origin`). `default` needs a `Role` `negative check` or `positive check` on the row (`default-role`); `cell-types.md` has exactly one General rule block whose `Default for` is that role (`default-rule`), and when its `Kind` is `maximum` the line does not say `keep going yes` (`default-keep-going`); when `cell-types.md` does not exist yet, the script prints "not checked" for the line and does not fail. A `step` row, and a `sub-step` with its own tick, has one `Duration` line without `, for <role>` (`single-for`); or several, each ending with `, for <role>`, each for a different `Role` line of the row (`for-role`).
 32. Hardware. Each `Hardware` of a row, as a key or as a sub-line, that names an option names an option of the Model part (`option`).
-33. Worksheets. Each `Fills` names a worksheet (`fills-worksheet`) and columns of that worksheet (`fills-column`); two `Fills` lines of a row name two worksheets (`fills-twice`). Each column is named by at least one `Fills` line of the sheet, unless it is `printed` (`unfilled`). A column has `Part` when the worksheet has a definition (`part-missing`), or `Filled` and `Holds` when it is a `printed table` (`own-missing`), never both (`part-and-own`). A part filled `by the application` has a `Formula`, and no other part has one (`formula`); it has `Shown` (`shown`). A part has `Content` exactly when it is `printed` (`content`). A `worksheet` row names a worksheet (`worksheet-row`). A row with `Value: none` and a `Fills` line has no `Printed limit` (`fills-printed-limit`).
+33. Worksheets. Each `Fills` names a worksheet (`fills-worksheet`) and columns of that worksheet (`fills-column`); two `Fills` lines of a row name two worksheets (`fills-twice`). Each column is named by at least one `Fills` line of the sheet, unless it is `printed` (`unfilled`). A column has `Part` when the worksheet has a definition (`part-missing`), or `Filled` and `Holds` when it is a `printed table` (`own-missing`), never both (`part-and-own`); the `Printed limit` and `Limit` lines of a column with `Part` are not keys of its own, unless its worksheet is a `printed table`. A column with `Part` has `Limit` lines only when its `Part` and the `Definition` of its worksheet are decided and the part is `Filled: by the diver` in `cell-types.md` (`column-limit`); when `cell-types.md` does not exist yet, the script prints "not checked". A part filled `by the application` has a `Formula`, and no other part has one (`formula`); it has `Shown` (`shown`). A part has `Content` exactly when it is `printed` (`content`). A `worksheet` row names a worksheet (`worksheet-row`). A row with `Value: none` and a `Fills` line has no `Printed limit` (`fills-printed-limit`).
 34. Place. For each list and each source: take the rows of the list that have no `Place` line, in the order of the file, and for each the first `as printed` or `changed` line that cites an item of that source. From one row to the next, the items never go back in the order of the transcription (`order`). `Place: moved` has an origin (`moved-origin`).
 35. Lists. Each list has at least one section (`no-section`) and each section at least one row (`empty-section`). The one section of a list does not repeat the title of the list (`one-section-title`). `Made from` names Source blocks (`made-from-source`), and every source that a row of the list cites is in it (`made-from-cited`). `Shown after` is on `reminder` lists only (`shown-after-kind`) and names `checklist` lists (`shown-after-list`). `Cells by default` is one of `Cells allowed` (`cells-default`).
 
 **Questions and answers**
 
-36. For every `? (Qn)` of a block (outside quoted strings; anywhere in a free text line; never in `Question`, `Arnaud` and `History` lines) and every question named in a `Questions` line: the block Qn exists (`missing-q`) and its `About` names the block (`about`). A `Questions` line does not name a question that a `? (Qn)` of the block already shows (`questions-and-marker`). Every identifier of an `About` exists (`about-exists`). `Waits for` names a question of `docs/step-7/questions-for-arnaud.md` (`waits-for`).
+36. For every `? (Qn)` of a block (outside quoted strings; anywhere in a free text line; never in `Question`, `Arnaud` and `History` lines) and every question named in a `Questions` line: the block Qn exists (`missing-q`) and its `About` names the block (`about`). A `Questions` line does not name a question that a `? (Qn)` of the block already shows (`questions-and-marker`). Every identifier of an `About` exists (`about-exists`), or is listed in `Removed` and its question is answered (`about-removed`). `Waits for` names a question of `docs/step-7/questions-for-arnaud.md` (`waits-for`).
 37. Each `Arnaud:` line of a block that is not a question is empty, `ok (<date>)`, `ok (chat, <date>)` with a real date, or other words that do not start with `ok (` (`ok-date`). A block that holds a `? (Qn)` has no `ok` (`ok-with-marker`). Each `History:` line has the form given in "The `Arnaud:` line and `History:`" (`history-form`), and comes before the `Arnaud:` line of its block (`history-after`).
 
 **The seal**
@@ -956,16 +996,20 @@ Shared grammar:
 NUMBER   = digits; or digits, a point and digits that do not end with 0; no 0 in front of a whole number but 0 itself
 DATE     = YYYY-MM-DD
 UNIT     = mV | V | bar | % | s | min | h | months | years
+SETTING  = m or ft | kg or lb                                         (a unit by the Metric or Imperial setting)
 LEVEL    = info | warning | critical
 WORD     = below | at or below | above | at or above
-LIMIT    = LEVEL when WORD NUMBER UNIT
+LIMIT    = LEVEL when (WORD | at QM or above | at QM or below) NUMBER UNIT
          | LEVEL when (more than | QM) NUMBER UNIT from NUMBER UNIT
          | LEVEL when NUMBER UNIT or more from NUMBER UNIT          (each part or QM; the two units are equal)
 ROLE     = negative check | positive check | pre-breathe
 TYPE     = number | choice | text | date | cell millivolts in air
-         | cell millivolts in oxygen | battery B<n>
-VALUE    = TYPE, UNIT or none, required | optional[, per cell]      (each part or QM)
-HOLDS    = TYPE or linearity, UNIT or none[, required | optional]   (each part or QM)
+         | cell millivolts in oxygen | battery B<n> | hours and minutes
+         | cell age from installation
+VALUE    = TYPE, UNIT or SETTING or none,
+           required | optional | filled by the application[, per cell] (each part or QM)
+HOLDS_TYPE = number | text | date | cell millivolts in air | cell millivolts in oxygen | linearity
+HOLDS    = HOLDS_TYPE, UNIT or none[, required | optional]          (each part or QM)
 HARDWARE = always | O<n> | not O<n>
 TEXT     = a double quote, one character or more, a double quote; never only "…" or "..."
 LABEL    = a capital letter and a number, with a point and a number after it if the label has one (F2, N2.12)
@@ -1003,7 +1047,7 @@ Head, in every sheet. Heading: `# Content sheet: <name of the model, or of the s
 | Key | Required | Value |
 |---|---|---|
 | `Sheet` | yes | `unit`, `cell types` or `application texts` |
-| `Format` | yes | `2` |
+| `Format` | yes | `3` |
 | `Version` | in `cell-types.md` and `app-texts.md` only | whole number, 1 or more |
 | `Last numbers` | yes | every code of the sheet with its last number, separated by spaces, in the order of "Identifiers": `L S R V Q O B W C M N` for a unit sheet, `CT LV WD WP GR Q` for `cell-types.md`, `TX Q` for `app-texts.md` |
 | `Removed` | yes | `none`, or identifiers separated by commas |
@@ -1067,6 +1111,7 @@ Column. Heading: `### Column C<n>`, under its worksheet.
 | `Label` | yes | when quoted | quoted text, `none`, or QM |
 | `Part` | when the worksheet has a definition | yes | `WP<n>`, or QM |
 | `Filled`, `Content`, `Holds`, `Formula`, `Shown`, `Printed limit`, `Limit` | when the worksheet is a `printed table` | | as in a Part block; `Printed limit` as in a row, directly followed by its `Limit` lines; `Limit` may then be `none`, with an origin |
+| `Printed limit`, `Limit` | no, repeated; after `Part`, on a column of a worksheet with a definition whose part the diver fills (check 33, `column-limit`) | `Limit`: yes, unless a whole QM | `Printed limit` as in a row, directly followed by its `Limit` lines; `Limit`: `LIMIT`, or QM, or `none` with an origin only directly after a `Printed limit`; in the unit of the part it shows |
 | `Questions`, `History`, `Arnaud` | | | |
 
 List. Heading: `## List L<n>`.
