@@ -226,6 +226,11 @@ TYPE_UNITS = {'number': UNIT[3:-1].split('|') + SETTING_UNITS + ['none'], 'choic
 # application fills (age-per-cell, filled-by-application).
 NEVER_PER_CELL = ('choice', 'text', 'hours and minutes')
 CELL_AGE = 'cell age from installation'
+# The types whose value holds no number that a limit can judge: a limit on such a value is "none" or "? (Qn)",
+# never a limit with a number (check 29, number-limit). The decoder refuses a number in a limit of every type that
+# is not a number, the two cell millivolts or a battery (checklist-format.md, "Values"; decision D50 (a)).
+# tools/content/generate.py imports it.
+NO_NUMBER_TYPES = ('choice', 'text', 'date', 'hours and minutes', CELL_AGE)
 
 # ------------------------------------------------------------------ the parts of each check
 # (check, part) -> what the part refuses. Every failure the script prints names one of these, and the
@@ -302,6 +307,7 @@ PARTS = {
     (18, 'value'): 'a placeholder that names no value of the row, of a row above it or of a header of its list',
     (18, 'per-cell'): 'a cell of a value that is not per cell', (18, 'per-cell-index'): 'a per cell value without its cell',
     (18, 'column'): 'a placeholder of a column that the row does not fill',
+    (18, 'filled-by-application'): 'a placeholder of a value that the application fills',
     (19, 'whole-and-piece'): 'an item cited as a whole and by a piece', (19, 'twice'): 'an item cited as a whole twice',
     (19, 'nowhere'): 'an item cited nowhere', (19, 'left'): 'a piece of an item left on no row and in no N block',
     (20, 'header'): 'a header field cited nowhere', (20, 'sub'): 'a sub-item of a cited item cited nowhere',
@@ -335,6 +341,8 @@ PARTS = {
     (29, 'value-limit'): 'a value without a Limit line', (29, 'limit-without-id'): 'a Limit line without identifier not after a Printed limit',
     (29, 'limit-origin'): 'a Limit of a value without an origin', (29, 'header'): 'a header row with a Limit, Rule or Duration',
     (29, 'limit-unit'): 'a limit in another unit than what it judges',
+    (29, 'number-limit'): 'a limit with a number on a value whose type holds no number',
+    (29, 'setting-limit'): 'a limit with a number on a value whose unit follows the Metric or Imperial setting',
     (30, 'origin'): 'a rule without an origin', (30, 'values'): 'a rule of a row on identifiers that are not values',
     (30, 'first-row'): 'a rule not on the row of its first value', (30, 'columns'): 'a rule of a worksheet not on its columns',
     (31, 'role-origin'): 'a Role without an origin', (31, 'optional-origin'): 'Step: optional without an origin',
@@ -1565,6 +1573,12 @@ class Sheet:
                             self.fail(18, 'value', l.n, r, f'placeholder {{{ph}}} names no value of the row, of the rows above it '
                                                            'or of a header of its list'); continue
                         per_cell = vl.value.endswith(', per cell')
+                        if f', {FILLED_BY_APP}' in vl.value:
+                            # Decision D47 (7): the application shows such a value in a field under the sentence,
+                            # never inside it (FORMAT.md, "Blanks in a sentence"; decision D50 (a)).
+                            self.fail(18, 'filled-by-application', l.n, r, f'{{{ph}}}: {i} is "{FILLED_BY_APP}": '
+                                                                           'it is shown under the sentence, never in it')
+                            continue
                         if m.group(2) and not per_cell: self.fail(18, 'per-cell', l.n, r, f'{{{ph}}}: {i} is not "per cell"')
                         if not m.group(2) and per_cell: self.fail(18, 'per-cell-index', l.n, r, f'{{{ph}}}: {i} is "per cell", write {{{i}.<cell>}}')
                     elif i not in cols:
@@ -1800,7 +1814,9 @@ class Sheet:
                 if l.value != 'none' and not is_qm(l.value) and not self.has_origin(l):
                     self.fail(29, 'limit-origin', l.n, r, f'"Limit {l.ident}" needs an origin')
                 if l.ident in self.values and self.values[l.ident][0] is r:
-                    self._limit_unit(r, l, self.value_unit(self.values[l.ident][1].value), f'{l.ident}')
+                    vline = self.values[l.ident][1].value
+                    if self._limit_unit(r, l, self.value_unit(vline), f'{l.ident}'): continue
+                    self._number_limit(r, l, vline)
         # The limits of a part, of a column of a printed table, and of a column that shows a part of cell-types.md.
         for b in self.by_type.get('part', []) + self.by_type.get('column', []):
             lims = [l for l in b.get('Limit') if re.fullmatch(LIMIT, l.value)]
@@ -1831,16 +1847,35 @@ class Sheet:
 
     def _limit_unit(self, b, l, judged, what):
         """Check 29, limit-unit: the unit of a limit is the unit of what it judges (decision D47 (12)). A unit that is
-        "? (Qn)" on either side is not compared; a tolerance whose two units differ is check 4 (tolerance-units)."""
+        "? (Qn)" on either side is not compared; a tolerance whose two units differ is check 4 (tolerance-units).
+        True when it failed."""
         m = re.fullmatch(LIMIT, l.value)
-        if m is None or judged is None: return
+        if m is None or judged is None: return False
         units = {m.group(g) for g in ('unit', 't1u', 'c1u', 't2u', 'c2u') if m.group(g) is not None and not is_qm(m.group(g))}
-        if len(units) != 1: return
+        if len(units) != 1: return False
         u = units.pop()
         if u != judged:
             self.fail(29, 'limit-unit', l.n, b, f'a limit in {u} of {what}, which holds '
                                                 f'{"a number without unit" if judged == "none" else judged}: '
                                                 'a limit is in the unit of what it judges')
+            return True
+        return False
+
+    def _number_limit(self, r, l, vline):
+        """Check 29, number-limit and setting-limit (decision D50 (a)): a limit with a number, whose unit limit-unit
+        did not refuse (the unit of the value, or "? (Qn)"), on a value that no number can judge."""
+        if re.fullmatch(LIMIT, l.value) is None: return   # "none", "? (Qn)", or check 4
+        m = re.fullmatch(VALUE, vline or '')
+        if m is None: return
+        typ, unit = m.group('type'), m.group('unit')
+        if typ in NO_NUMBER_TYPES:
+            self.fail(29, 'number-limit', l.n, r, f'{l.ident} is a "{typ}", which holds no number that a limit judges: '
+                                                  'its limit is "none" or "? (Qn)"')
+        elif unit in SETTING_UNITS:
+            # No unit can ever be written in this limit: a limit is never in "m or ft" or "kg or lb" (check 4), and
+            # every other unit is not the unit of the value (limit-unit).
+            self.fail(29, 'setting-limit', l.n, r, f'{l.ident} is in {unit}, which follows the Metric or Imperial setting: '
+                                                   'its limit is "none" or "? (Qn)"')
 
     def check_30(self):
         for b in self.rows() + self.by_type.get('worksheet', []):

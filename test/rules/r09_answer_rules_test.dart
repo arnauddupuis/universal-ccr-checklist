@@ -19,6 +19,31 @@ const lin20 =
     'a warning"';
 const lin21 = 'L127: "a value exactly on the tolerance is inside it."';
 const drop = 'L216: "any drop is a warning."';
+const units = 'L37: "the Imperial setting only changes depths to feet."';
+
+/// Rows R12 and R13 added to the list, holding [v12] and [v13], and R12 the
+/// rule `[0]` warning when V12 below V13, or [rule] (decision D50 (b); R9.28
+/// to R9.34).
+void twoValues(Trial t, RowValue v12, RowValue v13, {AnswerRule? rule}) {
+  t.extraRows = [
+    Trial.row(
+      'R12',
+      values: [v12],
+      rules: [
+        rule ??
+            CompareRule(
+              level: const Known(WarningLevel.warning),
+              first: const Known('trial.V12'),
+              side: const Known(LimitSide.low),
+              equalRaises: const Known(false),
+              second: const Known('trial.V13'),
+              sources: src(SourceKind.requirements),
+            ),
+      ],
+    ),
+    Trial.row('R13', values: [v13]),
+  ];
+}
 
 ToleranceRule w2Rule({
   Decided<WarningLevel> level = const Known(WarningLevel.warning),
@@ -392,6 +417,179 @@ void main() {
       },
       [],
       line: r'''| R9.27 | LIN-21 | the same; C5 = 40.0, C6 = 41.5 | none: exactly on the tolerance, no answer raises it (decision D37 (a)) | none |''',
+    ),
+    RuleRow(
+      'R9.28',
+      'MC',
+      units,
+      (t, r) {
+        twoValues(
+          t,
+          Trial.value('V12', ValueType.number, const Known(null)),
+          Trial.value('V13', ValueType.number, const Known(null)),
+        );
+        r.value('R12', 'V12', '4');
+        r.value('R13', 'V13', '5');
+      },
+      ['warning/answersRule/trial.R12#rules[0] @R12.V12'],
+      line: r'''| R9.28 | MC | R12 given V12 and R13 given V13, both `number` with no unit and no unit by the setting, and R12 the rule `[0]` warning when V12 below V13; V12 = 4, V13 = 5 | warning / answersRule / `trial.R12#rules[0]`, comparison, unit null: two values without unit that follow no setting are compared as before (decision D50 (b)) | `warning/answersRule/trial.R12#rules[0] @R12.V12` |''',
+    ),
+    RuleRow(
+      'R9.29',
+      'MC',
+      units,
+      (t, r) {
+        twoValues(
+          t,
+          Trial.value(
+            'V12',
+            ValueType.number,
+            const Known(null),
+            unitBySetting: UnitBySetting.depth,
+          ),
+          Trial.value(
+            'V13',
+            ValueType.number,
+            const Known(null),
+            unitBySetting: UnitBySetting.depth,
+          ),
+        );
+        r.value('R12', 'V12', '4');
+        r.value('R13', 'V13', '5');
+      },
+      ['warning/answersRule/trial.R12#rules[0] @R12.V12'],
+      line: r'''| R9.29 | MC | the same, V12 and V13 both in `m or ft` (`unitBySetting` depth); V12 = 4, V13 = 5 | warning / answersRule / `trial.R12#rules[0]`: two depths follow the same unit of the setting | `warning/answersRule/trial.R12#rules[0] @R12.V12` |''',
+    ),
+    RuleRow(
+      'R9.30',
+      'MC',
+      units,
+      (t, r) {
+        twoValues(
+          t,
+          Trial.value(
+            'V12',
+            ValueType.number,
+            const Known(null),
+            unitBySetting: UnitBySetting.depth,
+          ),
+          Trial.value(
+            'V13',
+            ValueType.number,
+            const Known(null),
+            unitBySetting: UnitBySetting.weight,
+          ),
+        );
+        r.value('R12', 'V12', '4');
+        r.value('R13', 'V13', '5');
+      },
+      ['nj trial.R12#rules[0]/unitsDiffer @R12.V12'],
+      line: r'''| R9.30 | MC | the same, V12 a depth and V13 a weight (`unitBySetting` weight); V12 = 4, V13 = 5 | not judged `trial.R12#rules[0]`, reason `unitsDiffer`, about V12 (decision D50 (b)) | `nj trial.R12#rules[0]/unitsDiffer @R12.V12` |''',
+    ),
+    RuleRow(
+      'R9.31',
+      'MC',
+      units,
+      (t, r) {
+        twoValues(
+          t,
+          Trial.value(
+            'V12',
+            ValueType.number,
+            const Known(null),
+            unitBySetting: UnitBySetting.depth,
+          ),
+          Trial.value('V13', ValueType.number, const Known(null)),
+        );
+        r.value('R12', 'V12', '4');
+        r.value('R13', 'V13', '5');
+      },
+      ['nj trial.R12#rules[0]/unitsDiffer @R12.V12'],
+      line: r'''| R9.31 | MC | the same, V12 a depth and V13 a `number` with no unit and no unit by the setting; V12 = 4, V13 = 5 | not judged `trial.R12#rules[0]`, reason `unitsDiffer`: one follows the setting and the other does not | `nj trial.R12#rules[0]/unitsDiffer @R12.V12` |''',
+    ),
+    RuleRow(
+      'R9.32',
+      'MC',
+      units,
+      (t, r) {
+        twoValues(
+          t,
+          Trial.value(
+            'V12',
+            ValueType.hoursAndMinutes,
+            const Known(null),
+            required: false,
+          ),
+          Trial.value('V13', ValueType.number, const Known(null)),
+        );
+        r.value('R12', 'V12', '4');
+        r.value('R13', 'V13', '5');
+      },
+      ['nj trial.R12#rules[0]/unitsDiffer @R12.V12'],
+      line: r'''| R9.32 | MC | the same, V12 of type `hoursAndMinutes` (no unit) and V13 a `number` with no unit; V12 = 4, V13 = 5 | not judged `trial.R12#rules[0]`, reason `unitsDiffer`: a duration in hours and minutes is no number of another value | `nj trial.R12#rules[0]/unitsDiffer @R12.V12` |''',
+    ),
+    RuleRow(
+      'R9.33',
+      'MC',
+      units,
+      (t, r) {
+        twoValues(
+          t,
+          Trial.value(
+            'V12',
+            ValueType.cellAgeFromInstallation,
+            const Known(FormatUnit.months),
+            required: false,
+            perCell: true,
+          ),
+          Trial.value(
+            'V13',
+            ValueType.number,
+            const Known(FormatUnit.months),
+            perCell: true,
+          ),
+        );
+        r.value('R12', 'V12', '4', cell: 1);
+        r.value('R13', 'V13', '5', cell: 1);
+      },
+      ['nj trial.R12#rules[0]/unitsDiffer @R12.V12 c1'],
+      line: r'''| R9.33 | MC | the same, V12 of type `cellAgeFromInstallation` in months, per cell, and V13 a `number` in months, per cell; V12 = 4 and V13 = 5 about cell 1 | not judged `trial.R12#rules[0]`, reason `unitsDiffer`, about cell 1: the age of a cell is judged by the age levels only, never compared as a number | `nj trial.R12#rules[0]/unitsDiffer @R12.V12 c1` |''',
+    ),
+    RuleRow(
+      'R9.34',
+      'MC',
+      units,
+      (t, r) {
+        twoValues(
+          t,
+          Trial.value(
+            'V12',
+            ValueType.cellAgeFromInstallation,
+            const Known(FormatUnit.months),
+            required: false,
+            perCell: true,
+          ),
+          Trial.value(
+            'V13',
+            ValueType.number,
+            const Known(FormatUnit.months),
+            perCell: true,
+          ),
+          rule: ToleranceRule(
+            level: const Known(WarningLevel.warning),
+            first: const Known('trial.V12'),
+            second: const Known('trial.V13'),
+            distance: Known(n('1')),
+            distanceRaises: const Known(false),
+            unit: const Known(FormatUnit.months),
+            sources: src(SourceKind.requirements),
+          ),
+        );
+        r.value('R12', 'V12', '4', cell: 1);
+        r.value('R13', 'V13', '5', cell: 1);
+      },
+      ['nj trial.R12#rules[0]/unitsDiffer @R12.V12 c1'],
+      line: r'''| R9.34 | MC | the same, the rule of R12 made a tolerance `[0]` warning when V12 more than 1 months from V13 | not judged `trial.R12#rules[0]`, reason `unitsDiffer`, about cell 1: a tolerance in the unit of both answers does not compare the age of a cell either | `nj trial.R12#rules[0]/unitsDiffer @R12.V12 c1` |''',
     ),
   ]);
 }

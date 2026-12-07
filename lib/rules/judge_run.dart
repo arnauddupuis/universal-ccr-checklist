@@ -694,6 +694,17 @@ final class _RunJudge {
       for (final column in worksheet.columns)
         if (column.limits.isNotEmpty) column.id: column.limits,
     };
+    // The same limits by the part each column shows, for a part that the
+    // application fills: they are never judged (rules.md, R14, rule 5).
+    final columnLimitsOfBody = <String, List<(String, Limit)>>{};
+    for (final MapEntry(key: columnId, value: limits) in columnLimits.entries) {
+      final bodyId = bodyOfColumn[columnId];
+      if (bodyId == null) continue;
+      (columnLimitsOfBody[bodyId] ??= []).addAll([
+        for (final (i, limit) in limits.indexed)
+          ('$columnId#limits[$i]', limit),
+      ]);
+    }
 
     // The values typed for each cell, by body.
     final typed = <int, Map<String, RunValue>>{};
@@ -765,7 +776,15 @@ final class _RunJudge {
         continue;
       }
       for (final cell in cells) {
-        _judgeComputed(bodyId, body, bodies, typed[cell]!);
+        _judgeComputed(
+          bodyId,
+          body,
+          bodies,
+          typed[cell]!,
+          columnLimits: filled is Known<FilledBy>
+              ? columnLimitsOfBody[bodyId] ?? const []
+              : const [],
+        );
       }
     }
     for (final (i, rule) in worksheet.rules.indexed) {
@@ -906,12 +925,19 @@ final class _RunJudge {
     return out;
   }
 
+  /// The limits of the part [bodyId] that the application computes, for one
+  /// cell. [columnLimits]: the limits of the columns that show this part,
+  /// keyed by their place; a column limits a part only where the diver
+  /// fills it (decision D47 (8); the decoder refuses the file,
+  /// `columnLimitNotDiverAcross`), so each is "not judged", never dropped
+  /// in silence (decision D50 (c); rules.md, R14, rule 5).
   void _judgeComputed(
     String bodyId,
     PartBody body,
     Map<String, PartBody> bodies,
-    Map<String, RunValue> typed,
-  ) {
+    Map<String, RunValue> typed, {
+    List<(String, Limit)> columnLimits = const [],
+  }) {
     final attached = _attachmentOf(bodyId, bodies, typed);
     if (attached == null) return;
     final limits = _computedLimits(bodyId, body, bodies, attached.cellTypeKey)
@@ -919,7 +945,7 @@ final class _RunJudge {
           (l) => hardwareApplies(l.$2.hardware, input.hardwareOptions) != false,
         )
         .toList();
-    if (limits.isEmpty) return;
+    if (limits.isEmpty && columnLimits.isEmpty) return;
     final computation = computePart(bodyId, bodies, typed);
     final place = _placeOfValue(attached);
     _Order order(WarningCause cause) => _orderOfValue(attached, cause);
@@ -927,7 +953,13 @@ final class _RunJudge {
     final shown = computation is Computed
         ? shownForLimits(computation, body)
         : computation;
-    final checks = <_Check>[];
+    final checks = <_Check>[
+      for (final (key, _) in columnLimits)
+        (
+          key,
+          const LimitUnjudged(Because(NotJudgedReason.partNotFilledByDiver)),
+        ),
+    ];
     for (final (key, limit, type) in limits) {
       if (shown is ComputationNotDone) {
         checks.add((key, LimitUnjudged(shown.why)));
@@ -1061,6 +1093,22 @@ final class _RunJudge {
     return null;
   }
 
+  /// Whether two values of a row measure different things although their
+  /// units are equal (decision D50 (b); rules.md, R9, rule 4): they do not
+  /// follow the same unit of the Metric or Imperial setting (a depth and a
+  /// weight, or one by the setting and the other not), or one of them is a
+  /// duration in hours and minutes or the age of a cell, which no number of
+  /// another value measures.
+  bool _measuresDiffer(RowValue a, RowValue b) =>
+      a.unitBySetting != b.unitBySetting ||
+      _notComparedType(a.type) ||
+      _notComparedType(b.type);
+
+  bool _notComparedType(Decided<ValueType> type) => switch (type.valueOrNull) {
+    ValueType.hoursAndMinutes || ValueType.cellAgeFromInstallation => true,
+    _ => false,
+  };
+
   /// Whether [value] of [row] applies to the unit: a value or a row whose
   /// hardware excludes the unit is not judged, nor any rule that uses it.
   bool _valueApplies(ChecklistRow row, RowValue value) =>
@@ -1139,6 +1187,7 @@ final class _RunJudge {
         second: second,
         firstUnit: firstValue.unit,
         secondUnit: secondValue.unit,
+        measuresDiffer: _measuresDiffer(firstValue, secondValue),
       );
       _emit([(key, check)], WarningCause.answersRule, place, order);
     }
