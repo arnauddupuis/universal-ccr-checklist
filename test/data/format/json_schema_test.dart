@@ -263,6 +263,17 @@ void main() {
     }
   });
 
+  test('the words of the type of a value and of a unit by the setting are '
+      'the words of the decoder (decision D47)', () {
+    final value = (defs['value'] as Map)['properties'] as Map;
+    final type = ((value['type'] as Map)['anyOf'] as List).first as Map;
+    expect(type['enum'], ValueType.values.map((t) => t.wire).toList());
+    expect(
+      (value['unitBySetting'] as Map)['enum'],
+      UnitBySetting.values.map((u) => u.wire).toList(),
+    );
+  });
+
   test('every fixture the decoder accepts is valid under the schema', () {
     final accepted = <Map<String, Object?>>[
       fullModelJson(),

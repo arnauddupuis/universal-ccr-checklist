@@ -30,6 +30,7 @@ import 'r10_failed_step_test.dart' as r10;
 import 'r11_durations_test.dart' as r11;
 import 'r12_confirm_and_record_test.dart' as r12;
 import 'r13_age_dates_test.dart' as r13;
+import 'r14_column_limits_test.dart' as r14;
 import 'support/trial.dart';
 
 /// The files of the tables, each with its main: every file of test/rules
@@ -48,6 +49,7 @@ final tables = <String, void Function()>{
   'r11_durations_test.dart': r11.main,
   'r12_confirm_and_record_test.dart': r12.main,
   'r13_age_dates_test.dart': r13.main,
+  'r14_column_limits_test.dart': r14.main,
 };
 
 final _rowLine = RegExp(r'^\| (R\d+\.\d+) \| ([^|]+?) \|');

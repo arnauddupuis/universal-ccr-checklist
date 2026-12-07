@@ -46,7 +46,7 @@ The section "## M3: Rules and shipped cell types" of `docs/step-5/requirements-c
 |---|---|---|---|
 | PLAT-12 | L37 | statement | 4 |
 | FIELD-35 | L86 | judgement | R10 |
-| FIELD-04 | L87 | statement and judgement | R1, 4 |
+| FIELD-04 | L87 | statement and judgement | R1, 4, R14 |
 | FIELD-39 | L88 | judgement | R1 |
 | FIELD-40 | L88 | judgement | R1 |
 | FIELD-05 | L89 | judgement | R3, 4 |
@@ -73,7 +73,7 @@ The section "## M3: Rules and shipped cell types" of `docs/step-5/requirements-c
 | CELL-33 | L135 | judgement and shipped value | R7, 5 |
 | CELL-07a | L139 | statement | R4, 4 |
 | CELL-07c | L139-142 | statement | R4, 4 |
-| CELL-08 | L143 | judgement | R3 |
+| CELL-08 | L143 | judgement | R3, R14 |
 | CELL-09 | L143 | judgement | R1, R3 |
 | CELL-10 | L144-145 | statement and shipped value | R7, 5 |
 | CELL-11a | L146 | judgement | R7 |
@@ -90,7 +90,7 @@ The section "## M3: Rules and shipped cell types" of `docs/step-5/requirements-c
 | CELL-28 | L151 | judgement | R4, R8 |
 | CELL-29 | L151 | judgement | R4 |
 | CELL-30 | L151 | judgement and shipped value | R4, 5 |
-| CELL-31 | L151 | judgement | R4 |
+| CELL-31 | L151 | judgement | R4, R14 |
 | CELL-32 | L151 | judgement and shipped value | R4, 5 |
 | CELL-34 | L151 | judgement and shipped value | R4, 5 |
 
@@ -233,7 +233,7 @@ A limit of the format has no identifier (handoff, "Before M3 records its first w
 | a level of the cell types file (bound or tolerance) | the level's identifier | `cell-types.LV24` |
 | a limit of a value of the checklist | `<value id>#limits[<i>]` | `trial.V1#limits[0]` |
 | a limit of a part of a worksheet definition (the linearity) | `<part id>#limits[<i>]` | `cell-types.WP24#limits[0]` |
-| a limit of a column of a printed table | `<column id>#limits[<i>]` | `trial.C6#limits[0]` |
+| a limit of a column of a printed table, or of a column with a part (decision D47, R14) | `<column id>#limits[<i>]` | `trial.C6#limits[0]`, `trial.C1#limits[0]` |
 | a rule of a row | `<row id>#rules[<i>]` | `trial.R9#rules[0]` |
 | a rule of a printed table | `<worksheet id>#rules[<i>]` | `trial.W2#rules[0]` |
 | a decision on a printed limit that judges no typed number (`limitsWithoutValue`); only ever "not judged", never recorded | `<row id>#limitsWithoutValue[<i>]` | `trial.R7#limitsWithoutValue[0]` |
@@ -1135,6 +1135,46 @@ The test of each row also walks every day of a window (2019-01-01 to 2027-12-31 
 | R13.35 | M4 | LV21 at the level info, its `numberRaises` undecided (`cell-types.Q53`); GR5 made critical; cell 1 installed 2023-07-31, manufactured 2023-06-05 | the days as R13.10; on the limit date judgeCellAge gives the lower of its two answers, the level info reached, "is it higher?" beside it (R7, decision D37 (c)) | `cell-types.LV21 nearing 2023-12-29 critical; reached not decided (cell-types.Q53) info`; `cell-types.LV22 nearing 2025-03-05 critical; reached 2025-05-05 critical` |
 | R13.36 | M4 | LV21 made "at or below 7 months" with its `numberRaises` undecided (`cell-types.Q53`); cell 1 installed 2023-07-31, manufactured 2023-06-05 | a low side, which REQUIREMENTS.md gives no meaning for an age, is not dated when its edge is open: its last day moves (decision 9.57) | `cell-types.LV21 not dated cell-types.Q53`; `cell-types.LV22 nearing 2025-03-05 warning; reached 2025-05-05 critical` |
 | R13.37 | M4 | LV28 undecided (`cell-types.Q21`, as the draft's LV8); cell 2 installed 2020-02-29, with no manufacture date | present behaviour, not decided (Q2, Q4): a level that the sheet left open is not dated, with its question, also when the cell has no date to count it from (decision D41 (o)); judgeCellAge gives the info of GR7 on every day and says nothing of LV28 (R7, rule 6) | `cell-types.LV27 nearing 2022-12-28 warning; reached 2023-02-28 critical`; `cell-types.LV28 not dated cell-types.Q21` |
+
+### R14. The limits of a column of a worksheet with a definition
+
+**Requirements:** CELL-31, CELL-08, FIELD-04.
+
+- L151: "So my own millivolt levels for galvanic cells, which come from no model's documentation, do not apply to a solid state sensor; a millivolt range printed by the model's checklist or manual does; the age limit and the 75% linearity limit always apply."
+- L143: "When a checklist gives its own range for a value and the cell type has its own levels, the most conservative of the two applies. For example the FX CCR checklist prints 8.5 to 13 mV in air: a cell at 8.8 mV is inside that range, and it still raises the level of the cell type. A value outside the range printed by a checklist is a warning."
+- L87: "**Out of range or failed item:** warn and record. The application does not block: ultimately the diver is responsible for diving its unit or not."
+
+**Keys:** `WorksheetColumn.limits` of a column with a `part` (decision D47 of [decisions.md](decisions.md): a range of a manufacturer's manual on the millivolt columns of a model, whose worksheet definition belongs to every model); the part's `filled`, `holds` and `limits`; the levels of the quantity of what the part holds (R4).
+
+**The rule.** Decision D47 (11): "the rules judge these limits in the same task: a limit that a file carries and that nothing judges would be a silent failure".
+1. **A reading of a column whose part the diver fills** is judged by the limits of the column, by the limits of its part, and by the levels of the cell type of its cell for the quantity that the part holds (R4): all of them judge the one number, as the limits of the checklist and the levels judge a value (R3).
+2. **One warning for the reading**, at the highest level raised (decision D36: "one warning is recorded for each thing judged, at the highest level that it raises ("the most conservative of the two applies")"). At equal levels, the first in this order is recorded: the limits of the column, then those of the part, then the levels, as the checklist's limits of a value come before the levels (R3.11).
+3. **The key of a limit of the column** is `<column id>#limits[<i>]`, a key of the model file (2.4.3), never the key of the part (`cell-types.WP<n>#limits[<i>]`), which names the cell types file: each recorded warning names the limit that it applied.
+4. **A limit decided in part** is judged as decision D37 says, as any limit (R5): a bound whose side is decided and whose edge is open (`numberRaises` undecided) raises its level strictly beyond its number, is "not judged" with its question exactly on the number, and raises nothing on the other side.
+5. **A limit in another unit than the part** (a file that the decoder refuses, `columnLimitUnitAcross`) is "not judged", reason `unitsDiffer`, as a limit of a value (R5.26). **A column whose part is not filled by the diver** (the decoder refuses its limits, `columnLimitNotDiverAcross`): its limits are never judged with a default; a part whose `filled` is undecided gives its question as R8, rule 11.
+6. **No new limit**: the rules judge only what the file carries. Which ranges the Sidewinder sheet writes on its columns, and at which level, is the sheet's (D47: "until it is answered the sheet writes the high ends only").
+
+The column C1 of W1 of "trial" (part WP21, the millivolts in air, filled by the diver) gets, in every row of this table unless a row says otherwise, the invented limits `[0]` warning when above 56.7 mV (numberRaises false) and `[1]` warning when below 39.5 mV (numberRaises false), each with one source of kind `manual`. Readings are column C1 at R8.
+
+| # | Requirement | Input (invented) | Expected | Result |
+|---|---|---|---|---|
+| R14.1 | CELL-31 | C1 = 56.71, cell 2 (CT22) | warning / valueLimit / `trial.C1#limits[0]`, bound high 56.7 mV, numberRaises false, source `manual`, about C1 of R8: the key names the model file, not the part of the cell types file | `warning/valueLimit/trial.C1#limits[0] @R8.C1 c2` |
+| R14.2 | CELL-31 | C1 = 56.7, cell 2 | none: "above" is not raised by the number itself | none |
+| R14.3 | CELL-31 | C1 = 39.49, cell 2 | warning / valueLimit / `trial.C1#limits[1]`: no millivolt level names CT22, the range of the column judges it | `warning/valueLimit/trial.C1#limits[1] @R8.C1 c2` |
+| R14.4 | CELL-31 | C1 = 45, cell 2 | none | none |
+| R14.5 | FIELD-04 | C1 = 56.71, cell 1 (CT21) | warning / valueLimit / `trial.C1#limits[0]`: no level of CT21 has a high side | `warning/valueLimit/trial.C1#limits[0] @R8.C1 c1` |
+| R14.6 | CELL-08 | C1 = 40.0, cell 1 | info / valueLimit / `cell-types.LV23`: inside the range of the column, the level of the cell type still applies | `info/valueLimit/cell-types.LV23 @R8.C1 c1` |
+| R14.7 | CELL-08 | C1 = 39.0, cell 1 | warning / valueLimit / `trial.C1#limits[1]`: below the range of the column (warning) and below LV23 (info); one warning, at the highest level | `warning/valueLimit/trial.C1#limits[1] @R8.C1 c1` |
+| R14.8 | CELL-08 | C1 = 37.0, cell 1 | warning / valueLimit / `trial.C1#limits[1]`: the column and LV24 both raise a warning, and the limit of the column comes first, as the checklist's limits of a value do (R3.11) | `warning/valueLimit/trial.C1#limits[1] @R8.C1 c1` |
+| R14.9 | CELL-08 | C1 = 33.0, cell 1 | critical / valueLimit / `cell-types.LV25`; one warning, not three | `critical/valueLimit/cell-types.LV25 @R8.C1 c1` |
+| R14.10 | FIELD-04 | limit `[0]` of C1 with `numberRaises` undecided (`trial.Q41`), the side decided; C1 = 56.7, cell 2 | not judged `trial.C1#limits[0]`, question `trial.Q41`, wouldRaise false: exactly on the number, one answer raises it and the other does not (decision D37 (d)) | `nj trial.C1#limits[0]/trial.Q41 @R8.C1 c2` |
+| R14.11 | FIELD-04 | the same; C1 = 56.71, cell 2 | warning / valueLimit / `trial.C1#limits[0]`, numberRaises null: strictly beyond the number, every answer raises it (decision D36 (1)) | `warning/valueLimit/trial.C1#limits[0] @R8.C1 c2` |
+| R14.12 | FIELD-04 | the same; C1 = 56.69, cell 2 | none: below the number, no answer raises it | none |
+| R14.13 | FIELD-04 | WP21 given a limit `[0]` critical when above 60.1 mV; C1 = 60.2, cell 2 | critical / valueLimit / `cell-types.WP21#limits[0]`: the limit of the part and the limit of the column both judge the reading; one warning, at the highest level, naming its own limit | `critical/valueLimit/cell-types.WP21#limits[0] @R8.C1 c2` |
+| R14.14 | FIELD-04 | the same; C1 = 58.0, cell 2 | warning / valueLimit / `trial.C1#limits[0]`: only the limit of the column raises it | `warning/valueLimit/trial.C1#limits[0] @R8.C1 c2` |
+| R14.15 | FIELD-04 | column C3 (WP23, the reading in oxygen) given a limit `[0]` warning when above 61.3 mV, and C1 none; C3 = 61.4, cell 1 | warning / valueLimit / `trial.C3#limits[0]`: each column is judged by its own limits only | `warning/valueLimit/trial.C3#limits[0] @R9.C3 c1` |
+| R14.16 | FIELD-04 | the limit `[0]` of C1 in %, not in the unit of WP21 (a file that the decoder refuses, `columnLimitUnitAcross`); C1 = 56.71, cell 2 | not judged `trial.C1#limits[0]`, reason `unitsDiffer`: a limit never judges a number in another unit | `nj trial.C1#limits[0]/unitsDiffer @R8.C1 c2` |
+| R14.17 | FIELD-04 | WP21's `filled` made undecided (`cell-types.Q37`; a file that the decoder refuses, `columnLimitNotDiverAcross`); C1 = 56.71, cell 2 | not judged, `what` null, question `cell-types.Q37`, about C1 of R8 (R8, rule 11): the limits of the column are not judged either, with no default | `nj -/cell-types.Q37 @R8.C1 c2` |
 
 ## 4. Requirements of M3 that are not a judgement
 

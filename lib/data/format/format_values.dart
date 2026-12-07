@@ -443,6 +443,7 @@ const Map<String, Set<String>> formatObjectKeys = {
     'type',
     'battery',
     'unit',
+    'unitBySetting',
     'required',
     'perCell',
     'label',

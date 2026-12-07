@@ -85,6 +85,13 @@ const _v5 = '$_row15.values[0]';
 const _w2 = r'$.worksheets[1]';
 const _h5 = '$_l1.headers[4]';
 const _parts = r'$.worksheetDefinitions[0].parts';
+// The forms of decision D47: the depth of the header R41, the time and the
+// weight of R42, the age of the cells of R43, the limits of column C1.
+const _v41 = '$_l1.headers[5].values[0]';
+const _v42 = '$_l1.sections[1].rows[1].values[0]';
+const _v43 = '$_l1.sections[1].rows[1].values[1]';
+const _v44 = '$_l1.sections[1].rows[2].values[0]';
+const _w1 = r'$.worksheets[0]';
 
 Map<String, Object?> _bound(String unit) => {
   'level': 'info',
@@ -1763,6 +1770,236 @@ final List<Case> cases = [
     null,
     file: sealedModelJson,
     decode: importedNotices,
+  ),
+  // Decision D47: a unit that follows the Metric or Imperial setting.
+  const Case(
+    'a unit by the setting on a duration in hours and minutes',
+    FormatMessage.unitBySettingNotNumber,
+    '$_v42.unitBySetting',
+    '$_v42.unitBySetting',
+    'depth',
+  ),
+  const Case(
+    'a unit by the setting on a battery',
+    FormatMessage.unitBySettingNotNumber,
+    '$_v2.unitBySetting',
+    '$_v2.unitBySetting',
+    'weight',
+  ),
+  Case(
+    'a unit by the setting on a value whose type is undecided',
+    FormatMessage.unitBySettingNotNumber,
+    '$_v41.unitBySetting',
+    '$_v41.type',
+    und('trial.Q30'),
+  ),
+  const Case(
+    'a unit by the setting on a value that has a unit',
+    FormatMessage.unitBySettingWithUnit,
+    '$_v43.unitBySetting',
+    '$_v43.unit',
+    'bar',
+  ),
+  Case(
+    'a unit by the setting on a value whose unit is undecided',
+    FormatMessage.unitBySettingWithUnit,
+    '$_v41.unitBySetting',
+    '$_v41.unit',
+    und('trial.Q30'),
+  ),
+  const Case(
+    'a unit by the setting that is not a word of the format',
+    FormatMessage.wordNotAllowed,
+    '$_v43.unitBySetting',
+    '$_v43.unitBySetting',
+    'height',
+  ),
+  const Case(
+    'a limit in a unit on a number whose unit follows the setting',
+    FormatMessage.limitUnitNone,
+    '$_v43.limits[0].unit',
+    '$_v43.limits',
+    [
+      {
+        'level': 'info',
+        'side': 'low',
+        'numberRaises': false,
+        'number': '1',
+        'unit': 'bar',
+        'sources': [
+          {'kind': 'proposed', 'reference': 'invented for the tests'},
+        ],
+      },
+    ],
+  ),
+  // Decision D47: a duration in hours and minutes.
+  const Case(
+    'a duration in hours and minutes per cell',
+    FormatMessage.neverPerCell,
+    '$_v42.perCell',
+    '$_v42.perCell',
+    true,
+  ),
+  const Case(
+    'a duration in hours and minutes with a unit',
+    FormatMessage.typeUnit,
+    '$_v42.unit',
+    '$_v42.unit',
+    'min',
+  ),
+  const Case(
+    'a largest number of decimals on a duration in hours and minutes',
+    FormatMessage.maxDecimalsNotNumber,
+    '$_v42.maxDecimals',
+    '$_v42.maxDecimals',
+    1,
+  ),
+  const Case(
+    'a limit with a number on a duration in hours and minutes',
+    FormatMessage.numberLimitNotAllowed,
+    '$_v42.limits[0]',
+    '$_v42.limits',
+    [
+      {
+        'level': 'info',
+        'side': 'low',
+        'numberRaises': false,
+        'number': '1',
+        'unit': 'h',
+      },
+    ],
+  ),
+  // Decision D47: the age of each cell, shown by the application.
+  const Case(
+    'the age of the cells, required',
+    FormatMessage.computedValueRequired,
+    '$_v44.required',
+    '$_v44.required',
+    true,
+  ),
+  Case(
+    'the age of the cells, with "required" undecided',
+    FormatMessage.computedValueRequired,
+    '$_v44.required',
+    '$_v44.required',
+    und('trial.Q30'),
+  ),
+  const Case(
+    'the age of the cells, not one value per cell',
+    FormatMessage.cellAgeNotPerCell,
+    '$_v44.perCell',
+    '$_v44.perCell',
+    remove,
+  ),
+  const Case(
+    'the age of the cells in millivolts',
+    FormatMessage.typeUnit,
+    '$_v44.unit',
+    '$_v44.unit',
+    'mV',
+  ),
+  const Case(
+    'the age of the cells without unit',
+    FormatMessage.typeUnit,
+    '$_v44.unit',
+    '$_v44.unit',
+    null,
+  ),
+  const Case(
+    'a largest number of decimals on the age of the cells',
+    FormatMessage.maxDecimalsNotNumber,
+    '$_v44.maxDecimals',
+    '$_v44.maxDecimals',
+    0,
+  ),
+  const Case(
+    'a limit with a number on the age of the cells',
+    FormatMessage.numberLimitNotAllowed,
+    '$_v44.limits[0]',
+    '$_v44.limits',
+    [
+      {
+        'level': 'info',
+        'side': 'high',
+        'numberRaises': false,
+        'number': '1',
+        'unit': 'months',
+      },
+    ],
+  ),
+  // Decision D47: one value shared by a header field and a step.
+  const Case(
+    'a placeholder of a value of a header of another list',
+    FormatMessage.placeholderNoValue,
+    r'$.lists[3].sections[0].rows[0].text.en',
+    r'$.lists[3].sections[0].rows[0].text.en',
+    'Invented step {trial.V41}',
+  ),
+  // Decision D47: the limits of a column of a worksheet with a definition.
+  Case(
+    'limits on a column whose part the application fills',
+    FormatMessage.columnLimitNotDiverAcross,
+    '$_w1.columns[1].limits',
+    '$_w1.columns[1].limits',
+    [
+      {'none': true, 'printed': 'invented words', 'sources': src()},
+    ],
+    decode: across,
+  ),
+  Case(
+    'limits on a column whose part is undecided',
+    FormatMessage.columnLimitNotDiverAcross,
+    '$_w1.columns[3].limits',
+    '$_w1.columns[3].limits',
+    [
+      {'none': true, 'printed': 'invented words', 'sources': src()},
+    ],
+    decode: across,
+  ),
+  Case(
+    'limits on a column of a worksheet whose definition is undecided',
+    FormatMessage.columnLimitNotDiverAcross,
+    '$_w1.columns[0].limits',
+    '$_w1.definition',
+    und('trial.Q30'),
+    decode: across,
+  ),
+  const Case(
+    'limits on a column whose part has "filled" undecided',
+    FormatMessage.columnLimitNotDiverAcross,
+    '$_w1.columns[0].limits',
+    '$_w1.columns[0].part',
+    'cell-types.WP5',
+    decode: across,
+  ),
+  const Case(
+    'a limit of a column in another unit than its part',
+    FormatMessage.columnLimitUnitAcross,
+    '$_w1.columns[0].limits[0].unit',
+    '$_w1.columns[0].limits[0].unit',
+    '%',
+    decode: across,
+  ),
+  const Case(
+    'a hardware condition on a limit of a column with a part',
+    FormatMessage.limitHardwareNotAllowed,
+    '$_w1.columns[0].limits[0].hardware',
+    '$_w1.columns[0].limits[0].hardware',
+    'always',
+  ),
+  const Case(
+    'a limit that names a part on a column with a part',
+    FormatMessage.partLimitNotAllowed,
+    '$_w1.columns[0].limits[0]',
+    '$_w1.columns[0].limits[0]',
+    {'part': 'cell-types.WP4'},
+  ),
+  const Case(
+    'a limit of a column with a part, without its source in a shipped file',
+    FormatMessage.missingSource,
+    '$_w1.columns[0].limits[0]',
+    '$_w1.columns[0].limits[0].sources',
+    remove,
   ),
 ];
 

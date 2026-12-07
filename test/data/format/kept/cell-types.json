@@ -1,0 +1,550 @@
+{
+  "format": "universal-ccr-checklist",
+  "formatVersion": 1,
+  "kind": "cellTypes",
+  "defaultLanguage": "en",
+  "sheet": {
+    "file": "cell-types.md",
+    "state": "draft"
+  },
+  "version": 1,
+  "cellTypes": [
+    {
+      "id": "cell-types.CT1",
+      "name": {
+        "en": "Galvanic cell"
+      },
+      "kind": "galvanic"
+    },
+    {
+      "id": "cell-types.CT2",
+      "name": {
+        "en": "Solid state sensor"
+      },
+      "kind": "solidState"
+    }
+  ],
+  "levels": [
+    {
+      "id": "cell-types.LV1",
+      "cellType": "cell-types.CT1",
+      "quantity": "ageFromInstallation",
+      "limit": {
+        "level": "warning",
+        "side": "high",
+        "numberRaises": true,
+        "number": "12",
+        "unit": "months",
+        "sources": [
+          {
+            "kind": "requirements",
+            "reference": "Age: we start being careful around the 12 to 18 month period. A cell past its age limit is a warning. The limit is 12 months from the date of installation by default, and it is a configurable setting."
+          },
+          {
+            "kind": "requirements",
+            "reference": "It starts 1 month before the limit, which seems sufficient to order new cells: an info (blue) during that month, then a warning (orange) at the limit."
+          },
+          {
+            "kind": "requirements",
+            "reference": "It applies to the three age limits (installation, manufacture, solid state)."
+          },
+          {
+            "kind": "arnaud",
+            "reference": "A16 d"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cell-types.LV2",
+      "cellType": "cell-types.CT1",
+      "quantity": "ageFromManufacture",
+      "limit": {
+        "level": "warning",
+        "side": "high",
+        "numberRaises": true,
+        "number": "18",
+        "unit": "months",
+        "sources": [
+          {
+            "kind": "requirements",
+            "reference": "Age from the date of manufacture: a second warning at 18 months from the date of manufacture. It is one general setting for all models."
+          },
+          {
+            "kind": "requirements",
+            "reference": "It starts 1 month before the limit, which seems sufficient to order new cells: an info (blue) during that month, then a warning (orange) at the limit."
+          },
+          {
+            "kind": "requirements",
+            "reference": "It applies to the three age limits (installation, manufacture, solid state)."
+          }
+        ]
+      }
+    },
+    {
+      "id": "cell-types.LV3",
+      "cellType": "cell-types.CT1",
+      "quantity": "millivoltsInAir",
+      "limit": {
+        "level": "info",
+        "side": "low",
+        "numberRaises": false,
+        "number": "10",
+        "unit": "mV",
+        "sources": [
+          {
+            "kind": "requirements",
+            "reference": "mV in air: below 10 mV is an info, below 9.5 mV is a warning and below 9 mV is a critical warning. The same levels apply to galvanic cells on all models: different levels per model make no sense."
+          },
+          {
+            "kind": "requirements",
+            "reference": "The cell type has no upper limit in air."
+          }
+        ]
+      }
+    },
+    {
+      "id": "cell-types.LV4",
+      "cellType": "cell-types.CT1",
+      "quantity": "millivoltsInAir",
+      "limit": {
+        "level": "warning",
+        "side": "low",
+        "numberRaises": false,
+        "number": "9.5",
+        "unit": "mV",
+        "sources": [
+          {
+            "kind": "requirements",
+            "reference": "mV in air: below 10 mV is an info, below 9.5 mV is a warning and below 9 mV is a critical warning. The same levels apply to galvanic cells on all models: different levels per model make no sense."
+          },
+          {
+            "kind": "requirements",
+            "reference": "The cell type has no upper limit in air."
+          }
+        ]
+      }
+    },
+    {
+      "id": "cell-types.LV5",
+      "cellType": "cell-types.CT1",
+      "quantity": "millivoltsInAir",
+      "limit": {
+        "level": "critical",
+        "side": "low",
+        "numberRaises": false,
+        "number": "9",
+        "unit": "mV",
+        "sources": [
+          {
+            "kind": "requirements",
+            "reference": "mV in air: below 10 mV is an info, below 9.5 mV is a warning and below 9 mV is a critical warning. The same levels apply to galvanic cells on all models: different levels per model make no sense."
+          },
+          {
+            "kind": "requirements",
+            "reference": "The cell type has no upper limit in air."
+          }
+        ]
+      }
+    },
+    {
+      "id": "cell-types.LV6",
+      "cellType": "cell-types.CT1",
+      "quantity": "millivoltsInOxygen",
+      "limit": {
+        "level": "critical",
+        "side": "low",
+        "numberRaises": false,
+        "number": "35",
+        "unit": "mV",
+        "sources": [
+          {
+            "kind": "requirements",
+            "reference": "mV in O2: we don't want to dive with cells below 35 mV. This is a critical warning. The cell type has no upper limit in O2."
+          }
+        ]
+      }
+    },
+    {
+      "id": "cell-types.LV7",
+      "cellType": "cell-types.CT2",
+      "quantity": "ageFromInstallation",
+      "limit": {
+        "level": "warning",
+        "side": "high",
+        "numberRaises": true,
+        "number": "5",
+        "unit": "years",
+        "sources": [
+          {
+            "kind": "requirements",
+            "reference": "we start with a 5 year limit, counted from the date of installation. A solid state sensor past its limit is a warning."
+          },
+          {
+            "kind": "arnaud",
+            "reference": "A17 a"
+          },
+          {
+            "kind": "requirements",
+            "reference": "It starts 1 month before the limit, which seems sufficient to order new cells: an info (blue) during that month, then a warning (orange) at the limit."
+          },
+          {
+            "kind": "requirements",
+            "reference": "It applies to the three age limits (installation, manufacture, solid state)."
+          },
+          {
+            "kind": "arnaud",
+            "reference": "A16 d"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cell-types.LV8",
+      "cellType": "cell-types.CT2",
+      "quantity": "ageFromManufacture",
+      "limit": {
+        "undecided": "cell-types.Q2"
+      }
+    },
+    {
+      "id": "cell-types.LV9",
+      "cellType": "all",
+      "quantity": "linearity",
+      "limit": {
+        "part": "cell-types.WP4"
+      },
+      "questions": [
+        "cell-types.Q1"
+      ]
+    }
+  ],
+  "worksheetDefinitions": [
+    {
+      "id": "cell-types.WD1",
+      "what": "the linearity worksheet",
+      "shows": [
+        "app-texts.TX10",
+        "app-texts.TX11"
+      ],
+      "parts": [
+        {
+          "id": "cell-types.WP1",
+          "filled": "diver",
+          "holds": {
+            "type": "cellMillivoltsInAir",
+            "unit": "mV",
+            "required": true
+          }
+        },
+        {
+          "id": "cell-types.WP2",
+          "filled": "application",
+          "holds": {
+            "type": "number",
+            "unit": "mV"
+          },
+          "formula": {
+            "dividend": "cell-types.WP1",
+            "divisor": {
+              "number": "0.21"
+            },
+            "sources": [
+              {
+                "kind": "requirements",
+                "reference": "Divide that number by 0.21."
+              }
+            ]
+          },
+          "shown": {
+            "undecided": "cell-types.Q3"
+          }
+        },
+        {
+          "id": "cell-types.WP3",
+          "filled": "diver",
+          "holds": {
+            "type": "cellMillivoltsInOxygen",
+            "unit": "mV",
+            "required": true
+          }
+        },
+        {
+          "id": "cell-types.WP4",
+          "filled": "application",
+          "holds": {
+            "type": "linearity",
+            "unit": "%"
+          },
+          "formula": {
+            "dividend": "cell-types.WP3",
+            "divisor": "cell-types.WP2",
+            "sources": [
+              {
+                "kind": "requirements",
+                "reference": "Divide the actual millivolts by the theoretical value."
+              }
+            ]
+          },
+          "shown": {
+            "decimals": 2,
+            "rounding": "cut"
+          },
+          "limits": [
+            {
+              "level": "critical",
+              "side": "low",
+              "numberRaises": false,
+              "number": "75",
+              "unit": "%",
+              "sources": [
+                {
+                  "kind": "requirements",
+                  "reference": "I wouldn't dive with a number below 75%: it is a critical warning."
+                },
+                {
+                  "kind": "requirements",
+                  "reference": "Linearity: below 75% is a critical warning."
+                },
+                {
+                  "kind": "requirements",
+                  "reference": "The 75% is judged on the value shown with 2 decimals. That value is cut, not rounded: 74.996 is shown as 74.99 and raises the critical warning."
+                },
+                {
+                  "kind": "requirements",
+                  "reference": "There is no warning level above 75% and no rule for a result above 100%"
+                },
+                {
+                  "kind": "arnaud",
+                  "reference": "A6 c"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "generalRules": [
+    {
+      "id": "cell-types.GR1",
+      "what": "duration of the negative check when neither the checklist nor the manufacturer's manual gives one",
+      "value": {
+        "number": "60",
+        "unit": "s"
+      },
+      "kind": "maximum",
+      "defaultFor": "negativeCheck",
+      "sources": [
+        {
+          "kind": "requirements",
+          "reference": "When neither the checklist nor the manufacturer's manual gives a duration for the negative or the positive check, the default is 60 seconds for the negative check, as a maximum, and 3 minutes for the positive check."
+        },
+        {
+          "kind": "arnaud",
+          "reference": "A1 a"
+        },
+        {
+          "kind": "requirements",
+          "reference": "the default is 60 seconds for the negative check, as a maximum"
+        }
+      ]
+    },
+    {
+      "id": "cell-types.GR2",
+      "what": "duration of the positive check when neither the checklist nor the manufacturer's manual gives one",
+      "value": {
+        "number": "3",
+        "unit": "min"
+      },
+      "kind": "minimum",
+      "defaultFor": "positiveCheck",
+      "sources": [
+        {
+          "kind": "requirements",
+          "reference": "When neither the checklist nor the manufacturer's manual gives a duration for the negative or the positive check, the default is 60 seconds for the negative check, as a maximum, and 3 minutes for the positive check."
+        },
+        {
+          "kind": "arnaud",
+          "reference": "A1 a"
+        },
+        {
+          "kind": "arnaud",
+          "reference": "P30"
+        }
+      ]
+    },
+    {
+      "id": "cell-types.GR3",
+      "what": "delay after which a checklist reopened after a long pause offers to redo the positive check, counted from the last change made in the checklist",
+      "value": {
+        "number": "6",
+        "unit": "h"
+      },
+      "sources": [
+        {
+          "kind": "requirements",
+          "reference": "The offer appears after 6 hours by default (or else we might bug the cave divers, who often have a long walk to their dive site), on every checklist that has a positive check."
+        },
+        {
+          "kind": "arnaud",
+          "reference": "A12 c"
+        },
+        {
+          "kind": "arnaud",
+          "reference": "P29"
+        }
+      ]
+    },
+    {
+      "id": "cell-types.GR4",
+      "what": "how long before each of the three age limits of a cell the warning that the cell nears its end of life starts",
+      "value": {
+        "number": "1",
+        "unit": "months"
+      },
+      "sources": [
+        {
+          "kind": "requirements",
+          "reference": "It starts 1 month before the limit, which seems sufficient to order new cells: an info (blue) during that month, then a warning (orange) at the limit."
+        },
+        {
+          "kind": "requirements",
+          "reference": "It applies to the three age limits (installation, manufacture, solid state)."
+        },
+        {
+          "kind": "arnaud",
+          "reference": "A16 a"
+        }
+      ]
+    },
+    {
+      "id": "cell-types.GR5",
+      "what": "level of the warning during that time before an age limit",
+      "value": {
+        "level": "info"
+      },
+      "sources": [
+        {
+          "kind": "requirements",
+          "reference": "It starts 1 month before the limit, which seems sufficient to order new cells: an info (blue) during that month, then a warning (orange) at the limit."
+        },
+        {
+          "kind": "arnaud",
+          "reference": "A16 d"
+        }
+      ]
+    },
+    {
+      "id": "cell-types.GR6",
+      "what": "the day of the month from which an age limit counts when the manufacture date of a cell has a year and a month and no day",
+      "value": {
+        "number": "28"
+      },
+      "sources": [
+        {
+          "kind": "requirements",
+          "reference": "When the date has no day, the limit counts from the 28 of that month."
+        },
+        {
+          "kind": "arnaud",
+          "reference": "A15 d"
+        }
+      ]
+    },
+    {
+      "id": "cell-types.GR7",
+      "what": "level of the warning that a cell has no manufacture date, shown as long as the date is empty",
+      "value": {
+        "level": "info"
+      },
+      "sources": [
+        {
+          "kind": "requirements",
+          "reference": "When a cell has no manufacture date, the warning from the manufacture date cannot be shown: a warning tells the user that the cell is missing its manufacture date, and it stays as long as the date is empty. It is an info (blue)."
+        }
+      ],
+      "questions": [
+        "cell-types.Q4"
+      ]
+    },
+    {
+      "id": "cell-types.GR8",
+      "what": "level of a failed step that is optional",
+      "value": {
+        "level": "warning"
+      },
+      "sources": [
+        {
+          "kind": "requirements",
+          "reference": "A failed step is a warning if the step is optional and a critical warning if it is mandatory, which means every step that is not optional."
+        }
+      ]
+    },
+    {
+      "id": "cell-types.GR9",
+      "what": "level of a failed step that is mandatory, which means every step that is not optional",
+      "value": {
+        "level": "critical"
+      },
+      "sources": [
+        {
+          "kind": "requirements",
+          "reference": "A failed step is a warning if the step is optional and a critical warning if it is mandatory, which means every step that is not optional."
+        }
+      ]
+    },
+    {
+      "id": "cell-types.GR10",
+      "what": "level of a timed test stopped before its duration, the pre-breathe included",
+      "value": {
+        "level": "warning"
+      },
+      "sources": [
+        {
+          "kind": "requirements",
+          "reference": "A timed test stopped before its duration is recorded and is a warning; this includes the pre-breathe."
+        }
+      ]
+    },
+    {
+      "id": "cell-types.GR11",
+      "what": "level of a positive check or a negative check whose time defined by the checklist is not reached",
+      "value": {
+        "level": "critical"
+      },
+      "sources": [
+        {
+          "kind": "requirements",
+          "reference": "For the positive and negative checks, if the time defined by the checklist is not reached, it is a critical warning."
+        }
+      ]
+    },
+    {
+      "id": "cell-types.GR12",
+      "what": "level of the warning that a cell has no installation date",
+      "value": {
+        "level": "info"
+      },
+      "sources": [
+        {
+          "kind": "requirements",
+          "reference": "A cell without an installation date gets a warning that says so. It is an info (blue): if the cell is too old, the linearity check will show it."
+        }
+      ]
+    },
+    {
+      "id": "cell-types.GR13",
+      "what": "level of the warning when a solid state sensor reads 0 mV in air",
+      "value": {
+        "level": "critical"
+      },
+      "sources": [
+        {
+          "kind": "requirements",
+          "reference": "When a solid state sensor reads 0 mV in air, it is a critical warning: the potential causes are multiple (lack of power, faulty wiring, sensor failure, reversed polarity, etc.) but are all life threatening."
+        }
+      ]
+    }
+  ]
+}

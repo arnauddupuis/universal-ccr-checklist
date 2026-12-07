@@ -1080,6 +1080,205 @@ void main() {
       }
     });
   });
+
+  // Decision D47 of docs/step-7/decisions.md: the forms that the answers of
+  // Arnaud on the Sidewinder sheet need. Version 1 only grows (D31): the
+  // kept files of test/data/format/kept decode and encode as before.
+  group('the growth of decision D47', () {
+    test('a unit that follows the Metric or Imperial setting is a key of a '
+        'number without unit', () {
+      final f = decodeModel(fullModelJson());
+      final depth = valueOf(f, 'trial.V41');
+      expect(depth.type, const Known(ValueType.number));
+      expect(depth.unit, const Known<FormatUnit?>(null));
+      expect(depth.unitBySetting, UnitBySetting.depth);
+      expect(valueOf(f, 'trial.V43').unitBySetting, UnitBySetting.weight);
+      // A value without the key has none.
+      expect(valueOf(f, 'trial.V5').unitBySetting, isNull);
+      expect(UnitBySetting.values.map((u) => u.wire), ['depth', 'weight']);
+    });
+
+    test('a duration in hours and minutes is a type with no unit and no '
+        'number judged by limits', () {
+      final v = valueOf(decodeModel(fullModelJson()), 'trial.V42');
+      expect(v.type, const Known(ValueType.hoursAndMinutes));
+      expect(v.unit, const Known<FormatUnit?>(null));
+      expect(v.perCell, isFalse);
+      expect(ValueType.hoursAndMinutes.wire, 'hoursAndMinutes');
+      expect(ValueType.hoursAndMinutes.isNumeric, isFalse);
+    });
+
+    test('FIELD-02: "The answer type is not necessarily a basic type. For '
+        'example `O2Cell` can be a type, and that type requires a cell ID. '
+        'This is what lets the application know what a value means (which '
+        'cell, which battery) for the statistics." The age of each cell from '
+        'its installation is one value per cell, shown by the application, '
+        'never required', () {
+      final v = valueOf(decodeModel(fullModelJson()), 'trial.V44');
+      expect(v.type, const Known(ValueType.cellAgeFromInstallation));
+      expect(v.perCell, isTrue);
+      expect(v.required, const Known(false));
+      expect(v.unit, const Known<FormatUnit?>(FormatUnit.months));
+      final years = decodeWithFiles(
+        mutate(
+          fullModelJson(),
+          r'$.lists[0].sections[1].rows[2].values[0].unit',
+          'years',
+        ),
+      );
+      expect(years.errors, isEmpty);
+      expect(ValueType.cellAgeFromInstallation.wire, 'cellAgeFromInstallation');
+      expect(ValueType.cellAgeFromInstallation.isNumeric, isFalse);
+    });
+
+    test('a placeholder of a step may name a value of a header of the same '
+        'list, also from a sub-step', () {
+      final f = decodeModel(fullModelJson());
+      expect(
+        rowOf(f, 'trial.R42').text.single.valueOrNull!['en'],
+        contains('{trial.V41}'),
+      );
+      final subStep = decodeWithFiles(
+        mutate(
+          fullModelJson(),
+          r'$.lists[0].sections[0].rows[1].text.en',
+          'Invented line under it: {trial.V41}',
+        ),
+      );
+      expect(subStep.errors, isEmpty);
+    });
+
+    test('a column with a part carries limits of its own', () {
+      final f = decodeModel(fullModelJson());
+      final c1 = f.worksheets.first.columns.first;
+      expect(c1.part, const Known('cell-types.WP1'));
+      expect(c1.limits, hasLength(2));
+      final bound = c1.limits.first as BoundLimit;
+      expect(bound.side, const Known(LimitSide.high));
+      expect(bound.numberRaises, const Undecided<bool>('trial.Q41'));
+      expect(bound.unit, const Known(FormatUnit.millivolts));
+      expect(c1.limits.last, isA<NoLimit>());
+      // The other columns have none.
+      expect(f.worksheets.first.columns[1].limits, isEmpty);
+    });
+
+    test('the encoder writes the new keys in this order, and never a key '
+        'that a value or a column does not have', () {
+      final json = encodeModelFile(decodeModel(fullModelJson()));
+      Map<String, Object?> at0(String path) =>
+          at(json, path) as Map<String, Object?>;
+      expect(at0(r'$.lists[0].headers[5].values[0]').keys, [
+        'id',
+        'type',
+        'unit',
+        'unitBySetting',
+        'required',
+      ]);
+      expect(at0(r'$.lists[0].sections[1].rows[2].values[0]').keys, [
+        'id',
+        'type',
+        'unit',
+        'required',
+        'perCell',
+        'label',
+      ]);
+      expect(at0(r'$.worksheets[0].columns[0]').keys, [
+        'id',
+        'label',
+        'part',
+        'limits',
+      ]);
+      expect(at0(r'$.worksheets[0].columns[1]').keys, ['id', 'label', 'part']);
+      expect(at0(r'$.lists[0].sections[0].rows[0].values[0]').keys, [
+        'id',
+        'type',
+        'battery',
+        'unit',
+        'required',
+        'label',
+        'maxDecimals',
+        'limits',
+      ]);
+    });
+
+    test('two columns that differ by their limits only are not equal', () {
+      final c1 = decodeModel(fullModelJson()).worksheets.first.columns.first;
+      final without = WorksheetColumn(
+        id: c1.id,
+        label: c1.label,
+        part: c1.part,
+      );
+      expect(without, isNot(c1));
+      expect(
+        WorksheetColumn(
+          id: c1.id,
+          label: c1.label,
+          part: c1.part,
+          limits: c1.limits,
+        ),
+        c1,
+      );
+    });
+
+    test('two values that differ by their unit by the setting only are not '
+        'equal', () {
+      final v = valueOf(decodeModel(fullModelJson()), 'trial.V41');
+      final other = RowValue(
+        id: v.id,
+        type: v.type,
+        unit: v.unit,
+        unitBySetting: UnitBySetting.weight,
+        required: v.required,
+      );
+      expect(other, isNot(v));
+    });
+
+    test('the classes refuse a unit by the setting beside a unit, and limits '
+        'of a column on a printed table', () {
+      expect(
+        () => RowValue(
+          id: 'x.V1',
+          type: const Known(ValueType.number),
+          unit: const Known(FormatUnit.bar),
+          unitBySetting: UnitBySetting.depth,
+          required: const Known(true),
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => RowValue(
+          id: 'x.V1',
+          type: const Known(ValueType.number),
+          unit: const Undecided('x.Q1'),
+          unitBySetting: UnitBySetting.depth,
+          required: const Known(true),
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => WorksheetColumn(
+          id: 'x.C1',
+          label: const Known(null),
+          own: PartBody(filled: const Known(FilledBy.printed)),
+          limits: [NoLimit(printed: 'x')],
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('a list given to a column is copied and cannot be changed', () {
+      final limits = <Limit>[NoLimit(printed: 'x')];
+      final c = WorksheetColumn(
+        id: 'x.C1',
+        label: const Known(null),
+        part: const Known('cell-types.WP1'),
+        limits: limits,
+      );
+      limits.clear();
+      expect(c.limits, hasLength(1));
+      expect(() => c.limits.add(NoLimit(printed: 'y')), throwsUnsupportedError);
+    });
+  });
 }
 
 extension<T> on T {

@@ -904,7 +904,9 @@
                 "date",
                 "cellMillivoltsInAir",
                 "cellMillivoltsInOxygen",
-                "battery"
+                "battery",
+                "hoursAndMinutes",
+                "cellAgeFromInstallation"
               ]
             },
             {
@@ -931,6 +933,13 @@
             {
               "$ref": "#/$defs/undecided"
             }
+          ]
+        },
+        "unitBySetting": {
+          "description": "A typed number whose unit follows the Metric or Imperial setting of the application; the value then has \"unit\": null and \"type\": \"number\" (checked by the decoder).",
+          "enum": [
+            "depth",
+            "weight"
           ]
         },
         "required": {

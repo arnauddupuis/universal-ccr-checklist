@@ -1,8 +1,8 @@
 # Content sheet: Sample unit, invented for the tests of tools/content/sheet.py
 
 - Sheet: unit
-- Format: 2
-- Last numbers: L3 S4 R24 V9 Q12 O2 B1 W3 C5 M2 N2
+- Format: 3
+- Last numbers: L3 S4 R25 V13 Q14 O2 B1 W3 C5 M2 N2
 - Removed: R23, V9, V4.c
 
 ## Sources
@@ -74,6 +74,11 @@
 - Label: "Alpha"
   - Origin: PRINTED SAMPLE table "Sample Grid"
 - Part: WP1
+  - Origin: PROPOSED
+- Limit: warning when at ? (Q13) or above 23 mV
+  - Origin: PROPOSED
+- Printed limit: SAMPLE S1.2 "(sample bound 7)"
+- Limit: none
   - Origin: PROPOSED
 - Arnaud:
 
@@ -411,6 +416,34 @@
 - Hardware: always
 - Arnaud:
 
+#### R25
+- Kind: step
+- Text: "Sample step of the forms of version 3, with the extra {V1}"
+- Source: new
+- Why: invented for the tests
+  - Origin: PROPOSED
+- Step: mandatory
+- Value V10: number, m or ft, required
+  - Origin: PROPOSED
+- Label V10: none
+- Limit V10: none
+- Value V11: number, kg or lb, optional
+  - Origin: PROPOSED
+- Label V11: "Sample weight"
+  - Origin: PROPOSED
+- Limit V11: none
+- Value V12: hours and minutes, none, optional
+  - Origin: PROPOSED
+- Label V12: none
+- Limit V12: ? (Q6)
+- Value V13: cell age from installation, months, filled by the application, per cell
+  - Origin: PROPOSED
+- Label V13: none
+- Limit V13: none
+- Duration: none
+- Hardware: always
+- Arnaud:
+
 ## List L2
 - Title: "Sample reminders"
   - Origin: PROPOSED
@@ -512,7 +545,7 @@
 - Arnaud:
 
 ### Q6
-- About: R19
+- About: R19, R25
 - Question: Sample question six, invented for the tests?
 - Arnaud:
 
@@ -546,3 +579,13 @@
 - About: L3
 - Question: Sample question twelve, invented for the tests?
 - Arnaud:
+
+### Q13
+- About: C1
+- Question: Sample question thirteen, invented for the tests?
+- Arnaud:
+
+### Q14
+- About: R23
+- Question: Sample question fourteen, about a row removed since, invented for the tests?
+- Arnaud: Sample answer fourteen, invented for the tests.
