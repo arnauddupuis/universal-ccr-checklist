@@ -1274,6 +1274,15 @@
    "note": "New on 2026-12-06 (his answers to J1, J2 and J4 of docs/step-7/questions-for-arnaud.md; docs/step-7/chat-2026-12-06-m3-rules.md)."
   },
   {
+   "id": "FIELD-59",
+   "text": "A mandatory value of an optional step is needed only when the step is ticked.",
+   "quotes": [
+    "A mandatory value of an optional step is needed only when the step is ticked."
+   ],
+   "status": "new",
+   "note": "New on 2026-12-07 (his yes to W10 (b) of docs/step-7/questions-for-arnaud.md; docs/step-7/chat-2026-12-07-sidewinder.md)."
+  },
+  {
    "id": "LIN-01",
    "text": "The linearity worksheet is a specific field type, configured with the number of sensors (usually 3, but some units like the rEvo can have 5).",
    "quotes": [
@@ -3057,6 +3066,42 @@
    "note": "New: the rEvo variation of the first version."
   },
   {
+   "id": "PRE-40",
+   "text": "The millivolt steps of the Sidewinder show the ranges of the KISS manual: 9 to 13 mV in air, 35 to 60 mV in oxygen.",
+   "quotes": [
+    "The millivolt steps of the Sidewinder show the ranges of the KISS manual: 9 to 13 mV in air, 35 to 60 mV in oxygen."
+   ],
+   "status": "new",
+   "note": "New on 2026-12-07 (his yes to W10 (a) of docs/step-7/questions-for-arnaud.md; docs/step-7/chat-2026-12-07-sidewinder.md)."
+  },
+  {
+   "id": "PRE-41",
+   "text": "On the Sidewinder, a reading above 13 mV in air is a critical warning (red): the manual says \"DO NOT DIVE\" outside that range.",
+   "quotes": [
+    "A reading above 13 mV in air is a critical warning (red): the manual says \"DO NOT DIVE\" outside that range."
+   ],
+   "status": "new",
+   "note": "New on 2026-12-07 (his yes to W10 (a) of docs/step-7/questions-for-arnaud.md; docs/step-7/chat-2026-12-07-sidewinder.md)."
+  },
+  {
+   "id": "PRE-42",
+   "text": "On the Sidewinder, a reading above 60 mV in oxygen is a warning (orange).",
+   "quotes": [
+    "A reading above 60 mV in oxygen is a warning (orange)."
+   ],
+   "status": "new",
+   "note": "New on 2026-12-07 (his yes to W10 (a) of docs/step-7/questions-for-arnaud.md; docs/step-7/chat-2026-12-07-sidewinder.md)."
+  },
+  {
+   "id": "PRE-43",
+   "text": "On the Sidewinder, a reading of exactly 13 mV or exactly 60 mV raises nothing.",
+   "quotes": [
+    "A reading of exactly 13 mV or exactly 60 mV raises nothing."
+   ],
+   "status": "new",
+   "note": "New on 2026-12-07 (his yes to W10 (a) of docs/step-7/questions-for-arnaud.md; docs/step-7/chat-2026-12-07-sidewinder.md)."
+  },
+  {
    "id": "STAT-01",
    "text": "O2 cells millivolt evolution over time, per cell.",
    "quotes": [
@@ -3284,5 +3329,5 @@
    "reason": "It only introduces the list of the project steps, as on 2026-12-02."
   }
  ],
- "requirements_sha256": "d40926366eb5bc08db2752208837407137b0fb487e9d2beb67483d0fa009e213"
+ "requirements_sha256": "19a6014a6ed1e14f62dd14b076d0905f7564fe0152c9d847ad70cd639ad607ee"
 }

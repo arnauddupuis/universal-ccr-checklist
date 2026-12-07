@@ -136,6 +136,9 @@ new('M9', 'CHK', 48, 49)   # the two closing lines and a scanned sheet: the impo
 # Added after Arnaud's answers to J1, J2 and J4 (docs/step-7/questions-for-arnaud.md), 2026-12-06:
 # what the rules judge, so milestone M3.
 new('M3', 'FIELD', 57, 58); new('M3', 'CELL', 33, 34)
+# Added after Arnaud's yes to W10 (docs/step-7/questions-for-arnaud.md), 2026-12-07:
+# the content of the Sidewinder checklist, so MC; the run screen applies the other (decision D46 (a)), so M5.
+new('MC', 'PRE', 40, 41, 42, 43); new('M5', 'FIELD', 59)
 
 def milestone(i, status='same'):
     if status == 'new':
