@@ -59,6 +59,26 @@ CalendarDate? addCount(CalendarDate start, CalendarCount count) {
   return lastDayAtMost(year.toInt(), month, BigInt.from(start.day));
 }
 
+/// The day after [date] on the calendar, or null after the last date that
+/// YYYY-MM-DD can write. One day is the step of the calendar itself, not a
+/// value of a sheet: written [BigInt.one], as the one of a fraction is
+/// (rules.md, 2.7).
+CalendarDate? dayAfter(CalendarDate date) {
+  final length = CalendarDate.daysInMonth(date.year, date.month);
+  if (date.day < length) {
+    return lastDayAtMost(
+      date.year,
+      date.month,
+      BigInt.from(date.day) + BigInt.one,
+    );
+  }
+  // The last day of its month: the first day of the month after it.
+  return addCount(
+    CalendarDate(date.year, date.month, CalendarDate.minimum.day),
+    CalendarCount(BigInt.one, years: false),
+  );
+}
+
 /// The date [year]-[month]-[day], or the last day of that month when it has
 /// fewer days than [day]. [day] must be one or more.
 CalendarDate lastDayAtMost(int year, int month, BigInt day) {
