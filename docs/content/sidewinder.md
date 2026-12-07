@@ -2,8 +2,8 @@
 
 - Sheet: unit
 - Format: 3
-- Last numbers: L1 S1 R49 V20 Q45 O0 B1 W1 C4 M10 N8
-- Removed: Q33, Q35, V13
+- Last numbers: L1 S1 R51 V20 Q46 O0 B1 W1 C4 M10 N8
+- Removed: Q33, Q35, V13, N1, N2, V4, R39, R43
 
 ## Sources
 
@@ -120,6 +120,9 @@
   - Origin: ANSWER PROTEC "yes column are labelled but referred at as number: 1 = "MV", 2 = "/.21", 3 = "Actual" and 4 = "%""
   - Origin: ANSWER PROTEC "Column 1 and 3 are milliVolts read on the dive computer."
   - Origin: REQ "Note the millivolts of the O2 sensor in the air."
+- Limit: ? (Q45) when at ? (Q46) or above 13 mV
+  - Origin: MANUAL M6
+  - Origin: ANSWER Q31
 - Arnaud:
 
 ### Column C2
@@ -137,6 +140,9 @@
   - Origin: ANSWER PROTEC "yes column are labelled but referred at as number: 1 = "MV", 2 = "/.21", 3 = "Actual" and 4 = "%""
   - Origin: ANSWER PROTEC "Column 1 and 3 are milliVolts read on the dive computer."
   - Origin: REQ "When doing the O2 flush, note the millivolts."
+- Limit: warning when at ? (Q46) or above 60 mV
+  - Origin: MANUAL M7
+  - Origin: ANSWER Q31
 - Arnaud:
 
 ### Column C4
@@ -161,6 +167,10 @@
 - Kind: header
 - Text: "Diver:"
 - Source: as printed, PROTEC header "Diver:"
+- Source: merged, KISS header "NAME:"
+- Why: the KISS header field "NAME:" is the same field: one field with the Protec words
+  - Origin: ANSWER Q4
+  - Origin: REQ "The style is that of Protec, and when both documents have the same step the Protec words are kept."
 - Field: diver
 - Arnaud:
 
@@ -168,6 +178,10 @@
 - Kind: header
 - Text: "Date:"
 - Source: as printed, PROTEC header "Date:"
+- Source: merged, KISS header "DATE:"
+- Why: the KISS header field "DATE:" is the same field: one field with the Protec words
+  - Origin: ANSWER Q4
+  - Origin: REQ "The style is that of Protec, and when both documents have the same step the Protec words are kept."
 - Field: date
 - Arnaud:
 
@@ -192,8 +206,10 @@
   - Origin: ANSWER A27 a
   - Origin: PROPOSED
 - Field: other
-- Value V1: number, ? (Q9), ? (Q41)
+- Value V1: number, m or ft, ? (Q41)
   - Origin: PRINTED KISS header "PLANNED DEPTH:"
+  - Origin: REQ "the Imperial setting only changes depths to feet."
+  - Origin: ANSWER Q9
 - Questions: Q6
 - Arnaud:
 
@@ -263,37 +279,39 @@
 
 #### R9
 - Kind: step
-- Text: "Check that bailout system is appropriate for the planned dive depth of {V4}"
+- Text: "Check that bailout system is appropriate for the planned dive depth of {V1}"
 - Source: changed, KISS S1.2
 - Printed: KISS S1.2 "My bailout system is appropriate for the dive depth I am planning of, ________feet/meter."
-- Why: Protec style: an instruction, not a statement in the first person. "the dive depth I am planning of," becomes "the planned dive depth of", without the comma. The printed units "feet/meter" are not in the text: only the unit used is shown, and the depth follows the Metric/Imperial setting. No final full stop.
+- Why: Protec style: an instruction, not a statement in the first person. "the dive depth I am planning of," becomes "the planned dive depth of", without the comma. The printed units "feet/meter" are not in the text: only the unit used is shown, and the depth follows the Metric/Imperial setting. The blank is the planned depth of the header (R4): one value, typed once, shown here. No final full stop.
   - Origin: REQ "The style is that of Protec, and when both documents have the same step the Protec words are kept."
   - Origin: ANSWER A27 a
   - Origin: ANSWER Q9
   - Origin: REQ "the Imperial setting only changes depths to feet."
+  - Origin: ANSWER Q6
   - Origin: PROPOSED
 - Step: mandatory
-- Value V4: number, ? (Q9), ? (Q41)
-  - Origin: PRINTED KISS S1.2 "feet/meter"
-- Label V4: none
-- Limit V4: none
+- Value: none
+  - Origin: ANSWER Q6
+- Limit: none
 - Duration: none
 - Hardware: always
-- Questions: Q6
+- Questions: Q6, Q41
 - Arnaud:
 
 #### R10
 - Kind: step
-- Text: "Check age of sensors: {V5} months old"
+- Text: "Check age of sensors"
 - Source: changed, KISS S1.3
 - Printed: KISS S1.3 "My sensors are ________ months old."
-- Why: Protec style: an instruction, not a statement in the first person. A colon before the blank. No final full stop.
+- Why: Protec style: an instruction, not a statement in the first person. The diver types no age: the application shows the age of each cell from its installation date, in a field under the sentence, so the sentence holds no blank and "months old" is not in it. No final full stop.
   - Origin: REQ "The style is that of Protec, and when both documents have the same step the Protec words are kept."
   - Origin: ANSWER A27 a
+  - Origin: ANSWER Q11
   - Origin: PROPOSED
 - Step: mandatory
-- Value V5: number, months, ? (Q10)
+- Value V5: cell age from installation, months, filled by the application, per cell
   - Origin: PRINTED KISS S1.3 "months old."
+  - Origin: ANSWER Q11
 - Label V5: none
 - Limit V5: none
 - Duration: none
@@ -308,9 +326,12 @@
 - Printed: PROTEC S1.1 "Turn on computer, note millivolts and fill in coloumn 1 and 2 of Linearity Worksheet"
 - Source: merged, KISS S1.4
 - Printed: KISS S1.4 "The millivolt readings on my sensors is: _____; _____; _____."
-- Why: spelling of "coloumn". The KISS item on the millivolt readings is the same step: one row with the Protec words, at this place.
+- Source: merged, KISS S2.5
+- Printed: KISS S2.5 "I have turned my displays on."
+- Why: spelling of "coloumn". The KISS item on the millivolt readings is the same step: one row with the Protec words, at this place. The KISS item "I have turned my displays on." is the same step as "Turn on computer": it is not a row of its own.
   - Origin: REQ "the spelling mistakes of the paper forms are corrected."
   - Origin: ANSWER Q12
+  - Origin: ANSWER Q25
   - Origin: REQ "The style is that of Protec, and when both documents have the same step the Protec words are kept."
 - Step: mandatory
 - Value: none
@@ -319,6 +340,18 @@
 - Hardware: always
 - Fills: W1 C1, C2
 - Questions: Q31
+- Arnaud:
+
+#### R50
+- Kind: note
+- Parent: R11
+- Text: "Range of the KISS manual in air: 9 to 13 mV"
+- Source: new
+- Why: the range of the KISS manual for the millivolts in air (M6, "between 9 and 13"), shown with the step where they are noted. New words: the sentence of the manual is cut before its subject, so it would start in lower case, and it adds the calibration in both gases, which is not the range. No final full stop.
+  - Origin: ANSWER Q31
+  - Origin: MANUAL M6
+  - Origin: REQ "A sentence always starts with a capital letter, in the whole application."
+  - Origin: PROPOSED
 - Arnaud:
 
 #### R12
@@ -528,8 +561,9 @@
   - Origin: REQ "The style is that of Protec, and when both documents have the same step the Protec words are kept."
   - Origin: ANSWER A27 a
   - Origin: PROPOSED
-- Step: mandatory
-- Value V15: ? (Q19), ? (Q19), optional
+- Step: ? (Q44)
+- Value V15: hours and minutes, none, optional
+  - Origin: ANSWER Q19
   - Origin: ANSWER Q10
 - Label V15: none
 - Limit V15: none
@@ -547,7 +581,7 @@
   - Origin: REQ "The style is that of Protec, and when both documents have the same step the Protec words are kept."
   - Origin: ANSWER A27 a
   - Origin: PROPOSED
-- Step: mandatory
+- Step: ? (Q44)
 - Value V16: number, %, optional
   - Origin: PRINTED KISS S1.16 "My CNS before this dive is"
   - Origin: ANSWER Q19
@@ -754,23 +788,6 @@
 - Questions: Q23
 - Arnaud:
 
-#### R39
-- Kind: step
-- Text: "Turn displays on"
-- Source: changed, KISS S2.5
-- Printed: KISS S2.5 "I have turned my displays on."
-- Why: Protec style: an instruction, not a statement in the first person. No final full stop.
-  - Origin: REQ "The style is that of Protec, and when both documents have the same step the Protec words are kept."
-  - Origin: ANSWER A27 a
-  - Origin: PROPOSED
-- Step: mandatory
-- Value: none
-- Limit: none
-- Duration: none
-- Hardware: always
-- Questions: Q25, Q38
-- Arnaud:
-
 #### R40
 - Kind: step
 - Text: "Connect diluent/bailout cylinder to rebreather. Verify that the cylinder is full: {V18} bar. Check the pressure gauge for any sign of leakage of diluent in the system. Ensure that the ADV and the bailout regulator are working correctly. (The diluent gas used is appropriate for the planned dive)"
@@ -828,8 +845,9 @@
 - Text: "Open mouthpiece slightly, flush with oxygen. Monitor cells for smooth, even increases. Calibrate if necessary. Fill column 3 and 4 of Linearity worksheet"
 - Source: changed, PROTEC S1.12
 - Printed: PROTEC S1.12 "Open mouthpiece slightly, flush with oxygen. Monitor cells for smooth, even increases. Calibrate if necessary. Fill coloumn 3 and 4 of Linearity worksheet"
-- Source: merged, KISS S2.8 part "I’ve calibrated the sensors in oxygen."
-- Why: spelling of "coloumn". The KISS sentence "I’ve calibrated the sensors in oxygen." is the same step as the oxygen flush: one row with the Protec words only.
+- Source: merged, KISS S2.8
+- Printed: KISS S2.8 "I’ve calibrated the sensors in oxygen. I have verified the sensor readings in air."
+- Why: spelling of "coloumn". The KISS sentence "I’ve calibrated the sensors in oxygen." is the same step as the oxygen flush: one row with the Protec words only. The second sentence of the KISS item, "I have verified the sensor readings in air.", is not a row of its own.
   - Origin: REQ "the spelling mistakes of the paper forms are corrected."
   - Origin: ANSWER Q26
   - Origin: REQ "The style is that of Protec, and when both documents have the same step the Protec words are kept."
@@ -840,6 +858,15 @@
 - Hardware: always
 - Fills: W1 C3, C4
 - Questions: Q31, Q24
+- Arnaud:
+
+#### R51
+- Kind: note
+- Parent: R42
+- Text: "Good sensors should be in the range of 35‐ 60 mV at sea level in 100% oxygen."
+- Source: as printed, M7
+- Why: the range of the KISS manual for the millivolts in oxygen, shown with the step where they are noted
+  - Origin: ANSWER Q31
 - Arnaud:
 
 #### R37
@@ -868,22 +895,6 @@
   - Origin: REQ "For the positive test the manual gives no number (the counterlungs must stay firm "for several minutes"): we default to 3 minutes."
   - Origin: ANSWER P30
 - Hardware: always
-- Arnaud:
-
-#### R43
-- Kind: step
-- Text: "Verify the sensor readings in air"
-- Source: changed, KISS S2.8 part "I have verified the sensor readings in air."
-- Why: Protec style: an instruction, not a statement in the first person. No final full stop.
-  - Origin: REQ "The style is that of Protec, and when both documents have the same step the Protec words are kept."
-  - Origin: ANSWER A27 a
-  - Origin: PROPOSED
-- Step: mandatory
-- Value: none
-- Limit: none
-- Duration: none
-- Hardware: always
-- Questions: Q26
 - Arnaud:
 
 #### R44
@@ -980,16 +991,6 @@
 - Arnaud:
 
 ## Source items that are not a row
-
-### N1
-- Item: KISS header "NAME:"
-- Kept: ? (Q4)
-- Arnaud:
-
-### N2
-- Item: KISS header "DATE:"
-- Kept: ? (Q4)
-- Arnaud:
 
 ### N8
 - Item: KISS S1.11 part "which means that I have ________ hours left on it."
@@ -1364,10 +1365,19 @@
 - Arnaud:
 
 ### Q45
-- About: R11, R42
+- About: C1
 - Question: In Q31 you answered "a) Yes. b) Orange (it should not happen but could)" for a reading above 13 mV in air or above 60 mV in oxygen. The page of the KISS manual that gives 9 to 13 mV in air also says: "If even just one of these 3 items doesn't comply, DO NOT DIVE!!!!", and REQUIREMENTS.md says that a limit outside which the manual prohibits diving is a critical warning (red). Above 13 mV in air: a) orange, as you answered; b) red, as that sentence gives. a or b.
   - Quote: ANSWER Q31
   - Quote: MANUAL M6
   - Quote: MANUAL M8
   - Quote: REQ "If the manufacturer's manual says that diving is "prohibited" outside the limit, it is a critical warning (red)."
+- Arnaud:
+
+### Q46
+- About: C1, C3
+- Question: In Q31 you answered "a) Yes. b) Orange (it should not happen but could)": a reading above the range of the KISS manual raises a level, above 13 mV in air ("between 9 and 13") and above 60 mV in oxygen ("35‐ 60 mV"). Does a reading of exactly 13 mV in air, or exactly 60 mV in oxygen, raise it? Yes or no.
+  - Quote: ANSWER Q31
+  - Quote: MANUAL M6
+  - Quote: MANUAL M7
+- Waits for: F2
 - Arnaud:
