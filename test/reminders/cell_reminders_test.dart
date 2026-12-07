@@ -284,6 +284,119 @@ void main() {
     });
   });
 
+  group('the moment of a reminder passes (decisions of cell-reminders.md)', () {
+    test('still listed by the phone: left to its alarm, not shown by the '
+        'pass; once the alarm fired, recorded as shown and not shown again '
+        '(D43 (x))', () async {
+      final b = await Bench.open(before);
+      final cell = await b.addCell();
+      await b.scheduler.run();
+      b.now = at(day, 12, 0);
+      final waiting = await b.scheduler.run();
+      expect(waiting.leftToThePhone, 1);
+      expect(waiting.shownAtOnce, 0);
+      expect(b.shade(), isEmpty);
+      expect(await b.remembered(), ['c$cell LV21 $day scheduled']);
+      b.phone.fire();
+      final after = await b.scheduler.run();
+      expect(after.markedShown, 1);
+      expect(after.shownAtOnce, 0);
+      expect(b.shade(), hasLength(1));
+      expect(await b.remembered(), ['c$cell LV21 $day shown']);
+    });
+
+    test('the clock passes the time during the pass: a new reminder is '
+        'shown at once, as when the pass sees it passed (D40 (l))', () async {
+      final b = await Bench.open(at(day, 8, 59));
+      final cell = await b.addCell();
+      final phone = FakeNotifications(
+        now: () => b.now.add(const Duration(minutes: 2)),
+        permitted: true,
+      );
+      final report = await b.newScheduler(notifications: phone).run();
+      expect(report.shownAtOnce, 1);
+      expect(report.scheduled, 0);
+      expect(phone.shown, hasLength(1));
+      expect(await b.remembered(), ['c$cell LV21 $day shown']);
+    });
+
+    test('the same, with a reminder shown for this cell and limit on '
+        'another day: not shown, and nothing is left remembered for the '
+        'new day (D43 (y))', () async {
+      final b = await Bench.open(at(day, 8, 59));
+      final cell = await b.addCell();
+      await b.db.rememberCellNotification(
+        CellNotification(
+          cellId: cell,
+          levelKey: 'cell-types.LV21',
+          nearingStart: d('2024-10-01'),
+          state: NotificationState.shown,
+        ),
+      );
+      final phone = FakeNotifications(
+        now: () => b.now.add(const Duration(minutes: 2)),
+        permitted: true,
+      );
+      final report = await b.newScheduler(notifications: phone).run();
+      expect(report.shownAtOnce, 0);
+      expect(phone.shown, isEmpty);
+      expect(phone.scheduled, isEmpty);
+      expect(await b.remembered(), ['c$cell LV21 2024-10-01 shown']);
+    });
+
+    test('the same, for a reminder already scheduled: the alarm the phone '
+        'holds is left to it', () async {
+      final b = await Bench.open(before);
+      var skew = Duration.zero;
+      final phone = FakeNotifications(
+        now: () => b.now.add(skew),
+        permitted: true,
+      );
+      final scheduler = b.newScheduler(notifications: phone);
+      await b.addCell();
+      await scheduler.run();
+      b.now = at(day, 8, 59);
+      skew = const Duration(minutes: 2);
+      final report = await scheduler.run();
+      expect(report.leftToThePhone, 1);
+      expect(report.scheduled, 0);
+      expect(phone.scheduled, hasLength(1));
+      expect(phone.shown, isEmpty);
+    });
+  });
+
+  test('a report is a value', () async {
+    final b = await Bench.open(before);
+    await b.addCell();
+    final report = await b.scheduler.run();
+    const expected = CellReminderReport(
+      permitted: true,
+      scheduled: 1,
+      shownAtOnce: 0,
+      markedShown: 0,
+      cancelled: 0,
+      leftToThePhone: 0,
+      waitingForPermission: 0,
+    );
+    expect(report, expected);
+    expect(report.hashCode, expected.hashCode);
+    expect(
+      report,
+      isNot(
+        const CellReminderReport(
+          permitted: true,
+          scheduled: 1,
+          shownAtOnce: 0,
+          markedShown: 0,
+          cancelled: 0,
+          leftToThePhone: 0,
+          waitingForPermission: 1,
+        ),
+      ),
+    );
+    expect(report.toString(), contains('scheduled: 1'));
+  });
+
   group('the keys of the phone (D41 (f), (g))', () {
     test('a pending notification of the range of the rows that no row '
         'holds is cancelled; one of the other range is left', () async {

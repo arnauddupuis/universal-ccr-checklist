@@ -18,6 +18,7 @@ import 'package:universal_ccr_checklist/data/db/local_database.dart'
     show CellNotification, NotificationState;
 import 'package:universal_ccr_checklist/data/format/format_model.dart';
 import 'package:universal_ccr_checklist/platform/notifications/notifications.dart';
+import 'package:universal_ccr_checklist/reminders/cell_reminder_facts.dart';
 import 'package:universal_ccr_checklist/reminders/cell_reminder_plan.dart';
 import 'package:universal_ccr_checklist/rules/cell_age.dart';
 import 'package:universal_ccr_checklist/rules/judgement.dart';
@@ -615,6 +616,50 @@ void main() {
     final i = input(tc, rows: [row(5, other, scheduled)], pending: [5]);
     expect(planCellReminders(i), planCellReminders(i));
   });
+
+  test('the cells and the steps are values, compared field by field', () {
+    final facts = (planCellReminders(input(ta)).single as ScheduleNew).facts;
+    final same = reminderCellOf(file, cell);
+    expect(same, installed);
+    expect(same.hashCode, installed.hashCode);
+    expect(reminderCellOf(file, cell, unitName: 'Other fixture'), isNot(same));
+    final r = row(5, d, scheduled);
+    final steps = <ReminderStep Function(int)>[
+      (k) => MarkShown(row(k, d, scheduled)),
+      (k) => CancelKey(NotificationKey(k), wasPending: true),
+      (k) => ForgetScheduled(k, levelKey: lv21Key),
+      (k) => ScheduleAgain(k, facts),
+      (k) => ScheduleNew(facts, showIfPassed: k.isEven),
+      (k) => ShowNow(k == 5 ? facts : facts.withDay(other)),
+      (k) => LeaveToThePhone(k, facts),
+      (k) => WaitForPermission(k == 5 ? facts : facts.withDay(other)),
+    ];
+    for (final make in steps) {
+      expect(make(5), make(5));
+      expect(make(5).hashCode, make(5).hashCode);
+      expect(make(5), isNot(make(6)));
+    }
+    expect(MarkShown(r).row, r);
+  });
+}
+
+extension on CellReminderFacts {
+  /// The same facts on [day]: an invented variant.
+  CellReminderFacts withDay(CalendarDate day) => CellReminderFacts(
+    unitId: unitId,
+    unitName: unitName,
+    cellId: cellId,
+    position: position,
+    typeKey: typeKey,
+    levelKey: levelKey,
+    quantity: quantity,
+    day: day,
+    level: level,
+    levelMayBeHigher: levelMayBeHigher,
+    limitDate: limitDate,
+    reachedFrom: reachedFrom,
+    editedByUser: editedByUser,
+  );
 }
 
 /// An invented date.

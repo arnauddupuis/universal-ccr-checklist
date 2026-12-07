@@ -19,7 +19,6 @@ import '../data/repositories/current_cell_types.dart';
 import '../data/repositories/run_closer.dart' show runCellOf;
 import '../platform/notifications/notifications.dart';
 import '../rules/cell_age.dart';
-import '../rules/judgement.dart' show Because, NotJudgedReason;
 import 'cell_reminder_facts.dart';
 import 'cell_reminder_plan.dart';
 
@@ -214,21 +213,18 @@ final class CellReminderScheduler {
             unitName: unit.name,
             cellId: cell.id,
             position: cell.position,
+            // A type that the layer does not list (a foreign key forbids
+            // it) is a key that no file has: ageLimitDates then says
+            // cellTypeUnknown, and nothing is scheduled.
             typeKey: typeKeys[cell.cellTypeId] ?? '',
             dates: file == null
                 ? null
-                : switch (typeKeys[cell.cellTypeId]) {
-                    final String typeKey => ageLimitDates(
-                      runCellOf(cell),
-                      typeKey,
-                      file,
-                      hardwareOptions: unit.hardwareOptions,
-                    ),
-                    null => CellAgeDates(
-                      const [],
-                      notDated: const Because(NotJudgedReason.cellTypeUnknown),
-                    ),
-                  },
+                : ageLimitDates(
+                    runCellOf(cell),
+                    typeKeys[cell.cellTypeId] ?? '',
+                    file,
+                    hardwareOptions: unit.hardwareOptions,
+                  ),
           ),
       ],
     );
