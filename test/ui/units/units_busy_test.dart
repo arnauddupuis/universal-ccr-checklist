@@ -225,6 +225,13 @@ void main() {
     for (final key in rows) {
       expect(tester.widget<ListTile>(tile(key)).enabled, isFalse);
     }
+    // No other write is offered either (fault R7 of the review).
+    expect(
+      tester
+          .widget<ButtonStyleButton>(pressable(const Key('archiveUnit')))
+          .onPressed,
+      isNull,
+    );
     for (final key in [...opening, ...rows]) {
       await scrollTo(tester, find.byKey(key));
       await tester.tap(find.byKey(key), warnIfMissed: false);
