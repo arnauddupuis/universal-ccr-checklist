@@ -375,14 +375,29 @@ final class ReachDuration extends TimeToReach {
 
 /// The duration is not decided, [why].
 final class ReachNotDecided extends TimeToReach {
-  /// Not decided.
-  const ReachNotDecided(this.why);
+  /// Not decided; [number], when the row decided the number of its
+  /// duration and left only its unit open.
+  const ReachNotDecided(this.why, {this.number});
 
   /// The question it waits for, or the reason.
   final Why why;
 
+  /// The number of the duration when only its unit is open, or null.
+  final ExactDecimal? number;
+
+  /// Whether some answer of what is open may leave [held] short of the
+  /// duration: always, unless only the unit is open and [held] reaches
+  /// [number] in every unit of a duration (review of the gate of M3,
+  /// finding 2). Used for an entry "is it higher?" beside a short role
+  /// only: alone, an open unit is not judged whatever the time held
+  /// (decision D37).
+  bool mayBeShort(Duration held) {
+    final n = number;
+    return n == null || DurationUnit.values.any((u) => !_reached(held, n, u));
+  }
+
   @override
-  List<Object?> get props => [why];
+  List<Object?> get props => [why, number];
 }
 
 /// The row has no duration for the role.
@@ -425,7 +440,12 @@ TimeToReach timeToReachAs(
       return notDecided(WaitsFor(question));
     case TimedDuration():
       final question = firstQuestion([chosen.number, chosen.unit]);
-      if (question != null) return notDecided(WaitsFor(question));
+      if (question != null) {
+        return ReachNotDecided(
+          WaitsFor(question),
+          number: chosen.number.valueOrNull,
+        );
+      }
       return ReachDuration(
         chosen.number.valueOrNull!,
         chosen.unit.valueOrNull!,

@@ -182,16 +182,32 @@ RunJudgement judgeEvent({
       }
 
       // The highest level among the rules raised, the first at equal
-      // levels; a rule that cannot be read leaves it unknown.
+      // levels; a rule that cannot be read leaves it unknown, unless a rule
+      // that can be read is at the top level, which no level exceeds
+      // (review of the gate of M3, finding 1): that level is then what every
+      // reading gives, and the rule that cannot be read is said beside it.
       _Raised? top;
+      String? unread;
       for (final id in said.rules) {
         final level = levelOf(id);
         if (level == null) {
-          named.add(id);
-          return CannotTell(levels[rules.indexOf(id)].unusable!);
+          unread ??= id;
+          continue;
         }
         if (top == null || lowerLevel(top.level, level)) {
           top = (level: level, rule: levels[rules.indexOf(id)].rule!);
+        }
+      }
+      if (unread != null) {
+        final why = levels[rules.indexOf(unread)].unusable!;
+        final reached = top;
+        if (reached == null ||
+            WarningLevel.values.any((l) => lowerLevel(reached.level, l))) {
+          named.add(unread);
+          return CannotTell(why);
+        }
+        if (!higherOpen.any((h) => h.why == why)) {
+          higherOpen.add((rule: unread, why: why));
         }
       }
       named.add(top!.rule.id);

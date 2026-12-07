@@ -173,6 +173,8 @@ const cutNotRounded =
 const twoDecimals =
     'L121: "The coefficient is shown as a percentage with 2 decimals (more is '
     'useless)."';
+const judgedShown =
+    'L124: "The 75% is judged on the value shown with 2 decimals."';
 const solidAge =
     'L151: "we start with a 5 year limit, counted from the date of '
     'installation. A solid state sensor past its limit is a warning."';
@@ -582,10 +584,13 @@ void main() {
       expect(body.limits, isEmpty);
     });
 
-    test('LIN-05 $divideActual LIN-18 $twoDecimals LIN-19 $cutNotRounded the '
+    // The sentence of L121 is of milestone M6, and quoted without its
+    // number; LIN-18 is the sentence of L124 (review of the gate of M3,
+    // finding 4).
+    test('LIN-05 $divideActual LIN-18 $judgedShown LIN-19 $cutNotRounded the '
         'linearity is the reading in oxygen divided by the theoretical '
-        'value, shown as a percentage with the decimals of the sentence, '
-        'cut', () {
+        'value, shown as a percentage with the decimals of the sentences '
+        '($twoDecimals), cut', () {
       _read(
         divideActual,
         r'Divide the actual millivolts by the '
@@ -596,6 +601,11 @@ void main() {
         r'shown as a (?<unit>percentage) with '
         r'(?<n>\d+) decimals',
       );
+      final judged = _read(
+        judgedShown,
+        r'is judged on the value (?<shown>shown) with (?<n>\d+) decimals\.',
+      );
+      expect(judged.namedGroup('n'), d.namedGroup('n'));
       final c = _read(
         cutNotRounded,
         r'That value is (?<rounding>cut), not '
