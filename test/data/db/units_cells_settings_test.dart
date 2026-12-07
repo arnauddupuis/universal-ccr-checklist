@@ -1182,6 +1182,131 @@ void main() {
       }
     });
 
+    test('a listener that reads when the signal arrives finds what the write '
+        'kept: a corrected cell, an edited level, a level back to its shipped '
+        'value, a value of a run, the closing of a run, a run cancelled, each '
+        'announced with its unit when it is about one; a write that fails '
+        'announces nothing (review of what comes next, S8)', () async {
+      final (db, s) = await _seeded();
+      final level = (await db.levelsOf(s.cellTypeId)).single;
+      final shipped = await shippedAsStored(db, level.id!);
+      // What the listener read when each signal arrived.
+      Future<String> Function()? read;
+      final heard = <(DataChange, String)>[];
+      final listening = db.changes().listen((change) async {
+        final reader = read;
+        heard.add((change, reader == null ? '' : await reader()));
+      });
+      addTearDown(listening.cancel);
+      Future<(DataChange, String)?> next(
+        Future<Object?> Function() write,
+        Future<String> Function() reader,
+      ) async {
+        await pumpEventQueue();
+        heard.clear();
+        read = reader;
+        try {
+          await write();
+        } on Object {
+          // A refused write: it announces nothing, checked below.
+        }
+        await pumpEventQueue();
+        expect(heard.length, lessThanOrEqualTo(1), reason: '$heard');
+        return heard.firstOrNull;
+      }
+
+      Future<String> installed() async =>
+          '${(await db.cell(s.cellId))!.installationDate?.format()}';
+      Future<String> number() async =>
+          '${((await db.levels()).single.limit as BoundLevel).value} '
+          '${(await db.levels()).single.edited}';
+      expect(
+        await next(
+          () => db.correctCell(
+            s.cellId,
+            cellTypeId: s.cellTypeId,
+            position: 1,
+            manufactureDate: null,
+            installationDate: CalendarDate(2025, 12, 1),
+          ),
+          installed,
+        ),
+        (DataChange({DataArea.cells}, unitId: s.unitId), '2025-12-01'),
+      );
+      expect(
+        await next(
+          () => db.editLevel(
+            level.id!,
+            BoundLevel(
+              level: WarningLevel.warning,
+              side: LimitSide.low,
+              numberRaisesLevel: false,
+              value: ExactDecimal.parse('7.50'),
+              unit: 'mV',
+            ),
+            shipped: shipped,
+          ),
+          number,
+        ),
+        (DataChange({DataArea.levels}), '7.50 true'),
+      );
+      expect(await next(() => db.resetLevel(level.id!, shipped), number), (
+        DataChange({DataArea.levels}),
+        '7.25 false',
+      ));
+      final run = await startInventedRun(db, s);
+      Future<String> values() async => '${(await db.valuesOf(run)).length}';
+      Future<String> status() async => '${(await db.run(run))?.status}';
+      expect(
+        await next(
+          () => db.saveValue(
+            run,
+            'invented.R1',
+            'mv-air',
+            subject: CellSubject(s.cellId),
+            number: ExactDecimal.parse('9.10'),
+          ),
+          values,
+        ),
+        (DataChange({DataArea.runs}, unitId: s.unitId), '1'),
+      );
+      expect(
+        await next(
+          () => db.saveRunText(run, RunTextField.notes, 'Invented note'),
+          () async => '${(await db.run(run))!.notes}',
+        ),
+        (DataChange({DataArea.runs}, unitId: s.unitId), 'Invented note'),
+      );
+      expect(await next(() => db.completeRun(run), status), (
+        DataChange({DataArea.runs}, unitId: s.unitId),
+        '${RunStatus.completed}',
+      ));
+      // Writes that fail: nothing is announced.
+      expect(await next(() => db.completeRun(run), status), isNull);
+      expect(
+        await next(
+          () => db.saveValue(
+            run,
+            'invented.R2',
+            'mv-air',
+            subject: CellSubject(s.cellId),
+            number: ExactDecimal.parse('9.20'),
+          ),
+          values,
+        ),
+        isNull,
+      );
+      expect(await next(() => db.cancelRun(999), status), isNull);
+      final cancelled = await startInventedRun(db, s);
+      expect(
+        await next(
+          () => db.cancelRun(cancelled),
+          () async => '${await db.run(cancelled)}',
+        ),
+        (DataChange({DataArea.runs}, unitId: s.unitId), 'null'),
+      );
+    });
+
     test('the signal ends when the database is closed', () async {
       final db = await openIn(testFolder());
       final done = Completer<void>();
