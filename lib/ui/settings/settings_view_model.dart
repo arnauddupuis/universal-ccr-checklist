@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../data/repositories/diver_settings_repository.dart';
 import '../../data/repositories/units_repository.dart' show CalendarDate;
 import '../../startup/application_data.dart';
@@ -8,15 +10,24 @@ import '../common/write_outcome.dart';
 /// diver's settings (the name, Metric or Imperial, the units and the default
 /// one) and the archived units.
 final class SettingsData {
-  /// The [settings] and the [archived] units.
-  SettingsData({required this.settings, required List<UnitSummary> archived})
-    : archived = List.unmodifiable(archived);
+  /// The [settings] and the [archived] units, read once
+  /// [nameWritesBefore] writes of the name had been saved.
+  SettingsData({
+    required this.settings,
+    required List<UnitSummary> archived,
+    this.nameWritesBefore = 0,
+  }) : archived = List.unmodifiable(archived);
 
   /// The diver's settings.
   final DiverSettingsView settings;
 
   /// The archived units, by identifier (decision D44 (j)).
   final List<UnitSummary> archived;
+
+  /// How many writes of the name had been saved when this read started:
+  /// a read that started before the last one was saved may hold an older
+  /// name (decision D56 (j)).
+  final int nameWritesBefore;
 }
 
 /// The three writes of the settings, each with its own outcome.
@@ -63,6 +74,7 @@ class SettingsViewModel extends ReadingViewModel<SettingsData> {
   final Map<SettingsWrite, WriteOutcome<void>> _outcomes = {};
   final Map<SettingsWrite, int> _asked = {};
   final Map<SettingsWrite, int> _running = {};
+  int _nameWritesSaved = 0;
   bool _closed = false;
 
   @override
@@ -77,10 +89,21 @@ class SettingsViewModel extends ReadingViewModel<SettingsData> {
 
   @override
   Future<SettingsData> read(CalendarDate today) async {
+    final nameWritesBefore = _nameWritesSaved;
     final settings = await (await diver.diverSettings()).read();
     final archived = await (await diver.units()).archivedUnits();
-    return SettingsData(settings: settings, archived: archived);
+    return SettingsData(
+      settings: settings,
+      archived: archived,
+      nameWritesBefore: nameWritesBefore,
+    );
   }
+
+  /// Whether [shown] was read before the last write of the name was saved:
+  /// the name it holds may be older than the one the diver typed, until the
+  /// read that follows that write comes back (decision D56 (j)).
+  bool olderThanLastName(SettingsData shown) =>
+      shown.nameWritesBefore < _nameWritesSaved;
 
   /// The outcome of the last write of [write] when it was not saved (a
   /// refusal, a row gone, a failure); null when it was saved or none ran.
@@ -121,6 +144,12 @@ class SettingsViewModel extends ReadingViewModel<SettingsData> {
     _notify();
     final outcome = await runWrite(write, log: log, failure: failure);
     _running[kind] = _running[kind]! - 1;
+    if (kind == SettingsWrite.name && outcome is WriteDone<void>) {
+      // A read that starts now sees the name saved; it is asked here, so
+      // that one follows for sure, whatever the change signal does.
+      _nameWritesSaved++;
+      unawaited(reload());
+    }
     // Only the last call of a kind says how it went.
     if (number == _asked[kind]) {
       if (outcome is WriteDone<void>) {

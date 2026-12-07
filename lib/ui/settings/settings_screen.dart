@@ -73,7 +73,11 @@ class SettingsScreen extends StatelessWidget {
             if (data == null)
               _DiverDataState(state: state, onRetry: model.retry)
             else ...[
-              _NameSection(model: model, name: data.settings.name),
+              _NameSection(
+                model: model,
+                name: data.settings.name,
+                olderThanLastName: model.olderThanLastName(data),
+              ),
               _UnitsSection(model: model, data: data),
             ],
             const _ThemeSection(),
@@ -172,12 +176,19 @@ Widget _outcomeBox(
 
 /// The diver's name, saved at each change (decision D44 (q)).
 class _NameSection extends StatefulWidget {
-  const _NameSection({required this.model, required this.name});
+  const _NameSection({
+    required this.model,
+    required this.name,
+    required this.olderThanLastName,
+  });
 
   final SettingsViewModel model;
 
   /// The name as it is kept, or null for no name.
   final String? name;
+
+  /// Whether [name] was read before the last name written was saved.
+  final bool olderThanLastName;
 
   @override
   State<_NameSection> createState() => _NameSectionState();
@@ -201,12 +212,17 @@ class _NameSectionState extends State<_NameSection> {
     _follow();
   }
 
-  /// The field shows the kept name again only when the diver is not typing
-  /// and no save of the name is running: what the diver types is never
-  /// replaced by the read that its own save brings (a name of spaces is
-  /// shown empty once the field is left).
+  /// The field shows the kept name again only when the diver is not typing,
+  /// no save of the name is running, and the name shown was read after the
+  /// last name written was saved: what the diver types is never replaced by
+  /// a read older than its own save, not even for a moment (decision D56
+  /// (j)); a name of spaces is shown empty once the field is left.
   void _follow() {
-    if (_focus.hasFocus || widget.model.isWriting(SettingsWrite.name)) return;
+    if (_focus.hasFocus ||
+        widget.model.isWriting(SettingsWrite.name) ||
+        widget.olderThanLastName) {
+      return;
+    }
     final kept = widget.name ?? '';
     if (_controller.text != kept) {
       _controller.value = TextEditingValue(

@@ -79,6 +79,21 @@ FixedApplicationData _data(
   return data;
 }
 
+/// TEST FIXTURE: settings whose writes of the name wait for [holdWrites]
+/// while it is set, as a slow save does.
+class _SlowNameSettings extends FakeDiverSettingsRepository {
+  _SlowNameSettings({super.view});
+
+  Completer<void>? holdWrites;
+
+  @override
+  Future<void> setName(String? name) async {
+    final hold = holdWrites;
+    if (hold != null) await hold.future;
+    return super.setName(name);
+  }
+}
+
 /// Starts the application on [data] and [store] and opens the settings.
 Future<void> _open(
   WidgetTester tester,
@@ -226,6 +241,61 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('settingsNameMessage')), findsNothing);
     });
+  });
+
+  testWidgets('after a slow save, the field of the name never shows an older '
+      'name, not even for a moment: not before the read that follows the '
+      'save has come back (decision D56 (j))', (tester) async {
+    const kept = 'Fixture kept name';
+    const typed = 'Fixture new name';
+    final settings = _SlowNameSettings(view: _view(_two(), name: kept));
+    final data = FixedApplicationData(diverSettings: settings);
+    await _open(tester, data);
+    settings.holdWrites = Completer<void>();
+    await tester.enterText(find.byKey(const Key('settingsName')), typed);
+    await tester.pump();
+    // The diver leaves the field while the save runs.
+    await _leaveField(tester);
+    expect(_field(tester), typed);
+    // The save is kept: the change signal brings a read, which is slow.
+    settings.view = _view(_two(), name: typed);
+    settings.holdReads = Completer<void>();
+    settings.emit(DataChange({DataArea.settings}));
+    await tester.pump();
+    // The save ends while the read runs: the name shown is still the one
+    // read before the save.
+    settings.holdWrites!.complete();
+    settings.holdWrites = null;
+    await tester.pump();
+    expect(settings.calls, ['setName($typed)']);
+    expect(_field(tester), typed);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(_field(tester), typed);
+    // The read comes back.
+    settings.holdReads!.complete();
+    settings.holdReads = null;
+    await tester.pumpAndSettle();
+    expect(_field(tester), typed);
+    expect(find.byKey(const Key('settingsNameMessage')), findsNothing);
+  });
+
+  testWidgets('a name of spaces saved slowly is shown empty once the read that '
+      'follows the save has come back (decision D43 (q))', (tester) async {
+    final settings = _SlowNameSettings(
+      view: _view(_two(), name: 'Fixture kept name'),
+    );
+    await _open(tester, FixedApplicationData(diverSettings: settings));
+    settings.holdWrites = Completer<void>();
+    await tester.enterText(find.byKey(const Key('settingsName')), '   ');
+    await tester.pump();
+    await _leaveField(tester);
+    // No change signal comes: the read that the end of the save asks
+    // brings what is kept.
+    settings.view = _view(_two());
+    settings.holdWrites!.complete();
+    settings.holdWrites = null;
+    await tester.pumpAndSettle();
+    expect(_field(tester), '');
   });
 
   group('CHK-01b, "its owned CCR units". $_sentence', () {
