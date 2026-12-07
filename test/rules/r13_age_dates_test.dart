@@ -250,10 +250,10 @@ void main() {
         );
       },
       [
-        'cell-types.LV21 not dated cell-types.Q53',
+        'cell-types.LV21 nearing 2023-12-29 warning; reached not decided (cell-types.Q53) critical',
         'cell-types.LV22 nearing 2025-03-05 warning; reached 2025-05-05 critical',
       ],
-      line: r'''| R13.10 | M4 | LV21's `numberRaises` undecided (`cell-types.Q53`); cell 1 installed 2023-07-31, manufactured 2023-06-05 | not dated, question `cell-types.Q53`: one answer of the edge reaches the level on 2024-02-29, the other on 2024-03-01 (R7.38), so the day is not the same under every answer (decision D37) | `cell-types.LV21 not dated cell-types.Q53`; `cell-types.LV22 nearing 2025-03-05 warning; reached 2025-05-05 critical` |''',
+      line: r'''| R13.10 | M4 | LV21's `numberRaises` undecided (`cell-types.Q53`); cell 1 installed 2023-07-31, manufactured 2023-06-05 | the edge moves the day the limit is reached only: 2024-02-29 under one answer, 2024-03-01 under the other (R7.38), so that day is not decided, with its question; the time before is counted from the limit date, which does not depend on the edge, and starts on 2023-12-29 under every answer, so it is given (decision D37; decision D41 (h)) | `cell-types.LV21 nearing 2023-12-29 warning; reached not decided (cell-types.Q53) critical`; `cell-types.LV22 nearing 2025-03-05 warning; reached 2025-05-05 critical` |''',
     ),
     AgeRow(
       'R13.11',
@@ -405,10 +405,10 @@ void main() {
         );
       },
       [
-        'cell-types.LV21 not dated cell-types.Q26',
-        'cell-types.LV22 not dated cell-types.Q26',
+        'cell-types.LV21 nearing not decided (cell-types.Q26) warning; reached 2024-02-29 critical',
+        'cell-types.LV22 nearing not decided (cell-types.Q26) warning; reached 2025-05-05 critical',
       ],
-      line: r'''| R13.18 | M4 | GR4 undecided (`cell-types.Q26`); cell 1 installed 2023-07-31, manufactured 2023-06-05 | not dated, question `cell-types.Q26`, for each level: the day the time before starts is not known (as R7.24) | `cell-types.LV21 not dated cell-types.Q26`; `cell-types.LV22 not dated cell-types.Q26` |''',
+      line: r'''| R13.18 | M4 | GR4 undecided (`cell-types.Q26`); cell 1 installed 2023-07-31, manufactured 2023-06-05 | for each level, the day the time before starts is not decided, with the question of GR4 (as R7.24); the day the limit is reached does not depend on GR4 and is given (decision D41 (h)) | `cell-types.LV21 nearing not decided (cell-types.Q26) warning; reached 2024-02-29 critical`; `cell-types.LV22 nearing not decided (cell-types.Q26) warning; reached 2025-05-05 critical` |''',
     ),
     AgeRow(
       'R13.19',
@@ -584,13 +584,179 @@ void main() {
       to: '9999-12-31',
       line: r'''| R13.29 | M4 | cell 1 installed 9999-06-01, manufactured 9999-01-01 | never: each limit date is after the last date that YYYY-MM-DD can write, so no day reaches it or its time before | `cell-types.LV21 never`; `cell-types.LV22 never` |''',
     ),
+    AgeRow(
+      'R13.30',
+      'M4',
+      notification,
+      (t, c) {
+        t.levelLimit(
+          'LV21',
+          lv21(
+            '0',
+            numberRaises: const Undecided('cell-types.Q53'),
+            source: SourceKind.user,
+          ),
+        );
+        c.dates(
+          installed: '2023-07-31',
+          manufacture: const MonthDate(2023, 6, 5),
+        );
+      },
+      [
+        'cell-types.LV21 nearing not decided (cell-types.Q53) warning; reached not decided (cell-types.Q53) critical; edited',
+        'cell-types.LV22 nearing 2025-03-05 warning; reached 2025-05-05 critical',
+      ],
+      line: r'''| R13.30 | M4 | LV21 edited to 0 months (source `user`) and its `numberRaises` undecided (`cell-types.Q53`); cell 1 installed 2023-07-31, manufactured 2023-06-05 | the limit date is the installation date: one answer of the edge reaches the level on it and leaves no day for a time before (as R13.28), the other has the time before on that day and reaches the level the day after; neither day is the same under every answer, so both are not decided, with the question of the edge | `cell-types.LV21 nearing not decided (cell-types.Q53) warning; reached not decided (cell-types.Q53) critical; edited`; `cell-types.LV22 nearing 2025-03-05 warning; reached 2025-05-05 critical` |''',
+    ),
+    AgeRow(
+      'R13.31',
+      'M4',
+      startsBefore,
+      (t, c) {
+        t.generalRules.remove('cell-types.GR5');
+        c.dates(
+          installed: '2023-07-31',
+          manufacture: const MonthDate(2023, 6, 5),
+        );
+      },
+      [
+        'cell-types.LV21 nearing 2023-12-29 level not decided (generalRuleMissing); reached 2024-02-29 critical',
+        'cell-types.LV22 nearing 2025-03-05 level not decided (generalRuleMissing); reached 2025-05-05 critical',
+      ],
+      line: r'''| R13.31 | M4 | GR5 absent from the file; cell 1 installed 2023-07-31, manufactured 2023-06-05 | the days do not depend on GR5 and are given; the level of the time before is not decided, reason `generalRuleMissing` (judgeCellAge says the same on those days, R7, rule 4) (decision D41 (h)) | `cell-types.LV21 nearing 2023-12-29 level not decided (generalRuleMissing); reached 2024-02-29 critical`; `cell-types.LV22 nearing 2025-03-05 level not decided (generalRuleMissing); reached 2025-05-05 critical` |''',
+    ),
+    AgeRow(
+      'R13.32',
+      'M4',
+      startsBefore,
+      (t, c) {
+        t.generalRules.remove('cell-types.GR4');
+        c.dates(
+          installed: '2023-07-31',
+          manufacture: const MonthDate(2023, 6, 5),
+        );
+      },
+      [
+        'cell-types.LV21 nearing not decided (generalRuleMissing) warning; reached 2024-02-29 critical',
+        'cell-types.LV22 nearing not decided (generalRuleMissing) warning; reached 2025-05-05 critical',
+      ],
+      line: r'''| R13.32 | M4 | GR4 absent from the file; cell 1 installed 2023-07-31, manufactured 2023-06-05 | as R13.18, with the reason `generalRuleMissing`: the day the time before starts is not decided, the day the limit is reached is given | `cell-types.LV21 nearing not decided (generalRuleMissing) warning; reached 2024-02-29 critical`; `cell-types.LV22 nearing not decided (generalRuleMissing) warning; reached 2025-05-05 critical` |''',
+    ),
+    AgeRow(
+      'R13.33',
+      'M4',
+      notification,
+      (t, c) {
+        t.levelLimit(
+          'LV21',
+          lv21('7', numberRaises: const Undecided('cell-types.Q53')),
+        );
+        t.generalRules.remove('cell-types.GR5');
+        c.dates(
+          installed: '2023-07-31',
+          manufacture: const MonthDate(2023, 6, 5),
+        );
+      },
+      [
+        'cell-types.LV21 nearing 2023-12-29 level not decided (generalRuleMissing); reached not decided (cell-types.Q53) critical',
+        'cell-types.LV22 nearing 2025-03-05 level not decided (generalRuleMissing); reached 2025-05-05 critical',
+      ],
+      line: r'''| R13.33 | M4 | LV21's `numberRaises` undecided (`cell-types.Q53`) and GR5 absent; cell 1 installed 2023-07-31, manufactured 2023-06-05 | each part leaves open what it moves, and only that: the day the time before starts is given, its level is not decided (`generalRuleMissing`), the day the limit is reached is not decided (`cell-types.Q53`) | `cell-types.LV21 nearing 2023-12-29 level not decided (generalRuleMissing); reached not decided (cell-types.Q53) critical`; `cell-types.LV22 nearing 2025-03-05 level not decided (generalRuleMissing); reached 2025-05-05 critical` |''',
+    ),
+    AgeRow(
+      'R13.34',
+      'M4',
+      notification,
+      (t, c) {
+        t.levelLimit(
+          'LV21',
+          lv21('7', numberRaises: const Undecided('cell-types.Q53')),
+        );
+        t.ruleValue('GR4', const Undecided('cell-types.Q26'));
+        c.dates(
+          installed: '2023-07-31',
+          manufacture: const MonthDate(2023, 6, 5),
+        );
+      },
+      [
+        'cell-types.LV21 nearing not decided (cell-types.Q26) warning; reached not decided (cell-types.Q53) critical',
+        'cell-types.LV22 nearing not decided (cell-types.Q26) warning; reached 2025-05-05 critical',
+      ],
+      line: r'''| R13.34 | M4 | LV21's `numberRaises` undecided (`cell-types.Q53`) and GR4 undecided (`cell-types.Q26`); cell 1 installed 2023-07-31, manufactured 2023-06-05 | the day the time before starts is not decided, with the question of GR4; the day the limit is reached is not decided, with the question of the edge | `cell-types.LV21 nearing not decided (cell-types.Q26) warning; reached not decided (cell-types.Q53) critical`; `cell-types.LV22 nearing not decided (cell-types.Q26) warning; reached 2025-05-05 critical` |''',
+    ),
+    AgeRow(
+      'R13.35',
+      'M4',
+      notification,
+      (t, c) {
+        t.levelLimit(
+          'LV21',
+          lv21(
+            '7',
+            level: const Known(WarningLevel.info),
+            numberRaises: const Undecided('cell-types.Q53'),
+          ),
+        );
+        t.ruleValue('GR5', const Known(LevelRuleValue(WarningLevel.critical)));
+        c.dates(
+          installed: '2023-07-31',
+          manufacture: const MonthDate(2023, 6, 5),
+        );
+      },
+      [
+        'cell-types.LV21 nearing 2023-12-29 critical; reached not decided (cell-types.Q53) info',
+        'cell-types.LV22 nearing 2025-03-05 critical; reached 2025-05-05 critical',
+      ],
+      line: r'''| R13.35 | M4 | LV21 at the level info, its `numberRaises` undecided (`cell-types.Q53`); GR5 made critical; cell 1 installed 2023-07-31, manufactured 2023-06-05 | the days as R13.10; on the limit date judgeCellAge gives the lower of its two answers, the level info reached, "is it higher?" beside it (R7, decision D37 (c)) | `cell-types.LV21 nearing 2023-12-29 critical; reached not decided (cell-types.Q53) info`; `cell-types.LV22 nearing 2025-03-05 critical; reached 2025-05-05 critical` |''',
+    ),
+    AgeRow(
+      'R13.36',
+      'M4',
+      notification,
+      (t, c) {
+        t.levelLimit(
+          'LV21',
+          lv21(
+            '7',
+            side: const Known(LimitSide.low),
+            numberRaises: const Undecided('cell-types.Q53'),
+          ),
+        );
+        c.dates(
+          installed: '2023-07-31',
+          manufacture: const MonthDate(2023, 6, 5),
+        );
+      },
+      [
+        'cell-types.LV21 not dated cell-types.Q53',
+        'cell-types.LV22 nearing 2025-03-05 warning; reached 2025-05-05 critical',
+      ],
+      line: r'''| R13.36 | M4 | LV21 made "at or below 7 months" with its `numberRaises` undecided (`cell-types.Q53`); cell 1 installed 2023-07-31, manufactured 2023-06-05 | a low side, which REQUIREMENTS.md gives no meaning for an age, is not dated when its edge is open: its last day moves (decision 9.57) | `cell-types.LV21 not dated cell-types.Q53`; `cell-types.LV22 nearing 2025-03-05 warning; reached 2025-05-05 critical` |''',
+    ),
+    AgeRow(
+      'R13.37',
+      'M4',
+      'present behaviour, not decided (Q2, Q4)',
+      (t, c) {
+        t.levelLimit('LV28', const UndecidedLimit('cell-types.Q21'));
+        c.dates(id: 2, installed: '2020-02-29', manufacture: null);
+      },
+      [
+        'cell-types.LV27 nearing 2022-12-28 warning; reached 2023-02-28 critical',
+        'cell-types.LV28 not dated cell-types.Q21',
+      ],
+      line: r'''| R13.37 | M4 | LV28 undecided (`cell-types.Q21`, as the draft's LV8); cell 2 installed 2020-02-29, with no manufacture date | present behaviour, not decided (Q2, Q4): a level that the sheet left open is not dated, with its question, also when the cell has no date to count it from (decision D41 (o)); judgeCellAge gives the info of GR7 on every day and says nothing of LV28 (R7, rule 6) | `cell-types.LV27 nearing 2022-12-28 warning; reached 2023-02-28 critical`; `cell-types.LV28 not dated cell-types.Q21` |''',
+    ),
   ];
 
   group('R13, the dates of the age levels of a cell', () {
     for (final row in rows) {
       test('${row.id} ${row.sentence}', () {
         ranRows.add(RanRow(row.id, row.requirement, row.line, row.expected));
-        expectQuoted(row.sentence);
+        // A row of present behaviour quotes no sentence (decision D40 (p)).
+        if (!row.sentence.startsWith('present behaviour, not decided')) {
+          expectQuoted(row.sentence);
+        }
         final t = Trial();
         final c = AgeCase();
         row.setup(t, c);

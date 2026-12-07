@@ -12,6 +12,12 @@
 // sentences, with the calendar of decision D35 (a day that does not exist in
 // its month is the last day of that month), independently of lib/rules.
 //
+// The sentence of L179 that the warning "is shown on the home screen,
+// during the checklist and as a notification" is quoted below without the
+// number of its requirement: a rule shows nothing and sends nothing, so the
+// test of the home screen and the test of the scheduler will name it
+// (decision D41 (m)).
+//
 // "Today" is an input of the rules (judgeCellAge with the date of the day,
 // docs/step-7/rules.md, 2.9): each day below stands for a today. The
 // judgement of a run dated in the past rests on question R4 of
@@ -184,9 +190,10 @@ void main() {
   /// Checks one age limit of [cell] of [type]: its level [level] is reached
   /// on [limit]; the month before starts [monthBefore] months earlier.
   /// Nothing the day before the time before starts; the info from its first
-  /// day to the day before the limit; the warning on the limit day and
-  /// after; the same days from ageLimitDates; and the two functions agree on
-  /// every day around them.
+  /// day to the day before the limit; the warning on the limit day, the day
+  /// after, a month after and a year after; the same days from
+  /// ageLimitDates; and the two functions agree on every day from a month
+  /// before the time before to a year after the limit.
   void expectWarningDates(
     RunCell cell,
     String type,
@@ -202,7 +209,13 @@ void main() {
         levels.during,
       ), reason: 'on $day');
     }
-    for (final day in [limit, next(limit), plusMonths(limit, monthBefore())]) {
+    final yearAfter = plusMonths(limit, DateTime.monthsPerYear);
+    for (final day in [
+      limit,
+      next(limit),
+      plusMonths(limit, monthBefore()),
+      yearAfter,
+    ]) {
       expect(ageWarningOn(cell, type, level, day), (
         WarningCause.cellAge,
         levels.at,
@@ -213,7 +226,7 @@ void main() {
       type,
       file,
       from: plusMonths(starts, -monthBefore()),
-      to: plusMonths(limit, monthBefore()),
+      to: yearAfter,
     );
     final entries = [
       for (final e in dates.limits)
@@ -223,13 +236,17 @@ void main() {
     expect(
       entries.single.schedule,
       isA<AgeDated>()
-          .having((s) => s.nearingFrom, 'the first day of the month', starts)
+          .having(
+            (s) => s.nearingFrom,
+            'the first day of the month',
+            AgeDayGiven(starts),
+          )
           .having(
             (s) => s.nearingLevel,
             'its level',
             AgeWarningLevel(levels.during),
           )
-          .having((s) => s.reachedFrom, 'the limit day', limit)
+          .having((s) => s.reachedFrom, 'the limit day', AgeDayGiven(limit))
           .having(
             (s) => s.reachedLevel,
             'its level',
@@ -310,7 +327,9 @@ void main() {
       expectWarningDates(noDayCell, galvanic, manufactured, limit);
     });
 
-    test('CHK-19 $endOfLife inside the month before its limit, the cell '
+    test('$endOfLife (the number of its requirement is named by the test '
+        'of the home screen and the test of the scheduler, decision D41 (m)) '
+        'inside the month before its limit, the cell '
         'gets the info of a cell nearing its end of life from the function '
         'of the home screen (judgeCellAge, with the date of the day), from '
         'the function of a checklist (judgeRun, with the date of the run), '
@@ -349,7 +368,7 @@ void main() {
         galvanic,
         file,
       ).limits.singleWhere((e) => e.levelKey == installed.id);
-      expect((dated.schedule as AgeDated).nearingFrom, starts);
+      expect((dated.schedule as AgeDated).nearingFrom, AgeDayGiven(starts));
     });
   });
 
@@ -399,13 +418,13 @@ void main() {
 
   test('CHK-45 $threeLimits CHK-46 $notification each of the three age '
       'limits gives one dated entry per cell, whose first day of the month '
-      'before is the day of its notification', () {
+      'before is the day of its notification, computed here from the '
+      'sentences', () {
     final words = read(
       threeLimits,
       r'the three age limits \((?<a>installation), (?<b>manufacture), '
       r'(?<c>solid state)\)',
     );
-    expect(words.groupCount, 3);
     final g = cellOf(
       installed: '2024-01-31',
       manufacture: const MonthDate(2023, 8, 31),
@@ -414,23 +433,74 @@ void main() {
       installed: '2020-02-29',
       manufacture: const MonthDate(2019, 12, 1),
     );
-    for (final (cell, type, level) in [
-      (g, galvanic, installed),
-      (g, galvanic, manufactured),
-      (s, solid, solidInstalled),
+    // Each limit of the sentence of L179, with its cell, its level and its
+    // limit day, computed from its own sentence and the dates of the cell.
+    final limits = {
+      'installation': (
+        g,
+        galvanic,
+        installed,
+        plusMonths(
+          g.installationDate!,
+          monthsOf(
+            read(
+              installationLimit,
+              r'The limit is (?<n>\d+) (?<unit>months) from the date of '
+              r'installation',
+            ),
+          ),
+        ),
+      ),
+      'manufacture': (
+        g,
+        galvanic,
+        manufactured,
+        plusMonths(
+          d('2023-08-31'),
+          monthsOf(
+            read(
+              manufactureLimit,
+              r'a second warning at (?<n>\d+) (?<unit>months) from the date '
+              r'of manufacture',
+            ),
+          ),
+        ),
+      ),
+      'solid state': (
+        s,
+        solid,
+        solidInstalled,
+        plusMonths(
+          s.installationDate!,
+          monthsOf(
+            read(
+              solidLimit,
+              r'we start with a (?<n>\d+) (?<unit>year) limit, counted from '
+              r'the date of installation',
+            ),
+          ),
+        ),
+      ),
+    };
+    for (final word in [
+      words.namedGroup('a')!,
+      words.namedGroup('b')!,
+      words.namedGroup('c')!,
     ]) {
+      final (cell, type, level, limit) = limits[word]!;
       final entries = ageLimitDates(
         cell,
         type,
         file,
       ).limits.where((e) => e.levelKey == level.id);
-      expect(entries, hasLength(1), reason: level.id);
+      expect(entries, hasLength(1), reason: word);
       final schedule = entries.single.schedule as AgeDated;
       expect(
         schedule.nearingFrom,
-        plusMonths(schedule.limitDate, -monthBefore()),
-        reason: level.id,
+        AgeDayGiven(plusMonths(limit, -monthBefore())),
+        reason: word,
       );
+      expect(schedule.reachedFrom, AgeDayGiven(limit), reason: word);
     }
   });
 
@@ -517,6 +587,49 @@ void main() {
       );
     });
 
+    test('present behaviour, not decided (Q2, Q4): for a solid state '
+        'sensor without manufacture date, the function of the dates says '
+        'that its age from manufacture waits for the question of the sheet, '
+        'not that the date is missing; the function of the home screen gives '
+        'the info of the missing date and nothing of that level', () {
+      final question = (solidManufactured.limit as UndecidedLimit).question;
+      final cell = cellOf(installed: '2024-01-31');
+      final dated = ageLimitDates(
+        cell,
+        solid,
+        file,
+      ).limits.singleWhere((e) => e.levelKey == solidManufactured.id);
+      expect(dated.schedule, AgeNotDated(WaitsFor(question)));
+      for (final today in ['2020-01-01', '2024-06-01', '2030-06-15']) {
+        final judged = judgeCellAge(cell, solid, file, d(today));
+        expect(
+          [
+            for (final w in judged.warnings)
+              if (w.cause == WarningCause.cellManufactureDateMissing) w.level,
+          ],
+          [levelOfInfo()],
+          reason: today,
+        );
+        expect(
+          [
+            for (final w in judged.warnings)
+              if (w.limit.key == solidManufactured.id) w,
+            for (final j in judged.notJudged)
+              if (j.what == solidManufactured.id) j,
+          ],
+          isEmpty,
+          reason: today,
+        );
+      }
+      expectAgeDatesAgree(
+        cell,
+        solid,
+        file,
+        from: d('2023-12-01'),
+        to: d('2030-12-31'),
+      );
+    });
+
     test('$noInstallation a galvanic cell and a solid state sensor without '
         'installation date get that info on every day, and no date of their '
         'age from installation', () {
@@ -587,12 +700,15 @@ void main() {
         file,
       ).limits.singleWhere((e) => e.levelKey == installed.id);
       final schedule = dates.schedule as AgeDated;
-      final typedOn = next(schedule.reachedFrom!);
+      final typedOn = next((schedule.reachedFrom as AgeDayGiven).day!);
       expect(
         ageWarningOn(cell, galvanic, installed, typedOn)?.$1,
         WarningCause.cellAge,
       );
-      expect(ageInRun(previous(schedule.nearingFrom!)), isEmpty);
+      expect(
+        ageInRun(previous((schedule.nearingFrom! as AgeDayGiven).day!)),
+        isEmpty,
+      );
     });
 
     test('present behaviour, not decided (R4): a run dated inside the month '
@@ -606,10 +722,13 @@ void main() {
                 file,
               ).limits.singleWhere((e) => e.levelKey == installed.id).schedule
               as AgeDated;
-      expect(ageInRun(schedule.nearingFrom!), [
-        (WarningCause.cellAgeNearing, schedule.nearingLevel!.level),
+      expect(ageInRun((schedule.nearingFrom! as AgeDayGiven).day!), [
+        (
+          WarningCause.cellAgeNearing,
+          (schedule.nearingLevel! as AgeWarningLevel).level,
+        ),
       ]);
-      expect(ageInRun(schedule.reachedFrom!), [
+      expect(ageInRun((schedule.reachedFrom as AgeDayGiven).day!), [
         (WarningCause.cellAge, schedule.reachedLevel.level),
       ]);
     });

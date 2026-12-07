@@ -458,11 +458,17 @@ sealed class AgeSchedule extends FormatValue {
   const AgeSchedule();
 }
 
+/// The level of the warning that a day starts: [AgeWarningLevel], or
+/// [AgeLevelNotDecided].
+sealed class AgeLevel extends FormatValue {
+  const AgeLevel();
+}
+
 /// The level of a warning that a date starts: the level that every answer
 /// of the sheet gives, or the lowest of them, with the questions whose
 /// answers may make it higher ([mayBeHigher]: the warning then means "at
 /// least" its level, decision D37 (c)).
-final class AgeWarningLevel extends FormatValue {
+final class AgeWarningLevel extends AgeLevel {
   /// [level], higher under some answer of [mayBeHigher].
   AgeWarningLevel(this.level, {List<Why> mayBeHigher = const []})
     : mayBeHigher = List.unmodifiable(mayBeHigher);
@@ -478,11 +484,61 @@ final class AgeWarningLevel extends FormatValue {
   List<Object?> get props => [level, mayBeHigher];
 }
 
+/// The level of the time before cannot be told: the general rule of its
+/// level (`GR5`) cannot be read ([why]: `generalRuleMissing` or
+/// `generalRuleForm`). [judgeCellAge] says "not judged" on those days.
+final class AgeLevelNotDecided extends AgeLevel {
+  /// Not decided, [why].
+  const AgeLevelNotDecided(this.why);
+
+  /// The reason, or the question.
+  final Why why;
+
+  @override
+  List<Object?> get props => [why];
+}
+
+/// A first day of a warning of an age level: [AgeDayGiven], the same under
+/// every answer of the sheet, or [AgeDayNotDecided].
+sealed class AgeDay extends FormatValue {
+  const AgeDay();
+}
+
+/// The same day under every answer of the sheet.
+final class AgeDayGiven extends AgeDay {
+  /// The day [day].
+  const AgeDayGiven(this.day);
+
+  /// The day; null only for the day a level is reached, when that day is
+  /// after the last date that YYYY-MM-DD can write (never reached).
+  final CalendarDate? day;
+
+  @override
+  List<Object?> get props => [day];
+}
+
+/// The day is not decided: a part that the sheet left open moves it (the
+/// edge of the level: its question), or a general rule that it needs cannot
+/// be read (`GR4`: its question or its reason). No day is guessed.
+final class AgeDayNotDecided extends AgeDay {
+  /// Not decided, [why].
+  const AgeDayNotDecided(this.why);
+
+  /// The question it waits for, or the reason.
+  final Why why;
+
+  @override
+  List<Object?> get props => [why];
+}
+
 /// A level on the high side: the day its time before starts and the day it
-/// is reached, the same under every answer of the sheet.
+/// is reached, each given when it is the same under every answer of the
+/// sheet, and not decided, with its question or its reason, otherwise
+/// (decision D37; rules.md, R13 and decision 9.57).
 final class AgeDated extends AgeSchedule {
   /// The dates and their levels.
   const AgeDated({
+    required this.from,
     required this.limitDate,
     required this.limitDateRaises,
     required this.reachedFrom,
@@ -492,35 +548,47 @@ final class AgeDated extends AgeSchedule {
     required this.editedByUser,
   });
 
+  /// The start of the age: the day it counts from. Nothing is raised before
+  /// it.
+  final CalendarDate from;
+
   /// The start of the age plus the number of the level, on the calendar
   /// (the last day of the month when the day does not exist, decision D35).
   final CalendarDate limitDate;
 
-  /// Whether [limitDate] itself reaches the level (the edge of the level).
-  final bool limitDateRaises;
+  /// Whether [limitDate] itself reaches the level (the edge of the level);
+  /// null when the sheet left the edge open: the level is then reached on
+  /// [limitDate] or on the day after, and [reachedFrom] is not decided.
+  final bool? limitDateRaises;
 
   /// The first day on which the level is reached: [limitDate], or the day
-  /// after it when the limit date itself does not raise; null when that day
-  /// is after the last date that YYYY-MM-DD can write.
-  final CalendarDate? reachedFrom;
+  /// after it when the limit date itself does not raise
+  /// ([AgeDayGiven.day] null when that day is after the last date that
+  /// YYYY-MM-DD can write); not decided, with the question of the edge,
+  /// when the edge is open.
+  final AgeDay reachedFrom;
 
   /// The level of the warning from [reachedFrom] on (cause `cellAge`).
   final AgeWarningLevel reachedLevel;
 
   /// The first day of the time before the limit (cause `cellAgeNearing`):
   /// the limit date minus the time of `GR4`, or the start of the age when
-  /// that is later; null when the level has no time before.
-  final CalendarDate? nearingFrom;
+  /// that is later; not decided when `GR4` cannot be read, or when one
+  /// answer of an open edge leaves no day for it and another leaves one;
+  /// null when no answer leaves a day for it.
+  final AgeDay? nearingFrom;
 
-  /// The level of the warning from [nearingFrom] to the day before
-  /// [reachedFrom] (the level of `GR5`); null when [nearingFrom] is null.
-  final AgeWarningLevel? nearingLevel;
+  /// The level of the warning from [nearingFrom] to the day before the
+  /// level is reached (the level of `GR5`), or not decided when `GR5`
+  /// cannot be read; null when [nearingFrom] is null.
+  final AgeLevel? nearingLevel;
 
   /// Whether the number of the level is an edit of the user.
   final bool editedByUser;
 
   @override
   List<Object?> get props => [
+    from,
     limitDate,
     limitDateRaises,
     reachedFrom,
@@ -584,9 +652,9 @@ final class AgeNoDate extends AgeSchedule {
   List<Object?> get props => [cause];
 }
 
-/// Nothing to schedule: a part that moves a date is left open by the sheet
-/// (its question), or the date cannot be counted (the reason). No date is
-/// guessed.
+/// Nothing to schedule: a part that moves every day of the level is left
+/// open by the sheet (its question), or the date cannot be counted (the
+/// reason). No date is guessed.
 final class AgeNotDated extends AgeSchedule {
   /// Not dated, [why].
   const AgeNotDated(this.why);
@@ -601,19 +669,24 @@ final class AgeNotDated extends AgeSchedule {
 /// The dates of the age levels of [cell], of type [typeKey], on a unit with
 /// [hardwareOptions], with [cellTypes] as it applies now (rules.md, R13):
 /// for each age level that applies to the cell, the day its time before
-/// starts and the day it is reached, each with the level of its warning;
-/// or why nothing can be scheduled. No clock is read: the dates do not
-/// depend on the day they are asked.
+/// starts and the day it is reached, each with the level of its warning,
+/// each given where every answer of the sheet gives the same day and not
+/// decided, with its question or its reason, where an open part moves it
+/// (decision D37); or why nothing can be dated. No clock is read: the dates
+/// do not depend on the day they are asked.
 ///
 /// They agree with [judgeCellAge] on every day: before the time before,
 /// nothing; from its first day to the day before the limit is reached, the
 /// warning `cellAgeNearing` at the level of `GR5`; from that day on,
-/// `cellAge` at the level of the level. A part that the sheet left open and
-/// that moves a date (the side, the edge, a hardware condition, the cell
-/// type of the level in a file of several types, `GR4`, `GR6`, the number
-/// or the unit) gives no date: every answer must give the same date
-/// (decision D37). An open level, of the level or of `GR5`, moves no date:
-/// the lowest level is given, with its question.
+/// `cellAge` at the level of the level. An open edge leaves the day the
+/// limit is reached not decided, not the day the time before starts; `GR4`
+/// that cannot be read leaves the day the time before starts not decided,
+/// and `GR5` that cannot be read its level, not the day the limit is
+/// reached. A part that the sheet left open and that moves every day (the
+/// side, a hardware condition, the cell type of the level in a file of
+/// several types), `GR6`, the number or the unit, gives no date. An open
+/// level, of the level or of `GR5`, moves no date: the lowest level is
+/// given, with its question.
 CellAgeDates ageLimitDates(
   RunCell cell,
   String typeKey,
@@ -633,6 +706,12 @@ CellAgeDates ageLimitDates(
       if (manufacture
           ? cell.manufacture == null
           : cell.installationDate == null) {
+        // A level that the sheet left open waits for its question, with or
+        // without the date (decision D41 (o)); the others have no date to
+        // count from.
+        if (level.limit case UndecidedLimit(:final question)) {
+          return AgeNotDated(WaitsFor(question));
+        }
         return AgeNoDate(
           manufacture
               ? WarningCause.cellManufactureDateMissing
@@ -660,6 +739,10 @@ CellAgeDates ageLimitDates(
   }
   return CellAgeDates(limits);
 }
+
+/// The time before a limit under one answer of its edge: no day left for
+/// it, its first day, or why that day cannot be told.
+typedef _Nearing = ({bool none, CalendarDate? from, Why? why});
 
 /// The dates of one age level from [start], or null when the level does
 /// not apply to the cell (its hardware excludes the unit, or it has no
@@ -705,13 +788,13 @@ AgeSchedule? _datesOfLevel(
   if (count == null) {
     return const AgeNotDated(Because(NotJudgedReason.notWholeCalendarCount));
   }
-  // A part left open whose answers move a date: the side, the edge, the
-  // hardware, the cell type in a file of several types (decision D37: a
-  // date is given only where every answer gives the same date). The level
+  // A part left open whose answers move every day of the level: the side,
+  // the hardware, the cell type in a file of several types (decision D37:
+  // a date is given only where every answer gives the same date; decision
+  // 9.57). The edge moves the day the limit is reached only; the level
   // moves no date.
   for (final part in [
     OpenPart.of(bound.side, LimitSide.values),
-    OpenPart.of(bound.numberRaises, _bothBooleans),
     OpenPart.gate(hardware, hardwareQuestion(bound.hardware)),
     type,
   ]) {
@@ -721,46 +804,82 @@ AgeSchedule? _datesOfLevel(
     }
   }
   final side = bound.side.valueOrNull!;
-  final raises = bound.numberRaises.valueOrNull!;
+  final raises = bound.numberRaises.valueOrNull;
+  final edge = bound.numberRaises;
   final limitDate = addCount(startDate, count);
   final reachedLevel = _lowestLevel(
     OpenPart.of(bound.level, WarningLevel.values),
   );
   if (side == LimitSide.low) {
+    // A bound low, which REQUIREMENTS.md gives no meaning for an age: its
+    // last day moves with an open edge, and it is not dated then.
+    if (edge case Undecided(:final question)) {
+      return AgeNotDated(WaitsFor(question));
+    }
     return AgeDatedLow(
       from: startDate,
       limitDate: limitDate,
-      limitDateRaises: raises,
+      limitDateRaises: raises!,
       level: reachedLevel,
     );
   }
   if (limitDate == null) return const AgeNeverReached();
-  final reachedFrom = raises ? limitDate : dayAfter(limitDate);
-  CalendarDate? nearingFrom;
-  AgeWarningLevel? nearingLevel;
-  // The time before is read only when a day from the start on is not yet
-  // at the limit, as [judgeCellAge] reads it.
-  if (reachedFrom == null || startDate < reachedFrom) {
-    final CalendarCount ahead;
+
+  /// The first day the level is reached, and its time before, under the
+  /// answer [raisesAt] of the edge.
+  (CalendarDate?, _Nearing) underEdge(bool raisesAt) {
+    final reachedFrom = raisesAt ? limitDate : dayAfter(limitDate);
+    // The time before is read only when a day from the start on is not yet
+    // at the limit, as [judgeCellAge] reads it.
+    if (reachedFrom != null && !(startDate < reachedFrom)) {
+      return (reachedFrom, (none: true, from: null, why: null));
+    }
     switch (readCountRule(cellTypes, nearingTimeRule)) {
       case RuleNotUsable(:final why):
-        return AgeNotDated(why);
+        return (reachedFrom, (none: false, from: null, why: why));
       case RuleUsable(:final value):
-        ahead = value;
-    }
-    final nearingStart = addCount(limitDate, -ahead);
-    final from = nearingStart == null || nearingStart < startDate
-        ? startDate
-        : nearingStart;
-    if (reachedFrom == null || from < reachedFrom) {
-      final rule = LevelRule.of(cellTypes, nearingLevelRule);
-      final unusable = rule.unusable;
-      if (unusable != null) return AgeNotDated(unusable);
-      nearingFrom = from;
-      nearingLevel = _lowestLevel(rule.part);
+        final nearingStart = addCount(limitDate, -value);
+        final from = nearingStart == null || nearingStart < startDate
+            ? startDate
+            : nearingStart;
+        final none = reachedFrom != null && !(from < reachedFrom);
+        return (reachedFrom, (none: none, from: none ? null : from, why: null));
     }
   }
+
+  final answers = [
+    for (final raisesAt in OpenPart.of(edge, _bothBooleans).answers)
+      underEdge(raisesAt! as bool),
+  ];
+  final edgeWhy = switch (edge) {
+    Undecided(:final question) => WaitsFor(question),
+    Known() => null,
+  };
+  final (firstReached, firstNearing) = answers.first;
+  final AgeDay reachedFrom = answers.every((a) => a.$1 == firstReached)
+      ? AgeDayGiven(firstReached)
+      : AgeDayNotDecided(edgeWhy!);
+  final nearings = [for (final a in answers) a.$2];
+  final AgeDay? nearingFrom;
+  if (nearings.every((n) => n.none)) {
+    nearingFrom = null;
+  } else if (nearings.map((n) => n.why).nonNulls.firstOrNull case final why?) {
+    nearingFrom = AgeDayNotDecided(why);
+  } else if (nearings.every((n) => n == firstNearing)) {
+    nearingFrom = AgeDayGiven(firstNearing.from);
+  } else {
+    nearingFrom = AgeDayNotDecided(edgeWhy!);
+  }
+  AgeLevel? nearingLevel;
+  if (nearingFrom != null) {
+    final rule = LevelRule.of(cellTypes, nearingLevelRule);
+    final unusable = rule.unusable;
+    nearingLevel = unusable != null
+        ? AgeLevelNotDecided(unusable)
+        : _lowestLevel(rule.part);
+  }
   return AgeDated(
+    from: startDate,
     limitDate: limitDate,
     limitDateRaises: raises,
     reachedFrom: reachedFrom,
