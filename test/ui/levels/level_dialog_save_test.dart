@@ -37,9 +37,14 @@ class _SlowEditor extends FakeLevelEditor {
   }
 }
 
-/// Opens the dialog of the level 1 (an invented level of months), types
-/// "5" in it and holds the next write.
-Future<_SlowEditor> _openAndType(WidgetTester tester) async {
+/// Opens the dialog of the level [level] (by default 1, an invented level
+/// of months), types [typed] in it unless it is null, and holds the next
+/// write.
+Future<_SlowEditor> _openAndType(
+  WidgetTester tester, {
+  int level = 1,
+  String? typed = '5',
+}) async {
   final editor = _SlowEditor()
     ..all = fixtureLevels()
     ..partLimits = {8: fixturePartLimits()};
@@ -54,15 +59,17 @@ Future<_SlowEditor> _openAndType(WidgetTester tester) async {
   unawaited(SettingsRoutes.openLevels(tester.element(find.byType(HomeScreen))));
   await tester.pumpAndSettle();
   final change = find.descendant(
-    of: find.byKey(const ValueKey('level:1')),
+    of: find.byKey(ValueKey('level:$level')),
     matching: find.byKey(const Key('levelChange')),
   );
   await tester.ensureVisible(change);
   await tester.pumpAndSettle();
   await tester.tap(change);
   await tester.pumpAndSettle();
-  await tester.enterText(find.byKey(const Key('levelNumber')), '5');
-  await tester.pump();
+  if (typed != null) {
+    await tester.enterText(find.byKey(const Key('levelNumber')), typed);
+    await tester.pump();
+  }
   editor.holdWrites = Completer<void>();
   return editor;
 }
@@ -164,5 +171,25 @@ void main() {
     await _endSave(tester, editor);
     expect(editor.calls, ['editNumber(1, 5)']);
     expect(find.byType(LevelDialog), findsNothing);
+  });
+
+  testWidgets('(E) back while the save of a number left as it was runs: the '
+      'dialog waits, with no question, and closes once the number is saved', (
+    tester,
+  ) async {
+    // The level 2 starts with the diver's number that applies; "Save"
+    // without typing writes it again.
+    final editor = await _openAndType(tester, level: 2, typed: null);
+    await tester.tap(find.byKey(const Key('levelSave')));
+    await tester.pump();
+    expect(editor.started, 1);
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    expect(find.byType(LevelDialog), findsOneWidget);
+    expect(find.text(_en.levelsLeaveQuestion), findsNothing);
+    await _endSave(tester, editor);
+    expect(find.byType(LevelDialog), findsNothing);
+    expect(find.byType(LevelsScreen), findsOneWidget);
+    expect(editor.calls, ['editNumber(2, 8.5)']);
   });
 }
