@@ -143,8 +143,10 @@ Object? resolveKey(String key, ModelFile model, CellTypesFile cellTypes) {
   for (final w in model.worksheets) {
     if (w.id == owner && field == 'rules') return at(w.rules);
     for (final c in w.columns) {
+      // A column of a printed table has its limits in its own body; a
+      // column with a part has limits of its own (decision D47).
       if (c.id == owner && field == 'limits') {
-        return at(c.own?.limits ?? const []);
+        return at(c.own?.limits ?? c.limits);
       }
     }
   }

@@ -688,6 +688,13 @@ final class _RunJudge {
       }
     }
 
+    // The limits of each column of its own, on the part it shows (decision
+    // D47; rules.md, R14).
+    final columnLimits = {
+      for (final column in worksheet.columns)
+        if (column.limits.isNotEmpty) column.id: column.limits,
+    };
+
     // The values typed for each cell, by body.
     final typed = <int, Map<String, RunValue>>{};
     for (final v in values) {
@@ -728,7 +735,7 @@ final class _RunJudge {
       }
       final filled = body.filled;
       if (filled.valueOrNull == FilledBy.diver) {
-        _judgeTypedColumn(v, bodyId, body);
+        _judgeTypedColumn(v, bodyId, body, columnLimits[v.valueKey]);
       } else if (filled is Undecided<FilledBy> && v.number != null) {
         _unjudged(
           NotJudged(
@@ -774,12 +781,26 @@ final class _RunJudge {
     }
   }
 
-  void _judgeTypedColumn(RunValue v, String bodyId, PartBody body) {
+  /// A reading of a column whose part the diver fills: judged by the
+  /// limits of its part, by the levels of the cell type of its cell, and by
+  /// [columnLimits], the limits of the column itself, each keyed by its own
+  /// place (`<column>#limits[i]`, a key of the model file, never of the
+  /// cell types file); one warning, at the highest level raised, the
+  /// column's first at equal levels, as the checklist's limits of a value
+  /// come before the levels (rules.md, R14).
+  void _judgeTypedColumn(
+    RunValue v,
+    String bodyId,
+    PartBody body,
+    List<Limit>? columnLimits,
+  ) {
     final holds = body.holds;
     final partType = holds?.valueOrNull?.type;
     _judgeTyped(
       v,
       limits: [
+        for (final (i, limit) in (columnLimits ?? const <Limit>[]).indexed)
+          ('${v.valueKey}#limits[$i]', limit),
         for (final (i, limit) in body.limits.indexed)
           ('$bodyId#limits[$i]', limit),
       ],
