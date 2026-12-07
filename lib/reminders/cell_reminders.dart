@@ -33,7 +33,6 @@ final class CellReminderReport {
     required this.shownAtOnce,
     required this.markedShown,
     required this.cancelled,
-    required this.leftToThePhone,
     required this.waitingForPermission,
   });
 
@@ -43,7 +42,9 @@ final class CellReminderReport {
   /// Reminders scheduled, or scheduled again, on a day to come.
   final int scheduled;
 
-  /// Reminders shown at once.
+  /// Reminders shown at once: their moment had passed, the limit was not
+  /// reached and nothing was shown for them, also when the phone still
+  /// listed their alarm (decisions D40 (l), D45 (m)).
   final int shownAtOnce;
 
   /// Alarms that fired, now recorded as shown (decision D43 (x)).
@@ -52,10 +53,6 @@ final class CellReminderReport {
   /// Pending notifications cancelled (a cancel of a notification that the
   /// phone did not list, such as one in the shade, is not counted).
   final int cancelled;
-
-  /// Reminders whose moment has passed and whose alarm the phone still
-  /// holds: it shows them.
-  final int leftToThePhone;
 
   /// Reminders that would be scheduled or shown if the phone let the
   /// application post notifications (decision D43 (w)).
@@ -73,7 +70,6 @@ final class CellReminderReport {
       other.shownAtOnce == shownAtOnce &&
       other.markedShown == markedShown &&
       other.cancelled == cancelled &&
-      other.leftToThePhone == leftToThePhone &&
       other.waitingForPermission == waitingForPermission;
 
   @override
@@ -83,7 +79,6 @@ final class CellReminderReport {
     shownAtOnce,
     markedShown,
     cancelled,
-    leftToThePhone,
     waitingForPermission,
   );
 
@@ -91,8 +86,7 @@ final class CellReminderReport {
   String toString() =>
       'CellReminderReport(permitted: $permitted, scheduled: $scheduled, '
       'shownAtOnce: $shownAtOnce, markedShown: $markedShown, '
-      'cancelled: $cancelled, leftToThePhone: $leftToThePhone, '
-      'waitingForPermission: $waitingForPermission)';
+      'cancelled: $cancelled, waitingForPermission: $waitingForPermission)';
 }
 
 /// The scheduler. One object for the life of the application: its passes
@@ -154,18 +148,53 @@ final class CellReminderScheduler {
     return run();
   }
 
-  /// Cancels every notification remembered for the cells of the unit
-  /// [unitId], pending or in the shade (D41 (g): "It cancels a number
-  /// before its row or its cell is deleted"; D43 (ab)). Call it before
-  /// `deleteUnit`, which deletes the rows; it changes no row.
-  Future<void> releaseUnit(int unitId) => _exclusive(() async {
+  /// Deletes the unit [unitId] by [delete], and takes the notifications
+  /// remembered for its cells off the phone, pending or in the shade
+  /// (decisions D41 (g), D43 (ab), D45 (o)). Every deletion of a unit goes
+  /// through here: wave 4 gives the deletion of the repository, for
+  /// instance `() => units.deleteUnit(unitId)`.
+  ///
+  /// Under the lock of the passes: the numbers of the rows of its cells are
+  /// read, [delete] runs, and the numbers are cancelled only once it
+  /// returned, that is once the deletion is kept. When [delete] throws (a
+  /// refusal: a checklist in progress, recorded checklists), nothing is
+  /// cancelled, no row changes, and its exception goes on as it is. An
+  /// error of the phone while it cancels goes on too, the deletion kept:
+  /// the next pass cancels the pending numbers that no row holds (D41 (g)).
+  Future<void> deleteUnit(int unitId, Future<void> Function() delete) =>
+      _exclusive(() async {
+        final keys = <NotificationKey>[];
+        for (final cell in await _database.cellsOf(unitId)) {
+          keys.addAll(await _keysOf(cell.id));
+        }
+        await delete();
+        await _cancel(keys);
+      });
+
+  /// Deletes the cell [cellId] by [delete], and takes the notifications
+  /// remembered for it off the phone, pending or in the shade, as
+  /// [deleteUnit] does for a unit (decisions D43 (ab), D45 (o)): read, run
+  /// [delete], cancel once it is kept; a refused deletion (a recorded value
+  /// points to the cell, a checklist in progress on its unit) cancels
+  /// nothing, and its exception goes on as it is.
+  Future<void> deleteCell(int cellId, Future<void> Function() delete) =>
+      _exclusive(() async {
+        final keys = await _keysOf(cellId);
+        await delete();
+        await _cancel(keys);
+      });
+
+  Future<List<NotificationKey>> _keysOf(int cellId) async => [
+    for (final row in await _database.cellNotificationsOf(cellId))
+      NotificationKey(row.id!),
+  ];
+
+  Future<void> _cancel(List<NotificationKey> keys) async {
     await _notifications.start();
-    for (final cell in await _database.cellsOf(unitId)) {
-      for (final row in await _database.cellNotificationsOf(cell.id)) {
-        await _notifications.cancel(NotificationKey(row.id!));
-      }
+    for (final key in keys) {
+      await _notifications.cancel(key);
     }
-  });
+  }
 
   /// Runs a pass on each change of [changes] that [concernsCellReminders];
   /// the scheduler's own writes are not among them, so it does not loop.
@@ -241,7 +270,6 @@ final class CellReminderScheduler {
     var shownAtOnce = 0;
     var markedShown = 0;
     var cancelled = 0;
-    var leftToThePhone = 0;
     var waiting = 0;
     CellReminderTexts? texts;
     CellReminderTexts wordsOfNow() => texts ??= _texts();
@@ -273,11 +301,33 @@ final class CellReminderScheduler {
           ),
         );
 
+    /// Runs [call], which reaches the phone for the remembered reminder of
+    /// [facts]. When it throws, the scheduled row is forgotten first, then
+    /// the error goes on (decision D45 (n)): the next pass does not read a
+    /// row whose alarm was never set as a reminder that fired (D43 (x)).
+    Future<T> onThePhone<T>(
+      CellReminderFacts facts,
+      Future<T> Function() call,
+    ) async {
+      try {
+        return await call();
+      } catch (_) {
+        await _database.forgetScheduledCellNotifications(
+          facts.cellId,
+          levelKey: facts.levelKey,
+        );
+        rethrow;
+      }
+    }
+
     /// Shows the reminder [id] of [facts] now; recorded as shown only when
     /// it was (D41 (l)), else forgotten (D43 (w)).
     Future<void> showNow(int id, CellReminderFacts facts) async {
-      final outcome = await _notifications.show(
-        cellReminderContent(NotificationKey(id), facts, wordsOfNow()),
+      final outcome = await onThePhone(
+        facts,
+        () => _notifications.show(
+          cellReminderContent(NotificationKey(id), facts, wordsOfNow()),
+        ),
       );
       if (outcome == ShowOutcome.shown) {
         await recordShown(facts);
@@ -291,15 +341,18 @@ final class CellReminderScheduler {
     }
 
     Future<ScheduleOutcome> schedule(int id, CellReminderFacts facts) =>
-        _notifications.schedule(
-          ScheduledNotification(
-            content: cellReminderContent(
-              NotificationKey(id),
-              facts,
-              wordsOfNow(),
+        onThePhone(
+          facts,
+          () => _notifications.schedule(
+            ScheduledNotification(
+              content: cellReminderContent(
+                NotificationKey(id),
+                facts,
+                wordsOfNow(),
+              ),
+              day: facts.day,
+              time: cellReminderTime,
             ),
-            day: facts.day,
-            time: cellReminderTime,
           ),
         );
 
@@ -328,9 +381,12 @@ final class CellReminderScheduler {
             case ScheduleOutcome.scheduled:
               scheduled++;
             case ScheduleOutcome.momentPassed:
-              // The clock passed the time during the pass: the alarm that
-              // the phone holds shows it.
-              leftToThePhone++;
+              // The clock passed the time during the pass. The adapter did
+              // not touch the phone, which may still hold the alarm set by
+              // an earlier pass, or may hold none: shown at once under the
+              // same key, the show cancelling that alarm first (D40 (l),
+              // D45 (m)).
+              await showNow(rowId, facts);
           }
         case ScheduleNew(:final facts, :final showIfPassed):
           final id = await remember(facts);
@@ -352,8 +408,6 @@ final class CellReminderScheduler {
           final id = await remember(facts);
           if (id == null) continue;
           await showNow(id, facts);
-        case LeaveToThePhone():
-          leftToThePhone++;
         case WaitForPermission():
           waiting++;
       }
@@ -364,7 +418,6 @@ final class CellReminderScheduler {
       shownAtOnce: shownAtOnce,
       markedShown: markedShown,
       cancelled: cancelled,
-      leftToThePhone: leftToThePhone,
       waitingForPermission: waiting,
     );
   }

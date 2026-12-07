@@ -99,8 +99,9 @@ final class ReminderInput {
 
 /// One step of a pass. The planner gives them in the order they are taken:
 /// [MarkShown], then [CancelKey], then [ForgetScheduled], then
-/// [ScheduleAgain], then [ScheduleNew] and [ShowNow], then the steps that
-/// do nothing but say why ([LeaveToThePhone], [WaitForPermission]).
+/// [ScheduleAgain], then [ScheduleNew] and [ShowNow], then the step that
+/// does nothing but say why ([WaitForPermission]). No step leaves a
+/// reminder to the alarm of the phone (decision D45 (m)).
 sealed class ReminderStep extends FormatValue {
   const ReminderStep();
 }
@@ -156,7 +157,11 @@ final class ForgetScheduled extends ReminderStep {
 /// Schedules again, under the key of the remembered row [rowId], the
 /// reminder of [facts]: the same day, with the texts and the time zone of
 /// this pass (decision D40 (l): "Everything is scheduled again at each
-/// start, in the language of that moment"; D41 (k)).
+/// start, in the language of that moment"; D41 (k)). When the phone says
+/// that its moment has passed (the clock went past the time of the reminder
+/// during the pass), it is shown at once under the same key (D40 (l), D45
+/// (m)): the day was scheduled while it was to come, and nothing was shown
+/// for it.
 final class ScheduleAgain extends ReminderStep {
   /// Schedules [facts] again under [rowId].
   const ScheduleAgain(this.rowId, this.facts);
@@ -191,7 +196,10 @@ final class ScheduleNew extends ReminderStep {
 
 /// Remembers the reminder of [facts] as scheduled, shows it at once, and
 /// records it as shown only when the phone showed it (decision D41 (l));
-/// otherwise forgets it.
+/// otherwise forgets it. A row already scheduled for the same cell, level
+/// and day is written over and keeps its key, and showing cancels the
+/// pending notification of that key first, so the alarm of the phone
+/// cannot show it a second time (decision D45 (m)).
 final class ShowNow extends ReminderStep {
   /// Shows [facts] now.
   const ShowNow(this.facts);
@@ -201,25 +209,6 @@ final class ShowNow extends ReminderStep {
 
   @override
   List<Object?> get props => [facts];
-}
-
-/// Nothing is done: the remembered reminder [rowId], whose moment has
-/// passed, is still listed by the phone, and the alarm of the phone shows
-/// it (docs/step-7/cell-reminders.md, section 4: the plugin sets again
-/// every stored alarm, past ones included, and Android triggers a past
-/// alarm at once). Showing it here as well could show it twice.
-final class LeaveToThePhone extends ReminderStep {
-  /// Leaves [rowId] to the phone.
-  const LeaveToThePhone(this.rowId, this.facts);
-
-  /// The remembered row.
-  final int rowId;
-
-  /// What the reminder is about.
-  final CellReminderFacts facts;
-
-  @override
-  List<Object?> get props => [rowId, facts];
 }
 
 /// Nothing is done: the reminder of [facts] would be scheduled or shown if
@@ -468,8 +457,10 @@ List<ReminderStep> planCellReminders(ReminderInput input) {
       }
       if (sameDay.isNotEmpty) {
         if (scheduled.length == 1) {
-          // Still listed by the phone (the fired ones were marked above).
-          notes.add(LeaveToThePhone(sameDay.single.id!, facts));
+          // Still listed by the phone (the fired ones were marked above):
+          // shown at once under the same key, whose pending notification
+          // the show cancels first (D40 (l), D45 (m)).
+          news.add(ShowNow(facts));
         } else {
           // More than one scheduled row for one level, which no pass
           // leaves: all are cancelled, and the reminder of the day is

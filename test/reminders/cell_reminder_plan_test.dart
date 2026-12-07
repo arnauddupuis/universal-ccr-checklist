@@ -116,6 +116,27 @@ void main() {
       ]);
     });
 
+    test('two scheduled rows of one level, for that day and for another day '
+        '(no pass leaves this): both cancelled and forgotten, the day '
+        'scheduled again under a new key, so that the alarm of the other day '
+        'cannot ring (D40 (l), D41 (i))', () {
+      expect(
+        plan(
+          input(
+            ta,
+            rows: [row(5, d, scheduled), row(6, other, scheduled)],
+            pending: [5, 6],
+          ),
+        ),
+        [
+          'cancel 5 pending',
+          'cancel 6 pending',
+          'forget c1 LV21',
+          'new LV21 2024-11-01',
+        ],
+      );
+    });
+
     test('shown for that day (only with a clock set back): nothing, never '
         'twice (D40 (l))', () {
       expect(plan(input(ta, rows: [row(5, d, shown)])), isEmpty);
@@ -145,11 +166,28 @@ void main() {
       expect(plan(input(tc)), ['show LV21 2024-11-01']);
     });
 
-    test('scheduled for that day and still listed: left to the alarm of '
-        'the phone, which shows it (decision of cell-reminders.md, 4)', () {
+    test('scheduled for that day and still listed: shown at once, under '
+        'the same key, since nothing was shown for it (D40 (l), D45 (m)); '
+        'the show cancels the alarm of that key first, so nothing is '
+        'cancelled or forgotten here', () {
       expect(plan(input(tc, rows: [row(5, d, scheduled)], pending: [5])), [
-        'leave 5',
+        'show LV21 2024-11-01',
       ]);
+    });
+
+    test('the same with a reminder shown for an earlier day (the day then '
+        'moved): shown at once too, since its day was scheduled while it was '
+        'to come (D43 (y)) and nothing was shown for it (D45 (m))', () {
+      expect(
+        plan(
+          input(
+            tc,
+            rows: [row(5, d, scheduled), row(6, plusDays(d, -20), shown)],
+            pending: [5],
+          ),
+        ),
+        ['show LV21 2024-11-01'],
+      );
     });
 
     test('scheduled for that day and no longer listed: it fired, recorded '
@@ -631,7 +669,6 @@ void main() {
       (k) => ScheduleAgain(k, facts),
       (k) => ScheduleNew(facts, showIfPassed: k.isEven),
       (k) => ShowNow(k == 5 ? facts : facts.withDay(other)),
-      (k) => LeaveToThePhone(k, facts),
       (k) => WaitForPermission(k == 5 ? facts : facts.withDay(other)),
     ];
     for (final make in steps) {

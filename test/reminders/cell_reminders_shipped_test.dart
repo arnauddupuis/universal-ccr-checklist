@@ -156,21 +156,43 @@ void main() {
     ].reduce((a, b) => a < b ? a : b);
     final (b, g, s) = await bench(at(plusDays(first, -1), 12, 0));
     final report = await b.scheduler.run();
-    expect(report.scheduled, 3);
-    expect(await b.remembered(), [
-      'c$g ${key(levelOf(galvanic, Quantity.ageFromInstallation).id)} '
-          '$installation scheduled',
-      'c$g ${key(levelOf(galvanic, Quantity.ageFromManufacture).id)} '
-          '$manufacture scheduled',
-      'c$s ${key(levelOf(solid, Quantity.ageFromInstallation).id)} '
-          '$solidState scheduled',
-    ]);
-    final ids = await b.rememberedIds();
-    expect(b.pendingOnPhone(), [
-      '${ids[0]} $installation 09:00',
-      '${ids[1]} $manufacture 09:00',
-      '${ids[2]} $solidState 09:00',
-    ]);
+    // The three named limits are compared, and only they: the age from
+    // manufacture of a solid state sensor (LV8) is left open by the draft
+    // sheet (question Q2), and the test "present behaviour, not decided
+    // (Q2)" below holds what it gives today.
+    final named = {
+      levelOf(galvanic, Quantity.ageFromInstallation).id,
+      levelOf(galvanic, Quantity.ageFromManufacture).id,
+      levelOf(solid, Quantity.ageFromInstallation).id,
+    };
+    final rows = [
+      for (final r in await b.db.cellNotifications())
+        if (named.contains(r.levelKey)) r,
+    ];
+    expect(
+      [
+        for (final r in rows)
+          'c${r.cellId} ${key(r.levelKey)} ${r.nearingStart} ${r.state.name}',
+      ],
+      [
+        'c$g ${key(levelOf(galvanic, Quantity.ageFromInstallation).id)} '
+            '$installation scheduled',
+        'c$g ${key(levelOf(galvanic, Quantity.ageFromManufacture).id)} '
+            '$manufacture scheduled',
+        'c$s ${key(levelOf(solid, Quantity.ageFromInstallation).id)} '
+            '$solidState scheduled',
+      ],
+    );
+    expect(report.scheduled, (await b.remembered()).length);
+    final ids = [for (final r in rows) r.id!];
+    expect(
+      b.pendingOnPhone(),
+      containsAllInOrder(<String>[
+        '${ids[0]} $installation 09:00',
+        '${ids[1]} $manufacture 09:00',
+        '${ids[2]} $solidState 09:00',
+      ]),
+    );
     // Sent once: a pass on each of the three days, after the alarms
     // fired, sends nothing more.
     for (final day in [installation, manufacture, solidState]) {
@@ -179,8 +201,11 @@ void main() {
       final again = await b.scheduler.run();
       expect(again.shownAtOnce, 0);
     }
-    expect(b.shade(), ids);
-    expect(await b.remembered(), everyElement(endsWith('shown')));
+    expect(b.shade(), containsAllInOrder(ids));
+    expect([
+      for (final r in await b.db.cellNotifications())
+        if (named.contains(r.levelKey)) r.state,
+    ], everyElement(ldb.NotificationState.shown));
   });
 
   test('CHK-19 $endOfLife: as a notification (the home screen is the test '

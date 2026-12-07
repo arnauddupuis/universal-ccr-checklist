@@ -142,7 +142,6 @@ String describeStep(ReminderStep step) => switch (step) {
     'new ${short(facts.levelKey)} ${facts.day}'
         '${showIfPassed ? '' : ' (not shown if passed)'}',
   ShowNow(:final facts) => 'show ${short(facts.levelKey)} ${facts.day}',
-  LeaveToThePhone(:final rowId) => 'leave $rowId',
   WaitForPermission(:final facts) =>
     'wait ${short(facts.levelKey)} ${facts.day}',
 };
