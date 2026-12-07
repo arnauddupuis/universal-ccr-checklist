@@ -11,6 +11,7 @@ import 'package:universal_ccr_checklist/data/settings/shell_settings.dart';
 import 'package:universal_ccr_checklist/l10n/app_localizations.dart';
 import 'package:universal_ccr_checklist/theme/app_theme.dart';
 import 'package:universal_ccr_checklist/ui/disclaimer/disclaimer_screen.dart';
+import 'package:universal_ccr_checklist/ui/disclaimer/disclaimer_view_model.dart';
 import 'package:universal_ccr_checklist/ui/home/home_screen.dart';
 
 import 'support/app_fixtures.dart';
@@ -364,6 +365,49 @@ void main() {
       await tester.pumpAndSettle();
       _expectHomeIn('es');
     });
+
+    // Here the end of the load changes neither the theme nor the language of
+    // MaterialApp, so only the cover itself can see that the load ended.
+    for (final skipped in [false, true]) {
+      testWidgets('with the theme and the language kept as those of the phone '
+          '(the defaults) and read after the disclaimer, the '
+          '${skipped ? 'home screen' : 'disclaimer'} shows once they are '
+          'read', (tester) async {
+        final store = _SlowTextStore(
+          skipped ? storeWithDisclaimerSkipped().values : const {},
+        );
+        await tester.pumpWidget(
+          UniversalCcrChecklistApp(
+            settings: store,
+            data: FixedApplicationData(),
+            log: RecordingLog(),
+          ),
+        );
+        await tester.pump();
+        await tester.pump();
+        // The disclaimer has its answer; the theme and the language not yet.
+        expect(
+          tester
+              .element(find.byType(MaterialApp))
+              .read<DisclaimerViewModel>()
+              .status,
+          skipped ? DisclaimerStatus.accepted : DisclaimerStatus.mustAccept,
+        );
+        expect(_shell(tester).loaded, isFalse);
+        expect(find.byType(Text), findsNothing);
+
+        store.answer();
+        await tester.pumpAndSettle();
+        expect(_shell(tester).loaded, isTrue);
+        expect(_shell(tester).theme, ThemeChoice.phone);
+        expect(_shell(tester).language, LanguageChoice.phone);
+        if (skipped) {
+          _expectHomeIn('en');
+        } else {
+          _expectDisclaimerIn('en');
+        }
+      });
+    }
 
     testWidgets('a read that does not answer within the time limit shows the '
         'disclaimer at the limit, in the language and the theme of the '
