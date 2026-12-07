@@ -60,7 +60,7 @@ The workflow is `tools/workflows/m4-wave-1-correction-review.js`.
 |---|---|
 | [last-round-report-a-data-layer.md](last-round-report-a-data-layer.md) | The implementer's report |
 
-All seven points done, one commit each, ending on `313698a`; `tools/check.sh` exit 0; schema version 2, its fingerprint and both kept files untouched. Each new test fails with the fault of the reviewer that it answers. The main session read the diff under `lib/` (one line of behaviour, in `deleteUnit`; the rest is comments), the five assertions, and the two citations of drift 2.35.4 against the package in the pub cache, and merged.
+All seven points done, one commit each, ending on `313698a`; `tools/check.sh` exit 0; schema version 2, its fingerprint and both kept files untouched. The implementer reports that each new test fails with the fault of the reviewer that it answers (its logs were in its scratch folder). **No reviewer read this round.** The main session read the diff under `lib/` (one line of behaviour, in `deleteUnit`; the rest is comments), the five assertions, and the two citations of drift 2.35.4 against the package in the pub cache, and merged. The first reviewer of wave 2 runs the faults of this round again on `main`: R8 (`cellsInstalledAt` gives the old cell on the day of a change: only the R8 test may fail), F7, O9, S2, S3, S4, S6, F10, F12, F5 and F6, as the two correction reviews of A describe them.
 
 ## On `main`
 
@@ -76,12 +76,15 @@ Then, by the main session: `tools/check.sh` pins the lines of the manifest of th
 - The screens reach the edit of a level only through `LevelEditor` (D42 (d)); the test helper `shippedAsStored` is not used where the stored row is not the shipped one (correction-review-a-edits-and-overlap.md, S1).
 - The settings of later milestones (the end of a timer, the delay of P27, the brightness of P14) live in `shared_preferences` (D41 (e)).
 - The kept file of version 2 holds `imperial` only, never `metric`: a test of the setting covers both.
+- The first reviewer of the wave runs the faults of the last small round on A again (above): no reviewer read that round.
+- Three folders `/tmp/ccr_db_test_*` were left by test runs (correction-review-a-migration-and-schema.md, remark 6): find the test that leaves them and make it clean up.
 - The import test of the three notification packages also sees an `export` (correction-review-c-notifications.md, S1; one line, when a wave touches `test/platform`).
 
 **Wave 3 (the screens):**
 
 - The home screen calls `judgeCellAge(runCellOf(cell), typeKey, file, today, hardwareOptions: unit.hardwareOptions)`; how it shows "not judged" and "not decided" is the main session's (D40 (k), D41 (o)).
 - No screen offers a change of cell on an archived unit (D42 (e)).
+- **Not decided yet, before the editor of the levels:** a level whose cell type the sheet left undecided still takes an edit, and the edit applies (`database.md`, decision 55); the reviewer sets this against D40 (i), which says that a level the sheet has not decided cannot be edited (correction-review-a-edits-and-overlap.md, remarks). The main session decides it, with the code and D40 (i) read side by side, when it writes the brief of the editor screen.
 - The gate review asks for screen and scheduler tests, by name, for PLAT-11, CHK-01a to CHK-01c, CHK-19, CHK-44, CHK-46, CELL-24 and CELL-25, whatever `gate.py` prints (D41 (m)).
 - CELL-05a is named today with an invented model: the O2ptima sheet does not exist yet.
 
