@@ -1146,6 +1146,17 @@ void main() {
       ],
       line: r'''| R11.70 | none | GR10 made critical; the row of R11.68, held 3 min | warning / timedTestStopped / `cell-types.GR11`; and not judged `cell-types.GR10`, question `trial.Q81`, wouldRaise true: 3 min reaches 7 s but not 7 min, so one answer of the open unit makes the pre-breathe short, at a higher level (decision 9.56) | `warning/timedTestStopped/cell-types.GR11 @R12`; `nj cell-types.GR10/trial.Q81 raise @R12` |''',
     ),
+    RuleRow(
+      'R11.71',
+      'FIELD-58',
+      field58,
+      (t, r) {
+        r12(t, openRole: 'trial.Q50', durations: const []);
+        r.answer('R12', AnswerState.passed, held: const Duration(minutes: 1));
+      },
+      ['nj cell-types.GR11/trial.Q50 @R12'],
+      line: r'''| R11.71 | FIELD-58 | the row of R11.52 (its one role undecided, `trial.Q50`, no duration), passed, held 1 min | not judged `cell-types.GR11`, question `trial.Q50`, wouldRaise false: the answer pre-breathe has no duration, 1 min reaches the 47 s of GR21 (the answer negative check), and only the answer positive check is short (the 4 min of GR22), so some answers raise and others do not (decision D37 (d)); review of the tests of the Sidewinder answers, finding 3 | `nj cell-types.GR11/trial.Q50 @R12` |''',
+    ),
   ]);
 
   test('a duration is returned in the unit the file gives', () {

@@ -197,18 +197,21 @@ void main() {
     expect(models.expand((m) => m.lists), isNotEmpty);
   });
 
-  test('the invented question of the copies made in memory is asked by no '
-      'shipped file', () {
+  test('the invented questions of the copies made in memory are asked by no '
+      'shipped file, the cell types file included', () {
     for (final model in models) {
       final text = modelTexts.values.firstWhere(
         (t) => (jsonDecode(t) as Map)['model']['id'] == model.model.id,
       );
-      expect(text, isNot(contains('"${_inventedQuestion(model.model.id)}"')));
-      expect(
-        questionsIn(model),
-        isNot(contains(_inventedQuestion(model.model.id))),
-      );
+      for (final n in _inventedNumbers) {
+        final q = _inventedQuestion(model.model.id, n);
+        expect(text, isNot(contains('"$q"')));
+        expect(questionsIn(model), isNot(contains(q)));
+      }
     }
+    final typesText = File('$folder/cell-types.json').readAsStringSync();
+    expect(typesText, isNot(contains('"$_inventedTypesQuestion"')));
+    expect(questionsIn(cellTypes), isNot(contains(_inventedTypesQuestion)));
   });
 
   test('FIELD-35 $field35 On an invented file: no shipped file leaves this '
@@ -508,7 +511,8 @@ void main() {
   test('On an invented file: no shipped file leaves this open since '
       '2026-12-06. On copies of each shipped file whose durations have '
       '"keep going" made undecided, one with the roles of their rows as the '
-      'file gives them and one with those roles made undecided, and on the '
+      'file gives them and one with those roles made undecided with a '
+      'question of their own, and on the '
       'shipped files, a duration whose only open part is "keep going" is '
       'the number, the unit and the kind of the file, with "keep going" not '
       'decided, whatever role is asked while the role of its row is open; '
@@ -528,8 +532,11 @@ void main() {
           for (final t in timed) {
             t['keepGoing'] = asked;
           }
+          // The roles wait for a question of their own, as the role and the
+          // "keep going" of the draft R46 did (Q27 and Q28): which question
+          // each open part carries can then be told.
           if (row['roles'] case final List<Object?> roles when rolesToo) {
-            row['roles'] = [for (final _ in roles) asked];
+            row['roles'] = [for (final _ in roles) _another(asked, 98)];
           }
           return true;
         }),
@@ -537,6 +544,7 @@ void main() {
     expect(copies, isNotEmpty);
     var open = 0;
     var openRole = 0;
+    var bothQuestions = 0;
     var other = 0;
     for (final model in [...models, ...copies]) {
       for (final list in model.lists) {
@@ -562,7 +570,21 @@ void main() {
             );
             expect(resolveDuration(row, null, cellTypes), expected);
             final roleOpen = row.roles.any((r) => r is Undecided<StepRole>);
-            if (roleOpen) openRole++;
+            if (roleOpen) {
+              openRole++;
+              // Two open parts, two questions: the "keep going" of a
+              // duration that is not a maximum must carry its own.
+              final roleQuestions = {
+                for (final r in row.roles)
+                  if (r is Undecided<StepRole>) r.question,
+              };
+              expect(
+                roleQuestions,
+                isNot(contains(expected.keepGoingQuestion)),
+                reason: row.id,
+              );
+              if (!maximum) bothQuestions++;
+            }
             for (final role in StepRole.values) {
               if (!roleOpen && !row.roles.contains(Known<StepRole>(role))) {
                 continue;
@@ -598,6 +620,7 @@ void main() {
     // among them, and the shipped files have checks whose roles are decided.
     expect(open, isPositive);
     expect(openRole, isPositive);
+    expect(bothQuestions, isPositive);
     expect(other, isPositive);
   });
 
@@ -673,20 +696,28 @@ void main() {
 
   test('FIELD-57 $field57 On an invented file: no shipped file leaves this '
       'open since 2026-12-06. On a copy of the real Sidewinder file whose '
-      'pre-breathe R46 has its role made undecided, R46 held 3 min of its '
-      'duration records the level of a timed test, the lowest that every '
+      'pre-breathe R46 has its role and its "keep going" made undecided, '
+      'each with its own question, as the draft had them, R46 held 3 min of '
+      'its duration records the level of a timed test, the lowest that every '
       'answer of its role gives, and "is it higher?" waits for the question '
       'of the role (decision D37 (c)); held exactly its duration, '
       'nothing', () {
     expectQuoted(field57);
     const rowId = 'sidewinder.R46';
-    final question = _inventedQuestion(sidewinder.model.id);
+    final question = _inventedQuestion(sidewinder.model.id, 98);
     final copy = inventedCopies((row, asked) {
       if (row['id'] != rowId) return false;
-      row['roles'] = [asked];
+      row['roles'] = [_another(asked, 98)];
+      for (final d in row['durations']! as List<Object?>) {
+        (d! as Map<String, Object?>)['keepGoing'] = asked;
+      }
       return true;
     }).single;
     expect(rowOf(rowId, copy).roles, [Undecided<StepRole>(question)]);
+    expect(
+      (rowOf(rowId, copy).durations.single as TimedDuration).keepGoing,
+      Undecided<bool>(_inventedQuestion(sidewinder.model.id)),
+    );
     final duration = durationOf(rowId, StepRole.preBreathe, copy);
     const short = Duration(minutes: 3);
     expect(short < duration, isTrue);
@@ -915,6 +946,106 @@ void main() {
     }
   }
 
+  // The whole runs on a copy of the real Sidewinder file in the shape of
+  // its draft before Arnaud's answers of 2026-12-06 (TEST FIXTURE, in
+  // memory, never written; the forms are those that the generator wrote
+  // from the sheet of commit a339bbb): the printed limits without value of
+  // every row open, and the list of values of the two loop checks R35 and
+  // R37; the ticks of R15, R16, R17 and R46; the role and the "keep going"
+  // of R46; the kind of R47. Each open part waits for an invented question
+  // of its own, so that the whole runs also hold which question each entry
+  // not judged names.
+  final draftQuestions = <String>[];
+  final (draftText, _) = _changedRows(
+    modelTexts.values.firstWhere(_isSidewinder),
+    (row, asked) {
+      Map<String, Object?> next() {
+        final q = _another(asked, 70 + draftQuestions.length);
+        draftQuestions.add(q['undecided']! as String);
+        return q;
+      }
+
+      final id = row['id'];
+      var changed = false;
+      if (row['limitsWithoutValue'] case final List<Object?> limits) {
+        row['limitsWithoutValue'] = [
+          for (final l in limits)
+            {...next(), 'printed': (l! as Map<String, Object?>)['printed']},
+        ];
+        changed = true;
+      }
+      if (id == 'sidewinder.R35' || id == 'sidewinder.R37') {
+        row['values'] = next();
+        changed = true;
+      }
+      if (const [
+        'sidewinder.R15',
+        'sidewinder.R16',
+        'sidewinder.R17',
+        'sidewinder.R46',
+      ].contains(id)) {
+        row['tick'] = next();
+        changed = true;
+      }
+      if (id == 'sidewinder.R46') {
+        row['roles'] = [next()];
+        final keepGoing = next();
+        for (final d in row['durations']! as List<Object?>) {
+          (d! as Map<String, Object?>)['keepGoing'] = keepGoing;
+        }
+        changed = true;
+      }
+      if (id == 'sidewinder.R47') {
+        row['kind'] = next();
+        changed = true;
+      }
+      return changed;
+    },
+  );
+  final draftShape = decodeModel(draftText);
+  const draftName =
+      'the shape of the Sidewinder draft until 2026-12-06 (on an invented '
+      'file: no shipped file leaves this open since 2026-12-06)';
+  test('$draftName: every part made open is open, each with its own '
+      'question, and the questions are among the invented ones', () {
+    expect(draftQuestions, isNotEmpty);
+    expect(draftQuestions.toSet(), hasLength(draftQuestions.length));
+    expect(questionsIn(draftShape), containsAll(draftQuestions));
+    for (final q in draftQuestions) {
+      expect(
+        _inventedNumbers.map((n) => _inventedQuestion('sidewinder', n)),
+        contains(q),
+      );
+    }
+    final rows = {
+      for (final l in draftShape.lists)
+        for (final r in rowsOf(l)) r.id: r,
+    };
+    expect(
+      rows.values.expand((r) => r.limitsWithoutValue),
+      everyElement(isA<UndecidedLimit>()),
+    );
+    expect(rows.values.expand((r) => r.limitsWithoutValue), isNotEmpty);
+    for (final id in ['sidewinder.R35', 'sidewinder.R37']) {
+      expect(rows[id]!.values, isA<Undecided<List<RowValue>>>(), reason: id);
+    }
+    for (final id in ['R15', 'R16', 'R17', 'R46']) {
+      expect(rows['sidewinder.$id']!.tick, isA<Undecided<Tick>>(), reason: id);
+    }
+    final r46 = rows['sidewinder.R46']!;
+    expect(r46.roles.single, isA<Undecided<StepRole>>());
+    expect(
+      (r46.durations.single as TimedDuration).keepGoing,
+      isA<Undecided<bool>>(),
+    );
+    expect(rows['sidewinder.R47']!.kind, isA<Undecided<RowKind>>());
+  });
+  for (final list in draftShape.lists) {
+    group('$draftName: ${list.id}', () {
+      wholeRuns(draftShape, list, cellTypes, shipped: false, meets: true);
+    });
+  }
+
   // The oracle stays right when a sheet decides in part what it leaves
   // open today: invented variants of the generated files, made in memory
   // (TEST FIXTURES; no file is written). Each limit of a value of a battery
@@ -924,7 +1055,7 @@ void main() {
   // made once with the cycled numbers and once with every such value typed
   // exactly on the number of its first limit.
   group('variants decided in part', () {
-    const open = {'undecided': 'cell-types.Q99'};
+    const open = {'undecided': _inventedTypesQuestion};
     const oneWord =
         'its side and its edge open in one word, as the Sidewinder draft '
         'wrote V14 until 2026-12-06 (on an invented file: no shipped file '
@@ -1122,10 +1253,31 @@ void main() {
   });
 }
 
-/// TEST FIXTURE: the question of the copies made in memory of the file of
-/// model [modelId]: no sheet asks it (a test holds that no shipped file
-/// names it).
-String _inventedQuestion(String modelId) => '$modelId.Q99';
+/// TEST FIXTURES: the questions of the copies made in memory of the file of
+/// model [modelId], one number of [_inventedNumbers] for each open part that
+/// must be told apart (99 by default); no sheet asks them (a test holds that
+/// no shipped file names them).
+String _inventedQuestion(String modelId, [int n = 99]) => '$modelId.Q$n';
+final _inventedNumbers = [for (var n = 70; n < 90; n++) n, 98, 99];
+
+/// Whether [text], a generated model file, is the Sidewinder's.
+bool _isSidewinder(String text) =>
+    ((jsonDecode(text) as Map<String, Object?>)['model']!
+        as Map<String, Object?>)['id'] ==
+    'sidewinder';
+
+/// [asked], the marker of the invented question 99 of a model, with the
+/// invented question [n] of the same model in its place.
+Map<String, Object?> _another(Map<String, Object?> asked, int n) => {
+  'undecided': (asked['undecided']! as String).replaceFirst(
+    RegExp(r'Q99$'),
+    'Q$n',
+  ),
+};
+
+/// TEST FIXTURE: the question of the copies made in memory of the cell
+/// types file; no sheet asks it (the same test holds it).
+const _inventedTypesQuestion = 'cell-types.Q99';
 
 /// [text], a generated model file, as JSON, with [change] given every row
 /// of its lists (headers and the rows of the sections) and the marker of
