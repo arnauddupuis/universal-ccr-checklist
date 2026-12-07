@@ -392,10 +392,10 @@ void main() {
             hardware: const Known(OptionHardware('trial.O1', present: true)),
           ),
         );
-      // A shipped cell types file cannot hold a hardware condition on a level
-      // (the decoder refuses it: limitHardwareNotAllowed), so the file as it
-      // applies now is given by the test, built in memory as the rules tests
-      // build it.
+      // No cell types file can hold a hardware condition on a level, shipped
+      // or not (the decoder refuses it: limitHardwareNotAllowed), so the file
+      // as it applies now is given by the test, built in memory as the rules
+      // tests build it.
       final seeded = await _open(trialFiles());
       final fx = _Fx(
         seeded.database,

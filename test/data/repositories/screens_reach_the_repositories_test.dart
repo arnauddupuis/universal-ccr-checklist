@@ -11,23 +11,44 @@ import 'package:flutter_test/flutter_test.dart';
 /// The folders of the screens.
 const _screenFolders = ['lib/ui/', 'lib/navigation/', 'lib/widgets/'];
 
-final _directive = RegExp(
-  r'''^\s*(?:import|export)\s+['"]([^'"]+)['"]''',
-  multiLine: true,
-);
+/// An import or an export, whole, to its semicolon.
+final _directive = RegExp(r'^\s*(?:import|export)\b[^;]*;', multiLine: true);
+
+/// The address of a directive: the first quoted text after its keyword.
+final _address = RegExp(r'''^\s*(?:import|export)\s+['"]([^'"]+)['"]''');
+
+/// The address of each condition of a directive, `if (...) '<address>'`
+/// (review of the writes, S1: the second address of a conditional import
+/// was not read).
+final _conditional = RegExp(r'''\bif\s*\([^)]*\)\s*['"]([^'"]+)['"]''');
+
+/// Every address that the directive [directive] names.
+Iterable<String> _addresses(String directive) => [
+  if (_address.firstMatch(directive) case final m?) m.group(1)!,
+  for (final m in _conditional.allMatches(directive)) m.group(1)!,
+];
 
 /// [uri], written in the file [path] of lib/, as a path from the root of
-/// the project; null for a package that is not this application, or a
-/// library of Dart.
+/// the project with its "." and ".." segments resolved (also in a package
+/// path: review of the writes, S1); null for a package that is not this
+/// application, or a library of Dart.
 String? _resolved(String path, String uri) {
   const self = 'package:universal_ccr_checklist/';
-  if (uri.startsWith(self)) return 'lib/${uri.substring(self.length)}';
-  if (uri.contains(':')) return null;
-  final parts = path.split('/')..removeLast();
-  for (final part in uri.split('/')) {
+  final List<String> parts;
+  final String rest;
+  if (uri.startsWith(self)) {
+    parts = ['lib'];
+    rest = uri.substring(self.length);
+  } else if (uri.contains(':')) {
+    return null;
+  } else {
+    parts = path.split('/')..removeLast();
+    rest = uri;
+  }
+  for (final part in rest.split('/')) {
     if (part == '..') {
-      parts.removeLast();
-    } else if (part != '.') {
+      if (parts.isNotEmpty) parts.removeLast();
+    } else if (part != '.' && part.isNotEmpty) {
       parts.add(part);
     }
   }
@@ -40,9 +61,10 @@ List<String> screenImportsOfTheLayer(Map<String, String> files) => [
   for (final MapEntry(key: path, value: text) in files.entries)
     if (_screenFolders.any(path.startsWith))
       for (final m in _directive.allMatches(text))
-        if (_resolved(path, m.group(1)!) case final target?
-            when target.startsWith('lib/data/db/'))
-          '$path -> $target',
+        for (final uri in _addresses(m.group(0)!))
+          if (_resolved(path, uri) case final target?
+              when target.startsWith('lib/data/db/'))
+            '$path -> $target',
 ];
 
 /// [text] without its comments.
@@ -86,6 +108,25 @@ void main() {
         "export '../../data/db/manufacture_date.dart' show ManufactureDate;",
       ),
       ('lib/ui/x.dart', 'import "../data/db/open_local_database.dart";'),
+      // A package path with "..", and the second address of a conditional
+      // import (review of the writes, S1, its probes b and c).
+      (
+        'lib/ui/zz/x.dart',
+        "import 'package:universal_ccr_checklist/data/repositories/../db/"
+            "local_database.dart';",
+      ),
+      (
+        'lib/ui/zz/x.dart',
+        "import '../../data/repositories/units_repository.dart'\n"
+            "    if (dart.library.io) '../../data/db/local_database.dart';",
+      ),
+      (
+        'lib/widgets/x.dart',
+        "export '../data/repositories/units_repository.dart'\n"
+            "    if (dart.library.js_interop) '../data/repositories/x.dart'\n"
+            '    if (dart.library.io) "../data/./db/manufacture_date.dart"\n'
+            '    show ManufactureDate;',
+      ),
     ]) {
       expect(
         screenImportsOfTheLayer({path: directive}),
@@ -97,7 +138,11 @@ void main() {
       screenImportsOfTheLayer({
         'lib/ui/x.dart':
             "import '../data/repositories/units_repository.dart';\n"
-            "import 'package:flutter/material.dart';",
+            "import 'package:flutter/material.dart';\n"
+            "import 'package:universal_ccr_checklist/data/db/../repositories/"
+            "units_repository.dart';\n"
+            "import '../data/repositories/units_repository.dart'\n"
+            "    if (dart.library.io) '../data/repositories/x.dart';",
         'lib/data/repositories/x.dart': "import '../db/local_database.dart';",
         'lib/reminders/x.dart': "import '../data/db/local_database.dart';",
         'lib/startup/x.dart': "import '../data/db/local_database.dart';",
