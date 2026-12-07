@@ -490,6 +490,21 @@ void main() {
           reason: v.stored.levelKey,
         );
       }
+      // A level the diver never edited has no number of the diver: null,
+      // not the shipped number (review of the corrections, edits and
+      // overlap, S2, fault F12). LV1 is a decided bound.
+      final lv1 = views.singleWhere(
+        (v) => v.stored.levelKey == 'cell-types.LV1',
+      );
+      expect(lv1.stored.limit, isA<BoundLevel>());
+      expect(lv1.edit, LevelEdit.notEdited);
+      expect(lv1.diversNumber, isNull);
+      expect(
+        views
+            .singleWhere((v) => v.stored.levelKey == 'cell-types.LV5')
+            .diversNumber,
+        ExactDecimal.parse('4'),
+      );
       final withoutLv5 = cellTypesJson();
       (withoutLv5['levels']! as List<Object?>).removeAt(4);
       await s.reseed(inventedFiles(cellTypes: withoutLv5));
@@ -503,6 +518,78 @@ void main() {
         _refused(Refusal.notShipped),
       );
       await expectLater(s.editor.level(999), throwsStateError);
+    });
+
+    test('a new edit of a level that the sheet moved to another cell type is '
+        'written at the shipped place, and applies; the edit set aside at the '
+        'old place is replaced (review of the corrections, edits and overlap, '
+        'S2, fault F10)', () async {
+      final s = await _seed();
+      final lv1 = await levelOf(s.db, 'cell-types.LV1');
+      await s.editor.editNumber(lv1.id!, ExactDecimal.parse('6.25'));
+      await s.reseed(
+        inventedFiles(
+          cellTypes: mutate(
+            cellTypesJson(),
+            r'$.levels[0].cellType',
+            'cell-types.CT2',
+          ),
+        ),
+      );
+      final ct2 = (await s.db.cellTypes()).singleWhere(
+        (t) => t.typeKey == 'cell-types.CT2',
+      );
+      expect((await levelOf(s.db, 'cell-types.LV1')).cellTypeId, isNot(ct2.id));
+      expect((await s.editor.level(lv1.id!)).edit, LevelEdit.setAside);
+      await s.editor.editNumber(lv1.id!, ExactDecimal.parse('6.5'));
+      final stored = await levelOf(s.db, 'cell-types.LV1');
+      expect(stored.id, lv1.id);
+      expect(stored.edited, isTrue);
+      expect(stored.cellTypeId, ct2.id);
+      expect((stored.limit as BoundLevel).value, ExactDecimal.parse('6.5'));
+      final view = await s.editor.level(lv1.id!);
+      expect(view.edit, LevelEdit.applies);
+      expect(view.diversNumber, ExactDecimal.parse('6.5'));
+      final frozen = await frozenNow(s, 'cell-types.LV1');
+      expect(isTheUsers(frozen), isTrue);
+      expect(
+        (frozen.limit as format.BoundLimit).number,
+        Known(ExactDecimal.parse('6.5')),
+      );
+    });
+
+    test('a tolerance is the same but the numbers only with the same warning '
+        'level, the same edge at the distance and the same unit: an edge '
+        'that differs is not (review of the corrections, edits and overlap, '
+        'S2, fault F5; no shipped level is a tolerance today)', () {
+      // TEST FIXTURE: two invented tolerances, not levels of a real cell.
+      ToleranceLevel tolerance({
+        WarningLevel level = WarningLevel.warning,
+        String centre = '1.5',
+        String distance = '0.25',
+        bool raises = true,
+        String unit = 'invented-unit',
+      }) => ToleranceLevel(
+        level: level,
+        centre: ExactDecimal.parse(centre),
+        distance: ExactDecimal.parse(distance),
+        distanceRaisesLevel: raises,
+        unit: unit,
+      );
+      final shipped = tolerance();
+      expect(
+        sameButTheNumbers(shipped, tolerance(centre: '2.5', distance: '0.5')),
+        isTrue,
+      );
+      expect(sameButTheNumbers(shipped, tolerance(raises: false)), isFalse);
+      expect(
+        sameButTheNumbers(shipped, tolerance(level: WarningLevel.critical)),
+        isFalse,
+      );
+      expect(
+        sameButTheNumbers(shipped, tolerance(unit: 'other-invented-unit')),
+        isFalse,
+      );
     });
   });
 }
