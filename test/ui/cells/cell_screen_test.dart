@@ -501,6 +501,11 @@ void main() {
         _en.cellArchivedUnitNotice,
       );
       await scrollTo(tester, find.byKey(const Key('correctCell')));
+      // The end of the list is built: nothing is offered after "Correct".
+      final list = tester.state<ScrollableState>(find.byType(Scrollable).first);
+      list.position.jumpTo(list.position.maxScrollExtent);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('correctCell')), findsOneWidget);
       for (final key in [
         'changeCell',
         'removeCell',

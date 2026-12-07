@@ -106,6 +106,17 @@ UnitDetail _unit5({bool archived = false}) {
   );
 }
 
+/// The change offers nothing: the whole list is built (it is short), and
+/// holds neither the cell in place, nor the date, nor the button.
+void _expectNothingOffered(WidgetTester tester) {
+  final list = tester.state<ScrollableState>(find.byType(Scrollable).first);
+  expect(list.position.maxScrollExtent, 0);
+  for (final key in ['changeExplanation', 'changeDate', 'confirmChangeCell']) {
+    expect(find.byKey(Key(key)), findsNothing, reason: key);
+  }
+  expect(find.textContaining(_en.cellInPlace), findsNothing);
+}
+
 void main() {
   group('the change of a cell', () {
     testWidgets('CHK-17: the date of the change is today, and one touch '
@@ -236,26 +247,15 @@ void main() {
       expect(find.byType(ChangeCellScreen), findsNothing);
     });
 
-    testWidgets('on an archived unit, or at a position with no cell, it says '
-        'so and offers nothing (decision D42 (e))', (tester) async {
+    testWidgets('on an archived unit it says so and offers nothing: no cell '
+        'in place, no date, no button (decision D42 (e))', (tester) async {
       await _open(
         tester,
         fixtureCellUnits(units: [_unit5(archived: true)]),
         (c) => UnitsRoutes.openChangeCell(c, 5, 2),
       );
       expect(find.byKey(const Key('changeArchived')), findsOneWidget);
-      expect(find.byKey(const Key('confirmChangeCell')), findsNothing);
-      await tester.pageBack();
-      await tester.pumpAndSettle();
-      unawaited(
-        UnitsRoutes.openChangeCell(
-          tester.element(find.byType(HomeScreen)),
-          5,
-          4,
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('changeArchived')), findsOneWidget);
+      _expectNothingOffered(tester);
     });
 
     testWidgets('at a position with no cell it says so and offers nothing', (
@@ -268,7 +268,7 @@ void main() {
         (c) => UnitsRoutes.openChangeCell(c, 6, 1),
       );
       expect(find.byKey(const Key('changeNoCell')), findsOneWidget);
-      expect(find.byKey(const Key('confirmChangeCell')), findsNothing);
+      _expectNothingOffered(tester);
     });
 
     testWidgets('back with a date typed asks first (decision D44 (z))', (
