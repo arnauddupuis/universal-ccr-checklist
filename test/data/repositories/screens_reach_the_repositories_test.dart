@@ -191,6 +191,14 @@ void main() {
     for (final fixture in fixtures) {
       test('${fixture.id} (${fixture.origin})', () async {
         for (final c in fixture.checked) {
+          // A fixture is where the test of lib/ would read it so: a screen
+          // in one of the three folders, an exposed file where a screen may
+          // import it.
+          expect(
+            c.read == Read.screen ? isScreen(c.path) : isExposed(c.path),
+            isTrue,
+            reason: c.path,
+          );
           final findings = switch (c.read) {
             Read.screen => await wall.screen(c.path),
             Read.exposed => await wall.exposed(c.path),
