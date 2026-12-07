@@ -1,4 +1,7 @@
--- The schema of the local database, version 1 (docs/step-7/database.md).
+-- The schema of the local database, version 2 (docs/step-7/database.md). Version 1 is closed and
+-- kept in drift_schemas/; version 2 adds the settings of the diver's data, the archived units,
+-- the memory of the cell notifications, one installed cell per position, and the number of cells
+-- of a unit held against its installed cells only (decision D40 (a); database.md, "Version 2").
 --
 -- One plain SQLite file (plan, "Technical choices", row "Database"). Every table is STRICT, so a
 -- column holds only its own type, and no column is REAL: a typed value is an exact decimal kept as
@@ -160,6 +163,57 @@ CREATE TABLE cells (
   ),
   CHECK (removal_date IS NULL OR installation_date IS NULL OR removal_date >= installation_date)
 ) STRICT AS CellRecord;
+
+-- Version 2. The lookup of the triggers that hold one installed cell per position and the number
+-- of cells of a unit: the cells of a unit, by position.
+CREATE INDEX cells_of_a_unit ON cells (unit_id, position);
+
+-- Version 2. The settings that belong to the diver's data, so that they travel with the file
+-- (decision D40 (a) and (b)): one row at most, which a new file does not hold until the diver
+-- writes a setting. The diver's name (never empty: no name is NULL); the unit the diver chose as
+-- the default one, emptied by the database itself when that unit is deleted (the foreign key, and
+-- a trigger below for a connection without foreign keys); Metric or Imperial, NULL until the
+-- diver chooses (REQUIREMENTS.md, "Units: a setting, Metric or Imperial.", gives no default). The
+-- theme, the language and the choices of the shell stay outside the file, on the phone.
+CREATE TABLE diver_settings (
+  id INTEGER NOT NULL PRIMARY KEY CHECK (id = 1),
+  diver_name TEXT CHECK (diver_name IS NULL OR length(diver_name) > 0),
+  default_unit_id INTEGER REFERENCES units (id) ON DELETE SET NULL,
+  measurement_system TEXT CHECK (
+    measurement_system IS NULL OR measurement_system IN ('metric', 'imperial')
+  )
+) STRICT AS DiverSettingsRecord;
+
+-- Version 2. A unit that the diver archived, and the day it was archived (decision D40 (d)): it
+-- leaves the home screen, its history stays, no run starts on it. A row per archived unit; a unit
+-- that is not archived has none. Deleted with its unit.
+CREATE TABLE unit_archives (
+  unit_id INTEGER NOT NULL PRIMARY KEY REFERENCES units (id) ON DELETE CASCADE,
+  archived_on TEXT NOT NULL CHECK (
+    archived_on GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'
+    AND archived_on >= '0001-01-01'
+    AND date(archived_on) IS archived_on
+  )
+) STRICT AS UnitArchiveRecord;
+
+-- Version 2. What the application remembers of a notification of the age of a cell (decision D40
+-- (l); REQUIREMENTS.md: "The notification is sent once per cell and per limit, when the month
+-- before the limit starts."): the cell, the key of the level of the limit (the word of the cell
+-- types file), the day the time before the limit starts, and whether the notification is
+-- scheduled or was shown. The same three are one row: they never notify twice. Deleted with its
+-- cell; a cell that gets a removal date keeps its rows, which the scheduler reads to cancel what
+-- is still scheduled and then forgets.
+CREATE TABLE cell_notifications (
+  cell_id INTEGER NOT NULL REFERENCES cells (id) ON DELETE CASCADE,
+  level_key TEXT NOT NULL CHECK (length(level_key) > 0),
+  nearing_start TEXT NOT NULL CHECK (
+    nearing_start GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'
+    AND nearing_start >= '0001-01-01'
+    AND date(nearing_start) IS nearing_start
+  ),
+  state TEXT NOT NULL CHECK (state IN ('scheduled', 'shown')),
+  PRIMARY KEY (cell_id, level_key, nearing_start)
+) STRICT AS CellNotificationRecord;
 
 -- A checklist or a reminder of a model (plan, "Data model": Checklist definition). The body is the
 -- JSON text of the model file of the checklist file format that holds the list definition_key
@@ -355,26 +409,81 @@ BEGIN
   SELECT RAISE(ABORT, 'cell position beyond the cells of its unit');
 END;
 
-CREATE TRIGGER cells_position_on_update BEFORE UPDATE OF position, unit_id ON cells
+-- Version 2: also when a removal date is cleared, since the number of cells of a unit holds its
+-- installed cells only (below); a removed cell keeps the position it had.
+CREATE TRIGGER cells_position_on_update BEFORE UPDATE OF position, unit_id, removal_date ON cells
   WHEN NEW.position > (SELECT cell_count FROM units WHERE id = NEW.unit_id)
+    AND (NEW.removal_date IS NULL OR NEW.position IS NOT OLD.position
+         OR NEW.unit_id IS NOT OLD.unit_id)
 BEGIN
   SELECT RAISE(ABORT, 'cell position beyond the cells of its unit');
 END;
 
--- The number of cells of a unit does not go below a position that one of its cells holds; on any
--- update, so that UPDATE OR REPLACE units SET id = ... cannot put a unit of fewer cells under the
--- key of another one's cells.
+-- Version 2. One installed cell per position of a unit (a cell is installed while it has no
+-- removal date; decision D40 (a); REQUIREMENTS.md: "Cells are changed one by one"), held on every
+-- connection. A trigger and not a unique index, so that a file of version 1 that already holds two
+-- installed cells at one position migrates with nothing deleted or changed: the rule refuses a write
+-- that puts a cell installed at a position where another one is installed, and leaves such a cell
+-- free to be corrected or removed. Each message starts with "second installed cell".
+CREATE TRIGGER cells_one_installed_per_position_on_insert BEFORE INSERT ON cells
+  WHEN NEW.removal_date IS NULL
+    AND EXISTS (SELECT 1 FROM cells c
+                WHERE c.unit_id = NEW.unit_id AND c.position = NEW.position
+                  AND c.removal_date IS NULL AND c.id IS NOT NEW.id)
+BEGIN
+  SELECT RAISE(ABORT, 'second installed cell at a position of a unit');
+END;
+
+CREATE TRIGGER cells_one_installed_per_position_on_update BEFORE UPDATE ON cells
+  WHEN NEW.removal_date IS NULL
+    AND (OLD.removal_date IS NOT NULL OR NEW.position IS NOT OLD.position
+         OR NEW.unit_id IS NOT OLD.unit_id OR NEW.id IS NOT OLD.id)
+    AND EXISTS (SELECT 1 FROM cells c
+                WHERE c.unit_id = NEW.unit_id AND c.position = NEW.position
+                  AND c.removal_date IS NULL AND c.id <> OLD.id AND c.id IS NOT NEW.id)
+BEGIN
+  SELECT RAISE(ABORT, 'second installed cell at a position of a unit');
+END;
+
+-- The number of cells of a unit does not go below a position that one of its installed cells holds
+-- (version 2: a removed cell no longer counts, so that a unit whose fourth cell was removed can go
+-- back to three; decision D40 (a)); on any update, so that UPDATE OR REPLACE units SET id = ...
+-- cannot put a unit of fewer cells under the key of another one's cells.
 CREATE TRIGGER units_cell_count_holds_its_cells BEFORE UPDATE ON units
-  WHEN NEW.cell_count < (SELECT max(position) FROM cells WHERE unit_id = NEW.id)
+  WHEN NEW.cell_count < (SELECT max(position) FROM cells
+                         WHERE unit_id = NEW.id AND removal_date IS NULL)
 BEGIN
   SELECT RAISE(ABORT, 'unit has a cell beyond this number of cells');
 END;
 
 -- The same through REPLACE INTO units, which inserts the row again under the same id.
 CREATE TRIGGER units_cell_count_holds_its_cells_on_insert BEFORE INSERT ON units
-  WHEN NEW.cell_count < (SELECT max(position) FROM cells WHERE unit_id = NEW.id)
+  WHEN NEW.cell_count < (SELECT max(position) FROM cells
+                         WHERE unit_id = NEW.id AND removal_date IS NULL)
 BEGIN
   SELECT RAISE(ABORT, 'unit has a cell beyond this number of cells');
+END;
+
+-- Version 2. What a deleted unit or cell leaves is emptied by the database itself, also on a
+-- connection without foreign keys: the default unit of the settings (none is then chosen), the
+-- archive mark of the unit, the notifications remembered for the cell.
+CREATE TRIGGER units_deleted_leave_no_setting AFTER DELETE ON units
+BEGIN
+  UPDATE diver_settings SET default_unit_id = NULL WHERE default_unit_id = OLD.id;
+  DELETE FROM unit_archives WHERE unit_id = OLD.id;
+END;
+
+CREATE TRIGGER cells_deleted_leave_no_notification AFTER DELETE ON cells
+BEGIN
+  DELETE FROM cell_notifications WHERE cell_id = OLD.id;
+END;
+
+-- Version 2. No run starts on an archived unit (decision D40 (d)). The message starts with
+-- "archived unit".
+CREATE TRIGGER runs_start_on_a_unit_that_is_not_archived BEFORE INSERT ON runs
+  WHEN EXISTS (SELECT 1 FROM unit_archives a WHERE a.unit_id = NEW.unit_id)
+BEGIN
+  SELECT RAISE(ABORT, 'archived unit: a run starts on a unit that is not archived');
 END;
 
 -- A run is of a checklist (never of a reminder: plan, "Data model", "A reminder is text only: it
@@ -446,8 +555,9 @@ BEGIN
 END;
 
 -- The key of a run in progress, what it is of, on which unit, and the copies it started with never
--- change (the copy of the cell types file excepted: decision D23 leaves the levels to milestones
--- M4 and M5). On every update, with no list of columns, so that UPDATE runs SET rowid = ... is seen too.
+-- change, the copy of the cell types file included since version 2 (decision D40 (h): "A run keeps
+-- the levels it started with, as it keeps its checklist"; an edit of a level applies from the next
+-- run). On every update, with no list of columns, so that UPDATE runs SET rowid = ... is seen too.
 -- A completed or aborted run is the business of the triggers of immutability.
 CREATE TRIGGER runs_keep_their_unit_and_definition BEFORE UPDATE ON runs
   WHEN OLD.status = 'in_progress'
@@ -455,6 +565,7 @@ CREATE TRIGGER runs_keep_their_unit_and_definition BEFORE UPDATE ON runs
          OR NEW.unit_id IS NOT OLD.unit_id OR NEW.definition_id IS NOT OLD.definition_id
          OR NEW.definition_json IS NOT OLD.definition_json
          OR NEW.definition_key IS NOT OLD.definition_key
+         OR NEW.cell_types_json IS NOT OLD.cell_types_json
          OR NEW.app_texts_json IS NOT OLD.app_texts_json
          OR NEW.altered IS NOT OLD.altered OR NEW.definition_origin IS NOT OLD.definition_origin
          OR NEW.unit_cell_count IS NOT OLD.unit_cell_count

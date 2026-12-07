@@ -5,6 +5,7 @@ import '../data/db/local_database.dart';
 import '../data/db/open_local_database.dart';
 import '../data/repositories/catalogue_repository.dart';
 import '../data/repositories/current_cell_types.dart';
+import '../data/repositories/level_editor.dart';
 import '../data/seeding/seeding.dart';
 import '../data/seeding/shipped_content.dart';
 import 'database_location.dart';
@@ -67,6 +68,20 @@ abstract interface class CellRulesData {
   Future<CurrentCellTypes> currentCellTypes();
 }
 
+/// The diver's own data as the screens of milestone M4 reach it: the units,
+/// the cells, the settings of the diver's data, the remembered notifications
+/// and the change signal through the database (`LocalDatabase`), and the
+/// editor of the levels of the cell types.
+abstract interface class DiverData {
+  /// The database, once it is open and seeded. Throws an
+  /// [ApplicationDataException] when it cannot be opened.
+  Future<LocalDatabase> database();
+
+  /// The editor of the levels, once the database is open and seeded. Throws
+  /// an [ApplicationDataException] when it cannot be opened.
+  Future<LevelEditor> levelEditor();
+}
+
 /// The database as the application opened it, with what it ships.
 class OpenedData {
   /// The opened [database], seeded with [content].
@@ -76,6 +91,7 @@ class OpenedData {
     required this.catalogue,
     required this.seeding,
     required this.currentCellTypes,
+    required this.levelEditor,
   });
 
   /// The database.
@@ -92,6 +108,9 @@ class OpenedData {
 
   /// The cell types file as it applies now.
   final CurrentCellTypes currentCellTypes;
+
+  /// The editor of the levels of the cell types.
+  final LevelEditor levelEditor;
 }
 
 /// The [ApplicationData] of the application: at start, after the log and the
@@ -104,7 +123,8 @@ class OpenedData {
 /// upgraded or seeded is never deleted, renamed or created again: the file
 /// stays as it is, and the log gets the stage and the type of the error,
 /// never its text.
-class DatabaseApplicationData implements ApplicationData, CellRulesData {
+class DatabaseApplicationData
+    implements ApplicationData, CellRulesData, DiverData {
   /// The data in the folders of [location], seeded from [shippedFiles],
   /// logging to [log]. [now] gives the time of each change of the database
   /// (tests give a fixed clock).
@@ -138,6 +158,12 @@ class DatabaseApplicationData implements ApplicationData, CellRulesData {
   @override
   Future<CurrentCellTypes> currentCellTypes() async =>
       (await open()).currentCellTypes;
+
+  @override
+  Future<LocalDatabase> database() async => (await open()).database;
+
+  @override
+  Future<LevelEditor> levelEditor() async => (await open()).levelEditor;
 
   /// Closes the database, if it was opened. Never throws: a database that
   /// failed to open has nothing to close.
@@ -192,6 +218,7 @@ class DatabaseApplicationData implements ApplicationData, CellRulesData {
           database: database,
           content: content,
         ),
+        levelEditor: LevelEditor(database: database, content: content),
       );
     } catch (error, stackTrace) {
       // Why a file was refused is a word of an enum, never a text (decision

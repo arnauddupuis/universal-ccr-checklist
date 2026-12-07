@@ -665,12 +665,14 @@ void main() {
     // A level edited by the user before the run starts: the run is judged
     // with it.
     final lv1 = await levelOf(db, 'cell-types.LV1');
+    // Only its number changes (decision D40 (i)): the warning level, the side
+    // and the edge are those of the invented LV1.
     await db.editLevel(
       lv1.id!,
       BoundLevel(
-        level: WarningLevel.warning,
+        level: WarningLevel.info,
         side: LimitSide.low,
-        numberRaisesLevel: true,
+        numberRaisesLevel: false,
         value: ExactDecimal.parse('8.25'),
         unit: 'mV',
       ),
@@ -812,7 +814,7 @@ void main() {
     await db.editLevel(
       lv5.id!,
       BoundLevel(
-        level: WarningLevel.critical,
+        level: WarningLevel.info,
         side: LimitSide.high,
         numberRaisesLevel: true,
         value: ExactDecimal.parse('1'),

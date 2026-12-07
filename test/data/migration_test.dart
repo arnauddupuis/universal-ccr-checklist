@@ -368,8 +368,9 @@ void main() {
     });
   }
 
-  test('CHK-14 CHK-37 a version 1 database holding a completed and an aborted '
-      'run is reopened with its runs, its schema and its triggers', () async {
+  test('CHK-14 CHK-37 a database of the current version holding a completed '
+      'and an aborted run is reopened with its runs, its schema and its '
+      'triggers', () async {
     final dir = testFolder();
     var db = await openIn(dir);
     final s = await seed(db);
@@ -379,7 +380,7 @@ void main() {
     await db.close();
 
     final file = raw.sqlite3.open(databaseFile(dir).path);
-    expect(file.userVersion, 1);
+    expect(file.userVersion, currentSchemaVersion);
     file.close();
 
     // The schema of the file is the one drift expects.
@@ -436,7 +437,7 @@ void main() {
     final upgraded = _RebuildingRuns(
       NativeDatabase(file, setup: configureConnection),
     );
-    // Opening the file runs the migration from version 1.
+    // Opening the file runs the migration from the current version.
     final foreignKeys = await upgraded
         .customSelect('PRAGMA foreign_keys')
         .getSingle();
@@ -460,7 +461,7 @@ void main() {
     // drift wrote the table again, under its own name.
     expect(rootPage(), isNot(runsBefore));
     final rawFile = raw.sqlite3.open(file.path);
-    expect(rawFile.userVersion, 2);
+    expect(rawFile.userVersion, currentSchemaVersion + 1);
     expect(rawFile.select('PRAGMA foreign_key_check'), isEmpty);
     rawFile.close();
     expect(snapshot(file), before);

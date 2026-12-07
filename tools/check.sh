@@ -102,6 +102,9 @@ step "packages, exactly the versions of pubspec.lock"
 same_after "$F" pub get --enforce-lockfile -- pubspec.lock
 
 step "the database: its generated code, and the schema of each version kept in drift_schemas/"
+# The steps of the migrations, from the schema of each version kept in drift_schemas/ (not committed:
+# "Adding a schema version" in docs/step-7/database.md); app_database.dart imports them.
+"$D" run drift_dev schema steps drift_schemas/app_database/ lib/data/db/schema_versions.g.dart > /dev/null
 # The code of lib/data/db/schema.drift (docs/step-7/database.md). Its log is shown only when it fails.
 "$D" run build_runner build > build/build_runner.log 2>&1 || { cat build/build_runner.log; false; }
 # The schema of the current version must be the one kept for it: a change of the schema is a new

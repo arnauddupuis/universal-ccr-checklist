@@ -756,7 +756,10 @@ void main() {
       final run = (await db.run(runId))!;
       expect(run.status, RunStatus.aborted);
       expect(run.cellTypesJson, inventedCellTypesJson);
-      // The copy is never left out, not even while the run is in progress.
+      // The copy is never left out, not even while the run is in progress:
+      // since schema version 2 the trigger that keeps the copies of a run in
+      // progress refuses it first (decision D40 (h)), the column stays NOT
+      // NULL behind it.
       final other = await startInventedRun(db, s);
       final file = raw.sqlite3.open(databaseFile(dir).path);
       addTearDown(file.close);
@@ -767,9 +770,9 @@ void main() {
         ),
         throwsA(
           isA<raw.SqliteException>().having(
-            (e) => e.extendedResultCode,
-            'extendedResultCode',
-            raw.SqlExtendedError.SQLITE_CONSTRAINT_NOTNULL,
+            (e) => e.message,
+            'message',
+            startsWith('run keeps its unit, its definition'),
           ),
         ),
       );

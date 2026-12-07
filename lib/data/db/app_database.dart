@@ -5,12 +5,15 @@ library;
 
 import 'package:drift/drift.dart';
 
+import 'schema_upgrade.dart';
+import 'schema_versions.g.dart';
+
 part 'app_database.g.dart';
 
 /// The version of the schema that this application writes and reads. Each
 /// new version keeps its schema in `drift_schemas/` and has a migration
 /// with a test (docs/step-7/database.md, "Adding a schema version").
-const int currentSchemaVersion = 1;
+const int currentSchemaVersion = 2;
 
 /// The application identifier that every database file of this application
 /// carries in its header (`PRAGMA application_id`, offset 68 of the file:
@@ -37,6 +40,9 @@ const int applicationId = 0x43435263;
 /// schema version").
 const Map<int, Set<String>> keptSchemaFingerprints = {
   1: {'35eaecafb8f4fe0f6a55a77d8242000253ac2832051077460f2c617ec17c5bd5'},
+  // Version 2 creates no table by `ALTER TABLE`: a file migrated from
+  // version 1 holds the SQL that a new file holds (a test checks it).
+  2: {'d868b667912b5dac62ed9c5021125483f8973cffc876dcce3ba65f5f1777dd9c'},
 };
 
 /// The generated database of schema.drift.
@@ -52,7 +58,7 @@ class AppDriftDatabase extends _$AppDriftDatabase {
   /// A literal, which `drift_dev schema dump` reads from the source; a test
   /// holds it equal to [currentSchemaVersion].
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   /// A new file is created in one transaction, which also writes its
   /// schema version and the identifier of this application
@@ -62,12 +68,48 @@ class AppDriftDatabase extends _$AppDriftDatabase {
   /// refuses as a database of another application. drift writes the version
   /// only after `onCreate`, outside it (`_runMigrations` in drift 2.35.4,
   /// lib/src/runtime/executor/helpers/engines.dart, lines 557 to 563).
+  ///
+  /// A file of an older version is upgraded in one transaction with the
+  /// foreign keys off (`upgradeSchema`), which ends by creating again every
+  /// trigger and view of the current version and by writing the new version
+  /// itself, inside that transaction: drift writes it only after the
+  /// migration, outside it, and a file left with the tables of version 2
+  /// under the version 1 would be refused for ever by `checkTheFile`
+  /// (docs/step-7/database.md, "Adding a schema version" and "Version 2").
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) => transaction(() async {
       await m.createAll();
-      await customStatement('PRAGMA user_version = $currentSchemaVersion;');
-      await customStatement('PRAGMA application_id = $applicationId;');
+      await _writeVersionAndIdentifier();
+    }),
+    onUpgrade: (m, from, to) => upgradeSchema(this, () async {
+      await m.runMigrationSteps(
+        from: from,
+        to: to,
+        steps: migrationSteps(from1To2: _from1To2),
+      );
+      await recreateTriggersAndViews(m);
+      await _writeVersionAndIdentifier();
     }),
   );
+
+  /// Version 2 (decision D40 (a)): three tables and an index, no table of
+  /// version 1 rebuilt, no row of version 1 written. The triggers that
+  /// change (the number of cells of a unit against its installed cells, the
+  /// position of a cell whose removal date is cleared, the copy of the cell
+  /// types file that a run in progress keeps) and the new ones are created
+  /// by `recreateTriggersAndViews`.
+  Future<void> _from1To2(Migrator m, Schema2 schema) async {
+    await m.createTable(schema.diverSettings);
+    await m.createTable(schema.unitArchives);
+    await m.createTable(schema.cellNotifications);
+    await m.createIndex(schema.cellsOfAUnit);
+  }
+
+  /// Writes the version of the schema and the identifier of this
+  /// application, in the transaction of the caller.
+  Future<void> _writeVersionAndIdentifier() async {
+    await customStatement('PRAGMA user_version = $currentSchemaVersion;');
+    await customStatement('PRAGMA application_id = $applicationId;');
+  }
 }

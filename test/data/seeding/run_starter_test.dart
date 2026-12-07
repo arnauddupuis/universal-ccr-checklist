@@ -26,11 +26,13 @@ import '../db/support.dart' hide seed;
 import 'seeding_test.dart' show definitionsOfModel, levelOf, modelOf, seedFiles;
 import 'support.dart';
 
-/// An invented edit of LV1, a level of millivolts in air.
+/// An invented edit of LV1, a level of millivolts in air: only its number
+/// changes (decision D40 (i)), its warning level, side and edge are those of
+/// the invented LV1.
 BoundLevel _edit({String unit = 'mV', String value = '8.25'}) => BoundLevel(
-  level: WarningLevel.warning,
+  level: WarningLevel.info,
   side: LimitSide.low,
-  numberRaisesLevel: true,
+  numberRaisesLevel: false,
   value: ExactDecimal.parse(value),
   unit: unit,
 );
@@ -263,6 +265,18 @@ void main() {
         'applies while it is shipped for an undecided type; shipped for a '
         'cell type, it is left aside', () async {
       final s = await _start();
+      // LV4 with an invented decided bound: a level whose limit the sheet
+      // leaves undecided is not edited (decision D40 (i)); its cell type
+      // stays undecided.
+      final decided = mutate(cellTypesJson(), r'$.levels[3].limit', {
+        'level': 'info',
+        'side': 'low',
+        'numberRaises': false,
+        'number': '30',
+        'unit': 'mV',
+        'sources': src(),
+      });
+      await s.reseed(inventedFiles(cellTypes: decided));
       final lv4 = await levelOf(s.db, 'cell-types.LV4');
       expect(lv4.scope, LevelScope.undecided);
       await s.db.editLevel(lv4.id!, _edit());
@@ -272,18 +286,14 @@ void main() {
       );
       await s.reseed(
         inventedFiles(
-          cellTypes: mutate(
-            cellTypesJson(),
-            r'$.levels[3].cellType',
-            'cell-types.CT1',
-          ),
+          cellTypes: mutate(decided, r'$.levels[3].cellType', 'cell-types.CT1'),
         ),
       );
       expect(
         _isTheUsers(_frozenLevel(await s.runAndRead(), 'cell-types.LV4')),
         isFalse,
       );
-      await s.reseed(inventedFiles());
+      await s.reseed(inventedFiles(cellTypes: decided));
       expect(
         _isTheUsers(_frozenLevel(await s.runAndRead(), 'cell-types.LV4')),
         isTrue,
@@ -452,6 +462,20 @@ void main() {
   test('a tolerance edited by the user, and an edit over a sealed cell types '
       'file, are frozen in a run that decodes', () async {
     final s = await _start();
+    // LV1 shipped as an invented tolerance: an edit changes its numbers only
+    // (decision D40 (i)), so a tolerance is edited where one is shipped.
+    await s.reseed(
+      inventedFiles(
+        cellTypes: _lv1As('millivoltsInAir', {
+          'level': 'critical',
+          'centre': '9.5',
+          'distance': '1',
+          'distanceRaises': true,
+          'unit': 'mV',
+          'sources': src(),
+        }),
+      ),
+    );
     final lv1 = await levelOf(s.db, 'cell-types.LV1');
     final tolerance = ToleranceLevel(
       level: WarningLevel.critical,
@@ -535,7 +559,16 @@ void main() {
       'keeps them, with their edits', () async {
     final s = await _start();
     final lv5 = await levelOf(s.db, 'cell-types.LV5');
-    await s.db.editLevel(lv5.id!, _edit(unit: 'years', value: '1'));
+    await s.db.editLevel(
+      lv5.id!,
+      BoundLevel(
+        level: WarningLevel.info,
+        side: LimitSide.high,
+        numberRaisesLevel: true,
+        value: ExactDecimal.parse('1'),
+        unit: 'years',
+      ),
+    );
     await s.reseed(
       inventedFiles(
         cellTypes: mutate(
