@@ -895,7 +895,15 @@ class CellNotification with _ValueEquality {
     required this.levelKey,
     required this.nearingStart,
     required this.state,
+    this.id,
   });
+
+  /// The identifier of the entry, as the layer reads it back: never given
+  /// to two entries, the same while the entry lives, between 1 and
+  /// 2147483647, so that it is the number of the notification on Android
+  /// (a 32-bit signed integer). Null in what a caller gives to
+  /// [LocalDatabase.rememberCellNotification], which returns it.
+  final int? id;
 
   /// The cell.
   final int cellId;
@@ -910,7 +918,7 @@ class CellNotification with _ValueEquality {
   final NotificationState state;
 
   @override
-  List<Object?> get _fields => [cellId, levelKey, nearingStart, state];
+  List<Object?> get _fields => [id, cellId, levelKey, nearingStart, state];
 }
 
 /// What a write of the layer changed, as [LocalDatabase.changes] announces
@@ -2154,7 +2162,8 @@ abstract interface class LocalDatabase {
 
   /// Clears the removal date of the cell [cellId], typed by mistake: it is
   /// installed again. Throws a [StateError] when there is no such cell; a
-  /// [RefusalException]: [Refusal.secondInstalledCell] when another cell
+  /// [RefusalException]: [Refusal.runInProgress] while a checklist is in
+  /// progress on its unit, [Refusal.secondInstalledCell] when another cell
   /// is installed at its position, [Refusal.cellBeyondCount] when its
   /// position is beyond the number of cells of its unit now.
   Future<void> clearCellRemovalDate(int cellId);
@@ -2168,9 +2177,16 @@ abstract interface class LocalDatabase {
   /// With no cell installed at the position, the new cell is installed and
   /// nothing is removed. Returns the identifier of the new cell.
   ///
+  /// Not while a checklist is in progress on the unit: which cell is
+  /// installed at a position does not change under a run, so that two
+  /// values of one run never belong to two cells of one position because of
+  /// a change made during it (the rule of decision D40 (f) for the type and
+  /// the position of a cell, applied to a change of cell).
+  ///
   /// Throws a [StateError] when there is no such unit; a
-  /// [RefusalException] ([Refusal.cellBeyondCount]) for a position that
-  /// the unit does not have; a [ConstraintViolationException]
+  /// [RefusalException]: [Refusal.cellBeyondCount] for a position that
+  /// the unit does not have, [Refusal.runInProgress] while a checklist is
+  /// in progress on the unit; a [ConstraintViolationException]
   /// ([ConstraintKind.check]) for a date before the installation of the
   /// cell in place, ([ConstraintKind.foreignKey]) for a type that does not
   /// exist. Nothing is then written.
@@ -2342,12 +2358,14 @@ abstract interface class LocalDatabase {
   Future<List<BatteryValue>> batteryValues(int unitId, String name);
 
   /// Remembers [notification] (decision D40 (l)): its cell, its level and
-  /// its day are one entry, written over with its state. Throws a
+  /// its day are one entry, written over with its state; its
+  /// [CellNotification.id] is not read. Returns the identifier of the
+  /// entry, the same when it is written over ([CellNotification.id]). Throws a
   /// [RefusalException] ([Refusal.shownAlready]) to schedule an entry that
   /// was shown: the same three never notify twice; a
   /// [ConstraintViolationException] ([ConstraintKind.foreignKey]) for a
   /// cell that does not exist.
-  Future<void> rememberCellNotification(CellNotification notification);
+  Future<int> rememberCellNotification(CellNotification notification);
 
   /// The notifications remembered for the cell [cellId], scheduled and
   /// shown, by level and day. What is pending is what is scheduled.

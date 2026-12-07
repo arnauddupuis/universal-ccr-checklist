@@ -2186,6 +2186,7 @@ class DriftLocalDatabase implements LocalDatabase {
       final old = await _cellRecord(cellId);
       unit = old.unitId;
       if (old.removalDate == null) return;
+      await _noRunInProgressOn(old.unitId, 'the cells installed in it');
       final owner = await _unitRecord(old.unitId);
       if (old.position > owner.cellCount) {
         throw const RefusalException(
@@ -2224,6 +2225,7 @@ class DriftLocalDatabase implements LocalDatabase {
         'the unit does not have that position',
       );
     }
+    await _noRunInProgressOn(unitId, 'the cells installed in it');
     final day = date.format();
     for (final old in await _installedAt(unitId, position)) {
       await (_db.update(_db.cells)..where((c) => c.id.equals(old.id))).write(
@@ -2287,7 +2289,7 @@ class DriftLocalDatabase implements LocalDatabase {
       });
 
   @override
-  Future<void> rememberCellNotification(CellNotification notification) {
+  Future<int> rememberCellNotification(CellNotification notification) {
     int? unit;
     return _write(() async {
       _storable(notification.levelKey, 'levelKey');
@@ -2307,8 +2309,9 @@ class DriftLocalDatabase implements LocalDatabase {
           'this notification was shown: it is never scheduled again',
         );
       }
+      final int id;
       if (old == null) {
-        await _db
+        id = await _db
             .into(_db.cellNotifications)
             .insert(
               CellNotificationsCompanion.insert(
@@ -2319,6 +2322,7 @@ class DriftLocalDatabase implements LocalDatabase {
               ),
             );
       } else {
+        id = old.id;
         await (_db.update(_db.cellNotifications)..where(key)).write(
           CellNotificationsCompanion(
             state: Value(notification.state.storageName),
@@ -2326,6 +2330,7 @@ class DriftLocalDatabase implements LocalDatabase {
         );
       }
       unit = (await _cellRecord(notification.cellId)).unitId;
+      return id;
     }, () => DataChange({DataArea.cellNotifications}, unitId: unit));
   }
 
@@ -2365,6 +2370,7 @@ class DriftLocalDatabase implements LocalDatabase {
     return [
       for (final r in rows)
         CellNotification(
+          id: r.id,
           cellId: r.cellId,
           levelKey: r.levelKey,
           nearingStart: _date(r.nearingStart),

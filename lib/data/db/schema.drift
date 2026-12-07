@@ -202,8 +202,12 @@ CREATE TABLE unit_archives (
 -- types file), the day the time before the limit starts, and whether the notification is
 -- scheduled or was shown. The same three are one row: they never notify twice. Deleted with its
 -- cell; a cell that gets a removal date keeps its rows, which the scheduler reads to cancel what
--- is still scheduled and then forgets.
+-- is still scheduled and then forgets. Each row has an identifier of its own, never given twice
+-- (AUTOINCREMENT: not even the one of a row forgotten since), which stays the same while the row
+-- lives and fits the identifier of a notification on Android (a 32-bit signed integer above 0):
+-- the number of the notification that the platform schedules for it.
 CREATE TABLE cell_notifications (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT CHECK (id BETWEEN 1 AND 2147483647),
   cell_id INTEGER NOT NULL REFERENCES cells (id) ON DELETE CASCADE,
   level_key TEXT NOT NULL CHECK (length(level_key) > 0),
   nearing_start TEXT NOT NULL CHECK (
@@ -212,7 +216,7 @@ CREATE TABLE cell_notifications (
     AND date(nearing_start) IS nearing_start
   ),
   state TEXT NOT NULL CHECK (state IN ('scheduled', 'shown')),
-  PRIMARY KEY (cell_id, level_key, nearing_start)
+  UNIQUE (cell_id, level_key, nearing_start)
 ) STRICT AS CellNotificationRecord;
 
 -- A checklist or a reminder of a model (plan, "Data model": Checklist definition). The body is the

@@ -870,6 +870,18 @@
         "was_declared_in_moor": true,
         "columns": [
           {
+            "name": "id",
+            "getter_name": "id",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": "NOT NULL PRIMARY KEY AUTOINCREMENT CHECK (id BETWEEN 1 AND 2147483647)",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              "auto-increment"
+            ]
+          },
+          {
             "name": "cell_id",
             "getter_name": "cellId",
             "moor_type": "int",
@@ -925,13 +937,15 @@
         "is_virtual": false,
         "without_rowid": false,
         "constraints": [
-          "PRIMARY KEY(cell_id, level_key, nearing_start)"
+          "UNIQUE(cell_id, level_key, nearing_start)"
         ],
         "strict": true,
-        "explicit_pk": [
-          "cell_id",
-          "level_key",
-          "nearing_start"
+        "unique_keys": [
+          [
+            "cell_id",
+            "level_key",
+            "nearing_start"
+          ]
         ]
       }
     },
@@ -3084,7 +3098,7 @@
       "sql": [
         {
           "dialect": "sqlite",
-          "sql": "CREATE TABLE IF NOT EXISTS \"cell_notifications\" (\"cell_id\" INTEGER NOT NULL REFERENCES cells(id)ON DELETE CASCADE, \"level_key\" TEXT NOT NULL CHECK (length(level_key) > 0), \"nearing_start\" TEXT NOT NULL CHECK (nearing_start GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND nearing_start >= '0001-01-01' AND date(nearing_start) IS nearing_start), \"state\" TEXT NOT NULL CHECK (state IN ('scheduled', 'shown')), PRIMARY KEY(cell_id, level_key, nearing_start)) STRICT;"
+          "sql": "CREATE TABLE IF NOT EXISTS \"cell_notifications\" (\"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT CHECK (id BETWEEN 1 AND 2147483647), \"cell_id\" INTEGER NOT NULL REFERENCES cells(id)ON DELETE CASCADE, \"level_key\" TEXT NOT NULL CHECK (length(level_key) > 0), \"nearing_start\" TEXT NOT NULL CHECK (nearing_start GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND nearing_start >= '0001-01-01' AND date(nearing_start) IS nearing_start), \"state\" TEXT NOT NULL CHECK (state IN ('scheduled', 'shown')), UNIQUE(cell_id, level_key, nearing_start)) STRICT;"
         }
       ]
     },
