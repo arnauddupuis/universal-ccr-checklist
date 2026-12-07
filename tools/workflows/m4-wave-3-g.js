@@ -41,7 +41,7 @@ Final report: tools/check.sh (last lines, exit code, and how long the new test t
 `
 
 const FRAME = (first) => COMMON('the SECOND of two rounds (the frame of the screens and the home screen)', SP + 'm4w3-g') + `
-WHERE YOU WORK. You are NOT given a new worktree: work in the worktree of the first round, ${first.worktree_path} (branch ${first.branch}, at ${first.end_commit}, a clean tree). YOUR SHELL MAY START IN ANOTHER FOLDER: go into that worktree first, and check "git rev-parse --show-toplevel" and "git branch --show-current" before any change. The first round made the wall test whole (its report is at the end of this brief): your screens must pass it as it is; you do not loosen it.
+WHERE YOU WORK. You are NOT given a new worktree: work in the worktree of the first round, ${first.worktree_path} (branch ${first.branch}, at ${first.end_commit}, a clean tree). YOUR SHELL MAY START IN ANOTHER FOLDER: go into that worktree first, and check "git rev-parse --show-toplevel" and "git branch --show-current" before any change. The first round made the wall test whole (its report is at the end of this brief): your screens must pass it as it is; you do not loosen it. The main session read its one open point and accepts it: the wall test exempts exactly the four public names of OpenedData that give the database and the shipped content to the code that is not a screen (decision D48 (a)); nothing is to change there.
 
 READ FIRST, in your worktree:
 - REQUIREMENTS.md, whole;
@@ -87,7 +87,9 @@ const SCHEMA = {
 
 phase('Wall')
 const first = await agent(WALL, { label: 'implementer G, round 1: the wall made whole', phase: 'Wall', agentType: 'implementer', isolation: 'worktree', schema: SCHEMA })
-if (!first || first.check_exit_code !== 0 || (first.stopped_on && first.stopped_on.trim() !== '')) {
+// The first run of round 1 ended clean (check at 0) and wrote a remark in stopped_on, which the main session read and accepted
+// (the four public names of OpenedData are exempted by the wall test: decision D48 (a)); the guard looks at the check alone.
+if (!first || first.check_exit_code !== 0) {
   log('Round 1 did not end clean: round 2 (the frame and the home screen) is NOT started')
   return { first, second: null }
 }
