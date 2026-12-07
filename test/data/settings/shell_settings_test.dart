@@ -288,6 +288,50 @@ void main() {
     });
   });
 
+  // Adopted from the probe of the review of task D (S1; decision D45 (b)).
+  // A widget test only for its clock: a day passes in no time.
+  testWidgets('a write that never answers leaves every later choice, of any '
+      'key, applied and not kept, and none of their calls ends until it '
+      'answers (a write has no time limit)', (tester) async {
+    final hung = Completer<void>();
+    final store = _HeldStore()..holdNextWrite = hung;
+    final shell = over(store);
+    await shell.load();
+    final notified = countNotifications(shell);
+    final ended = <String>[];
+    void track(String name, Future<bool> call) =>
+        unawaited(call.then((_) => ended.add(name)));
+
+    track('theme', shell.chooseTheme(ThemeChoice.dark));
+    track('language', shell.chooseLanguage(LanguageChoice.french));
+    track('notice', shell.dismissTranslationNotice());
+    track('theme again', shell.chooseTheme(ThemeChoice.light));
+    await tester.pump(const Duration(days: 1));
+
+    // Each choice is applied at once and told to the listeners: a screen
+    // draws it from the listenable.
+    expect(shell.theme, ThemeChoice.light);
+    expect(shell.language, LanguageChoice.french);
+    expect(shell.translationNoticeDismissed, isTrue);
+    expect(notified(), 4);
+    // Nothing is kept, and no call has ended: the later ones, of other keys
+    // too, wait behind the write that does not answer.
+    expect(store.writes, isEmpty);
+    expect(store.values, isEmpty);
+    expect(ended, isEmpty);
+
+    // When it answers at last, the others follow in their order.
+    hung.complete();
+    await tester.pump();
+    expect(ended, ['theme', 'language', 'notice', 'theme again']);
+    expect(store.writes, [
+      (SettingKey.themeMode, 'dark'),
+      (SettingKey.language, 'fr'),
+      (SettingKey.translationNoticeDismissed, true),
+      (SettingKey.themeMode, 'light'),
+    ]);
+  });
+
   test('a choice made while the load is pending is not overwritten by what '
       'the load reads', () async {
     final store = _HeldStore({

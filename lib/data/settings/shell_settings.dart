@@ -97,6 +97,14 @@ class ShellSettings extends ChangeNotifier {
 
   /// Applies [choice] at once, then keeps it, and returns whether it was
   /// kept. When it was not, it stays applied until the application closes.
+  ///
+  /// A write has no time limit (see [SettingsRepository]). When the store
+  /// never answers a write, the choice is applied but not kept, and the
+  /// returned future never completes; a later choice of any key (the theme,
+  /// the language or the dismissed notice) is applied too, but its write
+  /// waits behind the one that does not answer, and its call never ends
+  /// either. So a screen draws a choice from this listenable, never from
+  /// the end of the call: it never waits on the call to draw the choice.
   Future<bool> chooseTheme(ThemeChoice choice) {
     _themeChosen = true;
     if (choice != _theme) {
@@ -108,6 +116,14 @@ class ShellSettings extends ChangeNotifier {
 
   /// Applies [choice] at once, then keeps it, and returns whether it was
   /// kept. When it was not, it stays applied until the application closes.
+  ///
+  /// A write has no time limit (see [SettingsRepository]). When the store
+  /// never answers a write, the choice is applied but not kept, and the
+  /// returned future never completes; a later choice of any key (the theme,
+  /// the language or the dismissed notice) is applied too, but its write
+  /// waits behind the one that does not answer, and its call never ends
+  /// either. So a screen draws a choice from this listenable, never from
+  /// the end of the call: it never waits on the call to draw the choice.
   Future<bool> chooseLanguage(LanguageChoice choice) {
     _languageChosen = true;
     if (choice != _language) {
@@ -120,6 +136,14 @@ class ShellSettings extends ChangeNotifier {
   /// Dismisses the notice on translations at once, then keeps it, and
   /// returns whether it was kept. When it was not, it stays dismissed until
   /// the application closes.
+  ///
+  /// A write has no time limit (see [SettingsRepository]). When the store
+  /// never answers a write, the choice is applied but not kept, and the
+  /// returned future never completes; a later choice of any key (the theme,
+  /// the language or the dismissed notice) is applied too, but its write
+  /// waits behind the one that does not answer, and its call never ends
+  /// either. So a screen draws a choice from this listenable, never from
+  /// the end of the call: it never waits on the call to draw the choice.
   Future<bool> dismissTranslationNotice() {
     if (!_noticeDismissed) {
       _noticeDismissed = true;
