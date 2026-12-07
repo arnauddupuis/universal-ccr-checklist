@@ -152,7 +152,7 @@ class _Header extends StatelessWidget {
 /// REQUIREMENTS.md, "Languages": "the application says in those languages
 /// that the translation was not checked by a human diver"): shown when the
 /// application follows the language of the phone and that language is one
-/// of [translationNoticeLanguages], until the diver hides it; a diver who
+/// of `translationNoticeLanguages`, until the diver hides it; a diver who
 /// chose the language in the settings read the line under the choice there
 /// (decision D44 (k)). Blue, the colours of an info, with no word of a level
 /// (TX9, "Shown": "the toast is blue"). Hidden at once, for ever, also after
@@ -170,9 +170,7 @@ class _TranslationNotice extends StatelessWidget {
       (shell) => shell.translationNoticeDismissed,
     );
     final language = Localizations.localeOf(context).languageCode;
-    if (!followsPhone ||
-        dismissed ||
-        !translationNoticeLanguages.contains(language)) {
+    if (!followsPhone || dismissed || !saysTranslationNotChecked(language)) {
       return const SizedBox.shrink();
     }
     final texts = AppLocalizations.of(context);

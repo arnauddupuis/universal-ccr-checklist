@@ -13,3 +13,8 @@
 /// follows the language of the phone (decision D44 (k)), and the settings
 /// under the choice of a language (decision D44 (p)).
 const Set<String> translationNoticeLanguages = {'es', 'de', 'pl'};
+
+/// Whether the application says, in the language [languageCode], that its
+/// translation was not checked by a human diver.
+bool saysTranslationNotChecked(String languageCode) =>
+    translationNoticeLanguages.contains(languageCode);
