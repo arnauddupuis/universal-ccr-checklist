@@ -15,9 +15,9 @@ import 'package:universal_ccr_checklist/l10n/app_localizations.dart';
 import 'package:universal_ccr_checklist/navigation/app_navigation.dart';
 import 'package:universal_ccr_checklist/theme/app_theme.dart';
 import 'package:universal_ccr_checklist/theme/warning_level_colours.dart';
+import 'package:universal_ccr_checklist/ui/cells/cell_form_screen.dart';
 import 'package:universal_ccr_checklist/ui/cells/cell_screen.dart';
 import 'package:universal_ccr_checklist/ui/cells/change_cell_screen.dart';
-import 'package:universal_ccr_checklist/ui/cells/new_cell_screen.dart';
 import 'package:universal_ccr_checklist/ui/common/notice_box.dart';
 import 'package:universal_ccr_checklist/ui/home/home_screen.dart';
 import 'package:universal_ccr_checklist/ui/units/unit_edit_screen.dart';
@@ -215,8 +215,8 @@ void main() {
         findsNothing,
       );
       await tapScrolled(tester, find.byKey(const ValueKey('enterCell:3')));
-      final opened = tester.widget<NewCellScreen>(find.byType(NewCellScreen));
-      expect((opened.unitId, opened.position), (7, 3));
+      final opened = tester.widget<CellFormScreen>(find.byType(CellFormScreen));
+      expect((opened.unitId, opened.position, opened.cellId), (7, 3, null));
     });
 
     testWidgets('a position with two cells, and a cell beyond the number of '

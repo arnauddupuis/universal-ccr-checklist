@@ -544,6 +544,274 @@
   "@cellNewTitle": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
+  "cellReadFailed": "Cette cellule n'a pas pu être lue.",
+  "@cellReadFailed": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellOfUnit": "Recycleur : {name}",
+  "@cellOfUnit": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellKindGalvanic": "Cellule galvanique",
+  "@cellKindGalvanic": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellKindSolidState": "Capteur à état solide",
+  "@cellKindSolidState": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellKindNotDecided": "Type pas encore décidé",
+  "@cellKindNotDecided": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellArchivedUnitNotice": "Son recycleur est archivé : aucune cellule n'y est saisie, changée, retirée ou supprimée. Les dates de ses cellules peuvent être corrigées.",
+  "@cellArchivedUnitNotice": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellRemovedNotice": "Cette cellule a été retirée le {date} : elle n'est plus dans le recycleur.",
+  "@cellRemovedNotice": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellAgeHeader": "Aujourd'hui",
+  "@cellAgeHeader": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellDatesHeader": "Limites d'âge",
+  "@cellDatesHeader": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellDatesFromInstallation": "Comptée depuis la date d'installation",
+  "@cellDatesFromInstallation": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellDatesFromManufacture": "Comptée depuis la date de fabrication",
+  "@cellDatesFromManufacture": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellDatesFrom": "{level} à partir du {date}",
+  "@cellDatesFrom": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellDatesAtLeastFrom": "{level}, ou plus : pas encore décidé, à partir du {date}",
+  "@cellDatesAtLeastFrom": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellDatesDayNotDecided": "{level} : le jour n'est pas encore décidé.",
+  "@cellDatesDayNotDecided": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellDatesLevelNotDecided": "À partir du {date} : le niveau n'est pas encore décidé.",
+  "@cellDatesLevelNotDecided": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellDatesNoDay": "Aucune date que l'application peut écrire n'atteint cette limite.",
+  "@cellDatesNoDay": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellDatesUntil": "{level} jusqu'au {date}",
+  "@cellDatesUntil": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellDatesEveryDay": "{level} tous les jours",
+  "@cellDatesEveryDay": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellDatesNoInstallation": "Pas de date d'installation : rien à partir de quoi compter.",
+  "@cellDatesNoInstallation": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellDatesNoManufacture": "Pas de date de fabrication : rien à partir de quoi compter.",
+  "@cellDatesNoManufacture": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellDatesNotRead": "Les dates des limites d'âge ne peuvent pas être lues.",
+  "@cellDatesNotRead": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellCorrect": "Corriger la cellule",
+  "@cellCorrect": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellRemove": "Retirer la cellule",
+  "@cellRemove": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellCorrectRemoval": "Corriger la date de retrait",
+  "@cellCorrectRemoval": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellNotRemoved": "Remettre la cellule comme installée",
+  "@cellNotRemoved": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellNotRemovedQuestion": "Remettre cette cellule comme installée ?",
+  "@cellNotRemovedQuestion": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellNotRemovedText": "Sa date de retrait est effacée.",
+  "@cellNotRemovedText": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellNotRemovedKeep": "La garder retirée",
+  "@cellNotRemovedKeep": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellDelete": "Supprimer la cellule",
+  "@cellDelete": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellDeleteOnlyMistake": "Seulement pour une cellule saisie par erreur. Une cellule qui a été dans le recycleur est retirée, pas supprimée.",
+  "@cellDeleteOnlyMistake": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellDeleteQuestion": "Supprimer cette cellule ?",
+  "@cellDeleteQuestion": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellDeleteIrreversible": "La cellule et ses dates seront supprimées. Cette action est définitive.",
+  "@cellDeleteIrreversible": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellDeleteKeep": "Garder la cellule",
+  "@cellDeleteKeep": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellPositionLine": "Position {position}",
+  "@cellPositionLine": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellPositionLabel": "Position",
+  "@cellPositionLabel": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellTypeLabel": "Type de cellule",
+  "@cellTypeLabel": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellNoTypeOffered": "Aucun type de cellule n'est proposé.",
+  "@cellNoTypeOffered": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellChooseType": "Choisissez un type de cellule.",
+  "@cellChooseType": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellManufactureLabel": "Date de fabrication, facultative",
+  "@cellManufactureLabel": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellManufactureHint": "AAAA-MM ou AAAA-MM-JJ",
+  "@cellManufactureHint": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellInstallationLabel": "Date d'installation, facultative",
+  "@cellInstallationLabel": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellDateHint": "AAAA-MM-JJ",
+  "@cellDateHint": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellDateFieldLabel": "Date",
+  "@cellDateFieldLabel": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellDateCalendar": "Ouvrir le calendrier",
+  "@cellDateCalendar": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellDateErrorEmpty": "Écrivez une date.",
+  "@cellDateErrorEmpty": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellDateErrorShape": "Écrivez la date sous la forme AAAA-MM-JJ.",
+  "@cellDateErrorShape": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellDateErrorYear": "Cette année ne peut pas être écrite.",
+  "@cellDateErrorYear": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellDateErrorMonth": "Le mois va de 01 à 12.",
+  "@cellDateErrorMonth": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellDateErrorDay": "Ce jour n'existe pas dans ce mois.",
+  "@cellDateErrorDay": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellDateErrorBefore": "Cette date est avant le {date}.",
+  "@cellDateErrorBefore": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellDateErrorAfterToday": "Cette date est après aujourd'hui.",
+  "@cellDateErrorAfterToday": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellManufactureErrorShape": "Écrivez la date sous la forme AAAA-MM ou AAAA-MM-JJ.",
+  "@cellManufactureErrorShape": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellManufactureAfterInstallation": "La date de fabrication est après la date d'installation.",
+  "@cellManufactureAfterInstallation": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellManufactureAfterChange": "La date de fabrication est après la date du changement.",
+  "@cellManufactureAfterChange": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellSave": "Enregistrer la cellule",
+  "@cellSave": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellRecordedBefore": "{count, plural, one{{count} check-list enregistrée contient des valeurs de cette cellule datées d'avant le {date}.} other{{count} check-lists enregistrées contiennent des valeurs de cette cellule datées d'avant le {date}.}}",
+  "@cellRecordedBefore": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellRecordsUnchanged": "Elles ne sont pas modifiées.",
+  "@cellRecordsUnchanged": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellSaveNewDate": "Enregistrer la nouvelle date",
+  "@cellSaveNewDate": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellInPlace": "Cellule en place",
+  "@cellInPlace": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellChangeExplanation": "La cellule en place est enregistrée comme retirée à cette date, et la nouvelle comme installée à la même date.",
+  "@cellChangeExplanation": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellChangeDateLabel": "Date du changement",
+  "@cellChangeDateLabel": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellNewTypeLabel": "Type de la nouvelle cellule",
+  "@cellNewTypeLabel": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellNewManufactureLabel": "Date de fabrication de la nouvelle cellule, facultative",
+  "@cellNewManufactureLabel": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellChangeNoCell": "Aucune cellule n'est saisie à cette position : saisissez-la depuis l'écran du recycleur.",
+  "@cellChangeNoCell": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellRemovalLabel": "Date de retrait",
+  "@cellRemovalLabel": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellRemoveExplanation": "La cellule est enregistrée comme retirée à cette date, et aucune cellule ne prend sa place. Pour mettre une nouvelle cellule, changez plutôt la cellule.",
+  "@cellRemoveExplanation": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellSaveRemovalDate": "Enregistrer la date de retrait",
+  "@cellSaveRemovalDate": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
   "commonWriteFailed": "La modification n'a pas pu être enregistrée.",
   "@commonWriteFailed": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."

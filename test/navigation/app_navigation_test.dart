@@ -45,6 +45,8 @@ const Map<String, Type> _takes = {
   UnitsRoutes.cell: CellRoute,
   UnitsRoutes.newCell: PositionRoute,
   UnitsRoutes.changeCell: PositionRoute,
+  UnitsRoutes.cellEdit: CellRoute,
+  UnitsRoutes.removeCell: CellRoute,
 };
 
 NavigatorState _navigator(WidgetTester tester) =>

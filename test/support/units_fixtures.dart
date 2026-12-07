@@ -9,7 +9,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show Scrollable, ScrollableState;
 import 'package:universal_ccr_checklist/data/format/format_model.dart'
-    show FormatUnit, NamedThing, SheetStatus, WarningLevel;
+    show CellKind, FormatUnit, NamedThing, Quantity, SheetStatus, WarningLevel;
 import 'package:universal_ccr_checklist/data/format/format_values.dart';
 import 'package:universal_ccr_checklist/data/repositories/catalogue_repository.dart';
 import 'package:universal_ccr_checklist/data/repositories/units_repository.dart';
@@ -73,7 +73,100 @@ class RecordingUnits extends FakeUnitsRepository {
     corrections.add((unitId, correction));
     return super.correctUnit(unitId, correction);
   }
+
+  /// What each `addCell` was given, in order.
+  final List<NewCell> addedCells = [];
+
+  /// What each `correctCell` was given, in order.
+  final List<CorrectedCell> correctedCells = [];
+
+  /// What each `changeCell` was given, in order.
+  final List<ChangedCell> changedCells = [];
+
+  /// The installation dates asked of `recordedChecklistsBefore`, by cell.
+  final List<(int, CalendarDate)> countsAsked = [];
+
+  @override
+  Future<int> addCell(NewCell cell) {
+    addedCells.add(cell);
+    return super.addCell(cell);
+  }
+
+  @override
+  Future<void> correctCell(
+    int cellId, {
+    required int cellTypeId,
+    required int position,
+    required ManufactureDate? manufactureDate,
+    required CalendarDate? installationDate,
+  }) {
+    correctedCells.add((
+      cellId: cellId,
+      cellTypeId: cellTypeId,
+      position: position,
+      manufactureDate: manufactureDate,
+      installationDate: installationDate,
+    ));
+    return super.correctCell(
+      cellId,
+      cellTypeId: cellTypeId,
+      position: position,
+      manufactureDate: manufactureDate,
+      installationDate: installationDate,
+    );
+  }
+
+  @override
+  Future<int> changeCell(
+    int unitId,
+    int position, {
+    required int cellTypeId,
+    required CalendarDate date,
+    ManufactureDate? manufactureDate,
+  }) {
+    changedCells.add((
+      unitId: unitId,
+      position: position,
+      cellTypeId: cellTypeId,
+      date: date,
+      manufactureDate: manufactureDate,
+    ));
+    return super.changeCell(
+      unitId,
+      position,
+      cellTypeId: cellTypeId,
+      date: date,
+      manufactureDate: manufactureDate,
+    );
+  }
+
+  @override
+  Future<int> recordedChecklistsBefore(
+    int cellId,
+    CalendarDate newInstallationDate,
+  ) {
+    countsAsked.add((cellId, newInstallationDate));
+    return super.recordedChecklistsBefore(cellId, newInstallationDate);
+  }
 }
+
+/// TEST FIXTURE: what one `correctCell` was given.
+typedef CorrectedCell = ({
+  int cellId,
+  int cellTypeId,
+  int position,
+  ManufactureDate? manufactureDate,
+  CalendarDate? installationDate,
+});
+
+/// TEST FIXTURE: what one `changeCell` was given.
+typedef ChangedCell = ({
+  int unitId,
+  int position,
+  int cellTypeId,
+  CalendarDate date,
+  ManufactureDate? manufactureDate,
+});
 
 /// TEST FIXTURE: the number of the invented model of 3 cells only.
 const int fixtureThreeModelId = 11;
@@ -395,6 +488,189 @@ UnitDetail fixtureArchivedUnitDetail() {
     ],
   );
 }
+
+/// TEST FIXTURE: the invented cell types offered to a cell: a galvanic one
+/// (the type of the invented cells of home_fixtures.dart, number 1), a
+/// solid state one, and one whose kind its sheet leaves open.
+List<CellTypeChoice> fixtureCellTypes() => [
+  CellTypeChoice(
+    id: 1,
+    typeKey: 'fixture.CT',
+    name: Known(LocalizedText({'en': 'Fixture cell type'})),
+    kind: const Known(CellKind.galvanic),
+  ),
+  CellTypeChoice(
+    id: 2,
+    typeKey: 'fixture.CT-solid',
+    name: Known(LocalizedText({'en': 'Fixture solid type'})),
+    kind: const Known(CellKind.solidState),
+  ),
+  CellTypeChoice(
+    id: 3,
+    typeKey: 'fixture.CT-open',
+    name: const Undecided('fixture.Q5'),
+    kind: const Undecided('fixture.Q6'),
+  ),
+];
+
+/// TEST FIXTURE: an invented day of the dates of the age limits.
+final CalendarDate fixtureNearingDay = CalendarDate(2030, 10, 9);
+
+/// TEST FIXTURE: the dates of the age limits of a cell, one of each kind
+/// that the rules give: a limit edited by the diver with both its days, a
+/// day and a level left open, a level that may be higher, a level on the
+/// low side with and without its day, a limit never reached, a limit with
+/// no date to count from, a limit left open by a question and one that
+/// cannot be counted, and a day that the application cannot write.
+CellDatesRead fixtureEveryDates() => CellDatesRead(
+  CellAgeDates([
+    AgeLimitDates(
+      fixtureInstallationKey,
+      Quantity.ageFromInstallation,
+      AgeDated(
+        from: CalendarDate(2020, 1, 1),
+        limitDate: fixtureReachedDay,
+        limitDateRaises: true,
+        reachedFrom: AgeDayGiven(fixtureReachedDay),
+        reachedLevel: AgeWarningLevel(WarningLevel.warning),
+        nearingFrom: AgeDayGiven(fixtureNearingDay),
+        nearingLevel: AgeWarningLevel(WarningLevel.info),
+        editedByUser: true,
+      ),
+    ),
+    AgeLimitDates(
+      fixtureManufactureKey,
+      Quantity.ageFromManufacture,
+      AgeDated(
+        from: CalendarDate(2019, 8, 28),
+        limitDate: fixtureReachedDay,
+        limitDateRaises: null,
+        reachedFrom: const AgeDayNotDecided(WaitsFor('fixture.Q1')),
+        reachedLevel: AgeWarningLevel(WarningLevel.warning),
+        nearingFrom: AgeDayGiven(fixtureNearingDay),
+        nearingLevel: const AgeLevelNotDecided(
+          Because(NotJudgedReason.generalRuleMissing),
+        ),
+        editedByUser: false,
+      ),
+    ),
+    AgeLimitDates(
+      'fixture.LV-at-least',
+      Quantity.ageFromInstallation,
+      AgeDated(
+        from: CalendarDate(2020, 1, 1),
+        limitDate: fixtureReachedDay,
+        limitDateRaises: true,
+        reachedFrom: AgeDayGiven(fixtureReachedDay),
+        reachedLevel: AgeWarningLevel(
+          WarningLevel.warning,
+          mayBeHigher: const [WaitsFor('fixture.Q2')],
+        ),
+        nearingFrom: null,
+        nearingLevel: null,
+        editedByUser: false,
+      ),
+    ),
+    AgeLimitDates(
+      'fixture.LV-low',
+      Quantity.ageFromInstallation,
+      AgeDatedLow(
+        from: CalendarDate(2020, 1, 1),
+        limitDate: fixtureNearingDay,
+        limitDateRaises: true,
+        level: AgeWarningLevel(WarningLevel.critical),
+      ),
+    ),
+    AgeLimitDates(
+      'fixture.LV-low-every-day',
+      Quantity.ageFromInstallation,
+      AgeDatedLow(
+        from: CalendarDate(2020, 1, 1),
+        limitDate: null,
+        limitDateRaises: true,
+        level: AgeWarningLevel(WarningLevel.info),
+      ),
+    ),
+    const AgeLimitDates(
+      'fixture.LV-never',
+      Quantity.ageFromInstallation,
+      AgeNeverReached(),
+    ),
+    const AgeLimitDates(
+      'fixture.LV-no-date',
+      Quantity.ageFromManufacture,
+      AgeNoDate(WarningCause.cellManufactureDateMissing),
+    ),
+    const AgeLimitDates(
+      'fixture.LV-open',
+      Quantity.ageFromInstallation,
+      AgeNotDated(WaitsFor('fixture.Q3')),
+    ),
+    const AgeLimitDates(
+      'fixture.LV-broken',
+      Quantity.ageFromInstallation,
+      AgeNotDated(Because(NotJudgedReason.ageNotABound)),
+    ),
+    AgeLimitDates(
+      'fixture.LV-far',
+      Quantity.ageFromInstallation,
+      AgeDated(
+        from: CalendarDate(2020, 1, 1),
+        limitDate: CalendarDate.maximum,
+        limitDateRaises: false,
+        reachedFrom: const AgeDayGiven(null),
+        reachedLevel: AgeWarningLevel(WarningLevel.warning),
+        nearingFrom: null,
+        nearingLevel: null,
+        editedByUser: false,
+      ),
+    ),
+  ]),
+);
+
+/// TEST FIXTURE: what the screen of [cell] of [unit] reads.
+CellDetail fixtureCellDetail(
+  CellView cell, {
+  UnitSummary? unit,
+  CellAgeToday? age,
+  CellDatesToday? dates,
+}) => CellDetail(
+  cell: cell,
+  unit: unit ?? fixtureUnitWith(id: cell.unitId),
+  age: cell.installed ? (age ?? fixtureNothing()) : null,
+  dates: cell.installed ? (dates ?? fixtureBothDates()) : null,
+);
+
+/// TEST FIXTURE: the cell 71 of the unit 7 with every part its screen can
+/// show: the draft notice of its unit, its manufacture date as a month, the
+/// warnings and the open level of the first cell of the unit 7, and the
+/// dates of every kind of age limit.
+CellDetail fixtureFullCellDetail() {
+  final unit = fixtureFullUnitDetail();
+  final first = unit.today.positions.first.cells.single;
+  return CellDetail(
+    cell: first.cell,
+    unit: unit.today.unit,
+    age: first.age,
+    dates: fixtureEveryDates(),
+  );
+}
+
+/// TEST FIXTURE: the cell 77 of the unit 7, removed.
+CellDetail fixtureRemovedCellDetail() => fixtureCellDetail(
+  fixtureFullUnitDetail().removedCells.first,
+  unit: fixtureFullUnitDetail().today.unit,
+);
+
+/// TEST FIXTURE: units of the fake that give [units] and [cells], by
+/// number, and the invented cell types.
+RecordingUnits fixtureCellUnits({
+  List<UnitDetail> units = const [],
+  List<CellDetail> cells = const [],
+}) => RecordingUnits()
+  ..units = {for (final d in units) d.today.unit.id: d}
+  ..cells = {for (final c in cells) c.cell.id: c}
+  ..cellTypes = fixtureCellTypes();
 
 /// TEST FIXTURE: data whose units are [units] and whose catalogue is
 /// [models] (the invented models of the creation of a unit by default).

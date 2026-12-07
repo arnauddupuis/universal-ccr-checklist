@@ -544,6 +544,274 @@
   "@cellNewTitle": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
+  "cellReadFailed": "No se pudo leer esta célula.",
+  "@cellReadFailed": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellOfUnit": "Equipo: {name}",
+  "@cellOfUnit": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellKindGalvanic": "Célula galvánica",
+  "@cellKindGalvanic": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellKindSolidState": "Sensor de estado sólido",
+  "@cellKindSolidState": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellKindNotDecided": "Tipo aún no decidido",
+  "@cellKindNotDecided": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellArchivedUnitNotice": "Su equipo está archivado: no se introduce, cambia, retira ni elimina ninguna célula en él. Las fechas de sus células se pueden corregir.",
+  "@cellArchivedUnitNotice": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellRemovedNotice": "Esta célula se retiró el {date}: ya no está en el equipo.",
+  "@cellRemovedNotice": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellAgeHeader": "Hoy",
+  "@cellAgeHeader": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDatesHeader": "Límites de edad",
+  "@cellDatesHeader": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDatesFromInstallation": "Contada desde la fecha de instalación",
+  "@cellDatesFromInstallation": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDatesFromManufacture": "Contada desde la fecha de fabricación",
+  "@cellDatesFromManufacture": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDatesFrom": "{level} a partir del {date}",
+  "@cellDatesFrom": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDatesAtLeastFrom": "{level}, o superior: aún no decidido, a partir del {date}",
+  "@cellDatesAtLeastFrom": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDatesDayNotDecided": "{level}: el día aún no está decidido.",
+  "@cellDatesDayNotDecided": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDatesLevelNotDecided": "A partir del {date}: el nivel aún no está decidido.",
+  "@cellDatesLevelNotDecided": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDatesNoDay": "Ninguna fecha que la aplicación pueda escribir alcanza este límite.",
+  "@cellDatesNoDay": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDatesUntil": "{level} hasta el {date}",
+  "@cellDatesUntil": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDatesEveryDay": "{level} todos los días",
+  "@cellDatesEveryDay": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDatesNoInstallation": "Sin fecha de instalación: nada desde lo que contar.",
+  "@cellDatesNoInstallation": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDatesNoManufacture": "Sin fecha de fabricación: nada desde lo que contar.",
+  "@cellDatesNoManufacture": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDatesNotRead": "No se pueden leer las fechas de los límites de edad.",
+  "@cellDatesNotRead": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellCorrect": "Corregir la célula",
+  "@cellCorrect": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellRemove": "Retirar la célula",
+  "@cellRemove": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellCorrectRemoval": "Corregir la fecha de retirada",
+  "@cellCorrectRemoval": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellNotRemoved": "Volver a poner la célula como instalada",
+  "@cellNotRemoved": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellNotRemovedQuestion": "¿Volver a poner esta célula como instalada?",
+  "@cellNotRemovedQuestion": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellNotRemovedText": "Su fecha de retirada se borra.",
+  "@cellNotRemovedText": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellNotRemovedKeep": "Mantenerla retirada",
+  "@cellNotRemovedKeep": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDelete": "Eliminar la célula",
+  "@cellDelete": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDeleteOnlyMistake": "Solo para una célula introducida por error. Una célula que estuvo en el equipo se retira, no se elimina.",
+  "@cellDeleteOnlyMistake": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDeleteQuestion": "¿Eliminar esta célula?",
+  "@cellDeleteQuestion": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDeleteIrreversible": "La célula y sus fechas se eliminarán. No se puede deshacer.",
+  "@cellDeleteIrreversible": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDeleteKeep": "Conservar la célula",
+  "@cellDeleteKeep": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellPositionLine": "Posición {position}",
+  "@cellPositionLine": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellPositionLabel": "Posición",
+  "@cellPositionLabel": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellTypeLabel": "Tipo de célula",
+  "@cellTypeLabel": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellNoTypeOffered": "No se ofrece ningún tipo de célula.",
+  "@cellNoTypeOffered": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellChooseType": "Elija un tipo de célula.",
+  "@cellChooseType": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellManufactureLabel": "Fecha de fabricación, opcional",
+  "@cellManufactureLabel": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellManufactureHint": "AAAA-MM o AAAA-MM-DD",
+  "@cellManufactureHint": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellInstallationLabel": "Fecha de instalación, opcional",
+  "@cellInstallationLabel": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDateHint": "AAAA-MM-DD",
+  "@cellDateHint": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDateFieldLabel": "Fecha",
+  "@cellDateFieldLabel": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDateCalendar": "Abrir el calendario",
+  "@cellDateCalendar": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDateErrorEmpty": "Escriba una fecha.",
+  "@cellDateErrorEmpty": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDateErrorShape": "Escriba la fecha como AAAA-MM-DD.",
+  "@cellDateErrorShape": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDateErrorYear": "Este año no se puede escribir.",
+  "@cellDateErrorYear": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDateErrorMonth": "El mes va de 01 a 12.",
+  "@cellDateErrorMonth": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDateErrorDay": "Este día no existe en ese mes.",
+  "@cellDateErrorDay": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDateErrorBefore": "Esta fecha es anterior al {date}.",
+  "@cellDateErrorBefore": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellDateErrorAfterToday": "Esta fecha es posterior a hoy.",
+  "@cellDateErrorAfterToday": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellManufactureErrorShape": "Escriba la fecha como AAAA-MM o AAAA-MM-DD.",
+  "@cellManufactureErrorShape": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellManufactureAfterInstallation": "La fecha de fabricación es posterior a la de instalación.",
+  "@cellManufactureAfterInstallation": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellManufactureAfterChange": "La fecha de fabricación es posterior a la del cambio.",
+  "@cellManufactureAfterChange": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellSave": "Guardar la célula",
+  "@cellSave": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellRecordedBefore": "{count, plural, one{{count} lista de comprobación registrada contiene valores de esta célula con fecha anterior al {date}.} other{{count} listas de comprobación registradas contienen valores de esta célula con fecha anterior al {date}.}}",
+  "@cellRecordedBefore": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellRecordsUnchanged": "No se modifican.",
+  "@cellRecordsUnchanged": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellSaveNewDate": "Guardar la nueva fecha",
+  "@cellSaveNewDate": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellInPlace": "Célula colocada",
+  "@cellInPlace": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellChangeExplanation": "La célula colocada se registra como retirada en esta fecha, y la nueva como instalada en la misma fecha.",
+  "@cellChangeExplanation": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellChangeDateLabel": "Fecha del cambio",
+  "@cellChangeDateLabel": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellNewTypeLabel": "Tipo de la nueva célula",
+  "@cellNewTypeLabel": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellNewManufactureLabel": "Fecha de fabricación de la nueva célula, opcional",
+  "@cellNewManufactureLabel": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellChangeNoCell": "No hay ninguna célula introducida en esta posición: introdúzcala desde la pantalla del equipo.",
+  "@cellChangeNoCell": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellRemovalLabel": "Fecha de retirada",
+  "@cellRemovalLabel": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellRemoveExplanation": "La célula se registra como retirada en esta fecha, y ninguna célula ocupa su lugar. Para poner una célula nueva, cambie la célula.",
+  "@cellRemoveExplanation": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellSaveRemovalDate": "Guardar la fecha de retirada",
+  "@cellSaveRemovalDate": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
   "commonWriteFailed": "No se ha podido guardar el cambio.",
   "@commonWriteFailed": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."

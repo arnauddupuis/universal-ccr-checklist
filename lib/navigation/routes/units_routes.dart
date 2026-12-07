@@ -1,8 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../ui/cells/cell_form_screen.dart';
 import '../../ui/cells/cell_screen.dart';
 import '../../ui/cells/change_cell_screen.dart';
-import '../../ui/cells/new_cell_screen.dart';
+import '../../ui/cells/remove_cell_screen.dart';
 import '../../ui/units/archived_units_screen.dart';
 import '../../ui/units/new_unit_screen.dart';
 import '../../ui/units/unit_edit_screen.dart';
@@ -10,9 +11,7 @@ import '../../ui/units/unit_screen.dart';
 import '../app_screen.dart';
 import '../route_arguments.dart';
 
-/// The routes of the units and the cells: task I owns this file. The
-/// screens of the units are written; those of the cells are stubs that the
-/// screen of a unit already opens (the second part of task I writes them).
+/// The routes of the units and the cells: task I owns this file.
 ///
 /// The screens open each other with the helpers below, never with a name
 /// written in a screen. A screen opened with a number reads its row again on
@@ -37,6 +36,14 @@ abstract final class UnitsRoutes {
   /// A new cell at a position of a unit ([PositionRoute]).
   static const String newCell = '/cell/new';
 
+  /// The correction of a cell ([CellRoute]): the same form as a new cell
+  /// (decision D44 (ad)).
+  static const String cellEdit = '/cell/edit';
+
+  /// The removal of a cell with no cell in its place, or the correction of
+  /// its removal date when it is removed ([CellRoute]).
+  static const String removeCell = '/cell/remove';
+
   /// The change of the cell at a position of a unit ([PositionRoute]).
   static const String changeCell = '/cell/change';
 
@@ -54,8 +61,16 @@ abstract final class UnitsRoutes {
       (context, route) => CellScreen(cellId: route.cellId),
     ),
     newCell: AppScreen<PositionRoute>(
-      (context, route) =>
-          NewCellScreen(unitId: route.unitId, position: route.position),
+      (context, route) => CellFormScreen.newCell(
+        unitId: route.unitId,
+        position: route.position,
+      ),
+    ),
+    cellEdit: AppScreen<CellRoute>(
+      (context, route) => CellFormScreen.correct(cellId: route.cellId),
+    ),
+    removeCell: AppScreen<CellRoute>(
+      (context, route) => RemoveCellScreen(cellId: route.cellId),
     ),
     changeCell: AppScreen<PositionRoute>(
       (context, route) =>
@@ -100,4 +115,15 @@ abstract final class UnitsRoutes {
     int position,
   ) => Navigator.of(context)
       .pushNamed<void>(changeCell, arguments: PositionRoute(unitId, position));
+
+  /// Opens the correction of the cell [cellId].
+  static Future<void> openCellEdit(BuildContext context, int cellId) =>
+      Navigator.of(context)
+          .pushNamed<void>(cellEdit, arguments: CellRoute(cellId));
+
+  /// Opens the removal of the cell [cellId], or the correction of its
+  /// removal date when it is removed.
+  static Future<void> openRemoveCell(BuildContext context, int cellId) =>
+      Navigator.of(context)
+          .pushNamed<void>(removeCell, arguments: CellRoute(cellId));
 }
