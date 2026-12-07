@@ -400,16 +400,15 @@ class _CalendarDateFieldState extends State<CalendarDateField> {
                   decoration: InputDecoration(
                     // A widget, not labelText: labelText is cut to one line.
                     label: said(widget.label),
-                    hint: spoken == null
-                        ? null
-                        : ExcludeSemantics(
-                            child: Text(
-                              widget.hint,
-                              style: DateFieldMessage.hintStyle(context),
-                            ),
-                          ),
-                    hintText: spoken == null ? widget.hint : null,
-                    hintMaxLines: spoken == null ? 6 : null,
+                    // A widget, not hintText: hintText is cut to the
+                    // lines of the field, one.
+                    hint: ExcludeSemantics(
+                      excluding: spoken != null,
+                      child: Text(
+                        widget.hint,
+                        style: DateFieldMessage.hintStyle(context),
+                      ),
+                    ),
                     error: message == null
                         ? null
                         : DateFieldMessage(text: message),

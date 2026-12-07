@@ -10,6 +10,7 @@
 // checklist manually."
 // REQUIREMENTS.md, "Platform and distribution": "Languages: English by
 // default, with translations for French, Spanish, German and Polish."
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:universal_ccr_checklist/core/dates/calendar_date.dart';
@@ -367,8 +368,14 @@ void main() {
       await tester.pumpWidget(harness(Host(), allowEmpty: true));
       expect(fieldText(tester), '');
       final decoration = tester.widget<TextField>(textField).decoration!;
-      expect(decoration.hintText, fieldHint);
-      // A widget, not labelText, which is cut to one line.
+      // Widgets, not hintText and labelText, which are cut to one line.
+      expect(
+        find.descendant(
+          of: find.byWidget(decoration.hint!),
+          matching: find.text(fieldHint),
+        ),
+        findsOneWidget,
+      );
       expect((decoration.label! as Text).data, fieldLabel);
       await tester.tap(textField);
       await tester.pump();
@@ -773,6 +780,80 @@ void main() {
   });
 
   group('accessibility', () {
+    testWidgets('at twice the text size on a narrow phone, a long label, a '
+        'long hint and a long error are never cut: each takes the lines it '
+        'needs (decision D56 (b)); the error is neutral, with an icon, and '
+        'read with the field (decision D56 (c))', (tester) async {
+      // TEST FIXTURES: a narrow phone, twice the text size, long texts.
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final handle = tester.ensureSemantics();
+      const long = 'long-fixture long-fixture long-fixture long-fixture';
+      for (final text in ['', '2026-02-30']) {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: CalendarDateField(
+                  value: null,
+                  onChanged: (_) {},
+                  allowEmpty: true,
+                  label: 'label $long',
+                  hint: 'hint $long',
+                  errorMessage: (e) => 'error $long ${e.name}',
+                  calendarButtonLabel: calendarLabel,
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.enterText(textField, text);
+        await pressDone(tester);
+        if (text.isEmpty) {
+          await tester.tap(textField);
+          await tester.pumpAndSettle();
+        }
+        for (final element in find.byType(RichText).evaluate()) {
+          final paragraph = element.renderObject! as RenderParagraph;
+          final said = paragraph.text.toPlainText();
+          if (!said.contains('long-fixture')) continue;
+          expect(paragraph.didExceedMaxLines, isFalse, reason: said);
+          expect(
+            paragraph.size.height,
+            greaterThanOrEqualTo(
+              paragraph.getMinIntrinsicHeight(paragraph.size.width) - 0.5,
+            ),
+            reason: said,
+          );
+        }
+        expect(tester.takeException(), isNull);
+      }
+      final error = find.byType(DateFieldMessage);
+      expect(error, findsOneWidget);
+      final scheme = Theme.of(tester.element(error)).colorScheme;
+      expect(
+        find.descendant(of: error, matching: find.byType(Icon)),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .widget<Text>(
+              find.descendant(of: error, matching: find.byType(Text)),
+            )
+            .style
+            ?.color,
+        scheme.onSurface,
+      );
+      expect(
+        tester.getSemantics(textField).hint,
+        'error $long ${DateFieldError.dayOutOfRange.name}',
+      );
+      handle.dispose();
+    });
+
     testWidgets('meets the tap target, label and contrast guidelines', (
       tester,
     ) async {

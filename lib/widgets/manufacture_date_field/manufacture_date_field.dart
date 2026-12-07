@@ -329,16 +329,15 @@ class _ManufactureDateFieldState extends State<ManufactureDateField> {
                         : (spoken == null
                               ? Text(label)
                               : ExcludeSemantics(child: Text(label))),
-                    hint: spoken == null
-                        ? null
-                        : ExcludeSemantics(
-                            child: Text(
-                              widget.hint,
-                              style: DateFieldMessage.hintStyle(context),
-                            ),
-                          ),
-                    hintText: spoken == null ? widget.hint : null,
-                    hintMaxLines: spoken == null ? 6 : null,
+                    // A widget, not hintText: hintText is cut to the
+                    // lines of the field, one.
+                    hint: ExcludeSemantics(
+                      excluding: spoken != null,
+                      child: Text(
+                        widget.hint,
+                        style: DateFieldMessage.hintStyle(context),
+                      ),
+                    ),
                     error: message == null
                         ? null
                         : DateFieldMessage(text: message),
