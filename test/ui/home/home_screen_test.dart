@@ -25,7 +25,6 @@ import 'package:universal_ccr_checklist/ui/common/notice_box.dart';
 import 'package:universal_ccr_checklist/ui/common/reading_body.dart';
 import 'package:universal_ccr_checklist/ui/home/data_failure_view.dart';
 import 'package:universal_ccr_checklist/ui/home/home_screen.dart';
-import 'package:universal_ccr_checklist/ui/home/home_view_model.dart';
 import 'package:universal_ccr_checklist/ui/settings/settings_screen.dart';
 import 'package:universal_ccr_checklist/ui/units/new_unit_screen.dart';
 import 'package:universal_ccr_checklist/ui/units/unit_screen.dart';
@@ -431,14 +430,22 @@ void main() {
       await tester.pumpAndSettle();
       expect(data.units_.daysAsked, hasLength(asked));
       expect(find.text(_en.homeNoUnit), findsOneWidget);
-      for (final area in HomeViewModel.areas) {
+      // What the home screen shows, written here and not read from the view
+      // model: the levels too, since it judges with the levels as they are
+      // now (decision D40 (h)), and the settings, which hold the default
+      // unit (decision D40 (c)).
+      const shown = [
+        DataArea.units,
+        DataArea.cells,
+        DataArea.levels,
+        DataArea.settings,
+        DataArea.catalogue,
+      ];
+      for (final area in shown) {
         data.units_.emit(DataChange({area}));
         await tester.pumpAndSettle();
       }
-      expect(
-        data.units_.daysAsked,
-        hasLength(asked + HomeViewModel.areas.length),
-      );
+      expect(data.units_.daysAsked, hasLength(asked + shown.length));
       expect(find.text('Fixture unit two'), findsOneWidget);
     });
 
