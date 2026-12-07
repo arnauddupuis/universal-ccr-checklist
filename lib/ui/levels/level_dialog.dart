@@ -283,26 +283,45 @@ class _LevelDialogState extends State<LevelDialog> {
               key: const Key('levelDialogShipped'),
             ),
           ),
-          TextField(
-            key: const Key('levelNumber'),
-            controller: _controller,
-            focusNode: _focus,
-            autofocus: true,
-            keyboardType: isCalendarUnit(shipped.unit)
-                ? TextInputType.number
-                : const TextInputType.numberWithOptions(decimal: true),
-            decoration: InputDecoration(
-              labelText: texts.levelsNumberLabel,
-              suffixText: unitSuffix(texts, shipped.unit),
-              border: const OutlineInputBorder(),
+          // The field is one node with its message: a screen reader reads
+          // the refusal with the field (decision D56 (g)).
+          Semantics(
+            container: true,
+            hint: message,
+            child: TextField(
+              key: const Key('levelNumber'),
+              controller: _controller,
+              focusNode: _focus,
+              autofocus: true,
+              keyboardType: isCalendarUnit(shipped.unit)
+                  ? TextInputType.number
+                  : const TextInputType.numberWithOptions(decimal: true),
+              decoration: InputDecoration(
+                // Read with its unit (rule R3.16; decision D56 (g)).
+                label: Text(
+                  texts.levelsNumberLabel,
+                  semanticsLabel: numberFieldLabel(texts, shipped.unit),
+                ),
+                suffixText: unitSuffix(texts, shipped.unit),
+                border: const OutlineInputBorder(),
+              ),
+              onSubmitted: (_) => unawaited(_save(model)),
             ),
-            onSubmitted: (_) => unawaited(_save(model)),
           ),
           if (message != null)
-            NoticeBox(
-              key: const Key('levelDialogMessage'),
-              text: message,
-              margin: const EdgeInsets.only(top: 8),
+            // A live region: the refusal is said when it appears (decision
+            // D56 (g)).
+            Semantics(
+              container: true,
+              liveRegion: true,
+              label: message,
+              child: ExcludeSemantics(
+                child: NoticeBox(
+                  key: const Key('levelDialogMessage'),
+                  text: message,
+                  margin: const EdgeInsets.only(top: 8),
+                ),
+              ),
             ),
         ],
       ),

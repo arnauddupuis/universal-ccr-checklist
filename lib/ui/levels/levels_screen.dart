@@ -221,6 +221,13 @@ class _LevelRowState extends State<_LevelRow> {
     final message = _message;
     final number = level.diversNumber;
     final stored = level.stored.limit;
+    final quantity = quantityName(
+      texts,
+      level.shipped?.quantity ?? level.stored.quantity,
+    );
+    // What a screen reader reads after each button: the level it acts on
+    // (decision D56 (g)).
+    final limit = limitLine(texts, applyingLimit(level), mark);
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Column(
@@ -228,13 +235,7 @@ class _LevelRowState extends State<_LevelRow> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: Text(
-              quantityName(
-                texts,
-                level.shipped?.quantity ?? level.stored.quantity,
-              ),
-              style: theme.textTheme.titleMedium,
-            ),
+            child: Text(quantity, style: theme.textTheme.titleMedium),
           ),
           if (partLimits != null) ...[
             PartLimitBoxes(limits: partLimits, mark: mark),
@@ -272,7 +273,10 @@ class _LevelRowState extends State<_LevelRow> {
                   key: const Key('levelChange'),
                   onPressed: () =>
                       unawaited(showLevelDialog(context, widget.row.id)),
-                  child: Text(texts.levelsChange),
+                  child: Text(
+                    texts.levelsChange,
+                    semanticsLabel: texts.levelsChangeLabel(quantity, limit),
+                  ),
                 ),
               ),
             ),
@@ -289,7 +293,13 @@ class _LevelRowState extends State<_LevelRow> {
               child: OutlinedButton(
                 key: const Key('levelBackToShipped'),
                 onPressed: () => unawaited(_backToShipped()),
-                child: Text(texts.levelsBackToShipped),
+                child: Text(
+                  texts.levelsBackToShipped,
+                  semanticsLabel: texts.levelsBackToShippedLabel(
+                    quantity,
+                    limit,
+                  ),
+                ),
               ),
             ),
           if (message != null)

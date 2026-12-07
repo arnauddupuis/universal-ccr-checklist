@@ -741,13 +741,62 @@
   "@levelsChange": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (a). The button of a level that opens the dialog of its number (decision D44 (n))."
   },
+  "levelsChangeLabel": "Change the number: {quantity}, {limit}",
+  "@levelsChangeLabel": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). What a screen reader reads for the button \"Change the number\" of a level, so that the buttons of the levels are told apart (decision D56 (g)): {quantity} is what the level judges (levelsQuantity…), {limit} the line of its limit as the row shows it (\"Warning: below 9.5 mV\").",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
   "levelsBackToShipped": "Back to the shipped value",
   "@levelsBackToShipped": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (a). The button that drops the diver's number of a level, with no confirmation (decision D44 (n))."
   },
+  "levelsBackToShippedLabel": "Back to the shipped value: {quantity}, {limit}",
+  "@levelsBackToShippedLabel": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). What a screen reader reads for the button \"Back to the shipped value\" of a level (decision D56 (g)): {quantity} is what the level judges, {limit} the line of its limit as the row shows it.",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
   "levelsNumberLabel": "Number",
   "@levelsNumberLabel": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (a). The visible label of the field of the number of a level, its unit beside it outside the field (rule R3.16 of docs/step-5/research/uiux.md)."
+  },
+  "levelsNumberLabelMonths": "Number of months",
+  "@levelsNumberLabelMonths": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). What a screen reader reads as the label of the field of a level counted in months: the unit is part of the accessibility label of the field (rule R3.16 of docs/step-5/research/uiux.md; decision D56 (g))."
+  },
+  "levelsNumberLabelYears": "Number of years",
+  "@levelsNumberLabelYears": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). What a screen reader reads as the label of the field of a level counted in years (rule R3.16; decision D56 (g))."
+  },
+  "levelsNumberLabelMillivolts": "Number in millivolts (mV)",
+  "@levelsNumberLabelMillivolts": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). What a screen reader reads as the label of the field of a level in millivolts (rule R3.16; decision D56 (g))."
+  },
+  "levelsNumberLabelPercent": "Number in percent (%)",
+  "@levelsNumberLabelPercent": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). What a screen reader reads as the label of the field of a level in percent (rule R3.16; decision D56 (g))."
+  },
+  "levelsNumberLabelOther": "Number ({unit})",
+  "@levelsNumberLabelOther": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). What a screen reader reads as the label of the field of a level in another unit, {unit} as the file writes it (a guard: no shipped level has one) (rule R3.16; decision D56 (g)).",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
   },
   "levelsSuffixMonths": "months",
   "@levelsSuffixMonths": {

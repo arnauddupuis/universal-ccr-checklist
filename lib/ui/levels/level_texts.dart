@@ -73,6 +73,18 @@ String unitSuffix(AppLocalizations texts, String unit) =>
       _ => unit,
     };
 
+/// What a screen reader reads as the label of the field of a number of
+/// [unit]: the unit is part of it (rule R3.16 of
+/// docs/step-5/research/uiux.md; decision D56 (g)).
+String numberFieldLabel(AppLocalizations texts, String unit) =>
+    switch (formatUnit(unit)) {
+      format.FormatUnit.months => texts.levelsNumberLabelMonths,
+      format.FormatUnit.years => texts.levelsNumberLabelYears,
+      format.FormatUnit.millivolts => texts.levelsNumberLabelMillivolts,
+      format.FormatUnit.percent => texts.levelsNumberLabelPercent,
+      _ => texts.levelsNumberLabelOther(unit),
+    };
+
 /// Whether a number of [unit] is a count of whole months or years: its
 /// field shows the keyboard of whole numbers. The editor refuses a number
 /// that is not whole (decision D44 (m)); the screen does not decide it.
@@ -101,6 +113,17 @@ String boundLine(AppLocalizations texts, BoundLevel bound, String mark) =>
       levelWord(texts, formatLevel(bound.level)),
       boundCondition(texts, bound, mark),
     );
+
+/// The line of [limit] as its row shows it, for what a screen reader reads
+/// with the buttons of the row (decision D56 (g)); the limit of a part (the
+/// linearity) by the sentence of its row.
+String limitLine(AppLocalizations texts, LevelLimit limit, String mark) =>
+    switch (limit) {
+      final BoundLevel b => boundLine(texts, b, mark),
+      final ToleranceLevel t => toleranceLine(texts, t, mark),
+      UndecidedLevel() => texts.levelsNotDecided,
+      PartLevel() => texts.levelsPartNotEditable,
+    };
 
 /// The line of a tolerance (no shipped level is one).
 String toleranceLine(

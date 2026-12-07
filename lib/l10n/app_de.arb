@@ -572,12 +572,40 @@
   "@levelsChange": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
+  "levelsChangeLabel": "Zahl ändern: {quantity}, {limit}",
+  "@levelsChangeLabel": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
   "levelsBackToShipped": "Zurück zum mitgelieferten Wert",
   "@levelsBackToShipped": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
+  "levelsBackToShippedLabel": "Zurück zum mitgelieferten Wert: {quantity}, {limit}",
+  "@levelsBackToShippedLabel": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
   "levelsNumberLabel": "Zahl",
   "@levelsNumberLabel": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsNumberLabelMonths": "Anzahl der Monate",
+  "@levelsNumberLabelMonths": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsNumberLabelYears": "Anzahl der Jahre",
+  "@levelsNumberLabelYears": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsNumberLabelMillivolts": "Zahl in Millivolt (mV)",
+  "@levelsNumberLabelMillivolts": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsNumberLabelPercent": "Zahl in Prozent (%)",
+  "@levelsNumberLabelPercent": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsNumberLabelOther": "Zahl ({unit})",
+  "@levelsNumberLabelOther": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
   "levelsSuffixMonths": "Monate",

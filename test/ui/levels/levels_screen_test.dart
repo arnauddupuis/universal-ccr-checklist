@@ -248,6 +248,89 @@ void main() {
     expect(backRect.top - changeRect.bottom, greaterThanOrEqualTo(24));
   });
 
+  testWidgets('a screen reader reads "Change the number" and "Back to the '
+      'shipped value" with what their level judges and the line of its limit '
+      '(decision D56 (g))', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await _openEditor(tester, fixtureLevelsData());
+    final rows = {
+      1: (
+        _en.levelsQuantityAgeFromInstallation,
+        _line(_en.warningLevelWarning, _en.levelsAtOrAbove(_en.ageMonths(7))),
+      ),
+      2: (
+        _en.levelsQuantityMillivoltsInAir,
+        _line(
+          _en.warningLevelCritical,
+          _en.levelsBelow(_en.levelsValueMillivolts('8.5')),
+        ),
+      ),
+      3: (
+        _en.levelsQuantityMillivoltsInOxygen,
+        _line(
+          _en.warningLevelInfo,
+          _en.levelsBelow(_en.levelsValueMillivolts('33')),
+        ),
+      ),
+      7: (_en.levelsQuantityAgeFromInstallation, _en.levelsNotDecided),
+    };
+    for (final MapEntry(key: id, value: (quantity, limit)) in rows.entries) {
+      for (final (key, label) in [
+        (const Key('levelChange'), _en.levelsChangeLabel(quantity, limit)),
+        (
+          const Key('levelBackToShipped'),
+          _en.levelsBackToShippedLabel(quantity, limit),
+        ),
+      ]) {
+        final button = _inRow(id, find.byKey(key));
+        if (button.evaluate().isEmpty) continue;
+        expect(
+          tester.getSemantics(button),
+          isSemantics(label: label, isButton: true),
+          reason: 'level $id, $key',
+        );
+      }
+    }
+    semantics.dispose();
+  });
+
+  testWidgets('the field of the dialog is read with its unit (rule R3.16), '
+      'and a refusal with the field, in a live region (decision D56 (g))', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await _openEditor(tester, fixtureLevelsData());
+    for (final (id, label) in [
+      (1, _en.levelsNumberLabelMonths),
+      (2, _en.levelsNumberLabelMillivolts),
+    ]) {
+      await _tapIn(tester, id, const Key('levelChange'));
+      expect(
+        tester.getSemantics(find.byKey(const Key('levelNumber'))),
+        isSemantics(label: label, isTextField: true),
+      );
+      await tester.tap(find.byKey(const Key('levelCancel')));
+      await tester.pumpAndSettle();
+    }
+    await _tapIn(tester, 2, const Key('levelChange'));
+    await _type(tester, '9.123');
+    await _save(tester);
+    final said = _en.levelsNumberTooManyDecimals(levelTypedDecimals);
+    expect(
+      tester.getSemantics(find.byKey(const Key('levelNumber'))),
+      isSemantics(
+        label: _en.levelsNumberLabelMillivolts,
+        hint: said,
+        isTextField: true,
+      ),
+    );
+    expect(
+      tester.getSemantics(find.byKey(const Key('levelDialogMessage'))),
+      isSemantics(label: said, isLiveRegion: true),
+    );
+    semantics.dispose();
+  });
+
   testWidgets('"Back to the shipped value" asks no confirmation and calls the '
       'editor; a refusal is said in place, neutral', (tester) async {
     final data = fixtureLevelsData();

@@ -572,12 +572,40 @@
   "@levelsChange": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
+  "levelsChangeLabel": "Changer le nombre : {quantity}, {limit}",
+  "@levelsChangeLabel": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
   "levelsBackToShipped": "Revenir à la valeur fournie",
   "@levelsBackToShipped": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
+  "levelsBackToShippedLabel": "Revenir à la valeur fournie : {quantity}, {limit}",
+  "@levelsBackToShippedLabel": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
   "levelsNumberLabel": "Nombre",
   "@levelsNumberLabel": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsNumberLabelMonths": "Nombre de mois",
+  "@levelsNumberLabelMonths": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsNumberLabelYears": "Nombre d'années",
+  "@levelsNumberLabelYears": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsNumberLabelMillivolts": "Nombre en millivolts (mV)",
+  "@levelsNumberLabelMillivolts": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsNumberLabelPercent": "Nombre en pourcentage (%)",
+  "@levelsNumberLabelPercent": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsNumberLabelOther": "Nombre ({unit})",
+  "@levelsNumberLabelOther": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
   "levelsSuffixMonths": "mois",
