@@ -41,14 +41,26 @@ final class PluginNotifications implements Notifications {
   Future<void>? _starting;
   bool _started = false;
 
-  /// The time zone of the phone, or null when the time zone database does
-  /// not know the name the phone gives: the moment is then computed by the
-  /// local time of this process and given to Android in UTC.
-  tz.Location? _location;
+  /// The time zone of the phone as it is now (decision D41 (k): read at
+  /// each scheduling, so that a phone that changed zone is followed), or
+  /// null when the time zone database does not know the name the phone
+  /// gives: the moment is then computed by the local time of this process
+  /// and given to Android in UTC.
+  Future<tz.Location?> _phoneLocation() async {
+    final phone = await FlutterTimezone.getLocalTimezone();
+    try {
+      return tz.getLocation(phone.identifier);
+    } on tz.LocationNotFoundException {
+      return null;
+    }
+  }
 
-  /// The name of the time zone the notifications are scheduled in, once
-  /// started: the phone's, or UTC (`Etc/UTC`) when the database does not know it.
-  String? get timeZoneName => _started ? (_location ?? tz.UTC).name : null;
+  /// The name of the time zone a notification scheduled now is scheduled
+  /// in: the phone's, or UTC (`Etc/UTC`) when the database does not know it.
+  Future<String> timeZoneName() async {
+    _mustBeStarted();
+    return (await _phoneLocation() ?? tz.UTC).name;
+  }
 
   AndroidFlutterLocalNotificationsPlugin get _android => _plugin
       .resolvePlatformSpecificImplementation<
@@ -73,12 +85,6 @@ final class PluginNotifications implements Notifications {
 
   Future<void> _prepare() async {
     tz_data.initializeTimeZones();
-    final phone = await FlutterTimezone.getLocalTimezone();
-    try {
-      _location = tz.getLocation(phone.identifier);
-    } on tz.LocationNotFoundException {
-      _location = null;
-    }
     await _plugin.initialize(
       settings: const InitializationSettings(
         android: AndroidInitializationSettings(icon),
@@ -120,9 +126,8 @@ final class PluginNotifications implements Notifications {
     return await _android.requestNotificationsPermission() ?? false;
   }
 
-  /// The moment of [n] in the time zone of the phone.
-  tz.TZDateTime _moment(ScheduledNotification n) {
-    final location = _location;
+  /// The moment of [n] in the time zone [location] of the phone.
+  static tz.TZDateTime _moment(ScheduledNotification n, tz.Location? location) {
     if (location == null) {
       return tz.TZDateTime.from(n.localMoment, tz.UTC);
     }
@@ -136,19 +141,33 @@ final class PluginNotifications implements Notifications {
     );
   }
 
+  /// The importance of the plugin for [importance], level for level.
+  static Importance _importanceOf(NotificationImportance importance) =>
+      switch (importance) {
+        NotificationImportance.unspecified => Importance.unspecified,
+        NotificationImportance.none => Importance.none,
+        NotificationImportance.min => Importance.min,
+        NotificationImportance.low => Importance.low,
+        NotificationImportance.defaultImportance =>
+          Importance.defaultImportance,
+        NotificationImportance.high => Importance.high,
+        NotificationImportance.max => Importance.max,
+      };
+
   static NotificationDetails _details(NotificationChannel channel) =>
       NotificationDetails(
         android: AndroidNotificationDetails(
           channel.id,
           channel.name,
           channelDescription: channel.description,
+          importance: _importanceOf(channel.importance),
         ),
       );
 
   @override
   Future<ScheduleOutcome> schedule(ScheduledNotification notification) async {
     _mustBeStarted();
-    final moment = _moment(notification);
+    final moment = _moment(notification, await _phoneLocation());
     if (!moment.isAfter(_now())) return ScheduleOutcome.momentPassed;
     final content = notification.content;
     await _plugin.zonedSchedule(
@@ -164,8 +183,12 @@ final class PluginNotifications implements Notifications {
   }
 
   @override
-  Future<void> show(NotificationContent content) async {
+  Future<ShowOutcome> show(NotificationContent content) async {
     _mustBeStarted();
+    // Android drops a notification posted without the permission, and the
+    // plugin's show() does not say so (showNotification of
+    // FlutterLocalNotificationsPlugin.java returns nothing): asked first.
+    if (!await isPermitted()) return ShowOutcome.notAllowed;
     // The plugin's show() leaves a pending notification of the same
     // identifier in its storage, and its alarm set (show() of
     // FlutterLocalNotificationsPlugin.java never calls
@@ -179,6 +202,7 @@ final class PluginNotifications implements Notifications {
       notificationDetails: _details(content.channel),
       payload: content.opens,
     );
+    return ShowOutcome.shown;
   }
 
   @override

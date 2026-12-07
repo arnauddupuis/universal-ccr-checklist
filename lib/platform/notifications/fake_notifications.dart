@@ -8,9 +8,10 @@ import 'notifications.dart';
 ///
 /// It behaves as `PluginNotifications` does: a key replaces the pending or
 /// shown notification of the same key, a moment that is not in the future
-/// schedules nothing, scheduling and showing need no permission, every
-/// method but [start] throws a [StateError] before [start], and [touches]
-/// gives the touch that started the application first. A test plays the
+/// schedules nothing, scheduling needs no permission but nothing reaches the
+/// notification shade without it (neither [show] nor [fire]), every method
+/// but [start] throws a [StateError] before [start], and [touches] gives the
+/// touch that started the application first. A test plays the
 /// phone with [launchedBy], [permitted], [grantsWhenAsked], [touch] and
 /// [fire].
 final class FakeNotifications implements Notifications {
@@ -87,10 +88,12 @@ final class FakeNotifications implements Notifications {
   }
 
   @override
-  Future<void> show(NotificationContent content) async {
+  Future<ShowOutcome> show(NotificationContent content) async {
     _mustBeStarted();
+    if (!permitted) return ShowOutcome.notAllowed;
     _pending.remove(content.key);
     _shown[content.key] = content;
+    return ShowOutcome.shown;
   }
 
   @override
@@ -124,8 +127,12 @@ final class FakeNotifications implements Notifications {
   @override
   Stream<NotificationTouch> get touches => _touches.stream;
 
-  /// The phone shows every pending notification whose moment is not after
-  /// [now] of the fake, as the alarm of the system would.
+  /// The alarm of the system rings for every pending notification whose
+  /// moment is not after [now] of the fake: each leaves the pending list,
+  /// and reaches the notification shade only when [permitted] (as
+  /// ScheduledNotificationReceiver.java of flutter_local_notifications
+  /// 23.0.4 does: Android drops what it posts without the permission, and
+  /// the plugin removes it from its storage whatever happens).
   void fire() {
     final due = [
       for (final n in scheduled)
@@ -133,7 +140,7 @@ final class FakeNotifications implements Notifications {
     ];
     for (final n in due) {
       _pending.remove(n.content.key);
-      _shown[n.content.key] = n.content;
+      if (permitted) _shown[n.content.key] = n.content;
     }
   }
 

@@ -10,20 +10,28 @@
 //    and the two method channels that reach the Java and Kotlin code of the
 //    plugins ('dexterous.com/flutter/local_notifications' and
 //    'flutter_timezone') are answered by _AndroidSide below. _AndroidSide is
-//    a TEST FIXTURE modelled on FlutterLocalNotificationsPlugin.java of
-//    version 23.0.4 (pub cache): a schedule under an identifier replaces the
-//    one stored under it, cancel() removes the stored notification and the
-//    shown one, a touch on a shown notification takes it out of the shade
+//    a TEST FIXTURE modelled on FlutterLocalNotificationsPlugin.java and
+//    ScheduledNotificationReceiver.java of version 23.0.4 (pub cache): a
+//    schedule under an identifier replaces the one stored under it, cancel()
+//    removes the stored notification and the shown one, a notification
+//    posted without the permission does not reach the shade (Android drops
+//    it), an alarm that rings takes the notification out of the storage
+//    whatever happens, and a touch gives back the payload that the
+//    notification in the shade carries (extractNotificationResponseMap reads
+//    it from the notification's own intent) and takes it out of the shade
 //    (autoCancel, the plugin's default). What the Android system does with
 //    the alarm is not seen here: integration_test/cell_notification_test.dart
 //    and the device run see it.
 //
 // Every title, body, channel, "opens", time zone, date and time is an
 // invented TEST FIXTURE, not a value or a text of the application.
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:timezone/timezone.dart' as tz;
 import 'package:universal_ccr_checklist/core/dates/calendar_date.dart';
 import 'package:universal_ccr_checklist/core/dates/clock_time.dart';
 import 'package:universal_ccr_checklist/platform/notifications/fake_notifications.dart';
@@ -47,14 +55,20 @@ abstract class Phone {
   /// The keys of the notifications in the notification shade.
   List<int> get shownKeys;
 
-  /// The diver touches the shown notification [key].
-  Future<void> touch(NotificationKey key, String opens);
+  /// The diver touches the shown notification [key]: what the touch gives
+  /// back is what that notification carries.
+  Future<void> touch(NotificationKey key);
+
+  /// The alarm of the system rings for every pending notification whose
+  /// moment is not after the clock given to [build].
+  void fire();
 }
 
 const fixtureChannel = NotificationChannel(
   id: 'fixture-channel',
   name: 'Fixture channel',
   description: 'A channel of the tests',
+  importance: NotificationImportance.defaultImportance,
 );
 
 NotificationContent fixtureContent(int key, {String title = 'Title'}) =>
@@ -172,6 +186,7 @@ void notificationsContract(String name, Phone Function() makePhone) {
     });
 
     test('cancel() removes a shown notification from the shade', () async {
+      phone.permitted = true;
       await notifications.start();
       await notifications.show(fixtureContent(5));
       expect(phone.shownKeys, [5]);
@@ -180,6 +195,7 @@ void notificationsContract(String name, Phone Function() makePhone) {
     });
 
     test('cancelAll() removes every pending and shown notification', () async {
+      phone.permitted = true;
       await notifications.start();
       await notifications.schedule(fixtureOn(fixtureContent(1), now, 30));
       await notifications.show(fixtureContent(2));
@@ -188,16 +204,18 @@ void notificationsContract(String name, Phone Function() makePhone) {
       expect(phone.shownKeys, isEmpty);
     });
 
-    test('show() puts a notification in the shade at once and replaces the '
-        'pending notification of the same key', () async {
+    test('with the permission, show() puts a notification in the shade at '
+        'once, says so, and replaces the pending notification of the same '
+        'key', () async {
+      phone.permitted = true;
       await notifications.start();
       await notifications.schedule(fixtureOn(fixtureContent(6), now, 30));
-      await notifications.show(fixtureContent(6));
+      expect(await notifications.show(fixtureContent(6)), ShowOutcome.shown);
       expect(phone.shownKeys, [6]);
       expect(await notifications.pending(), isEmpty);
     });
 
-    test('scheduling and showing need no permission', () async {
+    test('scheduling needs no permission', () async {
       phone.permitted = false;
       await notifications.start();
       expect(await notifications.isPermitted(), isFalse);
@@ -205,8 +223,51 @@ void notificationsContract(String name, Phone Function() makePhone) {
         await notifications.schedule(fixtureOn(fixtureContent(1), now, 30)),
         ScheduleOutcome.scheduled,
       );
-      await notifications.show(fixtureContent(2));
-      expect(phone.shownKeys, [2]);
+      expect([for (final p in await notifications.pending()) p.key.value], [1]);
+    });
+
+    test('without the permission nothing reaches the shade: show() says it '
+        'was not allowed and changes nothing', () async {
+      phone.permitted = false;
+      await notifications.start();
+      await notifications.schedule(fixtureOn(fixtureContent(1), now, 30));
+      expect(
+        await notifications.show(fixtureContent(2)),
+        ShowOutcome.notAllowed,
+      );
+      expect(
+        await notifications.show(fixtureContent(1)),
+        ShowOutcome.notAllowed,
+      );
+      expect(phone.shownKeys, isEmpty);
+      expect([for (final p in await notifications.pending()) p.key.value], [1]);
+    });
+
+    test(
+      'without the permission nothing reaches the shade: a notification '
+      'whose moment comes leaves the pending list and is not shown',
+      () async {
+        phone.permitted = false;
+        await notifications.start();
+        await notifications.schedule(fixtureOn(fixtureContent(1), now, 30));
+        now = now.add(const Duration(days: 31));
+        phone.fire();
+        expect(phone.shownKeys, isEmpty);
+        expect(await notifications.pending(), isEmpty);
+      },
+    );
+
+    test('with the permission, a notification whose moment comes leaves the '
+        'pending list and is shown; one whose moment has not come stays '
+        'pending', () async {
+      phone.permitted = true;
+      await notifications.start();
+      await notifications.schedule(fixtureOn(fixtureContent(1), now, 30));
+      await notifications.schedule(fixtureOn(fixtureContent(2), now, 40));
+      now = now.add(const Duration(days: 31));
+      phone.fire();
+      expect(phone.shownKeys, [1]);
+      expect([for (final p in await notifications.pending()) p.key.value], [2]);
     });
 
     test(
@@ -229,16 +290,37 @@ void notificationsContract(String name, Phone Function() makePhone) {
       expect(await notifications.isPermitted(), isFalse);
     });
 
-    test('a touch on a shown notification comes through touches()', () async {
+    test('a touch on a notification shown at once gives back what it '
+        'opens', () async {
+      phone.permitted = true;
       await notifications.start();
       final touches = <NotificationTouch>[];
       final subscription = notifications.touches.listen(touches.add);
       await notifications.show(fixtureContent(8));
-      await phone.touch(NotificationKey(8), 'unit/8');
+      await phone.touch(NotificationKey(8));
       await pumpEventQueue();
       expect(touches, [
         NotificationTouch(key: NotificationKey(8), opens: 'unit/8'),
       ]);
+      expect(phone.shownKeys, isEmpty);
+      await subscription.cancel();
+    });
+
+    test('a touch on a notification that fired after a schedule gives back '
+        'what it opens', () async {
+      phone.permitted = true;
+      await notifications.start();
+      final touches = <NotificationTouch>[];
+      final subscription = notifications.touches.listen(touches.add);
+      await notifications.schedule(fixtureOn(fixtureContent(9), now, 30));
+      now = now.add(const Duration(days: 31));
+      phone.fire();
+      await phone.touch(NotificationKey(9));
+      await pumpEventQueue();
+      expect(touches, [
+        NotificationTouch(key: NotificationKey(9), opens: 'unit/9'),
+      ]);
+      expect(phone.shownKeys, isEmpty);
       await subscription.cancel();
     });
   });
@@ -246,7 +328,7 @@ void notificationsContract(String name, Phone Function() makePhone) {
   group('$name, the touch that started the application:', () {
     test('touches() gives it first, once, also to a listener that comes '
         'after start()', () async {
-      final phone = makePhone();
+      final phone = makePhone()..permitted = true;
       final launch = NotificationTouch(
         key: NotificationKey(12),
         opens: 'unit/12',
@@ -257,7 +339,7 @@ void notificationsContract(String name, Phone Function() makePhone) {
       final touches = <NotificationTouch>[];
       final subscription = notifications.touches.listen(touches.add);
       await notifications.show(fixtureContent(13));
-      await phone.touch(NotificationKey(13), 'unit/13');
+      await phone.touch(NotificationKey(13));
       await pumpEventQueue();
       expect(touches, [
         launch,
@@ -310,8 +392,10 @@ final class _FakePhone implements Phone {
   List<int> get shownKeys => [for (final c in _fake!.shown) c.key.value];
 
   @override
-  Future<void> touch(NotificationKey key, String opens) async =>
-      _fake!.touch(key);
+  Future<void> touch(NotificationKey key) async => _fake!.touch(key);
+
+  @override
+  void fire() => _fake!.fire();
 }
 
 void _fakeTests() {
@@ -360,6 +444,7 @@ void _fakeTests() {
 
     test('fire() shows the notifications whose moment has come, and only '
         'those', () async {
+      fake.permitted = true;
       await fake.schedule(
         ScheduledNotification(
           content: fixtureContent(1),
@@ -386,6 +471,7 @@ void _fakeTests() {
     });
 
     test('a touch takes the notification out of the shade', () async {
+      fake.permitted = true;
       await fake.show(fixtureContent(4));
       fake.touch(NotificationKey(4));
       expect(fake.shown, isEmpty);
@@ -427,6 +513,18 @@ void _fakeTests() {
       expect(() => NotificationKey(0x80000000), throwsArgumentError);
     });
 
+    test('the numbers are shared out in two ranges (decision D41 (f)): 1 to '
+        '1,999,999,999 are the rows of the table that remembers the cell '
+        'notifications, 2,000,000,000 and above are for notifications that '
+        'are not rows', () {
+      expect(NotificationKey.rowsMaximum, 1999999999);
+      expect(NotificationKey.othersMinimum, 2000000000);
+      expect(NotificationKey(1).isRow, isTrue);
+      expect(NotificationKey(1999999999).isRow, isTrue);
+      expect(NotificationKey(2000000000).isRow, isFalse);
+      expect(NotificationKey(0x7FFFFFFF).isRow, isFalse);
+    });
+
     test('keys are equal by their number and ordered by it', () {
       expect(NotificationKey(5), NotificationKey(5));
       expect(NotificationKey(5).hashCode, NotificationKey(5).hashCode);
@@ -436,7 +534,12 @@ void _fakeTests() {
     });
 
     test('the values are equal by what they hold', () {
-      const other = NotificationChannel(id: 'o', name: 'O', description: 'D');
+      const other = NotificationChannel(
+        id: 'o',
+        name: 'O',
+        description: 'D',
+        importance: NotificationImportance.defaultImportance,
+      );
       expect(fixtureChannel, isNot(other));
       expect(
         fixtureChannel.hashCode,
@@ -444,7 +547,19 @@ void _fakeTests() {
           id: 'fixture-channel',
           name: 'Fixture channel',
           description: 'A channel of the tests',
+          importance: NotificationImportance.defaultImportance,
         ).hashCode,
+      );
+      expect(
+        fixtureChannel,
+        isNot(
+          const NotificationChannel(
+            id: 'fixture-channel',
+            name: 'Fixture channel',
+            description: 'A channel of the tests',
+            importance: NotificationImportance.high,
+          ),
+        ),
       );
       expect(fixtureContent(1), fixtureContent(1));
       expect(fixtureContent(1).hashCode, fixtureContent(1).hashCode);
@@ -505,6 +620,12 @@ final class _AndroidSide implements Phone {
   /// Makes the time zone channel fail, as a broken platform side would.
   bool zoneFails = false;
 
+  /// Makes the initialisation of the plugin fail.
+  bool initializeFails = false;
+
+  /// The clock given to [build].
+  DateTime Function() _now = DateTime.now;
+
   final List<MethodCall> calls = [];
   final Map<int, Map<Object?, Object?>> stored = {};
   final Map<int, Map<Object?, Object?>> inShade = {};
@@ -517,6 +638,7 @@ final class _AndroidSide implements Phone {
     required DateTime Function() now,
     NotificationTouch? launchedBy,
   }) {
+    _now = now;
     if (launchedBy != null) {
       launchDetails = {
         'notificationLaunchedApp': true,
@@ -529,7 +651,7 @@ final class _AndroidSide implements Phone {
     return PluginNotifications(now: now);
   }
 
-  static Map<String, Object?> _response(int id, String payload) => {
+  static Map<String, Object?> _response(int id, String? payload) => {
     'notificationId': id,
     'actionId': null,
     'input': null,
@@ -551,6 +673,7 @@ final class _AndroidSide implements Phone {
     final args = call.arguments;
     switch (call.method) {
       case 'initialize':
+        if (initializeFails) throw PlatformException(code: 'fixture');
         return true;
       case 'getNotificationAppLaunchDetails':
         return launchDetails ?? {'notificationLaunchedApp': false};
@@ -558,7 +681,9 @@ final class _AndroidSide implements Phone {
         stored[_id(args)] = args as Map<Object?, Object?>;
         return null;
       case 'show':
-        inShade[_id(args)] = args as Map<Object?, Object?>;
+        // showNotification calls NotificationManagerCompat.notify, which
+        // Android drops without the permission.
+        if (_permitted) inShade[_id(args)] = args as Map<Object?, Object?>;
         return null;
       case 'cancel':
         stored.remove(_id(args));
@@ -596,12 +721,49 @@ final class _AndroidSide implements Phone {
   @override
   List<int> get shownKeys => inShade.keys.toList()..sort();
 
+  /// The moment of a stored schedule: its local date and time, in its time
+  /// zone (what the Java side computes from the same two values).
+  static tz.TZDateTime _momentOf(Map<Object?, Object?> stored) {
+    final local = DateTime.parse(stored['scheduledDateTime']! as String);
+    return tz.TZDateTime(
+      tz.getLocation(stored['timeZoneName']! as String),
+      local.year,
+      local.month,
+      local.day,
+      local.hour,
+      local.minute,
+      local.second,
+    );
+  }
+
+  /// ScheduledNotificationReceiver.onReceive: showNotification (dropped by
+  /// Android without the permission), then the notification leaves the
+  /// storage (scheduleNextNotification removes it from the cache when it does
+  /// not repeat).
   @override
-  Future<void> touch(NotificationKey key, String opens) async {
-    inShade.remove(key.value);
+  void fire() {
+    final due = [
+      for (final e in stored.entries)
+        if (!_momentOf(e.value).isAfter(_now())) e.key,
+    ];
+    for (final id in due) {
+      final details = stored.remove(id)!;
+      if (_permitted) inShade[id] = details;
+    }
+  }
+
+  /// A touch on the notification [key] in the shade: the response carries
+  /// what that notification carries (extractNotificationResponseMap reads
+  /// the payload from the notification's own intent).
+  @override
+  Future<void> touch(NotificationKey key) async {
+    final shown = inShade.remove(key.value);
+    if (shown == null) {
+      throw StateError('no notification ${key.value} is shown');
+    }
     await _fromAndroid(
       'didReceiveNotificationResponse',
-      _response(key.value, opens),
+      _response(key.value, shown['payload'] as String?),
     );
   }
 
@@ -663,7 +825,7 @@ void _pluginTests() {
         expect(side.lastCall('initialize'), {
           'defaultIcon': '@mipmap/ic_launcher',
         });
-        expect((n as PluginNotifications).timeZoneName, 'Europe/Paris');
+        expect(await (n as PluginNotifications).timeZoneName(), 'Europe/Paris');
       },
     );
 
@@ -693,15 +855,165 @@ void _pluginTests() {
         expect(specifics['channelId'], 'fixture-channel');
         expect(specifics['channelName'], 'Fixture channel');
         expect(specifics['channelDescription'], 'A channel of the tests');
+        expect(specifics['importance'], Importance.defaultImportance.value);
       },
     );
+
+    test('a schedule at a time whose minute is not zero keeps its minute '
+        '(09:30)', () async {
+      final side = _AndroidSide();
+      final n = side.build(now: DateTime.now);
+      await n.start();
+      await n.schedule(
+        ScheduledNotification(
+          content: fixtureContent(23),
+          day: day,
+          time: ClockTime(9, 30),
+        ),
+      );
+      expect(
+        side.lastCall('zonedSchedule')['scheduledDateTime'],
+        '${dayText()}T09:30:00',
+      );
+    });
+
+    test('the time zone of the phone is read at each scheduling: a phone '
+        'that changes zone between two schedules gets the second in its new '
+        'zone (decision D41 (k))', () async {
+      final side = _AndroidSide(zone: 'Europe/Paris');
+      final n = side.build(now: DateTime.now) as PluginNotifications;
+      await n.start();
+      await n.schedule(
+        ScheduledNotification(
+          content: fixtureContent(24),
+          day: day,
+          time: ClockTime(9, 0),
+        ),
+      );
+      expect(side.lastCall('zonedSchedule')['timeZoneName'], 'Europe/Paris');
+      side.zone = 'America/New_York';
+      expect(await n.timeZoneName(), 'America/New_York');
+      await n.schedule(
+        ScheduledNotification(
+          content: fixtureContent(25),
+          day: day,
+          time: ClockTime(9, 0),
+        ),
+      );
+      final args = side.lastCall('zonedSchedule');
+      expect(args['id'], 25);
+      expect(args['timeZoneName'], 'America/New_York');
+      expect(args['scheduledDateTime'], '${dayText()}T09:00:00');
+    });
+
+    test('the future is judged on the instant in the zone of the phone, '
+        'summer time included: 09:00 in Paris is 07:00 UTC in July and '
+        '08:00 UTC in January', () async {
+      final side = _AndroidSide(zone: 'Europe/Paris');
+      late DateTime now;
+      final n = side.build(now: () => now);
+      await n.start();
+      ScheduledNotification on(CalendarDate d) => ScheduledNotification(
+        content: fixtureContent(26),
+        day: d,
+        time: ClockTime(9, 0),
+      );
+      final july = CalendarDate(2031, 7, 1);
+      final january = CalendarDate(2031, 1, 15);
+      now = DateTime.utc(2031, 7, 1, 6, 59);
+      expect(await n.schedule(on(july)), ScheduleOutcome.scheduled);
+      now = DateTime.utc(2031, 7, 1, 7, 0);
+      expect(await n.schedule(on(july)), ScheduleOutcome.momentPassed);
+      now = DateTime.utc(2031, 1, 15, 7, 59);
+      expect(await n.schedule(on(january)), ScheduleOutcome.scheduled);
+      now = DateTime.utc(2031, 1, 15, 8, 0);
+      expect(await n.schedule(on(january)), ScheduleOutcome.momentPassed);
+    });
+
+    test('a time zone that fails to be read at a scheduling fails that '
+        'scheduling, and schedules nothing', () async {
+      final side = _AndroidSide();
+      final n = side.build(now: DateTime.now);
+      await n.start();
+      side.zoneFails = true;
+      await expectLater(
+        n.schedule(
+          ScheduledNotification(
+            content: fixtureContent(27),
+            day: day,
+            time: ClockTime(9, 0),
+          ),
+        ),
+        throwsA(isA<PlatformException>()),
+      );
+      expect(side.stored, isEmpty);
+    });
+
+    test('the importance of a channel is given to the plugin level for level '
+        '(decision D41 (j)), and the interface offers every level the plugin '
+        'has', () async {
+      expect(
+        [for (final i in NotificationImportance.values) i.name],
+        [for (final i in Importance.values) i.name],
+      );
+      final side = _AndroidSide()..permitted = true;
+      final n = side.build(now: DateTime.now);
+      await n.start();
+      for (final importance in NotificationImportance.values) {
+        final content = NotificationContent(
+          key: NotificationKey(28),
+          title: 'Title',
+          body: 'Body',
+          opens: 'unit/28',
+          channel: NotificationChannel(
+            id: 'fixture-${importance.name}',
+            name: 'Fixture',
+            description: 'A channel of the tests',
+            importance: importance,
+          ),
+        );
+        await n.schedule(
+          ScheduledNotification(
+            content: content,
+            day: day,
+            time: ClockTime(9, 0),
+          ),
+        );
+        final scheduled =
+            side.lastCall('zonedSchedule')['platformSpecifics']
+                as Map<Object?, Object?>;
+        expect(
+          scheduled['importance'],
+          Importance.values.byName(importance.name).value,
+          reason: importance.name,
+        );
+        await n.show(content);
+        final shown =
+            side.lastCall('show')['platformSpecifics'] as Map<Object?, Object?>;
+        expect(
+          shown['importance'],
+          Importance.values.byName(importance.name).value,
+          reason: importance.name,
+        );
+      }
+    });
+
+    test('show() without the permission does not ask the plugin to show '
+        'anything', () async {
+      final side = _AndroidSide()..permitted = false;
+      final n = side.build(now: DateTime.now);
+      await n.start();
+      expect(await n.show(fixtureContent(29)), ShowOutcome.notAllowed);
+      expect([for (final c in side.calls) c.method], isNot(contains('show')));
+      expect([for (final c in side.calls) c.method], isNot(contains('cancel')));
+    });
 
     test('a time zone that the time zone database does not know: the moment '
         'is the local time of the process, given in UTC', () async {
       final side = _AndroidSide(zone: 'Nowhere/Fixture');
       final n = side.build(now: DateTime.now);
       await n.start();
-      expect((n as PluginNotifications).timeZoneName, 'Etc/UTC');
+      expect(await (n as PluginNotifications).timeZoneName(), 'Etc/UTC');
       final s = ScheduledNotification(
         content: fixtureContent(22),
         day: day,
@@ -716,32 +1028,33 @@ void _pluginTests() {
       );
     });
 
-    test('the time zone is not known before start()', () {
+    test('the time zone is not read before start()', () async {
       final side = _AndroidSide();
       final n = side.build(now: DateTime.now) as PluginNotifications;
-      expect(n.timeZoneName, isNull);
+      await expectLater(n.timeZoneName(), throwsStateError);
     });
 
     test('a start() that fails can be tried again', () async {
-      final side = _AndroidSide()..zoneFails = true;
+      final side = _AndroidSide()..initializeFails = true;
       final n = side.build(now: DateTime.now);
       await expectLater(n.start(), throwsA(isA<PlatformException>()));
       expect(n.pending, throwsStateError);
-      side.zoneFails = false;
+      side.initializeFails = false;
       await n.start();
       expect(await n.pending(), isEmpty);
     });
 
     test('a notification of another identifier (0, not one of ours) is left '
         'out of pending() and of touches()', () async {
-      final side = _AndroidSide();
+      final side = _AndroidSide()..permitted = true;
       final n = side.build(now: DateTime.now);
       await n.start();
       side.stored[0] = {'id': 0, 'title': 't', 'body': 'b', 'payload': 'p'};
       expect(await n.pending(), isEmpty);
       final touches = <NotificationTouch>[];
       final subscription = n.touches.listen(touches.add);
-      await side.touch(NotificationKey(1), 'unit/1');
+      await n.show(fixtureContent(1));
+      await side.touch(NotificationKey(1));
       side.inShade[0] = {};
       await side._fromAndroid(
         'didReceiveNotificationResponse',
@@ -782,6 +1095,25 @@ void _pluginTests() {
       await pumpEventQueue();
       expect(touches, isEmpty);
       await subscription.cancel();
+    });
+  });
+
+  group('the plugins stay behind our interface:', () {
+    test('the adapter is the only file of lib/ that imports '
+        'flutter_local_notifications, flutter_timezone or timezone', () {
+      final imports = RegExp(
+        r'''import\s+['"]package:(flutter_local_notifications|flutter_timezone|timezone)/''',
+      );
+      final importers = [
+        for (final f in Directory('lib').listSync(recursive: true))
+          if (f is File &&
+              f.path.endsWith('.dart') &&
+              imports.hasMatch(f.readAsStringSync()))
+            f.path,
+      ];
+      expect(importers, [
+        'lib/platform/notifications/plugin_notifications.dart',
+      ]);
     });
   });
 

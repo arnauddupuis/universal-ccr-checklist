@@ -22,11 +22,24 @@ import '../../core/dates/clock_time.dart';
 ///
 /// It is the number Android gives the notification: Android wants a 32-bit
 /// signed integer (`validateId` of flutter_local_notifications), so the
-/// value is kept between 1 and [maximum]. No two notifications share one
-/// because the caller takes the number from a row that holds one
-/// notification, under a primary key (the table of decision D40 (a) that
-/// remembers which cell notifications were scheduled or shown). A second
-/// notification scheduled under a key that is pending replaces the first.
+/// value is kept between [minimum] and [maximum]. The numbers are shared out
+/// in two ranges (decision D41 (f)):
+///
+/// - [minimum] to [rowsMaximum] (1 to 1,999,999,999) are the rows of the
+///   table that remembers the cell notifications (decision D40 (a)): the
+///   number of a notification is the primary key of its row;
+/// - [othersMinimum] to [maximum] (2,000,000,000 and above) are kept for
+///   notifications that are not rows (the timers of M6, the probe of the
+///   integration test).
+///
+/// Two notifications never share a number only if the caller keeps the
+/// ranges and cancels what the table no longer holds: the scheduler cancels
+/// every pending notification of the range of the rows that the table does
+/// not hold, at each start and after an import, and cancels a number before
+/// its row or its cell is deleted (decision D41 (g)). A row number can come
+/// back after an import or a restore; an alarm left on the phone under it
+/// would otherwise be taken for the new row's. A second notification
+/// scheduled under a key that is pending replaces the first.
 @immutable
 final class NotificationKey implements Comparable<NotificationKey> {
   /// The key [value]; throws an [ArgumentError] when it is not between 1
@@ -45,9 +58,21 @@ final class NotificationKey implements Comparable<NotificationKey> {
   /// "nothing chosen".
   static const int minimum = 1;
 
+  /// The largest key of the range of the rows of the table that remembers
+  /// the cell notifications (decision D41 (f)).
+  static const int rowsMaximum = 1999999999;
+
+  /// The smallest key of the range of the notifications that are not rows
+  /// (decision D41 (f)).
+  static const int othersMinimum = 2000000000;
+
   /// The largest key: the largest 32-bit signed integer, the largest
   /// identifier of a notification on Android.
   static const int maximum = 0x7FFFFFFF;
+
+  /// Whether this key is in the range of the rows of the table that
+  /// remembers the cell notifications.
+  bool get isRow => value <= rowsMaximum;
 
   /// The number of the notification.
   final int value;
@@ -66,14 +91,42 @@ final class NotificationKey implements Comparable<NotificationKey> {
   String toString() => 'NotificationKey($value)';
 }
 
+/// How much a channel interrupts the diver, as Android names it: the
+/// importance levels that flutter_local_notifications 23.0.4 offers
+/// (`Importance` of its `enums.dart`), each the Android level of the same
+/// name (`NotificationManagerCompat.IMPORTANCE_*`). Which channel uses which
+/// is the caller's.
+enum NotificationImportance {
+  /// `IMPORTANCE_UNSPECIFIED`.
+  unspecified,
+
+  /// `IMPORTANCE_NONE`.
+  none,
+
+  /// `IMPORTANCE_MIN`.
+  min,
+
+  /// `IMPORTANCE_LOW`.
+  low,
+
+  /// `IMPORTANCE_DEFAULT`, the default importance of Android.
+  defaultImportance,
+
+  /// `IMPORTANCE_HIGH`.
+  high,
+
+  /// `IMPORTANCE_MAX`.
+  max,
+}
+
 /// A channel of notifications: on Android, what the diver can turn off or
 /// make quiet in the settings of the phone (uiux R6.15: "One channel per
 /// kind of notification").
 ///
 /// Android creates the channel the first time a notification uses it, and
-/// keeps its name and importance from then on. Every channel has the
-/// default importance of the plugin (Android's "default", which Android's
-/// own table gives to task reminders: uiux R6.15).
+/// keeps its name and its [importance] from then on: the importance is given
+/// explicitly by the caller (decision D41 (j)), and cannot be changed by the
+/// application once the channel exists on a phone.
 @immutable
 final class NotificationChannel {
   /// A channel; [id] is never shown, [name] and [description] are.
@@ -81,6 +134,7 @@ final class NotificationChannel {
     required this.id,
     required this.name,
     required this.description,
+    required this.importance,
   });
 
   /// The identifier of the channel. Never change it once shipped: Android
@@ -93,15 +147,19 @@ final class NotificationChannel {
   /// What the channel is for, as the settings of the phone show it.
   final String description;
 
+  /// How much its notifications interrupt the diver.
+  final NotificationImportance importance;
+
   @override
   bool operator ==(Object other) =>
       other is NotificationChannel &&
       other.id == id &&
       other.name == name &&
-      other.description == description;
+      other.description == description &&
+      other.importance == importance;
 
   @override
-  int get hashCode => Object.hash(id, name, description);
+  int get hashCode => Object.hash(id, name, description, importance);
 }
 
 /// What a notification says and what a touch on it opens.
@@ -164,8 +222,8 @@ final class ScheduledNotification {
   /// The day it is shown.
   final CalendarDate day;
 
-  /// The time of that day, in the time zone of the phone when it is
-  /// scheduled.
+  /// The time of that day, in the time zone that the phone has at the
+  /// moment it is scheduled (read at each scheduling: decision D41 (k)).
   final ClockTime time;
 
   /// The same moment as a [DateTime] in the local time zone of this
@@ -261,17 +319,31 @@ enum ScheduleOutcome {
   momentPassed,
 }
 
+/// What became of a notification given to [Notifications.show].
+enum ShowOutcome {
+  /// It is in the notification shade.
+  shown,
+
+  /// The phone does not let the application post notifications: nothing was
+  /// shown, and nothing else changed (a pending notification of the same key
+  /// stays pending). The caller does not record it as shown (decision
+  /// D41 (l)).
+  notAllowed,
+}
+
 /// The notifications of the phone.
 ///
 /// [start] comes first; every other method throws a [StateError] before it.
-/// Nothing here needs the permission to post notifications: on Android a
+/// Scheduling needs no permission to post notifications: on Android a
 /// notification is scheduled without it, and is simply not shown when its
-/// moment comes (docs/step-5/research/build-test.md, 3.1). The application
-/// works without it (uiux R6.13).
+/// moment comes (docs/step-5/research/build-test.md, 3.1), though it leaves
+/// the pending list then. Showing at once says whether it could
+/// ([ShowOutcome]). The application works without the permission (uiux
+/// R6.13).
 abstract interface class Notifications {
-  /// Prepares the notifications: the time zone of the phone, the plugin,
-  /// and the touch that started the application, if one did, which
-  /// [touches] then gives first. Calling it again does nothing.
+  /// Prepares the notifications: the time zone database, the plugin, and
+  /// the touch that started the application, if one did, which [touches]
+  /// then gives first. Calling it again does nothing.
   Future<void> start();
 
   /// Whether the phone lets the application post notifications now.
@@ -283,15 +355,19 @@ abstract interface class Notifications {
   /// D40 (l)).
   Future<bool> askPermission();
 
-  /// Schedules [notification] on its day at its time, inexact but shown
-  /// also while the phone is idle (docs/step-5/research/build-test.md,
+  /// Schedules [notification] on its day at its time, in the time zone that
+  /// the phone has now (read at each call: decision D41 (k)), inexact but
+  /// shown also while the phone is idle (docs/step-5/research/build-test.md,
   /// Recommendation 3). It replaces a pending notification of the same key.
   /// When its moment is not in the future, nothing is scheduled and the
   /// outcome says so.
   Future<ScheduleOutcome> schedule(ScheduledNotification notification);
 
-  /// Shows [content] now. It replaces a notification of the same key.
-  Future<void> show(NotificationContent content);
+  /// Shows [content] now when the phone lets the application post
+  /// notifications: it then replaces the pending or shown notification of
+  /// the same key, and the outcome is [ShowOutcome.shown]. Otherwise nothing
+  /// changes and the outcome is [ShowOutcome.notAllowed].
+  Future<ShowOutcome> show(NotificationContent content);
 
   /// Cancels the notification [key]: pending, it will not be shown; shown,
   /// it leaves the notification shade. Nothing happens if there is none.
