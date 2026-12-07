@@ -82,6 +82,8 @@ One `device-tester` on `main` at `38af50e`, on an Android 16 Genymotion Cloud in
 
 ## Kept for the next waves of M4
 
+**The second wave was cut on 2026-12-06 into three tasks** (decision D43 (a); `tools/workflows/m4-wave-2.js`), each mapped first by a read-only planning agent (`tools/workflows/m4-wave-2-map.js`): D, the settings of the shell ([wave-2-map-d-shell-settings.md](wave-2-map-d-shell-settings.md)); E, the repositories that the screens read and write ([wave-2-map-e-units-and-cells-repository.md](wave-2-map-e-units-and-cells-repository.md)); F, the logic of the scheduler of the cell reminders ([wave-2-map-f-reminder-scheduler.md](wave-2-map-f-reminder-scheduler.md)), moved forward from wave 4. Decision D43 answers the open points of the three maps. The lists below were written before that cut: what they give to "wave 4, the scheduler" about its logic now belongs to task F, and wave 4 keeps the wiring, the device test and the release package.
+
 **Wave 2 (the settings, the repository of units and cells):**
 
 - A repository of units and cells for the screens: the type key and the name of each cell, where `runCellOf` lives, the names of the options of a retired model (review-a-what-comes-next.md, S2).
