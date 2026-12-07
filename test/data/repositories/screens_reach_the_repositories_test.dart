@@ -5,7 +5,11 @@
 // (`LocalDatabase.editLevel`, `resetLevel`), is called by `LevelEditor`
 // alone. The editor itself hands no layer out (decision D45 (d)): a file of
 // the screens that reads a database through it does not compile, which the
-// analysis of tools/check.sh refuses.
+// analysis of tools/check.sh refuses. Every repository holds the same
+// (decision D48 (a)): no file of lib/data/repositories gives the layer or
+// the shipped content by a public name, and no screen names the
+// implementations of the repositories or the opened data, which a cast
+// would open.
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -98,6 +102,36 @@ List<String> publicLayerNames(String text) => [
     if (!m.group(1)!.startsWith('_')) m.group(1)!,
 ];
 
+/// The implementations of the repositories and the opened data: a screen
+/// that names one can cast what it is given and reach what the class keeps
+/// for the code that is not a screen (decision D48 (a); review of the units
+/// and the cells, M1, probes e, f and g; review of the editor, S1). The
+/// classes that start and close a run are not here: milestone M5 decides
+/// how its screens reach them.
+const implementationNames = [
+  'DatabaseUnitsRepository',
+  'DatabaseDiverSettingsRepository',
+  'DatabaseCatalogueRepository',
+  'DatabaseCurrentCellTypes',
+  'DatabaseLevelEditor',
+  'DatabaseApplicationData',
+  'OpenedData',
+];
+
+final _implementationName = RegExp(
+  '\\b(?:${implementationNames.join('|')})\\b',
+);
+
+/// The files of [files] under the folders of the screens that name, outside
+/// a comment, an implementation of a repository or the opened data, each
+/// with the first name found.
+List<String> screenImplementationNames(Map<String, String> files) => [
+  for (final MapEntry(key: path, value: text) in files.entries)
+    if (_screenFolders.any(path.startsWith))
+      if (_implementationName.firstMatch(_code(text)) case final m?)
+        '$path -> ${m.group(0)}',
+];
+
 /// What the export of the layer in [text] shows, by name.
 Set<String> _layerExports(String text) => {
   for (final m in RegExp(
@@ -106,6 +140,25 @@ Set<String> _layerExports(String text) => {
     for (final name in m.group(1)!.split(','))
       if (name.trim().isNotEmpty) name.trim(),
 };
+
+/// The names of the layer that no file of lib/data/repositories exports:
+/// the database itself and its refusals, which a screen reads as a
+/// `DiverRefusal` (decisions D45 (d) and (e), D48 (a)).
+const _neverExported = [
+  'LocalDatabase',
+  'Refusal',
+  'RefusalException',
+  'ConstraintViolationException',
+];
+
+/// What a file of lib/data/repositories, [text], gives of the layer that it
+/// may not: each public name typed by the layer or the shipped content, and
+/// each of [_neverExported] that it exports.
+List<String> repositoryLayerLeaks(String text) => [
+  ...publicLayerNames(text),
+  for (final name in _layerExports(text))
+    if (_neverExported.contains(name)) 'export $name',
+];
 
 Map<String, String> _lib() => {
   for (final f in Directory('lib').listSync(recursive: true).whereType<File>())
@@ -214,6 +267,151 @@ void main() {
         '/// The LocalDatabase database is private.\n'
         'Editor(this._database, this._content);',
       ),
+      isEmpty,
+    );
+  });
+
+  test('no file of lib/data/repositories gives the layer or the shipped '
+      'content by a public name, or exports the database or its refusals '
+      '(decision D48 (a)): every repository keeps them private, as the '
+      'editor of the levels does', () {
+    final repositories = {
+      for (final MapEntry(:key, :value) in _lib().entries)
+        if (key.startsWith('lib/data/repositories/')) key: value,
+    };
+    // Every file of the folder, a new one included, is read.
+    expect(
+      repositories.keys,
+      containsAll([
+        'lib/data/repositories/units_repository.dart',
+        'lib/data/repositories/diver_settings_repository.dart',
+        'lib/data/repositories/catalogue_repository.dart',
+        'lib/data/repositories/current_cell_types.dart',
+        'lib/data/repositories/level_editor.dart',
+        'lib/data/repositories/run_starter.dart',
+        'lib/data/repositories/run_closer.dart',
+      ]),
+    );
+    for (final MapEntry(key: path, value: text) in repositories.entries) {
+      expect(repositoryLayerLeaks(text), isEmpty, reason: path);
+    }
+    // The classes that keep the layer are seen keeping it, under a private
+    // name.
+    for (final file in [
+      'units_repository',
+      'diver_settings_repository',
+      'catalogue_repository',
+      'current_cell_types',
+      'run_starter',
+      'run_closer',
+    ]) {
+      final text = repositories['lib/data/repositories/$file.dart']!;
+      expect(_layerTyped.hasMatch(_code(text)), isTrue, reason: file);
+    }
+    // The public fields that the review of the units and the cells read
+    // (M1) are seen; an export of the database or of a refusal of the
+    // layer is seen; what the repositories export of the layer today is
+    // not.
+    for (final text in [
+      'final db.LocalDatabase database;',
+      'final ShippedContent content;',
+      'Future<ShippedContent> get content async => _content;',
+      "export '../db/local_database.dart' show DataChange, LocalDatabase;",
+      "export '../db/local_database.dart' show Refusal;",
+      "export '../db/local_database.dart'\n    show RefusalException;",
+      "export '../db/local_database.dart' show ConstraintViolationException;",
+    ]) {
+      expect(repositoryLayerLeaks(text), isNotEmpty, reason: text);
+    }
+    expect(
+      repositoryLayerLeaks(
+        "export '../db/local_database.dart'\n"
+        '    show DataArea, DataChange, NewCell, UnitCorrection;\n'
+        'const R({required this._database, required this._content});\n'
+        'final db.LocalDatabase _database;\n'
+        'final ShippedContent _content;',
+      ),
+      isEmpty,
+    );
+  });
+
+  test('no file of lib/ui, lib/navigation or lib/widgets names an '
+      'implementation of a repository or the opened data (decision D48 '
+      '(a)): the probes e, f and g of the review of the units and the cells '
+      'and the probe of the editor are refused', () {
+    expect(screenImplementationNames(_lib()), isEmpty);
+    // The probes, as the reviewers wrote them under lib/ui. Each is refused
+    // here; e and g also no longer compile, since the fields they read are
+    // private, which the analysis of tools/check.sh refuses.
+    final probes = {
+      // Review of the units and the cells, probe e.
+      'lib/ui/zzprobe/probe_e_units_cast.dart':
+          "import '../../data/repositories/diver_settings_repository.dart';\n"
+          "import '../../data/repositories/units_repository.dart';\n"
+          "import '../../startup/application_data.dart';\n"
+          'Future<void> probeE(DiverData data) async {\n'
+          '  final units = await data.units();\n'
+          '  final layer = (units as DatabaseUnitsRepository).database;\n'
+          '  await layer.cancelRun(1);\n'
+          '  final settings = await data.diverSettings();\n'
+          '  await (settings as DatabaseDiverSettingsRepository)'
+          '.database.deleteUnit(1);\n'
+          '}\n'
+          'Object probeE2(UnitsRepository u) =>'
+          ' (u as DatabaseUnitsRepository).content;\n',
+      // Review of the units and the cells, probe f: the opened data.
+      'lib/ui/zzprobe/probe_f_open.dart':
+          "import '../../startup/application_data.dart';\n"
+          'Future<void> probeF(DiverData data) async {\n'
+          '  final opened = await (data as DatabaseApplicationData).open();\n'
+          '  await opened.database.cancelRun(1);\n'
+          '}\n',
+      // Review of the units and the cells, probe g.
+      'lib/navigation/zzprobe/probe_g_others.dart':
+          "import '../../data/repositories/catalogue_repository.dart';\n"
+          "import '../../data/repositories/current_cell_types.dart';\n"
+          "import '../../startup/application_data.dart';\n"
+          'Future<void> probeG(ApplicationData app, CellRulesData rules) '
+          'async {\n'
+          '  final c = await app.catalogue();\n'
+          '  await (c as DatabaseCatalogueRepository).database.cancelRun(1);\n'
+          '  final t = await rules.currentCellTypes();\n'
+          '  await (t as DatabaseCurrentCellTypes).database.deleteUnit(1);\n'
+          '}\n',
+      // Review of the editor, S1: an editor built over a shipped content
+      // that the screen chooses.
+      'lib/widgets/zzprobe/probe_e_cast.dart':
+          "import '../../data/repositories/level_editor.dart';\n"
+          "import '../../startup/application_data.dart';\n"
+          'Future<LevelEditor> probe(DiverData data, Object content) async {\n'
+          '  final opened = await (data as DatabaseApplicationData).open();\n'
+          '  return DatabaseLevelEditor(opened.database, opened.content);\n'
+          '}\n',
+      // The type of the opened data alone.
+      'lib/ui/x.dart': 'void f(OpenedData o) {}',
+    };
+    for (final MapEntry(key: path, value: text) in probes.entries) {
+      expect(
+        screenImplementationNames({path: text}),
+        hasLength(1),
+        reason: path,
+      );
+    }
+    // The interfaces, a name in a comment, and the code that is not a
+    // screen are not refused; nor are the classes that start and close a
+    // run, which milestone M5 decides.
+    expect(
+      screenImplementationNames({
+        'lib/ui/x.dart':
+            'Future<void> f(DiverData d, UnitsRepository u, LevelEditor e,\n'
+            '    DiverSettingsRepository s, CatalogueRepository c,\n'
+            '    CurrentCellTypes t, RunStarter r, RunCloser k) async {}\n'
+            '/// Not a DatabaseUnitsRepository.\n'
+            '// nor OpenedData\n'
+            '/* DatabaseApplicationData */',
+        'lib/startup/x.dart': 'OpenedData? o; DatabaseApplicationData? d;',
+        'lib/data/repositories/x.dart': 'DatabaseUnitsRepository? u;',
+      }),
       isEmpty,
     );
   });

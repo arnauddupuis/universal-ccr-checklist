@@ -93,21 +93,21 @@ abstract interface class DiverSettingsRepository {
 class DatabaseDiverSettingsRepository implements DiverSettingsRepository {
   /// The settings of [database].
   const DatabaseDiverSettingsRepository({
-    required this.database,
-    required this.units,
+    required this._database,
+    required this._units,
   });
 
   /// Where the settings are.
-  final db.LocalDatabase database;
+  final db.LocalDatabase _database;
 
   /// The units, as the screens name them.
-  final UnitsRepository units;
+  final UnitsRepository _units;
 
   @override
   Future<DiverSettingsView> read() async {
-    final settings = await database.diverSettings();
-    final choosable = await units.currentUnits();
-    final defaultId = (await database.defaultUnit())?.id;
+    final settings = await _database.diverSettings();
+    final choosable = await _units.currentUnits();
+    final defaultId = (await _database.defaultUnit())?.id;
     return DiverSettingsView(
       name: settings.diverName,
       measurementSystem: settings.measurementSystem,
@@ -120,7 +120,7 @@ class DatabaseDiverSettingsRepository implements DiverSettingsRepository {
   @override
   Future<void> setName(String? name) async {
     try {
-      await database.setDiverName(
+      await _database.setDiverName(
         name == null || name.trim().isEmpty ? null : name,
       );
     } on ArgumentError catch (e) {
@@ -133,21 +133,21 @@ class DatabaseDiverSettingsRepository implements DiverSettingsRepository {
 
   @override
   Future<void> setMeasurementSystem(db.MeasurementSystem system) =>
-      database.setMeasurementSystem(system);
+      _database.setMeasurementSystem(system);
 
   @override
   Future<void> chooseDefaultUnit(int? unitId) async {
     Future<void> write() =>
-        withDiverRefusals(() => database.chooseDefaultUnit(unitId));
+        withDiverRefusals(() => _database.chooseDefaultUnit(unitId));
     if (unitId == null) return write();
     return withRowOf(
       DiverRowKind.unit,
       unitId,
-      () async => await database.unit(unitId) != null,
+      () async => await _database.unit(unitId) != null,
       write,
     );
   }
 
   @override
-  Stream<db.DataChange> changes() => database.changes();
+  Stream<db.DataChange> changes() => _database.changes();
 }

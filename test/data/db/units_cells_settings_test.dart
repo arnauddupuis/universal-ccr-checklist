@@ -1208,6 +1208,35 @@ void main() {
       );
       expect(await db.cell(s.cellId), isNotNull);
     });
+
+    test('a checklist in progress on another unit does not stop the deletion '
+        'of a cell: only a checklist in progress on its own unit does '
+        '(decisions D45 (i), D48 (b))', () async {
+      final dir = testFolder();
+      final db = await openIn(dir);
+      addTearDown(db.close);
+      final s = await seed(db);
+      final file = databaseFile(dir);
+      final other = await _secondUnit(db, s);
+      final mistake = await db.addCell(
+        NewCell(unitId: other, cellTypeId: s.cellTypeId, position: 1),
+      );
+      await startInventedRun(db, s);
+      // The cell of the unit of the checklist: refused.
+      final before = _everyRow(file);
+      await expectLater(
+        db.deleteCell(s.cellId),
+        _refused(Refusal.runInProgress),
+      );
+      expect(_everyRow(file), before);
+      // The cell of the other unit: kept, and the checklist in progress is
+      // as it was.
+      final runRows = _rowsOf(file, _runTables);
+      await db.deleteCell(mistake);
+      expect(await db.cell(mistake), isNull);
+      expect(await db.cell(s.cellId), isNotNull);
+      expect(_rowsOf(file, _runTables), runRows);
+    });
   });
 
   group('the memory of the cell notifications (decision D40 (l))', () {

@@ -251,6 +251,28 @@ abstract interface class LevelEditor {
   Stream<DataChange> changes();
 }
 
+/// The quantity and the unit of a level, from the words [quantity] and
+/// [unit] that its row holds. A word that the format does not know throws a
+/// [StateError]: an error of the program (a level that the decoder of the
+/// shipped files would not let through), never a refusal of the diver's
+/// number, and never a reason to skip the test of a whole count that the
+/// rules use (decision D48 (c)).
+(format.Quantity, format.FormatUnit) knownQuantityAndUnit(
+  String quantity,
+  String unit,
+) {
+  final known = format.Quantity.values
+      .where((q) => q.wire == quantity)
+      .firstOrNull;
+  final knownUnit = format.FormatUnit.values
+      .where((u) => u.wire == unit)
+      .firstOrNull;
+  if (known == null || knownUnit == null) {
+    throw StateError('a level of a quantity or a unit that is not known');
+  }
+  return (known, knownUnit);
+}
+
 /// The [LevelEditor] over a database and the content that the installed
 /// application ships. Both stay private: nothing of this class gives them.
 final class DatabaseLevelEditor implements LevelEditor {
@@ -282,15 +304,8 @@ final class DatabaseLevelEditor implements LevelEditor {
     if (!isFormatDecimal(number)) {
       throw const DiverRefusedException(DiverRefusal.numberNotStorable);
     }
-    final quantity = format.Quantity.values
-        .where((q) => q.wire == shipped.quantity)
-        .firstOrNull;
-    final unit = format.FormatUnit.values
-        .where((u) => u.wire == limit.unit)
-        .firstOrNull;
-    if (quantity != null &&
-        unit != null &&
-        isNotWholeCalendarCount(quantity, unit, number)) {
+    final (quantity, unit) = knownQuantityAndUnit(shipped.quantity, limit.unit);
+    if (isNotWholeCalendarCount(quantity, unit, number)) {
       throw const DiverRefusedException(DiverRefusal.notWholeCount);
     }
     await _write(

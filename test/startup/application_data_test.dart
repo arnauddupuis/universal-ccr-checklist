@@ -143,19 +143,35 @@ void main() {
     );
     expect(stored.edited, isTrue);
     expect((stored.limit as BoundLevel).value, number);
-    final repository = units as DatabaseUnitsRepository;
-    expect(identical(repository.database, opened.database), isTrue);
-    expect(identical(repository.content, opened.content), isTrue);
-    expect(identical(repository.cellTypes, opened.currentCellTypes), isTrue);
-    final settingsRepository = settings as DatabaseDiverSettingsRepository;
-    expect(identical(settingsRepository.database, opened.database), isTrue);
-    expect(identical(settingsRepository.units, units), isTrue);
+    // The units and the settings keep the database and the content private
+    // too (decision D48 (a)): they are seen at work on the opened ones. The
+    // cell types offered are the rows of the opened database, in the order
+    // of the content of this start.
+    expect(units, isA<DatabaseUnitsRepository>());
+    expect(settings, isA<DatabaseDiverSettingsRepository>());
+    final typeRows = {
+      for (final t in await opened.database.cellTypes()) t.typeKey: t.id,
+    };
+    expect(
+      [for (final t in await units.cellTypesOffered()) (t.typeKey, t.id)],
+      [
+        for (final t in opened.content.cellTypes.cellTypes)
+          if (typeRows[t.id] case final id?) (t.id, id),
+      ],
+    );
+    expect(await units.cellTypesOffered(), isNotEmpty);
     // A new file: no unit, no setting.
     final read = await settings.read();
     expect(read.name, isNull);
     expect(read.measurementSystem, isNull);
     expect(read.choosableUnits, isEmpty);
     expect((await units.unitsToday(CalendarDate(2026, 1, 2))).units, isEmpty);
+    // The settings write in the opened database. TEST FIXTURE: a name.
+    await settings.setName('Test fixture name');
+    expect(
+      (await opened.database.diverSettings()).diverName,
+      'Test fixture name',
+    );
 
     final failing = _data(_NoFolders(), inventedFiles(), RecordingLog());
     await expectLater(

@@ -26,7 +26,11 @@ import 'package:universal_ccr_checklist/data/seeding/seeding.dart'
 import 'package:universal_ccr_checklist/data/seeding/shipped_content.dart';
 import 'package:universal_ccr_checklist/rules/calendar.dart' show CalendarCount;
 import 'package:universal_ccr_checklist/rules/cell_age.dart'
-    show isNotWholeCalendarCount;
+    show AgeDated, ageLimitDates, isNotWholeCalendarCount, judgeCellAge;
+import 'package:universal_ccr_checklist/rules/judgement.dart'
+    show Because, NotJudgedReason;
+import 'package:universal_ccr_checklist/rules/run_input.dart'
+    show MonthDate, RunCell;
 
 import '../db/support.dart'
     show databaseFile, openIn, shippedAsStored, testFolder;
@@ -787,6 +791,160 @@ void main() {
         ((await levelOf(s.db, 'cell-types.LV1')).limit as BoundLevel).value,
         ExactDecimal.parse('9.5'),
       );
+    });
+
+    test(
+      'a level of 12.0 months and of 1.0 year is judged and dated by the '
+      'rules exactly as 12 and 1, never "not a whole count": the rules and '
+      'the editor use one test of a whole count (decision D48 (c))',
+      () async {
+        final s = await _seed();
+        // LV2 is counted in months from the installation on every cell type,
+        // LV5 in years from the manufacture on CT1 (the invented file).
+        final lv2 = await levelOf(s.db, 'cell-types.LV2');
+        final lv5 = await levelOf(s.db, 'cell-types.LV5');
+        expect((lv2.limit as BoundLevel).unit, format.FormatUnit.months.wire);
+        expect((lv5.limit as BoundLevel).unit, format.FormatUnit.years.wire);
+
+        /// The text of the cell types file that a run freezes once the editor
+        /// took [months] for LV2 and [years] for LV5.
+        Future<String> frozenWith(String months, String years) async {
+          await s.editor.editNumber(lv2.id!, ExactDecimal.parse(months));
+          await s.editor.editNumber(lv5.id!, ExactDecimal.parse(years));
+          final run = await s.start();
+          final text = (await s.db.run(run))!.cellTypesJson;
+          await s.db.cancelRun(run);
+          return text;
+        }
+
+        // TEST FIXTURES: invented numbers, written with and without a zero
+        // decimal. The editor takes 12.0 and 1.0, and a run freezes them as
+        // the file writes a number, without the zero decimal: the copy is the
+        // copy of 12 and 1.
+        final frozenText = await frozenWith('12.0', '1.0');
+        expect(await frozenWith('12', '1'), frozenText);
+        final whole = decodeCellTypesFileText(frozenText).file!;
+
+        // The rules are given the levels with the zero decimal, as the format
+        // model holds them in memory.
+        format.CellTypesFile withNumbers(Map<String, String> numbers) =>
+            format.CellTypesFile(
+              defaultLanguage: whole.defaultLanguage,
+              sheet: whole.sheet,
+              version: whole.version,
+              cellTypes: whole.cellTypes,
+              definitions: whole.definitions,
+              generalRules: whole.generalRules,
+              levels: [
+                for (final l in whole.levels)
+                  if ((numbers[l.id], l.limit) case (
+                    final String n,
+                    final format.BoundLimit b,
+                  ))
+                    format.CellLevel(
+                      id: l.id,
+                      cellType: l.cellType,
+                      quantity: l.quantity,
+                      questions: l.questions,
+                      limit: format.BoundLimit(
+                        level: b.level,
+                        side: b.side,
+                        numberRaises: b.numberRaises,
+                        number: Known(ExactDecimal.parse(n)),
+                        unit: b.unit,
+                        printed: b.printed,
+                        hardware: b.hardware,
+                        sources: b.sources,
+                      ),
+                    )
+                  else
+                    l,
+              ],
+            );
+        final decimals = withNumbers({
+          'cell-types.LV2': '12.0',
+          'cell-types.LV5': '1.0',
+        });
+        for (final (key, number) in [
+          ('cell-types.LV2', '12.0'),
+          ('cell-types.LV5', '1.0'),
+        ]) {
+          final bound =
+              decimals.levels.singleWhere((l) => l.id == key).limit
+                  as format.BoundLimit;
+          expect(
+            (bound.number as Known<ExactDecimal>).value.toString(),
+            number,
+          );
+        }
+
+        // TEST FIXTURES: an invented cell of the type CT1, and invented days
+        // on each side of its limits.
+        final cell = RunCell(
+          cellId: 1,
+          position: 1,
+          installationDate: CalendarDate(2024, 1, 15),
+          manufacture: MonthDate(2023, 6),
+        );
+        const typeKey = 'cell-types.CT1';
+        const notWhole = Because(NotJudgedReason.notWholeCalendarCount);
+        var warned = 0;
+        for (final day in [
+          CalendarDate(2024, 2, 1),
+          CalendarDate(2024, 7, 1),
+          CalendarDate(2025, 1, 14),
+          CalendarDate(2025, 1, 15),
+          CalendarDate(2025, 1, 16),
+          CalendarDate(2025, 8, 1),
+        ]) {
+          final judged = judgeCellAge(cell, typeKey, decimals, day);
+          expect(
+            judged,
+            judgeCellAge(cell, typeKey, whole, day),
+            reason: '$day',
+          );
+          expect(
+            [for (final n in judged.notJudged) n.why],
+            isNot(contains(notWhole)),
+            reason: '$day',
+          );
+          warned += judged.warnings.length;
+        }
+        // The levels are reached on some of these days: the comparison is not
+        // between two empty judgements.
+        expect(warned, greaterThan(0));
+
+        final dates = ageLimitDates(cell, typeKey, decimals);
+        expect(dates, ageLimitDates(cell, typeKey, whole));
+        expect(dates.notDated, isNull);
+        expect({
+          for (final l in dates.limits)
+            if (l.schedule is AgeDated) l.levelKey,
+        }, containsAll(['cell-types.LV2', 'cell-types.LV5']));
+      },
+    );
+
+    test('a quantity or a unit word that the editor does not know is an '
+        'error of the program, never a refusal, and never a reason to skip '
+        'the test of a whole count (decision D48 (c))', () {
+      expect(
+        knownQuantityAndUnit(
+          format.Quantity.ageFromInstallation.wire,
+          format.FormatUnit.months.wire,
+        ),
+        (format.Quantity.ageFromInstallation, format.FormatUnit.months),
+      );
+      // TEST FIXTURES: invented words.
+      for (final (quantity, unit) in [
+        ('inventedQuantity', format.FormatUnit.months.wire),
+        (format.Quantity.ageFromInstallation.wire, 'inventedUnit'),
+      ]) {
+        expect(
+          () => knownQuantityAndUnit(quantity, unit),
+          throwsStateError,
+          reason: '$quantity $unit',
+        );
+      }
     });
 
     test('the limit of a part (the linearity) is given as the shipped file '

@@ -383,6 +383,13 @@ final class CellTypeChoice extends FormatValue {
 /// row the screen named is gone (deleted meanwhile): the screen reads again
 /// (decision D45 (f)); the reads [unit] and [cell] give null instead. A
 /// `LocalDatabaseException` is a failure of the database.
+///
+/// The number of a deleted cell or unit can be given again to the next cell
+/// or unit created (decision D48 (d): the closed schema of version 2 counts
+/// them so; version 3 will not). A screen that kept the number of a deleted
+/// cell could then write on the new one, and no [DiverRowGoneException]
+/// would come. So a screen reads again on [changes] and keeps no number of a
+/// cell or a unit across a deletion.
 abstract interface class UnitsRepository {
   /// The home screen on [today]: every unit that is not archived, by
   /// identifier, with its installed cells (those with no removal date)
@@ -576,21 +583,21 @@ abstract interface class UnitsRepository {
 class DatabaseUnitsRepository implements UnitsRepository {
   /// The repository over [database].
   const DatabaseUnitsRepository({
-    required this.database,
-    required this.content,
-    required this.cellTypes,
+    required this._database,
+    required this._content,
+    required this._cellTypes,
   });
 
   /// Where the units and the cells are.
-  final db.LocalDatabase database;
+  final db.LocalDatabase _database;
 
   /// The shipped files of this start: the names and kinds of the cell
   /// types, and the shared files a model body is read with.
-  final ShippedContent content;
+  final ShippedContent _content;
 
   /// The cell types file as it applies now, read again at each read: the
   /// one file that judges a cell outside a run.
-  final CurrentCellTypes cellTypes;
+  final CurrentCellTypes _cellTypes;
 
   // ------------------------------------------------------------- the reads
 
@@ -598,10 +605,10 @@ class DatabaseUnitsRepository implements UnitsRepository {
   Future<HomeUnits> unitsToday(CalendarDate today) async {
     final reading = await _Reading.start(this);
     final units = [
-      for (final u in await database.units())
+      for (final u in await _database.units())
         if (!u.archived) await _unitToday(u, reading, today),
     ];
-    return HomeUnits(units, defaultUnitId: (await database.defaultUnit())?.id);
+    return HomeUnits(units, defaultUnitId: (await _database.defaultUnit())?.id);
   }
 
   @override
@@ -613,24 +620,24 @@ class DatabaseUnitsRepository implements UnitsRepository {
   Future<List<UnitSummary>> _summaries({required bool archived}) async {
     final reading = _Reading(this);
     return [
-      for (final u in await database.units())
+      for (final u in await _database.units())
         if (u.archived == archived) await reading.summary(u),
     ];
   }
 
   @override
   Future<UnitDetail?> unit(int unitId, CalendarDate today) async {
-    final row = await database.unit(unitId);
+    final row = await _database.unit(unitId);
     if (row == null) return null;
     final reading = await _Reading.start(this);
     final model = await reading.model(row.modelId);
     final file = await reading.modelFile(row.modelId);
-    final inProgress = await database.runInProgress();
-    final runs = await database.runsOf(unitId);
+    final inProgress = await _database.runInProgress();
+    final runs = await _database.runsOf(unitId);
     return UnitDetail(
       today: await _unitToday(row, reading, today),
       removedCells: [
-        for (final c in await database.cellsOf(unitId))
+        for (final c in await _database.cellsOf(unitId))
           if (c.removalDate != null) reading.view(c),
       ],
       checklistInProgress: inProgress?.unitId == unitId,
@@ -647,9 +654,9 @@ class DatabaseUnitsRepository implements UnitsRepository {
 
   @override
   Future<CellDetail?> cell(int cellId, CalendarDate today) async {
-    final row = await database.cell(cellId);
+    final row = await _database.cell(cellId);
     if (row == null) return null;
-    final unit = await database.unit(row.unitId);
+    final unit = await _database.unit(row.unitId);
     if (unit == null) return null;
     final reading = await _Reading.start(this);
     final view = reading.view(row);
@@ -673,11 +680,11 @@ class DatabaseUnitsRepository implements UnitsRepository {
   @override
   Future<List<CellTypeChoice>> cellTypesOffered() async {
     final stored = {
-      for (final t in await database.cellTypes())
+      for (final t in await _database.cellTypes())
         if (!t.retired) t.typeKey: t,
     };
     return [
-      for (final t in content.cellTypes.cellTypes)
+      for (final t in _content.cellTypes.cellTypes)
         if (stored[t.id] case final row?)
           CellTypeChoice(id: row.id, typeKey: t.id, name: t.name, kind: t.kind),
     ];
@@ -689,7 +696,7 @@ class DatabaseUnitsRepository implements UnitsRepository {
     CalendarDate today,
   ) async {
     final installed = [
-      for (final c in await database.cellsOf(unit.id))
+      for (final c in await _database.cellsOf(unit.id))
         if (c.removalDate == null) c,
     ];
     var last = unit.cellCount;
@@ -770,7 +777,7 @@ class DatabaseUnitsRepository implements UnitsRepository {
     Set<String> hardwareOptions = const {},
   }) async {
     final model =
-        await database.model(modelId) ??
+        await _database.model(modelId) ??
         (throw DiverRowGoneException(DiverRowKind.model, modelId));
     if (model.retired) _refuse(DiverRefusal.modelRetired);
     _checkUnitFields(
@@ -780,7 +787,7 @@ class DatabaseUnitsRepository implements UnitsRepository {
       hardwareOptions: hardwareOptions,
     );
     return _unitWrite(
-      () => database.addUnit(
+      () => _database.addUnit(
         db.NewUnit(
           modelId: modelId,
           name: name,
@@ -794,12 +801,12 @@ class DatabaseUnitsRepository implements UnitsRepository {
   @override
   Future<void> correctUnit(int unitId, db.UnitCorrection correction) async {
     final unit =
-        await database.unit(unitId) ??
+        await _database.unit(unitId) ??
         (throw DiverRowGoneException(DiverRowKind.unit, unitId));
     // A unit always has its model (a foreign key, and no model is ever
     // deleted): a missing one is a broken file, not a row deleted meanwhile.
     final model =
-        await database.model(unit.modelId) ??
+        await _database.model(unit.modelId) ??
         (throw StateError('no model ${unit.modelId}'));
     _checkUnitFields(
       model,
@@ -809,32 +816,32 @@ class DatabaseUnitsRepository implements UnitsRepository {
     );
     await _ofUnit(
       unitId,
-      () => _unitWrite(() => database.correctUnit(unitId, correction)),
+      () => _unitWrite(() => _database.correctUnit(unitId, correction)),
     );
   }
 
   @override
   Future<void> deleteUnit(int unitId) => _ofUnit(
     unitId,
-    () => withDiverRefusals(() => database.deleteUnit(unitId)),
+    () => withDiverRefusals(() => _database.deleteUnit(unitId)),
   );
 
   @override
   Future<void> archiveUnit(int unitId, CalendarDate date) => _ofUnit(
     unitId,
-    () => withDiverRefusals(() => database.archiveUnit(unitId, date)),
+    () => withDiverRefusals(() => _database.archiveUnit(unitId, date)),
   );
 
   @override
   Future<void> unarchiveUnit(int unitId) => _ofUnit(
     unitId,
-    () => withDiverRefusals(() => database.unarchiveUnit(unitId)),
+    () => withDiverRefusals(() => _database.unarchiveUnit(unitId)),
   );
 
   @override
   Future<int> addCell(db.NewCell cell) async {
     final unit =
-        await database.unit(cell.unitId) ??
+        await _database.unit(cell.unitId) ??
         (throw DiverRowGoneException(DiverRowKind.unit, cell.unitId));
     await _checkOffered(cell.cellTypeId);
     if (cell.position < 1 || cell.position > unit.cellCount) {
@@ -842,7 +849,7 @@ class DatabaseUnitsRepository implements UnitsRepository {
     }
     return _ofUnit(
       cell.unitId,
-      () => withDiverRefusals(() => database.addCell(cell)),
+      () => withDiverRefusals(() => _database.addCell(cell)),
     );
   }
 
@@ -855,7 +862,7 @@ class DatabaseUnitsRepository implements UnitsRepository {
     required CalendarDate? installationDate,
   }) async {
     final cell =
-        await database.cell(cellId) ??
+        await _database.cell(cellId) ??
         (throw DiverRowGoneException(DiverRowKind.cell, cellId));
     if (cell.cellTypeId != cellTypeId) await _checkOffered(cellTypeId);
     // A position below 1 is one that no unit has: refused as the other
@@ -865,7 +872,7 @@ class DatabaseUnitsRepository implements UnitsRepository {
     await _ofCell(
       cellId,
       () => withDiverRefusals(
-        () => database.correctCell(
+        () => _database.correctCell(
           cellId,
           cellTypeId: cellTypeId,
           position: position,
@@ -881,10 +888,10 @@ class DatabaseUnitsRepository implements UnitsRepository {
     int cellId,
     CalendarDate newInstallationDate,
   ) async {
-    if (await database.cell(cellId) == null) {
+    if (await _database.cell(cellId) == null) {
       throw DiverRowGoneException(DiverRowKind.cell, cellId);
     }
-    return database.closedRunsWithValuesOfCellBefore(
+    return _database.closedRunsWithValuesOfCellBefore(
       cellId,
       newInstallationDate,
     );
@@ -893,19 +900,19 @@ class DatabaseUnitsRepository implements UnitsRepository {
   @override
   Future<void> setRemovalDate(int cellId, CalendarDate date) => _ofCell(
     cellId,
-    () => withDiverRefusals(() => database.setCellRemovalDate(cellId, date)),
+    () => withDiverRefusals(() => _database.setCellRemovalDate(cellId, date)),
   );
 
   @override
   Future<void> clearRemovalDate(int cellId) => _ofCell(
     cellId,
-    () => withDiverRefusals(() => database.clearCellRemovalDate(cellId)),
+    () => withDiverRefusals(() => _database.clearCellRemovalDate(cellId)),
   );
 
   @override
   Future<void> deleteCell(int cellId) => _ofCell(
     cellId,
-    () => withDiverRefusals(() => database.deleteCell(cellId)),
+    () => withDiverRefusals(() => _database.deleteCell(cellId)),
   );
 
   @override
@@ -920,7 +927,7 @@ class DatabaseUnitsRepository implements UnitsRepository {
     return _ofUnit(
       unitId,
       () => withDiverRefusals(
-        () => database.changeCell(
+        () => _database.changeCell(
           unitId,
           position,
           cellTypeId: cellTypeId,
@@ -932,7 +939,7 @@ class DatabaseUnitsRepository implements UnitsRepository {
   }
 
   @override
-  Stream<db.DataChange> changes() => database.changes();
+  Stream<db.DataChange> changes() => _database.changes();
 
   // ------------------------------------------------------------- private
 
@@ -941,7 +948,7 @@ class DatabaseUnitsRepository implements UnitsRepository {
   Future<T> _ofUnit<T>(int unitId, Future<T> Function() write) => withRowOf(
     DiverRowKind.unit,
     unitId,
-    () async => await database.unit(unitId) != null,
+    () async => await _database.unit(unitId) != null,
     write,
   );
 
@@ -949,7 +956,7 @@ class DatabaseUnitsRepository implements UnitsRepository {
   Future<T> _ofCell<T>(int cellId, Future<T> Function() write) => withRowOf(
     DiverRowKind.cell,
     cellId,
-    () async => await database.cell(cellId) != null,
+    () async => await _database.cell(cellId) != null,
     write,
   );
 
@@ -987,12 +994,12 @@ class DatabaseUnitsRepository implements UnitsRepository {
   /// Refuses a cell type that is retired, or that the installed
   /// application does not ship.
   Future<void> _checkOffered(int cellTypeId) async {
-    final row = (await database.cellTypes())
+    final row = (await _database.cellTypes())
         .where((t) => t.id == cellTypeId)
         .firstOrNull;
     if (row == null ||
         row.retired ||
-        !content.cellTypes.cellTypes.any((t) => t.id == row.typeKey)) {
+        !_content.cellTypes.cellTypes.any((t) => t.id == row.typeKey)) {
       _refuse(DiverRefusal.cellTypeNotOffered);
     }
   }
@@ -1021,10 +1028,10 @@ class _Reading {
   static Future<_Reading> start(DatabaseUnitsRepository repository) async {
     final reading = _Reading(repository);
     reading._types = {
-      for (final t in await repository.database.cellTypes()) t.id: t,
+      for (final t in await repository._database.cellTypes()) t.id: t,
     };
     try {
-      reading.fileNow = await repository.cellTypes.asTheyApplyNow();
+      reading.fileNow = await repository._cellTypes.asTheyApplyNow();
     } on FrozenCopiesException {
       // The file cannot be built: each cell is "could not be judged",
       // never "no warning" (decision D43 (n)).
@@ -1044,9 +1051,9 @@ class _Reading {
   final Map<int, db.ModelRow> _models = {};
   final Map<int, ModelFile?> _files = {};
 
-  db.LocalDatabase get _database => repository.database;
+  db.LocalDatabase get _database => repository._database;
 
-  ShippedContent get _content => repository.content;
+  ShippedContent get _content => repository._content;
 
   /// The type key of the cell type [id]. A cell always has its type (a
   /// foreign key, and no cell type is ever deleted): a [StateError] here is

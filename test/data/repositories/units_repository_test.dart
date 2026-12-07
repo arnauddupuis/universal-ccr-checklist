@@ -1523,6 +1523,26 @@ void main() {
       expect(await fx.database.cell(spare), isNull);
     });
 
+    test('a checklist in progress on another unit does not stop the '
+        'deletion of a cell: only a checklist in progress on its own unit '
+        'does (decision D48 (b))', () async {
+      final fx = await _open(trialFiles());
+      final busy = await fx.unit();
+      final busyCell = await fx.cell(busy, 1);
+      final other = await fx.unit(name: 'Invented other');
+      final mistake = await fx.cell(other, 1);
+      await fx.start(busy);
+      await _refused(
+        fx,
+        () => fx.units.deleteCell(busyCell),
+        DiverRefusal.runInProgress,
+      );
+      await fx.units.deleteCell(mistake);
+      expect(await fx.database.cell(mistake), isNull);
+      expect(await fx.database.cell(busyCell), isNotNull);
+      expect(await fx.units.cell(mistake, _today), isNull);
+    });
+
     test('a change of cell made by mistake is undone: the new cell deleted, '
         'then the removal date of the old one cleared; the unit is as before '
         'the change', () async {
@@ -1558,9 +1578,17 @@ void main() {
       final unit = await fx.unit();
       final cell = await fx.cell(unit, 1, installed: CalendarDate(2024, 1, 15));
       final ct21 = await fx.type('cell-types.CT21');
+      // A second cell first: the unit and the cell that are gone have
+      // different numbers, so that a check of one kind of row cannot read
+      // the other (decision D48 (b)); a cell that is there has the number
+      // of the unit that is gone.
+      await fx.cell(unit, 2);
       final goneUnit = await fx.unit(name: 'Invented gone');
       final goneCell = await fx.cell(goneUnit, 1);
       await fx.units.deleteUnit(goneUnit);
+      expect(goneCell, isNot(goneUnit));
+      expect(await fx.database.cell(goneUnit), isNotNull);
+      expect(await fx.database.unit(goneCell), isNull);
       final model = await fx.model('trial');
       final before = await fx.snapshot();
       final unitGone = DiverRowGoneException(DiverRowKind.unit, goneUnit);

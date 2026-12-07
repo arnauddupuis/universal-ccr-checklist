@@ -127,13 +127,13 @@ abstract interface class CatalogueRepository {
 class DatabaseCatalogueRepository implements CatalogueRepository {
   /// The catalogue of [database].
   DatabaseCatalogueRepository({
-    required this.database,
+    required this._database,
     required this.cellTypes,
     required this.appTexts,
   });
 
   /// Where the rows are read.
-  final LocalDatabase database;
+  final LocalDatabase _database;
 
   /// The shipped cell types file.
   final CellTypesFile cellTypes;
@@ -144,14 +144,14 @@ class DatabaseCatalogueRepository implements CatalogueRepository {
   @override
   Future<List<CatalogueModel>> shippedModels() async {
     final models = [
-      for (final m in await database.models())
+      for (final m in await _database.models())
         if (m.origin == Origin.shipped && !m.retired) m,
     ]..sort((a, b) => a.modelKey.compareTo(b.modelKey));
     final result = <CatalogueModel>[];
     final decoded = <String, ModelFile>{};
     for (final model in models) {
       final definitions = [
-        for (final d in await database.definitionsOf(model.id))
+        for (final d in await _database.definitionsOf(model.id))
           if (d.origin == Origin.shipped && !d.retired) d,
       ];
       ModelFile? file;
