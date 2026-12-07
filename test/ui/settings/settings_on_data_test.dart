@@ -10,6 +10,8 @@ import 'package:material_ui/material_ui.dart' show RadioGroup, TextField;
 import 'package:provider/provider.dart';
 import 'package:universal_ccr_checklist/data/repositories/diver_settings_repository.dart'
     show MeasurementSystem;
+import 'package:universal_ccr_checklist/data/repositories/units_repository.dart'
+    show CalendarDate;
 import 'package:universal_ccr_checklist/data/seeding/shipped_content.dart';
 import 'package:universal_ccr_checklist/l10n/app_localizations.dart';
 import 'package:universal_ccr_checklist/startup/application_data.dart';
@@ -176,6 +178,61 @@ void main() {
     );
     expect(find.byKey(const Key('settingsDefaultNoneChosen')), findsNothing);
     expect(find.byType(HomeScreen, skipOffstage: false), findsOneWidget);
+    await _stop(tester, data);
+  });
+
+  testWidgets('CHK-01b, "its owned CCR units": the row of the archived units '
+      'follows each archive and each bring back, with no row when none is '
+      'archived (decision D44 (j)). $_sentence', (tester) async {
+    final location = TemporaryDatabaseLocation(temporaryFolder());
+    final data = await _start(tester, location);
+    final units = (await tester.runAsync(data.units))!;
+    final ids = await tester.runAsync(() async {
+      final models = await (await data.catalogue()).shippedModels();
+      final model = models.firstWhere((m) => m.cellsByDefault != null);
+      return [
+        for (final name in ['Fixture unit one', 'Fixture unit two'])
+          await units.addUnit(
+            modelId: model.modelId!,
+            name: name,
+            cellCount: model.cellsByDefault!,
+          ),
+      ];
+    });
+    await _settle(tester);
+    final row = find.byKey(const Key('settingsArchivedUnits'));
+
+    /// The words of the row of the archived units, or null when it is not
+    /// shown.
+    String? rowText() => row.evaluate().isEmpty
+        ? null
+        : tester
+              .widget<Text>(
+                find.descendant(of: row, matching: find.byType(Text)),
+              )
+              .data;
+
+    /// Runs [write] on the database, then lets the settings read again.
+    Future<void> step(Future<void> Function() write) async {
+      await tester.runAsync(write);
+      await _settle(tester);
+      await settleOnData(tester);
+    }
+
+    expect(rowText(), isNull);
+    // TEST FIXTURE: the day of the archive.
+    final day = CalendarDate(2026, 1, 2);
+    await step(() => units.archiveUnit(ids![0], day));
+    expect(rowText(), _en.settingsArchivedUnits(1));
+    expect(find.byKey(ValueKey('settingsUnit:${ids![0]}')), findsNothing);
+    await step(() => units.archiveUnit(ids[1], day));
+    expect(rowText(), _en.settingsArchivedUnits(2));
+    await step(() => units.unarchiveUnit(ids[0]));
+    expect(rowText(), _en.settingsArchivedUnits(1));
+    expect(find.byKey(ValueKey('settingsUnit:${ids[0]}')), findsOneWidget);
+    await step(() => units.unarchiveUnit(ids[1]));
+    expect(rowText(), isNull);
+    expect(find.byKey(ValueKey('settingsUnit:${ids[1]}')), findsOneWidget);
     await _stop(tester, data);
   });
 }

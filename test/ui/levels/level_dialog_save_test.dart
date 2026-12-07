@@ -226,7 +226,7 @@ void main() {
     );
     expect(
       tester.getSemantics(save),
-      containsSemantics(
+      isSemantics(
         label: _en.levelsSaving,
         isButton: true,
         hasEnabledState: true,
@@ -241,7 +241,7 @@ void main() {
     expect(find.text(_en.levelsSaving), findsNothing);
     expect(
       tester.getSemantics(save),
-      containsSemantics(
+      isSemantics(
         label: _en.levelsSave,
         isButton: true,
         hasEnabledState: true,
