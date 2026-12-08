@@ -1492,6 +1492,7 @@ Worksheet `inv.W1`, definition WD21, columns C1 (WP21), C2 (WP22), C3 (WP23). Wo
 | CP.53 | none | R4 with its kind undecided (`inv.Q43`), passed, V4 not stored | refused at V4: the values of the row follow its own answer | `requiredValueMissing @R4.V4` |
 | CP.54 | none | R4 with its kind undecided (`inv.Q43`), failed, V4 not stored | refused at V4: with its kind, its tick is not decided, and under one answer a failed step asks its values (decision D63 (a)) | `requiredValueMissing @R4.V4` |
 | CP.55 | none | R4 with its kind undecided (`inv.Q43`), passed, V4 typed | none: every answer accepts a passed row with its values | none |
+| CP.56 | FIELD-31 | R7 (mandatory) not answered; C1 and C3 not stored | refused at R7 only: the columns of R7 and of its sub-step R8 are not listed beside the step | `mandatoryStepUnanswered @R7` |
 
 ### On the real Sidewinder file
 

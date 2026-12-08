@@ -1166,6 +1166,20 @@ final List<CompletionRow> rows = [
     (inv, run) => inv.r4Kind = const Undecided('inv.Q43'),
     const [],
   ),
+  CompletionRow(
+    'CP.56',
+    'FIELD-31',
+    field31,
+    'R7 (mandatory) not answered; C1 and C3 not stored',
+    'refused at R7 only: the columns of R7 and of its sub-step R8 are not '
+        'listed beside the step',
+    (inv, run) {
+      run.unanswer('R7');
+      run.remove('R7', 'C1');
+      run.remove('R8', 'C3');
+    },
+    const ['mandatoryStepUnanswered @R7'],
+  ),
 ];
 
 /// The title of the test of [row]: its number, its requirement (with the
