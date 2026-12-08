@@ -1,14 +1,26 @@
-// The cases of the shell (the disclaimer) and of the home screen (task G).
+// The cases of the shell (the disclaimer) and of the home screen (task G;
+// its starts of a checklist: task E of the trip build).
 // The data is INVENTED (test/support/).
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart' show Locale;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart'
+    show Locale, Navigator, NavigatorState, ValueKey;
+import 'package:universal_ccr_checklist/data/repositories/runs_repository.dart'
+    show
+        RefusedCellsAtDate,
+        RunCellsAtPosition,
+        RunHead,
+        RunNoCellAtPosition,
+        StartRefusedRunInProgress,
+        StartableList;
 import 'package:universal_ccr_checklist/startup/application_data.dart';
 import 'package:universal_ccr_checklist/ui/disclaimer/disclaimer_screen.dart';
 import 'package:universal_ccr_checklist/ui/home/home_screen.dart';
 
 import '../../support/app_fixtures.dart';
 import '../../support/home_fixtures.dart';
+import '../../support/units_fixtures.dart' show tapScrolled;
 import 'screen_case.dart';
 
 /// The disclaimer and the home screen in each of its states.
@@ -75,4 +87,72 @@ final List<ScreenCase> shellCases = [
       return data;
     },
   ),
+  // The starts of a checklist on home (task E of the trip build).
+  ScreenCase(
+    name: 'home, two checklists with long titles to start on the default unit',
+    screen: HomeScreen,
+    data: () => fixtureHomeRunData(runs: fixtureHomeRuns(lists: _longLists())),
+  ),
+  ScreenCase(
+    name: 'home, a checklist in progress',
+    screen: HomeScreen,
+    data: () =>
+        fixtureHomeRunData(runs: fixtureHomeRuns(running: _longRunning())),
+    open: _back,
+  ),
+  ScreenCase(
+    name: 'home, a start refused for the cells of two positions',
+    screen: HomeScreen,
+    data: () => fixtureHomeRunData(
+      runs: fixtureHomeRuns(lists: _longLists())
+        ..startOutcome = RefusedCellsAtDate([
+          const RunNoCellAtPosition(1),
+          RunCellsAtPosition(3, cellIds: const [31, 32]),
+        ]),
+    ),
+    open: _tapStart,
+  ),
+  ScreenCase(
+    name: 'home, a start refused for a checklist in progress',
+    screen: HomeScreen,
+    data: () => fixtureHomeRunData(
+      runs: fixtureHomeRuns(lists: _longLists())
+        ..startOutcome = StartRefusedRunInProgress(_longRunning()),
+    ),
+    open: _tapStart,
+  ),
+  // The choice of Metric or Imperial before the first start stands above a
+  // barrier that dims the screen under it on purpose: its themes and its
+  // largest text are tried on the choice alone, in
+  // test/ui/home/home_run_test.dart.
 ];
+
+/// TEST FIXTURE: two invented lists with long titles.
+List<StartableList> _longLists() => [
+  fixtureStartable(
+    title:
+        'Fixture checklist with a long invented title that does not fit on '
+        'one line of a small phone',
+  ),
+  fixtureStartable(
+    definitionId: fixtureSecondListId,
+    title: 'Fixture second checklist, also with a long invented title',
+  ),
+];
+
+/// TEST FIXTURE: a run in progress with long names.
+RunHead _longRunning() => fixtureRunning(
+  unitId: 1,
+  unitName: 'Fixture unit with a long invented name that does not fit',
+  title: 'Fixture running checklist with a long invented title',
+);
+
+/// Leaves the run that the home screen opened at the start of the process.
+Future<void> _back(WidgetTester tester) async {
+  tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+  await tester.pumpAndSettle();
+}
+
+/// Touches the first start of home.
+Future<void> _tapStart(WidgetTester tester) =>
+    tapScrolled(tester, find.byKey(const ValueKey('startList:$fixtureListId')));

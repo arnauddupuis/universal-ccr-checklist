@@ -13,7 +13,7 @@
 // numbers of the lists and of the runs, the moment of the clock.
 import 'dart:async';
 
-import 'package:flutter/rendering.dart' show SemanticsNode;
+import 'package:flutter/rendering.dart' show RenderParagraph, SemanticsNode;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:universal_ccr_checklist/data/repositories/diver_settings_repository.dart'
@@ -619,6 +619,113 @@ void main() {
       // Read after the first ready read: not opened by itself.
       expect(_runScreens(tester), 0);
     });
+  });
+
+  group('the choice of Metric or Imperial, on the choice alone (the '
+      'barrier under it dims the screen on purpose: what '
+      'test/ui/screens_test.dart does for a screen)', () {
+    Future<void> openChoice(WidgetTester tester, {Locale? locale}) async {
+      await startApp(
+        tester,
+        storeWithDisclaimerSkipped(),
+        data: fixtureHomeRunData(settings: fixtureSettingsWith(null)),
+        clock: _now,
+        locale: locale,
+      );
+      await tapScrolled(tester, _start);
+      expect(find.byKey(const Key('startSystemDialog')), findsOneWidget);
+    }
+
+    final dialog = find.byKey(const Key('startSystemDialog'));
+    for (final (name, brightness, highContrast, theme) in [
+      ('light', Brightness.light, false, AppThemes.light),
+      ('dark', Brightness.dark, false, AppThemes.dark),
+      (
+        'light high contrast',
+        Brightness.light,
+        true,
+        AppThemes.lightHighContrast,
+      ),
+      ('dark high contrast', Brightness.dark, true, AppThemes.darkHighContrast),
+    ]) {
+      testWidgets('$name theme: the guidelines are met, every text of the '
+          'choice has a contrast of 7:1 (a screen of a run, at the water: '
+          'uiux R2.2), and each choice is a target of a run screen', (
+        tester,
+      ) async {
+        tester.platformDispatcher.platformBrightnessTestValue = brightness;
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            FakeAccessibilityFeatures(highContrast: highContrast);
+        addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+        addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
+        final semantics = tester.ensureSemantics();
+        await openChoice(tester);
+        expect(Theme.of(tester.element(dialog)).colorScheme, theme.colorScheme);
+        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+        await expectLater(
+          tester,
+          meetsGuideline(
+            CustomMinimumContrastGuideline(
+              finder: find.descendant(of: dialog, matching: find.byType(Text)),
+              minimumRatio: 7,
+            ),
+          ),
+        );
+        for (final system in MeasurementSystem.values) {
+          expect(
+            tester
+                .getRect(find.byKey(ValueKey('startSystem:${system.name}')))
+                .height,
+            greaterThanOrEqualTo(_runTarget()),
+          );
+        }
+        semantics.dispose();
+      });
+    }
+
+    for (final locale in AppLocalizations.supportedLocales) {
+      testWidgets('${locale.languageCode}: at 200% text size on a small '
+          'phone, nothing overflows and no text of the choice is cut, from '
+          'its top to its end', (tester) async {
+        tester.view.physicalSize = const Size(360, 640);
+        tester.view.devicePixelRatio = 1;
+        tester.platformDispatcher.textScaleFactorTestValue = 2;
+        addTearDown(tester.view.reset);
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await openChoice(tester, locale: locale);
+        final scrollable = find
+            .descendant(of: dialog, matching: find.byType(Scrollable))
+            .first;
+        for (var step = 0; step < 40; step++) {
+          expect(tester.takeException(), isNull);
+          for (final element
+              in find
+                  .descendant(of: dialog, matching: find.byType(RichText))
+                  .evaluate()) {
+            final paragraph = element.renderObject! as RenderParagraph;
+            final text = paragraph.text.toPlainText();
+            expect(paragraph.didExceedMaxLines, isFalse, reason: text);
+            expect(
+              paragraph.size.height,
+              greaterThanOrEqualTo(
+                paragraph.getMinIntrinsicHeight(paragraph.size.width) - 0.5,
+              ),
+              reason: '"$text" is cut in height',
+            );
+          }
+          final position = tester.state<ScrollableState>(scrollable).position;
+          if (position.pixels >= position.maxScrollExtent) break;
+          position.jumpTo(
+            (position.pixels + 200).clamp(0, position.maxScrollExtent),
+          );
+          await tester.pumpAndSettle();
+        }
+      });
+    }
   });
 
   group('what a screen reader reads', () {

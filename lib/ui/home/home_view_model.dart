@@ -257,11 +257,17 @@ mixin RunStartWrites<T> on ReadingViewModel<T> {
   Now get now;
 
   int? _starting;
+  bool _asking = false;
   RunStartSaid? _said;
   bool _startClosed = false;
 
-  /// The list whose start runs, or null.
+  /// The list whose start runs, or null: also while the choice of Metric
+  /// or Imperial is asked, when no start is taken either.
   int? get starting => _starting;
+
+  /// Whether the choice of Metric or Imperial is asked: the button of the
+  /// start is then drawn as it was, under the choice, not as running.
+  bool get asking => _asking;
 
   /// What the last start said, or null.
   RunStartSaid? get said => _said;
@@ -294,11 +300,20 @@ mixin RunStartWrites<T> on ReadingViewModel<T> {
         return null;
       }
       if (settings.value.measurementSystem == null) {
-        final chosen = await chooseSystem();
+        _asking = true;
+        _notifyStart();
+        final MeasurementSystem? chosen;
+        try {
+          chosen = await chooseSystem();
+        } finally {
+          _asking = false;
+          _notifyStart();
+        }
         if (chosen == null || _startClosed) return null;
+        final MeasurementSystem system = chosen;
         final saved = await runWrite<void>(
           () async =>
-              (await diver.diverSettings()).setMeasurementSystem(chosen),
+              (await diver.diverSettings()).setMeasurementSystem(system),
           log: log,
           failure: 'Metric or Imperial could not be saved before a start',
         );

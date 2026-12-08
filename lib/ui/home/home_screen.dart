@@ -500,10 +500,23 @@ class RunEntryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sizes = Theme.of(context).extension<FieldSizes>()!;
+    final scheme = Theme.of(context).colorScheme;
+    // While its write runs it takes no touch, but it is drawn in the colours
+    // of a button that does, so that "Starting…" is read in the sun
+    // (uiux R2.2), not in the faded colours of a disabled button.
     final style = ButtonStyle(
       minimumSize: WidgetStatePropertyAll(
         Size(double.infinity, sizes.runScreenTouchTarget),
       ),
+      foregroundColor: running
+          ? WidgetStatePropertyAll(filled ? scheme.onPrimary : scheme.primary)
+          : null,
+      backgroundColor: running && filled
+          ? WidgetStatePropertyAll(scheme.primary)
+          : null,
+      side: running && !filled
+          ? WidgetStatePropertyAll(BorderSide(color: scheme.outline))
+          : null,
     );
     final Widget text = running
         ? Row(
@@ -624,7 +637,10 @@ class RunStartRows extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final texts = AppLocalizations.of(context);
-    final starting = model.starting;
+    // Under the choice of Metric or Imperial the rows stay as they were
+    // drawn: the choice is modal, and the start takes no second touch
+    // ([RunStartWrites.startRun]).
+    final starting = model.asking ? null : model.starting;
     final said = model.said;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
