@@ -95,6 +95,7 @@ class _Wired {
     bool exact = true,
     Future<int?> Function()? runInProgress,
     Duration? lookupLimit,
+    bool stopAfterTheTest = true,
   }) : clock = _Clock(_start()) {
     phone = FakeNotifications(
       now: clock.call,
@@ -110,7 +111,7 @@ class _Wired {
       language: () => language,
       runLookupLimit: lookupLimit ?? StartedTimerAlerts.defaultRunLookupLimit,
     );
-    addTearDown(alerts.stop);
+    if (stopAfterTheTest) addTearDown(alerts.stop);
   }
 
   final _Clock clock;
@@ -616,40 +617,68 @@ void main() {
 
     testWidgets('the start-up reads it once, and again each time the '
         'application comes back to the front', (tester) async {
-      final w = _Wired(permitted: false, exact: false);
-      await tester.runAsync(() async {
-        w.alerts.followTheForeground();
-        w.alerts.followTheForeground();
-        await w.alerts.refresh();
-      });
-      expect(w.alerts.reach.value, TimerAlertReach.notificationsRefused);
-      w.phone.permitted = true;
-      w.phone.exactPermitted = true;
-      for (final state in [
+      // Stopped by the test itself, in the zone of the widgets where its
+      // calls ran: a stop after the test would wait for them from outside.
+      final w = _Wired(permitted: false, exact: false, stopAfterTheTest: false);
+      Future<void> settle() async {
+        for (var i = 0; i < 5; i++) {
+          await tester.pump();
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 5)),
+          );
+        }
+        await tester.pump();
+      }
+
+      void cycle(List<AppLifecycleState> states) {
+        for (final state in states) {
+          tester.binding.handleAppLifecycleStateChanged(state);
+        }
+      }
+
+      const away = [
         AppLifecycleState.inactive,
         AppLifecycleState.hidden,
         AppLifecycleState.paused,
-      ]) {
-        tester.binding.handleAppLifecycleStateChanged(state);
-      }
-      await tester.runAsync(w.alerts.refresh);
-      expect(
-        w.alerts.reach.value,
-        TimerAlertReach.alertsWhenLocked,
-        reason: 'read by refresh',
-      );
-      w.phone.exactPermitted = false;
-      for (final state in [
+      ];
+      const back = [
         AppLifecycleState.hidden,
         AppLifecycleState.inactive,
         AppLifecycleState.resumed,
-      ]) {
-        tester.binding.handleAppLifecycleStateChanged(state);
-      }
-      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-      await tester.runAsync(w.alerts.refresh);
+      ];
+      w.alerts.followTheForeground();
+      w.alerts.followTheForeground();
+      await settle();
+      expect(w.alerts.reach.value, TimerAlertReach.notificationsRefused);
+      expect(
+        w.recorded.calls.where((c) => c == 'isPermitted'),
+        hasLength(1),
+        reason: 'read once, however often the start-up asks',
+      );
+      // The diver allows both in the settings of the phone, then comes back.
+      cycle(away);
+      w.phone.permitted = true;
+      w.phone.exactPermitted = true;
+      await settle();
+      expect(w.alerts.reach.value, TimerAlertReach.notificationsRefused);
+      cycle(back);
+      await settle();
+      expect(w.alerts.reach.value, TimerAlertReach.alertsWhenLocked);
+      // The diver takes the exact alarms back, then comes back.
+      cycle(away);
+      w.phone.exactPermitted = false;
+      cycle(back);
+      await settle();
       expect(w.alerts.reach.value, TimerAlertReach.exactAlarmsRefused);
-      await tester.runAsync(w.alerts.stop);
+      // After stop() a return to the front reads nothing (stop() stops the
+      // following at once; not awaited in the zone of the widgets).
+      unawaited(w.alerts.stop());
+      await settle();
+      cycle(away);
+      w.phone.exactPermitted = true;
+      cycle(back);
+      await settle();
+      expect(w.alerts.reach.value, TimerAlertReach.exactAlarmsRefused);
     });
   });
 
