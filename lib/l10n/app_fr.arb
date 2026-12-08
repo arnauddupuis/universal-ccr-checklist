@@ -364,9 +364,9 @@
   "@cellNotDecidedYet": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
-  "refusalRunInProgress": "Une check-list est en cours sur ce recycleur : terminez-la ou annulez-la d'abord.",
+  "refusalRunInProgress": "Une check-list est en cours sur ce recycleur : terminez-la, abandonnez-la ou annulez-la d'abord.",
   "@refusalRunInProgress": {
-    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent. Corrected by task K4 of the trip build, item 21: \"abandonnez-la\" added, as the English now says."
   },
   "refusalValuesPointToCell": "Des valeurs de check-lists enregistrées désignent cette cellule : son type et sa position ne peuvent pas être corrigés. Changez plutôt la cellule.",
   "@refusalValuesPointToCell": {
@@ -932,9 +932,9 @@
   "@unitArchivedNotice": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
-  "unitInProgressNotice": "Une liste de contrôle est en cours sur ce recycleur. Tant qu'elle n'est pas terminée ou annulée, ses cellules, son nombre de cellules et ses options ne peuvent pas être modifiés, et le recycleur ne peut être ni archivé ni supprimé.",
+  "unitInProgressNotice": "Une liste de contrôle est en cours sur ce recycleur. Tant qu'elle n'est pas terminée, abandonnée ou annulée, ses cellules, son nombre de cellules et ses options ne peuvent pas être modifiés, et le recycleur ne peut être ni archivé ni supprimé.",
   "@unitInProgressNotice": {
-    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent. Corrected by task K4 of the trip build, item 21: \"abandonnée\" added, as the English now says (the word of the closing for an aborted checklist)."
   },
   "unitOptionsLine": "Options matérielles : {names}",
   "@unitOptionsLine": {

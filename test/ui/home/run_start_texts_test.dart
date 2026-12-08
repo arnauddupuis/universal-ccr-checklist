@@ -36,4 +36,37 @@ void main() {
       expect(said, contains('{positions}'), reason: code);
     }
   });
+
+  test('unitInProgressNotice and refusalRunInProgress name the three ways '
+      'to end a checklist, completed, aborted or cancelled, in the English '
+      'of wave-3-report-e.md, "Changes I need" 1 and 2, word for word (task '
+      'K4, item 21)', () {
+    final report = _doc('docs/step-7/reviews/m5/wave-3-report-e.md');
+    String asked(String key) {
+      final line = report
+          .split('\n')
+          .singleWhere((l) => l.contains('`lib/l10n/app_en.arb`, `$key`'));
+      return RegExp(r': "(.*)"$').firstMatch(line)!.group(1)!;
+    }
+
+    expect(_en.unitInProgressNotice, asked('unitInProgressNotice'));
+    expect(_en.refusalRunInProgress, asked('refusalRunInProgress'));
+  });
+
+  test('in German, the word of "cancelled" in unitInProgressNotice and '
+      'refusalRunInProgress is not the word of "aborted" (wave-3-review-e-'
+      'domain.md, "Remarks" 5; task K4, item 21)', () {
+    final de = lookupAppLocalizations(const Locale('de'));
+    // The German word of "aborted", as the closing says it (TX7 and its
+    // action), and of "cancelled", as the cancel of a run says it.
+    final aborted = de.closingAborted.split(' ').last.replaceAll('.', '');
+    final cancelled = de.closingCancelConfirm.split(' ').last;
+    expect(aborted, isNotEmpty);
+    expect(cancelled, isNot(aborted));
+    // The notice says "aborted" once, and "cancelled" by the participle of
+    // the word of the cancel; the refusal says cancel by that word.
+    expect(RegExp(aborted).allMatches(de.unitInProgressNotice), hasLength(1));
+    expect(de.unitInProgressNotice, contains('verworfen'));
+    expect(de.refusalRunInProgress, contains(cancelled));
+  });
 }

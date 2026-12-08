@@ -364,9 +364,9 @@
   "@cellNotDecidedYet": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "refusalRunInProgress": "Na tym rebreatherze trwa lista kontrolna: najpierw ją zakończ lub anuluj.",
+  "refusalRunInProgress": "Na tym rebreatherze trwa lista kontrolna: najpierw ją ukończ, przerwij lub anuluj.",
   "@refusalRunInProgress": {
-    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). Corrected by task K4 of the trip build, item 21: \"przerwij\" added, as the English now says."
   },
   "refusalValuesPointToCell": "Wartości zapisanych list kontrolnych wskazują na to ogniwo: nie można poprawić jego typu ani pozycji. Zamiast tego wymień ogniwo.",
   "@refusalValuesPointToCell": {
@@ -932,9 +932,9 @@
   "@unitArchivedNotice": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "unitInProgressNotice": "Na tym rebreatherze trwa lista kontrolna. Dopóki nie zostanie ukończona lub anulowana, nie można zmienić jego ogniw, liczby ogniw ani opcji, a rebreathera nie można zarchiwizować ani usunąć.",
+  "unitInProgressNotice": "Na tym rebreatherze trwa lista kontrolna. Dopóki nie zostanie ukończona, przerwana lub anulowana, nie można zmienić jego ogniw, liczby ogniw ani opcji, a rebreathera nie można zarchiwizować ani usunąć.",
   "@unitInProgressNotice": {
-    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). Corrected by task K4 of the trip build, item 21: \"przerwana\" added, as the English now says."
   },
   "unitOptionsLine": "Opcje sprzętowe: {names}",
   "@unitOptionsLine": {

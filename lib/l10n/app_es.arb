@@ -364,9 +364,9 @@
   "@cellNotDecidedYet": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "refusalRunInProgress": "Hay una lista de comprobación en curso en este equipo: complétela o cancélela primero.",
+  "refusalRunInProgress": "Hay una lista de comprobación en curso en este equipo: complétela, abórtela o cancélela primero.",
   "@refusalRunInProgress": {
-    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). Corrected by task K4 of the trip build, item 21: \"abórtela\" added, as the English now says."
   },
   "refusalValuesPointToCell": "Hay valores de listas registradas que se refieren a esta célula: no se pueden corregir su tipo ni su posición. Cambie la célula en su lugar.",
   "@refusalValuesPointToCell": {
@@ -932,9 +932,9 @@
   "@unitArchivedNotice": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "unitInProgressNotice": "Hay una lista de comprobación en curso en este equipo. Hasta que se complete o se cancele, no se pueden cambiar sus células, su número de células ni sus opciones, y el equipo no se puede archivar ni eliminar.",
+  "unitInProgressNotice": "Hay una lista de comprobación en curso en este equipo. Hasta que se complete, se aborte o se cancele, no se pueden cambiar sus células, su número de células ni sus opciones, y el equipo no se puede archivar ni eliminar.",
   "@unitInProgressNotice": {
-    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). Corrected by task K4 of the trip build, item 21: \"se aborte\" added, as the English now says."
   },
   "unitOptionsLine": "Opciones de hardware: {names}",
   "@unitOptionsLine": {

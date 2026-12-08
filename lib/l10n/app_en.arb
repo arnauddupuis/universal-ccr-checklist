@@ -562,9 +562,9 @@
       }
     }
   },
-  "refusalRunInProgress": "A checklist is in progress on this unit: complete or cancel it first.",
+  "refusalRunInProgress": "A checklist is in progress on this unit: complete, abort or cancel it first.",
   "@refusalRunInProgress": {
-    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A refusal of a write (shared by the screens): a checklist is in progress on the unit (decisions D40 (f), D41 (a), D42 (a))."
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A refusal of a write (shared by the screens): a checklist is in progress on the unit (decisions D40 (f), D41 (a), D42 (a)). Corrected by task K4 of the trip build, item 21 (wave-3-report-e.md, \"Changes I need\" 2; decision D65 (n)): \"abort\" added; the English is the one that report asked for, word for word."
   },
   "refusalValuesPointToCell": "Values of recorded checklists point to this cell: its type and its position cannot be corrected. Change the cell instead.",
   "@refusalValuesPointToCell": {
@@ -1305,9 +1305,9 @@
       }
     }
   },
-  "unitInProgressNotice": "A checklist is in progress on this unit. Until it is completed or cancelled, its cells, its number of cells and its options cannot be changed, and the unit cannot be archived or deleted.",
+  "unitInProgressNotice": "A checklist is in progress on this unit. Until it is completed, aborted or cancelled, its cells, its number of cells and its options cannot be changed, and the unit cannot be archived or deleted.",
   "@unitInProgressNotice": {
-    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A neutral notice on the screen of a unit while a checklist is in progress on it. Decision D40 (f): \"While a checklist is in progress on a unit, the type and the position of its cells, its number of cells and its options cannot be changed: the application says to complete or cancel the checklist first.\"; D41 (a): no cell of that unit gets a removal date and no installed cell is added to it; D42 (a) and the repository (archiveUnit, deleteUnit): refused while a checklist is in progress."
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A neutral notice on the screen of a unit while a checklist is in progress on it. Decision D40 (f): \"While a checklist is in progress on a unit, the type and the position of its cells, its number of cells and its options cannot be changed: the application says to complete or cancel the checklist first.\"; D41 (a): no cell of that unit gets a removal date and no installed cell is added to it; D42 (a) and the repository (archiveUnit, deleteUnit): refused while a checklist is in progress. Corrected by task K4 of the trip build, item 21 (wave-3-report-e.md, \"Changes I need\" 1; decision D65 (n)): it named only \"completed or cancelled\", and an abort also ends a checklist (REQUIREMENTS.md, line 173); the English is the one that report asked for, word for word."
   },
   "unitOptionsLine": "Hardware options: {names}",
   "@unitOptionsLine": {
