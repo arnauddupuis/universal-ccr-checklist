@@ -11,6 +11,9 @@
 //   slot, on the clock of the cases: each phase of the three timers (R35,
 //   R37, R46) and each state of the worksheet at R11 and R42, by kind, the
 //   first timer scrolled into view.
+// - Task K2 (wave 4): a warning box of each level under the fields of a
+//   number, a text and a cell of a worksheet, on the INVENTED run
+//   (docs/step-7/reviews/m5/wave-2-review-s-a11y.md, "Should" 5).
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -89,6 +92,40 @@ RunView judgedSidewinderShapedView({RunState state = RunState.inProgress}) {
   );
 }
 
+/// TEST FIXTURE: the run with a warning of each level, an "at least" and a
+/// "not judged" placed under the fields of a number (fixture.V8), of a text
+/// (fixture.V9) and of a cell of the worksheet (fixture.C1.1), each holding
+/// a value; every warning is INVENTED (run_fixtures.dart).
+RunView _warnedFieldsView() {
+  List<RunJudgementView> under(String stepKey) => [
+    for (final level in WarningLevel.values)
+      RunWarningAt(fixtureWarning(level, stepKey: stepKey)),
+    RunWarningAtLeast(
+      fixtureWarning(WarningLevel.warning, stepKey: stepKey),
+      mayBeHigher: const [WaitsFor('fixture.Q1')],
+    ),
+    RunNotJudged(
+      NotJudged(
+        place: RunPlace(stepKey: stepKey),
+        what: null,
+        why: const WaitsFor('fixture.Q2'),
+      ),
+    ),
+  ];
+  return sidewinderShapedView(
+    entries: {
+      'fixture.V8': RunEntryNumber(ExactDecimal.parse('95')),
+      'fixture.V9': const RunEntryText('Fixture text typed'),
+      'fixture.C1.1': RunEntryNumber(ExactDecimal.parse('10')),
+    },
+    judged: {
+      'fixture.V8': under('fixture.R13'),
+      'fixture.V9': under('fixture.R14'),
+      'fixture.C1.1': under('fixture.R11'),
+    },
+  );
+}
+
 /// Frames a tenth of a second apart: a running timer redraws for ever.
 Future<void> _frames(WidgetTester tester) async {
   for (var i = 0; i < 5; i++) {
@@ -154,6 +191,15 @@ final List<ScreenCase> runCases = [
     data: _data(
       RunOpened(judgedSidewinderShapedView(state: RunState.completed)),
     ),
+    open: _open,
+  ),
+  ScreenCase(
+    name:
+        'a run in progress with a warning box of each level under the '
+        'field of a number, of a text and of a cell of the worksheet (task '
+        'K2 of the trip build)',
+    screen: RunScreen,
+    data: _data(RunOpened(_warnedFieldsView())),
     open: _open,
   ),
   ScreenCase(
