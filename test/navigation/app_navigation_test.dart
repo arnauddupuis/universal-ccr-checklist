@@ -11,6 +11,7 @@ import 'package:provider/provider.dart';
 import 'package:universal_ccr_checklist/navigation/app_navigation.dart';
 import 'package:universal_ccr_checklist/navigation/route_arguments.dart';
 import 'package:universal_ccr_checklist/navigation/routes/home_routes.dart';
+import 'package:universal_ccr_checklist/navigation/routes/run_closing_routes.dart';
 import 'package:universal_ccr_checklist/navigation/routes/run_routes.dart';
 import 'package:universal_ccr_checklist/navigation/routes/settings_routes.dart';
 import 'package:universal_ccr_checklist/navigation/routes/units_routes.dart';
@@ -52,6 +53,8 @@ const Map<String, Type> _takes = {
   UnitsRoutes.cellEdit: CellRoute,
   UnitsRoutes.removeCell: CellRoute,
   RunRoutes.run: RunRoute,
+  RunClosingRoutes.confirm: RunRoute,
+  RunClosingRoutes.completed: RunRoute,
 };
 
 NavigatorState _navigator(WidgetTester tester) =>
@@ -64,6 +67,7 @@ void main() {
       ...SettingsRoutes.screens.keys,
       ...UnitsRoutes.screens.keys,
       ...RunRoutes.screens.keys,
+      ...RunClosingRoutes.screens.keys,
     ];
     expect(files.toSet(), hasLength(files.length));
     expect(AppNavigation.screens.keys.toSet(), files.toSet());
