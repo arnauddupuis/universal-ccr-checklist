@@ -404,7 +404,7 @@
   "@settingsMeasurementNotChosen": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "settingsMeasurementNote": "In dieser Version wird jeder Druck in bar eingegeben und angezeigt, auch bei imperial: Die Einstellung imperial ändert nur Tiefen in Fuß. Der PO2 ist immer in bar.",
+  "settingsMeasurementNote": "In dieser Version wird jeder Druck in bar eingegeben und angezeigt, auch bei imperial: Die Einstellung imperial ändert nur Tiefen in Fuß und Gewichte in Pfund (lb). Der PO2 ist immer in bar.",
   "@settingsMeasurementNote": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },

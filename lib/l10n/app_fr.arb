@@ -404,7 +404,7 @@
   "@settingsMeasurementNotChosen": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
-  "settingsMeasurementNote": "Dans cette version, toute pression est saisie et affichée en bar, aussi en impérial : le réglage impérial ne change que les profondeurs en pieds. La PO2 est toujours en bar.",
+  "settingsMeasurementNote": "Dans cette version, toute pression est saisie et affichée en bar, aussi en impérial : le réglage impérial ne change que les profondeurs en pieds et les poids en livres (lb). La PO2 est toujours en bar.",
   "@settingsMeasurementNote": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },

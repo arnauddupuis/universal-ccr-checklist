@@ -19,7 +19,9 @@ const lin20 =
     'a warning"';
 const lin21 = 'L127: "a value exactly on the tolerance is inside it."';
 const drop = 'L216: "any drop is a warning."';
-const units = 'L37: "the Imperial setting only changes depths to feet."';
+const units =
+    'L37: "the Imperial setting only changes depths to feet and weights to '
+    'pounds (lb)."';
 
 /// Rows R12 and R13 added to the list, holding [v12] and [v13], and R12 the
 /// rule `[0]` warning when V12 below V13, or [rule] (decision D50 (b); R9.28
