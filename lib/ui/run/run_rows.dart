@@ -71,11 +71,20 @@ final class RunRowsContext {
     run: view,
     row: row,
     writes: queue,
+    // A screen reader hears the step before the label of the part's field
+    // (a worksheet is in two steps, R11 and R42, with the same labels), as
+    // in the fields that the screen draws itself (docs/step-7/reviews/m5/
+    // wave-2-review-s-a11y.md, "FOR THE NEXT WAVE", G).
     numberField: (context, request) => RunNumberField(
       slot: request.slot,
       spec: request.spec,
       label: request.label,
-      spokenName: request.label,
+      spokenName: switch (row.number) {
+        final number? => AppLocalizations.of(
+          context,
+        ).runStepValueSpoken(number.toString(), request.label),
+        null => request.label,
+      },
       readOnly: readOnly || request.readOnly,
       save: (value) => _saveNumber(row.key, request.slot, request.spec, value),
     ),

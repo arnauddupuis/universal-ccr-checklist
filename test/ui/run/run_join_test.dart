@@ -24,9 +24,6 @@ import 'join_fixtures.dart';
 import 'run_fixtures.dart'
     show fakeRunsWith, pumpRunScreen, showRead, sidewinderShapedView;
 
-/// FIELD-45. REQUIREMENTS.md, line 92.
-const String _field45 = 'The time a test was really held is recorded.';
-
 /// A start of the timer of [rowId] at [at], as the run stores it (the
 /// model's `startTimer`).
 TimerRecord _startedAt(Shipped shipped, String rowId, DateTime at) =>
@@ -36,7 +33,7 @@ void main() {
   final shipped = Shipped.read();
 
   group('when the screen opens', () {
-    testWidgets('FIELD-45, "$_field45" (the part of the join: a timer whose '
+    testWidgets('the time held that the screen asks the fake to save (its record is proved on the real repository: run_join_on_data_test.dart) (a timer whose '
         'end passed while the screen was away): its time held is written '
         'ONCE, at its end, the duration, never the time to now; the part of '
         'its row and the join both see the end', (tester) async {
@@ -276,7 +273,7 @@ void main() {
   });
 
   group('before a closing (beforeClosing)', () {
-    testWidgets('FIELD-45, "$_field45" (the part of the join: a timer still '
+    testWidgets('the time held that the screen asks the fake to save (its record is proved on the real repository: run_join_on_data_test.dart) (a timer still '
         'running at the touch of the big button): the time elapsed is saved '
         'before the future of beforeClosing ends', (tester) async {
       final r37timer = timerOf(shipped, r37);
@@ -307,7 +304,7 @@ void main() {
       expect(done, isTrue);
     });
 
-    testWidgets('FIELD-45, "$_field45" (the part of the join: "keep going" '
+    testWidgets('the time held that the screen asks the fake to save (its record is proved on the real repository: run_join_on_data_test.dart) ("keep going" '
         'then the big button): the time really held is saved, with the '
         'keep-going choice of the ONE holder of the screen', (tester) async {
       final r37timer = timerOf(shipped, r37);
