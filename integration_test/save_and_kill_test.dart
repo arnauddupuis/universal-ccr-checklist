@@ -35,6 +35,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:universal_ccr_checklist/core/errors/error_handlers.dart';
 import 'package:universal_ccr_checklist/data/db/local_database.dart' as db;
 import 'package:universal_ccr_checklist/data/format/format_model.dart';
 import 'package:universal_ccr_checklist/data/repositories/runs_repository.dart';
@@ -217,6 +218,7 @@ Future<void> _read(WidgetTester tester, StartedApplication started) async {
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  tearDown(() => ErrorHandlers.installed?.restore());
 
   if (_phase.isEmpty) {
     testWidgets('CHK-07, "every time a field is changed, we need to save the '
@@ -247,6 +249,10 @@ void main() {
           await started.touches.stop();
           await started.reminders.stop();
           await started.data.close();
+          // The handlers of this start go, so that the next phase can start
+          // the application again and a failure reaches the test framework
+          // (StartedApplication.handlers).
+          started.handlers.restore();
         }
       }
     });
