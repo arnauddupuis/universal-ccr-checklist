@@ -12,6 +12,7 @@ import 'package:universal_ccr_checklist/data/seeding/shipped_content.dart';
 import 'package:universal_ccr_checklist/startup/application_data.dart';
 import 'package:universal_ccr_checklist/ui/home/data_failure_view.dart';
 import 'package:universal_ccr_checklist/ui/home/home_screen.dart';
+import 'package:universal_ccr_checklist/ui/run/run_screen.dart';
 
 import '../data/seeding/support.dart';
 import '../support/app_fixtures.dart';
@@ -78,6 +79,17 @@ Future<void> settleOnData(WidgetTester tester, {bool Function()? until}) async {
   }
   await tester.pumpAndSettle();
 }
+
+/// Whether the screen of a run is shown and its first read of the run has
+/// ended: the condition to give [settleOnData] when a screen of a run opens
+/// on a real database. Until the database answers, the screen shows its
+/// spinner of loading (`ReadingBody`), which turns for ever in the fake time
+/// of `pumpAndSettle`: the read needs the real time that only [settleOnData]
+/// gives. Waiting only for the screen to be there, or for the screen under
+/// it to be read, reaches `pumpAndSettle` with that spinner turning.
+bool runScreenRead() =>
+    find.byType(RunScreen).evaluate().isNotEmpty &&
+    find.byType(CircularProgressIndicator).evaluate().isEmpty;
 
 void main() {
   testWidgets('the home screen lists what the shipped files hold, read from '

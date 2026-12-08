@@ -13,9 +13,7 @@ import '../../data/settings/shell_choices.dart';
 import '../../data/settings/shell_settings.dart';
 import '../../l10n/app_localizations.dart';
 import '../../navigation/app_navigation.dart';
-import '../../navigation/route_arguments.dart';
 import '../../navigation/routes/run_routes.dart';
-import '../../navigation/run_openings.dart';
 import '../../theme/field_sizes.dart';
 import '../../theme/warning_level_colours.dart';
 import '../../widgets/cell_age/unit_positions.dart';
@@ -105,9 +103,9 @@ class HomeScreen extends StatelessWidget {
 /// Opens the checklist in progress ONCE at the start of the process (map
 /// of M5, C.3 and F.1 (7)): after the first ready read of the home screen,
 /// once the application is shown (never under the disclaimer), through
-/// [openRunUnlessOnTop], so that a screen of that run already on top (the
-/// touch on a timer alert that launched the application) is not opened a
-/// second time.
+/// `RunRoutes.openRun`, which keeps ONE screen per run: a screen of that run
+/// already opened (the touch on a timer alert that launched the
+/// application) is not opened a second time.
 class _LaunchOpener extends StatefulWidget {
   const _LaunchOpener({required this.child});
 
@@ -138,7 +136,7 @@ class _LaunchOpenerState extends State<_LaunchOpener> {
         if (!mounted) return;
         final head = model.takeLaunchRun();
         if (head == null) return;
-        openRunUnlessOnTop(Navigator.of(context), RunRoute(head.runId));
+        unawaited(RunRoutes.openRun(context, head.runId));
       });
     }
     return widget.child;

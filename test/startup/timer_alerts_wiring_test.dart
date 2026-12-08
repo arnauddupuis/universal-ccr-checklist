@@ -48,12 +48,13 @@ import 'package:universal_ccr_checklist/startup/timer_alerts_wiring.dart';
 import 'package:universal_ccr_checklist/ui/common/cell_reminders.dart';
 import 'package:universal_ccr_checklist/ui/common/timer_alerts.dart';
 import 'package:universal_ccr_checklist/ui/disclaimer/disclaimer_gate.dart';
+import 'package:universal_ccr_checklist/ui/run/run_screen.dart';
 
 import '../data/seeding/support.dart' show GivenShippedFiles;
 import '../reminders/support.dart' show RecordingNotifications;
 import '../support/app_fixtures.dart';
 import 'application_data_test.dart' show TemporaryDatabaseLocation;
-import 'start_up_data_test.dart' show settleOnData;
+import 'start_up_data_test.dart' show runScreenRead, settleOnData;
 
 final AppLocalizations _en = lookupAppLocalizations(const Locale('en'));
 final AppLocalizations _fr = lookupAppLocalizations(const Locale('fr'));
@@ -935,11 +936,17 @@ void main() {
           until: () =>
               started.reminders.lastReport != null &&
               routes.isNotEmpty &&
-              find.byType(CircularProgressIndicator).evaluate().isEmpty,
+              // The run touched is opened after a frame, and its screen
+              // reads the run from the database: real time passes until
+              // that read has ended.
+              runScreenRead(),
         );
         expect(started.reminders.lastReport, isNotNull);
         expect(routes, [RunRoute(ids.run)]);
         expect(units, isEmpty);
+        // The run in progress, opened at the start of the process, and the
+        // touch of its alert give ONE screen of the run (decision D65 (d)).
+        expect(find.byType(RunScreen, skipOffstage: false), findsOneWidget);
 
         final reminder = phone.scheduled.first;
         await _settled(tester, () => phone.show(reminder.content));
@@ -1066,6 +1073,10 @@ Future<void> _stopAll(WidgetTester tester, StartedApplication started) async {
   // The screens first: a screen still loading would keep its spinner
   // turning while the passes stop.
   await tester.pumpWidget(const SizedBox.shrink());
+  // A screen of a run taken off reads its run once more (to forget where
+  // it was left when it is closed): real time lets that read end before
+  // the database closes.
+  await settleOnData(tester);
   var done = false;
   unawaited(
     Future.wait([

@@ -12,17 +12,14 @@ import 'route_arguments.dart';
 import 'routes/run_routes.dart';
 
 /// How the entry points of the application open a run and the history of a
-/// unit (task E of the trip build): the opening of a run that never puts a
-/// second screen of a run on the one already on top, the runner of the
-/// touches on the alerts of the timers, and the route of the history of a
-/// unit.
+/// unit (task E of the trip build): the runner of the touches on the alerts
+/// of the timers, and the route of the history of a unit.
 ///
-/// Every run is opened through `RunRoutes.openRun` (decision D65 (d)), which
-/// task G changes so that a screen of that run already in the navigator
-/// comes back on top. Until then `openRun` pushes: [openRunUnlessOnTop] never
-/// calls it for a run whose screen is already the route on top, so that the
-/// opening at the start of the process and the touch that launched the
-/// application give ONE screen of the run.
+/// Every run is opened through `RunRoutes.openRun` (decision D65 (d)),
+/// which keeps ONE screen per run: a screen of that run already in the
+/// navigator comes back on top, and a screen of that run pushed and not yet
+/// built is not pushed again. So the opening at the start of the process
+/// and the touch that launched the application give ONE screen of the run.
 
 /// Whether the application is shown: the disclaimer accepted and the theme
 /// and the language read, as the `DisclaimerGate` decides (REQUIREMENTS.md,
@@ -31,33 +28,6 @@ import 'routes/run_routes.dart';
 /// disclaimer.
 bool applicationShown(DisclaimerViewModel disclaimer, ShellSettings shell) =>
     disclaimer.status == DisclaimerStatus.accepted && shell.loaded;
-
-/// Opens the screen of the run of [route] on [navigator], through
-/// `RunRoutes.openRun`, unless the route on top is already the screen of
-/// that run: then nothing is opened. True when it was opened.
-bool openRunUnlessOnTop(NavigatorState navigator, RunRoute route) {
-  Route<dynamic>? top;
-  // Reads the route on top: a predicate that holds at once pops nothing.
-  navigator.popUntil((r) {
-    top = r;
-    return true;
-  });
-  final shown = top?.settings;
-  if (shown != null &&
-      shown.name == RunRoutes.run &&
-      shown.arguments is RunRoute &&
-      (shown.arguments! as RunRoute).runId == route.runId) {
-    return false;
-  }
-  unawaited(
-    RunRoutes.openRun(
-      navigator.context,
-      route.runId,
-      focusStepKey: route.focusStepKey,
-    ),
-  );
-  return true;
-}
 
 /// The routes that the entry points open and that no other route file of
 /// `main` gives yet.
@@ -81,9 +51,9 @@ abstract final class EntryRoutes {
 /// the cell reminders (`CellRemindersRunner`). It listens from its start, so
 /// that the touch that launched the application is received (the
 /// implementation keeps it for the first listener), and opens each run
-/// touched, in order, through [openRunUnlessOnTop], after the first frame
+/// touched, in order, through `RunRoutes.openRun`, after the first frame
 /// and once the application is shown ([applicationShown]): never under the
-/// disclaimer, and never a second screen of the run already on top.
+/// disclaimer, and never a second screen of a run (`openRun`).
 ///
 /// It sits in the `builder` of `MaterialApp`, ABOVE the gate of the
 /// disclaimer, like the runner of the cell reminders; what it opens goes in
@@ -160,7 +130,14 @@ class _RunAlertTouchesRunnerState extends State<RunAlertTouchesRunner> {
       return;
     }
     while (_touched.isNotEmpty) {
-      openRunUnlessOnTop(navigator, _touched.removeAt(0));
+      final route = _touched.removeAt(0);
+      unawaited(
+        RunRoutes.openRun(
+          navigator.context,
+          route.runId,
+          focusStepKey: route.focusStepKey,
+        ),
+      );
     }
   }
 

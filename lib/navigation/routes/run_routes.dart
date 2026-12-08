@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -59,6 +62,13 @@ abstract final class RunRoutes {
   /// "keep going" choices, is on top again, with the row asked brought into
   /// view; otherwise the screen is pushed. The future ends when the screen
   /// pushed is closed, or at once when the screen was brought back.
+  ///
+  /// A screen pushed is known to [ShownRunScreens] only once it is built, at
+  /// the next frame. Until that frame has ended, a second opening of the
+  /// same run on the same navigator pushes nothing and gets the future of
+  /// the screen being pushed: the opening at the start of the process and
+  /// the touch that launched the application, which both open the run after
+  /// the same first frames, give ONE screen (task E of the trip build).
   static Future<void> openRun(
     BuildContext context,
     int runId, {
@@ -72,9 +82,28 @@ abstract final class RunRoutes {
     )) {
       return Future<void>.value();
     }
-    return navigator.pushNamed<void>(
+    final pushing = _pushing[runId];
+    if (pushing != null && pushing.navigator == navigator) {
+      return pushing.closed;
+    }
+    final closed = navigator.pushNamed<void>(
       run,
       arguments: RunRoute(runId, focusStepKey: focusStepKey),
     );
+    final entry = (navigator: navigator, closed: closed);
+    _pushing[runId] = entry;
+    void done() {
+      if (identical(_pushing[runId], entry)) _pushing.remove(runId);
+    }
+
+    // After the frame that builds the screen pushed, [ShownRunScreens]
+    // knows it (or it found its run gone, and stands for nothing).
+    SchedulerBinding.instance.addPostFrameCallback((_) => done());
+    unawaited(closed.whenComplete(done));
+    return closed;
   }
+
+  /// The screens of runs pushed by [openRun] and not built yet, by run.
+  static final Map<int, ({NavigatorState navigator, Future<void> closed})>
+  _pushing = {};
 }

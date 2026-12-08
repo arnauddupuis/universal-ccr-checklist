@@ -39,7 +39,7 @@ import 'package:universal_ccr_checklist/ui/units/unit_screen.dart';
 import '../rules/support/trial.dart' show expectQuoted;
 import '../startup/application_data_test.dart' show TemporaryDatabaseLocation;
 import '../startup/start_up_data_test.dart'
-    show settleOnData, startOnData, temporaryFolder;
+    show runScreenRead, settleOnData, startOnData, temporaryFolder;
 import '../support/app_fixtures.dart';
 import '../support/home_fixtures.dart';
 import '../support/units_fixtures.dart'
@@ -101,8 +101,11 @@ Future<DatabaseApplicationData> _start(WidgetTester tester) async {
     clock: _now,
   );
   addTearDown(() async {
-    // The screens go first, so that no read runs on a closed database.
+    // The screens go first, so that no read runs on a closed database; a
+    // screen of a run taken off reads its run once more (to forget where it
+    // was left when it is closed): real time lets that read end.
     await tester.pumpWidget(const SizedBox.shrink());
+    await settleOnData(tester);
     await tester.runAsync(data.close);
   });
   return data;
@@ -252,10 +255,9 @@ void main() {
       await tester.tap(
         find.byKey(ValueKey('startSystem:${MeasurementSystem.metric.name}')),
       );
-      await settleOnData(
-        tester,
-        until: () => find.byType(RunScreen).evaluate().isNotEmpty,
-      );
+      // The run screen reads the run from the database: real time passes
+      // until that read has ended.
+      await settleOnData(tester, until: runScreenRead);
       final after = DateTime.now();
       expect(
         (await _run(tester, settings.read)).measurementSystem,
