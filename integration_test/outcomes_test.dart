@@ -928,10 +928,17 @@ Future<void> _completed(WidgetTester tester, StartedApplication started) async {
     expect(asked, isTrue, reason: 'Metric or Imperial asked before a start');
   }
 
-  // INVENTED: the location, typed in its header field.
+  // INVENTED: the location, typed in its header field, whose label is the
+  // text of its row as the view gives it (never typed here).
+  final opened = await _view(runs, runId);
+  final locationLabel = rowText(
+    tester.element(find.byType(RunScreen)),
+    opened,
+    opened.rows.firstWhere((r) => r.field == HeaderField.location),
+  );
   final locationField = find.descendant(
     of: find.byWidgetPredicate(
-      (w) => w is RunTextField && !w.readOnly && w.label == 'Dive Location:',
+      (w) => w is RunTextField && !w.readOnly && w.label == locationLabel,
     ),
     matching: find.byType(TextField),
   );
