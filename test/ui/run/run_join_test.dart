@@ -231,10 +231,9 @@ void main() {
       expect(timerSavesOf(runs.calls, r37), hasLength(1));
     });
 
-    testWidgets('a screen put on top and taken off is not a return: nothing '
-        'is settled, no alert is asked again, the run is not read again', (
-      tester,
-    ) async {
+    testWidgets('a screen put on top and taken off (decision D62 (e)) is not '
+        'a return: nothing is settled, no alert is asked again, the run is '
+        'not read again, and the timer under it runs on', (tester) async {
       final start = t0.subtract(const Duration(seconds: 1));
       final records = {r46: _startedAt(shipped, r46, start)};
       final runs = fakeRunsWith(timedRunView(shipped, records: records));
@@ -248,6 +247,11 @@ void main() {
       );
       expect(alerts.scheduled, hasLength(1));
       final reads = runs.reads;
+      final part = tester.state(
+        find.byWidgetPredicate(
+          (w) => w is TimedStepPart && w.part.row.key == r46,
+        ),
+      );
       final navigator = tester.state<NavigatorState>(find.byType(Navigator));
       unawaited(
         navigator.push<void>(
@@ -262,6 +266,12 @@ void main() {
       expect(alerts.scheduled, hasLength(1));
       expect(runs.reads, reads);
       expect(runs.calls, isEmpty);
+      // The timer under it is the same, still running (decision D62 (e)).
+      final after = find.byWidgetPredicate(
+        (w) => w is TimedStepPart && w.part.row.key == r46,
+      );
+      expect(tester.state(after), same(part));
+      expect(find.byKey(const Key('timerStop')), findsOneWidget);
     });
   });
 
