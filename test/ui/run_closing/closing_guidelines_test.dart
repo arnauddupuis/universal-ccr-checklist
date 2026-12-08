@@ -7,6 +7,7 @@
 // and of the cancel. Also the order in which a screen reader reads the
 // final confirmation, in both variants. On the INVENTED views of
 // test/ui/run/run_fixtures.dart.
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/rendering.dart';
@@ -195,6 +196,43 @@ void main() {
         semantics.dispose();
       });
     }
+
+    testWidgets('while a completion and an abort are written, "Saving..." '
+        'holds 7:1 in its button, $name theme (review of task C, design, '
+        '"Should" 3)', (tester) async {
+      _askFor(tester, brightness, high);
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(800, 3000);
+      addTearDown(tester.view.reset);
+      final saving = CustomMinimumContrastGuideline(
+        finder: find.text(en.closingWorking),
+        minimumRatio: 7,
+      );
+      // The completion.
+      final runs = fakeRunsWith(completableView());
+      await startOnRun(tester, runs);
+      await touchBigButton(tester);
+      final hold = runs.holdWrites = Completer<void>();
+      await touch(tester, const Key('closingCompleteConfirm'), settle: false);
+      await tester.pump();
+      expect(find.text(en.closingWorking), findsOneWidget);
+      await expectLater(tester, meetsGuideline(saving));
+      hold.complete();
+      runs.holdWrites = null;
+      await tester.pumpAndSettle();
+      // The abort, from the bar of a run.
+      final other = fakeRunsWith(completableView());
+      await startOnRun(tester, other);
+      await touchMenu(tester, const Key('closingMenuAbort'));
+      final held = other.holdWrites = Completer<void>();
+      await touch(tester, const Key('closingAbortConfirm'), settle: false);
+      await tester.pump();
+      expect(find.text(en.closingWorking), findsOneWidget);
+      await expectLater(tester, meetsGuideline(saving));
+      held.complete();
+      other.holdWrites = null;
+      await tester.pumpAndSettle();
+    });
 
     testWidgets('PLAT-08 and PLAT-09 on the two closing lines and in the '
         'dialogs, $name theme', (tester) async {
