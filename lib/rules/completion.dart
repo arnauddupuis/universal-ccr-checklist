@@ -1,6 +1,6 @@
 /// Whether a run can be completed, and if not, every reason with its place
 /// (docs/step-7/rules.md, section 10, "Completion"; decisions D46 (a), D61
-/// (b) and (g) of the main session).
+/// (b) and (g), D63 (a) and (b) of the main session).
 ///
 /// REQUIREMENTS.md, "Mandatory": "a checklist cannot be completed while a
 /// mandatory value is missing. A mandatory value of an optional step is
@@ -43,9 +43,10 @@ enum CompletionBlockerKind {
 
   /// The sheet has not decided a part that would refuse the completion
   /// under one of its answers: the tick of a step left unanswered or
-  /// skipped, the `required` of a value or of a worksheet part that is
-  /// missing, whether a step has values, what a column holds (decision D61
-  /// (g)). [CompletionBlocker.question] names it.
+  /// skipped, the kind of a row with a tick left unanswered or skipped, the
+  /// `required` of a value or of a worksheet part that is missing, whether
+  /// a step has values, what a column holds (decisions D61 (g), D63 (b)).
+  /// [CompletionBlocker.question] names it.
   notDecided,
 
   /// The frozen files do not say what a column of a worksheet holds (a
@@ -198,13 +199,32 @@ bool? rowApplies(
   }
 }
 
-/// Whether the values of a step are asked in [state]: only when the step is
-/// marked as passed (decision D46 (a), written in docs/content/FORMAT.md:
-/// "A `required` value belongs to its step: it is asked when the step is
-/// marked as passed. On an optional step that is skipped or left
-/// unanswered, no value is asked"; decision D61 (g): no value is asked on a
-/// failed step). A value of a header row has no step: it is always asked.
-bool valuesAskedIn(AnswerState state) => state == AnswerState.passed;
+/// Whether the values of a step whose tick is [tick] are asked in [state]
+/// (docs/step-7/rules.md, section 10, rule 3):
+///
+/// - passed: asked, whatever the tick (docs/content/FORMAT.md, "`required`
+///   or `optional`": "A `required` value belongs to its step: it is asked
+///   when the step is marked as passed.");
+/// - failed: asked when the tick is `mandatory`, or not decided (a
+///   completion that one answer of the sheet would refuse is refused);
+///   not asked when it is `optional` (REQUIREMENTS.md: "a checklist cannot
+///   be completed while a mandatory value is missing. A mandatory value of
+///   an optional step is needed only when the step is ticked."; decision D63
+///   (a), which corrects D61 (g) for a mandatory step);
+/// - left unanswered or skipped: not asked. On an optional step, FORMAT.md:
+///   "On an optional step that is skipped or left unanswered, no value is
+///   asked"; on a step that is not optional the step itself refuses the
+///   completion, and its values are not listed beside it.
+///
+/// A value of a header row has no step: it is always asked.
+bool valuesAskedIn(Decided<Tick>? tick, AnswerState state) => switch (state) {
+  AnswerState.passed => true,
+  AnswerState.failed => switch (tick) {
+    Known<Tick>(value: Tick.mandatory) || Undecided<Tick>() => true,
+    _ => false,
+  },
+  _ => false,
+};
 
 /// Whether a value of [value] is there, as stored: [number] and [text] of
 /// one `AnswerValueRow` (the screen gives what it stores; the completion
@@ -312,15 +332,27 @@ final class _Completion {
       _answers[stepKey]?.state ?? AnswerState.notAnswered;
 
   /// Whether [row] holds a tick: a step or a sub-step whose tick is
-  /// mandatory, optional or not decided. A row of another kind, or of a
-  /// kind not decided, has no tick to answer (checklist-format.md, "A row
-  /// with a tick").
+  /// mandatory, optional or not decided (checklist-format.md, "A row with a
+  /// tick"), or a row whose kind is not decided and that has such a tick
+  /// (decision D63 (b)). A row of another kind has no tick to answer.
   static bool _hasTick(ChecklistRow row) {
-    final kind = row.kind.valueOrNull;
-    if (kind != RowKind.step && kind != RowKind.subStep) return false;
+    final kind = row.kind;
+    if (kind is Known<RowKind> &&
+        kind.value != RowKind.step &&
+        kind.value != RowKind.subStep) {
+      return false;
+    }
     final tick = row.tick;
     return tick != null && tick != const Known(Tick.none);
   }
+
+  /// The tick of [row] as the completion reads it: a row whose kind is not
+  /// decided may not be a step at all, so its tick is not decided either,
+  /// with the question of its kind (decision D63 (b)).
+  static Decided<Tick>? _tickOf(ChecklistRow row) => switch (row.kind) {
+    Undecided<RowKind>(:final question) => Undecided(question),
+    _ => row.tick,
+  };
 
   /// The row that holds the tick of [row]: itself, or the first row above
   /// it through its parents that has one (FORMAT.md, "Sub-steps": a value
@@ -345,10 +377,13 @@ final class _Completion {
       if (row.field == HeaderField.other) _valuesOf(row);
       return;
     }
-    if (kind != RowKind.step && kind != RowKind.subStep) return;
-    if (_hasTick(row)) _tick(row);
+    final hasTick = _hasTick(row);
+    // A row whose kind is not decided asks something only when it has a
+    // tick (decision D63 (b)).
+    if (kind != RowKind.step && kind != RowKind.subStep && !hasTick) return;
+    if (hasTick) _tick(row);
     final holder = _tickHolder(row);
-    if (holder == null || valuesAskedIn(_stateOf(holder.id))) {
+    if (holder == null || valuesAskedIn(_tickOf(holder), _stateOf(holder.id))) {
       _valuesOf(row);
     }
   }
@@ -359,7 +394,7 @@ final class _Completion {
     final open =
         state == AnswerState.notAnswered || state == AnswerState.skipped;
     if (!open) return;
-    switch (row.tick) {
+    switch (_tickOf(row)) {
       case Known<Tick>(value: Tick.mandatory):
         _blockers.add(
           CompletionBlocker(
@@ -374,6 +409,8 @@ final class _Completion {
       case Undecided<Tick>(:final question):
         // Mandatory under one answer of the sheet: neither left unanswered
         // nor skipped (decision D61 (g)); not recorded as skipped either.
+        // The question is that of the tick, or of the kind of the row when
+        // its kind is not decided (decision D63 (b)).
         _blockers.add(
           CompletionBlocker(
             kind: CompletionBlockerKind.notDecided,

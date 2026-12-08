@@ -1370,7 +1370,7 @@ Engineering decisions under decision D20, each with its reason; Arnaud or the ma
 
 ## 10. Completion: whether a run can be completed
 
-Written on 2026-12-07 for the trip build (task L, part 1; decisions D46 (a), D61 (b) and (g) of the main session). `lib/rules/completion.dart`, pure as the rest of `lib/rules` (2.1, 2.7): no database, no clock, no value of a sheet, no numeric literal.
+Written on 2026-12-07 for the trip build (task L, part 1; decisions D46 (a), D61 (b) and (g) of the main session); corrected the same night by decision D63 (a) and (b): a failed mandatory step asks its required values, and a row whose kind is not decided is not passed in silence. `lib/rules/completion.dart`, pure as the rest of `lib/rules` (2.1, 2.7): no database, no clock, no value of a sheet, no numeric literal.
 
 **Requirements.** FIELD-30 (L84: "a checklist cannot be completed while a mandatory value is missing."), FIELD-59 (L84: "A mandatory value of an optional step is needed only when the step is ticked."), FIELD-31 (L85: "a checklist can be completed with a step left unanswered if and only if that step is marked optional."), and, on the real Sidewinder file, FIELD-12 (L93: "The step can stay unticked when the checklist is completed"). FIELD-36 (L86: "An optional step left unanswered when the checklist is completed is recorded as skipped.") and FIELD-46 (L93: "A pre-breathe left unticked appears in the record as skipped") are proven here in one part, **which** steps are to be recorded as skipped; that they **are** recorded is the closing's (`completeRun` and `RunCloser`, database.md). L86, "A step that is not optional cannot be skipped." (FIELD-34, milestone M5: the screen offers no "skipped" on such a step), is quoted beside what the completion does with such a step, and not named.
 
@@ -1393,11 +1393,17 @@ The kinds of a reason, a closed list: `mandatoryStepUnanswered`, `mandatoryStepS
 **The rules.**
 
 1. **Which rows.** Every row of the list, its header rows first. A row that does not apply to the hardware options that the run froze (`rowApplies` false: its hardware, or its parent's when it has none, R6) asks nothing and is not listed. A row whose hardware is not decided (`rowApplies` null) is shown, and asks what a row that applies asks (open point O6, decided). A value whose own hardware does not apply asks nothing.
-2. **The tick.** A row with a tick is a `step` or a `subStep` whose tick is `mandatory`, `optional` or not decided (checklist-format.md, "A row with a tick"); a row of another kind, or of a kind not decided, has no tick to answer, and an answer stored on it changes nothing. An answer absent is `notAnswered`; of several answers of one step, the first of the input, as `judgeRun` reads it.
+2. **The tick.** A row with a tick is a `step` or a `subStep` whose tick is `mandatory`, `optional` or not decided (checklist-format.md, "A row with a tick"), or a row whose kind is not decided and that has such a tick: it may be a step, so its tick is read as not decided, with the question of its kind (decision D63 (b); D61 (g): "an item whose tick or whose requirement is not decided on its sheet stops a completion and says so"). A row of another kind, or of a kind not decided with no tick or the tick `none`, has no tick to answer, and an answer stored on it changes nothing. An answer absent is `notAnswered`; of several answers of one step, the first of the input, as `judgeRun` reads it.
    - `mandatory`: left unanswered, `mandatoryStepUnanswered`; skipped, `mandatoryStepSkipped`; passed or failed, nothing of the tick. A failed step is answered: its warning is the rules' (R10).
    - `optional`: left unanswered, listed in `skippedAtCompletion`; passed, failed or skipped, nothing of the tick.
-   - not decided: left unanswered or skipped, `notDecided` with its question, and not listed (decision D61 (g): under the answer `mandatory` it would be refused); passed or failed, nothing of the tick.
-3. **When values are asked** (`valuesAskedIn`): when the step that holds the tick is passed, and only then (decision D46 (a): "A `required` value belongs to its step: it is asked when the step is marked as passed. On an optional step that is skipped or left unanswered, no value is asked"; decision D61 (g): no value is asked on a failed step). The step that holds the tick of a row is the row itself, or the first row above it through its parents that has one (FORMAT.md, "Sub-steps"): the columns filled at a sub-step without tick are asked when its step is passed. A value of a header row of field `other` belongs to no step: it is always asked (L84: "If a field is marked mandatory, a value is needed to move forward"); so is a column filled at a row that no row with a tick holds.
+   - not decided (its own tick, or its kind): left unanswered or skipped, `notDecided` with its question, and not listed (decision D61 (g): under the answer `mandatory` it would be refused); passed or failed, nothing of the tick.
+3. **When values are asked** (`valuesAskedIn(tick, state)`), on the step that holds the tick:
+   - passed: asked, whatever the tick (docs/content/FORMAT.md, line 550, "`required` or `optional`": "A `required` value belongs to its step: it is asked when the step is marked as passed."; decision D46 (a) says the same in other words);
+   - failed, on a step whose tick is `mandatory`, or not decided: asked (L84: "a checklist cannot be completed while a mandatory value is missing."; L99: "for the millivolts of the O2 sensors, in air and in oxygen, a tick is not enough, the value must be written."; decision D63 (a), which corrects D61 (g) for a mandatory step). The second sentence of L84, "A mandatory value of an optional step is needed only when the step is ticked.", exempts an optional step that is not ticked, and nothing else. A diver who cannot read the value aborts: an abort is never refused (decision D36);
+   - failed, on an optional step: not asked (L84, its second sentence: a failed step is not ticked; L86: "The diver marks a step as passed in one touch, on the box of the row");
+   - left unanswered or skipped: not asked. On an optional step, FORMAT.md, line 550: "On an optional step that is skipped or left unanswered, no value is asked"; on a step that is not optional, the step itself refuses the completion (rule 2), and its values are not listed beside it.
+
+   The step that holds the tick of a row is the row itself, or the first row above it through its parents that has one (FORMAT.md, "Sub-steps"): the columns filled at a sub-step without tick are asked when its step asks its values. A value of a header row of field `other` belongs to no step: it is always asked (L84: "If a field is marked mandatory, a value is needed to move forward"); so is a column filled at a row that no row with a tick holds.
 4. **Which values.** `required` true and missing: `requiredValueMissing`; false: nothing; not decided and missing: `notDecided` with its question. The values of a row not decided (`Value: ? (Qn)`) on a passed step: `notDecided` on the row, with its question (one answer may give it a required value). A value of type `cellAgeFromInstallation`, which the application fills, is never missing.
 5. **The columns of a fill.** The part that a column shows (through the worksheet definition, or the column's own body for a printed table): filled by the diver with `required` true, asked; with `required` false, not asked; filled by the application or printed, never asked. Open parts, on a column that is missing: the definition of the worksheet or the part of the column not decided, what the part holds not decided, its `required` not decided, or who fills it not decided (unless its `required` is false): `notDecided` with the question.
 6. **Per cell.** A value per cell, and every column, is asked at each position 1 to `cellCount`: it is there at a position when a value stored for it is about the cell at that position (its position is that of the cell in `run.cells`) and is present. One reason per missing position, with the cell of a value stored there that is not a value yet (a number half typed).
@@ -1414,8 +1420,8 @@ Model "inv" (options `inv.O1`, `inv.O2`), one list `inv.L1`:
 |---|---|---|
 | `inv.R1` | header, field `other` | `inv.V1`: number, bar, required |
 | `inv.R2` | step, mandatory | none |
-| `inv.R3` | step, optional | none |
-| `inv.R4` | step, mandatory | `inv.V4`: number, bar, required; `inv.V5`: number, bar, optional |
+| `inv.R3` | step, optional (a row may make its tick, or its kind, undecided) | none |
+| `inv.R4` | step, mandatory (a row may make its tick, or its kind, undecided) | `inv.V4`: number, bar, required; `inv.V5`: number, bar, optional |
 | `inv.R5` | step, optional | `inv.V6`: text, required |
 | `inv.R6` | step, mandatory | `inv.V7`: `cellMillivoltsInAir`, mV, required, per cell |
 | `inv.R7` | step, mandatory | fills `inv.W1` C1 (WP21) and C2 (WP22) |
@@ -1431,7 +1437,7 @@ Worksheet `inv.W1`, definition WD21, columns C1 (WP21), C2 (WP22), C3 (WP23). Wo
 
 | # | Requirement | Input (invented) | Expected | Result |
 |---|---|---|---|---|
-| CP.1 | FIELD-31 | the complete run: every step with a tick passed, every required value typed | none: the reminder R10, the note R11, the computed column C2 and the optional V5 ask nothing | none |
+| CP.1 | none | the complete run, from which every other row starts: every step with a tick passed, every required value typed | none: the baseline of the table; the reminder R10, the note R11, the computed column C2 and the optional V5 ask nothing | none |
 | CP.2 | FIELD-31 | R2 (mandatory) not answered: no answer at all | refused at R2 | `mandatoryStepUnanswered @R2` |
 | CP.3 | FIELD-31 | R2 (mandatory) with an answer `notAnswered` | refused at R2 | `mandatoryStepUnanswered @R2` |
 | CP.4 | FIELD-31 | R3 (optional) not answered | completes; R3 is listed to be recorded as skipped | `skip @R3` |
@@ -1442,11 +1448,11 @@ Worksheet `inv.W1`, definition WD21, columns C1 (WP21), C2 (WP22), C3 (WP23). Wo
 | CP.9 | FIELD-30 | R4 passed, V4 (required) not stored | refused at V4 | `requiredValueMissing @R4.V4` |
 | CP.10 | FIELD-30 | R4 passed, V4 stored as the text "7," with no number (half typed) | refused at V4: what is judged is what the screen shows (decision D61 (b)) | `requiredValueMissing @R4.V4` |
 | CP.11 | none | R4 passed, V5 (optional) not stored | none | none |
-| CP.12 | none | R4 (mandatory) failed, V4 not stored | completes: no value is asked on a failed step (decision D61 (g)) | none |
+| CP.12 | FIELD-30 | R4 (mandatory) failed, V4 not stored | refused at V4: a failed mandatory step still asks its required values (decision D63 (a)) | `requiredValueMissing @R4.V4` |
 | CP.13 | FIELD-59 | R5 (optional) passed, V6 (required) not stored | refused at V6 | `requiredValueMissing @R5.V6` |
 | CP.14 | FIELD-59 | R5 (optional) not answered, V6 not stored | completes; R5 is listed to be recorded as skipped | `skip @R5` |
 | CP.15 | FIELD-59 | R5 (optional) skipped, V6 not stored | completes: no value is asked on a skipped step (decision D46 (a)) | none |
-| CP.16 | none | R5 (optional) failed, V6 not stored | completes: no value is asked on a failed step (decision D61 (g)) | none |
+| CP.16 | none | R5 (optional) failed, V6 not stored | completes: a failed optional step is not ticked, and asks no value (decision D63 (a)) | none |
 | CP.17 | FIELD-30 | R5 passed, V6 stored as three spaces | refused at V6: a text of spaces is no text | `requiredValueMissing @R5.V6` |
 | CP.18 | FIELD-30 | R6 passed, V7 (per cell) not stored for cell 22 | refused at V7, position 2 | `requiredValueMissing @R6.V7 p2` |
 | CP.19 | FIELD-30 | R6 passed, V7 stored for cell 21 only | refused at V7, positions 2 and 3: one cell is not every cell | `requiredValueMissing @R6.V7 p2`; `requiredValueMissing @R6.V7 p3` |
@@ -1454,7 +1460,7 @@ Worksheet `inv.W1`, definition WD21, columns C1 (WP21), C2 (WP22), C3 (WP23). Wo
 | CP.21 | FIELD-30 | the run froze 2 cells; V7, C1 and C3 of cell 23 (position 3) not stored | none: position 3 is no blank of this run | none |
 | CP.22 | FIELD-30 | R7 passed, C1 (part WP21, filled by the diver, required) not stored for cell 21 | refused at C1, position 1 | `requiredValueMissing @R7.C1 p1` |
 | CP.23 | FIELD-30 | R7 passed, C3 (filled at the sub-step R8, which has no tick) not stored for cell 22 | refused at C3 of R8, position 2: asked as the step that holds the tick, R7, is passed | `requiredValueMissing @R8.C3 p2` |
-| CP.24 | none | R7 failed; C1 and C3 not stored | completes: the columns of R7 and of its sub-step R8 are not asked | none |
+| CP.24 | FIELD-30 | R7 (mandatory) failed; C1 and C3 not stored | refused at C1 and at C3 of its sub-step R8, at every position: a failed mandatory step still asks its columns (decision D63 (a)) | `requiredValueMissing @R7.C1 p1`; `requiredValueMissing @R7.C1 p2`; `requiredValueMissing @R7.C1 p3`; `requiredValueMissing @R8.C3 p1`; `requiredValueMissing @R8.C3 p2`; `requiredValueMissing @R8.C3 p3` |
 | CP.25 | FIELD-30 | V1 of the header R1 (required) not stored | refused at V1: a value of a header has no step, it is always asked | `requiredValueMissing @R1.V1` |
 | CP.26 | none | the unit has no option; R9 (with `inv.O1`) not answered, V9 not stored | completes: R9 does not apply, it asks nothing and is not listed | none |
 | CP.27 | none | R9 with hardware undecided (`inv.Q9`), not answered | refused at R9: a row whose hardware is not decided is shown, and asks what it asks (rules.md, O6) | `mandatoryStepUnanswered @R9` |
@@ -1476,6 +1482,16 @@ Worksheet `inv.W1`, definition WD21, columns C1 (WP21), C2 (WP22), C3 (WP23). Wo
 | CP.43 | none | who fills WP21 undecided (`cell-types.Q24`), its `required` true; C1 not stored for cell 21 | refused at C1, position 1, with the question | `notDecided @R7.C1 p1 ?cell-types.Q24` |
 | CP.44 | none | who fills WP21 undecided (`cell-types.Q24`), its `required` false; C1 not stored for cell 21 | none: no answer asks it | none |
 | CP.45 | none | WP21 filled by the diver with no `required` (a file that the decoder refuses); C1 not stored for cell 21 | refused at C1, position 1: what it asks cannot be read | `notReadable @R7.C1 p1` |
+| CP.46 | none | R3 with its tick undecided (`inv.Q3`), failed | none: every answer of the tick accepts a failed step, and R3 has no value | none |
+| CP.47 | none | R4 with its tick undecided (`inv.Q41`), failed, V4 not stored | refused at V4: under the answer `mandatory` a failed step asks its values (decisions D61 (g), D63 (a)) | `requiredValueMissing @R4.V4` |
+| CP.48 | FIELD-31 | R4 (mandatory) not answered, V4 not stored | refused at R4 only: the step refuses, and its values are not listed beside it | `mandatoryStepUnanswered @R4` |
+| CP.49 | none | R5 (optional) not answered, V6 typed | completes; R5 is listed to be recorded as skipped; the value typed is not read | `skip @R5` |
+| CP.50 | FIELD-30 | R6 passed, V7 (per cell) not stored for any cell | refused at V7, at every position | `requiredValueMissing @R6.V7 p1`; `requiredValueMissing @R6.V7 p2`; `requiredValueMissing @R6.V7 p3` |
+| CP.51 | none | R3 with its kind undecided (`inv.Q42`), its tick optional, not answered | refused, with the question of its kind: a row that may be a step is not left unanswered in silence, and is not listed as skipped (decision D63 (b)) | `notDecided @R3 ?Q42` |
+| CP.52 | none | R4 with its kind undecided (`inv.Q43`), skipped, V4 not stored | refused at R4, with the question of its kind; its values are not listed beside it | `notDecided @R4 ?Q43` |
+| CP.53 | none | R4 with its kind undecided (`inv.Q43`), passed, V4 not stored | refused at V4: the values of the row follow its own answer | `requiredValueMissing @R4.V4` |
+| CP.54 | none | R4 with its kind undecided (`inv.Q43`), failed, V4 not stored | refused at V4: with its kind, its tick is not decided, and under one answer a failed step asks its values (decision D63 (a)) | `requiredValueMissing @R4.V4` |
+| CP.55 | none | R4 with its kind undecided (`inv.Q43`), passed, V4 typed | none: every answer accepts a passed row with its values | none |
 
 ### On the real Sidewinder file
 
@@ -1483,9 +1499,9 @@ Worksheet `inv.W1`, definition WD21, columns C1 (WP21), C2 (WP22), C3 (WP23). Wo
 
 - a run with every mandatory step passed, every required value and column typed, and every optional step left unanswered (the pre-breathe R46, "- Role: pre-breathe", among them) can be completed, and lists exactly the optional steps (FIELD-31, FIELD-12; FIELD-36 and FIELD-46 in part);
 - each mandatory step left unanswered in turn refuses it with that step and only it; skipped, with `mandatoryStepSkipped` (FIELD-31; L86 quoted);
-- each required value of a mandatory step left empty in turn, or a number half typed, refuses it with that value; its step failed, nothing (FIELD-30);
-- each optional step whose value is required (R15 and R17 today): passed with its value empty or of spaces, refused with that value; left unanswered without it, completed and listed; skipped or failed without it, completed (FIELD-59, FIELD-30; decisions D46 (a), D60 (e), D61 (g));
-- the millivolts of one cell missing in a required column (C1 at R11, C3 at R42), at each position in turn, refuse it with that column and that position (FIELD-30);
+- each required value of a mandatory step left empty in turn, or a number half typed, refuses it with that value; its step failed, the same refusal, and with the value typed it completes (FIELD-30; decision D63 (a));
+- each optional step whose value is required (R15 and R17 today): passed with its value empty or of spaces, refused with that value; left unanswered without it, completed and listed; skipped or failed without it, completed (FIELD-59, FIELD-30; decisions D46 (a), D60 (e), D63 (a));
+- the millivolts of one cell missing in a required column (C1 at R11, C3 at R42), at each position in turn, refuse it with that column and that position, their step passed or failed; failed with every cell typed, it completes (FIELD-30; decision D63 (a));
 - an answer left on a reminder or a note changes nothing.
 
 ### In the closing, and for the run screen
@@ -1507,7 +1523,7 @@ Engineering decisions under decision D20; the main session may overrule any.
 | 10.1 | The input is the input of `judgeRun`, the number of cells that the run froze, and the texts of the values; nothing else. | The task: what the rules already take for a run. `RunJudgementInput` has no text (2.2) and no number of cells, and a value of type text, and a position without any value stored, cannot be told without them. |
 | 10.2 | A row whose hardware is not decided asks what a row that applies asks. | Open point O6 of section 7, decided for the judgement in the same direction; the map of M7, O3. It is the reading that refuses more. |
 | 10.3 | A row that does not apply is not listed as skipped. | It is not shown (R6); L86 speaks of a step "left unanswered", which a row not shown is not. |
-| 10.4 | A part left open refuses a completion only where one of its answers would (decision D37, in the blocking direction): an undecided tick on a passed or failed step, an undecided `required` on a value that is there, ask nothing. | Decision D61 (g): "an item whose tick or whose requirement is not decided on its sheet stops a completion and says so", read with the map of M7, O3, which it adopts ("completion is refused when any answer would refuse it"). |
+| 10.4 | A part left open refuses a completion only where one of its answers would (decision D37, in the blocking direction): an undecided tick on a passed or failed step asks nothing of the tick (on a failed step it asks the values, as `mandatory` would: rule 3), an undecided `required` on a value that is there asks nothing. A row whose kind is not decided and that has a tick is read so too, with the question of its kind (decision D63 (b)): it refuses where a step with a mandatory tick would. | Decision D61 (g): "an item whose tick or whose requirement is not decided on its sheet stops a completion and says so", read with the map of M7, O3, which it adopts ("completion is refused when any answer would refuse it"). |
 | 10.5 | A header value of field `other` with `required` true is always asked; so is a column filled at a row that no row with a tick holds. | L84 asks for a mandatory value without condition; only "a mandatory value of an optional step" waits for the tick. No shipped sheet has either (the header values of the Sidewinder are optional). |
 | 10.6 | What counts as present for a choice (the identifier of an option, as its text), a date (a text), a duration in hours and minutes (a number) is a proposal to milestone M5, which stores them. | No code stores them yet; one function says it for the screen and the closing. The Sidewinder has no choice and no date; its duration in hours and minutes (V15 of R22) is optional and not typed in the trip build. |
 | 10.7 | Frozen files that the decoder refuses (a column without its part, a part filled by the diver with no `required`) refuse a missing value of that column, as `notReadable`. | A missing value must never pass in silence; such files cannot be shipped or imported, so the case is a guard. |

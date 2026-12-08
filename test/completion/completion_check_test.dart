@@ -79,6 +79,9 @@ class Inv {
 
   Decided<Tick> r2Tick = const Known(Tick.mandatory);
   Decided<Tick> r3Tick = const Known(Tick.optional);
+  Decided<RowKind> r3Kind = const Known(RowKind.step);
+  Decided<Tick> r4Tick = const Known(Tick.mandatory);
+  Decided<RowKind> r4Kind = const Known(RowKind.step);
   Decided<bool> v4Required = const Known(true);
   Decided<List<RowValue>>? r4Values;
   Decided<Hardware> r9Hardware = const Known(
@@ -137,9 +140,11 @@ class Inv {
 
   List<ChecklistRow> rows() => [
     step('R2', tick: r2Tick),
-    step('R3', tick: r3Tick),
+    step('R3', kind: r3Kind, tick: r3Tick),
     step(
       'R4',
+      kind: r4Kind,
+      tick: r4Tick,
       values:
           r4Values ??
           Known([
@@ -462,11 +467,12 @@ const _notAnswered = AnswerState.notAnswered;
 final List<CompletionRow> rows = [
   CompletionRow(
     'CP.1',
-    'FIELD-31',
+    'none',
     field31,
-    'the complete run: every step with a tick passed, every required value typed',
-    'none: the reminder R10, the note R11, the computed column C2 and the '
-        'optional V5 ask nothing',
+    'the complete run, from which every other row starts: every step with a '
+        'tick passed, every required value typed',
+    'none: the baseline of the table; the reminder R10, the note R11, the '
+        'computed column C2 and the optional V5 ask nothing',
     (inv, run) {},
     const [],
   ),
@@ -570,15 +576,16 @@ final List<CompletionRow> rows = [
   ),
   CompletionRow(
     'CP.12',
-    'none',
+    'FIELD-30',
     field30,
     'R4 (mandatory) failed, V4 not stored',
-    'completes: no value is asked on a failed step (decision D61 (g))',
+    'refused at V4: a failed mandatory step still asks its required values '
+        '(decision D63 (a))',
     (inv, run) {
       run.answer('R4', _failed);
       run.remove('R4', 'V4');
     },
-    const [],
+    const ['requiredValueMissing @R4.V4'],
   ),
   CompletionRow(
     'CP.13',
@@ -618,7 +625,8 @@ final List<CompletionRow> rows = [
     'none',
     field59,
     'R5 (optional) failed, V6 not stored',
-    'completes: no value is asked on a failed step (decision D61 (g))',
+    'completes: a failed optional step is not ticked, and asks no value '
+        '(decision D63 (a))',
     (inv, run) {
       run.answer('R5', _failed);
       run.remove('R5', 'V6');
@@ -701,16 +709,24 @@ final List<CompletionRow> rows = [
   ),
   CompletionRow(
     'CP.24',
-    'none',
-    field59,
-    'R7 failed; C1 and C3 not stored',
-    'completes: the columns of R7 and of its sub-step R8 are not asked',
+    'FIELD-30',
+    field30,
+    'R7 (mandatory) failed; C1 and C3 not stored',
+    'refused at C1 and at C3 of its sub-step R8, at every position: a failed '
+        'mandatory step still asks its columns (decision D63 (a))',
     (inv, run) {
       run.answer('R7', _failed);
       run.remove('R7', 'C1');
       run.remove('R8', 'C3');
     },
-    const [],
+    const [
+      'requiredValueMissing @R7.C1 p1',
+      'requiredValueMissing @R7.C1 p2',
+      'requiredValueMissing @R7.C1 p3',
+      'requiredValueMissing @R8.C3 p1',
+      'requiredValueMissing @R8.C3 p2',
+      'requiredValueMissing @R8.C3 p3',
+    ],
   ),
   CompletionRow(
     'CP.25',
@@ -1024,6 +1040,132 @@ final List<CompletionRow> rows = [
     },
     const ['notReadable @R7.C1 p1'],
   ),
+  CompletionRow(
+    'CP.46',
+    'none',
+    field31,
+    'R3 with its tick undecided (`inv.Q3`), failed',
+    'none: every answer of the tick accepts a failed step, and R3 has no '
+        'value',
+    (inv, run) {
+      inv.r3Tick = const Undecided('inv.Q3');
+      run.answer('R3', _failed);
+    },
+    const [],
+  ),
+  CompletionRow(
+    'CP.47',
+    'none',
+    field30,
+    'R4 with its tick undecided (`inv.Q41`), failed, V4 not stored',
+    'refused at V4: under the answer `mandatory` a failed step asks its '
+        'values (decisions D61 (g), D63 (a))',
+    (inv, run) {
+      inv.r4Tick = const Undecided('inv.Q41');
+      run.answer('R4', _failed);
+      run.remove('R4', 'V4');
+    },
+    const ['requiredValueMissing @R4.V4'],
+  ),
+  CompletionRow(
+    'CP.48',
+    'FIELD-31',
+    field31,
+    'R4 (mandatory) not answered, V4 not stored',
+    'refused at R4 only: the step refuses, and its values are not listed '
+        'beside it',
+    (inv, run) {
+      run.unanswer('R4');
+      run.remove('R4', 'V4');
+    },
+    const ['mandatoryStepUnanswered @R4'],
+  ),
+  CompletionRow(
+    'CP.49',
+    'none',
+    field36,
+    'R5 (optional) not answered, V6 typed',
+    'completes; R5 is listed to be recorded as skipped; the value typed is '
+        'not read',
+    (inv, run) => run.unanswer('R5'),
+    const ['skip @R5'],
+  ),
+  CompletionRow(
+    'CP.50',
+    'FIELD-30',
+    field30,
+    'R6 passed, V7 (per cell) not stored for any cell',
+    'refused at V7, at every position',
+    (inv, run) => run.remove('R6', 'V7'),
+    const [
+      'requiredValueMissing @R6.V7 p1',
+      'requiredValueMissing @R6.V7 p2',
+      'requiredValueMissing @R6.V7 p3',
+    ],
+  ),
+  CompletionRow(
+    'CP.51',
+    'none',
+    field31,
+    'R3 with its kind undecided (`inv.Q42`), its tick optional, not answered',
+    'refused, with the question of its kind: a row that may be a step is '
+        'not left unanswered in silence, and is not listed as skipped '
+        '(decision D63 (b))',
+    (inv, run) {
+      inv.r3Kind = const Undecided('inv.Q42');
+      run.unanswer('R3');
+    },
+    const ['notDecided @R3 ?Q42'],
+  ),
+  CompletionRow(
+    'CP.52',
+    'none',
+    notSkippable,
+    'R4 with its kind undecided (`inv.Q43`), skipped, V4 not stored',
+    'refused at R4, with the question of its kind; its values are not '
+        'listed beside it',
+    (inv, run) {
+      inv.r4Kind = const Undecided('inv.Q43');
+      run.answer('R4', _skipped);
+      run.remove('R4', 'V4');
+    },
+    const ['notDecided @R4 ?Q43'],
+  ),
+  CompletionRow(
+    'CP.53',
+    'none',
+    field30,
+    'R4 with its kind undecided (`inv.Q43`), passed, V4 not stored',
+    'refused at V4: the values of the row follow its own answer',
+    (inv, run) {
+      inv.r4Kind = const Undecided('inv.Q43');
+      run.remove('R4', 'V4');
+    },
+    const ['requiredValueMissing @R4.V4'],
+  ),
+  CompletionRow(
+    'CP.54',
+    'none',
+    field30,
+    'R4 with its kind undecided (`inv.Q43`), failed, V4 not stored',
+    'refused at V4: with its kind, its tick is not decided, and under one '
+        'answer a failed step asks its values (decision D63 (a))',
+    (inv, run) {
+      inv.r4Kind = const Undecided('inv.Q43');
+      run.answer('R4', _failed);
+      run.remove('R4', 'V4');
+    },
+    const ['requiredValueMissing @R4.V4'],
+  ),
+  CompletionRow(
+    'CP.55',
+    'none',
+    field30,
+    'R4 with its kind undecided (`inv.Q43`), passed, V4 typed',
+    'none: every answer accepts a passed row with its values',
+    (inv, run) => inv.r4Kind = const Undecided('inv.Q43'),
+    const [],
+  ),
 ];
 
 /// The title of the test of [row]: its number, its requirement (with the
@@ -1129,14 +1271,33 @@ void main() {
       expect(rowApplies(a, {a.id: a, b.id: b}, {}), isTrue);
     });
 
-    test('valuesAskedIn: only a passed step asks its values', () {
+    test('valuesAskedIn: a passed step asks its values; a failed step asks '
+        'them when its tick is mandatory or not decided (decision D63 (a)); '
+        'a step left unanswered or skipped asks none', () {
+      expectQuoted(field30);
       expectQuoted(field59);
+      const ticks = <Decided<Tick>?>[
+        Known(Tick.mandatory),
+        Known(Tick.optional),
+        Undecided('inv.Q3'),
+        Known(Tick.none),
+        null,
+      ];
       expect(
-        [
-          for (final s in AnswerState.values)
-            if (valuesAskedIn(s)) s,
-        ],
-        [AnswerState.passed],
+        {
+          for (final tick in ticks)
+            '$tick': [
+              for (final s in AnswerState.values)
+                if (valuesAskedIn(tick, s)) s,
+            ],
+        },
+        {
+          '${ticks[0]}': [AnswerState.passed, AnswerState.failed],
+          '${ticks[1]}': [AnswerState.passed],
+          '${ticks[2]}': [AnswerState.passed, AnswerState.failed],
+          '${ticks[3]}': [AnswerState.passed],
+          '${ticks[4]}': [AnswerState.passed],
+        },
       );
     });
 
@@ -1455,8 +1616,9 @@ void main() {
 
     test('FIELD-30 $field30 Each required value of a mandatory step of the '
         'sheet left empty in turn, or stored half typed when it is a number, '
-        'refuses the completion with that value; failed, its step asks for '
-        'none (decision D61 (g))', () {
+        'refuses the completion with that value; its '
+        'step marked failed, it refuses it the same, and with the value typed '
+        'it completes (decision D63 (a))', () {
       expectQuoted(field30);
       final ofMandatory = [
         for (final t in requiredValues)
@@ -1484,7 +1646,13 @@ void main() {
             leaveOut: {(t.row, t.value.id, null)},
           ),
         );
-        expect(failed.blockers, isEmpty, reason: t.value.id);
+        expect(failed.blockers, empty.blockers, reason: t.value.id);
+        // With its value typed, the failed step completes: its warning is
+        // the rules' (rules.md, R10), not the completion's.
+        final failedTyped = checkCompletion(
+          runOf(states: mandatoryPassed()..[t.row] = AnswerState.failed),
+        );
+        expect(failedTyped.blockers, isEmpty, reason: t.value.id);
         if (t.value.type.valueOrNull?.isNumeric ?? false) {
           final half = checkCompletion(
             runOf(
@@ -1502,7 +1670,7 @@ void main() {
         'empty, refused with that value; left unanswered without its value, '
         'it completes and is listed to be recorded as skipped; skipped or '
         'failed without its value, it completes (decisions D46 (a), D60 (e), '
-        'D61 (g))', () {
+        'D63 (a))', () {
       expectQuoted(field59);
       expectQuoted(field30);
       final ofOptional = [
@@ -1559,26 +1727,37 @@ void main() {
 
     test('FIELD-30 $field30 $millivoltsWritten The millivolts of one cell '
         'missing in a required column of the worksheet, at each position in '
-        'turn, refuse the completion with that column and that position', () {
+        'turn, refuse the completion with that column and that position, '
+        'its step passed or failed; failed with every cell typed, it '
+        'completes (decision D63 (a))', () {
       expectQuoted(field30);
       expectQuoted(millivoltsWritten);
       for (final c in requiredColumns) {
-        for (final cell in cells.values) {
-          final check = checkCompletion(
-            runOf(
-              states: mandatoryPassed(),
-              leaveOut: {(c.row, c.column, cell.position)},
-            ),
-          );
-          expect(check.blockers, [
-            CompletionBlocker(
-              kind: CompletionBlockerKind.requiredValueMissing,
-              stepKey: c.row,
-              valueKey: c.column,
-              position: cell.position,
-            ),
-          ], reason: '${c.column} ${cell.position}');
+        // The columns are filled at a mandatory step, which holds their
+        // tick, as the sheet line "- Step:" of the row says.
+        expect(ticks[c.row], Tick.mandatory, reason: c.row);
+        for (final state in [AnswerState.passed, AnswerState.failed]) {
+          for (final cell in cells.values) {
+            final check = checkCompletion(
+              runOf(
+                states: mandatoryPassed()..[c.row] = state,
+                leaveOut: {(c.row, c.column, cell.position)},
+              ),
+            );
+            expect(check.blockers, [
+              CompletionBlocker(
+                kind: CompletionBlockerKind.requiredValueMissing,
+                stepKey: c.row,
+                valueKey: c.column,
+                position: cell.position,
+              ),
+            ], reason: '${c.column} ${cell.position} $state');
+          }
         }
+        final failedTyped = checkCompletion(
+          runOf(states: mandatoryPassed()..[c.row] = AnswerState.failed),
+        );
+        expect(failedTyped.blockers, isEmpty, reason: c.column);
       }
     });
 
