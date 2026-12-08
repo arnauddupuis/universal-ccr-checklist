@@ -58,6 +58,13 @@ final linearityCritical = quoteOf(
   'warning."',
 );
 
+// Not proven here (left out by this version, decision D61 (k)): what the
+// line of a position with no cell says instead.
+final cellsOnDemand = quoteOf(
+  'L170: "If no cell is recorded for that date, the value is recorded and '
+  'the cells are created on demand"',
+);
+
 const _w1 = 'sidewinder.W1';
 const _r11 = 'sidewinder.R11';
 const _r42 = 'sidewinder.R42';
@@ -409,6 +416,24 @@ void main() {
       field.requests.where((r) => r.slot.position?.position == 1),
       isNotEmpty,
     );
+  });
+
+  test('the line of a position with no cell says that THIS VERSION cannot '
+      'record a value there, in the five languages, never that nothing can '
+      'be entered: REQUIREMENTS.md "$cellsOnDemand", which this version '
+      'leaves out (decisions D61 (k), D65 (n); task K3, item 11)', () {
+    // TEST FIXTURE: the name of a cell.
+    const name = 'INVENTED';
+    expect(en.worksheetNoCell(name), contains('this version cannot record'));
+    expect(en.worksheetNoCell(name), isNot(contains('nothing can be entered')));
+    final english = en.worksheetNoCell(name);
+    for (final locale in AppLocalizations.supportedLocales) {
+      final texts = lookupAppLocalizations(locale);
+      expect(texts.worksheetNoCell(name), startsWith(name), reason: '$locale');
+      if (locale.languageCode != 'en') {
+        expect(texts.worksheetNoCell(name), isNot(english), reason: '$locale');
+      }
+    }
   });
 
   testWidgets('a position with two cells: the line under the table that '

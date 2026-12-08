@@ -802,23 +802,29 @@ void main() {
       await subscription.cancel();
     });
 
-    test('once the data is open, a query that takes longer than the limit '
-        'still counts as failed: nothing is opened, and it is logged', () async {
-      // TEST FIXTURE, INVENTED: a limit far below the time the query takes.
-      const limit = Duration(milliseconds: 20);
-      final w = _Wired(
-        runInProgress: () => Completer<int?>().future,
-        lookupLimit: limit,
-      );
-      final routes = <RunRoute>[];
-      final subscription = w.alerts.runsTouched.listen(routes.add);
-      w.touches.add(touchOn('timer/$_run'));
-      await Future<void>.delayed(limit * 5);
-      await pumpEventQueue();
-      expect(routes, isEmpty);
-      expect(w.log.entries.single.message, StartedTimerAlerts.runLookupFailed);
-      await subscription.cancel();
-    });
+    test(
+      'once the data is open, a query that takes longer than the limit '
+      'still counts as failed: nothing is opened, and it is logged',
+      () async {
+        // TEST FIXTURE, INVENTED: a limit far below the time the query takes.
+        const limit = Duration(milliseconds: 20);
+        final w = _Wired(
+          runInProgress: () => Completer<int?>().future,
+          lookupLimit: limit,
+        );
+        final routes = <RunRoute>[];
+        final subscription = w.alerts.runsTouched.listen(routes.add);
+        w.touches.add(touchOn('timer/$_run'));
+        await Future<void>.delayed(limit * 5);
+        await pumpEventQueue();
+        expect(routes, isEmpty);
+        expect(
+          w.log.entries.single.message,
+          StartedTimerAlerts.runLookupFailed,
+        );
+        await subscription.cancel();
+      },
+    );
 
     test('a lookup of the run in progress that fails opens nothing and is '
         'logged as a warning', () async {

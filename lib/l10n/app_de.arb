@@ -308,14 +308,6 @@
   "@timerAlertChannelDescription": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "timerAlertTitle": "{checklist}: Ein Timer ist abgelaufen",
-  "@timerAlertTitle": {
-    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
-  },
-  "timerAlertBody": "Der Timer von Schritt {step} ist abgelaufen.",
-  "@timerAlertBody": {
-    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
-  },
   "cellManufactureDateMissing": "Das Herstellungsdatum fehlt: Die Warnung nach dem Herstellungsdatum kann nicht angezeigt werden.",
   "@cellManufactureDateMissing": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
@@ -1412,9 +1404,9 @@
   "@worksheetNotComputed": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "worksheetNoCell": "{cell}: An dieser Position ist am Datum der Checkliste keine Zelle eingebaut: Es kann nichts eingegeben werden.",
+  "worksheetNoCell": "{cell}: An dieser Position ist am Datum der Checkliste keine Zelle eingebaut, und diese Version kann ohne Zelle keinen Wert erfassen.",
   "@worksheetNoCell": {
-    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). Changed with the English text in the correction round of the trip build (task K3, item 11): this version cannot record a value there."
   },
   "worksheetCellsAtPosition": "{cell}: An dieser Position sind am Datum der Checkliste mehrere Zellen eingebaut: Es kann nichts eingegeben werden.",
   "@worksheetCellsAtPosition": {

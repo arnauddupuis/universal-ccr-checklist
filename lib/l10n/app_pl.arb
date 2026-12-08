@@ -308,14 +308,6 @@
   "@timerAlertChannelDescription": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "timerAlertTitle": "{checklist}: minutnik się zakończył",
-  "@timerAlertTitle": {
-    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
-  },
-  "timerAlertBody": "Minutnik kroku {step} się zakończył.",
-  "@timerAlertBody": {
-    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
-  },
   "cellManufactureDateMissing": "Brakuje daty produkcji: nie można pokazać ostrzeżenia wynikającego z daty produkcji.",
   "@cellManufactureDateMissing": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
@@ -1412,9 +1404,9 @@
   "@worksheetNotComputed": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "worksheetNoCell": "{cell}: w dniu listy kontrolnej w tej pozycji nie ma zainstalowanego ogniwa: nie można nic wpisać.",
+  "worksheetNoCell": "{cell}: w dniu listy kontrolnej w tej pozycji nie ma zainstalowanego ogniwa, a ta wersja nie może zapisać wartości bez ogniwa.",
   "@worksheetNoCell": {
-    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). Changed with the English text in the correction round of the trip build (task K3, item 11): this version cannot record a value there."
   },
   "worksheetCellsAtPosition": "{cell}: w dniu listy kontrolnej w tej pozycji jest kilka ogniw: nie można nic wpisać.",
   "@worksheetCellsAtPosition": {

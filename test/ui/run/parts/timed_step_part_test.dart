@@ -426,13 +426,7 @@ void main() {
       r'^- Duration: (\d+) (s|min), (minimum|maximum), keep going (yes|no)$',
     );
     final sheetDefault = RegExp(r'^- Duration: default, keep going (yes|no)$');
-    for (final (
-          id,
-          sheetLine,
-          rule,
-          requirement,
-          requirementPattern,
-        )
+    for (final (id, sheetLine, rule, requirement, requirementPattern)
         in <(String, String, List<String>?, String, String)>[
           (
             'sidewinder.R35',
@@ -469,9 +463,7 @@ void main() {
           '"keep going" at the end as the sheet says; read from "$sheetLine"'
           '${rule == null ? '' : ' and ${rule.join(', ')} (GR2)'}; '
           'REQUIREMENTS.md "$requirement"', (tester) async {
-        final sidewinder = File(
-          'docs/content/sidewinder.md',
-        ).readAsLinesSync();
+        final sidewinder = File('docs/content/sidewinder.md').readAsLinesSync();
         expect(sidewinder, contains(sheetLine), reason: 'the sheet line');
         final String number;
         final String unit;
@@ -479,9 +471,8 @@ void main() {
         final bool keepGoing;
         final isDefault = sheetDefault.firstMatch(sheetLine);
         if (isDefault != null) {
-          final cellTypes = File(
-            'docs/content/cell-types.md',
-          ).readAsStringSync();
+          final cellTypes = File('docs/content/cell-types.md')
+              .readAsStringSync();
           final gr2 = cellTypes.substring(
             cellTypes.indexOf('### General rule GR2'),
             cellTypes.indexOf('### General rule GR3'),
@@ -489,7 +480,8 @@ void main() {
           for (final line in rule!) {
             expect(gr2.split('\n'), contains(line), reason: 'GR2');
           }
-          final value = RegExp(r'^- Value: (\d+) (s|min)$').firstMatch(rule[0])!;
+          final value = RegExp(r'^- Value: (\d+) (s|min)$')
+              .firstMatch(rule[0])!;
           number = value.group(1)!;
           unit = value.group(2)!;
           kind = RegExp(r'^- Kind: (\w+)$').firstMatch(rule[1])!.group(1)!;
@@ -888,9 +880,11 @@ void main() {
     const away = Duration(seconds: 5);
 
     String leftAt(_Row row) {
-      final phase =
-          timerPhase(row.timer, row.writes.asked.first.$2, row.clock.at)
-              as TimerRunning;
+      final phase = timerPhase(
+        row.timer,
+        row.writes.asked.first.$2,
+        row.clock.at,
+      ) as TimerRunning;
       return en.timerLeft(
         '${phase.shownRemaining.inMinutes}:'
         '${(phase.shownRemaining.inSeconds % 60).toString().padLeft(2, '0')}',
