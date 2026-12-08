@@ -352,9 +352,10 @@ final class StartRefusedListRetired extends FormatValue
 /// opens the unit.
 final class RefusedCellsAtDate extends FormatValue
     implements StartOutcome, SaveOutcome {
-  /// Refused for [positions].
+  /// Refused for [positions], never empty.
   RefusedCellsAtDate(List<RunPosition> positions)
-    : positions = List.unmodifiable(positions);
+    : assert(positions.isNotEmpty, 'a refusal names its positions'),
+      positions = List.unmodifiable(positions);
 
   /// The positions, in order; never empty.
   final List<RunPosition> positions;
@@ -395,9 +396,10 @@ final class RunCompleted extends FormatValue implements CompleteOutcome {
 /// Not completed: [blockers] stop it, each with its place. Nothing was
 /// written; the run is still in progress.
 final class CompletionRefused extends FormatValue implements CompleteOutcome {
-  /// Refused for [blockers].
+  /// Refused for [blockers], never empty.
   CompletionRefused(List<RunBlocker> blockers)
-    : blockers = List.unmodifiable(blockers);
+    : assert(blockers.isNotEmpty, 'a refusal names what stops it'),
+      blockers = List.unmodifiable(blockers);
 
   /// What stops it, in the order of the list; never empty.
   final List<RunBlocker> blockers;
