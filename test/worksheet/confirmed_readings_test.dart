@@ -717,7 +717,9 @@ void main() {
     });
 
     test('a result above 100 % is shown as it is, never capped, and raises '
-        'nothing (LIN-11: "$lin11")', () {
+        'no linearity warning (the warnings whose cause is the computed '
+        'limit, on invented readings outside the ranges of REQUIREMENTS.md '
+        'line 207) (LIN-11: "$lin11")', () {
       quoted(lin11);
       // Twice the theoretical value: 200 %.
       final oxygen =
