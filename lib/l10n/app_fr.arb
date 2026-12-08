@@ -80,6 +80,98 @@
   "@homeAddUnit": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
+  "runStartHeader": "Check-lists",
+  "@runStartHeader": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runStartList": "Démarrer {title}",
+  "@runStartList": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runStartListOn": "Démarrer {title} sur {unit}",
+  "@runStartListOn": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runStartStarting": "Démarrage…",
+  "@runStartStarting": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runStartInProgress": "Check-list en cours : {title}, {unit}, {date}",
+  "@runStartInProgress": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runStartContinue": "Reprendre la check-list",
+  "@runStartContinue": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runStartInProgressHere": "Une check-list est en cours sur ce recycleur : {title}, {date}.",
+  "@runStartInProgressHere": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runStartInProgressElsewhere": "Une check-list est en cours sur {unit} : {title}, {date}. Elle doit être terminée, interrompue ou annulée avant qu'une autre ne démarre.",
+  "@runStartInProgressElsewhere": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runStartOpenInProgress": "Ouvrir la check-list en cours",
+  "@runStartOpenInProgress": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runStartRefusedInProgress": "La check-list n'a pas démarré : une check-list est en cours sur {unit} : {title}, {date}. Elle doit être terminée, interrompue ou annulée avant qu'une autre ne démarre.",
+  "@runStartRefusedInProgress": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runStartRefusedCells": "La check-list n'a pas démarré : le {date}, {positions}. Une check-list ne démarre que si chaque position de cellule du recycleur porte exactement une cellule installée à sa date : saisissez ou corrigez d'abord les cellules.",
+  "@runStartRefusedCells": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runStartCellNone": "la position {position} n'a aucune cellule installée",
+  "@runStartCellNone": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runStartCellSeveral": "la position {position} a {count, plural, one{{count} cellule installée} other{{count} cellules installées}}",
+  "@runStartCellSeveral": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runStartCellOther": "la position {position} porte une autre cellule que celle de ses valeurs",
+  "@runStartCellOther": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runStartOpenUnit": "Ouvrir le recycleur",
+  "@runStartOpenUnit": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runStartShowCells": "Afficher les cellules",
+  "@runStartShowCells": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runStartRefusedArchived": "La check-list n'a pas démarré : ce recycleur est archivé.",
+  "@runStartRefusedArchived": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runStartRefusedRetired": "La check-list n'a pas démarré : cette version de l'application ne la fournit plus.",
+  "@runStartRefusedRetired": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runStartRefusedGone": "La check-list n'a pas démarré : ce recycleur ou cette check-list n'existe plus.",
+  "@runStartRefusedGone": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runStartNone": "Aucune check-list ne peut être démarrée sur ce recycleur.",
+  "@runStartNone": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runStartReadFailed": "Les check-lists de ce recycleur n'ont pas pu être lues.",
+  "@runStartReadFailed": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runStartUnitsWhy": "Avant la première check-list, choisissez métrique ou impérial : les profondeurs et les poids sont saisis et affichés dans les unités de ce réglage. Il pourra être changé plus tard dans les réglages.",
+  "@runStartUnitsWhy": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runStartPastChecklists": "Check-lists passées",
+  "@runStartPastChecklists": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
   "homeDefaultUnit": "Recycleur par défaut",
   "@homeDefaultUnit": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."

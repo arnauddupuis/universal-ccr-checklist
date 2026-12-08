@@ -80,6 +80,178 @@
   "@homeAddUnit": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (a). The button of the home screen that opens the creation of a unit; also the title of that screen until it is written (task I)."
   },
+  "runStartHeader": "Checklists",
+  "@runStartHeader": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The heading of the section of the screen of a unit where its checklists are started, continued, and its past checklists opened (task E of the trip build). The anchor of task E of the trip build: its keys (\"runStart*\") go directly after this one."
+  },
+  "runStartList": "Start {title}",
+  "@runStartList": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A button that starts the checklist {title} (the title of the list, as its file gives it) and opens it at once, under the card of the default unit on the home screen and on the screen of a unit. REQUIREMENTS.md, line 167: \"start a checklist process (process can be started for any units defined, but uses the `default` one by default)\".",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "runStartListOn": "Start {title} on {unit}",
+  "@runStartListOn": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). What a screen reader reads for \"Start {title}\": the button says on which unit it starts ({unit}: the name the diver gave the unit).",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "runStartStarting": "Starting…",
+  "@runStartStarting": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). In place of the label of \"Start {title}\" while the start runs: the button is disabled and shows that the touch was taken (decision D56 (e))."
+  },
+  "runStartInProgress": "Checklist in progress: {title}, {unit}, {date}",
+  "@runStartInProgress": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). At the top of the home screen while a checklist is in progress: the title of its list, the name of its unit and its date (YYYY-MM-DD), above the button \"Continue the checklist\". REQUIREMENTS.md, line 168: \"there is never more than one checklist in progress\".",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "runStartContinue": "Continue the checklist",
+  "@runStartContinue": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Opens the checklist in progress where it was left (REQUIREMENTS.md, line 169: \"it reopens where it was left\"), on the home screen and on the screen of its unit."
+  },
+  "runStartInProgressHere": "A checklist is in progress on this unit: {title}, {date}.",
+  "@runStartInProgressHere": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). On the screen of the unit of the checklist in progress, in place of the buttons \"Start\", above \"Continue the checklist\": the title of its list and its date (YYYY-MM-DD).",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "runStartInProgressElsewhere": "A checklist is in progress on {unit}: {title}, {date}. It must be completed, aborted or cancelled before another one starts.",
+  "@runStartInProgressElsewhere": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b), a behaviour of the application. On the screen of a unit while a checklist is in progress on ANOTHER unit, in place of the buttons \"Start\", above \"Open the checklist in progress\". REQUIREMENTS.md, line 168: \"A checklist in progress must be completed, aborted or cancelled before another one is started.\"",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "runStartOpenInProgress": "Open the checklist in progress",
+  "@runStartOpenInProgress": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Opens the checklist in progress, under the sentence that says that one is in progress on another unit, or that a start was refused for it."
+  },
+  "runStartRefusedInProgress": "The checklist did not start: a checklist is in progress on {unit}: {title}, {date}. It must be completed, aborted or cancelled before another one starts.",
+  "@runStartRefusedInProgress": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b), a behaviour of the application. Said under a button \"Start\" when the start is refused because a checklist is in progress (nothing was written), above \"Open the checklist in progress\". REQUIREMENTS.md, line 168: \"A checklist in progress must be completed, aborted or cancelled before another one is started.\" (the three, where refusalRunInProgress names two).",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "runStartRefusedCells": "The checklist did not start: on {date}, {positions}. A checklist starts only when each cell position of the unit holds exactly one cell installed on its date: enter or correct the cells first.",
+  "@runStartRefusedCells": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b), a behaviour of the application. Said under a button \"Start\" when the runs repository refuses the start for the cells (decision D61 (a): \"a checklist starts, and its date changes, only when each cell position of the unit holds exactly one cell at the date of the run; the refusal says why and opens the unit\"); nothing was written. {date}: the date the checklist was asked for (YYYY-MM-DD); {positions}: each position the refusal names, with what is wrong there (runStartCellNone, runStartCellSeveral, runStartCellOther), separated by commas. Above \"Open the unit\" (home) or \"Show the cells\" (the screen of the unit).",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "positions": {
+        "type": "String"
+      }
+    }
+  },
+  "runStartCellNone": "position {position} has no cell installed",
+  "@runStartCellNone": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). One position in the sentence runStartRefusedCells: no cell is installed at that position on the date of the checklist (RunNoCellAtPosition). Starts with a small letter: it is inside a sentence.",
+    "placeholders": {
+      "position": {
+        "type": "int"
+      }
+    }
+  },
+  "runStartCellSeveral": "position {position} has {count, plural, other{{count} cells}} installed",
+  "@runStartCellSeveral": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). One position in the sentence runStartRefusedCells: {count} cells (two or more) are installed at that position on the date of the checklist (RunCellsAtPosition: the day of a change, or a cell with no installation date), and which one is read is not guessed. Starts with a small letter: it is inside a sentence.",
+    "placeholders": {
+      "position": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "runStartCellOther": "position {position} holds another cell than the one its values point to",
+  "@runStartCellOther": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). One position in the sentence runStartRefusedCells (RunCellAtPosition: the cell there is not the one that the values of the checklist point to; the runs repository gives it for a change of date, never for a start). Starts with a small letter: it is inside a sentence.",
+    "placeholders": {
+      "position": {
+        "type": "int"
+      }
+    }
+  },
+  "runStartOpenUnit": "Open the unit",
+  "@runStartOpenUnit": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). On the home screen, under the refusal of a start for the cells: opens the screen of the unit, where its cells are entered or corrected."
+  },
+  "runStartShowCells": "Show the cells",
+  "@runStartShowCells": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). On the screen of a unit, under the refusal of a start for the cells: brings the cells of the unit, by position, into view, where \"Enter the cell\" and \"Change the cell\" are."
+  },
+  "runStartRefusedArchived": "The checklist did not start: this unit is archived.",
+  "@runStartRefusedArchived": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Said under a button \"Start\" when the runs repository refuses the start because the unit is archived; nothing was written."
+  },
+  "runStartRefusedRetired": "The checklist did not start: this version of the application no longer ships it.",
+  "@runStartRefusedRetired": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Said under a button \"Start\" when the runs repository refuses the start because the installed application no longer ships the list; nothing was written."
+  },
+  "runStartRefusedGone": "The checklist did not start: this unit or this checklist no longer exists.",
+  "@runStartRefusedGone": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Said under a button \"Start\" when the unit or the list named is gone; nothing was written."
+  },
+  "runStartNone": "No checklist can be started on this unit.",
+  "@runStartNone": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). On the screen of a unit when the runs repository gives no list that can be started on it (an archived unit, a model no longer shipped, a model with no checklist), and no checklist is in progress."
+  },
+  "runStartReadFailed": "The checklists of this unit could not be read.",
+  "@runStartReadFailed": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). On the screen of a unit, in place of its section of checklists, when the runs repository could not be read; a button \"Try again\" follows."
+  },
+  "runStartUnitsWhy": "Before the first checklist, choose Metric or Imperial: depths and weights are typed and shown in the units of this setting. It can be changed later in the settings.",
+  "@runStartUnitsWhy": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b), a behaviour of the application. Above the two choices \"Metric\" and \"Imperial\" (settingsMetric, settingsImperial), when a checklist is started while the setting is not chosen (decision D65 (f)): the choice is saved, then the checklist starts; leaving the choice starts nothing. REQUIREMENTS.md, line 37: \"Units: a setting, Metric or Imperial. [...] the Imperial setting only changes depths to feet and weights to pounds (lb).\""
+  },
+  "runStartPastChecklists": "Past checklists",
+  "@runStartPastChecklists": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A row of the screen of a unit that opens the list of its past checklists (REQUIREMENTS.md, line 178: \"List past checklists\"). Written by task E, which places the row; the screen it opens is task H's."
+  },
   "homeDefaultUnit": "Default unit",
   "@homeDefaultUnit": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (a). On the card of the default unit on the home screen. The word of REQUIREMENTS.md, line 165: \"its owned CCR units and default one\"."

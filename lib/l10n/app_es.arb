@@ -80,6 +80,98 @@
   "@homeAddUnit": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
+  "runStartHeader": "Listas de comprobación",
+  "@runStartHeader": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartList": "Iniciar {title}",
+  "@runStartList": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartListOn": "Iniciar {title} en {unit}",
+  "@runStartListOn": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartStarting": "Iniciando…",
+  "@runStartStarting": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartInProgress": "Lista en curso: {title}, {unit}, {date}",
+  "@runStartInProgress": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartContinue": "Continuar la lista",
+  "@runStartContinue": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartInProgressHere": "Hay una lista de comprobación en curso en este equipo: {title}, {date}.",
+  "@runStartInProgressHere": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartInProgressElsewhere": "Hay una lista de comprobación en curso en {unit}: {title}, {date}. Debe completarse, abortarse o cancelarse antes de que empiece otra.",
+  "@runStartInProgressElsewhere": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartOpenInProgress": "Abrir la lista en curso",
+  "@runStartOpenInProgress": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartRefusedInProgress": "La lista no se ha iniciado: hay una lista de comprobación en curso en {unit}: {title}, {date}. Debe completarse, abortarse o cancelarse antes de que empiece otra.",
+  "@runStartRefusedInProgress": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartRefusedCells": "La lista no se ha iniciado: el {date}, {positions}. Una lista solo se inicia cuando cada posición de célula del equipo tiene exactamente una célula instalada en su fecha: introduzca o corrija primero las células.",
+  "@runStartRefusedCells": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartCellNone": "la posición {position} no tiene ninguna célula instalada",
+  "@runStartCellNone": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartCellSeveral": "la posición {position} tiene {count, plural, =1{1 célula instalada} other{{count} células instaladas}}",
+  "@runStartCellSeveral": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartCellOther": "la posición {position} tiene otra célula distinta de la de sus valores",
+  "@runStartCellOther": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartOpenUnit": "Abrir el equipo",
+  "@runStartOpenUnit": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartShowCells": "Mostrar las células",
+  "@runStartShowCells": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartRefusedArchived": "La lista no se ha iniciado: este equipo está archivado.",
+  "@runStartRefusedArchived": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartRefusedRetired": "La lista no se ha iniciado: esta versión de la aplicación ya no la incluye.",
+  "@runStartRefusedRetired": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartRefusedGone": "La lista no se ha iniciado: este equipo o esta lista ya no existe.",
+  "@runStartRefusedGone": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartNone": "No se puede iniciar ninguna lista en este equipo.",
+  "@runStartNone": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartReadFailed": "No se han podido leer las listas de este equipo.",
+  "@runStartReadFailed": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartUnitsWhy": "Antes de la primera lista, elija métrico o imperial: las profundidades y los pesos se introducen y se muestran en las unidades de este ajuste. Podrá cambiarlo más tarde en los ajustes.",
+  "@runStartUnitsWhy": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartPastChecklists": "Listas anteriores",
+  "@runStartPastChecklists": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
   "homeDefaultUnit": "Equipo predeterminado",
   "@homeDefaultUnit": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."

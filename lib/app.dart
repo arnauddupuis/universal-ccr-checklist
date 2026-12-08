@@ -10,6 +10,7 @@ import 'data/settings/settings_store.dart';
 import 'data/settings/shell_settings.dart';
 import 'l10n/app_localizations.dart';
 import 'navigation/app_navigation.dart';
+import 'navigation/run_openings.dart';
 import 'startup/application_data.dart';
 import 'theme/app_theme.dart';
 import 'ui/common/cell_reminders.dart';
@@ -244,8 +245,11 @@ class UniversalCcrChecklistApp extends StatelessWidget {
           onUnknownRoute: AppNavigation.onUnknownRoute,
           onGenerateInitialRoutes: AppNavigation.onGenerateInitialRoutes,
           // The navigator is never null here: the routes are given above.
-          builder: (context, navigator) =>
-              CellRemindersRunner(child: DisclaimerGate(child: navigator!)),
+          builder: (context, navigator) => CellRemindersRunner(
+            child: RunAlertTouchesRunner(
+              child: DisclaimerGate(child: navigator!),
+            ),
+          ),
         ),
       ),
     );

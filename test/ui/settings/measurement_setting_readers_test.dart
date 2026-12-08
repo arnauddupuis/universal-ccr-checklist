@@ -15,6 +15,11 @@ const List<String> _readers = [
   'lib/data/db/',
   'lib/data/repositories/',
   'lib/ui/settings/',
+  // Decision D65 (f): a start, while the setting is not chosen, first asks
+  // for it and saves it through the settings of the diver (task E of the
+  // trip build). These two files, and no other of lib/ui/home.
+  'lib/ui/home/home_view_model.dart',
+  'lib/ui/home/home_screen.dart',
 ];
 
 /// What a file that reads the setting names.

@@ -80,6 +80,98 @@
   "@homeAddUnit": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
+  "runStartHeader": "Listy kontrolne",
+  "@runStartHeader": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartList": "Rozpocznij: {title}",
+  "@runStartList": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartListOn": "Rozpocznij: {title}, na: {unit}",
+  "@runStartListOn": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartStarting": "Rozpoczynanie…",
+  "@runStartStarting": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartInProgress": "Trwa lista kontrolna: {title}, {unit}, {date}",
+  "@runStartInProgress": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartContinue": "Kontynuuj listę kontrolną",
+  "@runStartContinue": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartInProgressHere": "Na tym rebreatherze trwa lista kontrolna: {title}, {date}.",
+  "@runStartInProgressHere": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartInProgressElsewhere": "Na rebreatherze {unit} trwa lista kontrolna: {title}, {date}. Musi zostać ukończona, przerwana lub anulowana, zanim rozpocznie się kolejna.",
+  "@runStartInProgressElsewhere": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartOpenInProgress": "Otwórz trwającą listę kontrolną",
+  "@runStartOpenInProgress": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartRefusedInProgress": "Lista kontrolna nie została rozpoczęta: na rebreatherze {unit} trwa lista kontrolna: {title}, {date}. Musi zostać ukończona, przerwana lub anulowana, zanim rozpocznie się kolejna.",
+  "@runStartRefusedInProgress": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartRefusedCells": "Lista kontrolna nie została rozpoczęta: w dniu {date} {positions}. Lista kontrolna rozpoczyna się tylko wtedy, gdy w każdej pozycji ogniwa rebreathera jest w jej dniu zamontowane dokładnie jedno ogniwo: najpierw wprowadź lub popraw ogniwa.",
+  "@runStartRefusedCells": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartCellNone": "w pozycji {position} nie ma zamontowanego ogniwa",
+  "@runStartCellNone": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartCellSeveral": "w pozycji {position} {count, plural, =1{jest zamontowane 1 ogniwo} few{są zamontowane {count} ogniwa} many{jest zamontowanych {count} ogniw} other{są zamontowane {count} ogniwa}}",
+  "@runStartCellSeveral": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartCellOther": "w pozycji {position} jest inne ogniwo niż to, którego dotyczą jej wartości",
+  "@runStartCellOther": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartOpenUnit": "Otwórz rebreather",
+  "@runStartOpenUnit": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartShowCells": "Pokaż ogniwa",
+  "@runStartShowCells": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartRefusedArchived": "Lista kontrolna nie została rozpoczęta: ten rebreather jest zarchiwizowany.",
+  "@runStartRefusedArchived": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartRefusedRetired": "Lista kontrolna nie została rozpoczęta: ta wersja aplikacji już jej nie zawiera.",
+  "@runStartRefusedRetired": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartRefusedGone": "Lista kontrolna nie została rozpoczęta: ten rebreather lub ta lista kontrolna już nie istnieje.",
+  "@runStartRefusedGone": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartNone": "Na tym rebreatherze nie można rozpocząć żadnej listy kontrolnej.",
+  "@runStartNone": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartReadFailed": "Nie udało się odczytać list kontrolnych tego rebreathera.",
+  "@runStartReadFailed": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartUnitsWhy": "Przed pierwszą listą kontrolną wybierz system metryczny lub imperialny: głębokości i wagi są wprowadzane i wyświetlane w jednostkach tego ustawienia. Można je później zmienić w ustawieniach.",
+  "@runStartUnitsWhy": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartPastChecklists": "Poprzednie listy kontrolne",
+  "@runStartPastChecklists": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
   "homeDefaultUnit": "Rebreather domyślny",
   "@homeDefaultUnit": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
