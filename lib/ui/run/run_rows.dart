@@ -1,0 +1,1195 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../../core/dates/app_day.dart';
+import '../../core/dates/clock_time.dart' show ClockTimeError;
+import '../../core/dates/parse_result.dart';
+import '../../data/format/format_model.dart'
+    show HeaderField, RowKind, Tick, ValueType;
+import '../../data/repositories/runs_repository.dart';
+import '../../l10n/app_localizations.dart';
+import '../../navigation/app_navigation.dart';
+import '../../theme/field_sizes.dart';
+import '../../widgets/cell_age/cell_age_warnings.dart';
+import '../../widgets/date_field/date_field.dart';
+import '../../widgets/time_field/time_field.dart';
+import '../cells/cell_parts.dart' show cellDateError;
+import '../common/localized_text.dart';
+import '../common/write_outcome.dart';
+import 'run_fields.dart';
+import 'run_row_parts.dart';
+import 'run_texts.dart';
+import 'run_write_queue.dart';
+
+/// What every row of the run screen is drawn with: the run as the last
+/// read gave it, the queue of its writes, whether it takes input, the
+/// parts of M6, the holder of the "keep going" choices of the screen, and
+/// what to call when the diver changes a row (the place the screen reopens
+/// at).
+final class RunRowsContext {
+  /// The rows of [view].
+  RunRowsContext({
+    required this.view,
+    required this.queue,
+    required this.readOnly,
+    required this.parts,
+    required this.keepGoing,
+    required this.changed,
+  });
+
+  /// The run.
+  final RunView view;
+
+  /// Its writes, in order.
+  final RunWriteQueue queue;
+
+  /// True for a closed run: what is stored, with no control.
+  final bool readOnly;
+
+  /// The parts of the timers and of the worksheets.
+  final RunRowParts parts;
+
+  /// The ONE holder of the "keep going" choices of the screen.
+  final RunKeepGoing keepGoing;
+
+  /// Called with the key of a row the diver changes.
+  final void Function(String rowKey) changed;
+
+  /// Saves through the queue, for the row [rowKey].
+  Future<WriteOutcome<SaveOutcome>> save(
+    String rowKey,
+    Future<SaveOutcome> Function(RunsRepository runs, int runId) write,
+  ) {
+    changed(rowKey);
+    return queue.save(write);
+  }
+
+  /// The context of a part drawn in [row].
+  RunPartContext partOf(RunRowView row) => RunPartContext(
+    run: view,
+    row: row,
+    writes: queue,
+    numberField: (context, request) => RunNumberField(
+      slot: request.slot,
+      spec: request.spec,
+      label: request.label,
+      spokenName: request.label,
+      readOnly: readOnly || request.readOnly,
+      save: (value) => _saveNumber(row.key, request.slot, request.spec, value),
+    ),
+    readOnly: readOnly,
+    keepGoing: keepGoing,
+  );
+
+  Future<WriteOutcome<SaveOutcome>> _saveNumber(
+    String rowKey,
+    RunValueSlot slot,
+    RunNumberSpec spec,
+    (ExactDecimal?, String?) value,
+  ) {
+    final target = slot.target!;
+    final (number, typed) = value;
+    return save(
+      rowKey,
+      (runs, runId) => runs.saveNumber(
+        runId,
+        target,
+        number: number,
+        typedText: typed,
+        typedIn: spec.unit,
+      ),
+    );
+  }
+}
+
+/// The number of [row] as the diver reads it beside the row, or a dash.
+String stepNumber(RunRowView row) => row.number?.toString() ?? '-';
+
+/// The text of [row], every printed cell after the other, with the value
+/// of each placeholder (`{<valueKey>}`) of the list: a number in the unit
+/// of its field, a text as typed, a blank when nothing is typed or the key
+/// is not found, never 0 and never a guess ([RunRowView.text]).
+String rowText(BuildContext context, RunView view, RunRowView row) {
+  final language = view.head.listLanguage;
+  final parts = [
+    for (final text in row.text) listText(context, text, language),
+  ];
+  return parts
+      .join(' ')
+      .replaceAllMapped(
+        _placeholder,
+        (match) => _placeholderValue(context, view, match.group(1)!),
+      );
+}
+
+final RegExp _placeholder = RegExp(r'\{([^{}]+)\}');
+
+/// The blank of a placeholder with nothing typed: visible, so that the
+/// sentence does not read as complete.
+const String placeholderBlank = '____';
+
+String _placeholderValue(BuildContext context, RunView view, String key) {
+  final texts = AppLocalizations.of(context);
+  final value = view.valueOf(key);
+  if (value == null || value.slots.length != 1) return placeholderBlank;
+  final entry = value.slots.single.entry;
+  switch (entry) {
+    case RunEntryNumber(:final number):
+      final shown = shownNumber(context, number);
+      // A unit of the file is printed by the text of the list itself
+      // ("{V18} bar"); a unit that follows the setting, or that is not
+      // decided, cannot be, and is written with the number.
+      final unit = value.spec.unit;
+      return switch (unit) {
+        RunUnitBySetting() || RunUnitNotDecided() => texts.runNumberWithUnit(
+          shown,
+          unitText(texts, unit)!,
+        ),
+        _ => shown,
+      };
+    case RunEntryTyping(:final text) || RunEntryText(:final text):
+      return text.isEmpty ? placeholderBlank : text;
+    case RunEntryChoice(:final optionId):
+      for (final option in value.options) {
+        if (option.id == optionId) {
+          return listText(context, option.text, view.head.listLanguage);
+        }
+      }
+      return placeholderBlank;
+    case RunEntryEmpty() || RunEntryCellAge():
+      return placeholderBlank;
+  }
+}
+
+/// The style of the text of the rows.
+TextStyle? _style(BuildContext context) => runTextStyle(context);
+
+/// One row of the run, as its kind says (map of M5, E.2).
+class RunRow extends StatelessWidget {
+  /// The row [row] of [rows].
+  const RunRow({super.key, required this.rows, required this.row});
+
+  /// The run and what it is drawn with.
+  final RunRowsContext rows;
+
+  /// The row.
+  final RunRowView row;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppLocalizations.of(context);
+    final indent = row.parentKey == null ? 0.0 : 24.0;
+    final Widget body = switch (row.kind) {
+      Undecided(:final question) => _Plain(
+        rows: rows,
+        row: row,
+        notes: [texts.runKindNotDecided(question)],
+      ),
+      Known(value: RowKind.header) => _HeaderRow(rows: rows, row: row),
+      Known(value: RowKind.step || RowKind.worksheet) when row.step != null =>
+        _StepRow(rows: rows, row: row),
+      Known(value: RowKind.reminder) => _Plain(
+        rows: rows,
+        row: row,
+        reminder: true,
+      ),
+      Known(value: RowKind.subStep) => _Plain(
+        rows: rows,
+        row: row,
+        notes: [texts.runSubStepNotSupported],
+      ),
+      Known() => _Plain(rows: rows, row: row),
+    };
+    return Padding(
+      padding: EdgeInsetsDirectional.only(start: indent, top: 8, bottom: 8),
+      child: body,
+    );
+  }
+}
+
+/// What a row holds beside its text and its tick: the lines of what its
+/// sheet has not decided, its values, its timer, its worksheets, the
+/// application texts shown with it, and the judgement placed on it.
+List<Widget> _rowDetails(
+  BuildContext context,
+  RunRowsContext rows,
+  RunRowView row,
+) {
+  final texts = AppLocalizations.of(context);
+  final applies = row.appliesNotDecided;
+  final valuesNotDecided = row.valuesNotDecided;
+  final timed = row.timed;
+  return [
+    if (applies != null)
+      RunMessage(texts.runAppliesNotDecided(whyText(texts, applies))),
+    if (valuesNotDecided != null)
+      RunMessage(texts.runValuesNotDecided(whyText(texts, valuesNotDecided))),
+    for (final value in row.values)
+      RunValue(rows: rows, row: row, value: value),
+    for (final printed in row.printedDurations)
+      Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Text(texts.runPrinted(printed), style: _style(context)),
+      ),
+    if (timed != null)
+      rows.parts.timer(rows.partOf(row), timed) ??
+          RunTimerFallback(timed: timed),
+    for (final sheet in row.worksheets)
+      rows.parts.worksheet(rows.partOf(row), sheet) ??
+          RunWorksheetFallback(rows: rows, row: row, sheet: sheet),
+    for (final shown in row.shows)
+      Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Text(
+          listText(context, shown.text, rows.view.appTextsLanguage),
+          style: _style(context),
+        ),
+      ),
+    RunJudgements(judgements: row.judgements),
+  ];
+}
+
+/// A row with no tick: a note, a reminder, a sub-step that this version
+/// cannot tick, a row whose kind is not decided.
+class _Plain extends StatelessWidget {
+  const _Plain({
+    required this.rows,
+    required this.row,
+    this.reminder = false,
+    this.notes = const [],
+  });
+
+  final RunRowsContext rows;
+  final RunRowView row;
+  final bool reminder;
+  final List<String> notes;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppLocalizations.of(context);
+    final text = rowText(context, rows.view, row);
+    final number = row.number;
+    final style = _style(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        MergeSemantics(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (reminder)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 8),
+                  child: Icon(
+                    Icons.campaign_outlined,
+                    color: Theme.of(context).colorScheme.onSurface,
+                  ),
+                ),
+              Expanded(
+                child: Text(switch ((reminder, number)) {
+                  (true, final int n) => texts.runReminderNumbered(
+                    n.toString(),
+                    text,
+                  ),
+                  (true, null) => texts.runReminder(text),
+                  (false, final int n) => texts.runNumbered(n.toString(), text),
+                  (false, null) => text,
+                }, style: style),
+              ),
+            ],
+          ),
+        ),
+        for (final note in notes) RunMessage(note),
+        ..._rowDetails(context, rows, row),
+      ],
+    );
+  }
+}
+
+/// A step with its box: ONE touch on the box passes it, a touch on a
+/// passed box clears it (REQUIREMENTS.md, "Failed and skipped steps": "The
+/// diver marks a step as passed in one touch, on the box of the row");
+/// "failed" and "skipped / not applicable" are behind a second, separate
+/// control at the other end of the row ("behind a second, separate control
+/// on the same row"), skip only on a step known to be optional ("A step
+/// that is not optional cannot be skipped").
+class _StepRow extends StatefulWidget {
+  const _StepRow({required this.rows, required this.row});
+
+  final RunRowsContext rows;
+  final RunRowView row;
+
+  @override
+  State<_StepRow> createState() => _StepRowState();
+}
+
+class _StepRowState extends State<_StepRow> {
+  /// Whether a save of the state of this step runs: the box shows it, and
+  /// a touch meanwhile sends nothing.
+  bool _saving = false;
+  RunSaveTrouble? _trouble;
+
+  RunStepView get _step => widget.row.step!;
+
+  Future<void> _answer(AnswerState state) async {
+    if (_saving) return;
+    setState(() => _saving = true);
+    final key = widget.row.key;
+    final outcome = await widget.rows.save(
+      key,
+      (runs, runId) => runs.saveStepState(runId, key, state),
+    );
+    if (!mounted) return;
+    setState(() {
+      _saving = false;
+      _trouble = troubleOf(outcome);
+    });
+  }
+
+  void _touchBox() => unawaited(
+    _answer(
+      _step.state == AnswerState.passed
+          ? AnswerState.notAnswered
+          : AnswerState.passed,
+    ),
+  );
+
+  Future<void> _otherAnswers() async {
+    if (_saving) return;
+    final texts = AppLocalizations.of(context);
+    final number = stepNumber(widget.row);
+    final state = _step.state;
+    final target = Theme.of(context)
+        .extension<FieldSizes>()!
+        .runScreenTouchTarget;
+    final style = _style(context);
+    final chosen = await showModalBottomSheet<AnswerState>(
+      context: context,
+      showDragHandle: false,
+      builder: (context) => SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    texts.runOtherAnswersTitle(number),
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
+                  ),
+                ),
+              ),
+              for (final (answer, words, icon) in [
+                (AnswerState.failed, texts.runAnswerFailed, Icons.cancel),
+                if (_step.maySkip)
+                  (
+                    AnswerState.skipped,
+                    texts.runAnswerSkipped,
+                    Icons.remove_circle_outline,
+                  ),
+                if (state != AnswerState.notAnswered)
+                  (
+                    AnswerState.notAnswered,
+                    texts.runAnswerClear,
+                    Icons.check_box_outline_blank,
+                  ),
+              ])
+                ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: target),
+                  child: ListTile(
+                    minTileHeight: target,
+                    leading: Icon(icon),
+                    title: Text(words, style: style),
+                    onTap: () => Navigator.of(context).pop(answer),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (chosen != null && mounted) await _answer(chosen);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppLocalizations.of(context);
+    final rows = widget.rows;
+    final row = widget.row;
+    final step = _step;
+    final sizes = Theme.of(context).extension<FieldSizes>()!;
+    final target = sizes.runScreenTouchTarget;
+    final scheme = Theme.of(context).colorScheme;
+    final style = _style(context);
+    final number = stepNumber(row);
+    final stateWords = stateText(texts, step.state);
+    final tick = step.tick;
+    final trouble = _trouble;
+    final readOnly = rows.readOnly;
+    final icon = switch (step.state) {
+      AnswerState.passed => Icons.check_box,
+      AnswerState.failed => Icons.cancel,
+      AnswerState.skipped => Icons.remove_circle_outline,
+      AnswerState.notAnswered => Icons.check_box_outline_blank,
+    };
+    final box = SizedBox.square(
+      dimension: target,
+      child: Center(
+        child: _saving
+            ? SizedBox.square(
+                dimension: target / 2,
+                child: const CircularProgressIndicator(),
+              )
+            : Icon(icon, size: target / 2, color: scheme.onSurface),
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Semantics(
+              key: ValueKey('runBox.${row.key}'),
+              container: true,
+              button: !readOnly,
+              checked: step.state == AnswerState.passed,
+              label: _saving
+                  ? texts.runBoxSaving(number)
+                  : (step.state == AnswerState.passed
+                        ? texts.runBoxClear(number)
+                        : texts.runBoxPass(number, stateWords)),
+              excludeSemantics: true,
+              onTap: readOnly || _saving ? null : _touchBox,
+              child: readOnly
+                  ? box
+                  : InkWell(onTap: _saving ? null : _touchBox, child: box),
+            ),
+            SizedBox(width: sizes.touchTargetSpacing),
+            Expanded(
+              child: MergeSemantics(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: 18),
+                      child: Text(
+                        texts.runNumbered(
+                          number,
+                          rowText(context, rows.view, row),
+                        ),
+                        style: style,
+                      ),
+                    ),
+                    Text(switch (tick) {
+                      Known(value: Tick.optional) => texts.runStepStateOptional(
+                        stateWords,
+                      ),
+                      _ => stateWords,
+                    }, style: style?.copyWith(fontWeight: FontWeight.bold)),
+                  ],
+                ),
+              ),
+            ),
+            if (!readOnly) ...[
+              SizedBox(width: sizes.opposedActionSpacing),
+              IconButton(
+                key: ValueKey('runMore.${row.key}'),
+                onPressed: _saving ? null : () => unawaited(_otherAnswers()),
+                tooltip: texts.runOtherAnswers(number),
+                icon: const Icon(Icons.more_vert),
+                style: IconButton.styleFrom(
+                  minimumSize: Size.square(target),
+                  foregroundColor: scheme.onSurface,
+                ),
+              ),
+            ],
+          ],
+        ),
+        Padding(
+          padding: EdgeInsetsDirectional.only(
+            start: target + sizes.touchTargetSpacing,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (tick case Undecided(:final question))
+                RunMessage(texts.runTickNotDecided(question)),
+              if (trouble != null) RunMessage(troubleText(texts, trouble)),
+              ..._rowDetails(context, rows, row),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The word of [state].
+String stateText(AppLocalizations texts, AnswerState state) => switch (state) {
+  AnswerState.notAnswered => texts.runStateNotAnswered,
+  AnswerState.passed => texts.runStatePassed,
+  AnswerState.failed => texts.runStateFailed,
+  AnswerState.skipped => texts.runStateSkipped,
+};
+
+/// A header row: the diver, the date and the time, the location, the
+/// buddy, or a value of the header (map of M5, E.2).
+class _HeaderRow extends StatelessWidget {
+  const _HeaderRow({required this.rows, required this.row});
+
+  final RunRowsContext rows;
+  final RunRowView row;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppLocalizations.of(context);
+    final view = rows.view;
+    final label = rowText(context, view, row);
+    Widget text(RunText field, String? stored, {String? requirement}) =>
+        RunTextField(
+          stored: stored,
+          label: label,
+          spokenName: label,
+          readOnly: rows.readOnly,
+          requirement: requirement,
+          save: (value) => rows.save(
+            row.key,
+            (runs, runId) => runs.saveRunText(runId, field, value),
+          ),
+        );
+    final Widget? field = switch (row.field) {
+      HeaderField.diver => text(RunText.diverName, view.diverName),
+      HeaderField.location => text(
+        RunText.location,
+        view.location,
+        requirement: texts.runOptional,
+      ),
+      HeaderField.buddy => text(
+        RunText.buddy,
+        view.buddy,
+        requirement: texts.runOptional,
+      ),
+      HeaderField.date => RunDateTime(rows: rows, row: row, label: label),
+      HeaderField.other || null => null,
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (field == null) Text(label, style: _style(context)) else field,
+        ..._rowDetails(context, rows, row),
+      ],
+    );
+  }
+}
+
+/// The date and the time of the run, pre-filled at the start and editable
+/// by hand (REQUIREMENTS.md, "Execute a checklist": "The date needs to be
+/// changeable by hand (it is a pre-filled editable field)"). Each change
+/// that reads as a date, and a time or no time, is saved at once; no date
+/// after today (decision D43 (s)). A date the repository refuses, because
+/// a position of the unit would not hold exactly one cell at it (decision
+/// D61 (a)), is said with the positions and a button that opens the unit;
+/// the date of the run stays.
+class RunDateTime extends StatefulWidget {
+  /// The date of [row] of [rows], labelled [label].
+  const RunDateTime({
+    super.key,
+    required this.rows,
+    required this.row,
+    required this.label,
+  });
+
+  /// The run.
+  final RunRowsContext rows;
+
+  /// The header row of the date.
+  final RunRowView row;
+
+  /// The label of the date, the text of the row.
+  final String label;
+
+  @override
+  State<RunDateTime> createState() => _RunDateTimeState();
+}
+
+class _RunDateTimeState extends State<RunDateTime> {
+  late CalendarDate _date = widget.rows.view.head.date;
+  late ClockTime? _time = widget.rows.view.head.time;
+  RefusedCellsAtDate? _refused;
+  RunSaveTrouble? _trouble;
+  int _asked = 0;
+
+  @override
+  void didUpdateWidget(RunDateTime old) {
+    super.didUpdateWidget(old);
+    final head = widget.rows.view.head;
+    if (old.rows.view.head.date != head.date) _date = head.date;
+    if (old.rows.view.head.time != head.time) _time = head.time;
+  }
+
+  Future<void> _save(CalendarDate date, ClockTime? time) async {
+    final asked = ++_asked;
+    final outcome = await widget.rows.save(
+      widget.row.key,
+      (runs, runId) => runs.saveDateTime(runId, date, time),
+    );
+    if (!mounted || asked != _asked) return;
+    setState(() {
+      _refused = switch (outcome) {
+        WriteDone(value: final RefusedCellsAtDate refused) => refused,
+        _ => null,
+      };
+      _trouble = _refused == null ? troubleOf(outcome) : null;
+    });
+  }
+
+  void _dateChanged(DateFieldResult result) {
+    if (result case Parsed(value: final CalendarDate date)) {
+      _date = date;
+      unawaited(_save(date, _time));
+    }
+  }
+
+  void _timeChanged(TimeFieldResult result) {
+    if (result case Parsed(:final value)) {
+      _time = value;
+      unawaited(_save(_date, value));
+    }
+  }
+
+  String _timeError(AppLocalizations texts, ClockTimeError error) =>
+      switch (error) {
+        ClockTimeError.empty ||
+        ClockTimeError.wrongShape => texts.runTimeErrorShape,
+        ClockTimeError.hourOutOfRange => texts.runTimeErrorHour,
+        ClockTimeError.minuteOutOfRange => texts.runTimeErrorMinute,
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppLocalizations.of(context);
+    final rows = widget.rows;
+    final head = rows.view.head;
+    final target = Theme.of(context)
+        .extension<FieldSizes>()!
+        .runScreenTouchTarget;
+    final style = _style(context);
+    if (rows.readOnly) {
+      final time = head.time;
+      return MergeSemantics(
+        child: Text(
+          texts.runLabelledValue(
+            widget.label,
+            time == null
+                ? head.date.format()
+                : texts.runDateAndTime(head.date.format(), time.format()),
+          ),
+          style: style,
+        ),
+      );
+    }
+    final refused = _refused;
+    final trouble = _trouble;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        CalendarDateField(
+          value: head.date,
+          onChanged: _dateChanged,
+          allowEmpty: false,
+          label: widget.label,
+          hint: widget.label,
+          errorMessage: (error) => cellDateError(texts, error),
+          calendarButtonLabel: texts.runDateCalendar,
+          latest: context.read<AppDay>().today,
+          minTouchTarget: target,
+        ),
+        const SizedBox(height: 8),
+        TimeField(
+          value: head.time,
+          onChanged: _timeChanged,
+          allowEmpty: true,
+          label: texts.runTimeLabel,
+          errorMessage: (error) => _timeError(texts, error),
+          minHeight: target,
+        ),
+        if (refused != null)
+          RunMessage(
+            texts.runDateRefused(
+              _date.format(),
+              [for (final p in refused.positions) p.position].join(', '),
+            ),
+          ),
+        if (refused != null)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton(
+              style: TextButton.styleFrom(minimumSize: Size(target, target)),
+              onPressed: () =>
+                  unawaited(AppNavigation.openUnit(context, head.unitId)),
+              child: Text(texts.runOpenUnit, style: style),
+            ),
+          ),
+        if (trouble != null) RunMessage(troubleText(texts, trouble)),
+      ],
+    );
+  }
+}
+
+/// One value of a row: a field per slot, in the order of the positions for
+/// a value per cell (the order of the dive computer), each labelled with
+/// its cell; a slot where nothing can be saved draws no field and says why;
+/// the age of each cell for a value the application fills.
+class RunValue extends StatelessWidget {
+  /// The value [value] of [row].
+  const RunValue({
+    super.key,
+    required this.rows,
+    required this.row,
+    required this.value,
+  });
+
+  /// The run.
+  final RunRowsContext rows;
+
+  /// The row that holds it.
+  final RunRowView row;
+
+  /// The value.
+  final RunValueView value;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppLocalizations.of(context);
+    final language = rows.view.head.listLanguage;
+    final label = switch (value.label) {
+      Known(value: final LocalizedText text) => inLanguage(
+        context,
+        text,
+        language,
+      ),
+      Undecided(:final question) => texts.runNotDecidedYet(question),
+      _ => texts.runValueLabel,
+    };
+    final type = value.type;
+    final children = <Widget>[
+      if (type case Undecided(:final question))
+        RunMessage(texts.runValueTypeNotDecided(question)),
+      for (final slot in value.slots)
+        _slot(context, texts, type.valueOrNull, slot, label),
+    ];
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final child in children)
+            Padding(padding: const EdgeInsets.only(top: 8), child: child),
+        ],
+      ),
+    );
+  }
+
+  Widget _slot(
+    BuildContext context,
+    AppLocalizations texts,
+    ValueType? type,
+    RunValueSlot slot,
+    String label,
+  ) {
+    final position = slot.position;
+    final shownLabel = position == null
+        ? label
+        : texts.runCellValue(position.position.toString(), label);
+    final number = row.number;
+    final spoken = number == null
+        ? shownLabel
+        : texts.runStepValueSpoken(number.toString(), shownLabel);
+    if (type == ValueType.cellAgeFromInstallation) {
+      return RunCellAge(slot: slot);
+    }
+    final target = slot.target;
+    if (target == null && !rows.readOnly) {
+      return RunNoField(slot: slot);
+    }
+    switch (type) {
+      case ValueType.number ||
+          ValueType.cellMillivoltsInAir ||
+          ValueType.cellMillivoltsInOxygen ||
+          ValueType.battery:
+        return RunNumberField(
+          slot: slot,
+          spec: value.spec,
+          label: shownLabel,
+          spokenName: spoken,
+          readOnly: rows.readOnly,
+          save: (v) => rows._saveNumber(row.key, slot, value.spec, v),
+        );
+      case ValueType.text:
+        return RunTextField(
+          stored: switch (slot.entry) {
+            RunEntryText(:final text) => text,
+            _ => null,
+          },
+          label: shownLabel,
+          spokenName: spoken,
+          readOnly: rows.readOnly,
+          requirement: requirementText(texts, value.spec.required),
+          missing: slot.blocksCompletion,
+          judgements: slot.judgements,
+          save: (text) => rows.save(
+            row.key,
+            (runs, runId) => runs.saveText(runId, target!, text),
+          ),
+        );
+      case ValueType.choice ||
+          ValueType.date ||
+          ValueType.hoursAndMinutes ||
+          ValueType.cellAgeFromInstallation ||
+          null:
+        // What the trip build cannot type is said where it would be
+        // (decision D61 (k)), never an empty space.
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(shownLabel, style: _style(context)),
+            if (type != null) RunMessage(texts.runCannotBeTyped),
+            RunJudgements(judgements: slot.judgements),
+          ],
+        );
+    }
+  }
+}
+
+/// A slot where nothing can be saved: why, from its position (a position
+/// with no cell or with several cells at the date of the run, a cell that
+/// takes no value), and what the view placed on it.
+class RunNoField extends StatelessWidget {
+  /// The slot [slot].
+  const RunNoField({super.key, required this.slot});
+
+  /// The slot.
+  final RunValueSlot slot;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppLocalizations.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        RunMessage(positionText(texts, slot.position)),
+        RunJudgements(judgements: slot.judgements),
+      ],
+    );
+  }
+}
+
+/// Why nothing can be entered at [position].
+String positionText(AppLocalizations texts, RunPosition? position) =>
+    switch (position) {
+      RunNoCellAtPosition(:final position) => texts.runCellNone(
+        position.toString(),
+      ),
+      RunCellsAtPosition(:final position) => texts.runCellSeveral(
+        position.toString(),
+      ),
+      RunCellAtPosition(:final position, :final takesNoValue?) =>
+        texts.runCellTakesNoValue(
+          position.toString(),
+          notJudgedText(texts, takesNoValue),
+        ),
+      RunCellAtPosition() || null => texts.runNothingToEnter,
+    };
+
+/// The age of the cell of one position at the date of the run (row R10 of
+/// the Sidewinder list: "the application shows the age of each cell from
+/// its installation date"), with the warnings of its age judged at the date
+/// of the run with the run's frozen cell types (REQUIREMENTS.md, "Utility":
+/// the warning "is shown on the home screen, during the checklist and as a
+/// notification"), and what the view placed on its slot. A record has no
+/// fresh judgement: only the age and the dates.
+class RunCellAge extends StatelessWidget {
+  /// The age in [slot].
+  const RunCellAge({super.key, required this.slot});
+
+  /// The slot of one position.
+  final RunValueSlot slot;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppLocalizations.of(context);
+    final position = slot.position;
+    final cell = (position?.position ?? 0).toString();
+    final entry = slot.entry;
+    if (entry is! RunEntryCellAge) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          RunMessage(positionText(texts, position)),
+          RunJudgements(judgements: slot.judgements),
+        ],
+      );
+    }
+    final installed = entry.installationDate;
+    final age = entry.age;
+    final count = age == null || !age.count.isValidInt
+        ? null
+        : age.count.toInt();
+    final ageWords = count == null
+        ? null
+        : (age!.years ? texts.ageYears(count) : texts.ageMonths(count));
+    final line = switch ((installed, ageWords)) {
+      (final CalendarDate date, final String words) => texts.runCellAge(
+        cell,
+        words,
+        date.format(),
+      ),
+      (final CalendarDate date, null) => texts.runCellAgeNotCounted(
+        cell,
+        date.format(),
+      ),
+      (null, _) => texts.runCellAgeNoDate(cell),
+    };
+    final judged = entry.judged;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(line, style: _style(context)),
+        if (judged != null)
+          CellAgeWarnings(
+            age: judged,
+            dates: entry.dates,
+            mode: CellAgeMode.cell,
+          ),
+        RunJudgements(judgements: slot.judgements),
+      ],
+    );
+  }
+}
+
+/// The timer of a timed step when no part draws it (map of M5, C.4;
+/// decision D64 (b)): the duration in words from the timer the view
+/// carries, whether the diver may keep going, the question or the reason
+/// when there is no timer, what is stored of the last test, and the
+/// judgement about the time held. No timer runs here, and nothing is
+/// saved: the diver times the test.
+class RunTimerFallback extends StatelessWidget {
+  /// The timer [timed].
+  const RunTimerFallback({super.key, required this.timed});
+
+  /// The timer, as the view carries it.
+  final RunTimedView timed;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppLocalizations.of(context);
+    final style = _style(context);
+    final record = timed.record;
+    final held = record.held;
+    final lines = <Widget>[
+      ...switch (timed.timer) {
+        TimedRow(:final duration) => [
+          Text(durationText(context, duration), style: style),
+          Text(keepGoingText(texts, duration), style: style),
+          RunMessage(texts.runTimerYourself),
+        ],
+        TimerNotDecided(:final why) => [
+          RunMessage(texts.runTimerNotDecided(whyText(texts, why))),
+        ],
+        TimerNotSupported() => [RunMessage(texts.runTimerNotSupported)],
+        NoTimer() => const <Widget>[],
+      },
+      if (held != null)
+        Text(texts.runTimerHeld(heldText(held)), style: style)
+      else if (record.startedAt != null)
+        Text(texts.runTimerNotStopped, style: style),
+      RunJudgements(judgements: timed.judgements),
+    ];
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: lines,
+      ),
+    );
+  }
+}
+
+/// A worksheet at a row that fills some of its columns, when no part draws
+/// it (map of M5, C.4; the contract of task S in
+/// docs/step-7/reviews/m5/wave-1-round-2-report-z.md): for each position,
+/// in the order of the dive computer, one number field per column the
+/// diver fills at this row, each labelled with its cell and its column, and
+/// the columns the application computes at this row as the view gives
+/// them: a number as it is shown, nothing while a reading is missing (never
+/// 0), a dash when the computation is not done, with ONE line under the
+/// table for each reason; then the application texts of the worksheet.
+class RunWorksheetFallback extends StatelessWidget {
+  /// The worksheet [sheet] at [row].
+  const RunWorksheetFallback({
+    super.key,
+    required this.rows,
+    required this.row,
+    required this.sheet,
+  });
+
+  /// The run.
+  final RunRowsContext rows;
+
+  /// The row that fills it.
+  final RunRowView row;
+
+  /// The worksheet.
+  final RunWorksheetView sheet;
+
+  /// The dash of a computation that is not done.
+  static const String notDoneDash = '—';
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppLocalizations.of(context);
+    final style = _style(context);
+    final language = rows.view.head.listLanguage;
+    String columnLabel(RunWorksheetColumn column) => switch (column.label) {
+      Known(value: final LocalizedText text) => inLanguage(
+        context,
+        text,
+        language,
+      ),
+      Known() => texts.runValueLabel,
+      Undecided(:final question) => texts.runNotDecidedYet(question),
+    };
+    final notDone = <(String, Why)>[];
+    final children = <Widget>[];
+    final title = sheet.title;
+    if (title case Known(value: final LocalizedText text)) {
+      children.add(
+        Semantics(
+          header: true,
+          child: Text(
+            inLanguage(context, text, language),
+            style: style?.copyWith(fontWeight: FontWeight.bold),
+          ),
+        ),
+      );
+    }
+    for (final line in sheet.lines) {
+      final cell = line.position.position.toString();
+      if (line.cells.length != sheet.columns.length) {
+        children.add(RunMessage(positionText(texts, line.position)));
+        continue;
+      }
+      for (var i = 0; i < sheet.columns.length; i++) {
+        final column = sheet.columns[i];
+        if (!column.filledHere) continue;
+        final label = texts.runCellValue(cell, columnLabel(column));
+        final number = row.number;
+        final spoken = number == null
+            ? label
+            : texts.runStepValueSpoken(number.toString(), label);
+        switch (line.cells[i]) {
+          case RunWorksheetTyped(:final slot):
+            children.add(
+              slot.target == null && !rows.readOnly
+                  ? RunNoField(slot: slot)
+                  : RunNumberField(
+                      slot: slot,
+                      spec: column.spec,
+                      label: label,
+                      spokenName: spoken,
+                      readOnly: rows.readOnly,
+                      save: (v) =>
+                          rows._saveNumber(row.key, slot, column.spec, v),
+                    ),
+            );
+          case RunWorksheetComputed(:final computation):
+            switch (computation) {
+              case ShownNumber(:final value):
+                final shown = shownNumber(context, value);
+                final unit = unitText(texts, column.spec.unit);
+                children.add(
+                  Text(
+                    texts.runLabelledValue(
+                      label,
+                      unit == null
+                          ? shown
+                          : texts.runNumberWithUnit(shown, unit),
+                    ),
+                    style: style,
+                  ),
+                );
+              case ComputationNotDone(:final why):
+                children.add(
+                  Text(
+                    texts.runLabelledValue(label, notDoneDash),
+                    style: style,
+                  ),
+                );
+                final named = columnLabel(column);
+                if (!notDone.any((n) => n.$1 == named && n.$2 == why)) {
+                  notDone.add((named, why));
+                }
+              case ComputationMissing() || Computed():
+                // Nothing while a reading is missing: never 0.
+                break;
+            }
+          case RunWorksheetPrinted(:final text):
+            children.add(
+              Text(
+                texts.runLabelledValue(
+                  label,
+                  text == null ? '' : listText(context, text, language),
+                ),
+                style: style,
+              ),
+            );
+        }
+      }
+    }
+    for (final (column, why) in notDone) {
+      children.add(
+        RunMessage(
+          texts.runWorksheetNotDone(column, notJudgedText(texts, why)),
+        ),
+      );
+    }
+    for (final shown in sheet.shows) {
+      children.add(
+        Text(
+          listText(context, shown.text, rows.view.appTextsLanguage),
+          style: style,
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final child in children)
+            Padding(padding: const EdgeInsets.only(top: 8), child: child),
+        ],
+      ),
+    );
+  }
+}
