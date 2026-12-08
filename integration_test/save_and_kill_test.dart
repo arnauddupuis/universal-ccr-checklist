@@ -131,8 +131,7 @@ Future<void> _openRun(WidgetTester tester, int runId) async {
 }
 
 /// The runs repository of [started], the one the run screen reaches.
-Future<RunsRepository> _runs(StartedApplication started) =>
-    started.data.runs();
+Future<RunsRepository> _runs(StartedApplication started) => started.data.runs();
 
 /// The text field of the number field of the value [valueKey].
 Finder _numberField(String valueKey) => find.descendant(
