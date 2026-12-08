@@ -119,6 +119,15 @@ final class _NextProcess implements Notifications {
   @override
   Future<void> cancelAll() => inner.cancelAll();
   @override
+  Future<ExactScheduleOutcome> scheduleExact(
+    NotificationContent content,
+    DateTime instant,
+  ) => inner.scheduleExact(content, instant);
+  @override
+  Future<bool> canScheduleExact() => inner.canScheduleExact();
+  @override
+  Future<void> openExactAlarmSettings() => inner.openExactAlarmSettings();
+  @override
   Future<List<PendingNotification>> pending() => inner.pending();
   @override
   Future<List<ShadeNotification>> active() => inner.active();

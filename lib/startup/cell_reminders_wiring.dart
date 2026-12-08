@@ -45,11 +45,18 @@ final class StartedCellReminders implements CellReminders, DiverDeletions {
   /// The reminders over [_data], reaching the phone by [_notifications] and
   /// logging to [_log]. [_now] is the clock of the scheduler (tests). Does no
   /// I/O: the data is opened by the first pass or deletion.
+  ///
+  /// [_unitTouches] are the touches that open a unit: in the application,
+  /// those that the ONE dispatcher of the touches of the start-up routes to
+  /// the reminders (`NotificationTouchRoutes.unitTouches`, decision D62 (e));
+  /// when null (a test of the reminders alone), the touches of
+  /// [_notifications] themselves, which then have no other listener.
   StartedCellReminders({
     required this._data,
     required this._notifications,
     required this._log,
     this._now,
+    this._unitTouches,
   });
 
   /// The fixed sentence of a pass that failed.
@@ -80,6 +87,7 @@ final class StartedCellReminders implements CellReminders, DiverDeletions {
   final Notifications _notifications;
   final AppLog _log;
   final DateTime Function()? _now;
+  final Stream<NotificationTouch>? _unitTouches;
 
   /// The language of the reminders: the one last given to [run].
   Locale? _shown;
@@ -263,12 +271,14 @@ final class StartedCellReminders implements CellReminders, DiverDeletions {
     }
   }
 
-  /// Listens, once, to the touches of the notifications (one listener
-  /// only, `Notifications.touches`), before the first pass starts the
-  /// phone, so that the touch that started the application is given first.
+  /// Listens, once, to the touches that open a unit (those the dispatcher
+  /// of the start-up routes here, which keeps those that come before; else
+  /// `Notifications.touches`, one listener only), before the first pass
+  /// starts the phone, so that the touch that started the application is
+  /// given first.
   void _listenToTouches() {
     if (_touches != null) return;
-    _touches = _notifications.touches.listen((touch) {
+    _touches = (_unitTouches ?? _notifications.touches).listen((touch) {
       final unit = unitOpenedBy(touch.opens);
       if (unit == null) return;
       if (_touched.hasListener) {

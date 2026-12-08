@@ -208,6 +208,22 @@
   "@reminderEditedLine": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
+  "timerAlertChannelName": "Alertas de los temporizadores",
+  "@timerAlertChannelName": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerAlertChannelDescription": "Una alerta al final del temporizador de un paso de una lista de comprobación, también cuando el teléfono está bloqueado o la aplicación está en segundo plano.",
+  "@timerAlertChannelDescription": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerAlertTitle": "{checklist}: ha terminado un temporizador",
+  "@timerAlertTitle": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerAlertBody": "El temporizador del paso {step} ha terminado.",
+  "@timerAlertBody": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
   "cellManufactureDateMissing": "Falta su fecha de fabricación: no se puede mostrar el aviso basado en la fecha de fabricación.",
   "@cellManufactureDateMissing": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."

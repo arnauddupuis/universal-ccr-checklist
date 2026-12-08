@@ -208,6 +208,22 @@
   "@reminderEditedLine": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
+  "timerAlertChannelName": "Timer-Alarme",
+  "@timerAlertChannelName": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerAlertChannelDescription": "Ein Alarm am Ende des Timers eines Schritts einer Checkliste, auch wenn das Telefon gesperrt ist oder die Anwendung im Hintergrund läuft.",
+  "@timerAlertChannelDescription": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerAlertTitle": "{checklist}: Ein Timer ist abgelaufen",
+  "@timerAlertTitle": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerAlertBody": "Der Timer von Schritt {step} ist abgelaufen.",
+  "@timerAlertBody": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
   "cellManufactureDateMissing": "Das Herstellungsdatum fehlt: Die Warnung nach dem Herstellungsdatum kann nicht angezeigt werden.",
   "@cellManufactureDateMissing": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."

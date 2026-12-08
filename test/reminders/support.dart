@@ -369,6 +369,21 @@ class CountingNotifications implements Notifications {
   Future<void> cancelAll() => inner.cancelAll();
 
   @override
+  Future<ExactScheduleOutcome> scheduleExact(
+    NotificationContent content,
+    DateTime instant,
+  ) async {
+    _call('scheduleExact ${content.key.value}');
+    return inner.scheduleExact(content, instant);
+  }
+
+  @override
+  Future<bool> canScheduleExact() => inner.canScheduleExact();
+
+  @override
+  Future<void> openExactAlarmSettings() => inner.openExactAlarmSettings();
+
+  @override
   Future<List<PendingNotification>> pending() => inner.pending();
 
   @override
@@ -441,6 +456,27 @@ class RecordingNotifications implements Notifications {
   Future<void> cancelAll() async {
     await _note('cancelAll');
     return inner.cancelAll();
+  }
+
+  @override
+  Future<ExactScheduleOutcome> scheduleExact(
+    NotificationContent content,
+    DateTime instant,
+  ) async {
+    await _note('scheduleExact ${content.key.value}');
+    return inner.scheduleExact(content, instant);
+  }
+
+  @override
+  Future<bool> canScheduleExact() {
+    calls.add('canScheduleExact');
+    return inner.canScheduleExact();
+  }
+
+  @override
+  Future<void> openExactAlarmSettings() async {
+    await _note('openExactAlarmSettings');
+    return inner.openExactAlarmSettings();
   }
 
   @override

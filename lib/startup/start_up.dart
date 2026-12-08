@@ -17,10 +17,12 @@ import '../data/settings/settings_store.dart';
 import '../l10n/app_localizations.dart';
 import '../platform/notifications/notifications.dart';
 import '../platform/notifications/plugin_notifications.dart';
+import '../reminders/cell_reminder_facts.dart' show unitOpenedBy;
 import 'application_data.dart';
 import 'cell_reminders_wiring.dart';
 import 'database_location.dart';
 import 'log_directory.dart';
+import 'timer_alerts_wiring.dart';
 
 /// The application as started by [startApplication].
 class StartedApplication {
@@ -31,6 +33,8 @@ class StartedApplication {
     this.logAttached,
     this.data,
     this.reminders,
+    this.timerAlerts,
+    this.touches,
   );
 
   /// The error handlers installed at start. The application keeps them for
@@ -68,6 +72,16 @@ class StartedApplication {
   /// reports and its `stop()` are for the code that is not a screen (the
   /// integration test of the gate of M4).
   final StartedCellReminders reminders;
+
+  /// The alerts of the end of a timer over the same notifications: the one
+  /// implementation of the process, which the application gets as its
+  /// `TimerAlerts` and its `TimerAlertTouches` (decision D62 (e)). Its
+  /// `stop()` is for the code that is not a screen (tests).
+  final StartedTimerAlerts timerAlerts;
+
+  /// The one listener of the touches of the notifications (decision
+  /// D62 (e)), which hands them to [reminders] and [timerAlerts].
+  final NotificationTouchRoutes touches;
 }
 
 /// Starts the application: the log, the error handlers, then the
@@ -117,7 +131,12 @@ class StartedApplication {
 /// platform when null (`notificationsOfThisPlatform`); a test gives a
 /// `FakeNotifications`. Their passes start once the application has loaded
 /// its settings (`CellRemindersRunner`), and the application deletes units
-/// and cells through them, always (decision D55 (c)).
+/// and cells through them, always (decision D55 (c)). The alerts of the end
+/// of a timer ([StartedApplication.timerAlerts]) reach the phone through
+/// the SAME [notifications], and one dispatcher listens to its touches from
+/// the start ([StartedApplication.touches]; decision D62 (e)); what the
+/// phone permits for the alerts is read once the binding is initialised,
+/// and again each time the application comes back to the front.
 ///
 /// In a release build a part of the screen that fails to build shows
 /// [TranslatedBrokenPart]. [clock], [debugMode] and [console] are given to
@@ -145,9 +164,22 @@ StartedApplication startApplication({
     log: log,
     now: databaseClock,
   );
+  // ONE instance of the notifications for the process, shared by the cell
+  // reminders and the timer alerts, and ONE listener of its touches, from
+  // the start (decision D62 (e)).
+  final phone = notifications ?? notificationsOfThisPlatform();
+  final touches = NotificationTouchRoutes(phone.touches);
   final reminders = StartedCellReminders(
     data: data,
-    notifications: notifications ?? notificationsOfThisPlatform(),
+    notifications: phone,
+    log: log,
+    unitTouches: touches.unitTouches,
+  );
+  final timerAlerts = StartedTimerAlerts(
+    notifications: phone,
+    touches: touches.timerTouches,
+    runInProgress: () async =>
+        (await (await data.open()).database.runInProgress())?.id,
     log: log,
   );
   final handlers = runWithErrorHandlers(
@@ -169,6 +201,7 @@ StartedApplication startApplication({
           ).whenComplete(logAttached.complete),
         );
         log.log(LogLevel.info, 'Application started');
+        timerAlerts.followTheForeground();
         runApp(
           UniversalCcrChecklistApp(
             settings: settings,
@@ -178,6 +211,8 @@ StartedApplication startApplication({
             settingsReadTimeLimit: settingsReadTimeLimit,
             deletions: reminders,
             reminders: reminders,
+            timerAlerts: timerAlerts,
+            timerAlertTouches: timerAlerts,
           ),
         );
       } finally {
@@ -192,7 +227,55 @@ StartedApplication startApplication({
     logAttached.future,
     data,
     reminders,
+    timerAlerts,
+    touches,
   );
+}
+
+/// The ONE listener of the touches of the notifications of the process
+/// (decision D62 (e); `Notifications.touches` takes one listener, and the
+/// cell reminders held it alone until the timer alerts came). It listens
+/// from the start of the application, before any pass of the reminders,
+/// and hands each touch to one user by what the notification opens
+/// (`NotificationContent.opens`):
+///
+/// - `unit/<id>` (`unitOpenedBy` of the cell reminders) to [unitTouches],
+///   which the cell reminders listen to from their first pass;
+/// - `timer/...` (`StartedTimerAlerts.opensPrefix`) to [timerTouches], which
+///   the timer alerts listen to from their construction;
+/// - anything else (a text of an older build, the probe of a test) is
+///   dropped.
+///
+/// Each of the two streams takes one listener, and keeps for it the touches
+/// that come before it listens: the touch that launched the application is
+/// given once, to its user, whenever that user starts to listen.
+final class NotificationTouchRoutes {
+  /// The dispatcher of [touches], which it listens to at once.
+  NotificationTouchRoutes(Stream<NotificationTouch> touches) {
+    _subscription = touches.listen(_route);
+  }
+
+  late final StreamSubscription<NotificationTouch> _subscription;
+  final StreamController<NotificationTouch> _units = StreamController();
+  final StreamController<NotificationTouch> _timers = StreamController();
+
+  /// The touches on the reminders of the cells.
+  Stream<NotificationTouch> get unitTouches => _units.stream;
+
+  /// The touches on the alerts of the timers.
+  Stream<NotificationTouch> get timerTouches => _timers.stream;
+
+  void _route(NotificationTouch touch) {
+    if (unitOpenedBy(touch.opens) != null) {
+      _units.add(touch);
+    } else if (touch.opens.startsWith(StartedTimerAlerts.opensPrefix)) {
+      _timers.add(touch);
+    }
+  }
+
+  /// Stops listening to the touches of the phone. A test calls it before
+  /// it ends.
+  Future<void> stop() => _subscription.cancel();
 }
 
 Future<void> _attachFileLog(

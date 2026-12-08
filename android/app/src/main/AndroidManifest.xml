@@ -1,9 +1,18 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- The cell reminders (plan, "Technical choices", "Cell reminders"): the plugin
          flutter_local_notifications sets its alarms again after a restart of the phone
-         (README of the plugin 23.0.4, "AndroidManifest.xml setup"). No exact alarm permission:
+         (README of the plugin 23.0.4, "AndroidManifest.xml setup"). No exact alarm for them:
          the reminders are inexact (docs/step-5/research/build-test.md, 3.2). -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <!-- The alerts of the end of a timer (REQUIREMENTS.md, "End of a timer": "The phone also
+         alerts when the application is in the background or the phone is locked"; decision
+         D63 (f)): an alarm at an exact time, which the diver grants in the settings of the phone
+         ("Alarms & reminders") and can take back. Not USE_EXACT_ALARM, which Android keeps for
+         applications whose core function is exact alarms ("You should continue using
+         SCHEDULE_EXACT_ALARM if your app needs exact alarms for a secondary feature that users
+         may or may not use within your app": the reference of Manifest.permission, quoted in
+         docs/step-5/research/uiux.md, F6.12). The cell reminders stay inexact. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
     <application
         android:label="CCR Checklist"
         android:enableOnBackInvokedCallback="true"

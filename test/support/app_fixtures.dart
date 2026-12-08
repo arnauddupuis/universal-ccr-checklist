@@ -19,6 +19,7 @@ import 'package:universal_ccr_checklist/data/repositories/units_repository.dart'
 import 'package:universal_ccr_checklist/data/settings/settings_store.dart';
 import 'package:universal_ccr_checklist/startup/application_data.dart';
 import 'package:universal_ccr_checklist/ui/common/cell_reminders.dart';
+import 'package:universal_ccr_checklist/ui/common/timer_alerts.dart';
 import 'package:universal_ccr_checklist/ui/disclaimer/disclaimer_view_model.dart';
 
 import 'fake_repositories.dart';
@@ -313,7 +314,10 @@ class FakeCellReminders implements CellReminders {
 /// With [settle] false, frames are pumped for half a second instead of
 /// settled: for a screen whose spinner turns for ever. [reminders] are the
 /// reminders of the age of the cells that the screens get (a
-/// [FakeCellReminders]); `NoCellReminders` when null.
+/// [FakeCellReminders]); `NoCellReminders` when null. [timerAlerts] and
+/// [timerAlertTouches] are the alerts of the end of a timer and the touches
+/// on them that the screens get; `NoTimerAlerts` and `NoTimerAlertTouches`
+/// when null.
 Future<void> startApp(
   WidgetTester tester,
   SettingsStore store, {
@@ -323,6 +327,8 @@ Future<void> startApp(
   DateTime Function()? clock,
   bool settle = true,
   CellReminders? reminders,
+  TimerAlerts? timerAlerts,
+  TimerAlertTouches? timerAlertTouches,
 }) async {
   await tester.pumpWidget(const SizedBox.shrink());
   await tester.pumpWidget(
@@ -333,6 +339,8 @@ Future<void> startApp(
       locale: locale,
       clock: clock,
       reminders: reminders,
+      timerAlerts: timerAlerts,
+      timerAlertTouches: timerAlertTouches,
     ),
   );
   if (settle) {

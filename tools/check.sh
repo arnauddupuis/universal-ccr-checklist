@@ -53,13 +53,15 @@ test ! -e ios                                             # PLAT-01: no ios fold
 # add, is read on a built package by the device run of each gate that has one (docs/step-7/gates.md).
 # Written as an "if": bash does not stop on a command that is negated with "!", whatever its result.
 if grep -q 'android.permission.INTERNET' "$MANIFEST"; then echo "the manifest of the release asks for a network permission"; false; fi   # PLAT-07
-# The cell reminders (decision D41; docs/step-7/reviews/m4/review-c-notifications.md): the manifest of the
-# release asks for one permission, the one that sets the reminders again after a restart of the phone, and
+# The cell reminders (decision D41; docs/step-7/reviews/m4/review-c-notifications.md) and the timer alerts
+# (decision D63 (f)): the manifest of the release asks for two permissions, the one that sets the reminders
+# again after a restart of the phone and the one of the alarms at an exact time that the diver grants
+# (SCHEDULE_EXACT_ALARM, never USE_EXACT_ALARM: docs/step-5/research/uiux.md, F6.12), in that order, and
 # for no other; it declares the two receivers of the notification plugin and no other, neither exported;
 # and the only exported component is the activity of the launcher. A line added to the manifest fails here
 # until this script says why it is there.
-[ "$(grep -c 'uses-permission' "$MANIFEST")" = 1 ]
-[ "$(grep -o '<uses-permission[^>]*>' "$MANIFEST" | tr -d ' ')" = '<uses-permissionandroid:name="android.permission.RECEIVE_BOOT_COMPLETED"/>' ]
+[ "$(grep -c 'uses-permission' "$MANIFEST")" = 2 ]
+[ "$(grep -o '<uses-permission[^>]*>' "$MANIFEST" | tr -d ' ' | tr '\n' ' ')" = '<uses-permissionandroid:name="android.permission.RECEIVE_BOOT_COMPLETED"/> <uses-permissionandroid:name="android.permission.SCHEDULE_EXACT_ALARM"/> ' ]
 [ "$(grep -c '<receiver' "$MANIFEST")" = 2 ]
 [ "$(grep '<receiver' "$MANIFEST" | grep -c 'android:exported="false"')" = 2 ]
 [ "$(grep -c 'com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"' "$MANIFEST")" = 1 ]
