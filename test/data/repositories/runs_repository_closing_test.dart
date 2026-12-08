@@ -342,6 +342,14 @@ void main() {
     final row = (await fx.store.run(id))!;
     expect(row.status, db.RunStatus.aborted);
     expect(row.abortReason, isNull);
+
+    // An empty reason is no reason given.
+    id = await fx.start();
+    expect(
+      await fx.runs.abort(id, reason: ''),
+      const RunAborted(reasonKept: true),
+    );
+    expect((await fx.store.run(id))!.abortReason, isNull);
   });
 
   test('CHK-22 "$chk22": a cancelled run is deleted, gone from every read '
