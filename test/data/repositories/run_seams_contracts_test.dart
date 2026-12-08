@@ -52,10 +52,21 @@ void main() {
           'the unit today',
     ),
     (
-      'M3: in a record, the age of a cell shows only what was recorded',
+      'M3: in a record, the judgement of the age of a cell is only what was '
+          'recorded',
       view,
-      'In a record ([RunRecord]): ALWAYS null. A record shows only what was '
-          'RECORDED at the closing',
+      'In a record ([RunRecord]): ALWAYS null. A record shows as the '
+          'judgement of the age only what was RECORDED at the closing',
+    ),
+    (
+      'D68 (c): in a record, what the run stored and what is read today',
+      view,
+      'Every typed value and every recorded warning of a record is what the '
+          'run stored. What the closing does not store is computed from the '
+          'cells of the unit AS THEY ARE RECORDED TODAY, and is not part of '
+          'the fingerprint: the installation date, the age and the dates of '
+          'the limits of a cell at row R10 ([RunEntryCellAge]), and the name '
+          'of a position that no value of the run is about.',
     ),
     (
       'M4: the second column of the worksheet, once its reading is typed',

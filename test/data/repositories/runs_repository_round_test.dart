@@ -224,6 +224,42 @@ void main() {
     expect((await fx.store.cell(fx.cells.first))!.removalDate, isNull);
   });
 
+  test('decision D68 (c), present behaviour that the seam now says: in a '
+      'record, the typed values, the recorded warnings and the fingerprint '
+      'are what the run stored, while the installation date and the age of a '
+      'cell at row R10 follow the cell as it is recorded today', () async {
+    final fx = await RunsFixture.open();
+    final id = await fx.start();
+    final view = await fx.view(id);
+    await fx.runs.saveNumber(
+      id,
+      typedSlot(sheetOf(view, r11, w1), c1, 1).target!,
+      number: _mv,
+      typedText: null,
+      typedIn: const RunUnitOfFile(FormatUnit.millivolts),
+    );
+    await fx.runs.saveStepState(id, r35, AnswerState.failed);
+    await fx.runs.abort(id);
+    final before = (await fx.runs.record(id) as RecordOpened).record;
+    final first = fx.cells.first;
+    // INVENTED: the installation date corrected after the closing.
+    final corrected = CalendarDate(2020, 1, 15);
+    await _correctInstallation(fx, first, corrected);
+    final after = (await fx.runs.record(id) as RecordOpened).record;
+    expect(after.hash, RunHashCheck.matches);
+    expect(warningsOf(after.view), warningsOf(before.view));
+    expect(
+      typedSlot(sheetOf(after.view, r11, w1), c1, 1).entry,
+      RunEntryNumber(_mv),
+    );
+    RunEntryCellAge age(RunRecord r) =>
+        valueOf(r.view, r10, v5).slots.first.entry as RunEntryCellAge;
+    expect(age(before).installationDate, installedDay);
+    expect(age(after).installationDate, corrected);
+    expect(age(after).age, isNot(age(before).age));
+    expect(age(after).judged, isNull);
+  });
+
   test('PLAT-31 "$_plat31" (the part on weights; the repository part): the '
       'weight of row R24 (V17) is in kilograms under Metric and in pounds '
       'under Imperial; a weight typed in pounds is stored in kilograms by '
