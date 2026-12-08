@@ -950,7 +950,7 @@ void main() {
   });
 
   test('a run the rules cannot judge reads as unreadable, never as a view '
-      'without its judgement; its completion is not judged, its abort is '
+      'without its judgement; its completion is not recorded, its abort is '
       'kept with the warning that it was not judged', () async {
     final fx = await RunsFixture.open();
     final id = await fx.start();

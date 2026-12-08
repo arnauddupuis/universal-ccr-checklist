@@ -47,6 +47,7 @@ const chk22 =
     'It can simply be cancelled, for example when it was started by mistake: '
     'a cancelled checklist is not recorded, and so it is not in the '
     'statistics.';
+const chk36 = 'An aborted checklist is kept in the history';
 const chk16 =
     'List past checklists: each element of the list is clickable and shows a '
     'read-only representation of the checklist.';
@@ -352,30 +353,35 @@ void main() {
     expect((await fx.store.run(id))!.abortReason, isNull);
   });
 
-  test('CHK-22 "$chk22": a cancelled run is deleted, gone from every read '
-      'and from the history, and the unit is free for a new run', () async {
-    expectQuoted(chk22);
-    final fx = await _metric();
-    final id = await fx.start();
-    await fx.runs.saveStepState(id, r8, AnswerState.passed);
-    expect(await fx.runs.cancel(id), const RunCancelled());
-    expect(await fx.runs.run(id), const RunGone());
-    expect(await fx.runs.record(id), const RunGone());
-    expect(await fx.runs.inProgress(), isNull);
-    expect(await fx.runs.summaries(fx.unitId), isEmpty);
-    expect(await fx.runs.cancel(id), const RunGone());
-    final again = await fx.start();
-    expect((await fx.view(again)).rows.map((r) => r.step?.state).nonNulls, [
-      for (final r in (await fx.view(again)).rows)
-        if (r.step != null) AnswerState.notAnswered,
-    ]);
-  });
+  test(
+    'CHK-22 and CHK-23 "$chk22": a cancelled run is deleted, gone from every read '
+    'and from the history, and the unit is free for a new run',
+    () async {
+      expectQuoted(chk22);
+      final fx = await _metric();
+      final id = await fx.start();
+      await fx.runs.saveStepState(id, r8, AnswerState.passed);
+      expect(await fx.runs.cancel(id), const RunCancelled());
+      expect(await fx.runs.run(id), const RunGone());
+      expect(await fx.runs.record(id), const RunGone());
+      expect(await fx.runs.inProgress(), isNull);
+      expect(await fx.runs.summaries(fx.unitId), isEmpty);
+      expect(await fx.runs.cancel(id), const RunGone());
+      final again = await fx.start();
+      expect((await fx.view(again)).rows.map((r) => r.step?.state).nonNulls, [
+        for (final r in (await fx.view(again)).rows)
+          if (r.step != null) AnswerState.notAnswered,
+      ]);
+    },
+  );
 
-  test('CHK-16 "$chk16" and CHK-36 (the repository part): the runs of a '
+  test('CHK-16 "$chk16" and CHK-36 "$chk36" (the repository part): '
+      'the runs of a '
       'unit, newest first, completed, aborted and in progress, each with '
       'the count of its recorded warnings per level; the record of each '
       'closed run reads, the run in progress has none', () async {
     expectQuoted(chk16);
+    expectQuoted(chk36);
     final fx = await _metric();
     // INVENTED days, the newest first: completed, then aborted, then the
     // one in progress.
