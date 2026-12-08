@@ -99,6 +99,29 @@ final class RunRoute {
   String toString() => 'RunRoute($runId, $focusStepKey)';
 }
 
+/// The arguments of the record of a past run: the read-only representation
+/// of a completed or aborted checklist (REQUIREMENTS.md, "Checklists": "List
+/// past checklists: each element of the list is clickable and shows a
+/// read-only representation of the checklist").
+@immutable
+final class RunRecordRoute {
+  /// The record of the run [runId].
+  const RunRecordRoute(this.runId);
+
+  /// The run.
+  final int runId;
+
+  @override
+  bool operator ==(Object other) =>
+      other is RunRecordRoute && other.runId == runId;
+
+  @override
+  int get hashCode => runId.hashCode;
+
+  @override
+  String toString() => 'RunRecordRoute($runId)';
+}
+
 /// The arguments of the editor of the levels: the level to show first, or
 /// none.
 @immutable

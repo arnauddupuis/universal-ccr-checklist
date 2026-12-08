@@ -1508,6 +1508,133 @@
   "@commonWriteFailed": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
+  "historyTitle": "Checklists passées",
+  "@historyTitle": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "historyLoading": "Lecture des checklists passées…",
+  "@historyLoading": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "historyReadFailed": "Les checklists passées n'ont pas pu être lues.",
+  "@historyReadFailed": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "historyUnitGone": "Cet appareil n'existe plus.",
+  "@historyUnitGone": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "historyEmpty": "Aucune checklist enregistrée sur cet appareil.",
+  "@historyEmpty": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "historyOutcomeCompleted": "Terminée",
+  "@historyOutcomeCompleted": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "historyOutcomeAborted": "Interrompue / Ne pas plonger",
+  "@historyOutcomeAborted": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "historyOutcomeInProgress": "En cours",
+  "@historyOutcomeInProgress": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "historyWarningsRecorded": "{count, plural, =0{Aucun avertissement enregistré} =1{1 avertissement enregistré} other{{count} avertissements enregistrés}}",
+  "@historyWarningsRecorded": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "historyCriticalRecorded": "{level} : enregistré sur cette checklist.",
+  "@historyCriticalRecorded": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent.",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "historyListUnreadable": "La liste de cette checklist ne peut pas être lue",
+  "@historyListUnreadable": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "historyRecordTitle": "Checklist passée",
+  "@historyRecordTitle": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "historyRecordLoading": "Ouverture de la checklist passée…",
+  "@historyRecordLoading": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "historyRecordReadFailed": "La checklist passée n'a pas pu être lue.",
+  "@historyRecordReadFailed": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "historyRecordGone": "Cette checklist n'existe plus.",
+  "@historyRecordGone": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "historyRecordInProgress": "Cette checklist est encore en cours : elle n'a pas encore d'enregistrement.",
+  "@historyRecordInProgress": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "historyOpenRun": "Ouvrir la checklist",
+  "@historyOpenRun": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "historyRecordUnreadable": "Cet enregistrement ne peut pas être lu en entier : seuls son issue, sa date, les avertissements enregistrés et la vérification de son empreinte sont affichés.",
+  "@historyRecordUnreadable": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "historyHashDiffers": "Cet enregistrement ne correspond pas à son empreinte : il a été modifié en dehors de l'application.",
+  "@historyHashDiffers": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "historyHashNotChecked": "L'empreinte de cet enregistrement n'a pas pu être vérifiée.",
+  "@historyHashNotChecked": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "historyNotJudgedAtAbort": "Cette checklist n'a pas pu être évaluée lors de son interruption.",
+  "@historyNotJudgedAtAbort": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "historyAbortReason": "Raison donnée pour l'interruption : {reason}",
+  "@historyAbortReason": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "historyNoAbortReason": "Aucune raison n'a été donnée pour l'interruption.",
+  "@historyNoAbortReason": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "historyDateLabel": "Date et heure",
+  "@historyDateLabel": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "historyUnitLabel": "Appareil",
+  "@historyUnitLabel": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "historyDiverLabel": "Plongeur",
+  "@historyDiverLabel": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "historyLocationLabel": "Lieu de plongée",
+  "@historyLocationLabel": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "historyBuddyLabel": "Binôme",
+  "@historyBuddyLabel": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
   "runTitle": "Checklist",
   "@runTitle": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
