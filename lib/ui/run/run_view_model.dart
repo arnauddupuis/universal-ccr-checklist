@@ -1,6 +1,6 @@
 import '../../data/repositories/runs_repository.dart';
 import '../common/reading_view_model.dart';
-import 'run_access.dart';
+import 'run_write_queue.dart' show RunsSource;
 
 /// The view model of the screen of ONE run: it reads the run through the
 /// runs repository at the start, again on each change of the run, of the

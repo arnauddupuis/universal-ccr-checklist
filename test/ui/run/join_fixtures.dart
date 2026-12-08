@@ -22,7 +22,8 @@ import 'package:universal_ccr_checklist/theme/app_theme.dart';
 import 'package:universal_ccr_checklist/ui/common/timer_alerts.dart';
 import 'package:universal_ccr_checklist/ui/run/parts/m6_run_row_parts.dart';
 import 'package:universal_ccr_checklist/ui/run/parts/part_texts.dart';
-import 'package:universal_ccr_checklist/ui/run/run_access.dart';
+import 'package:universal_ccr_checklist/ui/run/run_write_queue.dart'
+    show RunsSource;
 import 'package:universal_ccr_checklist/ui/run/run_places.dart';
 import 'package:universal_ccr_checklist/ui/run/run_screen.dart';
 import 'package:universal_ccr_checklist/ui/run_closing/complete_button.dart';

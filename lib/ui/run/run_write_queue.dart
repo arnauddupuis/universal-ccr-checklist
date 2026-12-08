@@ -3,8 +3,15 @@ import 'dart:async';
 import '../../core/log/app_log.dart';
 import '../../data/repositories/runs_repository.dart';
 import '../common/write_outcome.dart';
-import 'run_access.dart';
 import 'run_row_parts.dart';
+
+/// How the run screen reaches the runs repository: a function that gives
+/// it once the data of the application is open, and throws an
+/// `ApplicationDataException` when it cannot be opened. The route gives
+/// `DiverData.runs` (lib/startup/application_data.dart); a test gives its
+/// own. (Task S kept it in a file of its own until the join; task G moved
+/// it here when the rest of that file went.)
+typedef RunsSource = Future<RunsRepository> Function();
 
 /// The writes of ONE screen of a run, in the order they were asked
 /// (decision D34: one durable transaction for each change of a field,
