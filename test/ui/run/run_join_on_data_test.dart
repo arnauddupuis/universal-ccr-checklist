@@ -25,7 +25,13 @@ import 'package:universal_ccr_checklist/ui/run/parts/timed_step_part.dart';
 import '../../data/repositories/runs_repository_support.dart'
     show RunsFixture, r35, r37, rowOf;
 import 'join_fixtures.dart'
-    show FakeTimerAlerts, FixtureClock, beforeClosingOf, pumpJoinedScreen;
+    show
+        FakeTimerAlerts,
+        FixtureClock,
+        beforeClosingOf,
+        comeBack,
+        goAway,
+        pumpJoinedScreen;
 
 /// FIELD-45. REQUIREMENTS.md, line 92.
 const String _field45 = 'The time a test was really held is recorded.';
@@ -41,14 +47,29 @@ final class _CountingRuns extends DatabaseRunsRepository {
   /// The step of every save of a timer, in order.
   final List<String> timerSaves = [];
 
+  /// Every save of a timer that reached the repository, in order: its step
+  /// and the record it saves.
+  final List<(String, TimerRecord)> timerRecords = [];
+
+  /// While it is set, a save of a timer WITH a time held (a stop, an end)
+  /// waits for it before it reaches the database: the write stays in the
+  /// queue of the screen.
+  Completer<void>? holdHeld;
+
   @override
   Future<SaveOutcome> saveTimer(
     int runId,
     String stepKey, {
     required DateTime startedAt,
     required Duration? held,
-  }) {
+  }) async {
     timerSaves.add(stepKey);
+    final hold = holdHeld;
+    if (held != null && hold != null) await hold.future;
+    timerRecords.add((
+      stepKey,
+      TimerRecord(startedAt: startedAt.toUtc(), held: held),
+    ));
     return super.saveTimer(runId, stepKey, startedAt: startedAt, held: held);
   }
 }
@@ -247,6 +268,112 @@ void main() {
     expect(timed.record, expected);
     expect(timed.record.held, greaterThan(timer.length));
   });
+
+  testWidgets('FIELD-45, "$_field45" (the part of the join, on the real '
+      'repository, through the REAL queue of writes of the screen): Start, '
+      'Stop, Run again, the end, Keep going, Stop on the screen\'s own '
+      'controls; each write reaches the repository, and the run stores each '
+      'time held as the timer model gives it (the write-once of the queue '
+      'never drops a stop: docs/step-7/reviews/m5/wave-3-review-g.md, '
+      '"Should" 1)', (tester) async {
+    final (fx, runs, id) = await _started(tester);
+    final timer =
+        rowOf(await _view(tester, fx, id), r37).timed!.timer as TimedRow;
+    final clock = FixtureClock(_opens);
+    await _pump(tester, runs, id, clock);
+    Future<TimerRecord> stored() async =>
+        rowOf(await _view(tester, fx, id), r37).timed!.record;
+
+    // Start.
+    await _touch(tester, r37, 'timerStart');
+    final started = startTimer(timer, TimerRecord.none, clock.now())!;
+    expect(await stored(), started);
+    // INVENTED: stopped at a third of its duration.
+    clock.advance(timer.length ~/ 3);
+    await _settle(tester);
+    await _touch(tester, r37, 'timerStop');
+    final stopped = stopTimer(timer, started, clock.now())!;
+    expect(stopped.held, timer.length ~/ 3);
+    expect(await stored(), stopped);
+    // Run again.
+    await _touch(tester, r37, 'timerRunAgain');
+    final again = startTimer(timer, stopped, clock.now())!;
+    expect(await stored(), again);
+    // INVENTED: the clock goes seven seconds past its end.
+    clock.advance(timer.length + const Duration(seconds: 7));
+    await _settle(tester);
+    final reached = settleTimer(timer, again, clock.now())!;
+    expect(reached.held, timer.length);
+    expect(await stored(), reached);
+    // Keep going (offered on R37 by the shipped file), then Stop twenty
+    // seconds later (INVENTED).
+    await _touch(tester, r37, 'timerKeepGoing');
+    clock.advance(const Duration(seconds: 20));
+    await _settle(tester);
+    await _touch(tester, r37, 'timerStop');
+    final kept = stopTimer(timer, reached, clock.now(), keptGoing: true)!;
+    expect(kept.held, greaterThan(timer.length));
+    expect(await stored(), kept);
+
+    expect(runs.timerRecords, [
+      (r37, started),
+      (r37, stopped),
+      (r37, again),
+      (r37, reached),
+      (r37, kept),
+    ]);
+  });
+
+  testWidgets('FIELD-45, "$_field45" (the part of the join, on the real '
+      'repository): a Stop still in the queue of writes when the application '
+      'goes to the background, back after the end of the timer: the run '
+      'stores the stop, never the duration (the return settles the timers '
+      'only once the queue has drained: docs/step-7/reviews/m5/'
+      'wave-3-review-g.md, "Should" 2)', (tester) async {
+    final (fx, runs, id) = await _started(tester);
+    final timer =
+        rowOf(await _view(tester, fx, id), r37).timed!.timer as TimedRow;
+    final clock = FixtureClock(_opens);
+    await _pump(tester, runs, id, clock);
+    await _touch(tester, r37, 'timerStart');
+    final started = startTimer(timer, TimerRecord.none, clock.now())!;
+    // INVENTED: stopped at a third of its duration; the write of the stop
+    // waits in the queue.
+    clock.advance(timer.length ~/ 3);
+    await _settle(tester);
+    final hold = runs.holdHeld = Completer<void>();
+    await _touch(tester, r37, 'timerStop');
+    final stopped = stopTimer(timer, started, clock.now())!;
+    expect(runs.timerRecords, [(r37, started)]);
+
+    await goAway(tester);
+    // INVENTED: back a minute after its end.
+    clock.advance(timer.length + const Duration(minutes: 1));
+    await comeBack(tester);
+    await _settle(tester);
+    hold.complete();
+    runs.holdHeld = null;
+    await _settle(tester);
+
+    final after = rowOf(await _view(tester, fx, id), r37).timed!.record;
+    expect(after, stopped);
+    expect(runs.timerRecords, [(r37, started), (r37, stopped)]);
+  });
+}
+
+/// Touches the control [control] of the timer of [stepKey], as the diver
+/// does, and lets the database answer.
+Future<void> _touch(WidgetTester tester, String stepKey, String control) async {
+  final found = find.descendant(
+    of: find.byWidgetPredicate(
+      (w) => w is TimedStepPart && w.part.row.key == stepKey,
+    ),
+    matching: find.byKey(Key(control)),
+  );
+  await tester.ensureVisible(found);
+  await tester.pump();
+  await tester.tap(found);
+  await _settle(tester);
 }
 
 extension on DateTime {
