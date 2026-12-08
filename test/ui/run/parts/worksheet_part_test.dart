@@ -16,7 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:universal_ccr_checklist/core/numbers/decimal_formatter.dart';
 import 'package:universal_ccr_checklist/data/format/format_model.dart'
-    show LocalizedText, WarningLevel;
+    show WarningLevel;
 import 'package:universal_ccr_checklist/data/repositories/runs_repository.dart';
 import 'package:universal_ccr_checklist/l10n/app_localizations.dart';
 import 'package:universal_ccr_checklist/ui/common/notice_box.dart';
