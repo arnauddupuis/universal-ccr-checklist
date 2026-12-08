@@ -1044,6 +1044,45 @@ void main() {
         expect(input.texts, {values['trial.V4']: '8,'});
       },
     );
+
+    test('a unit whose cell was changed before the run: the removed cell '
+        'stays in the unit\'s history, the run asks only the positions of '
+        'the cells that it froze, and it completes', () async {
+      final u = await _unit();
+      final ct21 = (await u.db.cellTypes())
+          .singleWhere((t) => t.typeKey == 'cell-types.CT21')
+          .id;
+      // The cell at position 1 changed on an invented date before the run.
+      await u.db.changeCell(
+        u.unit,
+        1,
+        cellTypeId: ct21,
+        date: CalendarDate(2024, 6, 10),
+      );
+      final run = await u.start(CalendarDate(2024, 6, 15));
+      final frozen = (await u.db.run(run))!.unitCellCount;
+      // The removed cell is still a cell of the unit: more cells than
+      // positions.
+      expect((await u.db.cellsOf(u.unit)).length, greaterThan(frozen));
+      // Every step that the completion asks is passed, with no value typed:
+      // the completion then asks every value per cell, at each position.
+      final (steps, _) = await completionOf(u.db, run);
+      for (final b in steps.blockers) {
+        if (b.kind == CompletionBlockerKind.mandatoryStepUnanswered) {
+          await u.db.saveStepState(run, b.stepKey, StepState.passed);
+        }
+      }
+      final (before, _) = await completionOf(u.db, run);
+      final positions = {for (final b in before.blockers) ?b.position};
+      // Each position of the frozen cells, and none beyond.
+      expect(positions, {for (var p = 1; p <= frozen; p++) p});
+      await u.answerTheRest(run);
+      final (after, _) = await completionOf(u.db, run);
+      expect(after.blockers, isEmpty);
+      expect(await u.closer.complete(run), ['trial.R7']);
+      expect((await u.db.run(run))!.status, RunStatus.completed);
+      expect(await u.db.verifyRunHash(run), isNull);
+    });
   });
 
   group('the shipped Sidewinder list, closed', () {
