@@ -1,0 +1,354 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../../core/log/app_log.dart';
+import '../../data/format/format_model.dart' show WarningLevel;
+import '../../data/repositories/runs_repository.dart';
+import '../../l10n/app_localizations.dart';
+import '../../startup/application_data.dart';
+import '../../theme/field_sizes.dart';
+import '../../widgets/date_field/field_message_line.dart';
+import '../common/localized_text.dart';
+import '../common/timer_alerts.dart';
+import '../run/run_rows.dart' show rowText, stepNumber;
+import '../run/run_texts.dart' show judgementBox, listText, notJudgedText;
+import '../run/run_write_queue.dart' show RunsSource;
+
+/// What the closing screens of a run share (task C of the trip build:
+/// docs/step-7/reviews/m5/map-m7.md, W4 and E): the words of an outcome, a
+/// step named by its number and its text, a blocker with its place, the
+/// warnings of a view counted once, and the way to the alerts and to the
+/// runs repository. Nothing here judges: every level, limit and question
+/// comes from the view of the run (lib/data/repositories/run_view.dart).
+
+/// The runs repository of the diver's data, as every closing screen reaches
+/// it (`DiverData.runs`, lib/startup/application_data.dart).
+RunsSource closingRunsOf(BuildContext context) =>
+    context.read<DiverData>().runs;
+
+/// The alerts of the end of a timer that the frame provides (lib/app.dart);
+/// none ([NoTimerAlerts]) where no frame provides them.
+TimerAlerts closingAlertsOf(BuildContext context) =>
+    context.read<TimerAlerts?>() ?? NoTimerAlerts();
+
+/// Takes off every alert of every timer (`TimerAlerts.cancelAll`: "at the
+/// closing of a run (complete, abort, cancel)"), so that a timer of the run
+/// closed never alerts, and an old alert never opens the next run, which
+/// may take the same identifier (decision D65 (d)). A failure of the phone
+/// is logged by its type and never stops the closing.
+Future<void> cancelTimerAlerts(TimerAlerts alerts, AppLog log) async {
+  try {
+    await alerts.cancelAll();
+  } on Object catch (error, stackTrace) {
+    log.log(
+      LogLevel.error,
+      'The alerts of the timers could not be taken off',
+      error: error,
+      stackTrace: stackTrace,
+    );
+  }
+}
+
+/// The name of the outcome of a closed run: "Completed", or "Aborted / Do
+/// not dive" (TX7).
+String outcomeWord(AppLocalizations texts, RunState state) => switch (state) {
+  RunState.completed => texts.closingCompletedOutcome,
+  RunState.aborted => texts.closingAbortedOutcome,
+  // Not a closed run: the closing screens ask the outcome of a closed run
+  // only, and say "not completed" for a run in progress.
+  RunState.inProgress => texts.closingNotCompleted,
+};
+
+/// The title of the list of [head], from the run's own frozen copy.
+String closingTitleOf(BuildContext context, RunHead head) =>
+    switch (head.listTitle) {
+      final Decided<LocalizedText> title => listText(
+        context,
+        title,
+        head.listLanguage,
+      ),
+      null => AppLocalizations.of(context).runTitle,
+    };
+
+/// [row] named as the diver reads it on the list: "Step `number`: `text`",
+/// or its text alone for a row with no number (a header).
+String stepPlace(BuildContext context, RunView view, RunRowView row) {
+  final text = rowText(context, view, row);
+  if (row.number == null) return text;
+  return AppLocalizations.of(context).closingStepLine(stepNumber(row), text);
+}
+
+/// The row [key] of [view], or null.
+RunRowView? rowOfView(RunView view, String key) {
+  for (final row in view.rows) {
+    if (row.key == key) return row;
+  }
+  return null;
+}
+
+/// The label of the value or of the worksheet column [valueKey] of [row],
+/// in words; null when it has none.
+String? valueLabel(
+  BuildContext context,
+  RunView view,
+  RunRowView row,
+  String valueKey,
+) {
+  final language = view.head.listLanguage;
+  String? named(Decided<LocalizedText?>? label) => switch (label) {
+    Known(value: final LocalizedText text) => inLanguage(
+      context,
+      text,
+      language,
+    ),
+    Undecided(:final question) => AppLocalizations.of(
+      context,
+    ).runNotDecidedYet(question),
+    Known() || null => null,
+  };
+  for (final value in row.values) {
+    if (value.valueKey == valueKey) return named(value.label);
+  }
+  for (final sheet in row.worksheets) {
+    for (final column in sheet.columns) {
+      if (column.columnId == valueKey) return named(column.label);
+    }
+  }
+  return null;
+}
+
+/// What [blocker] says is missing, in words.
+String blockerWhat(BuildContext context, RunView view, RunBlocker blocker) {
+  final texts = AppLocalizations.of(context);
+  switch (blocker.kind) {
+    case RunBlockerKind.stepNotAnswered:
+      return texts.closingBlockerNotAnswered;
+    case RunBlockerKind.stepSkipped:
+      return texts.closingBlockerSkipped;
+    case RunBlockerKind.notDecided:
+      // The contract gives the question with every blocker of this kind; a
+      // blocker without one is named by its row, never by a guess.
+      final why = blocker.notDecided ?? WaitsFor(blocker.stepKey);
+      return texts.closingBlockerNotDecided(notJudgedText(texts, why));
+    case RunBlockerKind.valueMissing:
+      final row = rowOfView(view, blocker.stepKey);
+      final key = blocker.valueKey;
+      final label = row == null || key == null
+          ? null
+          : valueLabel(context, view, row, key);
+      final position = blocker.position;
+      return switch ((position, label)) {
+        (final int p, final String l) => texts.closingBlockerMissingCell(p, l),
+        (final int p, null) => texts.closingBlockerMissingCellNoLabel(p),
+        (null, final String l) => texts.closingBlockerMissing(l),
+        (null, null) => texts.closingBlockerMissingNoLabel,
+      };
+  }
+}
+
+/// The place of [blocker]: its step by its number and its text.
+String blockerPlace(BuildContext context, RunView view, RunBlocker blocker) {
+  final row = rowOfView(view, blocker.stepKey);
+  return row == null ? blocker.stepKey : stepPlace(context, view, row);
+}
+
+/// One judgement of a view at its place: the row, or null for the run as a
+/// whole; the position of the cell it is about, or null.
+typedef PlacedJudgement = ({
+  RunRowView? row,
+  int? position,
+  RunJudgementView judgement,
+});
+
+/// Every judgement of [view], each ONCE, at its place, in the order of the
+/// list: what the run as a whole holds first, then each row: the row
+/// itself, its timer, its values, and the cells of a worksheet that THIS
+/// row fills. The whole worksheet is in the view at each row that fills it,
+/// with the same judgements at both (decision D65 (i)): only the slots whose
+/// `atThisRow` is true are read, so a judgement of the worksheet is counted
+/// once, as the closing records it once.
+List<PlacedJudgement> placedJudgements(RunView view) => [
+  for (final j in view.unplaced) (row: null, position: null, judgement: j),
+  for (final row in view.rows) ...[
+    for (final j in row.judgements) (row: row, position: null, judgement: j),
+    for (final j in row.timed?.judgements ?? const <RunJudgementView>[])
+      (row: row, position: null, judgement: j),
+    for (final value in row.values)
+      for (final slot in value.slots)
+        for (final j in slot.judgements)
+          (row: row, position: slot.position?.position, judgement: j),
+    for (final sheet in row.worksheets)
+      for (final line in sheet.lines)
+        for (final cell in line.cells)
+          if (cell case RunWorksheetTyped(:final slot, atThisRow: true))
+            for (final j in slot.judgements)
+              (
+                row: row,
+                position: (slot.position ?? line.position).position,
+                judgement: j,
+              ),
+  ],
+];
+
+/// The text and the level of [placed], as the run screen words it, with
+/// the cell it is about.
+(String, WarningLevel?) placedBox(
+  BuildContext context,
+  PlacedJudgement placed,
+) {
+  final (text, level) = judgementBox(context, placed.judgement);
+  final position = placed.position;
+  return (
+    position == null
+        ? text
+        : AppLocalizations.of(context).closingAtCell(position, text),
+    level,
+  );
+}
+
+/// The style of the text of the closing screens: `bodyLarge` in the colour
+/// of the text, which holds 7:1 on the surface (rule R2.2 of
+/// docs/step-5/research/uiux.md).
+TextStyle? closingTextStyle(BuildContext context) {
+  final theme = Theme.of(context);
+  return theme.textTheme.bodyLarge?.copyWith(
+    color: theme.colorScheme.onSurface,
+  );
+}
+
+/// A heading of a closing screen, for the screen reader too.
+class ClosingHeading extends StatelessWidget {
+  /// The heading [text].
+  const ClosingHeading(this.text, {super.key});
+
+  /// What it says.
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 24, bottom: 8),
+      child: Semantics(
+        header: true,
+        child: Text(
+          text,
+          style: theme.textTheme.titleLarge?.copyWith(
+            color: theme.colorScheme.onSurface,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A line of a closing screen, in the colour of the text.
+class ClosingLine extends StatelessWidget {
+  /// Says [text].
+  const ClosingLine(this.text, {super.key});
+
+  /// What it says.
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Text(text, style: closingTextStyle(context)),
+  );
+}
+
+/// One neutral line of what went wrong in place (decision D56 (c): never in
+/// red).
+class ClosingTrouble extends StatelessWidget {
+  /// Says [text].
+  const ClosingTrouble(this.text, {super.key});
+
+  /// What it says.
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 8),
+    child: FieldMessageLine(text: text),
+  );
+}
+
+/// The sizes of the closing screens, from the theme.
+FieldSizes closingSizes(BuildContext context) =>
+    Theme.of(context).extension<FieldSizes>()!;
+
+/// A full-width button of a closing screen: [prominent] in the filled
+/// style, else outlined; at least [height] high; [busy] shows that its
+/// action runs, with [busyText].
+class ClosingButton extends StatelessWidget {
+  /// A button that says [text] and calls [onPressed] (null: disabled).
+  const ClosingButton({
+    super.key,
+    required this.text,
+    required this.onPressed,
+    required this.prominent,
+    required this.height,
+    this.busy = false,
+    this.busyText,
+  });
+
+  /// What it says.
+  final String text;
+
+  /// What it does; null disables it.
+  final VoidCallback? onPressed;
+
+  /// Whether it is the prominent action.
+  final bool prominent;
+
+  /// Its least height.
+  final double height;
+
+  /// Whether its action runs.
+  final bool busy;
+
+  /// What it says while its action runs.
+  final String? busyText;
+
+  @override
+  Widget build(BuildContext context) {
+    final size = Size.fromHeight(height);
+    final label = busy
+        ? Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox.square(
+                dimension: 24,
+                child: CircularProgressIndicator(strokeWidth: 3),
+              ),
+              const SizedBox(width: 12),
+              Flexible(
+                child: Text(busyText ?? text, textAlign: TextAlign.center),
+              ),
+            ],
+          )
+        : Text(text, textAlign: TextAlign.center);
+    const padding = EdgeInsets.symmetric(horizontal: 16, vertical: 12);
+    final textStyle = Theme.of(context).textTheme.titleMedium;
+    return prominent
+        ? FilledButton(
+            onPressed: onPressed,
+            style: FilledButton.styleFrom(
+              minimumSize: size,
+              padding: padding,
+              textStyle: textStyle,
+            ),
+            child: label,
+          )
+        : OutlinedButton(
+            onPressed: onPressed,
+            style: OutlinedButton.styleFrom(
+              minimumSize: size,
+              padding: padding,
+              textStyle: textStyle,
+              foregroundColor: Theme.of(context).colorScheme.onSurface,
+            ),
+            child: label,
+          );
+  }
+}

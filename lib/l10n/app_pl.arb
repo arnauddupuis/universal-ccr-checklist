@@ -2208,5 +2208,241 @@
   "runNotesLabel": "Wolne notatki",
   "@runNotesLabel": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingQuestion": "Czy na pewno wszystko poprawnie sprawdziłeś (czy muszę przypominać, że od tego zależy twoje życie)?",
+  "@closingQuestion": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). The English is TX4 of docs/content/app-texts.md."
+  },
+  "closingBubbleCheck": "Zawsze wykonuj kontrolę pęcherzyków.",
+  "@closingBubbleCheck": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). The English is TX5 of docs/content/app-texts.md."
+  },
+  "closingKnowYourPo2": "Zawsze znaj swoje PO2!",
+  "@closingKnowYourPo2": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). The English is TX6 of docs/content/app-texts.md."
+  },
+  "closingAbortedOutcome": "Przerwana / Nie nurkuj",
+  "@closingAbortedOutcome": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). The English is TX7 of docs/content/app-texts.md."
+  },
+  "closingAbortAction": "Przerwij / Nie nurkuj",
+  "@closingAbortAction": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). The English is TX14 of docs/content/app-texts.md."
+  },
+  "closingAbortTitle": "Przerwać tę listę kontrolną?",
+  "@closingAbortTitle": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). The English is TX15 of docs/content/app-texts.md."
+  },
+  "closingAbortLine": "Zostaje zapisana jako „Przerwana / Nie nurkuj” i nie można jej już zmienić.",
+  "@closingAbortLine": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). The English is TX16 of docs/content/app-texts.md."
+  },
+  "closingAbortReason": "Powód (opcjonalnie)",
+  "@closingAbortReason": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). The English is TX17 of docs/content/app-texts.md."
+  },
+  "closingAbortConfirm": "Przerwij / Nie nurkuj",
+  "@closingAbortConfirm": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). The English is TX18 of docs/content/app-texts.md."
+  },
+  "closingAbortBack": "Wróć do listy kontrolnej",
+  "@closingAbortBack": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). The English is TX19 of docs/content/app-texts.md."
+  },
+  "closingMenu": "Przerwij lub anuluj tę listę kontrolną",
+  "@closingMenu": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingCancelAction": "Anuluj listę kontrolną",
+  "@closingCancelAction": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingCancelTitle": "Anulować tę listę kontrolną?",
+  "@closingCancelTitle": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingCancelLine": "Zostaje usunięta i nie jest zapisywana.",
+  "@closingCancelLine": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingCancelConfirm": "Anuluj listę kontrolną",
+  "@closingCancelConfirm": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingCancelBack": "Wróć do listy kontrolnej",
+  "@closingCancelBack": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingConfirmTitle": "Ostateczne potwierdzenie",
+  "@closingConfirmTitle": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingLoading": "Odczytywanie listy kontrolnej…",
+  "@closingLoading": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingReadFailed": "Nie udało się odczytać listy kontrolnej.",
+  "@closingReadFailed": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingGone": "Ta lista kontrolna już nie istnieje: została anulowana.",
+  "@closingGone": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingGoHome": "Przejdź do ekranu głównego",
+  "@closingGoHome": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingGoToUnit": "Przejdź do jednostki",
+  "@closingGoToUnit": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingCompletedOutcome": "Ukończona",
+  "@closingCompletedOutcome": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingAlreadyClosed": "Ta lista kontrolna jest już zamknięta: {outcome}.",
+  "@closingAlreadyClosed": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingUnitLine": "Jednostka: {unit}",
+  "@closingUnitLine": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingHasCritical": "Ta lista kontrolna ma ostrzeżenie krytyczne.",
+  "@closingHasCritical": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingBlockersHeading": "Co uniemożliwia ukończenie",
+  "@closingBlockersHeading": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingBlockersSentence": "Listy kontrolnej nie można ukończyć, dopóki te punkty nie mają odpowiedzi.",
+  "@closingBlockersSentence": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingStepLine": "Krok {number}: {text}",
+  "@closingStepLine": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingBlockerNotAnswered": "Brak odpowiedzi: ten krok nie jest opcjonalny.",
+  "@closingBlockerNotAnswered": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingBlockerSkipped": "Pominięty, ale ten krok nie jest opcjonalny.",
+  "@closingBlockerSkipped": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingBlockerMissing": "Brak: {value}.",
+  "@closingBlockerMissing": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingBlockerMissingCell": "Brak: ogniwo {position}, {value}.",
+  "@closingBlockerMissingCell": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingBlockerMissingCellNoLabel": "Brak: wartość ogniwa {position}.",
+  "@closingBlockerMissingCellNoLabel": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingBlockerMissingNoLabel": "Brak: wartość tego kroku.",
+  "@closingBlockerMissingNoLabel": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingBlockerNotDecided": "{why} Uniemożliwia to ukończenie, dopóki nie zostanie rozstrzygnięte.",
+  "@closingBlockerNotDecided": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingWarningsHeading": "Ostrzeżenia, które zostaną zapisane",
+  "@closingWarningsHeading": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingFailedHeading": "Kroki nieudane",
+  "@closingFailedHeading": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingSkippedHeading": "Kroki pominięte",
+  "@closingSkippedHeading": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingSkippedNote": "Krok opcjonalny bez odpowiedzi zostaje zapisany jako pominięty.",
+  "@closingSkippedNote": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingNone": "Brak.",
+  "@closingNone": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingWholeChecklist": "Cała lista kontrolna",
+  "@closingWholeChecklist": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingAtCell": "Ogniwo {position}: {text}",
+  "@closingAtCell": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingNoChangeAfter": "Po ukończeniu nie można jej już zmienić.",
+  "@closingNoChangeAfter": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingWorking": "Zapisywanie…",
+  "@closingWorking": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingNotSaved": "Nie udało się zapisać. Nic się nie zmieniło.",
+  "@closingNotSaved": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingRefused": "Nie ukończono: coś uniemożliwia ukończenie. Nic nie zapisano.",
+  "@closingRefused": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingNotJudged": "Tej listy kontrolnej nie można ukończyć: nie udało się jej ocenić. Możesz ją przerwać.",
+  "@closingNotJudged": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingUnreadable": "Tej listy kontrolnej nie można odczytać, więc nie można jej ukończyć. Możesz ją przerwać.",
+  "@closingUnreadable": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingTimersNotSaved": "Nie udało się zapisać minutników, więc nic nie zamknięto. Spróbuj ponownie.",
+  "@closingTimersNotSaved": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingTimersRunningTitle": "Minutnik jest uruchomiony",
+  "@closingTimersRunningTitle": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingTimersRunningLine": "Test zatrzymany przed upływem swojego czasu zostaje zapisany jako zatrzymany.",
+  "@closingTimersRunningLine": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingTimersStop": "Zatrzymaj minutnik i kontynuuj",
+  "@closingTimersStop": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingTimersBack": "Wróć do listy kontrolnej",
+  "@closingTimersBack": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingAborted": "Lista kontrolna została przerwana.",
+  "@closingAborted": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingAbortedReasonNotKept": "Lista kontrolna została przerwana. Nie udało się zapisać powodu.",
+  "@closingAbortedReasonNotKept": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingCompletedTitle": "Lista kontrolna ukończona",
+  "@closingCompletedTitle": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingNotCompleted": "Ta lista kontrolna nie jest ukończona.",
+  "@closingNotCompleted": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingDone": "Gotowe",
+  "@closingDone": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   }
 }
