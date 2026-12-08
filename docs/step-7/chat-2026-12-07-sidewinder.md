@@ -78,3 +78,51 @@ This part is ours, not his words.
 - "R13. No (only galvanic cells).": no solid state sensor on his Sidewinder on this trip. It decides nothing about the general question R12 (a solid state sensor below the ranges of the KISS manual), which stays filed and open, nor about F14 (b) or the questions of the cell types sheet.
 - "F2. It's a rule for all printed limits.": there is one rule for all printed limits, not a decision row by row. Which rule is not decided by this line. F2 as filed says in brackets "(a value exactly on the printed number is inside the limit, no warning)", but on the Sidewinder sheet he answered that exactly 1.25 V with the printed "(>1.25V)" is a warning (Q17: "Yes a warning (orange)") and that exactly 13 mV with "between 9 and 13" is not (Q46: "No (greater than these values)"). The two fit a rule "read the limit as printed", not the brackets of F2. The question is asked as F25 of `docs/step-7/questions-for-arnaud.md`. Nothing in REQUIREMENTS.md, in the reading of the requirements or on a sheet changes for F2, and no limit of any sheet is rewritten from it.
 - "My phone. It's a Pixel 8a with Android 16": not a diving answer. It is kept in this record only.
+
+## The third and the fourth exchange (chat, 2026-12-07)
+
+Written by the main session, which alone copies a chat answer.
+
+### What he answered (the follow-up of F2, filed as F25)
+
+The main session wrote to him, after his "F2. It's a rule for all printed limits.":
+
+"**F2 needs one more letter from you.** You said it is one rule for all printed limits. But the rule in brackets in my question ("a value exactly on the printed number is inside the limit, no warning") does not fit one of your own answers on the Sidewinder sheet:
+
+- Exactly 1.25 V with the printed "(>1.25V)": you answered **a warning** (Q17).
+- Exactly 13 mV with "between 9 and 13": you answered **no warning** (Q46).
+
+Which rule is it?
+
+- **a)** A printed limit is read as it is written: ">" or "<" leaves the number itself outside, while "between", "min", "max" or "x to y" keep it inside. Both of your answers stay as they are.
+- **b)** A value exactly on the printed number is always inside the limit. Then exactly 1.25 V raises nothing, and Q17 changes."
+
+His answers on the sheet, exactly: Q17, "Yes a warning (orange)"; Q46, "No (greater than these values)".
+
+### His answer
+
+Rule a
+
+### What he answered next (W11)
+
+The main session then wrote:
+
+"One last "yes" so REQUIREMENTS.md can carry the rule. Proposed sentence (label **W11**):
+
+> A printed limit is read as it is written: ">" or "<" leaves the number itself outside the limit, and "between", "min", "max" or "x to y" keep it inside.
+
+It sits beside the existing FX CCR sentence ("a value exactly on the tolerance is inside it") and does not contradict it. Yes, or your words?"
+
+### His answer
+
+yes
+
+### How his two answers are read (ours, not his words)
+
+- "Rule a": the rule of F2 is rule a of F25. A limit of any sheet that waits for F2 is written by reading its printed words as they are written. Nothing changes on the Sidewinder sheet: his answers to Q17 and Q46 already follow the rule.
+- "yes": he accepts the sentence of W11, character for character, for REQUIREMENTS.md, beside the sentence on the FX CCR tables.
+
+## Later the same day, not about a question
+
+He wrote: "btw I recovered my Google Play account. I think I lost my history though (I have to redo all verifications so it looks like it's going to be considered a fresh account)." And, earlier, on the order of the work: "yes, let's push the paper import for later. I have a dive trip that start on Sunday and I want to test the application there, so being able to actually run the checklist is more important than importing past ones." (decision D60).
+

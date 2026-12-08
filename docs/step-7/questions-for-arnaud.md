@@ -99,7 +99,7 @@ Where the labels come from: K = GitHub and tools; N = the sheets of 2026-12-04; 
 
 **F25. The rule of F2, in one case.** You answered F2: "It's a rule for all printed limits." Your two answers on the Sidewinder sheet: exactly 1.25 V with the printed "(>1.25V)" is a warning (Q17); exactly 13 mV with "between 9 and 13" is not (Q46). Which rule is it? a) A printed limit is read as it is written: ">" or "<" leaves the number itself outside, and "between", "min", "max" or "x to y" keep it inside. b) A value exactly on the printed number is always inside the limit: then exactly 1.25 V raises nothing, and Q17 changes. a or b.
 
-- Arnaud:
+- Arnaud: "Rule a" (chat, 2026-12-07)
 
 **F1. Sub-steps.** The FX CCR form prints lettered sub-steps under a step ("A. Change to .19 Setpoint" under step 3), and only the step has a tick box on paper. In the application, does each sub-step get its own tick, or do you tick only the step?
 
@@ -202,6 +202,10 @@ Yes to the three, or your words?
 Yes to the two, or your words?
 
 - Arnaud: "W10 a. Yes" "W10 b. Yes" (chat, 2026-12-07)
+
+**W11. The rule for a printed limit, in REQUIREMENTS.md.** You answered F25 with "Rule a". Proposed, added right after the sentence on the FX CCR tables ("a value exactly on the tolerance is inside it"): `A printed limit is read as it is written: ">" or "<" leaves the number itself outside the limit, and "between", "min", "max" or "x to y" keep it inside.` Yes, or your words?
+
+- Arnaud: "yes" (chat, 2026-12-07)
 
 **R13. A solid state sensor on this trip.** On the trip that starts on 2026-12-13, will your Sidewinder carry a solid state sensor? Yes or no.
 
