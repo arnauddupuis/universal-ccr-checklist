@@ -120,9 +120,9 @@
   "@runStartRefusedInProgress": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "runStartRefusedCells": "Die Checkliste wurde nicht gestartet: Am {date} {positions}. Eine Checkliste startet nur, wenn jede Zellenposition des Geräts an ihrem Datum genau eine eingebaute Zelle hat: Tragen Sie zuerst die Zellen ein oder korrigieren Sie sie.",
+  "runStartRefusedCells": "Die Checkliste wurde nicht gestartet: Am {date} {positions}. Eine Checkliste startet nur, wenn jede Zellenposition des Geräts am Datum der Checkliste genau eine eingebaute Zelle hat: Tragen Sie zuerst die Zellen ein oder korrigieren Sie sie.",
   "@runStartRefusedCells": {
-    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). Corrected by task K4 of the trip build, item 20: \"an ihrem Datum\" became \"am Datum der Checkliste\", as the English now says."
   },
   "runStartCellNone": "hat Position {position} keine eingebaute Zelle",
   "@runStartCellNone": {

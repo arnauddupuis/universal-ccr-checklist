@@ -120,9 +120,9 @@
   "@runStartRefusedInProgress": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
-  "runStartRefusedCells": "La check-list n'a pas démarré : le {date}, {positions}. Une check-list ne démarre que si chaque position de cellule du recycleur porte exactement une cellule installée à sa date : saisissez ou corrigez d'abord les cellules.",
+  "runStartRefusedCells": "La check-list n'a pas démarré : le {date}, {positions}. Une check-list ne démarre que si chaque position de cellule du recycleur porte exactement une cellule installée à la date de la check-list : saisissez ou corrigez d'abord les cellules.",
   "@runStartRefusedCells": {
-    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent. Corrected by task K4 of the trip build, item 20: \"à sa date\" became \"à la date de la check-list\", as the English now says."
   },
   "runStartCellNone": "la position {position} n'a aucune cellule installée",
   "@runStartCellNone": {

@@ -174,9 +174,9 @@
       }
     }
   },
-  "runStartRefusedCells": "The checklist did not start: on {date}, {positions}. A checklist starts only when each cell position of the unit holds exactly one cell installed on its date: enter or correct the cells first.",
+  "runStartRefusedCells": "The checklist did not start: on {date}, {positions}. A checklist starts only when each cell position of the unit holds exactly one cell installed on the date of the checklist: enter or correct the cells first.",
   "@runStartRefusedCells": {
-    "description": "Draft, not validated by Arnaud: new wording. Kind (b), a behaviour of the application. Said under a button \"Start\" when the runs repository refuses the start for the cells (decision D61 (a): \"a checklist starts, and its date changes, only when each cell position of the unit holds exactly one cell at the date of the run; the refusal says why and opens the unit\"); nothing was written. {date}: the date the checklist was asked for (YYYY-MM-DD); {positions}: each position the refusal names, with what is wrong there (runStartCellNone, runStartCellSeveral, runStartCellOther), separated by commas. Above \"Open the unit\" (home) or \"Show the cells\" (the screen of the unit).",
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b), a behaviour of the application. Said under a button \"Start\" when the runs repository refuses the start for the cells (decision D61 (a): \"a checklist starts, and its date changes, only when each cell position of the unit holds exactly one cell at the date of the run; the refusal says why and opens the unit\"); nothing was written. {date}: the date the checklist was asked for (YYYY-MM-DD); {positions}: each position the refusal names, with what is wrong there (runStartCellNone, runStartCellSeveral, runStartCellOther), separated by commas. Above \"Open the unit\" (home) or \"Show the cells\" (the screen of the unit). Corrected by task K4 of the trip build, item 20 (wave-3-review-e-domain.md, \"Should\" 1; wave-3-review-e.md, \"Should\" 6; decision D66 (e)): \"installed on its date\" became \"installed on the date of the checklist\", the reviewer's suggestion: \"its\" could be read as the date of the unit or of the position (decision D61 (a): \"at the date of the run\").",
     "placeholders": {
       "date": {
         "type": "String"

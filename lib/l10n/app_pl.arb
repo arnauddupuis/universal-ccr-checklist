@@ -120,9 +120,9 @@
   "@runStartRefusedInProgress": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "runStartRefusedCells": "Lista kontrolna nie została rozpoczęta: w dniu {date} {positions}. Lista kontrolna rozpoczyna się tylko wtedy, gdy w każdej pozycji ogniwa rebreathera jest w jej dniu zamontowane dokładnie jedno ogniwo: najpierw wprowadź lub popraw ogniwa.",
+  "runStartRefusedCells": "Lista kontrolna nie została rozpoczęta: w dniu {date} {positions}. Lista kontrolna rozpoczyna się tylko wtedy, gdy w każdej pozycji ogniwa rebreathera jest w dniu listy kontrolnej zamontowane dokładnie jedno ogniwo: najpierw wprowadź lub popraw ogniwa.",
   "@runStartRefusedCells": {
-    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). Corrected by task K4 of the trip build, item 20: \"w jej dniu\" became \"w dniu listy kontrolnej\", as the English now says."
   },
   "runStartCellNone": "w pozycji {position} nie ma zamontowanego ogniwa",
   "@runStartCellNone": {

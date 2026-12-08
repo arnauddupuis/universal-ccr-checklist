@@ -120,9 +120,9 @@
   "@runStartRefusedInProgress": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "runStartRefusedCells": "La lista no se ha iniciado: el {date}, {positions}. Una lista solo se inicia cuando cada posición de célula del equipo tiene exactamente una célula instalada en su fecha: introduzca o corrija primero las células.",
+  "runStartRefusedCells": "La lista no se ha iniciado: el {date}, {positions}. Una lista solo se inicia cuando cada posición de célula del equipo tiene exactamente una célula instalada en la fecha de la lista: introduzca o corrija primero las células.",
   "@runStartRefusedCells": {
-    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). Corrected by task K4 of the trip build, item 20: \"en su fecha\" became \"en la fecha de la lista\", as the English now says."
   },
   "runStartCellNone": "la posición {position} no tiene ninguna célula instalada",
   "@runStartCellNone": {
