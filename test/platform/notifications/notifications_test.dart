@@ -19,7 +19,12 @@
 //    whatever happens, and a touch gives back the payload that the
 //    notification in the shade carries (extractNotificationResponseMap reads
 //    it from the notification's own intent) and takes it out of the shade
-//    (autoCancel, the plugin's default). What the Android system does with
+//    (autoCancel, the plugin's default); a schedule in an exact mode while
+//    the phone refuses exact alarms throws `exact_alarms_not_permitted` and
+//    stores nothing (checkCanScheduleExactAlarms before setupAlarm; what the
+//    device probe of wave 1 saw on Android 16), and the settings of the
+//    exact alarms open only while they are refused
+//    (requestExactAlarmsPermission). What the Android system does with
 //    the alarm is not seen here: integration_test/cell_notification_test.dart
 //    and the device run see it.
 //
@@ -66,6 +71,15 @@ abstract class Phone {
   /// How many times the settings of the notifications of the application
   /// were opened in the settings of the phone.
   int get settingsOpened;
+
+  /// Whether the phone lets the application set alarms at an exact time.
+  set exactPermitted(bool value);
+
+  /// What the diver chooses in the settings of the exact alarms.
+  set grantsExactInSettings(bool value);
+
+  /// How many times the settings of the exact alarms were opened.
+  int get exactSettingsOpened;
 }
 
 const fixtureChannel = NotificationChannel(
@@ -113,6 +127,12 @@ void notificationsContract(String name, Phone Function() makePhone) {
         notifications.isPermitted,
         notifications.askPermission,
         () => notifications.schedule(fixtureOn(fixtureContent(1), now, 30)),
+        () => notifications.scheduleExact(
+          fixtureContent(1),
+          now.add(const Duration(minutes: 1)),
+        ),
+        notifications.canScheduleExact,
+        notifications.openExactAlarmSettings,
         () => notifications.show(fixtureContent(1)),
         () => notifications.cancel(NotificationKey(1)),
         notifications.cancelAll,
@@ -380,6 +400,180 @@ void notificationsContract(String name, Phone Function() makePhone) {
     });
   });
 
+  group('$name, an alert at an exact moment (the end of a timer):', () {
+    late Phone phone;
+    late DateTime now;
+    late Notifications notifications;
+
+    setUp(() async {
+      phone = makePhone();
+      // TEST FIXTURE: a moment of the clock that is not a whole second, in
+      // the future of the real clock (the plugin judges the future on it).
+      now = DateTime.now().add(const Duration(days: 1, milliseconds: 250));
+      notifications = phone.build(now: () => now);
+    });
+
+    List<int> pendingKeys(List<PendingNotification> p) => [
+      for (final n in p) n.key.value,
+    ];
+
+    test('with exact alarms permitted it is scheduled and pending, and '
+        'rings at its moment: never before the instant asked, and within '
+        'one second after it', () async {
+      phone.permitted = true;
+      phone.exactPermitted = true;
+      await notifications.start();
+      // TEST FIXTURE: an instant 90.3 s ahead.
+      final instant = now.add(const Duration(seconds: 90, milliseconds: 300));
+      expect(
+        await notifications.scheduleExact(fixtureContent(41), instant),
+        ExactScheduleOutcome.scheduled,
+      );
+      expect(pendingKeys(await notifications.pending()), [41]);
+      now = instant.subtract(const Duration(microseconds: 1));
+      phone.fire();
+      expect(phone.shownKeys, isEmpty);
+      now = instant;
+      phone.fire();
+      expect(phone.shownKeys, isEmpty, reason: 'rounded up to the second');
+      now = instant.add(const Duration(seconds: 1));
+      phone.fire();
+      expect(phone.shownKeys, [41]);
+      expect(await notifications.pending(), isEmpty);
+    });
+
+    test('with exact alarms refused NOTHING is scheduled, never an inexact '
+        'alarm instead, and a pending notification of the same key stays as '
+        'it was', () async {
+      phone.permitted = true;
+      phone.exactPermitted = false;
+      await notifications.start();
+      await notifications.schedule(fixtureOn(fixtureContent(43), now, 30));
+      final instant = now.add(const Duration(minutes: 3));
+      expect(
+        await notifications.scheduleExact(fixtureContent(42), instant),
+        ExactScheduleOutcome.exactAlarmsRefused,
+      );
+      expect(
+        await notifications.scheduleExact(
+          fixtureContent(43, title: 'Other'),
+          instant,
+        ),
+        ExactScheduleOutcome.exactAlarmsRefused,
+      );
+      final pending = await notifications.pending();
+      expect(pendingKeys(pending), [43]);
+      expect(pending.single.title, 'Title');
+      now = instant.add(const Duration(minutes: 10));
+      phone.fire();
+      expect(phone.shownKeys, isEmpty);
+    });
+
+    test('an instant that is not after now is not scheduled; one second '
+        'ahead is', () async {
+      phone.exactPermitted = true;
+      await notifications.start();
+      expect(
+        await notifications.scheduleExact(fixtureContent(44), now),
+        ExactScheduleOutcome.momentPassed,
+      );
+      expect(
+        await notifications.scheduleExact(
+          fixtureContent(44),
+          now.subtract(const Duration(seconds: 5)),
+        ),
+        ExactScheduleOutcome.momentPassed,
+      );
+      expect(await notifications.pending(), isEmpty);
+      expect(
+        await notifications.scheduleExact(
+          fixtureContent(44),
+          now.add(const Duration(seconds: 1)),
+        ),
+        ExactScheduleOutcome.scheduled,
+      );
+    });
+
+    test('it needs no permission to post notifications, and without it '
+        'nothing reaches the shade when its moment comes', () async {
+      phone.permitted = false;
+      phone.exactPermitted = true;
+      await notifications.start();
+      final instant = now.add(const Duration(seconds: 30));
+      expect(
+        await notifications.scheduleExact(fixtureContent(45), instant),
+        ExactScheduleOutcome.scheduled,
+      );
+      now = instant.add(const Duration(seconds: 2));
+      phone.fire();
+      expect(phone.shownKeys, isEmpty);
+      expect(await notifications.pending(), isEmpty);
+    });
+
+    test('a key replaces what is pending under it, of either kind, and '
+        'cancel() takes it off; show() replaces it too', () async {
+      phone.permitted = true;
+      phone.exactPermitted = true;
+      await notifications.start();
+      await notifications.schedule(fixtureOn(fixtureContent(46), now, 30));
+      await notifications.scheduleExact(
+        fixtureContent(46, title: 'Exact'),
+        now.add(const Duration(minutes: 1)),
+      );
+      var pending = await notifications.pending();
+      expect(pendingKeys(pending), [46]);
+      expect(pending.single.title, 'Exact');
+      await notifications.schedule(
+        fixtureOn(fixtureContent(46, title: 'Day'), now, 30),
+      );
+      pending = await notifications.pending();
+      expect(pendingKeys(pending), [46]);
+      expect(pending.single.title, 'Day');
+      await notifications.scheduleExact(
+        fixtureContent(47),
+        now.add(const Duration(minutes: 1)),
+      );
+      await notifications.scheduleExact(
+        fixtureContent(48),
+        now.add(const Duration(minutes: 1)),
+      );
+      await notifications.cancel(NotificationKey(47));
+      expect(pendingKeys(await notifications.pending()), [46, 48]);
+      await notifications.show(fixtureContent(48));
+      expect(pendingKeys(await notifications.pending()), [46]);
+      expect(phone.shownKeys, [48]);
+      now = now.add(const Duration(minutes: 2));
+      phone.fire();
+      expect(phone.shownKeys, [48]);
+    });
+
+    test('whether exact alarms are permitted is what the phone says; their '
+        'settings open only while they are refused, and what the diver '
+        'chooses there is read again', () async {
+      phone.exactPermitted = false;
+      phone.grantsExactInSettings = true;
+      await notifications.start();
+      expect(await notifications.canScheduleExact(), isFalse);
+      await notifications.openExactAlarmSettings();
+      expect(phone.exactSettingsOpened, 1);
+      expect(await notifications.canScheduleExact(), isTrue);
+      await notifications.openExactAlarmSettings();
+      expect(phone.exactSettingsOpened, 1);
+    });
+
+    test(
+      'a diver who refuses in the settings leaves exact alarms refused',
+      () async {
+        phone.exactPermitted = false;
+        phone.grantsExactInSettings = false;
+        await notifications.start();
+        await notifications.openExactAlarmSettings();
+        expect(phone.exactSettingsOpened, 1);
+        expect(await notifications.canScheduleExact(), isFalse);
+      },
+    );
+  });
+
   group('$name, the touch that started the application:', () {
     test('touches() gives it first, once, also to a listener that comes '
         'after start()', () async {
@@ -419,6 +613,8 @@ final class _FakePhone implements Phone {
   FakeNotifications? _fake;
   bool _permitted = false;
   bool _grants = false;
+  bool _exact = false;
+  bool _grantsExact = false;
 
   @override
   Notifications build({
@@ -428,8 +624,25 @@ final class _FakePhone implements Phone {
     now: now,
     permitted: _permitted,
     grantsWhenAsked: _grants,
+    exactPermitted: _exact,
+    grantsExactInSettings: _grantsExact,
     launchedBy: launchedBy,
   );
+
+  @override
+  set exactPermitted(bool value) {
+    _exact = value;
+    _fake?.exactPermitted = value;
+  }
+
+  @override
+  set grantsExactInSettings(bool value) {
+    _grantsExact = value;
+    _fake?.grantsExactInSettings = value;
+  }
+
+  @override
+  int get exactSettingsOpened => _fake!.exactSettingsOpened;
 
   @override
   set permitted(bool value) {
@@ -558,6 +771,107 @@ void _fakeTests() {
         ),
         ScheduleOutcome.momentPassed,
       );
+    });
+  });
+
+  group('the moment of an exact alert, and the values it adds:', () {
+    test('exactMomentOf gives the instant in UTC rounded UP to the whole '
+        'second: never before the instant asked, less than one second '
+        'after it; a whole second stays as it is (run under several values '
+        'of TZ)', () {
+      // TEST FIXTURES: the instants.
+      final whole = DateTime.utc(2030, 5, 10, 8, 0, 30);
+      expect(exactMomentOf(whole), whole);
+      expect(exactMomentOf(whole).isUtc, isTrue);
+      expect(
+        exactMomentOf(whole.add(const Duration(milliseconds: 1))),
+        whole.add(const Duration(seconds: 1)),
+      );
+      expect(
+        exactMomentOf(whole.add(const Duration(microseconds: 1))),
+        whole.add(const Duration(seconds: 1)),
+      );
+      expect(
+        exactMomentOf(whole.add(const Duration(milliseconds: 999))),
+        whole.add(const Duration(seconds: 1)),
+      );
+      final local = DateTime(2030, 7, 1, 9, 15, 2, 283);
+      final moment = exactMomentOf(local);
+      expect(moment.isUtc, isTrue);
+      expect(moment.isBefore(local), isFalse);
+      expect(moment.difference(local), lessThan(const Duration(seconds: 1)));
+      expect(moment.millisecondsSinceEpoch % 1000, 0);
+      expect(
+        moment.millisecondsSinceEpoch,
+        local.millisecondsSinceEpoch - 283 + 1000,
+      );
+    });
+
+    test('a channel is compared by its usage too; the default usage is that '
+        'of a notification', () {
+      expect(fixtureChannel.usage, NotificationUsage.notification);
+      const alarm = NotificationChannel(
+        id: 'fixture-channel',
+        name: 'Fixture channel',
+        description: 'A channel of the tests',
+        importance: NotificationImportance.defaultImportance,
+        usage: NotificationUsage.alarm,
+      );
+      expect(alarm, isNot(fixtureChannel));
+      expect(alarm.hashCode, isNot(fixtureChannel.hashCode));
+    });
+
+    test('an exact notification of the fake is compared by its content and '
+        'its moment', () {
+      final at = DateTime.utc(2030, 5, 10, 8);
+      final a = ExactNotification(content: fixtureContent(1), moment: at);
+      expect(
+        a,
+        ExactNotification(content: fixtureContent(1), moment: at.toLocal()),
+      );
+      expect(
+        a.hashCode,
+        ExactNotification(
+          content: fixtureContent(1),
+          moment: at.toLocal(),
+        ).hashCode,
+      );
+      expect(
+        a,
+        isNot(
+          ExactNotification(
+            content: fixtureContent(1),
+            moment: at.add(const Duration(seconds: 1)),
+          ),
+        ),
+      );
+      expect('$a', 'ExactNotification(1, 2030-05-10 08:00:00.000Z)');
+    });
+
+    test('the fake keeps each exact alert with its moment, and the alarms '
+        'of both kinds ring', () async {
+      var now = DateTime.utc(2030, 5, 10, 8);
+      final fake = FakeNotifications(
+        now: () => now,
+        permitted: true,
+        exactPermitted: true,
+      );
+      await fake.start();
+      await fake.scheduleExact(
+        fixtureContent(2),
+        now.add(const Duration(seconds: 59, milliseconds: 1)),
+      );
+      expect(fake.scheduledExact, [
+        ExactNotification(
+          content: fixtureContent(2),
+          moment: now.add(const Duration(seconds: 60)),
+        ),
+      ]);
+      await fake.schedule(fixtureOn(fixtureContent(1), now, 1));
+      now = DateTime.utc(2030, 5, 12);
+      fake.fire();
+      expect([for (final c in fake.shown) c.key.value], [1, 2]);
+      expect(fake.scheduledExact, isEmpty);
     });
   });
 
@@ -796,8 +1110,32 @@ final class _AndroidSide implements Phone {
       case 'getNotificationAppLaunchDetails':
         return launchDetails ?? {'notificationLaunchedApp': false};
       case 'zonedSchedule':
-        stored[_id(args)] = args as Map<Object?, Object?>;
+        final mode =
+            ((args as Map<Object?, Object?>)['platformSpecifics']
+                    as Map<Object?, Object?>)['scheduleMode']
+                as String;
+        // checkCanScheduleExactAlarms of FlutterLocalNotificationsPlugin
+        // .java throws before setupAlarm stores anything.
+        if ((mode.startsWith('exact') || mode == 'alarmClock') &&
+            (!_exact || refusesExactAtSchedule)) {
+          throw PlatformException(
+            code: 'exact_alarms_not_permitted',
+            message: 'Exact alarms are not permitted',
+          );
+        }
+        if (failsAtSchedule) throw PlatformException(code: 'fixture');
+        stored[_id(args)] = args;
         return null;
+      case 'canScheduleExactNotifications':
+        return _exact;
+      case 'requestExactAlarmsPermission':
+        // requestExactAlarmsPermission of the Java side: the settings of
+        // the exact alarms only when the phone refuses them.
+        if (!_exact) {
+          exactSettingsOpened++;
+          _exact = _grantsExact;
+        }
+        return _exact;
       case 'show':
         // showNotification calls NotificationManagerCompat.notify, which
         // Android drops without the permission.
@@ -850,6 +1188,25 @@ final class _AndroidSide implements Phone {
 
   @override
   int settingsOpened = 0;
+
+  bool _exact = false;
+  bool _grantsExact = false;
+
+  /// The Java side refuses the exact mode at the schedule although it said
+  /// that the phone permits it (a permission taken back between the two).
+  bool refusesExactAtSchedule = false;
+
+  /// The Java side fails a schedule with another error.
+  bool failsAtSchedule = false;
+
+  @override
+  int exactSettingsOpened = 0;
+
+  @override
+  set exactPermitted(bool value) => _exact = value;
+
+  @override
+  set grantsExactInSettings(bool value) => _grantsExact = value;
 
   /// Notifications in the shade that the plugin did not post: no identifier
   /// (one of another code of the phone), or one that is not ours.
@@ -1257,6 +1614,174 @@ void _pluginTests() {
       await pumpEventQueue();
       expect(touches, isEmpty);
       await subscription.cancel();
+    });
+  });
+
+  group('PluginNotifications, the alert of the end of a timer:', () {
+    // TEST FIXTURE: an instant 90.3 s after the real clock (the plugin
+    // judges the future on it), given as a local time of this process.
+    DateTime ahead() =>
+        DateTime.now().add(const Duration(seconds: 90, milliseconds: 300));
+
+    const alarmChannel = NotificationChannel(
+      id: 'fixture-alarm',
+      name: 'Fixture alarm',
+      description: 'A channel of the tests',
+      importance: NotificationImportance.high,
+      usage: NotificationUsage.alarm,
+    );
+
+    test('it is given to the plugin in an EXACT mode that rings also while '
+        'the phone is idle, at the instant in UTC rounded up to the whole '
+        'second, whatever the time zone of the phone and of this process '
+        '(run under several values of TZ)', () async {
+      for (final zone in [
+        'Europe/Paris',
+        'Pacific/Auckland',
+        'America/New_York',
+        'Nowhere/Fixture',
+      ]) {
+        final side = _AndroidSide(zone: zone).._exact = true;
+        final n = side.build(now: DateTime.now);
+        await n.start();
+        final instant = ahead();
+        expect(instant.isUtc, isFalse);
+        expect(
+          await n.scheduleExact(fixtureContent(51), instant),
+          ExactScheduleOutcome.scheduled,
+        );
+        final args = side.lastCall('zonedSchedule');
+        final specifics = args['platformSpecifics'] as Map<Object?, Object?>;
+        expect(specifics['scheduleMode'], 'exactAllowWhileIdle', reason: zone);
+        expect(args['timeZoneName'], tz.UTC.name, reason: zone);
+        expect(tz.UTC.currentTimeZone.offset, Duration.zero);
+        final asked = DateTime.parse('${args['scheduledDateTime']}Z');
+        expect(asked.isBefore(instant), isFalse, reason: zone);
+        expect(
+          asked.difference(instant),
+          lessThan(const Duration(seconds: 1)),
+          reason: zone,
+        );
+        expect(asked.millisecondsSinceEpoch % 1000, 0, reason: zone);
+        expect(asked, exactMomentOf(instant), reason: zone);
+        expect(args['id'], 51);
+        expect(args['payload'], 'unit/51');
+      }
+    });
+
+    test('with exact alarms refused the plugin is asked to schedule nothing: '
+        'no inexact alarm in its place', () async {
+      final side = _AndroidSide().._exact = false;
+      final n = side.build(now: DateTime.now);
+      await n.start();
+      expect(
+        await n.scheduleExact(fixtureContent(52), ahead()),
+        ExactScheduleOutcome.exactAlarmsRefused,
+      );
+      expect([
+        for (final c in side.calls) c.method,
+      ], isNot(contains('zonedSchedule')));
+      expect(side.stored, isEmpty);
+    });
+
+    test('a refusal of the exact mode by the Android side at the schedule '
+        '(a permission taken back between two calls) says that exact '
+        'alarms are refused, and stores nothing; another error goes on to '
+        'the caller', () async {
+      final side = _AndroidSide()
+        .._exact = true
+        ..refusesExactAtSchedule = true;
+      final n = side.build(now: DateTime.now);
+      await n.start();
+      expect(
+        await n.scheduleExact(fixtureContent(53), ahead()),
+        ExactScheduleOutcome.exactAlarmsRefused,
+      );
+      expect(side.stored, isEmpty);
+      side
+        ..refusesExactAtSchedule = false
+        ..failsAtSchedule = true;
+      await expectLater(
+        n.scheduleExact(fixtureContent(53), ahead()),
+        throwsA(isA<PlatformException>()),
+      );
+      expect(side.stored, isEmpty);
+    });
+
+    test('an instant that the clock of the plugin finds passed (after our '
+        'clock found it ahead) is not scheduled', () async {
+      final side = _AndroidSide().._exact = true;
+      // Our clock is a day behind the clock of the phone: TEST FIXTURE.
+      final n = side.build(
+        now: () => DateTime.now().subtract(const Duration(days: 1)),
+      );
+      await n.start();
+      expect(
+        await n.scheduleExact(
+          fixtureContent(54),
+          DateTime.now().subtract(const Duration(hours: 1)),
+        ),
+        ExactScheduleOutcome.momentPassed,
+      );
+      expect(side.stored, isEmpty);
+    });
+
+    test('FIELD-42, the part "vibrates and plays a sound", as the alert asks '
+        'it of the phone (heard and felt on a device only): REQUIREMENTS.md, '
+        'line 92: "the application shows it, vibrates and plays a sound". A '
+        'channel of the alarm usage asks for its sound with the alarm usage '
+        'of Android, its vibration, the category alarm and the high '
+        'importance given (decision D61 (h)); a channel of the default '
+        'usage (the cell reminders) is given as before', () async {
+      final side = _AndroidSide()
+        .._exact = true
+        ..permitted = true;
+      final n = side.build(now: DateTime.now);
+      await n.start();
+      final content = NotificationContent(
+        key: NotificationKey(55),
+        title: 'Title',
+        body: 'Body',
+        opens: 'timer/1',
+        channel: alarmChannel,
+      );
+      await n.scheduleExact(content, ahead());
+      await n.show(content);
+      for (final method in ['zonedSchedule', 'show']) {
+        final specifics =
+            side.lastCall(method)['platformSpecifics'] as Map<Object?, Object?>;
+        expect(specifics['channelId'], 'fixture-alarm', reason: method);
+        expect(
+          specifics['audioAttributesUsage'],
+          AudioAttributesUsage.alarm.value,
+          reason: method,
+        );
+        expect(specifics['playSound'], isTrue, reason: method);
+        expect(specifics['enableVibration'], isTrue, reason: method);
+        expect(specifics['category'], 'alarm', reason: method);
+        expect(specifics['importance'], Importance.high.value, reason: method);
+        expect(specifics['priority'], Priority.high.value, reason: method);
+      }
+      await n.show(fixtureContent(56));
+      final reminder =
+          side.lastCall('show')['platformSpecifics'] as Map<Object?, Object?>;
+      expect(
+        reminder['audioAttributesUsage'],
+        AudioAttributesUsage.notification.value,
+      );
+      expect(reminder['category'], isNull);
+      expect(reminder['priority'], Priority.defaultPriority.value);
+    });
+
+    test('whether exact alarms are permitted, and their settings, are asked '
+        'of the plugin', () async {
+      final side = _AndroidSide();
+      final n = side.build(now: DateTime.now);
+      await n.start();
+      expect(await n.canScheduleExact(), isFalse);
+      expect(side.calls.last.method, 'canScheduleExactNotifications');
+      await n.openExactAlarmSettings();
+      expect(side.calls.last.method, 'requestExactAlarmsPermission');
     });
   });
 

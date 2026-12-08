@@ -117,7 +117,7 @@ final class FakeNotifications implements Notifications {
   ) async {
     _mustBeStarted();
     final moment = exactMomentOf(instant);
-    if (!moment.isAfter(_now())) return ExactScheduleOutcome.momentPassed;
+    if (!instant.isAfter(_now())) return ExactScheduleOutcome.momentPassed;
     if (!exactPermitted) return ExactScheduleOutcome.exactAlarmsRefused;
     _pending.remove(content.key);
     _exact[content.key] = ExactNotification(content: content, moment: moment);

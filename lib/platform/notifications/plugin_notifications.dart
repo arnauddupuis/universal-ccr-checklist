@@ -214,7 +214,7 @@ final class PluginNotifications implements Notifications {
   ) async {
     _mustBeStarted();
     final moment = exactMomentOf(instant);
-    if (!moment.isAfter(_now())) return ExactScheduleOutcome.momentPassed;
+    if (!instant.isAfter(_now())) return ExactScheduleOutcome.momentPassed;
     // Asked first: the Android side throws on a refused exact mode and
     // stores nothing (checkCanScheduleExactAlarms before setupAlarm), and
     // the error is caught below too, for a permission taken back between

@@ -490,7 +490,7 @@ abstract interface class Notifications {
   ///   Android 14 and later), NOTHING is scheduled and the outcome is
   ///   [ExactScheduleOutcome.exactAlarmsRefused]: never an inexact alarm
   ///   instead, which the probe saw about 67 seconds late.
-  /// - When the moment is not after now, nothing is scheduled and the
+  /// - When [instant] is not after now, nothing is scheduled and the
   ///   outcome is [ExactScheduleOutcome.momentPassed].
   /// - Otherwise it replaces a pending notification of the same key, and the
   ///   outcome is [ExactScheduleOutcome.scheduled]. Like [schedule], it needs
