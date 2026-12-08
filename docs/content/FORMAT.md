@@ -74,6 +74,8 @@ Once Arnaud answers F2 there (his line `- Arnaud:` under the label is filled):
 
 `ANSWER GENERAL F2` passes only when the file has a line that starts with `**F2.` or `- **F2.**`, and the first `- Arnaud:` line after it, before the next label or heading, holds his answer: not empty, and not only `?`. A label that the file lists as a bullet with no `Arnaud:` line (part 3 of the file) exists, so a question may wait for it, but it is never answered until the main session gives it an `Arnaud:` line. The word `GENERAL` is reserved: it is never a source key.
 
+The rule of F2 was decided on 2026-12-07 by Arnaud's answer "Rule a" to F25, and it is now the sentence of REQUIREMENTS.md, line 127, "A printed limit is read as it is written: ">" or "<" leaves the number itself outside the limit, and "between", "min", "max" or "x to y" keep it inside.": a limit that waited for F2 is written by reading its printed words as they are written, with the origin `ANSWER GENERAL F25` or the `REQ` quote of that sentence.
+
 ## Syntax of every sheet
 
 ### Lines and blocks
@@ -567,8 +569,8 @@ A row has no `Role` line, or one line per role: a step that holds two tests has 
 
 | Unit by the setting | Metric | Imperial | Its source |
 |---|---|---|---|
-| `m or ft` | m | ft | REQUIREMENTS.md: "the Imperial setting only changes depths to feet" |
-| `kg or lb` | kg | lb | Arnaud's answer Q9 (a) of the Sidewinder sheet, "by the Metric/Imperial setting", for the weight; REQUIREMENTS.md is to follow it after his yes to W9 (a) of [docs/step-7/questions-for-arnaud.md](../step-7/questions-for-arnaud.md) (decision D46 (h)), and no sheet writes it before that yes |
+| `m or ft` | m | ft | REQUIREMENTS.md, line 37: "the Imperial setting only changes depths to feet and weights to pounds (lb)" |
+| `kg or lb` | kg | lb | REQUIREMENTS.md, line 37: "the Imperial setting only changes depths to feet and weights to pounds (lb)", since Arnaud's yes to W9 (a) of [docs/step-7/questions-for-arnaud.md](../step-7/questions-for-arnaud.md) on 2026-12-07, which follows his answer Q9 (a) of the Sidewinder sheet, "by the Metric/Imperial setting", for the weight (decision D46 (h)) |
 
 The application shows each of these values in the unit of the column of the setting, and the shipped file carries the word `depth` or `weight` for it, never a unit (docs/step-7/checklist-format.md, "Values": the same table).
 
