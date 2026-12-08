@@ -23,6 +23,7 @@ import '../run/parts/m6_run_row_parts.dart';
 import '../run/run_fields.dart';
 import '../run/run_row_parts.dart';
 import '../run/run_rows.dart';
+import '../run/run_texts.dart' show listText;
 import '../run/run_write_queue.dart';
 import 'history_texts.dart';
 import 'record_view_model.dart';
@@ -147,12 +148,12 @@ class _RecordScreenState extends State<RecordScreen> {
     return Scaffold(
       appBar: ScreenBar(
         title: switch (head?.listTitle) {
-          Known(value: final LocalizedText text) => inLanguage(
+          final Decided<LocalizedText> title => listText(
             context,
-            text,
+            title,
             head?.listLanguage,
           ),
-          _ => texts.historyRecordTitle,
+          null => texts.historyRecordTitle,
         },
         titleKey: const Key('recordTitle'),
       ),

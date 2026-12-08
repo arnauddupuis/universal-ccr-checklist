@@ -410,4 +410,60 @@ void main() {
     expect(arb['historyOutcomeAborted'], english);
     expect(en.historyOutcomeAborted, english);
   });
+
+  testWidgets('a screen put on top (a touch on a notification, decision D62 '
+      '(e)) leaves the list as it was under it', (tester) async {
+    await start(tester);
+    final before = tester.state(find.byType(HistoryScreen));
+    final navigator = Navigator.of(tester.element(find.byType(HistoryScreen)));
+    unawaited(
+      navigator.push(
+        MaterialPageRoute<void>(builder: (_) => const SizedBox.shrink()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    navigator.pop();
+    await tester.pumpAndSettle();
+    expect(tester.state(find.byType(HistoryScreen)), same(before));
+    expect(rowsDrawn(tester), [for (final e in fixtureEntries()) e.head.runId]);
+  });
+
+  testWidgets('a run whose own copy of its list cannot be read is a row all '
+      'the same, said so in place of its title, never another title', (
+    tester,
+  ) async {
+    final head = fixtureEntries().last.head;
+    await start(
+      tester,
+      entries: [
+        RunHistoryEntry(
+          head: RunHead(
+            runId: head.runId,
+            unitId: head.unitId,
+            unitName: head.unitName,
+            state: RunState.completed,
+            date: head.date,
+            time: null,
+            listTitle: null,
+            listLanguage: null,
+            lastChangedAt: head.lastChangedAt,
+          ),
+        ),
+      ],
+    );
+    expect(
+      find.descendant(
+        of: rowOf(head.runId),
+        matching: find.text(en.historyListUnreadable),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: rowOf(head.runId),
+        matching: find.text(head.date.format()),
+      ),
+      findsOneWidget,
+    );
+  });
 }

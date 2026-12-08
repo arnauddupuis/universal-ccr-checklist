@@ -13,11 +13,11 @@ import '../../navigation/routes/run_routes.dart';
 import '../../startup/application_data.dart';
 import '../../theme/field_sizes.dart';
 import '../common/draft_notice.dart';
-import '../common/localized_text.dart';
 import '../common/notice_box.dart';
 import '../common/reading_body.dart';
 import '../common/screen_bar.dart';
 import '../run/run_fields.dart' show runTextStyle;
+import '../run/run_texts.dart' show listText;
 import 'history_texts.dart';
 import 'history_view_model.dart';
 
@@ -157,16 +157,12 @@ class HistoryRow extends StatelessWidget {
     final head = entry.head;
     final style = runTextStyle(context);
     final target = theme.extension<FieldSizes>()!.runScreenTouchTarget;
-    final title = switch (head.listTitle) {
-      Known(value: final LocalizedText text) => inLanguage(
-        context,
-        text,
-        head.listLanguage,
-      ),
-      // The run's own copy of its list cannot be read, or its title is not
-      // decided: never another title.
-      _ => texts.historyListUnreadable,
-    };
+    final listTitle = head.listTitle;
+    // The run's own copy of its list cannot be read: never another title. A
+    // title its sheet has not decided names its question.
+    final title = listTitle == null
+        ? texts.historyListUnreadable
+        : listText(context, listTitle, head.listLanguage);
     final closed = head.state != RunState.inProgress;
     final Widget? recorded = !closed
         ? null
