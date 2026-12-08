@@ -29,8 +29,9 @@ import '../../core/dates/clock_time.dart';
 ///   table that remembers the cell notifications (decision D40 (a)): the
 ///   number of a notification is the primary key of its row;
 /// - [othersMinimum] to [maximum] (2,000,000,000 and above) are kept for
-///   notifications that are not rows (the timers of M6, the probe of the
-///   integration test).
+///   notifications that are not rows (the timers of M6). No code of lib/
+///   uses them today; the integration test of the gate of M4 uses the
+///   numbers of the rows.
 ///
 /// Two notifications never share a number only if the caller keeps the
 /// ranges and cancels what the table no longer holds: the scheduler cancels

@@ -26,9 +26,10 @@ import 'cell_reminder_texts.dart';
 /// - The scheduler is built once, the first time the data is open; no
 ///   `BuildContext` is captured: the texts are those of the language that
 ///   the runner of the frame last gave to [run] (decision D45 (s)).
-/// - The passes: [run], [askPermission], and, after the first pass, each
-///   change of the data that concerns the reminders (`concernsCellReminders`
-///   of the change signal of the database).
+/// - The passes: [run], [askPermission], and, from the start of the first
+///   pass (before it reads the data, and whether it succeeds or fails),
+///   each change of the data that concerns the reminders
+///   (`concernsCellReminders` of the change signal of the database).
 /// - The deletions of a unit and of a cell go THROUGH the scheduler
 ///   (decisions D45 (o), D55 (b)), with [runDeletion]: an error of the phone
 ///   once the deletion is kept is logged once, by its type, and the call
@@ -237,6 +238,10 @@ final class StartedCellReminders implements CellReminders, DiverDeletions {
       final scheduler = await _scheduler;
       if (_stopped) return;
       _listenToTouches();
+      // Followed BEFORE the pass reads the data, and whatever the pass
+      // gives: a write while this pass runs, or after a pass that failed,
+      // brings its own pass.
+      await _follow();
       final report = await scheduler.run();
       _lastReport = report;
       _status.value = ReminderStatus(
@@ -246,7 +251,6 @@ final class StartedCellReminders implements CellReminders, DiverDeletions {
         waiting: report.waitingForPermission,
       );
       _reports.add(report);
-      await _follow();
     } on ApplicationDataException {
       // The data could not be opened: it logged it once, with its stage.
     } catch (error, stackTrace) {
@@ -275,9 +279,11 @@ final class StartedCellReminders implements CellReminders, DiverDeletions {
     });
   }
 
-  /// Follows the change signal of the database, after a pass: a change that
-  /// concerns the reminders runs a pass. A signal that fails or closes is
-  /// followed again after the next pass.
+  /// Follows the change signal of the database, from the start of the first
+  /// pass whose data opened, before that pass reads the data: a change that
+  /// concerns the reminders runs a pass. Called at the start of every pass,
+  /// so a signal that failed (logged once, as a warning) or closed (not
+  /// logged) is followed again from the start of the next pass.
   Future<void> _follow() async {
     if (_following != null || _stopped) return;
     final opened = await _data.open();

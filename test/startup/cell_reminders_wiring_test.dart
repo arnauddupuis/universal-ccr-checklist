@@ -41,7 +41,10 @@ import 'package:universal_ccr_checklist/data/settings/shell_settings.dart';
 import 'package:universal_ccr_checklist/l10n/app_localizations.dart';
 import 'package:universal_ccr_checklist/platform/notifications/fake_notifications.dart';
 import 'package:universal_ccr_checklist/platform/notifications/notifications.dart';
+import 'package:universal_ccr_checklist/rules/calendar.dart'
+    show CalendarCount, addCount;
 import 'package:universal_ccr_checklist/rules/cell_age.dart';
+import 'package:universal_ccr_checklist/rules/run_input.dart' show RunCell;
 import 'package:universal_ccr_checklist/startup/application_data.dart';
 import 'package:universal_ccr_checklist/startup/cell_reminders_wiring.dart';
 import 'package:universal_ccr_checklist/startup/log_directory.dart';
@@ -221,6 +224,61 @@ class _World {
     return (levelKey: limit.levelKey, dates: limit.schedule as AgeDated);
   }
 
+  /// The installation date for which the rules give [target] as the first
+  /// day of the time before the age limit from installation of a cell like
+  /// [cellId] (same type, same unit), or null when no day near the first
+  /// guess gives it. The guess moves [target] back by as many calendar
+  /// months as the rules put between the installation of [cellId] and the
+  /// first day of its time before, with `addCount`, the way the rules count
+  /// months (lib/rules/calendar.dart); each candidate is judged by
+  /// `ageLimitDates` itself, so the day returned is the rules', never a
+  /// count of days.
+  Future<CalendarDate?> installedWhenNearingStarts(
+    int cellId,
+    CalendarDate target,
+  ) async {
+    final o = await opened;
+    final row = (await o.database.cell(cellId))!;
+    final unit = (await o.database.unit(row.unitId))!;
+    final typeKey = {
+      for (final t in await o.database.cellTypes()) t.id: t.typeKey,
+    }[row.cellTypeId]!;
+    final file = await o.currentCellTypes.asTheyApplyNow();
+    CalendarDate? nearing(CalendarDate installed) {
+      final limit = ageLimitDates(
+        RunCell(
+          cellId: row.id,
+          position: row.position,
+          installationDate: installed,
+        ),
+        typeKey,
+        file,
+        hardwareOptions: unit.hardwareOptions,
+      ).limits.singleWhere((l) => l.quantity == Quantity.ageFromInstallation);
+      final from = (limit.schedule as AgeDated).nearingFrom;
+      return from is AgeDayGiven ? from.day : null;
+    }
+
+    final from = row.installationDate!;
+    final first = nearing(from)!;
+    final months =
+        (first.year - from.year) * DateTime.monthsPerYear +
+        first.month -
+        from.month;
+    final guess = addCount(
+      target,
+      CalendarCount(BigInt.from(-months), years: false),
+    )!;
+    // TEST FIXTURE: how far around the guess the search goes (a start near
+    // the end of a month reaches the last day of a shorter month).
+    for (var step = 0; step <= 4; step++) {
+      for (final d in {_plusDays(guess, step), _plusDays(guess, -step)}) {
+        if (nearing(d) == target) return d;
+      }
+    }
+    return null;
+  }
+
   /// The pending notification of the key [key], or null.
   ScheduledNotification? pendingOf(int key) {
     for (final n in phone.scheduled) {
@@ -320,26 +378,102 @@ void main() {
       );
     });
 
-    test('the data is followed only after the first pass, then each write '
-        'that concerns the reminders brings a pass (decision D59: the change '
-        'signal of the database, after the first pass)', () async {
-      final w = await _World.open();
+    test(
+      'a write before the first pass brings no pass (none runs before the '
+      'runner asks for it); from the first pass on, each write that '
+      'concerns the reminders brings a pass (decisions D59, D62 (b): the '
+      'change signal of the database, from the start of the first pass)',
+      () async {
+        final w = await _World.open();
+        final today = _today(w.clock.now);
+        final first = await w.unitWithCell(today);
+        // Written before any pass: nothing follows the data yet.
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        expect(w.reminders.lastReport, isNull);
+        expect(w.phone.scheduled, isEmpty);
+
+        await w.reminders.run(const Locale('en'));
+        final before = w.phone.scheduled.length;
+        expect(before, greaterThanOrEqualTo(1));
+        late ({int unit, int cell, int definition}) second;
+        await w.passAfter(() async => second = await w.unitWithCell(today));
+        final limit = await w.installationLimit(second.cell);
+        final row = (await w.rowOf(second.cell, limit.levelKey))!;
+        expect(w.pendingOf(row.id!)!.content.opens, 'unit/${second.unit}');
+        expect(first.unit, isNot(second.unit));
+      },
+    );
+
+    test('a cell written while the first pass runs, after its reads, gets a '
+        'pass of its own: the change signal is followed from the start of '
+        'the first pass, not from its end (decision D62 (b))', () async {
+      final hold = Completer<void>();
+      late RecordingNotifications recording;
+      final w = await _World.open(
+        through: (phone) => recording = RecordingNotifications(phone),
+      );
+      final today = _today(w.clock.now);
+      await w.unitWithCell(today);
+      var held = false;
+      recording.beforeCall = (call) async {
+        // The first pass has read the data: it is about to schedule.
+        if (!held && call.startsWith('schedule ')) {
+          held = true;
+          await hold.future;
+        }
+      };
+      final first = w.reminders.run(const Locale('en'));
+      while (!held) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      final written = await w.unitWithCell(today);
+      hold.complete();
+      await first;
+      final limit = await w.installationLimit(written.cell);
+      final row = await _eventually(
+        () => w.rowOf(written.cell, limit.levelKey),
+      );
+      expect(row, isNotNull, reason: 'no pass followed the write');
+      expect(row!.state, db.NotificationState.scheduled);
+      expect(w.pendingOf(row.id!)!.content.opens, 'unit/${written.unit}');
+    });
+
+    test('a write after a first pass that failed (a phone that fails once) '
+        'gets a pass of its own: the change signal is followed whether the '
+        'pass succeeds or fails (decision D62 (b))', () async {
+      late RecordingNotifications recording;
+      final w = await _World.open(
+        through: (phone) => recording = RecordingNotifications(phone),
+      );
       final today = _today(w.clock.now);
       final first = await w.unitWithCell(today);
-      // Written before any pass: nothing follows the data yet.
-      await Future<void>.delayed(const Duration(milliseconds: 300));
-      expect(w.reminders.lastReport, isNull);
-      expect(w.phone.scheduled, isEmpty);
-
+      var failed = false;
+      recording.beforeCall = (call) async {
+        if (!failed && call.startsWith('schedule ')) {
+          failed = true;
+          throw StateError('fixture: the phone fails once');
+        }
+      };
       await w.reminders.run(const Locale('en'));
-      final before = w.phone.scheduled.length;
-      expect(before, greaterThanOrEqualTo(1));
-      late ({int unit, int cell, int definition}) second;
-      await w.passAfter(() async => second = await w.unitWithCell(today));
-      final limit = await w.installationLimit(second.cell);
-      final row = (await w.rowOf(second.cell, limit.levelKey))!;
-      expect(w.pendingOf(row.id!)!.content.opens, 'unit/${second.unit}');
-      expect(first.unit, isNot(second.unit));
+      expect(failed, isTrue);
+      expect(w.reminders.lastReport, isNull);
+      expect(
+        w.log.entries.where(
+          (e) => e.message == StartedCellReminders.passFailed,
+        ),
+        hasLength(1),
+      );
+
+      final second = await w.unitWithCell(today);
+      for (final ids in [first, second]) {
+        final limit = await w.installationLimit(ids.cell);
+        final row = await _eventually(() async {
+          final r = await w.rowOf(ids.cell, limit.levelKey);
+          return r != null && w.pendingOf(r.id!) != null ? r : null;
+        });
+        expect(row, isNotNull, reason: 'no pass followed the write');
+        expect(w.pendingOf(row!.id!)!.content.opens, 'unit/${ids.unit}');
+      }
     });
 
     test('an edit of the number of a level moves the day: the pass that the '
@@ -501,19 +635,15 @@ void main() {
         final today = _today(w.clock.now);
         final pendingCell = await w.unitWithCell(today);
         // A second unit whose cell is inside the time before its limit, so
-        // that its reminder is shown at once: installed so that today is the
-        // first day of its time before, as the rules give it.
+        // that its reminder is shown at once: installed on the day for which
+        // the rules give today as the first day of its time before.
         final probe = await w.installationLimit(pendingCell.cell);
-        final offset = DateTime(
-          today.year,
-          today.month,
-          today.day,
-        ).difference(_asDate(_day(probe.dates.nearingFrom))).inDays;
-        final shownCell = await w.unitWithCell(
-          CalendarDate.fromDateTime(
-            DateTime(today.year, today.month, today.day + offset),
-          ),
+        final installed = await w.installedWhenNearingStarts(
+          pendingCell.cell,
+          today,
         );
+        expect(installed, isNotNull, reason: 'the rules give no such day');
+        final shownCell = await w.unitWithCell(installed!);
         final shownLimit = await w.installationLimit(shownCell.cell);
         expect(_day(shownLimit.dates.nearingFrom), today);
         await w.reminders.run(const Locale('en'));
@@ -924,8 +1054,23 @@ Future<void> _settled(WidgetTester tester, Future<void> Function() work) async {
   if (failure != null) throw failure!;
 }
 
-/// The [DateTime] of [day], at midnight.
-DateTime _asDate(CalendarDate day) => DateTime(day.year, day.month, day.day);
+/// What [read] gives once it is not null, read again until it is; null when
+/// it is still null after the time a test waits (a TEST FIXTURE).
+Future<T?> _eventually<T>(Future<T?> Function() read) async {
+  final until = DateTime.now().add(const Duration(seconds: 10));
+  while (true) {
+    final value = await read();
+    if (value != null || DateTime.now().isAfter(until)) return value;
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+  }
+}
+
+/// [day] moved by [days] days on the calendar: the fields of a local
+/// [DateTime] at noon, never a duration, so that no change of summer time
+/// moves the day.
+CalendarDate _plusDays(CalendarDate day, int days) => CalendarDate.fromDateTime(
+  DateTime(day.year, day.month, day.day + days, 12),
+);
 
 /// Test fixture: a log directory given by the test.
 class _Logs implements LogDirectory {

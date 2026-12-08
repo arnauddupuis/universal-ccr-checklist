@@ -5,27 +5,30 @@ import '../../startup/application_data.dart';
 /// deletion goes through here, never through `UnitsRepository.deleteUnit`
 /// or `deleteCell` called by a screen.
 ///
-/// Today the implementation calls the repository ([RepositoryDeletions]),
-/// which only `lib/app.dart` builds (decision D53 (c)). Wave 4 gives in its
-/// place an implementation that deletes THROUGH the scheduler of the cell
-/// reminders, so that the reminders of what is deleted are cancelled once
-/// the deletion is kept: the start-up, which is not a screen and holds the
-/// opened data, builds it in `lib/startup` and hands it to
-/// `UniversalCcrChecklistApp` as a [DiverDeletions]; each of its calls is
-/// `runDeletion(through: (delete) => scheduler.deleteUnit(unitId, delete),
-/// delete: () async => (await data.units()).deleteUnit(unitId), ...)`, and
-/// the same with `deleteCell`. `lib/app.dart` and the screens import nothing
-/// of `lib/reminders`, and the screens do not change (decision D53 (d);
-/// docs/step-7/database.md, "How wave 4 wires the scheduler").
+/// Two implementations. In the application, the one of the start-up
+/// (`StartedCellReminders`, lib/startup/cell_reminders_wiring.dart), which
+/// `startApplication` hands to `UniversalCcrChecklistApp`: it deletes
+/// THROUGH the one scheduler of the cell reminders, so that the reminders
+/// of what is deleted are cancelled once the deletion is kept; each of its
+/// calls is `runDeletion(through: (delete) async =>
+/// (await scheduler).deleteUnit(unitId, delete), delete: () async =>
+/// (await data.units()).deleteUnit(unitId), ...)`, and the same with
+/// `deleteCell` (decisions D45 (o), D55 (b)). In the widget tests that give
+/// none, the fallback [RepositoryDeletions], which calls the repository and
+/// which only `lib/app.dart` builds (decisions D53 (c), D59 (b)); a test of
+/// `startApplication` holds that the application never gets it (decision
+/// D55 (c)). `lib/app.dart` and the screens import nothing of
+/// `lib/reminders` (decision D53 (d); docs/step-7/database.md, "How wave 4
+/// wires the scheduler").
 ///
 /// A call RETURNS NORMALLY ONCE THE DELETION IS KEPT, whatever the phone
 /// then fails to do: an error that comes after the deletion was kept (the
 /// phone that fails to cancel a reminder) is logged by its type and never
 /// thrown, so that a screen never says "The change could not be saved." for
-/// a deletion that was saved (decision D51 (k)). The scheduler of wave 4
-/// throws such an error on (`CellReminderScheduler.deleteUnit`: "An error
-/// of the phone while it cancels goes on too, the deletion kept"): wave 4
-/// calls it through [runDeletion], which keeps this promise.
+/// a deletion that was saved (decision D51 (k)). The scheduler throws such
+/// an error on (`CellReminderScheduler.deleteUnit`: "An error of the phone
+/// while it cancels goes on too, the deletion kept"): the start-up calls it
+/// through [runDeletion], which keeps this promise.
 ///
 /// Before the deletion is kept, a call throws what the repository throws:
 /// `DiverRefusedException` (a checklist in progress, recorded checklists,
@@ -41,9 +44,10 @@ abstract interface class DiverDeletions {
   Future<void> deleteCell(int cellId);
 }
 
-/// The deletions of today: straight to the repository of the units of
-/// [diver]. Nothing is cancelled: the scheduler of the cell reminders is
-/// not wired yet (wave 4). Only `lib/app.dart` builds it: a screen deletes
+/// The fallback of the widget tests that give no deletions (decision D59
+/// (b)): straight to the repository of the units of [diver]. Nothing is
+/// cancelled on the phone: the application gets the start-up's deletions,
+/// through the scheduler, in its place. Only `lib/app.dart` builds it: a screen deletes
 /// through the instance that the frame provides, never one of its own (the
 /// wall test refuses its constructor anywhere else, decision D53 (c)).
 final class RepositoryDeletions implements DiverDeletions {
