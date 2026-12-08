@@ -1,0 +1,170 @@
+import 'package:flutter/foundation.dart';
+
+/// The alerts of the phone at the end of a timer (REQUIREMENTS.md, "End of
+/// a timer": "the application shows it, vibrates and plays a sound [...]
+/// The phone also alerts when the application is in the background or the
+/// phone is locked"), behind a frame interface that the screens hold
+/// (decision D55: a screen imports no platform code; the start-up builds
+/// the implementation over the notifications of the phone and hands it to
+/// the frame, task A).
+///
+/// The screens never compute a key of a notification: they name a timer by
+/// its [TimerAlert.slot], and the implementation maps it into the range of
+/// keys kept for timers (`NotificationKey.othersMinimum` and above:
+/// decision D41 (f)). Every text the diver reads (title, body) is given by
+/// the caller, from the texts of the application.
+abstract interface class TimerAlerts {
+  /// What the phone can do now. Read again by [refresh] (the screen calls it
+  /// when the application comes back to the front: the diver may have
+  /// changed a permission in the settings of the phone).
+  ValueListenable<TimerAlertReach> get reach;
+
+  /// Reads again what the phone permits, and updates [reach].
+  Future<void> refresh();
+
+  /// Asks the phone to alert at [alert]'s end: the notification is shown,
+  /// with its sound and its vibration, at [TimerAlert.endsAt], also when the
+  /// application is in the background or the phone is locked when
+  /// [TimerAlertReach.alertsWhenLocked] holds. A second call for the same
+  /// slot replaces the first. Never throws for a refusal of the phone: it
+  /// says what it did.
+  Future<TimerAlertScheduled> scheduleEnd(TimerAlert alert);
+
+  /// Shows [alert] now, with its sound and its vibration (the end of a
+  /// timer reached while the screen is in front). Returns whether the phone
+  /// took it.
+  Future<bool> showNow(TimerAlert alert);
+
+  /// Cancels what was scheduled or shown for [slot]; nothing when there is
+  /// none.
+  Future<void> cancel(int slot);
+
+  /// Cancels every alert of every timer: at the closing of a run (complete,
+  /// abort, cancel).
+  Future<void> cancelAll();
+
+  /// Asks the diver for the permission to show notifications, then updates
+  /// [reach].
+  Future<void> askNotifications();
+
+  /// Opens the screen of the phone where the diver allows the alarms at an
+  /// exact time; [reach] is read again on [refresh].
+  Future<void> openExactAlarmSettings();
+}
+
+/// What the phone can do at the end of a timer.
+enum TimerAlertReach {
+  /// This build alerts through nothing of the phone: the timer shows its
+  /// end on the screen only, and the screen says that the phone will not
+  /// alert when it is locked or the application is in the background.
+  notAvailable,
+
+  /// The diver has not permitted notifications: no alert outside the
+  /// screen.
+  notificationsRefused,
+
+  /// Notifications are permitted, alarms at an exact time are not: the
+  /// phone may alert late, when the application is in the background or
+  /// the phone is locked. The screen says so.
+  exactAlarmsRefused,
+
+  /// The phone alerts at the end, also in the background and locked.
+  alertsWhenLocked,
+}
+
+/// What [TimerAlerts.scheduleEnd] did.
+enum TimerAlertScheduled {
+  /// Scheduled at the exact instant.
+  exact,
+
+  /// Scheduled, but the phone may deliver it late.
+  inexact,
+
+  /// Not scheduled: nothing of the phone will alert (not permitted, not
+  /// available, or [TimerAlert.endsAt] already passed).
+  notScheduled,
+}
+
+/// One alert of the end of a timer.
+@immutable
+final class TimerAlert {
+  /// The alert of the timer [slot], at [endsAt].
+  const TimerAlert({
+    required this.slot,
+    required this.endsAt,
+    required this.title,
+    required this.body,
+  });
+
+  /// Which timer: the NUMBER OF ITS ROW in the view of the run,
+  /// `RunRowView.number` (every timed step has one: a step is numbered
+  /// among the steps and reminders of the frozen list, from 1, the same on
+  /// every screen). One run is in progress at a time, so the number names
+  /// one timer. The caller takes it from the view and never computes it;
+  /// the implementation maps it to a key of the phone. **A timed row whose
+  /// number is null gets no alert:** the caller makes no [TimerAlert] for
+  /// it, schedules and shows nothing, and never invents a slot.
+  final int slot;
+
+  /// When the timer ends, as an instant (stored and compared in UTC).
+  final DateTime endsAt;
+
+  /// The title of the notification, in the language of the application.
+  final String title;
+
+  /// Its body.
+  final String body;
+
+  @override
+  bool operator ==(Object other) =>
+      other is TimerAlert &&
+      other.slot == slot &&
+      other.endsAt.isAtSameMomentAs(endsAt) &&
+      other.title == title &&
+      other.body == body;
+
+  @override
+  int get hashCode =>
+      Object.hash(slot, endsAt.microsecondsSinceEpoch, title, body);
+
+  @override
+  String toString() => 'TimerAlert($slot, ${endsAt.toUtc()})';
+}
+
+/// The alerts of a build that alerts through nothing of the phone: the
+/// default of the frame and of the widget tests, until task A gives the
+/// implementation over the notifications. It says so ([reach] is
+/// [TimerAlertReach.notAvailable]), schedules nothing, shows nothing.
+final class NoTimerAlerts implements TimerAlerts {
+  /// No alerts.
+  NoTimerAlerts();
+
+  final ValueNotifier<TimerAlertReach> _reach = ValueNotifier(
+    TimerAlertReach.notAvailable,
+  );
+
+  @override
+  ValueListenable<TimerAlertReach> get reach => _reach;
+
+  @override
+  Future<void> refresh() async {}
+
+  @override
+  Future<TimerAlertScheduled> scheduleEnd(TimerAlert alert) async =>
+      TimerAlertScheduled.notScheduled;
+
+  @override
+  Future<bool> showNow(TimerAlert alert) async => false;
+
+  @override
+  Future<void> cancel(int slot) async {}
+
+  @override
+  Future<void> cancelAll() async {}
+
+  @override
+  Future<void> askNotifications() async {}
+
+  @override
+  Future<void> openExactAlarmSettings() async {}
+}

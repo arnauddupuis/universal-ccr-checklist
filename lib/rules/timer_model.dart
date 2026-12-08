@@ -4,8 +4,23 @@
 /// For a row of a frozen checklist and an instant "now" given by the caller,
 /// it says what the timer shows and what the run records as the time held.
 /// It has no clock of its own, imports no Flutter and no file of the layer:
-/// its input is a [TimerRecord], which the run screen fills from the
-/// repository (the start instant and the time held of the answer).
+/// its input is a [TimerRecord] (the start instant and the time held of the
+/// answer).
+///
+/// **The timer of a row is built ONCE.** The runs repository calls
+/// [rowTimerOf] on the run's FROZEN row and FROZEN cell types, and the view
+/// of the timed row carries that [RowTimer] with the [TimerRecord] stored
+/// (`RunTimedView`, lib/data/repositories/run_view.dart). A screen or a part
+/// never calls [rowTimerOf] and never derives a timer from anything else: it
+/// passes what the view carries to [timerPhase], [startTimer], [stopTimer],
+/// [settleTimer], [chooseKeepGoing], [settleStepTimers] and
+/// [stepTimersAtClosing]. So what is shown and what is stored come from one
+/// timer.
+///
+/// It lives in lib/rules so that the runs repository (lib/data/repositories)
+/// and the screens may both import it: it is pure, as the rules are
+/// (test/rules/pure_rules_test.dart), and holds no number of a sheet
+/// (tools/lint/no_numeric_literals.py).
 ///
 /// What it holds to (REQUIREMENTS.md, "Timed steps" and "End of a timer"):
 /// - the duration, its kind and "keep going" come from the file through
@@ -19,11 +34,11 @@
 /// - running a timer again overwrites the time held of the earlier run.
 library;
 
-import '../../../data/format/format_model.dart';
-import '../../../data/format/format_values.dart';
-import '../../../rules/durations.dart';
-import '../../../rules/judgement.dart';
-import '../../../rules/limits.dart' show firstQuestion;
+import '../data/format/format_model.dart';
+import '../data/format/format_values.dart';
+import 'durations.dart';
+import 'judgement.dart';
+import 'limits.dart' show firstQuestion;
 
 /// What a run stores of the timer of one step: when it was started, and the
 /// time held. Both null: no timer was run. The run screen fills it from the
@@ -137,7 +152,7 @@ final class TimedRow extends RowTimer {
 /// R11, rule 1); any other duration then waits for the question of the
 /// role. A row with several roles has no timer in this version.
 RowTimer rowTimerOf(ChecklistRow row, CellTypesFile cellTypes) {
-  if (row.roles.length > 1) {
+  if (row.roles.isNotEmpty && row.roles.singleOrNull == null) {
     return const TimerNotSupported(TimerUnsupported.severalRoles);
   }
   final DurationResolution resolution;
@@ -236,9 +251,11 @@ final class TimerReached extends TimerPhase {
   List<Object?> get props => [recorded, keepGoing];
 }
 
-/// The diver chose "keep going" after the end: the time counts on from the
-/// start. The run holds the duration as the time held until the diver
-/// stops (the choice lives in memory: decision D61 (h)).
+/// The diver chose "keep going" once the end was reached: the time counts
+/// on from the start. The run holds the duration as the time held (or, until
+/// the end is written, nothing) until the diver stops, and a stop records
+/// the time since the start, never below the duration (the choice lives in
+/// memory: decision D61 (h); see [KeepGoingChoice]).
 final class TimerKeepingGoing extends TimerPhase {
   /// Keeping going.
   const TimerKeepingGoing(this.elapsed);
@@ -271,9 +288,12 @@ final class TimerStopped extends TimerPhase {
 }
 
 /// What the timer of [timed] shows at [now], from its [record]. [keptGoing]
-/// is the diver's choice of "keep going", which the screen keeps in memory;
-/// it counts only once the timer reached its end, and only where "keep
-/// going" is offered.
+/// is the diver's choice of "keep going" for THIS start of the timer, which
+/// the screen keeps in memory ([keptGoingFor] gives it from a
+/// [KeepGoingChoice]); it counts only once the timer reached its end, and
+/// only where "keep going" is offered. It counts also when the end is not
+/// written yet: a diver who chooses "keep going" before the write of the end
+/// lands keeps going, and a later stop records the time really held.
 TimerPhase timerPhase(
   TimedRow timed,
   TimerRecord record,
@@ -286,6 +306,9 @@ TimerPhase timerPhase(
     if (start == null) return const TimerReady();
     final elapsed = _elapsed(start, now);
     if (elapsed >= timed.length) {
+      if (keptGoing && timed.keepGoingOffered) {
+        return TimerKeepingGoing(elapsed);
+      }
       return TimerReached(recorded: false, keepGoing: timed.keepGoingOffered);
     }
     return TimerRunning(
@@ -316,6 +339,50 @@ bool canStop(TimerPhase phase) => switch (phase) {
   TimerRunning() || TimerKeepingGoing() => true,
   TimerReady() || TimerReached() || TimerStopped() => false,
 };
+
+/// The diver's choice of "keep going", held in memory by the screen
+/// (decision D61 (h)), for ONE start of the timer: the instant of the start
+/// it was made on, as the run stores it. A new start ("run again") is
+/// another instant, so the choice no longer holds ([keptGoingFor]): each
+/// end is kept going only when the diver chooses it again.
+final class KeepGoingChoice extends FormatValue {
+  /// The choice, made on the start [startedAt]; use [chooseKeepGoing].
+  const KeepGoingChoice._(this.startedAt);
+
+  /// The start the choice was made on, in UTC.
+  final DateTime startedAt;
+
+  @override
+  List<Object?> get props => [startedAt.toUtc()];
+}
+
+/// The choice of "keep going" on the timer of [timed] at [now], from its
+/// [record]; null when "keep going" cannot be chosen now: only once the
+/// end is reached ([TimerReached], written or not) and where it is offered
+/// ([TimedRow.keepGoingOffered]; never on a maximum).
+KeepGoingChoice? chooseKeepGoing(
+  TimedRow timed,
+  TimerRecord record,
+  DateTime now,
+) {
+  final start = record.startedAt;
+  return switch (timerPhase(timed, record, now)) {
+    TimerReached(keepGoing: true) when start != null => KeepGoingChoice._(
+      start.toUtc(),
+    ),
+    _ => null,
+  };
+}
+
+/// Whether [choice] holds for the timer whose record is [record]: it was
+/// made on the start that [record] holds. After a new start it no longer
+/// holds, whatever the screen still keeps.
+bool keptGoingFor(KeepGoingChoice? choice, TimerRecord record) {
+  final start = record.startedAt;
+  return choice != null &&
+      start != null &&
+      choice.startedAt.isAtSameMomentAs(start);
+}
 
 /// What the run records when the diver starts the timer of [timed] at
 /// [now], or runs it again after an end or a stop: the start, at the
@@ -427,6 +494,66 @@ final class TimerSettlement extends FormatValue {
   List<Object?> get props => [writes, running];
 }
 
+/// The timer of one step as the view of a run carries it: the step
+/// [stepKey], its [timer] built once by the runs repository with
+/// [rowTimerOf] on the frozen row and cell types, and its [record] as
+/// stored. What [settleStepTimers] and [stepTimersAtClosing] take.
+final class StepTimer extends FormatValue {
+  /// The timer of [stepKey].
+  const StepTimer({
+    required this.stepKey,
+    required this.timer,
+    required this.record,
+  });
+
+  /// The step: the identifier of its row.
+  final String stepKey;
+
+  /// Its timer; only a [TimedRow] can run.
+  final RowTimer timer;
+
+  /// What the run stores of it.
+  final TimerRecord record;
+
+  @override
+  List<Object?> get props => [stepKey, timer, record];
+}
+
+/// The timers [timers] at [now], when the run screen opens or comes back:
+/// each timer whose end has passed and whose time held is not recorded
+/// ends AT ITS END (its time held is the duration, never the time to
+/// [now]); each timer still running is listed with its end. A step whose
+/// timer is not a [TimedRow], or that has run no timer, gives nothing.
+TimerSettlement settleStepTimers(Iterable<StepTimer> timers, DateTime now) {
+  final writes = <TimerWrite>[];
+  final running = <RunningTimer>[];
+  for (final (key, timed, record) in _running(timers)) {
+    final settled = settleTimer(timed, record, now);
+    if (settled != null) writes.add(TimerWrite(key, settled));
+    if (timerPhase(timed, record, now) case TimerRunning(:final endsAt)) {
+      running.add(RunningTimer(key, endsAt));
+    }
+  }
+  return TimerSettlement(writes, running);
+}
+
+/// The time held to record for each timer of [timers] that still runs when
+/// the run is completed or aborted at [now] (decision D61 (h)): the time
+/// elapsed for a timer before its end, the duration for one past its end
+/// that is not recorded yet, and the time elapsed for one that keeps going
+/// ([keptGoing] holds the choice of the diver by step key; a choice made on
+/// an earlier start does not hold: [keptGoingFor]). A timer that is not
+/// running gives nothing.
+List<TimerWrite> stepTimersAtClosing(
+  Iterable<StepTimer> timers,
+  DateTime now, {
+  Map<String, KeepGoingChoice> keptGoing = const {},
+}) => _atClosing(
+  timers,
+  now,
+  (key, record) => keptGoingFor(keptGoing[key], record),
+);
+
 /// The timers of [list] at [now], when the run screen opens or comes back:
 /// each timer whose end has passed and whose time held is not recorded
 /// ends AT ITS END (its time held is the duration, never the time to
@@ -434,23 +561,15 @@ final class TimerSettlement extends FormatValue {
 /// the record of each step by its key; a step without one has run no
 /// timer. The rows are those of the frozen list, with the general rules of
 /// [cellTypes].
+///
+/// The same as [settleStepTimers] on the timers of the rows of [list]; the
+/// screens call [settleStepTimers] on what the view carries.
 TimerSettlement settleTimers({
   required ChecklistList list,
   required CellTypesFile cellTypes,
   required Map<String, TimerRecord> records,
   required DateTime now,
-}) {
-  final writes = <TimerWrite>[];
-  final running = <RunningTimer>[];
-  for (final (row, timed, record) in _timedRows(list, cellTypes, records)) {
-    final settled = settleTimer(timed, record, now);
-    if (settled != null) writes.add(TimerWrite(row.id, settled));
-    if (timerPhase(timed, record, now) case TimerRunning(:final endsAt)) {
-      running.add(RunningTimer(row.id, endsAt));
-    }
-  }
-  return TimerSettlement(writes, running);
-}
+}) => settleStepTimers(_stepTimersOf(list, cellTypes, records), now);
 
 /// The time held to record for each timer of [list] that still runs when
 /// the run is completed or aborted at [now] (decision D61 (h)): the time
@@ -458,21 +577,38 @@ TimerSettlement settleTimers({
 /// that is not recorded yet, and the time elapsed for one that keeps going
 /// ([keptGoing] holds the keys of the steps whose diver chose "keep
 /// going"). A timer that is not running gives nothing.
+///
+/// The same as [stepTimersAtClosing] on the timers of the rows of [list],
+/// with the choice held as a set of step keys; the screens call
+/// [stepTimersAtClosing] on what the view carries.
 List<TimerWrite> timersAtClosing({
   required ChecklistList list,
   required CellTypesFile cellTypes,
   required Map<String, TimerRecord> records,
   required DateTime now,
   Set<String> keptGoing = const {},
-}) => [
-  for (final (row, timed, record) in _timedRows(list, cellTypes, records))
-    if (stopTimer(timed, record, now, keptGoing: keptGoing.contains(row.id))
+}) => _atClosing(
+  _stepTimersOf(list, cellTypes, records),
+  now,
+  (key, _) => keptGoing.contains(key),
+);
+
+/// What [stepTimersAtClosing] gives, with [keptGoing] telling for each step
+/// whether the diver keeps going.
+List<TimerWrite> _atClosing(
+  Iterable<StepTimer> timers,
+  DateTime now,
+  bool Function(String stepKey, TimerRecord record) keptGoing,
+) => [
+  for (final (key, timed, record) in _running(timers))
+    if (stopTimer(timed, record, now, keptGoing: keptGoing(key, record))
         case final stopped?)
-      TimerWrite(row.id, stopped),
+      TimerWrite(key, stopped),
 ];
 
-/// The rows of [list] that have a timer and a record of a timer started.
-Iterable<(ChecklistRow, TimedRow, TimerRecord)> _timedRows(
+/// The timers of the rows of [list], with their record in [records] (none
+/// for a step without one).
+Iterable<StepTimer> _stepTimersOf(
   ChecklistList list,
   CellTypesFile cellTypes,
   Map<String, TimerRecord> records,
@@ -481,14 +617,29 @@ Iterable<(ChecklistRow, TimedRow, TimerRecord)> _timedRows(
   for (final row in rows) {
     final record = records[row.id];
     if (record == null || record.startedAt == null) continue;
-    final timed = rowTimerOf(row, cellTypes);
-    if (timed is TimedRow) yield (row, timed, record);
+    yield StepTimer(
+      stepKey: row.id,
+      timer: rowTimerOf(row, cellTypes),
+      record: record,
+    );
+  }
+}
+
+/// The timers of [timers] that can run and were started.
+Iterable<(String, TimedRow, TimerRecord)> _running(
+  Iterable<StepTimer> timers,
+) sync* {
+  for (final t in timers) {
+    final timer = t.timer;
+    if (timer is TimedRow && t.record.startedAt != null) {
+      yield (t.stepKey, timer, t.record);
+    }
   }
 }
 
 /// The time from [start] to [now], never negative.
 Duration _elapsed(DateTime start, DateTime now) =>
-    _atLeast(now.difference(start), Duration.zero);
+    _atLeast(now.difference(start), const Duration());
 
 /// The end of a timer started at [start].
 DateTime _endOf(DateTime start, TimedRow timed) =>
@@ -501,12 +652,17 @@ Duration _atLeast(Duration a, Duration b) => a < b ? b : a;
 Duration _toMilliseconds(Duration d) =>
     Duration(milliseconds: d.inMilliseconds);
 
-/// [instant] in UTC, cut to whole milliseconds: what the run stores.
-DateTime _toMillisecondInstant(DateTime instant) =>
-    DateTime.fromMillisecondsSinceEpoch(
-      instant.millisecondsSinceEpoch,
-      isUtc: true,
-    );
+/// [instant] in UTC, cut to whole milliseconds: what the run stores (the
+/// microseconds within its millisecond taken off).
+DateTime _toMillisecondInstant(DateTime instant) {
+  final utc = instant.toUtc();
+  return utc.subtract(Duration(microseconds: utc.microsecond));
+}
+
+/// One second, the unit s of the time shown.
+const Duration _oneSecond = Duration(
+  microseconds: Duration.microsecondsPerSecond,
+);
 
 /// [d] in whole seconds, rounded down.
 Duration _wholeSecondsDown(Duration d) => Duration(seconds: d.inSeconds);
@@ -514,5 +670,5 @@ Duration _wholeSecondsDown(Duration d) => Duration(seconds: d.inSeconds);
 /// [d] in whole seconds, rounded up.
 Duration _wholeSecondsUp(Duration d) {
   final down = _wholeSecondsDown(d);
-  return down == d ? down : down + const Duration(seconds: 1);
+  return down == d ? down : down + _oneSecond;
 }

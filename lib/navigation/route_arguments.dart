@@ -72,6 +72,33 @@ final class PositionRoute {
   String toString() => 'PositionRoute($unitId, $position)';
 }
 
+/// The arguments of the screen of a run: the run, and the row to bring into
+/// view when it opens (a blocker of the final confirmation, a step to go
+/// back to), or none: the screen then opens where the run was left.
+@immutable
+final class RunRoute {
+  /// The screen of the run [runId], at the row [focusStepKey] when given.
+  const RunRoute(this.runId, {this.focusStepKey});
+
+  /// The run.
+  final int runId;
+
+  /// The key of a row of the run's frozen list, or null.
+  final String? focusStepKey;
+
+  @override
+  bool operator ==(Object other) =>
+      other is RunRoute &&
+      other.runId == runId &&
+      other.focusStepKey == focusStepKey;
+
+  @override
+  int get hashCode => Object.hash(runId, focusStepKey);
+
+  @override
+  String toString() => 'RunRoute($runId, $focusStepKey)';
+}
+
 /// The arguments of the editor of the levels: the level to show first, or
 /// none.
 @immutable
