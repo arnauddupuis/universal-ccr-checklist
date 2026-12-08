@@ -1682,9 +1682,9 @@
   "@historyRecordUnreadable": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "historyHashDiffers": "Ten zapis nie zgadza się ze swoim odciskiem: został zmieniony poza aplikacją.",
+  "historyHashDiffers": "Ten zapis nie zgadza się już z odciskiem zapisanym przy jego zamknięciu.",
   "@historyHashDiffers": {
-    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). Corrected by task K4 of the trip build, item 19: it says only what the check finds, as the English now does."
   },
   "historyHashNotChecked": "Nie udało się sprawdzić odcisku tego zapisu.",
   "@historyHashNotChecked": {

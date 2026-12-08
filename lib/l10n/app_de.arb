@@ -1682,9 +1682,9 @@
   "@historyRecordUnreadable": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "historyHashDiffers": "Diese Aufzeichnung stimmt nicht mit ihrem Fingerabdruck überein: Sie wurde außerhalb der Anwendung geändert.",
+  "historyHashDiffers": "Diese Aufzeichnung stimmt nicht mehr mit dem Fingerabdruck überein, der beim Schließen gespeichert wurde.",
   "@historyHashDiffers": {
-    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). Corrected by task K4 of the trip build, item 19: it says only what the check finds, as the English now does."
   },
   "historyHashNotChecked": "Der Fingerabdruck dieser Aufzeichnung konnte nicht geprüft werden.",
   "@historyHashNotChecked": {

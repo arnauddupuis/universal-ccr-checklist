@@ -2387,9 +2387,9 @@
   "@historyRecordUnreadable": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (a). A past checklist whose own frozen copies cannot be read (map of M7, W7: \"This record cannot be fully read\")."
   },
-  "historyHashDiffers": "This record does not match its fingerprint: it was changed outside the application.",
+  "historyHashDiffers": "This record no longer matches the fingerprint stored when it was closed.",
   "@historyHashDiffers": {
-    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The record of a past checklist does not match the fingerprint its closing stored (plan, \"Technical choices\"; decision D28; map of M7, W8), in the colours of a warning; the rest of the record is still shown."
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The record of a past checklist does not match the fingerprint its closing stored (plan, \"Technical choices\"; decision D28; map of M7, W8), in the colours of a warning; the rest of the record is still shown. Corrected by task K4 of the trip build, item 19 (wave-3-review-h-domain.md, D1): it said \"it was changed outside the application\", more than the check finds (decision D28: a hash detects a migration or an import that altered a record); it now says only what the check finds, in the words of that review; the doc comment of the seam says the same (task K1)."
   },
   "historyHashNotChecked": "The fingerprint of this record could not be checked.",
   "@historyHashNotChecked": {

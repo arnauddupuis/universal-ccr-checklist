@@ -1682,9 +1682,9 @@
   "@historyRecordUnreadable": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
-  "historyHashDiffers": "Cet enregistrement ne correspond pas à son empreinte : il a été modifié en dehors de l'application.",
+  "historyHashDiffers": "Cet enregistrement ne correspond plus à l'empreinte stockée lors de sa clôture.",
   "@historyHashDiffers": {
-    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent. Corrected by task K4 of the trip build, item 19: it says only what the check finds, as the English now does."
   },
   "historyHashNotChecked": "L'empreinte de cet enregistrement n'a pas pu être vérifiée.",
   "@historyHashNotChecked": {
