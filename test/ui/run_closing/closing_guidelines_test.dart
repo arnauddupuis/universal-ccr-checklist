@@ -95,6 +95,25 @@ List<String> _readingOrder(WidgetTester tester) {
   return out;
 }
 
+/// The data of every node that a screen reader reaches (a node merged into
+/// its parent is read with it).
+List<SemanticsData> _nodes(WidgetTester tester) {
+  final out = <SemanticsData>[];
+  void visit(SemanticsNode node) {
+    if (!node.isMergedIntoParent) out.add(node.getSemanticsData());
+    node.visitChildren((child) {
+      visit(child);
+      return true;
+    });
+  }
+
+  for (final view in tester.binding.renderViews) {
+    final root = view.owner?.semanticsOwner?.rootSemanticsNode;
+    if (root != null) visit(root);
+  }
+  return out;
+}
+
 int _at(List<String> order, String text) {
   final at = order.indexWhere((said) => said.contains(text));
   expect(at, isNonNegative, reason: '"$text" is not read; read: $order');
@@ -244,6 +263,72 @@ void main() {
     ];
     for (var i = 1; i < steps.length; i++) {
       expect(steps[i - 1], lessThan(steps[i]), reason: '$i: $order');
+    }
+    semantics.dispose();
+  });
+
+  testWidgets('the blockers are read in the order drawn, each as ONE '
+      'button that says its place, what stops the completion there, and that '
+      'a touch opens that step; each target is 64 dp at least (review of '
+      'task C, design, "Should" 2)', (tester) async {
+    final semantics = tester.ensureSemantics();
+    // TEST FIXTURE, INVENTED: two blockers on two steps of the INVENTED view.
+    const blockers = [
+      RunBlocker(kind: RunBlockerKind.stepNotAnswered, stepKey: 'fixture.R8'),
+      RunBlocker(kind: RunBlockerKind.stepSkipped, stepKey: 'fixture.R9'),
+    ];
+    await startOnRun(
+      tester,
+      fakeRunsWith(withBlockers(completableView(), blockers)),
+    );
+    await touchBigButton(tester);
+    await _whole(tester);
+    // What each blocker draws, in its order: its place, then what stops.
+    List<String> drawn(int i) => [
+      for (final text in tester.widgetList<Text>(
+        find.descendant(
+          of: find.byKey(ValueKey('closingBlocker.$i')),
+          matching: find.byType(Text),
+        ),
+      ))
+        text.data!,
+    ];
+    final order = _readingOrder(tester);
+    final targets = _targets(tester);
+    final at = <int>[_at(order, en.closingBlockersHeading)];
+    for (var i = 0; i < blockers.length; i++) {
+      final texts = drawn(i);
+      expect(texts, hasLength(2), reason: 'blocker $i');
+      // ONE node holds the place, what stops, and the hint.
+      final holding = [
+        for (final data in _nodes(tester))
+          if (texts.any(data.label.contains)) data,
+      ];
+      expect(holding, hasLength(1), reason: 'blocker $i: $holding');
+      final node = holding.single;
+      for (final text in texts) {
+        expect(node.label, contains(text), reason: 'blocker $i');
+      }
+      expect(node.hint, en.closingBlockerHint, reason: 'blocker $i');
+      expect(node.flagsCollection.isButton, isTrue, reason: 'blocker $i');
+      expect(node.hasAction(SemanticsAction.tap), isTrue, reason: 'blocker $i');
+      at.add(_at(order, texts.join('\n')));
+      // Its target, as a finger finds it.
+      final target = [
+        for (final (label, rect) in targets)
+          if (label.contains(texts.first) && label.contains(texts.last)) rect,
+      ];
+      expect(target, hasLength(1), reason: 'blocker $i: $targets');
+      expect(
+        math.min(target.single.width, target.single.height),
+        greaterThanOrEqualTo(64),
+        reason: 'blocker $i is ${target.single.size}',
+      );
+    }
+    at.add(_at(order, en.closingWarningsHeading));
+    at.add(_at(order, en.closingAbortedOutcome));
+    for (var i = 1; i < at.length; i++) {
+      expect(at[i - 1], lessThan(at[i]), reason: '$i: $order');
     }
     semantics.dispose();
   });

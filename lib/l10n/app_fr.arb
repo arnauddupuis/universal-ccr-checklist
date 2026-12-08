@@ -2667,5 +2667,9 @@
   "closingNotJudgedHeading": "Non jugé, non enregistré",
   "@closingNotJudgedHeading": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingBlockerHint": "Ouvre cette étape dans la checklist",
+  "@closingBlockerHint": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   }
 }

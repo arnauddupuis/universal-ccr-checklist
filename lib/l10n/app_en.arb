@@ -3420,6 +3420,10 @@
   },
   "closingNotJudgedHeading": "Not judged, not recorded",
   "@closingNotJudgedHeading": {
-    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Task K4 of the trip build, item 3 (wave-3-review-c-domain.md, \"Should\" 1). The heading of what the rules could not judge on the final confirmation (each item a neutral box with the question it waits for), apart from the warnings that will be recorded (closingWarningsHeading): a closing records the warnings of the judgement only, never what is not judged (lib/data/repositories/run_closer.dart, warningsAtClosing; docs/step-7/rules.md, 2.4.4)."
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Task K4 of the trip build, item 3 (wave-3-review-c-domain.md, \"Should\" 1). The heading of what the rules could not judge on the final confirmation (each item a neutral box with the question it waits for), apart from the warnings that will be recorded (closingWarningsHeading): a closing records the warnings of the judgement only, never what is not judged (lib/data/repositories/run_closer.dart, warningsAtClosing; docs/step-7/rules.md, 2.4.4). The anchor of task K4 of the trip build: its new keys of the closing go directly after this one."
+  },
+  "closingBlockerHint": "Opens this step in the checklist",
+  "@closingBlockerHint": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Task K4 of the trip build, item 16 (wave-3-review-c-design.md, \"Should\" 2). What a screen reader says of a touch on one thing that stops the completion on the final confirmation (the hint of the target): the touch opens the checklist at its step. Read only, never drawn."
   }
 }

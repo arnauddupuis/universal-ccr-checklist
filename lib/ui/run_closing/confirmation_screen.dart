@@ -584,6 +584,8 @@ class _BlockerTarget extends StatelessWidget {
       child: MergeSemantics(
         child: Semantics(
           button: true,
+          // What a touch does (the review of task C, design, "Should" 2).
+          hint: AppLocalizations.of(context).closingBlockerHint,
           child: Material(
             color: theme.colorScheme.surface,
             shape: RoundedRectangleBorder(
