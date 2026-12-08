@@ -95,6 +95,7 @@ class _Wired {
     bool permitted = true,
     bool exact = true,
     Future<int?> Function()? runInProgress,
+    Future<void> Function()? dataOpened,
     Duration? lookupLimit,
     bool stopAfterTheTest = true,
   }) : clock = _Clock(_start()) {
@@ -108,6 +109,7 @@ class _Wired {
       notifications: recorded,
       touches: touches.stream,
       runInProgress: runInProgress ?? () async => inProgress,
+      dataOpened: dataOpened,
       log: log,
       language: () => language,
       runLookupLimit: lookupLimit ?? StartedTimerAlerts.defaultRunLookupLimit,
@@ -346,6 +348,49 @@ void main() {
       expect(channel.name, _fr.timerAlertChannelName);
       expect(channel.description, _fr.timerAlertChannelDescription);
       expect(channel.id, StartedTimerAlerts.channelId);
+    });
+
+    test('one rule for the two channels: the channel of the timer alerts is '
+        'named in the language the application shows, as the channel of the '
+        'cell reminders is, also when the phone is in another language '
+        '(decision D65 (p); docs/step-7/reviews/m5/wave-2-review-a.md, '
+        '"Should" 3)', () async {
+      // The phone in English; the application shows French: the caller
+      // gives the title of the alert in French (timerEndTitle, decision D65
+      // (j)).
+      final w = _Wired()..language = const Locale('en');
+      final shown = TimerAlert(
+        slot: 3,
+        endsAt: w.clock.now.add(const Duration(seconds: 60)),
+        title: _fr.timerEndTitle,
+        body: 'Fixture body 3',
+      );
+      await w.alerts.scheduleEnd(shown);
+      final scheduled = w.phone.scheduledExact.single.content.channel;
+      expect(scheduled.name, _fr.timerAlertChannelName);
+      expect(scheduled.description, _fr.timerAlertChannelDescription);
+      expect(scheduled.id, StartedTimerAlerts.channelId);
+      await w.alerts.showNow(shown);
+      expect(w.phone.shown.single.channel.name, _fr.timerAlertChannelName);
+      // Each language of the application has its own title of the alert,
+      // so that the language shown is told by it.
+      final titles = {
+        for (final locale in AppLocalizations.supportedLocales)
+          lookupAppLocalizations(locale).timerEndTitle,
+      };
+      expect(titles, hasLength(AppLocalizations.supportedLocales.length));
+      for (final locale in AppLocalizations.supportedLocales) {
+        final texts = lookupAppLocalizations(locale);
+        final channel = w.alerts.channelFor(
+          TimerAlert(
+            slot: 3,
+            endsAt: w.clock.now,
+            title: texts.timerEndTitle,
+            body: 'Fixture body 3',
+          ),
+        );
+        expect(channel.name, texts.timerAlertChannelName, reason: '$locale');
+      }
     });
 
     test('a run in progress that cannot be read, or that takes too long to '
@@ -726,6 +771,53 @@ void main() {
       expect(second, [const RunRoute(_run)]);
       expect(first, [const RunRoute(_run)]);
       await b.cancel();
+    });
+
+    test('the touch that launched the application on a slow phone: the data '
+        'opens later than the limit of the lookup, and the run is still '
+        'opened, since the limit counts from the opening of the data '
+        '(decision D65 (p); docs/step-7/reviews/m5/wave-2-review-a.md, '
+        '"Should" 2)', () async {
+      final opening = Completer<void>();
+      // TEST FIXTURE, INVENTED: a limit far below the time the data takes.
+      const limit = Duration(milliseconds: 20);
+      final w = _Wired(
+        dataOpened: () => opening.future,
+        // As the start-up does: the query opens the data first.
+        runInProgress: () async {
+          await opening.future;
+          return _run;
+        },
+        lookupLimit: limit,
+      );
+      w.touches.add(touchOn('timer/$_run'));
+      await Future<void>.delayed(limit * 5);
+      opening.complete();
+      await pumpEventQueue();
+      final routes = <RunRoute>[];
+      final subscription = w.alerts.runsTouched.listen(routes.add);
+      await pumpEventQueue();
+      expect(routes, [const RunRoute(_run)]);
+      expect(w.log.entries, isEmpty);
+      await subscription.cancel();
+    });
+
+    test('once the data is open, a query that takes longer than the limit '
+        'still counts as failed: nothing is opened, and it is logged', () async {
+      // TEST FIXTURE, INVENTED: a limit far below the time the query takes.
+      const limit = Duration(milliseconds: 20);
+      final w = _Wired(
+        runInProgress: () => Completer<int?>().future,
+        lookupLimit: limit,
+      );
+      final routes = <RunRoute>[];
+      final subscription = w.alerts.runsTouched.listen(routes.add);
+      w.touches.add(touchOn('timer/$_run'));
+      await Future<void>.delayed(limit * 5);
+      await pumpEventQueue();
+      expect(routes, isEmpty);
+      expect(w.log.entries.single.message, StartedTimerAlerts.runLookupFailed);
+      await subscription.cancel();
     });
 
     test('a lookup of the run in progress that fails opens nothing and is '

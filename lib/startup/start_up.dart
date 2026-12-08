@@ -178,6 +178,11 @@ StartedApplication startApplication({
   final timerAlerts = StartedTimerAlerts(
     notifications: phone,
     touches: touches.timerTouches,
+    // The opening of the data has no limit; the query of the run in
+    // progress has the limit of the lookup (decision D65 (p)).
+    dataOpened: () async {
+      await data.open();
+    },
     runInProgress: () async =>
         (await (await data.open()).database.runInProgress())?.id,
     log: log,
