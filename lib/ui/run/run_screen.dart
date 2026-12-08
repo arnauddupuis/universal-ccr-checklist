@@ -43,8 +43,10 @@ import 'run_write_queue.dart';
 ///   changed last ([RunPlaces]), else at the first step not answered (map
 ///   of M5, C.2, item 9).
 /// - It keeps the screen of the phone on while it shows a run in progress
-///   and is the screen on top, sets it again when the application comes
-///   back to the foreground, and lets it sleep when it is left (PLAT-10).
+///   and is drawn: the screen on top, or under a dialog, a sheet or a date
+///   picker that the run opens (decision D65 (g)); it sets it again when
+///   the application comes back to the foreground, and lets it sleep when
+///   it is left, closed, or covered by a page (PLAT-10; D62 (e)).
 /// - A screen put on top of it (a touch on a notification: decision D62
 ///   (e)) leaves it as it is: its state, its queue and the field that had
 ///   the focus stay under it.
@@ -102,7 +104,10 @@ class RunScreen extends StatefulWidget {
   /// The screen of the phone.
   final ScreenAwake awake;
 
-  /// Where the run was left; the memory of the process when null.
+  /// Where the run was left: the route gives the places kept in the
+  /// settings of the phone ([SettingsRunPlaces]), found again after the
+  /// application was stopped; a place in the memory of this screen only
+  /// ([MemoryRunPlaces]) when null.
   final RunPlaces? places;
 
   /// The alerts of the phone at the end of a timer: the route gives those
@@ -164,7 +169,7 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
   final Map<String, GlobalKey> _rowKeys = {};
   final ScrollController _scroll = ScrollController();
 
-  RunPlaces get _places => widget.places ?? MemoryRunPlaces.ofProcess;
+  late final RunPlaces _places = widget.places ?? MemoryRunPlaces();
 
   bool _placed = false;
   String? _lastChanged;
@@ -231,7 +236,52 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
       case ScreenGone() || ScreenReady(data: RunGone()):
         // The run is gone: its identifier may be given to the next run.
         _forget();
+        _forgetPlace();
       case _:
+    }
+    if (_closed(_model.state)) _forgetPlace();
+  }
+
+  /// Whether [state] shows the run closed (completed or aborted).
+  static bool _closed(ScreenState<RunRead> state) => switch (state) {
+    ScreenReady(data: RunOpened(:final view)) =>
+      view.head.state != RunState.inProgress,
+    ScreenReady(data: RunUnreadable(:final head)) =>
+      head.state != RunState.inProgress,
+    _ => false,
+  };
+
+  /// Forgets the place where the run was left, once: the run is closed or
+  /// gone, and the next run may take its identifier (decision D65 (d)).
+  void _forgetPlace() {
+    if (_placeForgotten) return;
+    _placeForgotten = true;
+    unawaited(_places.forget(widget.runId));
+  }
+
+  /// Whether [_forgetPlace] ran.
+  bool _placeForgotten = false;
+
+  /// When the screen is left: the run is read once more, and its place is
+  /// forgotten when it is closed or gone (a closing, then the screen left,
+  /// before any read of the screen saw the closing). Nobody waits for it.
+  static Future<void> _forgetPlaceIfClosed(
+    RunsSource runs,
+    RunPlaces places,
+    int runId,
+  ) async {
+    try {
+      final read = await (await runs()).run(runId);
+      final closed = switch (read) {
+        RunOpened(:final view) => view.head.state != RunState.inProgress,
+        RunUnreadable(:final head) => head.state != RunState.inProgress,
+        RunGone() => true,
+      };
+      if (closed) await places.forget(runId);
+    } on Object {
+      // The data could not be read: the place stays. A place is only where
+      // the screen opens; the run screen forgets it at its next read of the
+      // run closed or gone.
     }
   }
 
@@ -302,11 +352,19 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // A screen put on top of this one, or taken off: the route tells its
-    // dependents (`ModalRoute.isCurrentOf`). Taken off, it is NOT a return
-    // of the application to the front: nothing is settled.
-    _onTop = ModalRoute.isCurrentOf(context) ?? true;
+    // A route put on top of this one, or taken off. Taken off, it is NOT a
+    // return of the application to the front: nothing is settled.
+    //
+    // What the run opens above itself (the sheet of the other answers, the
+    // date picker, the dialogs of the closing) leaves the screen of the run
+    // drawn under it, and the phone keeps it on (decision D65 (g)); a page
+    // put on top COVERS it, once its transition has ended, and the phone
+    // may sleep (decision D62 (e)). The overlay of the navigator says which:
+    // a route covered by a page is offstage, and its tickers are off
+    // (`TickerMode`); under a dialog or a sheet it is still drawn, and they
+    // are on.
     final route = ModalRoute.of(context);
+    _onTop = TickerMode.valuesOf(context).enabled && (route?.isActive ?? true);
     if (route != _route) {
       _route = route;
       if (route != null && _model.state is! ScreenGone) {
@@ -356,9 +414,11 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
     }
   }
 
-  /// Keeps the screen on only while a run in progress is the screen on top
-  /// and the application is in the foreground (PLAT-10); asks again when it
-  /// comes back to the foreground (rule R6.3).
+  /// Keeps the screen on only while a run in progress is drawn, as the
+  /// screen on top or under a dialog, a sheet or a date picker (decision
+  /// D65 (g)), never under a page, and the application is in the foreground
+  /// (PLAT-10); asks again when it comes back to the foreground (rule
+  /// R6.3).
   void _applyAwake() {
     final head = switch (_model.state) {
       ScreenReady(data: RunOpened(:final view)) => view.head,
@@ -381,6 +441,9 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
   @override
   void dispose() {
     _forget();
+    if (!_placeForgotten) {
+      unawaited(_forgetPlaceIfClosed(widget.runs, _places, widget.runId));
+    }
     WidgetsBinding.instance.removeObserver(this);
     if (_keptOn) unawaited(widget.awake.release());
     _model

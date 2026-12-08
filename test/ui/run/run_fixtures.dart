@@ -267,7 +267,8 @@ RunTimedView fixtureTimerNotDecided({TimerRecord? record}) => RunTimedView(
 /// TEST FIXTURE: an INVENTED view of a run with every row kind of the
 /// Sidewinder list (see the head of this file). [states] gives the state of
 /// a step by its key; [entries] the entry of a value by its key; [extra]
-/// adds rows at the end of the section.
+/// adds rows at the end of the section; [depthUnit] replaces the unit of the
+/// depth of the header (by the Metric or Imperial setting, [system]).
 RunView sidewinderShapedView({
   RunState state = RunState.inProgress,
   Map<String, AnswerState> states = const {},
@@ -275,6 +276,7 @@ RunView sidewinderShapedView({
   Map<String, bool> blocks = const {},
   Map<String, List<RunJudgementView>> judged = const {},
   RunSystem system = RunSystem.metric,
+  RunUnit? depthUnit,
   List<RunJudgementView> unplaced = const [],
   List<RunRowView> extra = const [],
   RunTimedView? r35Timer,
@@ -366,7 +368,7 @@ RunView sidewinderShapedView({
           number(
             'fixture.H4',
             'fixture.V1',
-            RunUnitBySetting(UnitBySetting.depth, system),
+            depthUnit ?? RunUnitBySetting(UnitBySetting.depth, system),
             required: const Known(false),
           ),
         ],

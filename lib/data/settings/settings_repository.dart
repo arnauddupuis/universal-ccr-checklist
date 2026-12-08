@@ -178,6 +178,23 @@ class SettingsRepository {
     return _keep(key, () => _store.writeBool(key, true));
   }
 
+  /// The row of the run in progress that the diver changed last, as kept
+  /// by [setRunLastChangedRow] (`"<runId>:<rowKey>"`), or null when none is
+  /// kept. A value of another type, a store that fails and a store that does
+  /// not answer within [readTimeLimit] also read as null, with a warning in
+  /// the log: the run screen then opens at the first step not answered.
+  Future<String?> runLastChangedRow() {
+    const key = SettingKey.runLastChangedRow;
+    return _readOrNull(key, () => _store.readString(key));
+  }
+
+  /// Keeps [value] as the row of the run in progress that the diver changed
+  /// last, or forgets it when [value] is null (the run was closed or is
+  /// gone), and returns whether it was kept. A failure is logged, not
+  /// thrown, and what was kept before stays.
+  Future<bool> setRunLastChangedRow(String? value) =>
+      _keepWord(SettingKey.runLastChangedRow, value);
+
   /// Reads [key] with [read] within [readTimeLimit]: null when nothing is
   /// kept, and also, with a warning that names the key, when the read fails
   /// or comes too late.

@@ -4,6 +4,8 @@
 //   every row kind of the Sidewinder list, a warning of each level, an "at
 //   least" and a "not judged"; the same run completed; a run that cannot be
 //   read.
+// - Task G, second part: a run started before Metric or Imperial was
+//   chosen (decision D65 (f)), on the same INVENTED run.
 // - Task G: the SHIPPED Sidewinder list as the REAL runs repository gives
 //   it (test/ui/run/real_sidewinder_reads.dart), with the parts of M6 in the
 //   slot, on the clock of the cases: each phase of the three timers (R35,
@@ -158,6 +160,22 @@ final List<ScreenCase> runCases = [
     name: 'a run in progress that cannot be read',
     screen: RunScreen,
     data: _data(RunUnreadable(fixtureHead())),
+    open: _open,
+  ),
+  ScreenCase(
+    name:
+        'a run started before Metric or Imperial was chosen: its depth says '
+        'to choose the setting in the settings (decision D65 (f))',
+    screen: RunScreen,
+    data: _data(
+      RunOpened(
+        sidewinderShapedView(
+          depthUnit: const RunUnitNotDecided(
+            WaitsFor(unitsSettingNotChosenKey),
+          ),
+        ),
+      ),
+    ),
     open: _open,
   ),
   ScreenCase(

@@ -69,6 +69,10 @@ String? unitText(AppLocalizations texts, RunUnit unit) => switch (unit) {
     (UnitBySetting.weight, RunSystem.metric) => texts.runUnitKilograms,
     (UnitBySetting.weight, RunSystem.imperial) => texts.runUnitPounds,
   },
+  // The Metric or Imperial setting not chosen yet: said as a choice to make
+  // in the settings, never as a question of a sheet (decision D65 (f)).
+  RunUnitNotDecided(why: WaitsFor(question: unitsSettingNotChosenKey)) =>
+    texts.runUnitsSettingNotChosen,
   RunUnitNotDecided(:final why) => texts.runUnitNotDecided(whyText(texts, why)),
 };
 

@@ -1512,6 +1512,14 @@
   "@runTitle": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
+  "runUnitsSettingNotChosen": "Choisissez métrique ou impérial dans les réglages avant de saisir cette valeur.",
+  "@runUnitsSettingNotChosen": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runOpenSettings": "Ouvrir les réglages",
+  "@runOpenSettings": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
   "runLoading": "Ouverture de la checklist…",
   "@runLoading": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."

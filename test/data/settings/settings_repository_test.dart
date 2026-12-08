@@ -308,4 +308,65 @@ void main() {
       }
     });
   });
+
+  group('the row of the run in progress changed last (decision D65 (k))', () {
+    // Test fixture: a run identifier and a row key, invented.
+    const place = '41:fixture.R42';
+
+    test('is null when never kept, read back once kept, and forgotten by a '
+        'null', () async {
+      final store = InMemorySettingsStore();
+      final settings = over(store);
+      expect(await settings.runLastChangedRow(), isNull);
+      expect(await settings.setRunLastChangedRow(place), isTrue);
+      expect(store.values, {SettingKey.runLastChangedRow: place});
+      expect(await settings.runLastChangedRow(), place);
+      expect(await settings.setRunLastChangedRow(null), isTrue);
+      expect(store.values, isEmpty);
+      expect(await settings.runLastChangedRow(), isNull);
+      expect(log.entries, isEmpty);
+    });
+
+    test('a store that fails, a value of another type and a store that does '
+        'not answer read as null, each with a warning that never holds the '
+        'value', () async {
+      final failing = InMemorySettingsStore({
+        SettingKey.runLastChangedRow: place,
+      })..failing = true;
+      expect(await over(failing).runLastChangedRow(), isNull);
+      final wrongType = InMemorySettingsStore({
+        SettingKey.runLastChangedRow: true,
+      });
+      expect(await over(wrongType).runLastChangedRow(), isNull);
+      final silent = _SilentStore({SettingKey.runLastChangedRow: place});
+      expect(
+        await over(
+          silent,
+          readTimeLimit: const Duration(milliseconds: 10),
+        ).runLastChangedRow(),
+        isNull,
+      );
+      expect(log.entries, hasLength(3));
+      for (final entry in log.entries) {
+        expect(entry.level, LogLevel.warning);
+        expect(entry.fields.first.toString(), 'setting=runLastChangedRow');
+      }
+      expect(_logHolds(log, 'fixture.R42'), isFalse);
+    });
+
+    test('a write that fails returns false, is logged without the value, and '
+        'leaves what was kept before', () async {
+      final store = _ReadOnlyStore({SettingKey.runLastChangedRow: place});
+      final settings = over(store);
+      expect(await settings.setRunLastChangedRow('41:fixture.R8'), isFalse);
+      expect(await settings.setRunLastChangedRow(null), isFalse);
+      expect(store.values, {SettingKey.runLastChangedRow: place});
+      expect(log.entries, hasLength(2));
+      for (final entry in log.entries) {
+        expect(entry.level, LogLevel.warning);
+        expect(entry.message, contains('Could not keep'));
+      }
+      expect(_logHolds(log, 'fixture.R'), isFalse);
+    });
+  });
 }

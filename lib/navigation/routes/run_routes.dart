@@ -2,9 +2,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/time/clock.dart';
+import '../../data/settings/settings_repository.dart';
 import '../../startup/application_data.dart';
 import '../../ui/common/timer_alerts.dart';
 import '../../ui/run/parts/m6_run_row_parts.dart';
+import '../../ui/run/run_places.dart';
 import '../../ui/run/run_screen.dart';
 import '../app_screen.dart';
 import '../route_arguments.dart';
@@ -24,7 +26,9 @@ abstract final class RunRoutes {
   };
 
   /// The screen of the run of [route]: the runs repository of the diver's
-  /// data, the alerts of the frame, and the parts of milestone M6 (the timer
+  /// data, the alerts of the frame, the places where a run was left kept in
+  /// the settings of the phone (decision D65 (k): found again after the
+  /// application was stopped), and the parts of milestone M6 (the timer
   /// of a timed step and the table of a worksheet) on the same alerts and
   /// the same clock [now] (the clock of the phone; a test gives its own).
   static Widget runScreenOf(
@@ -37,6 +41,7 @@ abstract final class RunRoutes {
       runId: route.runId,
       focusStepKey: route.focusStepKey,
       runs: context.read<DiverData>().runs,
+      places: SettingsRunPlaces(context.read<SettingsRepository>()),
       alerts: alerts,
       now: now,
       parts: M6RunRowParts(now: now, alerts: alerts),

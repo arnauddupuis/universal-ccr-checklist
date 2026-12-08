@@ -77,8 +77,8 @@ const int _shownDecimals = 2;
 /// The marker of a unit that follows the Metric or Imperial setting while
 /// the diver has not chosen the setting yet (REQUIREMENTS.md gives no
 /// default: "Units: a setting, Metric or Imperial."): see
-/// [unitsSettingNotChosen].
-const String unitsSettingQuestion = 'settings.measurementSystem';
+/// [unitsSettingNotChosen]. The key of the seam (decision D65 (f)).
+const String unitsSettingQuestion = unitsSettingNotChosenKey;
 
 /// The unit of a depth or a weight while the Metric or Imperial setting is
 /// not chosen: never a default. A number typed there is kept as its text
