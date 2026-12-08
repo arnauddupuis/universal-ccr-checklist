@@ -1,0 +1,817 @@
+// THE GATE TEST OF M7 for the closing of a run (task C of the trip build;
+// docs/step-7/reviews/m5/map-m7.md, W4): the three outcomes of a checklist,
+// completed, aborted and cancelled, driven through the screens of the
+// application (the run screen opened by RunRoutes.openRun, its big button,
+// the final confirmation, the menu of the bar and its dialogs) on the REAL
+// runs repository over a database file seeded from the SHIPPED files of
+// assets/checklists/ (the fixture of the tests of the runs repository,
+// test/data/repositories/runs_repository_support.dart). A Sidewinder run is
+// built answer by answer through the repository; what each outcome left is
+// read back through the repository and the layer.
+//
+// No limit, level, duration or text of a sheet is typed here: whether a
+// view has a critical warning, what stops a completion and what a closing
+// records are read from the repository; the texts are the keys of the
+// application, whose English the tests of task C hold against the shipped
+// application texts (test/ui/run_closing/closing_texts_test.dart).
+//
+// TEST FIXTURES, INVENTED (named so where they are written): the readings
+// and texts typed, the reasons, the starts of a timer; and what
+// runs_repository_support.dart names as invented (the unit, its cells, the
+// day of the run). One part runs on the INVENTED views of
+// test/ui/run/run_fixtures.dart, because no shipped file has a limit
+// decided in part (test/data/repositories/runs_repository_at_least_test.dart
+// says so): an "at least" below critical.
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:universal_ccr_checklist/data/db/local_database.dart' as db;
+import 'package:universal_ccr_checklist/data/format/format_model.dart';
+import 'package:universal_ccr_checklist/data/repositories/database_runs_repository.dart';
+import 'package:universal_ccr_checklist/data/repositories/runs_repository.dart';
+import 'package:universal_ccr_checklist/navigation/routes/run_routes.dart';
+import 'package:universal_ccr_checklist/ui/home/home_screen.dart';
+import 'package:universal_ccr_checklist/ui/run/run_screen.dart';
+import 'package:universal_ccr_checklist/ui/run_closing/abort_dialog.dart';
+import 'package:universal_ccr_checklist/ui/run_closing/cancel_dialog.dart';
+import 'package:universal_ccr_checklist/ui/run_closing/completed_screen.dart';
+import 'package:universal_ccr_checklist/ui/run_closing/confirmation_screen.dart';
+import 'package:universal_ccr_checklist/ui/run_closing/running_timers_dialog.dart';
+import 'package:universal_ccr_checklist/ui/units/unit_screen.dart';
+
+import '../data/repositories/runs_repository_support.dart';
+import '../support/app_fixtures.dart';
+import '../ui/run_closing/closing_fixtures.dart'
+    show
+        FakeTimerAlerts,
+        completableView,
+        en,
+        fakeRunsWith,
+        fixtureWarning,
+        startOnRun,
+        touchBigButton;
+
+// ------------------------------------------- the sentences of REQUIREMENTS.md
+
+/// CHK-10, REQUIREMENTS.md line 171.
+const String chk10 =
+    'When the diver is done, before marking the checklist as complete, we '
+    'need to have a big button that forces the question "Are you certain '
+    'that you correctly checked everything (need I remind you that your life '
+    'depends on it)?". When the user clicks it, we mark the checklist as '
+    'completed.';
+
+/// CHK-11, REQUIREMENTS.md line 172.
+const String chk11 =
+    'When the checklist is validated, we show these 2 lines, for every CCR: '
+    '"Always perform a bubble check." and "Always know your PO2!".';
+
+/// CHK-12, REQUIREMENTS.md line 173.
+const String chk12 =
+    'A checklist can also end with an "Aborted / Do not dive" outcome.';
+
+/// CHK-33, line 173.
+const String chk33 = 'The diver can abort at any moment.';
+
+/// CHK-34, line 173.
+const String chk34 =
+    'A second confirmation is a must have, to avoid aborting by mistake';
+
+/// CHK-35, line 173.
+const String chk35 = 'a reason can be given (optional).';
+
+/// CHK-39, line 173.
+const String chk39 = 'The two lines above are not shown after an abort.';
+
+/// CHK-13, line 174.
+const String chk13 =
+    'When a checklist has a critical warning, the final confirmation says so '
+    'and offers "Aborted / Do not dive" first. The application still never '
+    'blocks: the diver can complete the checklist.';
+
+/// FIELD-07, line 89.
+const String field07 =
+    'When a checklist has a critical warning, the final confirmation says so '
+    'and offers "Aborted / Do not dive" first';
+
+/// CHK-22, line 168.
+const String chk22 =
+    'It can simply be cancelled, for example when it was started by mistake';
+
+/// CHK-23, line 168.
+const String chk23 =
+    'a cancelled checklist is not recorded, and so it is not in the '
+    'statistics.';
+
+/// CHK-24, line 168.
+const String chk24 = 'Cancelling asks for a confirmation';
+
+/// CHK-25, line 168.
+const String chk25 =
+    'is possible at any moment before the checklist is completed.';
+
+/// FIELD-30, line 84.
+const String field30 =
+    'a checklist cannot be completed while a mandatory value is missing.';
+
+/// FIELD-59, line 84 (the part these screens prove: an optional step left
+/// unticked with its mandatory value empty does not stop the completion).
+const String field59 =
+    'A mandatory value of an optional step is needed only when the step is '
+    'ticked.';
+
+/// FIELD-36, line 86.
+const String field36 =
+    'An optional step left unanswered when the checklist is completed is '
+    'recorded as skipped.';
+
+/// FIELD-46, line 93.
+const String field46 =
+    'A pre-breathe left unticked appears in the record as skipped';
+
+/// Arnaud's answer to Q24 of docs/content/app-texts.md, which fixes the two
+/// touches: the first opens the final confirmation, the second completes.
+const String answerQ24 = '- Arnaud: "Yes." (chat, 2026-12-05)';
+
+// ------------------------------------------------------------ the harness
+
+/// The data of the application with the REAL runs repository [real].
+final class _RealData extends FixedApplicationData {
+  _RealData(this.real);
+
+  final RunsRepository real;
+
+  @override
+  Future<RunsRepository> runs() async => real;
+}
+
+/// The real repository of [fx], counting its completions.
+final class _Counting extends DatabaseRunsRepository {
+  _Counting(RunsFixture fx) : super(database: fx.store, content: fx.content);
+
+  int completions = 0;
+
+  @override
+  Future<CompleteOutcome> complete(int runId) {
+    completions++;
+    return super.complete(runId);
+  }
+}
+
+/// Lets the database answer: real time passes between the frames until
+/// [until] holds (or for a number of frames).
+Future<void> _settle(WidgetTester tester, {bool Function()? until}) async {
+  for (var i = 0; i < 300; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 10)),
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+    if (until == null ? i >= 15 : until()) return;
+  }
+}
+
+/// Touches [finder], brought into view first, and lets the database answer
+/// until [until] holds.
+Future<void> _touch(
+  WidgetTester tester,
+  Finder finder, {
+  bool Function()? until,
+}) async {
+  await tester.ensureVisible(finder);
+  await tester.pump();
+  await tester.tap(finder);
+  await _settle(tester, until: until);
+}
+
+/// Opens the menu of the bar of the run screen, and waits until its item
+/// [item] is shown (the menu reads the run first, through the database).
+Future<void> _openMenu(WidgetTester tester, Key item) async {
+  await tester.tap(find.byKey(const Key('closingMenu')));
+  await tester.pump();
+  await _settle(tester, until: () => find.byKey(item).evaluate().isNotEmpty);
+  expect(find.byKey(item), findsOneWidget);
+  // The menu opens with an animation: its items take a touch once it ends.
+  for (var i = 0; i < 10; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+bool _shown(Type type) => find.byType(type).evaluate().isNotEmpty;
+
+/// A database seeded from the shipped files, the Metric setting chosen
+/// (the weight of R24 is a required value: decision D65 (f)), a Sidewinder
+/// run started on it; the application started on the real repository,
+/// with its run screen opened through RunRoutes.openRun.
+Future<(RunsFixture, _Counting, int, FakeTimerAlerts)> _run(
+  WidgetTester tester, {
+  Future<void> Function(RunsFixture fx, int id)? answer,
+}) async {
+  final fx = (await tester.runAsync(RunsFixture.open))!;
+  await tester.runAsync(
+    () => fx.store.setMeasurementSystem(db.MeasurementSystem.metric),
+  );
+  final id = (await tester.runAsync(fx.start))!;
+  if (answer != null) await tester.runAsync(() => answer(fx, id));
+  addTearDown(() async {
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.runAsync(fx.store.close);
+  });
+  final runs = _Counting(fx);
+  final alerts = FakeTimerAlerts();
+  await startApp(
+    tester,
+    storeWithDisclaimerSkipped(),
+    data: _RealData(runs),
+    clock: () => DateTime(2026, 12, 7, 10),
+    timerAlerts: alerts,
+    settle: false,
+  );
+  unawaited(
+    RunRoutes.openRun(
+      tester.element(find.byType(HomeScreen, skipOffstage: false)),
+      id,
+    ),
+  );
+  await _settle(
+    tester,
+    until: () => find.byKey(const Key('closingComplete')).evaluate().isNotEmpty,
+  );
+  return (fx, runs, id, alerts);
+}
+
+/// What [ask] gives, asked in the zone of the test while the database
+/// answers between the frames (a read of the real zone would wait behind
+/// the reads of the screens: test/ui/run/run_join_on_data_test.dart).
+Future<T> _ask<T>(WidgetTester tester, Future<T> Function() ask) async {
+  T? got;
+  var done = false;
+  unawaited(
+    ask().then((value) {
+      got = value;
+      done = true;
+    }),
+  );
+  await _settle(tester, until: () => done);
+  expect(done, isTrue);
+  return got as T;
+}
+
+/// The run [id], read through the repository.
+Future<RunRead> _read(WidgetTester tester, RunsFixture fx, int id) =>
+    _ask(tester, () => fx.runs.run(id));
+
+Future<RunView> _view(WidgetTester tester, RunsFixture fx, int id) async =>
+    ((await _read(tester, fx, id)) as RunOpened).view;
+
+/// The state of the run [id] as the repository reads it.
+Future<RunState> _state(WidgetTester tester, RunsFixture fx, int id) async =>
+    switch (await _read(tester, fx, id)) {
+      RunOpened(:final view) => view.head.state,
+      final other => fail('not opened: $other'),
+    };
+
+/// TEST FIXTURE, INVENTED: a reading in air.
+final ExactDecimal _air = ExactDecimal.parse('10.5');
+
+/// TEST FIXTURE, INVENTED: a reading in oxygen.
+final ExactDecimal _oxygen = ExactDecimal.parse('47.2');
+
+/// TEST FIXTURE, INVENTED: a number typed in every other number field.
+final ExactDecimal _number = ExactDecimal.parse('3');
+
+/// Passes every mandatory step of the run [id] but those of [fail] (failed
+/// instead), and types every value that then stops its completion
+/// (INVENTED numbers and texts); the optional steps stay unanswered.
+Future<void> _fill(
+  RunsFixture fx,
+  int id, {
+  Set<String> fail = const {},
+}) async {
+  var view = await fx.view(id);
+  for (final row in view.rows) {
+    if (row.step?.tick == const Known(Tick.mandatory)) {
+      final state = fail.contains(row.key)
+          ? AnswerState.failed
+          : AnswerState.passed;
+      expect(await fx.runs.saveStepState(id, row.key, state), const Saved());
+    }
+  }
+  view = await fx.view(id);
+  for (final row in view.rows) {
+    final missing = [
+      for (final value in row.values)
+        for (final slot in value.slots)
+          if (slot.blocksCompletion && slot.target != null)
+            (slot.target!, value.spec.unit, value.type),
+      for (final sheet in row.worksheets)
+        for (final line in sheet.lines)
+          for (final (i, cell) in line.cells.indexed)
+            if (cell case RunWorksheetTyped(:final slot, atThisRow: true)
+                when slot.blocksCompletion && slot.target != null)
+              (slot.target!, sheet.columns[i].spec.unit, null),
+    ];
+    for (final (target, unit, type) in missing) {
+      final SaveOutcome saved;
+      if (type == const Known(ValueType.text)) {
+        saved = await fx.runs.saveText(id, target, 'Invented text');
+      } else {
+        saved = await fx.runs.saveNumber(
+          id,
+          target,
+          number: switch (target.valueKey) {
+            c1 => _air,
+            c3 => _oxygen,
+            _ => _number,
+          },
+          typedText: null,
+          typedIn: unit,
+        );
+      }
+      expect(saved, const Saved(), reason: '$target');
+    }
+  }
+  expect((await fx.view(id)).blockers, isEmpty);
+}
+
+/// The warning boxes that the final confirmation draws: a warning at its
+/// level or "at least" it (a "not judged" is not recorded).
+int _warningBoxes(RunView view) => [
+  for (final row in view.rows) ...[
+    ...row.judgements,
+    ...?row.timed?.judgements,
+    for (final value in row.values)
+      for (final slot in value.slots) ...slot.judgements,
+    for (final sheet in row.worksheets)
+      for (final line in sheet.lines)
+        for (final cell in line.cells)
+          if (cell case RunWorksheetTyped(:final slot, atThisRow: true))
+            ...slot.judgements,
+  ],
+  ...view.unplaced,
+].where((j) => j is! RunNotJudged).length;
+
+/// The row R13 of the shipped Sidewinder list (an identifier of the sheet,
+/// docs/step-7/views/sidewinder.view.md: a mandatory step with a required
+/// value, V8).
+const String r13 = 'sidewinder.R13';
+
+const Key _big = Key('closingCompleteConfirm');
+const Key _abortOpen = Key('closingAbortOpen');
+
+void main() {
+  test('the sentences quoted here are in REQUIREMENTS.md and in the sheet of '
+      "the application's texts, word for word; W8 (line 171 still says one "
+      'click) is open', () {
+    for (final sentence in [
+      chk10,
+      chk11,
+      chk12,
+      chk33,
+      chk34,
+      chk35,
+      chk39,
+      chk13,
+      field07,
+      chk22,
+      chk23,
+      chk24,
+      chk25,
+      field30,
+      field59,
+      field36,
+      field46,
+    ]) {
+      expectQuoted(sentence);
+    }
+    expect(
+      File('docs/content/app-texts.md').readAsStringSync(),
+      contains('### Q24'),
+    );
+    expect(
+      File('docs/content/app-texts.md').readAsStringSync(),
+      contains(answerQ24),
+    );
+    expect(
+      File('docs/step-7/questions-for-arnaud.md').readAsStringSync(),
+      contains('**W8. Line 171 of REQUIREMENTS.md and the two touches.**'),
+    );
+  });
+
+  testWidgets('CHK-10, REQUIREMENTS.md line 171: "$chk10" Built as '
+      'Arnaud\'s "Yes." to Q24 (docs/content/app-texts.md): TWO touches, never '
+      'one; W8 is open (line 171 still says one click). The first touch '
+      'opens the final confirmation and records nothing; the second '
+      'completes, ONCE for a double touch. CHK-11, line 172: "$chk11" shown '
+      'after the completion. FIELD-36, line 86: "$field36", FIELD-46, line '
+      '93: "$field46", and FIELD-59 (the part of the screens), line 84: '
+      '"$field59": the optional steps left unanswered, R15 with its mandatory '
+      'value empty and the pre-breathe R46 among them, are listed as skipped '
+      'and recorded as skipped. The warnings listed are counted once and are '
+      'the rows the completion records', (tester) async {
+    final (fx, runs, id, alerts) = await _run(tester, answer: _fill);
+    final before = await _view(tester, fx, id);
+    expect(before.hasCriticalWarning, isFalse, reason: 'the normal variant');
+    expect(before.skippedAtCompletion, containsAll([r15, r46]));
+
+    // The first touch: the confirmation, nothing recorded.
+    await _touch(
+      tester,
+      find.byKey(const Key('closingComplete')),
+      until: () => find.byKey(_big).evaluate().isNotEmpty,
+    );
+    expect(find.byType(RunConfirmationScreen), findsOneWidget);
+    expect(await _state(tester, fx, id), RunState.inProgress);
+    expect(runs.completions, 0);
+    expect(alerts.calls, contains('cancelAll'));
+    expect(find.byKey(const Key('closingCritical')), findsNothing);
+    for (final key in before.skippedAtCompletion) {
+      expect(find.byKey(ValueKey('closingSkipped.$key')), findsOneWidget);
+    }
+    final shownWarnings = find
+        .byWidgetPredicate(
+          (w) =>
+              w.key is ValueKey<String> &&
+              (w.key! as ValueKey<String>).value.startsWith('closingWarning.'),
+        )
+        .evaluate()
+        .length;
+    expect(shownWarnings, _warningBoxes(before));
+
+    // The second touch, twice at once: one completion.
+    final big = find.byKey(_big);
+    await tester.ensureVisible(big);
+    await tester.pump();
+    await tester.tap(big);
+    await tester.pump();
+    await tester.tap(big, warnIfMissed: false);
+    await _settle(
+      tester,
+      until: () => find.text(en.closingBubbleCheck).evaluate().isNotEmpty,
+    );
+    expect(runs.completions, 1);
+    expect(find.text(en.closingBubbleCheck), findsOneWidget);
+    expect(find.text(en.closingKnowYourPo2), findsOneWidget);
+
+    final record = switch (await _ask(tester, () => fx.runs.record(id))) {
+      RecordOpened(:final record) => record,
+      final other => fail('$other'),
+    };
+    expect(record.view.head.state, RunState.completed);
+    for (final key in before.skippedAtCompletion) {
+      expect(
+        record.view.rows.singleWhere((r) => r.key == key).step!.state,
+        AnswerState.skipped,
+        reason: key,
+      );
+    }
+    final recorded = await _ask(tester, () => fx.store.warningsOf(id));
+    expect(recorded.length, shownWarnings);
+  });
+
+  testWidgets('CHK-13, line 174: "$chk13" and FIELD-07, line 89: '
+      '"$field07": a failed mandatory step (a critical warning that the '
+      'completion records, as the view says): the confirmation says so, '
+      'TX7 first and prominent, the big button second; and the completion '
+      'is still possible', (tester) async {
+    final (fx, runs, id, _) = await _run(
+      tester,
+      answer: (fx, id) => _fill(fx, id, fail: {r8}),
+    );
+    expect((await _view(tester, fx, id)).hasCriticalWarning, isTrue);
+    await _touch(
+      tester,
+      find.byKey(const Key('closingComplete')),
+      until: () => find.byKey(_big).evaluate().isNotEmpty,
+    );
+    expect(find.byKey(const Key('closingCritical')), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.byKey(_abortOpen)).dy,
+      lessThan(tester.getTopLeft(find.byKey(_big)).dy),
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(_abortOpen),
+        matching: find.byType(FilledButton),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(_big),
+        matching: find.byType(FilledButton),
+      ),
+      findsNothing,
+    );
+    await _touch(
+      tester,
+      find.byKey(_big),
+      until: () => _shown(RunCompletedScreen),
+    );
+    expect(runs.completions, 1);
+    expect(await _state(tester, fx, id), RunState.completed);
+  });
+
+  testWidgets('FIELD-07 and CHK-13 (their other half, on the INVENTED views): '
+      'an "at least" below critical does not put TX7 first', (tester) async {
+    await startOnRun(
+      tester,
+      fakeRunsWith(
+        completableView(
+          judged: {
+            'fixture.R8': [
+              RunWarningAtLeast(
+                fixtureWarning(WarningLevel.warning),
+                mayBeHigher: const [WaitsFor('fixture.Q1')],
+              ),
+            ],
+          },
+        ),
+      ),
+    );
+    await touchBigButton(tester);
+    expect(find.byKey(const Key('closingCritical')), findsNothing);
+    expect(
+      tester.getTopLeft(find.byKey(_big)).dy,
+      lessThan(tester.getTopLeft(find.byKey(_abortOpen)).dy),
+    );
+  });
+
+  testWidgets('FIELD-30 (the part of the screens), line 84: "$field30" and '
+      'decision D63 (a): a failed MANDATORY step whose mandatory value is '
+      'missing stops the completion; every blocker is listed with its place, '
+      'the big button is replaced by one sentence, nothing is written', (
+    tester,
+  ) async {
+    final (fx, runs, id, _) = await _run(
+      tester,
+      answer: (fx, id) async {
+        await fx.runs.saveStepState(id, r13, AnswerState.failed);
+      },
+    );
+    final view = await _view(tester, fx, id);
+    expect(
+      view.blockers,
+      contains(
+        isA<RunBlocker>()
+            .having((b) => b.stepKey, 'step', r13)
+            .having((b) => b.kind, 'kind', RunBlockerKind.valueMissing),
+      ),
+    );
+    await _touch(
+      tester,
+      find.byKey(const Key('closingComplete')),
+      until: () => _shown(RunConfirmationScreen),
+    );
+    await _settle(tester);
+    for (var i = 0; i < view.blockers.length; i++) {
+      expect(
+        find.byKey(ValueKey('closingBlocker.$i'), skipOffstage: false),
+        findsOneWidget,
+      );
+    }
+    final r13Row = view.rows.singleWhere((r) => r.key == r13);
+    expect(
+      find.textContaining(
+        en.closingStepLine('${r13Row.number}', ''),
+        skipOffstage: false,
+      ),
+      findsWidgets,
+    );
+    expect(find.byKey(_big), findsNothing);
+    expect(find.text(en.closingBlockersSentence), findsOneWidget);
+    expect(runs.completions, 0);
+    expect(await _state(tester, fx, id), RunState.inProgress);
+  });
+
+  testWidgets('CHK-12, line 173: "$chk12"; CHK-33: "$chk33" (on a run just '
+      'started, nothing answered); CHK-34: "$chk34" (from the bar, TX14 then '
+      'TX18); CHK-35: "$chk35" (with a reason, kept); CHK-39: "$chk39". The '
+      'abort is written after beforeClosing: a timer running at the abort is '
+      'recorded while the run is in progress, then the alerts are taken '
+      'off', (tester) async {
+    final (fx, _, id, alerts) = await _run(
+      tester,
+      answer: (fx, id) async {
+        // INVENTED: the timer of R35 started five seconds ago.
+        await fx.runs.saveTimer(
+          id,
+          r35,
+          startedAt: DateTime.now().toUtc().subtract(
+            const Duration(seconds: 5),
+          ),
+          held: null,
+        );
+      },
+    );
+    await _openMenu(tester, const Key('closingMenuAbort'));
+    await _touch(
+      tester,
+      find.byKey(const Key('closingMenuAbort')),
+      until: () => _shown(AbortDialog),
+    );
+    // INVENTED: the reason.
+    const reason = 'Invented reason: a hose is cut';
+    await tester.enterText(find.byKey(const Key('closingAbortReason')), reason);
+    await _touch(
+      tester,
+      find.byKey(const Key('closingAbortConfirm')),
+      until: () => _shown(UnitScreen),
+    );
+    final read = await _read(tester, fx, id);
+    final view = (read as RunOpened).view;
+    expect(view.head.state, RunState.aborted);
+    expect(view.head.abortReason, reason);
+    expect(
+      view.rows.singleWhere((r) => r.key == r35).timed!.record.held,
+      isNotNull,
+      reason: 'the timer was saved before the abort closed the run',
+    );
+    expect(alerts.calls.last, 'cancelAll');
+    expect(find.text(en.closingBubbleCheck), findsNothing);
+    expect(find.text(en.closingKnowYourPo2), findsNothing);
+  });
+
+  testWidgets('CHK-12 and CHK-34 from the final confirmation (TX7 opens the '
+      'same second confirmation, present behaviour, not decided (Q26)); '
+      'CHK-35: "$chk35" with no reason given, none is stored; CHK-39: '
+      '"$chk39"', (tester) async {
+    final (fx, _, id, _) = await _run(tester);
+    await _touch(
+      tester,
+      find.byKey(const Key('closingComplete')),
+      until: () => find.byKey(_abortOpen).evaluate().isNotEmpty,
+    );
+    await _touch(
+      tester,
+      find.byKey(_abortOpen),
+      until: () => _shown(AbortDialog),
+    );
+    await _touch(
+      tester,
+      find.byKey(const Key('closingAbortConfirm')),
+      until: () => _shown(UnitScreen),
+    );
+    final view = await _view(tester, fx, id);
+    expect(view.head.state, RunState.aborted);
+    expect(view.head.abortReason, isNull);
+    expect(find.text(en.closingBubbleCheck), findsNothing);
+  });
+
+  testWidgets('CHK-35 (an abort is never stopped by its reason: '
+      'docs/HANDOFF.md, "Kept for later from M2"): a reason the database '
+      'cannot store is left out, the run IS aborted, and the dialog says '
+      'both', (tester) async {
+    final (fx, _, id, _) = await _run(tester);
+    await _openMenu(tester, const Key('closingMenuAbort'));
+    await _touch(
+      tester,
+      find.byKey(const Key('closingMenuAbort')),
+      until: () => _shown(AbortDialog),
+    );
+    // INVENTED: a reason that starts with a byte order mark, U+FEFF,
+    // which the database cannot store as typed (lib/data/db/
+    // drift_local_database.dart; a text with half of a character cannot
+    // even be drawn by the field).
+    await tester.enterText(
+      find.byKey(const Key('closingAbortReason')),
+      '\uFEFFInvented reason',
+    );
+    await _touch(
+      tester,
+      find.byKey(const Key('closingAbortConfirm')),
+      until: () =>
+          find.text(en.closingAbortedReasonNotKept).evaluate().isNotEmpty,
+    );
+    expect(find.text(en.closingAbortedReasonNotKept), findsOneWidget);
+    final view = await _view(tester, fx, id);
+    expect(view.head.state, RunState.aborted);
+    expect(view.head.abortReason, isNull);
+  });
+
+  testWidgets('back, a touch outside and the done key complete and abort '
+      'nothing (rules R4.5, R4.8)', (tester) async {
+    final (fx, runs, id, _) = await _run(tester, answer: _fill);
+    await _touch(
+      tester,
+      find.byKey(const Key('closingComplete')),
+      until: () => find.byKey(_big).evaluate().isNotEmpty,
+    );
+    await tester.binding.handlePopRoute();
+    await _settle(tester, until: () => !_shown(RunConfirmationScreen));
+    expect(find.byType(RunScreen), findsOneWidget);
+    await _openMenu(tester, const Key('closingMenuAbort'));
+    await _touch(
+      tester,
+      find.byKey(const Key('closingMenuAbort')),
+      until: () => _shown(AbortDialog),
+    );
+    await tester.tapAt(const Offset(4, 4));
+    await _settle(tester);
+    await tester.enterText(
+      find.byKey(const Key('closingAbortReason')),
+      'Invented reason',
+    );
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await _settle(tester);
+    expect(find.byType(AbortDialog), findsOneWidget);
+    expect(runs.completions, 0);
+    expect(await _state(tester, fx, id), RunState.inProgress);
+  });
+
+  testWidgets('beforeClosing is awaited before the confirmation reads the '
+      'run (decision D66 (a)): a timer running at the first touch is named; '
+      '"Stop the timer and continue" saves its time held, and the '
+      'confirmation then shows what the rules say of it; the alerts are '
+      'taken off after', (tester) async {
+    final (fx, _, id, alerts) = await _run(
+      tester,
+      answer: (fx, id) async {
+        // INVENTED: the timer of R35 started five seconds ago.
+        await fx.runs.saveTimer(
+          id,
+          r35,
+          startedAt: DateTime.now().toUtc().subtract(
+            const Duration(seconds: 5),
+          ),
+          held: null,
+        );
+      },
+    );
+    await _touch(
+      tester,
+      find.byKey(const Key('closingComplete')),
+      until: () => _shown(RunningTimersDialog),
+    );
+    expect(
+      (await _view(
+        tester,
+        fx,
+        id,
+      )).rows.singleWhere((r) => r.key == r35).timed!.record.held,
+      isNull,
+      reason: 'nothing is stopped before the choice',
+    );
+    alerts.calls.clear();
+    await _touch(
+      tester,
+      find.byKey(const Key('closingTimersStop')),
+      until: () => _shown(RunConfirmationScreen),
+    );
+    await _settle(tester);
+    final view = await _view(tester, fx, id);
+    final timed = view.rows.singleWhere((r) => r.key == r35).timed!;
+    expect(timed.record.held, isNotNull);
+    expect(alerts.calls, contains('cancelAll'));
+    // What the rules say of the timer stopped short is on the confirmation.
+    for (var i = 0; i < timed.judgements.length; i++) {
+      expect(
+        find.byKey(ValueKey('closingWarning.$i'), skipOffstage: false),
+        findsOneWidget,
+      );
+    }
+    expect(timed.judgements, isNotEmpty);
+  });
+
+  testWidgets('CHK-22, line 168: "$chk22"; CHK-24: "$chk24"; CHK-23: '
+      '"$chk23"; CHK-25: "$chk25" (here after answers and after the final '
+      'confirmation was opened and left): the run is gone and absent from '
+      'the summaries of its unit; the alerts taken off; the home screen', (
+    tester,
+  ) async {
+    final (fx, _, id, alerts) = await _run(
+      tester,
+      answer: (fx, id) async {
+        await fx.runs.saveStepState(id, r8, AnswerState.passed);
+      },
+    );
+    await _touch(
+      tester,
+      find.byKey(const Key('closingComplete')),
+      until: () => _shown(RunConfirmationScreen),
+    );
+    await tester.binding.handlePopRoute();
+    await _settle(tester, until: () => !_shown(RunConfirmationScreen));
+    await _openMenu(tester, const Key('closingMenuCancel'));
+    await _touch(
+      tester,
+      find.byKey(const Key('closingMenuCancel')),
+      until: () => _shown(CancelDialog),
+    );
+    expect(find.text(en.closingCancelTitle), findsOneWidget);
+    expect(await _read(tester, fx, id), isA<RunOpened>());
+    alerts.calls.clear();
+    await _touch(
+      tester,
+      find.byKey(const Key('closingCancelConfirm')),
+      until: () => !_shown(RunScreen),
+    );
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(await _read(tester, fx, id), const RunGone());
+    final summaries = await _ask(tester, () => fx.runs.summaries(fx.unitId));
+    expect(summaries, isNotNull);
+    expect(summaries!.where((s) => s.head.runId == id), isEmpty);
+    expect(alerts.calls, ['cancelAll']);
+  });
+}

@@ -1,8 +1,8 @@
 // The seams of the run screen (task Z of the trip build): the slot of the
-// parts of M6 gives no part until they exist, the closing stubs draw
-// nothing, the plain alerts say that the phone will not alert and do
-// nothing, the clock gives the phone's time, and the route of a run is
-// compared by what it holds. INVENTED values only; no test here proves a
+// parts of M6 gives no part until they exist, the closing controls call
+// nothing by being drawn, the plain alerts say that the phone will not
+// alert and do nothing, the clock gives the phone's time, and the route of
+// a run is compared by what it holds. INVENTED values only; no test here proves a
 // requirement: tasks S, P, A, C and G draw what these hold.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -41,23 +41,6 @@ final class _Writes implements RunRowWrites {
 /// TEST FIXTURE: a number field that only shows that it was built.
 Widget _numberField(BuildContext context, RunNumberFieldRequest request) =>
     Text(request.label);
-
-/// Pumps [widget] alone and checks that it draws nothing: no size, no text,
-/// nothing a screen reader reads, nothing to touch.
-Future<void> _drawsNothing(WidgetTester tester, Widget widget) async {
-  final semantics = tester.ensureSemantics();
-  await tester.pumpWidget(
-    Directionality(
-      textDirection: TextDirection.ltr,
-      child: Center(child: widget),
-    ),
-  );
-  expect(tester.getSize(find.byWidget(widget)), Size.zero);
-  expect(find.byType(Text), findsNothing);
-  expect(find.byType(GestureDetector), findsNothing);
-  expect(tester.getSemantics(find.byWidget(widget)), matchesSemantics());
-  semantics.dispose();
-}
 
 void main() {
   final view = fixtureRunView();
@@ -109,18 +92,26 @@ void main() {
     expect(part.keepGoing.byStep, isEmpty);
   });
 
-  testWidgets('the closing stubs draw nothing and close nothing until task C '
-      'draws them', (tester) async {
+  testWidgets('the closing controls, drawn by task C, call nothing by being '
+      'drawn: beforeClosing is called only by a touch', (tester) async {
     var before = 0;
     Future<void> beforeClosing() async => before++;
-    await _drawsNothing(
-      tester,
-      CompleteButton(runId: 7, beforeClosing: beforeClosing),
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppThemes.light,
+        localizationsDelegates: applicationLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          appBar: AppBar(
+            actions: [RunClosingMenu(runId: 7, beforeClosing: beforeClosing)],
+          ),
+          body: CompleteButton(runId: 7, beforeClosing: beforeClosing),
+        ),
+      ),
     );
-    await _drawsNothing(
-      tester,
-      RunClosingMenu(runId: 7, beforeClosing: beforeClosing),
-    );
+    final en = lookupAppLocalizations(const Locale('en'));
+    expect(find.text(en.closingQuestion), findsOneWidget);
+    expect(find.byTooltip(en.closingMenu), findsOneWidget);
     expect(before, 0);
   });
 

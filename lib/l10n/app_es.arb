@@ -2427,5 +2427,241 @@
   "runNotesLabel": "Notas libres",
   "@runNotesLabel": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingQuestion": "¿Está seguro de haberlo comprobado todo correctamente (debo recordarle que su vida depende de ello)?",
+  "@closingQuestion": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). The English is TX4 of docs/content/app-texts.md."
+  },
+  "closingBubbleCheck": "Haga siempre una comprobación de burbujas.",
+  "@closingBubbleCheck": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). The English is TX5 of docs/content/app-texts.md."
+  },
+  "closingKnowYourPo2": "¡Conozca siempre su PO2!",
+  "@closingKnowYourPo2": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). The English is TX6 of docs/content/app-texts.md."
+  },
+  "closingAbortedOutcome": "Abortada / No bucear",
+  "@closingAbortedOutcome": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). The English is TX7 of docs/content/app-texts.md."
+  },
+  "closingAbortAction": "Abortar / No bucear",
+  "@closingAbortAction": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). The English is TX14 of docs/content/app-texts.md."
+  },
+  "closingAbortTitle": "¿Abortar esta lista de comprobación?",
+  "@closingAbortTitle": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). The English is TX15 of docs/content/app-texts.md."
+  },
+  "closingAbortLine": "Se registra como «Abortada / No bucear» y ya no se puede cambiar.",
+  "@closingAbortLine": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). The English is TX16 of docs/content/app-texts.md."
+  },
+  "closingAbortReason": "Motivo (opcional)",
+  "@closingAbortReason": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). The English is TX17 of docs/content/app-texts.md."
+  },
+  "closingAbortConfirm": "Abortar / No bucear",
+  "@closingAbortConfirm": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). The English is TX18 of docs/content/app-texts.md."
+  },
+  "closingAbortBack": "Volver a la lista de comprobación",
+  "@closingAbortBack": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). The English is TX19 of docs/content/app-texts.md."
+  },
+  "closingMenu": "Abortar o cancelar esta lista de comprobación",
+  "@closingMenu": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingCancelAction": "Cancelar la lista de comprobación",
+  "@closingCancelAction": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingCancelTitle": "¿Cancelar esta lista de comprobación?",
+  "@closingCancelTitle": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingCancelLine": "Se borra y no se registra.",
+  "@closingCancelLine": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingCancelConfirm": "Cancelar la lista de comprobación",
+  "@closingCancelConfirm": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingCancelBack": "Volver a la lista de comprobación",
+  "@closingCancelBack": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingConfirmTitle": "Confirmación final",
+  "@closingConfirmTitle": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingLoading": "Leyendo la lista de comprobación…",
+  "@closingLoading": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingReadFailed": "No se pudo leer la lista de comprobación.",
+  "@closingReadFailed": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingGone": "Esta lista de comprobación ya no existe: se canceló.",
+  "@closingGone": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingGoHome": "Ir a la pantalla de inicio",
+  "@closingGoHome": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingGoToUnit": "Ir a la unidad",
+  "@closingGoToUnit": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingCompletedOutcome": "Completada",
+  "@closingCompletedOutcome": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingAlreadyClosed": "Esta lista de comprobación ya está cerrada: {outcome}.",
+  "@closingAlreadyClosed": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingUnitLine": "Unidad: {unit}",
+  "@closingUnitLine": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingHasCritical": "Esta lista de comprobación tiene un aviso crítico.",
+  "@closingHasCritical": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingBlockersHeading": "Lo que impide completarla",
+  "@closingBlockersHeading": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingBlockersSentence": "La lista de comprobación no se puede completar hasta que se respondan estos puntos.",
+  "@closingBlockersSentence": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingStepLine": "Paso {number}: {text}",
+  "@closingStepLine": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingBlockerNotAnswered": "Sin respuesta: este paso no es opcional.",
+  "@closingBlockerNotAnswered": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingBlockerSkipped": "Omitido, pero este paso no es opcional.",
+  "@closingBlockerSkipped": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingBlockerMissing": "Falta: {value}.",
+  "@closingBlockerMissing": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingBlockerMissingCell": "Falta: célula {position}, {value}.",
+  "@closingBlockerMissingCell": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingBlockerMissingCellNoLabel": "Falta: el valor de la célula {position}.",
+  "@closingBlockerMissingCellNoLabel": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingBlockerMissingNoLabel": "Falta: el valor de este paso.",
+  "@closingBlockerMissingNoLabel": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingBlockerNotDecided": "{why} Impide completarla hasta que se decida.",
+  "@closingBlockerNotDecided": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingWarningsHeading": "Avisos que se registrarán",
+  "@closingWarningsHeading": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingFailedHeading": "Pasos fallidos",
+  "@closingFailedHeading": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingSkippedHeading": "Pasos omitidos",
+  "@closingSkippedHeading": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingSkippedNote": "Un paso opcional sin respuesta se registra como omitido.",
+  "@closingSkippedNote": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingNone": "Ninguno.",
+  "@closingNone": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingWholeChecklist": "Toda la lista de comprobación",
+  "@closingWholeChecklist": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingAtCell": "Célula {position}: {text}",
+  "@closingAtCell": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingNoChangeAfter": "Una vez completada, ya no se puede cambiar.",
+  "@closingNoChangeAfter": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingWorking": "Guardando…",
+  "@closingWorking": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingNotSaved": "No se pudo guardar. No cambió nada.",
+  "@closingNotSaved": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingRefused": "No completada: algo impide completarla. No se guardó nada.",
+  "@closingRefused": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingNotJudged": "Esta lista de comprobación no se puede completar: no se pudo juzgar. Puede abortarla.",
+  "@closingNotJudged": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingUnreadable": "Esta lista de comprobación no se puede leer, así que no se puede completar. Puede abortarla.",
+  "@closingUnreadable": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingTimersNotSaved": "No se pudieron guardar los temporizadores, así que no se cerró nada. Inténtelo de nuevo.",
+  "@closingTimersNotSaved": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingTimersRunningTitle": "Hay un temporizador en marcha",
+  "@closingTimersRunningTitle": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingTimersRunningLine": "Una prueba detenida antes de su duración se registra como detenida.",
+  "@closingTimersRunningLine": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingTimersStop": "Detener el temporizador y continuar",
+  "@closingTimersStop": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingTimersBack": "Volver a la lista de comprobación",
+  "@closingTimersBack": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingAborted": "La lista de comprobación está abortada.",
+  "@closingAborted": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingAbortedReasonNotKept": "La lista de comprobación está abortada. No se pudo guardar el motivo.",
+  "@closingAbortedReasonNotKept": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingCompletedTitle": "Lista de comprobación completada",
+  "@closingCompletedTitle": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingNotCompleted": "Esta lista de comprobación no está completada.",
+  "@closingNotCompleted": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingDone": "Hecho",
+  "@closingDone": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   }
 }

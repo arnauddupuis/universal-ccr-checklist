@@ -22,6 +22,7 @@ import '../support/app_fixtures.dart';
 import '../support/home_fixtures.dart';
 import 'screen_cases/history_cases.dart';
 import 'screen_cases/run_cases.dart';
+import 'screen_cases/run_closing_cases.dart';
 import 'screen_cases/run_parts_cases.dart';
 import 'screen_cases/screen_case.dart';
 import 'screen_cases/settings_cases.dart';
@@ -62,6 +63,7 @@ final List<ScreenCase> _cases = [
   ...runCases,
   ...runPartsCases,
   ...historyCases,
+  ...runClosingCases,
 ];
 
 /// Asks the phone for [theme].

@@ -3132,5 +3132,290 @@
   "runNotesLabel": "Free notes",
   "@runNotesLabel": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (b). The free notes of a checklist (REQUIREMENTS.md, line 95: \"a checklist has a free notes field\")."
+  },
+  "closingQuestion": "Are you certain that you correctly checked everything (need I remind you that your life depends on it)?",
+  "@closingQuestion": {
+    "description": "Draft, not validated by Arnaud. The text TX4 of docs/content/app-texts.md, word for word as the shipped application texts file gives it (assets/checklists/app-texts.json; a test holds it). Shown (docs/content/app-texts.md, TX4): written on the big button at the end of the checklist and on the big button of the final confirmation, whose second touch completes (Q19, Q24); line 171 of REQUIREMENTS.md still says one click: asked in W8. Task C of the trip build."
+  },
+  "closingBubbleCheck": "Always perform a bubble check.",
+  "@closingBubbleCheck": {
+    "description": "Draft, not validated by Arnaud. The text TX5 of docs/content/app-texts.md, word for word as the shipped application texts file gives it (assets/checklists/app-texts.json; a test holds it). Shown (docs/content/app-texts.md, TX5): the first of the two closing lines, after a checklist run in the application is completed; never after an abort (REQUIREMENTS.md, lines 172 and 173). Task C of the trip build."
+  },
+  "closingKnowYourPo2": "Always know your PO2!",
+  "@closingKnowYourPo2": {
+    "description": "Draft, not validated by Arnaud. The text TX6 of docs/content/app-texts.md, word for word as the shipped application texts file gives it (assets/checklists/app-texts.json; a test holds it). Shown (docs/content/app-texts.md, TX6): the second of the two closing lines, after a checklist run in the application is completed; never after an abort (REQUIREMENTS.md, lines 172 and 173). Task C of the trip build."
+  },
+  "closingAbortedOutcome": "Aborted / Do not dive",
+  "@closingAbortedOutcome": {
+    "description": "Draft, not validated by Arnaud. The text TX7 of docs/content/app-texts.md, word for word as the shipped application texts file gives it (assets/checklists/app-texts.json; a test holds it). Shown (docs/content/app-texts.md, TX7): the button of the final confirmation that opens \"Abort this checklist?\" (Q23, Q24), first when the checklist has a critical warning (REQUIREMENTS.md, line 174); the name of the outcome (line 173). Q26 is open. Task C of the trip build."
+  },
+  "closingAbortAction": "Abort / Do not dive",
+  "@closingAbortAction": {
+    "description": "Draft, not validated by Arnaud. The text TX14 of docs/content/app-texts.md, word for word as the shipped application texts file gives it (assets/checklists/app-texts.json; a test holds it). Shown (docs/content/app-texts.md, TX14): the control that aborts a checklist, in the menu of the bar of the checklist, reachable during the whole checklist (Q18; REQUIREMENTS.md, line 173). Task C of the trip build."
+  },
+  "closingAbortTitle": "Abort this checklist?",
+  "@closingAbortTitle": {
+    "description": "Draft, not validated by Arnaud. The text TX15 of docs/content/app-texts.md, word for word as the shipped application texts file gives it (assets/checklists/app-texts.json; a test holds it). Shown (docs/content/app-texts.md, TX15): the title of the second confirmation of an abort, from the bar (TX14) and from the final confirmation (TX7) (Q18, Q23). Task C of the trip build."
+  },
+  "closingAbortLine": "It is recorded as \"Aborted / Do not dive\" and can no longer be changed.",
+  "@closingAbortLine": {
+    "description": "Draft, not validated by Arnaud. The text TX16 of docs/content/app-texts.md, word for word as the shipped application texts file gives it (assets/checklists/app-texts.json; a test holds it). Shown (docs/content/app-texts.md, TX16): the line under the title of the second confirmation of an abort (Q18). Q26 is open. Task C of the trip build."
+  },
+  "closingAbortReason": "Reason (optional)",
+  "@closingAbortReason": {
+    "description": "Draft, not validated by Arnaud. The text TX17 of docs/content/app-texts.md, word for word as the shipped application texts file gives it (assets/checklists/app-texts.json; a test holds it). Shown (docs/content/app-texts.md, TX17): the reason field of the second confirmation of an abort; the reason is optional (REQUIREMENTS.md, line 173; Q18). Task C of the trip build."
+  },
+  "closingAbortConfirm": "Abort / Do not dive",
+  "@closingAbortConfirm": {
+    "description": "Draft, not validated by Arnaud. The text TX18 of docs/content/app-texts.md, word for word as the shipped application texts file gives it (assets/checklists/app-texts.json; a test holds it). Shown (docs/content/app-texts.md, TX18): the button of the second confirmation that aborts (Q18). Q26 is open. Task C of the trip build."
+  },
+  "closingAbortBack": "Back to the checklist",
+  "@closingAbortBack": {
+    "description": "Draft, not validated by Arnaud. The text TX19 of docs/content/app-texts.md, word for word as the shipped application texts file gives it (assets/checklists/app-texts.json; a test holds it). Shown (docs/content/app-texts.md, TX19): the button of the second confirmation that goes back to the checklist (Q18). Q26 is open. Task C of the trip build."
+  },
+  "closingMenu": "Abort or cancel this checklist",
+  "@closingMenu": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The name of the menu button in the bar of a checklist in progress, which holds the abort (TX14) and the cancel (REQUIREMENTS.md, lines 168 and 173). Task C of the trip build."
+  },
+  "closingCancelAction": "Cancel the checklist",
+  "@closingCancelAction": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The item of the menu of the bar that cancels a checklist: it is deleted and not recorded (REQUIREMENTS.md, line 168: \"It can simply be cancelled, for example when it was started by mistake\"). Task C."
+  },
+  "closingCancelTitle": "Cancel this checklist?",
+  "@closingCancelTitle": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The title of the confirmation of a cancel (REQUIREMENTS.md, line 168: \"Cancelling asks for a confirmation\"). Task C."
+  },
+  "closingCancelLine": "It is deleted and is not recorded.",
+  "@closingCancelLine": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The line of the confirmation of a cancel (REQUIREMENTS.md, line 168: \"a cancelled checklist is not recorded, and so it is not in the statistics\"). Task C."
+  },
+  "closingCancelConfirm": "Cancel the checklist",
+  "@closingCancelConfirm": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The button of the confirmation of a cancel that cancels. Task C."
+  },
+  "closingCancelBack": "Back to the checklist",
+  "@closingCancelBack": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The button of the confirmation of a cancel that goes back to the checklist, nothing cancelled. Task C."
+  },
+  "closingConfirmTitle": "Final confirmation",
+  "@closingConfirmTitle": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The title of the bar of the final confirmation (REQUIREMENTS.md, line 174: \"the final confirmation\"). Task C."
+  },
+  "closingLoading": "Reading the checklist…",
+  "@closingLoading": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Said while the final confirmation reads the checklist for the first time. Task C."
+  },
+  "closingReadFailed": "The checklist could not be read.",
+  "@closingReadFailed": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Said when the final confirmation could not read the checklist; a button \"Try again\" follows. Task C."
+  },
+  "closingGone": "This checklist no longer exists: it was cancelled.",
+  "@closingGone": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Said when the checklist of the final confirmation or of the screen after a completion is gone (cancelled meanwhile). Task C."
+  },
+  "closingGoHome": "Go to the home screen",
+  "@closingGoHome": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The button that goes to the home screen once the checklist is gone. Task C."
+  },
+  "closingGoToUnit": "Go to the unit",
+  "@closingGoToUnit": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The button that goes to the screen of the unit once the checklist is closed. Task C."
+  },
+  "closingCompletedOutcome": "Completed",
+  "@closingCompletedOutcome": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The name of the outcome of a completed checklist, in the sentence that says that a checklist is already closed. Task C."
+  },
+  "closingAlreadyClosed": "This checklist is already closed: {outcome}.",
+  "@closingAlreadyClosed": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Said when the checklist was closed meanwhile; {outcome} is \"Completed\" or \"Aborted / Do not dive\" (TX7). Task C.",
+    "placeholders": {
+      "outcome": {
+        "type": "String"
+      }
+    }
+  },
+  "closingUnitLine": "Unit: {unit}",
+  "@closingUnitLine": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The unit of the checklist, under its title on the final confirmation (rule R4.2 of docs/step-5/research/uiux.md: \"the unit and the checklist\"). Task C.",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "closingHasCritical": "This checklist has a critical warning.",
+  "@closingHasCritical": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). On the final confirmation, after the word of the critical level, when a critical warning will be recorded (REQUIREMENTS.md, line 174: \"When a checklist has a critical warning, the final confirmation says so\"). Task C."
+  },
+  "closingBlockersHeading": "What stops the completion",
+  "@closingBlockersHeading": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The heading of the list of what stops a completion on the final confirmation (REQUIREMENTS.md, line 84: \"a checklist cannot be completed while a mandatory value is missing\"; line 85). Task C."
+  },
+  "closingBlockersSentence": "The checklist cannot be completed until these are answered.",
+  "@closingBlockersSentence": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Said in place of the big button while something stops the completion (REQUIREMENTS.md, lines 84 and 85). Task C."
+  },
+  "closingStepLine": "Step {number}: {text}",
+  "@closingStepLine": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A step named on the final confirmation, by its number and its text, as the checklist shows them. Task C.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "closingBlockerNotAnswered": "Not answered: this step is not optional.",
+  "@closingBlockerNotAnswered": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A mandatory step neither passed nor failed (REQUIREMENTS.md, line 85: \"a checklist can be completed with a step left unanswered if and only if that step is marked optional\"). Task C."
+  },
+  "closingBlockerSkipped": "Skipped, but this step is not optional.",
+  "@closingBlockerSkipped": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A mandatory step stored as skipped (REQUIREMENTS.md, line 86: \"A step that is not optional cannot be skipped.\"). Task C."
+  },
+  "closingBlockerMissing": "Missing: {value}.",
+  "@closingBlockerMissing": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A required value that is missing (REQUIREMENTS.md, line 84); {value} is the label of the value or of the column. Task C.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "closingBlockerMissingCell": "Missing: cell {position}, {value}.",
+  "@closingBlockerMissingCell": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A required value of one cell that is missing (REQUIREMENTS.md, line 84); {position} is the position of the cell, {value} the label of the value or of the column. Task C.",
+    "placeholders": {
+      "position": {
+        "type": "int"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "closingBlockerMissingCellNoLabel": "Missing: the value of cell {position}.",
+  "@closingBlockerMissingCellNoLabel": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A required value of one cell, with no label, that is missing (REQUIREMENTS.md, line 84). Task C.",
+    "placeholders": {
+      "position": {
+        "type": "int"
+      }
+    }
+  },
+  "closingBlockerMissingNoLabel": "Missing: the value of this step.",
+  "@closingBlockerMissingNoLabel": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A required value, with no label, that is missing (REQUIREMENTS.md, line 84). Task C."
+  },
+  "closingBlockerNotDecided": "{why} It stops the completion until it is decided.",
+  "@closingBlockerNotDecided": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). An item whose tick or requirement its sheet has not decided (decision D63 (b)); {why} is \"Not decided yet (question …).\" Task C.",
+    "placeholders": {
+      "why": {
+        "type": "String"
+      }
+    }
+  },
+  "closingWarningsHeading": "Warnings that will be recorded",
+  "@closingWarningsHeading": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The heading of the list of the warnings on the final confirmation; they are those that the completion records (docs/content/app-texts.md, TX4: \"warnings are those recorded\"). Task C."
+  },
+  "closingFailedHeading": "Failed steps",
+  "@closingFailedHeading": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The heading of the list of the failed steps on the final confirmation (REQUIREMENTS.md, line 86). Task C."
+  },
+  "closingSkippedHeading": "Skipped steps",
+  "@closingSkippedHeading": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The heading of the list of the skipped steps on the final confirmation (REQUIREMENTS.md, line 86). Task C."
+  },
+  "closingSkippedNote": "An optional step left unanswered is recorded as skipped.",
+  "@closingSkippedNote": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Under the heading of the skipped steps (REQUIREMENTS.md, line 86: \"An optional step left unanswered when the checklist is completed is recorded as skipped.\"). Task C."
+  },
+  "closingNone": "None.",
+  "@closingNone": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Under a heading of the final confirmation whose list is empty. Task C."
+  },
+  "closingWholeChecklist": "The whole checklist",
+  "@closingWholeChecklist": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The place of a warning about the checklist as a whole, on the final confirmation. Task C."
+  },
+  "closingAtCell": "Cell {position}: {text}",
+  "@closingAtCell": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A warning about one cell, on the final confirmation; {text} is the warning. Task C.",
+    "placeholders": {
+      "position": {
+        "type": "int"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "closingNoChangeAfter": "Once completed, it can no longer be changed.",
+  "@closingNoChangeAfter": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Under the lists of the final confirmation (REQUIREMENTS.md, line 175: \"Once a checklist is marked completed it is immutable\"). Task C."
+  },
+  "closingWorking": "Saving…",
+  "@closingWorking": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). On the button whose action runs (a completion, an abort, a cancel, the stop of the timers before the final confirmation). Task C."
+  },
+  "closingNotSaved": "Could not be saved. Nothing changed.",
+  "@closingNotSaved": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Said in place when a completion, an abort or a cancel could not be saved; nothing is tried again by itself. Task C."
+  },
+  "closingRefused": "Not completed: something stops the completion. Nothing was saved.",
+  "@closingRefused": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Said when a completion was refused (something stops it), above the list of what stops it. Task C."
+  },
+  "closingNotJudged": "This checklist cannot be completed: it could not be judged. You can abort it.",
+  "@closingNotJudged": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Said when the rules could not judge the checklist (decision D36 (2): a completion is never recorded unjudged). Task C."
+  },
+  "closingUnreadable": "This checklist cannot be read, so it cannot be completed. You can abort it.",
+  "@closingUnreadable": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Said on the final confirmation of a checklist in progress that cannot be read (decisions D63 (c), D65 (b)). Task C."
+  },
+  "closingTimersNotSaved": "The timers could not be saved, so nothing was closed. Try again.",
+  "@closingTimersNotSaved": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Said in place when the time held of a timer still running could not be saved before a closing (decision D65 (c)); nothing was opened or written. Task C."
+  },
+  "closingTimersRunningTitle": "A timer is running",
+  "@closingTimersRunningTitle": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The title of what the big button shows first when a timer of the checklist still runs (decision D66 (a)). Task C."
+  },
+  "closingTimersRunningLine": "A test stopped before its duration is recorded as stopped.",
+  "@closingTimersRunningLine": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Under the steps whose timer runs, before the diver chooses (decision D66 (a); REQUIREMENTS.md, line 92: \"A timed test stopped before its duration is recorded\"). Task C."
+  },
+  "closingTimersStop": "Stop the timer and continue",
+  "@closingTimersStop": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The choice that stops the timers still running and goes on to the final confirmation (decision D66 (a)). Task C."
+  },
+  "closingTimersBack": "Back to the checklist",
+  "@closingTimersBack": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The choice that goes back to the checklist with the timers still running (decision D66 (a)). Task C."
+  },
+  "closingAborted": "The checklist is aborted.",
+  "@closingAborted": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Said once an abort is kept, when the screen of the unit cannot be shown at once (another screen is on top). Task C."
+  },
+  "closingAbortedReasonNotKept": "The checklist is aborted. The reason could not be saved.",
+  "@closingAbortedReasonNotKept": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Said when an abort is kept but the reason typed could not be stored (docs/HANDOFF.md, \"Kept for later from M2\": an abort is never stopped by its reason). Task C."
+  },
+  "closingCompletedTitle": "Checklist completed",
+  "@closingCompletedTitle": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The title of the bar of the screen shown after a completion (rule R5.22 of docs/step-5/research/uiux.md). Task C."
+  },
+  "closingNotCompleted": "This checklist is not completed.",
+  "@closingNotCompleted": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Said in place of the two closing lines when the screen after a completion finds the checklist not completed (REQUIREMENTS.md, line 173: \"The two lines above are not shown after an abort.\"). Task C."
+  },
+  "closingDone": "Done",
+  "@closingDone": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The button of the screen after a completion: it goes to the screen of the unit. Task C."
   }
 }

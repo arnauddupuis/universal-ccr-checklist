@@ -2427,5 +2427,241 @@
   "runNotesLabel": "Notes libres",
   "@runNotesLabel": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "closingQuestion": "Êtes-vous certain d'avoir tout vérifié correctement (dois-je vous rappeler que votre vie en dépend) ?",
+  "@closingQuestion": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). The English is TX4 of docs/content/app-texts.md."
+  },
+  "closingBubbleCheck": "Faites toujours un contrôle des bulles.",
+  "@closingBubbleCheck": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). The English is TX5 of docs/content/app-texts.md."
+  },
+  "closingKnowYourPo2": "Connaissez toujours votre PO2 !",
+  "@closingKnowYourPo2": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). The English is TX6 of docs/content/app-texts.md."
+  },
+  "closingAbortedOutcome": "Abandonnée / Ne pas plonger",
+  "@closingAbortedOutcome": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). The English is TX7 of docs/content/app-texts.md."
+  },
+  "closingAbortAction": "Abandonner / Ne pas plonger",
+  "@closingAbortAction": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). The English is TX14 of docs/content/app-texts.md."
+  },
+  "closingAbortTitle": "Abandonner cette checklist ?",
+  "@closingAbortTitle": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). The English is TX15 of docs/content/app-texts.md."
+  },
+  "closingAbortLine": "Elle est enregistrée comme « Abandonnée / Ne pas plonger » et ne peut plus être modifiée.",
+  "@closingAbortLine": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). The English is TX16 of docs/content/app-texts.md."
+  },
+  "closingAbortReason": "Raison (facultative)",
+  "@closingAbortReason": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). The English is TX17 of docs/content/app-texts.md."
+  },
+  "closingAbortConfirm": "Abandonner / Ne pas plonger",
+  "@closingAbortConfirm": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). The English is TX18 of docs/content/app-texts.md."
+  },
+  "closingAbortBack": "Retour à la checklist",
+  "@closingAbortBack": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). The English is TX19 of docs/content/app-texts.md."
+  },
+  "closingMenu": "Abandonner ou annuler cette checklist",
+  "@closingMenu": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingCancelAction": "Annuler la checklist",
+  "@closingCancelAction": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingCancelTitle": "Annuler cette checklist ?",
+  "@closingCancelTitle": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingCancelLine": "Elle est supprimée et n'est pas enregistrée.",
+  "@closingCancelLine": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingCancelConfirm": "Annuler la checklist",
+  "@closingCancelConfirm": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingCancelBack": "Retour à la checklist",
+  "@closingCancelBack": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingConfirmTitle": "Confirmation finale",
+  "@closingConfirmTitle": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingLoading": "Lecture de la checklist…",
+  "@closingLoading": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingReadFailed": "La checklist n'a pas pu être lue.",
+  "@closingReadFailed": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingGone": "Cette checklist n'existe plus : elle a été annulée.",
+  "@closingGone": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingGoHome": "Aller à l'écran d'accueil",
+  "@closingGoHome": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingGoToUnit": "Aller à l'unité",
+  "@closingGoToUnit": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingCompletedOutcome": "Terminée",
+  "@closingCompletedOutcome": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingAlreadyClosed": "Cette checklist est déjà close : {outcome}.",
+  "@closingAlreadyClosed": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingUnitLine": "Unité : {unit}",
+  "@closingUnitLine": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingHasCritical": "Cette checklist a un avertissement critique.",
+  "@closingHasCritical": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingBlockersHeading": "Ce qui empêche de terminer",
+  "@closingBlockersHeading": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingBlockersSentence": "La checklist ne peut pas être terminée tant que ces points n'ont pas de réponse.",
+  "@closingBlockersSentence": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingStepLine": "Étape {number} : {text}",
+  "@closingStepLine": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingBlockerNotAnswered": "Sans réponse : cette étape n'est pas facultative.",
+  "@closingBlockerNotAnswered": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingBlockerSkipped": "Passée, mais cette étape n'est pas facultative.",
+  "@closingBlockerSkipped": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingBlockerMissing": "Manquant : {value}.",
+  "@closingBlockerMissing": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingBlockerMissingCell": "Manquant : cellule {position}, {value}.",
+  "@closingBlockerMissingCell": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingBlockerMissingCellNoLabel": "Manquant : la valeur de la cellule {position}.",
+  "@closingBlockerMissingCellNoLabel": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingBlockerMissingNoLabel": "Manquant : la valeur de cette étape.",
+  "@closingBlockerMissingNoLabel": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingBlockerNotDecided": "{why} Cela empêche de terminer jusqu'à ce que ce soit décidé.",
+  "@closingBlockerNotDecided": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingWarningsHeading": "Avertissements qui seront enregistrés",
+  "@closingWarningsHeading": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingFailedHeading": "Étapes en échec",
+  "@closingFailedHeading": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingSkippedHeading": "Étapes passées",
+  "@closingSkippedHeading": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingSkippedNote": "Une étape facultative laissée sans réponse est enregistrée comme passée.",
+  "@closingSkippedNote": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingNone": "Aucun.",
+  "@closingNone": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingWholeChecklist": "Toute la checklist",
+  "@closingWholeChecklist": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingAtCell": "Cellule {position} : {text}",
+  "@closingAtCell": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingNoChangeAfter": "Une fois terminée, elle ne peut plus être modifiée.",
+  "@closingNoChangeAfter": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingWorking": "Enregistrement…",
+  "@closingWorking": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingNotSaved": "N'a pas pu être enregistré. Rien n'a changé.",
+  "@closingNotSaved": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingRefused": "Pas terminée : quelque chose empêche de terminer. Rien n'a été enregistré.",
+  "@closingRefused": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingNotJudged": "Cette checklist ne peut pas être terminée : elle n'a pas pu être jugée. Vous pouvez l'abandonner.",
+  "@closingNotJudged": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingUnreadable": "Cette checklist ne peut pas être lue, elle ne peut donc pas être terminée. Vous pouvez l'abandonner.",
+  "@closingUnreadable": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingTimersNotSaved": "Les minuteurs n'ont pas pu être enregistrés, donc rien n'a été clos. Réessayez.",
+  "@closingTimersNotSaved": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingTimersRunningTitle": "Un minuteur tourne",
+  "@closingTimersRunningTitle": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingTimersRunningLine": "Un test arrêté avant sa durée est enregistré comme arrêté.",
+  "@closingTimersRunningLine": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingTimersStop": "Arrêter le minuteur et continuer",
+  "@closingTimersStop": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingTimersBack": "Retour à la checklist",
+  "@closingTimersBack": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingAborted": "La checklist est abandonnée.",
+  "@closingAborted": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingAbortedReasonNotKept": "La checklist est abandonnée. La raison n'a pas pu être enregistrée.",
+  "@closingAbortedReasonNotKept": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingCompletedTitle": "Checklist terminée",
+  "@closingCompletedTitle": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingNotCompleted": "Cette checklist n'est pas terminée.",
+  "@closingNotCompleted": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingDone": "Terminé",
+  "@closingDone": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   }
 }
