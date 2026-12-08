@@ -378,15 +378,16 @@ FixedApplicationData historyData(FakeRunsRepository runs, {bool draft = true}) {
   return FixedApplicationData(runs: runs, units: units);
 }
 
-/// Opens the past checklists of the unit [fixtureUnitId] from the home
-/// screen.
-Future<void> openHistory(WidgetTester tester, {bool settle = true}) async {
+/// Opens the past checklists of the unit [unitId] ([fixtureUnitId] by
+/// default) from the home screen.
+Future<void> openHistory(
+  WidgetTester tester, {
+  bool settle = true,
+  int unitId = fixtureUnitId,
+}) async {
   // Not awaited: the route ends when it is popped.
   // ignore: unawaited_futures
-  HistoryRoutes.openHistory(
-    tester.element(find.byType(HomeScreen)),
-    fixtureUnitId,
-  );
+  HistoryRoutes.openHistory(tester.element(find.byType(HomeScreen)), unitId);
   if (settle) {
     await tester.pumpAndSettle();
   } else {
