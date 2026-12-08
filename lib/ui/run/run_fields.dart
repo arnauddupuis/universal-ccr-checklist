@@ -200,6 +200,10 @@ class _RunNumberFieldState extends State<RunNumberField> {
   final TextEditingController _controller = TextEditingController();
   final FocusNode _focus = FocusNode();
   bool _shown = false;
+
+  /// What the view stored when the field last showed it, or when the diver
+  /// last typed: only a read that brings something else is shown.
+  RunEntry? _seen;
   int _running = 0;
   int _asked = 0;
   RunSaveTrouble? _trouble;
@@ -217,6 +221,7 @@ class _RunNumberFieldState extends State<RunNumberField> {
     // context gives.
     if (!_shown) {
       _shown = true;
+      _seen = widget.slot.entry;
       _controller.text = _stored();
     }
   }
@@ -240,13 +245,16 @@ class _RunNumberFieldState extends State<RunNumberField> {
   };
 
   /// Shows what the view stores in place of what is typed, unless the field
-  /// has the focus or a save of it runs: what the diver types is never
-  /// replaced by a read (map of M5, C.2). A number shown with the other
-  /// decimal mark, or with other zeros at its end, is the same number and
-  /// is left as typed.
+  /// has the focus or a save of it runs, or the view brings nothing new
+  /// since the diver typed: what the diver types is never replaced by a
+  /// read (map of M5, C.2), nor by a read that came before the save of it.
+  /// A number shown with the other decimal mark, or with other zeros at its
+  /// end, is the same number and is left as typed.
   void _showStored() {
     if (_focus.hasFocus || _running > 0) return;
     final entry = widget.slot.entry;
+    if (entry == _seen) return;
+    _seen = entry;
     final typed = _parse(_controller.text).value;
     if (entry is RunEntryNumber && typed != null) {
       if (typed.compareTo(entry.number) == 0) return;
@@ -263,6 +271,7 @@ class _RunNumberFieldState extends State<RunNumberField> {
   );
 
   void _changed(String text) {
+    _seen = widget.slot.entry;
     final parsed = _parse(text);
     final (ExactDecimal?, String?) value = text.isEmpty
         ? (null, null)
@@ -436,6 +445,7 @@ class _RunTextFieldState extends State<RunTextField> {
     text: widget.stored ?? '',
   );
   final FocusNode _focus = FocusNode();
+  late String? _seen = widget.stored;
   int _running = 0;
   int _asked = 0;
   RunSaveTrouble? _trouble;
@@ -459,11 +469,14 @@ class _RunTextFieldState extends State<RunTextField> {
 
   void _showStored() {
     if (_focus.hasFocus || _running > 0) return;
+    if (widget.stored == _seen) return;
+    _seen = widget.stored;
     final stored = widget.stored ?? '';
     if (_controller.text != stored) _controller.text = stored;
   }
 
   Future<void> _changed(String text) async {
+    _seen = widget.stored;
     final asked = ++_asked;
     setState(() => _running++);
     final outcome = await widget.save(text);
