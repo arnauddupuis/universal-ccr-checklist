@@ -24,7 +24,9 @@ import 'package:universal_ccr_checklist/rules/cell_age.dart'
     show ageLimitDates, judgeCellAge;
 import 'package:universal_ccr_checklist/rules/completion.dart';
 import 'package:universal_ccr_checklist/rules/judge_run.dart' show judgeRun;
+import 'package:universal_ccr_checklist/rules/run_input.dart' show RunCell;
 import 'package:universal_ccr_checklist/rules/timer_model.dart' show rowTimerOf;
+import 'package:universal_ccr_checklist/rules/worksheet_table.dart';
 
 import 'runs_repository_support.dart';
 
@@ -965,6 +967,110 @@ void main() {
       (await fx.store.warningsOf(id)).single.cause,
       WarningCause.notJudgedAtClosing.wire,
     );
+  });
+
+  test('the worksheet of a view is the worksheet table of the rules, never '
+      'a second computation: a column the diver types holds its slot, a '
+      'computed column what the table shows, nothing while a reading is '
+      'missing or half typed, the reason of the table when it is not done '
+      '(the second column: decisions D61 (i), D64 (a))', () async {
+    final fx = await RunsFixture.open();
+    final id = await fx.start();
+    var view = await fx.view(id);
+    // INVENTED readings: C1 and C3 at position 1, C1 half typed at 2.
+    final sheet = sheetOf(view, r11, w1);
+    await fx.runs.saveNumber(
+      id,
+      typedSlot(sheet, c1, 1).target!,
+      number: _mv,
+      typedText: null,
+      typedIn: const RunUnitOfFile(FormatUnit.millivolts),
+    );
+    await fx.runs.saveNumber(
+      id,
+      typedSlot(sheet, c1, 2).target!,
+      number: null,
+      typedText: '9,',
+      typedIn: const RunUnitOfFile(FormatUnit.millivolts),
+    );
+    await fx.runs.saveNumber(
+      id,
+      typedSlot(sheetOf(view, r42, w1), c3, 1).target!,
+      number: ExactDecimal.parse('45.2'),
+      typedText: null,
+      typedIn: const RunUnitOfFile(FormatUnit.millivolts),
+    );
+    view = await fx.view(id);
+    final snapshot = (await fx.store.runSnapshot(id))!;
+    final frozen = decodeFrozenRun(snapshot.run);
+    final table = worksheetTable(
+      judgementInputOf(snapshot.atClosing, frozen),
+      w1,
+      positions: [for (var p = 1; p <= fx.cells.length; p++) p],
+      cells: [
+        for (final c in snapshot.cellsAtRunDate)
+          RunCell(cellId: c.id, position: c.position),
+      ],
+    );
+    for (final key in [r11, r42]) {
+      final shown = sheetOf(view, key, w1);
+      for (final line in table.rows) {
+        for (final column in table.columns) {
+          final cell = cellOf(shown, column.id, line.position);
+          final entry = line.entries[column.id]!;
+          final reason = '$key ${column.id} ${line.position}';
+          switch (entry) {
+            case EntryTyped(:final number):
+              expect(
+                (cell as RunWorksheetTyped).slot.entry,
+                RunEntryNumber(number),
+                reason: reason,
+              );
+            case EntryComputed(:final shown):
+              expect(
+                cell,
+                RunWorksheetComputed(ShownNumber(shown)),
+                reason: reason,
+              );
+            case EntryNotShown(:final why):
+              expect(
+                cell,
+                RunWorksheetComputed(ComputationNotDone(why)),
+                reason: reason,
+              );
+            case EntryEmpty():
+              if (cell case RunWorksheetTyped(:final slot)) {
+                expect(slot.entry, isNot(isA<RunEntryNumber>()));
+              } else {
+                expect(
+                  cell,
+                  RunWorksheetComputed(const ComputationMissing()),
+                  reason: reason,
+                );
+              }
+            case EntryPrinted(:final content):
+              expect(cell, RunWorksheetPrinted(content), reason: reason);
+          }
+        }
+      }
+    }
+    final atR42 = sheetOf(view, r42, w1);
+    expect(cellOf(atR42, c2, 1), isA<RunWorksheetComputed>());
+    expect(
+      (cellOf(atR42, c2, 1) as RunWorksheetComputed).computation,
+      isA<ComputationNotDone>(),
+      reason: 'the second column, once its reading is typed',
+    );
+    expect(
+      cellOf(atR42, c2, 2),
+      RunWorksheetComputed(const ComputationMissing()),
+      reason: 'a reading half typed counts as missing',
+    );
+    expect(
+      (cellOf(atR42, c4, 1) as RunWorksheetComputed).computation,
+      isA<ShownNumber>(),
+    );
+    expect(typedSlot(atR42, c1, 2).entry, const RunEntryTyping('9,'));
   });
 
   test('a save of a run cancelled meanwhile is gone, of a closed run is '
