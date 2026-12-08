@@ -68,7 +68,11 @@ abstract final class RunRoutes {
   /// same run on the same navigator pushes nothing and gets the future of
   /// the screen being pushed: the opening at the start of the process and
   /// the touch that launched the application, which both open the run after
-  /// the same first frames, give ONE screen (task E of the trip build).
+  /// the same first frames, give ONE screen (task E of the trip build). The
+  /// row that such a second opening asks is kept, and brought into view
+  /// once the screen is built (the last row asked wins, as on a screen
+  /// already shown: docs/step-7/reviews/m5/wave-3-round-review-e.md,
+  /// "Should" 1).
   static Future<void> openRun(
     BuildContext context,
     int runId, {
@@ -84,26 +88,44 @@ abstract final class RunRoutes {
     }
     final pushing = _pushing[runId];
     if (pushing != null && pushing.navigator == navigator) {
+      if (focusStepKey != null) pushing.focusStepKey = focusStepKey;
       return pushing.closed;
     }
     final closed = navigator.pushNamed<void>(
       run,
       arguments: RunRoute(runId, focusStepKey: focusStepKey),
     );
-    final entry = (navigator: navigator, closed: closed);
+    final entry = _Pushing(navigator, closed, focusStepKey);
     _pushing[runId] = entry;
     void done() {
       if (identical(_pushing[runId], entry)) _pushing.remove(runId);
     }
 
     // After the frame that builds the screen pushed, [ShownRunScreens]
-    // knows it (or it found its run gone, and stands for nothing).
-    SchedulerBinding.instance.addPostFrameCallback((_) => done());
+    // knows it (or it found its run gone, and stands for nothing): a row
+    // asked by a later opening meanwhile is brought into view there.
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      done();
+      final asked = entry.focusStepKey;
+      if (asked != null && asked != focusStepKey) {
+        ShownRunScreens.bringBack(navigator, runId, focusStepKey: asked);
+      }
+    });
     unawaited(closed.whenComplete(done));
     return closed;
   }
 
   /// The screens of runs pushed by [openRun] and not built yet, by run.
-  static final Map<int, ({NavigatorState navigator, Future<void> closed})>
-  _pushing = {};
+  static final Map<int, _Pushing> _pushing = {};
+}
+
+/// A screen of a run pushed by [RunRoutes.openRun] and not built yet: its
+/// navigator, the future that ends when it is closed, and the last row an
+/// opening asked of it.
+final class _Pushing {
+  _Pushing(this.navigator, this.closed, this.focusStepKey);
+
+  final NavigatorState navigator;
+  final Future<void> closed;
+  String? focusStepKey;
 }

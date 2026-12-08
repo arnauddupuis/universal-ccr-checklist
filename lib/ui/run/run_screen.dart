@@ -381,8 +381,18 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
     }
   }
 
-  /// Brings the row [key] into view, after the next frame.
+  /// The row asked by an opening of the run while this screen had not
+  /// placed itself yet (no read shown): the place it opens at, in place of
+  /// the row of its route.
+  String? _askedRow;
+
+  /// Brings the row [key] into view, after the next frame; before the first
+  /// read is shown, the screen opens at it.
   void _bringIntoView(String key) {
+    if (!_placed) {
+      _askedRow = key;
+      return;
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final row = _rowKeys[key]?.currentContext;
       if (row == null || !row.mounted) return;
@@ -456,7 +466,7 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
   /// The row the screen opens at: the row of the route, else the row
   /// changed last, else the first step not answered.
   String? _openingRow(RunView view) {
-    final asked = widget.focusStepKey ?? _lastChanged;
+    final asked = _askedRow ?? widget.focusStepKey ?? _lastChanged;
     if (asked != null && view.rows.any((row) => row.key == asked)) {
       return asked;
     }
