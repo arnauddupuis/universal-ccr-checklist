@@ -111,7 +111,14 @@ Future<StartedApplication> _start(
   );
   await started.ready;
   final texts = lookupAppLocalizations(const Locale('en'));
-  for (var i = 0; i < 100 && find.byType(HomeScreen).evaluate().isEmpty; i++) {
+  // The home screen may be under the screen of the run in progress, which
+  // the home screen opens at the start of the process (task E of the trip
+  // build): the application is shown when either is drawn, and the home
+  // screen is then there, drawn or under the run.
+  bool shown() =>
+      find.byType(HomeScreen).evaluate().isNotEmpty ||
+      find.byType(RunScreen).evaluate().isNotEmpty;
+  for (var i = 0; i < 100 && !shown(); i++) {
     final accept = find.widgetWithText(FilledButton, texts.disclaimerAccept);
     if (accept.evaluate().isNotEmpty) {
       await tester.ensureVisible(accept);
@@ -120,13 +127,18 @@ Future<StartedApplication> _start(
     await tester.pump(const Duration(milliseconds: 100));
   }
   await tester.pumpAndSettle();
-  expect(find.byType(HomeScreen), findsOneWidget);
+  expect(find.byType(HomeScreen, skipOffstage: false), findsOneWidget);
   return started;
 }
 
 /// Opens the screen of the run [runId] from the home screen.
 Future<void> _openRun(WidgetTester tester, int runId) async {
-  unawaited(RunRoutes.openRun(tester.element(find.byType(HomeScreen)), runId));
+  unawaited(
+    RunRoutes.openRun(
+      tester.element(find.byType(HomeScreen, skipOffstage: false)),
+      runId,
+    ),
+  );
   await tester.pumpAndSettle();
   expect(find.byType(RunScreen), findsOneWidget);
 }
@@ -197,6 +209,9 @@ Future<void> _read(WidgetTester tester, StartedApplication started) async {
   final runs = await _runs(started);
   final running = await runs.inProgress();
   if (running == null) fail('SAVE AND KILL: no run in progress');
+  // The home screen opened the run in progress at the start of the process
+  // (task E of the trip build); openRun brings that same screen back.
+  expect(find.byType(RunScreen), findsOneWidget);
   await _openRun(tester, running.runId);
   final read = await runs.run(running.runId);
   final view = (read as RunOpened).view;
