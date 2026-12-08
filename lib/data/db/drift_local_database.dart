@@ -2083,6 +2083,42 @@ class DriftLocalDatabase implements LocalDatabase {
     }
   }
 
+  /// Refuses with [Refusal.runInProgress] a new [installation] date of the
+  /// cell [old] (text `YYYY-MM-DD`, null for none) that changes whether it is
+  /// installed at the date of the run in progress on its unit, as
+  /// [cellsInstalledAt] reads it (installed on that day or before, or with
+  /// no installation date; not removed on that day or before): the values
+  /// of that run would no longer meet their cell, and a reading typed would
+  /// be hidden (decision D61 (a): "cells cannot be entered while a run is in
+  /// progress"; review of task R, data, S1; decision D68 (d)). A correction
+  /// that changes nothing at that date is not refused.
+  Future<void> _sameCellAtTheRunInProgress(
+    CellRecord old,
+    String? installation,
+  ) async {
+    if (installation == old.installationDate) return;
+    final inProgress =
+        await (_db.select(_db.runs)..where(
+              (r) =>
+                  r.unitId.equals(old.unitId) &
+                  r.status.equals(RunStatus.inProgress.storageName),
+            ))
+            .get();
+    bool installedOn(String day, String? from) =>
+        (from == null || from.compareTo(day) <= 0) &&
+        (old.removalDate == null || old.removalDate!.compareTo(day) > 0);
+    for (final run in inProgress) {
+      if (installedOn(run.runDate, old.installationDate) !=
+          installedOn(run.runDate, installation)) {
+        throw const RefusalException(
+          Refusal.runInProgress,
+          'the installation date of a cell cannot change which cell is '
+          'installed at the date of the checklist in progress on the unit',
+        );
+      }
+    }
+  }
+
   /// Refuses with [Refusal.removalBeforeInstallation] a cell whose
   /// [removal] date would come before its [installation] date (texts
   /// `YYYY-MM-DD`, which compare as the days they are).
@@ -2528,6 +2564,7 @@ class DriftLocalDatabase implements LocalDatabase {
         }
       }
       final installation = installationDate?.format();
+      await _sameCellAtTheRunInProgress(old, installation);
       _removalNotBeforeInstallation(installation, old.removalDate);
       await _noNewOverlap(
         old.unitId,

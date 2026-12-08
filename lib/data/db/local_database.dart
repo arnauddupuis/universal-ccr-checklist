@@ -2224,7 +2224,10 @@ abstract interface class LocalDatabase {
   /// Throws a [StateError] when there is no such cell; a
   /// [RefusalException]: [Refusal.valuesPointToCell] or
   /// [Refusal.runInProgress] when its type or its position would change,
-  /// [Refusal.cellBeyondCount] for a position beyond the number of cells of
+  /// [Refusal.runInProgress] when its installation date would change whether
+  /// it is installed at the date of a checklist in progress on its unit (as
+  /// [cellsInstalledAt] reads it: a reading typed would be hidden; decision
+  /// D68 (d)), [Refusal.cellBeyondCount] for a position beyond the number of cells of
   /// its unit, [Refusal.secondInstalledCell] for a position where another
   /// cell is installed, [Refusal.removalBeforeInstallation] for an
   /// installation date after its removal date, [Refusal.cellsOverlap] when
