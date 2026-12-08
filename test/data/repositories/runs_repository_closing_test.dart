@@ -161,30 +161,36 @@ List<Object?> _shown(RunView view) => [
 void main() {
   test('FIELD-30 "$field30" and FIELD-19 "$field19": a completion with a '
       'reading missing is refused with every reason and its place, the '
-      'same as the view says, and writes nothing', () async {
+      'same as the view says, and writes nothing; the millivolts in air '
+      '(C1, at R11) and in oxygen (C3, at R42) are each refused missing at '
+      'every position once their step is ticked', () async {
     expectQuoted(field30);
     expectQuoted(field19);
     final fx = await _metric();
     final id = await fx.start();
     await fx.runs.saveStepState(id, r11, AnswerState.passed);
+    await fx.runs.saveStepState(id, r42, AnswerState.passed);
     final view = await fx.view(id);
     final before = (await fx.store.run(id))!;
     final answers = await fx.store.answersOf(id);
     final outcome = await fx.runs.complete(id);
     expect(outcome, CompletionRefused(view.blockers));
     final blockers = (outcome as CompletionRefused).blockers;
-    for (var p = 1; p <= fx.cells.length; p++) {
-      expect(
-        blockers,
-        contains(
-          RunBlocker(
-            kind: RunBlockerKind.valueMissing,
-            stepKey: r11,
-            valueKey: c1,
-            position: p,
+    for (final (step, column) in [(r11, c1), (r42, c3)]) {
+      for (var p = 1; p <= fx.cells.length; p++) {
+        expect(
+          blockers,
+          contains(
+            RunBlocker(
+              kind: RunBlockerKind.valueMissing,
+              stepKey: step,
+              valueKey: column,
+              position: p,
+            ),
           ),
-        ),
-      );
+          reason: '$step $column $p',
+        );
+      }
     }
     expect((await fx.store.run(id))!, before, reason: 'nothing written');
     expect(await fx.store.answersOf(id), answers);
