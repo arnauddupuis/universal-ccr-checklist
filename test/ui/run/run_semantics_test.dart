@@ -6,7 +6,6 @@
 // run_fixtures.dart.
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:universal_ccr_checklist/l10n/app_localizations.dart';
 
 import 'run_fixtures.dart';

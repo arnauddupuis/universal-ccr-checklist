@@ -314,6 +314,7 @@ class _RunNumberFieldState extends State<RunNumberField> {
     final texts = AppLocalizations.of(context);
     final slot = widget.slot;
     final unit = unitText(texts, widget.spec.unit);
+    final unitNotDecided = widget.spec.unit is RunUnitNotDecided;
     final style = runTextStyle(context);
     if (widget.readOnly) {
       final stored = _stored();
@@ -376,11 +377,16 @@ class _RunNumberFieldState extends State<RunNumberField> {
               decoration: runFieldDecoration(
                 context,
                 label: widget.label,
-                unit: unit,
+                // A unit not decided is a sentence: under the field, where
+                // it wraps, not beside it, where it would leave no room to
+                // type.
+                unit: unitNotDecided ? null : unit,
               ),
             ),
           ),
         ),
+        if (unitNotDecided && unit != null)
+          ExcludeSemantics(child: RunMessage(unit)),
         ExcludeSemantics(
           child: Padding(
             padding: const EdgeInsets.only(top: 4),
