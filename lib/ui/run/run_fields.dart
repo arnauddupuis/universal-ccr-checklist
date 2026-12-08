@@ -7,6 +7,7 @@ import '../../core/numbers/typed_decimal_parser.dart';
 import '../../data/format/format_model.dart' show FormatUnit;
 import '../../data/repositories/runs_repository.dart';
 import '../../l10n/app_localizations.dart';
+import '../../navigation/app_navigation.dart';
 import '../../theme/field_sizes.dart';
 import '../../widgets/date_field/date_field.dart' show DateFieldMessage;
 import '../../widgets/date_field/field_message_line.dart';
@@ -313,10 +314,16 @@ class _RunNumberFieldState extends State<RunNumberField> {
   Widget build(BuildContext context) {
     final texts = AppLocalizations.of(context);
     final slot = widget.slot;
-    final unit = unitText(texts, widget.spec.unit);
-    final unitNotDecided = widget.spec.unit is RunUnitNotDecided;
+    // The Metric or Imperial setting not chosen yet (decision D65 (f)).
+    final settingNotChosen = switch (widget.spec.unit) {
+      RunUnitNotDecided(why: WaitsFor(question: unitsSettingNotChosenKey)) =>
+        true,
+      _ => false,
+    };
     final style = runTextStyle(context);
     if (widget.readOnly) {
+      // Kept as typed, with no unit: no unit was chosen when it was typed.
+      final unit = settingNotChosen ? null : unitText(texts, widget.spec.unit);
       final stored = _stored();
       final value = stored.isEmpty
           ? texts.runNoValue
@@ -336,6 +343,8 @@ class _RunNumberFieldState extends State<RunNumberField> {
         ],
       );
     }
+    final unit = unitText(texts, widget.spec.unit);
+    final unitNotDecided = widget.spec.unit is RunUnitNotDecided;
     final focused = _focus.hasFocus;
     final typedNotANumber =
         _controller.text.isNotEmpty && !_parse(_controller.text).isAccepted;
@@ -387,6 +396,7 @@ class _RunNumberFieldState extends State<RunNumberField> {
         ),
         if (unitNotDecided && unit != null)
           ExcludeSemantics(child: RunMessage(unit)),
+        if (settingNotChosen) const RunOpenSettings(),
         ExcludeSemantics(
           child: Padding(
             padding: const EdgeInsets.only(top: 4),
@@ -568,6 +578,31 @@ class _RunTextFieldState extends State<RunTextField> {
           ExcludeSemantics(child: RunMessage(message)),
         if (!focused) RunJudgements(judgements: widget.judgements),
       ],
+    );
+  }
+}
+
+/// The way to the settings from a field whose unit waits for the Metric or
+/// Imperial setting (decision D65 (f)): the field says, above it, to choose
+/// the setting there; once it is chosen, the screen of the run reads the run
+/// again and the field takes the unit.
+class RunOpenSettings extends StatelessWidget {
+  /// The button.
+  const RunOpenSettings({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppLocalizations.of(context);
+    final target = Theme.of(context)
+        .extension<FieldSizes>()!
+        .runScreenTouchTarget;
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: TextButton(
+        style: TextButton.styleFrom(minimumSize: Size(target, target)),
+        onPressed: () => unawaited(AppNavigation.openSettings(context)),
+        child: Text(texts.runOpenSettings, style: runTextStyle(context)),
+      ),
     );
   }
 }

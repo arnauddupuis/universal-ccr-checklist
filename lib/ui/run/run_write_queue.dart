@@ -3,8 +3,15 @@ import 'dart:async';
 import '../../core/log/app_log.dart';
 import '../../data/repositories/runs_repository.dart';
 import '../common/write_outcome.dart';
-import 'run_access.dart';
 import 'run_row_parts.dart';
+
+/// How the run screen reaches the runs repository: a function that gives
+/// it once the data of the application is open, and throws an
+/// `ApplicationDataException` when it cannot be opened. The route gives
+/// `DiverData.runs` (lib/startup/application_data.dart); a test gives its
+/// own. (Task S kept it in a file of its own until the join; task G moved
+/// it here when the rest of that file went.)
+typedef RunsSource = Future<RunsRepository> Function();
 
 /// The writes of ONE screen of a run, in the order they were asked
 /// (decision D34: one durable transaction for each change of a field,
@@ -19,7 +26,8 @@ import 'run_row_parts.dart';
 /// throws.
 ///
 /// It is also the [RunRowWrites] of the parts of the run screen, so that
-/// the saves of a timer land in order with the saves of the fields.
+/// the saves of a timer land in order with the saves of the fields; it
+/// writes one record of a timer once ([saveTimer]).
 final class RunWriteQueue implements RunRowWrites {
   /// The writes of the run [runId], through [runs], logged to [log].
   RunWriteQueue({required this.runs, required this.runId, required this.log});
@@ -64,15 +72,42 @@ final class RunWriteQueue implements RunRowWrites {
     return done.future;
   }
 
+  /// The record of the timer of each step that this queue saved last, as
+  /// it was kept ([Saved]).
+  final Map<String, (DateTime, Duration?)> _timersSaved = {};
+
+  /// Saves the timer of [stepKey], after every write asked before it.
+  ///
+  /// A record of a timer is written ONCE: when the record that this queue
+  /// saved last for that step is the same start and the same time held, it
+  /// is kept already, and the write ends as [Saved] with nothing written.
+  /// So the end of a timer that both the join (when the screen opens or
+  /// comes back, `settleStepTimers`) and the part of its row see writes its
+  /// time held once (task G of the trip build). The check is made when the
+  /// write's turn comes, after the writes before it have ended.
   @override
   Future<WriteOutcome<SaveOutcome>> saveTimer(
     String stepKey, {
     required DateTime startedAt,
     required Duration? held,
-  }) => save(
-    (runs, runId) =>
-        runs.saveTimer(runId, stepKey, startedAt: startedAt, held: held),
-  );
+  }) {
+    final record = (startedAt.toUtc(), held);
+    return save((runs, runId) async {
+      if (_timersSaved[stepKey] == record) return const Saved();
+      final outcome = await runs.saveTimer(
+        runId,
+        stepKey,
+        startedAt: startedAt,
+        held: held,
+      );
+      if (outcome is Saved) {
+        _timersSaved[stepKey] = record;
+      } else {
+        _timersSaved.remove(stepKey);
+      }
+      return outcome;
+    });
+  }
 }
 
 /// How a save of a field ended, as the field says it: nothing to say, or

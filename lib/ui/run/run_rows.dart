@@ -71,11 +71,20 @@ final class RunRowsContext {
     run: view,
     row: row,
     writes: queue,
+    // A screen reader hears the step before the label of the part's field
+    // (a worksheet is in two steps, R11 and R42, with the same labels), as
+    // in the fields that the screen draws itself (docs/step-7/reviews/m5/
+    // wave-2-review-s-a11y.md, "FOR THE NEXT WAVE", G).
     numberField: (context, request) => RunNumberField(
       slot: request.slot,
       spec: request.spec,
       label: request.label,
-      spokenName: request.label,
+      spokenName: switch (row.number) {
+        final number? => AppLocalizations.of(
+          context,
+        ).runStepValueSpoken(number.toString(), request.label),
+        null => request.label,
+      },
       readOnly: readOnly || request.readOnly,
       save: (value) => _saveNumber(row.key, request.slot, request.spec, value),
     ),
@@ -209,45 +218,70 @@ class RunRow extends StatelessWidget {
   }
 }
 
+/// Which part of what a row holds beside its text and its tick.
+enum _Details {
+  /// Everything, in order.
+  all,
+
+  /// What comes before its worksheets.
+  beforeSheets,
+
+  /// Its worksheets only.
+  sheets,
+
+  /// What comes after its worksheets.
+  afterSheets,
+}
+
 /// What a row holds beside its text and its tick: the lines of what its
 /// sheet has not decided, its values, its timer, its worksheets, the
-/// application texts shown with it, and the judgement placed on it.
+/// application texts shown with it, and the judgement placed on it; [part]
+/// of it, in that order.
 List<Widget> _rowDetails(
   BuildContext context,
   RunRowsContext rows,
-  RunRowView row,
-) {
+  RunRowView row, {
+  _Details part = _Details.all,
+}) {
+  final before = part == _Details.all || part == _Details.beforeSheets;
+  final sheets = part == _Details.all || part == _Details.sheets;
+  final after = part == _Details.all || part == _Details.afterSheets;
   final texts = AppLocalizations.of(context);
   final applies = row.appliesNotDecided;
   final valuesNotDecided = row.valuesNotDecided;
   final timed = row.timed;
   return [
-    if (applies != null)
-      RunMessage(texts.runAppliesNotDecided(whyText(texts, applies))),
-    if (valuesNotDecided != null)
-      RunMessage(texts.runValuesNotDecided(whyText(texts, valuesNotDecided))),
-    for (final value in row.values)
-      RunValue(rows: rows, row: row, value: value),
-    for (final printed in row.printedDurations)
-      Padding(
-        padding: const EdgeInsets.only(top: 8),
-        child: Text(texts.runPrinted(printed), style: _style(context)),
-      ),
-    if (timed != null)
-      rows.parts.timer(rows.partOf(row), timed) ??
-          RunTimerFallback(timed: timed),
-    for (final sheet in row.worksheets)
-      rows.parts.worksheet(rows.partOf(row), sheet) ??
-          RunWorksheetFallback(rows: rows, row: row, sheet: sheet),
-    for (final shown in row.shows)
-      Padding(
-        padding: const EdgeInsets.only(top: 8),
-        child: Text(
-          listText(context, shown.text, rows.view.appTextsLanguage),
-          style: _style(context),
+    if (before) ...[
+      if (applies != null)
+        RunMessage(texts.runAppliesNotDecided(whyText(texts, applies))),
+      if (valuesNotDecided != null)
+        RunMessage(texts.runValuesNotDecided(whyText(texts, valuesNotDecided))),
+      for (final value in row.values)
+        RunValue(rows: rows, row: row, value: value),
+      for (final printed in row.printedDurations)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(texts.runPrinted(printed), style: _style(context)),
         ),
-      ),
-    RunJudgements(judgements: row.judgements),
+      if (timed != null)
+        rows.parts.timer(rows.partOf(row), timed) ??
+            RunTimerFallback(timed: timed),
+    ],
+    if (sheets)
+      for (final sheet in row.worksheets)
+        rows.parts.worksheet(rows.partOf(row), sheet) ??
+            RunWorksheetFallback(rows: rows, row: row, sheet: sheet),
+    if (after) ...[
+      for (final shown in row.shows)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(
+            listText(context, shown.text, rows.view.appTextsLanguage),
+            style: _style(context),
+          ),
+        ),
+      RunJudgements(judgements: row.judgements),
+    ],
   ];
 }
 
@@ -526,8 +560,27 @@ class _StepRowState extends State<_StepRow> {
               if (tick case Undecided(:final question))
                 RunMessage(texts.runTickNotDecided(question)),
               if (trouble != null) RunMessage(troubleText(texts, trouble)),
-              ..._rowDetails(context, rows, row),
+              ..._rowDetails(context, rows, row, part: _Details.beforeSheets),
             ],
+          ),
+        ),
+        // A worksheet takes the whole width of the list, not the width left
+        // beside the box: its table holds one column of fields per column
+        // of the sheet (task G of the trip build).
+        ..._rowDetails(context, rows, row, part: _Details.sheets),
+        Padding(
+          padding: EdgeInsetsDirectional.only(
+            start: target + sizes.touchTargetSpacing,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: _rowDetails(
+              context,
+              rows,
+              row,
+              part: _Details.afterSheets,
+            ),
           ),
         ),
       ],
@@ -1079,10 +1132,16 @@ class RunWorksheetFallback extends StatelessWidget {
       Undecided(:final question) => texts.runNotDecidedYet(question),
     };
     final notDone = <(String, Why)>[];
-    final children = <Widget>[];
+    // Each child keyed by what it shows, its position and its column: a
+    // computed cell that appears or goes above a field never builds again
+    // the fields after it, which keep their focus, and a text whose save
+    // failed keeps its "not saved" (docs/step-7/reviews/m5/
+    // wave-2-review-s-state.md, "Should" 1).
+    final children = <(String, Widget)>[];
     final title = sheet.title;
     if (title case Known(value: final LocalizedText text)) {
-      children.add(
+      children.add((
+        'title',
         Semantics(
           header: true,
           child: Text(
@@ -1090,12 +1149,15 @@ class RunWorksheetFallback extends StatelessWidget {
             style: style?.copyWith(fontWeight: FontWeight.bold),
           ),
         ),
-      );
+      ));
     }
     for (final line in sheet.lines) {
       final cell = line.position.position.toString();
       if (line.cells.length != sheet.columns.length) {
-        children.add(RunMessage(positionText(texts, line.position)));
+        children.add((
+          'position.$cell',
+          RunMessage(positionText(texts, line.position)),
+        ));
         continue;
       }
       for (var i = 0; i < sheet.columns.length; i++) {
@@ -1106,9 +1168,11 @@ class RunWorksheetFallback extends StatelessWidget {
         final spoken = number == null
             ? label
             : texts.runStepValueSpoken(number.toString(), label);
+        final place = 'cell.$cell.${column.columnId}';
         switch (line.cells[i]) {
           case RunWorksheetTyped(:final slot):
-            children.add(
+            children.add((
+              place,
               slot.target == null && !rows.readOnly
                   ? RunNoField(slot: slot)
                   : RunNumberField(
@@ -1120,13 +1184,14 @@ class RunWorksheetFallback extends StatelessWidget {
                       save: (v) =>
                           rows._saveNumber(row.key, slot, column.spec, v),
                     ),
-            );
+            ));
           case RunWorksheetComputed(:final computation):
             switch (computation) {
               case ShownNumber(:final value):
                 final shown = shownNumber(context, value);
                 final unit = unitText(texts, column.spec.unit);
-                children.add(
+                children.add((
+                  place,
                   Text(
                     texts.runLabelledValue(
                       label,
@@ -1136,14 +1201,15 @@ class RunWorksheetFallback extends StatelessWidget {
                     ),
                     style: style,
                   ),
-                );
+                ));
               case ComputationNotDone(:final why):
-                children.add(
+                children.add((
+                  place,
                   Text(
                     texts.runLabelledValue(label, notDoneDash),
                     style: style,
                   ),
-                );
+                ));
                 final named = columnLabel(column);
                 if (!notDone.any((n) => n.$1 == named && n.$2 == why)) {
                   notDone.add((named, why));
@@ -1153,7 +1219,8 @@ class RunWorksheetFallback extends StatelessWidget {
                 break;
             }
           case RunWorksheetPrinted(:final text):
-            children.add(
+            children.add((
+              place,
               Text(
                 texts.runLabelledValue(
                   label,
@@ -1161,24 +1228,26 @@ class RunWorksheetFallback extends StatelessWidget {
                 ),
                 style: style,
               ),
-            );
+            ));
         }
       }
     }
-    for (final (column, why) in notDone) {
-      children.add(
+    for (final (index, (column, why)) in notDone.indexed) {
+      children.add((
+        'notDone.$index',
         RunMessage(
           texts.runWorksheetNotDone(column, notJudgedText(texts, why)),
         ),
-      );
+      ));
     }
-    for (final shown in sheet.shows) {
-      children.add(
+    for (final (index, shown) in sheet.shows.indexed) {
+      children.add((
+        'shows.$index',
         Text(
           listText(context, shown.text, rows.view.appTextsLanguage),
           style: style,
         ),
-      );
+      ));
     }
     return Padding(
       padding: const EdgeInsets.only(top: 8),
@@ -1186,8 +1255,12 @@ class RunWorksheetFallback extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          for (final child in children)
-            Padding(padding: const EdgeInsets.only(top: 8), child: child),
+          for (final (place, child) in children)
+            Padding(
+              key: ValueKey('runWorksheet.$place'),
+              padding: const EdgeInsets.only(top: 8),
+              child: child,
+            ),
         ],
       ),
     );

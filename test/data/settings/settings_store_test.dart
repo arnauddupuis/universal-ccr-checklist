@@ -104,6 +104,7 @@ void main() {
         SettingKey.themeMode: 'appearance.themeMode',
         SettingKey.language: 'appearance.language',
         SettingKey.translationNoticeDismissed: 'notice.translationDismissed',
+        SettingKey.runLastChangedRow: 'run.lastChangedRow',
       },
     );
   });

@@ -597,6 +597,17 @@ final class RunUnitNotDecided extends RunUnit {
   List<Object?> get props => [why];
 }
 
+/// The key of the wait of a depth or a weight while the diver has not
+/// chosen the Metric or Imperial setting yet (REQUIREMENTS.md gives no
+/// default: "Units: a setting, Metric or Imperial."): the unit of such a
+/// value is `RunUnitNotDecided(WaitsFor(unitsSettingNotChosenKey))`, never a
+/// default, and a number typed there is kept as its text with no number
+/// (judged as missing), so that no number is ever stored in a unit nobody
+/// chose. It is not a question of a content sheet: the run screen says, on
+/// a field whose unit waits for it, to choose the setting in the settings
+/// (decision D65 (f)).
+const String unitsSettingNotChosenKey = 'settings.measurementSystem';
+
 /// The Metric or Imperial setting, as a view reads it.
 enum RunSystem {
   /// Metric.
