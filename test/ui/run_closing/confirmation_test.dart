@@ -31,6 +31,7 @@ import 'package:universal_ccr_checklist/ui/run_closing/completed_screen.dart';
 import 'package:universal_ccr_checklist/ui/run_closing/confirmation_screen.dart';
 import 'package:universal_ccr_checklist/ui/units/unit_screen.dart';
 
+import '../../rules/support/trial.dart' show expectQuoted;
 import '../../support/app_fixtures.dart' show RecordingLog;
 import '../../support/fake_runs_repository.dart';
 import 'closing_fixtures.dart';
@@ -169,6 +170,47 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(_abort), findsNothing);
       expect(find.text(en.closingQuestion), findsNothing);
+    });
+
+    testWidgets('a run in progress that cannot be read: its "Aborted / Do '
+        'not dive" (TX7) opens the second confirmation of the abort and '
+        'never completes (review of task C, outcomes, "Should" 3, R12)', (
+      tester,
+    ) async {
+      final runs = FakeRunsRepository()
+        ..runs[fixtureRunId] = RunUnreadable(fixtureHead());
+      await startClosing(tester, runs);
+      unawaited(
+        Navigator.of(homeOf(tester)).pushNamed<void>(
+          '/run/confirm',
+          arguments: const RunRoute(fixtureRunId),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await touch(tester, _abort);
+      expect(find.byType(AbortDialog), findsOneWidget);
+      expect(closings(runs), isEmpty);
+    });
+
+    testWidgets('CHK-39, REQUIREMENTS.md line 173: "The two lines above are '
+        'not shown after an abort." The screen after a completion, opened '
+        'for an ABORTED run: no closing line, "not completed" said (review '
+        'of task C, outcomes, "Should" 3, G2; design, D23)', (tester) async {
+      expectQuoted('L173: "The two lines above are not shown after an abort."');
+      final runs = fakeRunsWith(sidewinderShapedView(state: RunState.aborted));
+      await startClosing(tester, runs);
+      unawaited(
+        Navigator.of(homeOf(tester)).pushNamed<void>(
+          '/run/completed',
+          arguments: const RunRoute(fixtureRunId),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(RunCompletedScreen), findsOneWidget);
+      expect(find.text(en.closingBubbleCheck), findsNothing);
+      expect(find.text(en.closingKnowYourPo2), findsNothing);
+      expect(find.byType(ClosingLines), findsNothing);
+      expect(find.text(en.closingNotCompleted), findsOneWidget);
     });
   });
 

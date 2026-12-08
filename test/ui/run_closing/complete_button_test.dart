@@ -207,6 +207,34 @@ void main() {
       expect(find.byType(RunningTimersDialog), findsNothing);
       expect(asked, 1);
     });
+
+    // TEST FIXTURES, INVENTED: a time held short of any duration, and one
+    // far beyond it (a timer that reached its end and was kept going: its
+    // end is written, D66 (a)).
+    for (final held in const [Duration(seconds: 3), Duration(hours: 2)]) {
+      testWidgets('a timer whose time held is written ($held: stopped, or '
+          'its end reached and kept going): the first touch asks nothing '
+          '(review of task C, outcomes, "Should" 3, R11)', (tester) async {
+        final runs = fakeRunsWith(
+          sidewinderShapedView(
+            r35Timer: Shipped.read().timedView(
+              'sidewinder.R35',
+              TimerRecord(
+                startedAt: DateTime.now().toUtc().subtract(held),
+                held: held,
+              ),
+            ),
+          ),
+        );
+        await startClosing(tester, runs);
+        var asked = 0;
+        await _pumpButton(tester, () async => asked++);
+        await touchBigButton(tester);
+        expect(find.byType(RunningTimersDialog), findsNothing);
+        expect(asked, 1);
+        expect(find.byType(RunConfirmationScreen), findsOneWidget);
+      });
+    }
   });
 
   testWidgets('on the run screen the big button is given the beforeClosing '
