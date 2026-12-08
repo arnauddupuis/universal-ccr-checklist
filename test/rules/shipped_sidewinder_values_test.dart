@@ -5,7 +5,9 @@
 // required value on an optional step (decision D46 (a), written in
 // docs/content/FORMAT.md, "Values": "A `required` value belongs to its
 // step: it is asked when the step is marked as passed. On an optional step
-// that is skipped or left unanswered, no value is asked").
+// that is skipped or left unanswered, no value is asked"); and the weight
+// V17 of R24, whose unit follows the Metric or Imperial setting since his
+// yes to W9 (a) (2026-12-07, decision D46 (h)).
 //
 // The sheet is a DRAFT, not validated: these tests hold what it says
 // today, not a validated fact. Every expected word is read from the sheet;
@@ -44,6 +46,12 @@ const mandatoryValue =
 const optionalStep =
     'L85: "a checklist can be completed with a step left unanswered if and '
     'only if that step is marked optional."';
+// What the Metric or Imperial setting changes: the origin of the unit of
+// the weight V17 on the sheet. Its requirement belongs to the settings
+// (M4), proven on a screen, so it is quoted here and not named.
+const weightBySetting =
+    'L37: "the Imperial setting only changes depths to feet and weights to '
+    'pounds (lb)."';
 
 void main() {
   final cellTypes = shippedCellTypes();
@@ -235,24 +243,50 @@ void main() {
     expect(value.limits.single, isA<BoundLimit>());
   });
 
-  test('Present behaviour, not decided: on the real Sidewinder file (draft '
-      'sheet, not validated), the unit of the weight V17 of R24 is its sheet '
-      'line "- Value V17: number, ? (Q9), required": it waits for '
-      'sidewinder.Q9 (Arnaud\'s yes to W9 (a), decision D46 (h)). The file '
-      'gives that unit open, and a number stored for V17, which has no '
-      'limit, is judged nothing and left nothing not judged', () {
+  test('On the real Sidewinder file (draft sheet, not validated), the weight '
+      'V17 of R24 is its sheet line "- Value V17: number, kg or lb, required" '
+      '(sidewinder.Q9, answered; Arnaud\'s yes to W9 (a) on 2026-12-07, '
+      'decision D46 (h)), whose unit by the setting the sheet takes from '
+      '$weightBySetting: the file gives V17 no unit of its own and the weight '
+      'of the Metric or Imperial setting, kg or lb as FORMAT.md writes it. '
+      'Present behaviour of lib/rules: V17 has no limit, and nothing is '
+      'judged on it: a number stored for it records nothing and leaves '
+      'nothing not judged', () {
+    expectQuoted(weightBySetting);
     final valueLine = sheetLine('R24', '- Value V17: ');
-    expect(valueLine, '- Value V17: number, ? (Q9), required');
+    expect(valueLine, '- Value V17: number, kg or lb, required');
     final words = valueWords(valueLine);
-    final question = RegExp(r'^\? \((Q\d+)\)$').firstMatch(words.unit)![1];
-    final (_, row) = rows['$model.R24']!;
-    final value = row.values!.valueOrNull!.single;
+    // The sheet cites the sentence beside the value.
+    expect(
+      _block('R24'),
+      contains('  - Origin: REQ "${_quoteOf(weightBySetting)}"'),
+    );
+    // FORMAT.md, "Values and their limits": the row of the table of the
+    // units by the setting that has the word of the sheet, its Metric and
+    // its Imperial unit; the Imperial one is the one the sentence names.
+    final row = _format.singleWhere((l) => l.startsWith('| `${words.unit}` |'));
+    final cells = row.split('|').map((c) => c.trim()).toList();
+    expect(words.unit, '${cells[2]} or ${cells[3]}');
+    expect(
+      _quoteOf(weightBySetting),
+      contains('weights to pounds (${cells[3]})'),
+    );
+    final (_, row24) = rows['$model.R24']!;
+    final value = row24.values!.valueOrNull!.single;
     expect(value.id, '$model.V17');
-    expect(value.unit, Undecided<FormatUnit?>('$model.$question'));
+    expect(
+      value.type,
+      Known(ValueType.values.singleWhere((t) => t.wire == words.type)),
+    );
+    expect(value.unit, const Known<FormatUnit?>(null));
+    // The word the file carries for a weight (FORMAT.md: "the shipped file
+    // carries the word `depth` or `weight` for it, never a unit").
+    expect(value.unitBySetting, UnitBySetting.weight);
+    expect(value.unitBySetting!.wire, 'weight');
     expect(value.required, Known(words.need == 'required'));
     expect(value.limits, isEmpty);
     expect(sheetLine('R24', '- Limit V17: '), '- Limit V17: none');
-    // An invented number.
+    // An invented number (TEST FIXTURE).
     expect(
       judged(
         '$model.R24',
@@ -281,4 +315,19 @@ String sheetLine(String code, String start) {
       .toList();
   expect(block, hasLength(1), reason: '$_sheetPath, "$code": "$start"');
   return block.single;
+}
+
+/// The words between the quotes of [sentence], written `L<n>: "<quote>"`.
+String _quoteOf(String sentence) =>
+    RegExp(r'^L\d+: "(.*)"$').firstMatch(sentence)![1]!;
+
+/// docs/content/FORMAT.md.
+final List<String> _format = File('docs/content/FORMAT.md').readAsLinesSync();
+
+/// The lines of the block of row [code] of the Sidewinder sheet, from its
+/// title "#### [code]" to the next title.
+List<String> _block(String code) {
+  final at = _sheet.indexOf('#### $code');
+  expect(at, isNonNegative, reason: '$_sheetPath has no block "#### $code"');
+  return _sheet.skip(at + 1).takeWhile((l) => !l.startsWith('#')).toList();
 }

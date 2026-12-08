@@ -404,7 +404,7 @@
   "@settingsMeasurementNotChosen": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "settingsMeasurementNote": "W tej wersji każde ciśnienie jest wpisywane i pokazywane w barach, także w jednostkach imperialnych: ustawienie imperialne zmienia tylko głębokości na stopy. PO2 jest zawsze w barach.",
+  "settingsMeasurementNote": "W tej wersji każde ciśnienie jest wpisywane i pokazywane w barach, także w jednostkach imperialnych: ustawienie imperialne zmienia tylko głębokości na stopy i wagi na funty (lb). PO2 jest zawsze w barach.",
   "@settingsMeasurementNote": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },

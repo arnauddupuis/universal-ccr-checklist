@@ -124,9 +124,10 @@
   - Origin: MANUAL M6
   - Origin: ANSWER Q31
   - Origin: MANUAL M8
-  - Origin: REQ "If the manufacturer's manual says that diving is "prohibited" outside the limit, it is a critical warning (red)."
+  - Origin: REQ "A reading above 13 mV in air is a critical warning (red): the manual says "DO NOT DIVE" outside that range."
   - Origin: ANSWER Q45
   - Origin: ANSWER Q46
+  - Origin: REQ "A reading of exactly 13 mV or exactly 60 mV raises nothing."
 - Arnaud:
 
 ### Column C2
@@ -148,6 +149,8 @@
   - Origin: MANUAL M7
   - Origin: ANSWER Q31
   - Origin: ANSWER Q46
+  - Origin: REQ "A reading above 60 mV in oxygen is a warning (orange)."
+  - Origin: REQ "A reading of exactly 13 mV or exactly 60 mV raises nothing."
 - Arnaud:
 
 ### Column C4
@@ -213,7 +216,7 @@
 - Field: other
 - Value V1: number, m or ft, optional
   - Origin: PRINTED KISS header "PLANNED DEPTH:"
-  - Origin: REQ "the Imperial setting only changes depths to feet."
+  - Origin: REQ "the Imperial setting only changes depths to feet and weights to pounds (lb)."
   - Origin: ANSWER Q9
   - Origin: ANSWER Q10
   - Origin: ANSWER Q41
@@ -293,7 +296,7 @@
   - Origin: REQ "The style is that of Protec, and when both documents have the same step the Protec words are kept."
   - Origin: ANSWER A27 a
   - Origin: ANSWER Q9
-  - Origin: REQ "the Imperial setting only changes depths to feet."
+  - Origin: REQ "the Imperial setting only changes depths to feet and weights to pounds (lb)."
   - Origin: ANSWER Q6
   - Origin: PROPOSED
 - Step: mandatory
@@ -358,6 +361,7 @@
   - Origin: ANSWER Q31
   - Origin: MANUAL M6
   - Origin: REQ "A sentence always starts with a capital letter, in the whole application."
+  - Origin: REQ "The millivolt steps of the Sidewinder show the ranges of the KISS manual: 9 to 13 mV in air, 35 to 60 mV in oxygen."
   - Origin: PROPOSED
 - Arnaud:
 
@@ -596,8 +600,10 @@
   - Origin: ANSWER Q9
   - Origin: PROPOSED
 - Step: mandatory
-- Value V17: number, ? (Q9), required
+- Value V17: number, kg or lb, required
   - Origin: PRINTED KISS S1.17 "lb/kg of weight."
+  - Origin: ANSWER Q9
+  - Origin: REQ "the Imperial setting only changes depths to feet and weights to pounds (lb)."
   - Origin: ANSWER Q10
 - Label V17: none
 - Limit V17: none
@@ -790,12 +796,12 @@
   - Origin: REQ "The style is that of Protec, and when both documents have the same step the Protec words are kept."
   - Origin: ANSWER A27 a
   - Origin: ANSWER Q9
-  - Origin: REQ "In the first version every pressure is typed and shown in bar, also in Imperial: the Imperial setting only changes depths to feet."
+  - Origin: REQ "In the first version every pressure is typed and shown in bar, also in Imperial: the Imperial setting only changes depths to feet and weights to pounds (lb)."
   - Origin: PROPOSED
 - Step: mandatory
 - Value V18: number, bar, required
   - Origin: PRINTED KISS S2.6 "PSI/BAR in it."
-  - Origin: REQ "In the first version every pressure is typed and shown in bar, also in Imperial: the Imperial setting only changes depths to feet."
+  - Origin: REQ "In the first version every pressure is typed and shown in bar, also in Imperial: the Imperial setting only changes depths to feet and weights to pounds (lb)."
   - Origin: ANSWER Q10
 - Label V18: none
 - Limit V18: none
@@ -816,12 +822,12 @@
   - Origin: REQ "The style is that of Protec, and when both documents have the same step the Protec words are kept."
   - Origin: ANSWER A27 a
   - Origin: ANSWER Q9
-  - Origin: REQ "In the first version every pressure is typed and shown in bar, also in Imperial: the Imperial setting only changes depths to feet."
+  - Origin: REQ "In the first version every pressure is typed and shown in bar, also in Imperial: the Imperial setting only changes depths to feet and weights to pounds (lb)."
   - Origin: PROPOSED
 - Step: mandatory
 - Value V19: number, bar, required
   - Origin: PRINTED KISS S2.7 "PSI/BAR in it."
-  - Origin: REQ "In the first version every pressure is typed and shown in bar, also in Imperial: the Imperial setting only changes depths to feet."
+  - Origin: REQ "In the first version every pressure is typed and shown in bar, also in Imperial: the Imperial setting only changes depths to feet and weights to pounds (lb)."
   - Origin: ANSWER Q10
 - Label V19: none
 - Limit V19: none
@@ -860,6 +866,7 @@
 - Source: as printed, M7
 - Why: the range of the KISS manual for the millivolts in oxygen, shown with the step where they are noted
   - Origin: ANSWER Q31
+  - Origin: REQ "The millivolt steps of the Sidewinder show the ranges of the KISS manual: 9 to 13 mV in air, 35 to 60 mV in oxygen."
 - Arnaud:
 
 #### R37

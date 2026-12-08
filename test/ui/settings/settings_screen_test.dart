@@ -7,6 +7,7 @@
 // screen writes is settings_on_data_test.dart. Every unit, name and number
 // is a TEST FIXTURE.
 import 'dart:async';
+import 'dart:io' show File;
 import 'dart:ui' show SemanticsRole;
 
 import 'package:flutter/rendering.dart'
@@ -220,6 +221,13 @@ List<String> _readUpToTheUnits() => [
 
 Brightness _brightness(WidgetTester tester) =>
     Theme.of(tester.element(find.byType(SettingsScreen))).brightness;
+
+/// What the Metric or Imperial setting changes, which the note under the
+/// setting shows (its requirement is proven by the units shown, not by the
+/// note: quoted here and not named).
+const _line37 =
+    'L37: "the Imperial setting only changes depths to feet and weights to '
+    'pounds (lb)."';
 
 void main() {
   group('CHK-01a, "the user\'s name". $_sentence', () {
@@ -603,10 +611,27 @@ void main() {
     });
   });
 
-  testWidgets('under Metric or Imperial, always, the sentence of '
-      'REQUIREMENTS.md, line 37, on the pressures (decision D44 (ae))', (
-    tester,
-  ) async {
+  testWidgets('under Metric or Imperial, always, the sentences of '
+      'REQUIREMENTS.md, line 37, on the pressures and on what the Imperial '
+      'setting changes (decision D44 (ae)): $_line37 The English note holds '
+      'that sentence word for word, and each of the five languages names the '
+      'pounds by their symbol', (tester) async {
+    final quote = RegExp(r'^L37: "(.*)"$').firstMatch(_line37)![1]!;
+    expect(
+      File('REQUIREMENTS.md').readAsLinesSync()[36],
+      contains(quote),
+      reason: 'REQUIREMENTS.md line 37 does not hold the quote',
+    );
+    expect(_en.settingsMeasurementNote, contains(quote));
+    // The symbol between the brackets of the sentence.
+    final symbol = RegExp(r'\((\w+)\)\.$').firstMatch(quote)![1]!;
+    for (final language in AppLocalizations.supportedLocales) {
+      expect(
+        lookupAppLocalizations(language).settingsMeasurementNote,
+        contains('($symbol)'),
+        reason: '$language',
+      );
+    }
     for (final system in [null, MeasurementSystem.imperial]) {
       await _open(tester, _data(_view(_two(), system: system)));
       expect(
