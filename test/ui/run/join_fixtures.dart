@@ -74,7 +74,7 @@ TimerAlert expectedAlert(Shipped shipped, String rowId, DateTime endsAt) {
   );
 }
 
-/// Pumps the run screen of [fixtureRunId] over [runs] with the parts of M6
+/// Pumps the run screen of [runId] over [runs] with the parts of M6
 /// on [clock] and [alerts], as the route builds it; [frames] frames of a
 /// tenth of a second follow (a running timer redraws for ever, so the
 /// frames are never settled).
@@ -83,6 +83,7 @@ Future<void> pumpJoinedScreen(
   RunsSource runs, {
   required FixtureClock clock,
   required TimerAlerts alerts,
+  int runId = fixtureRunId,
   ScreenAwake? awake,
   RunPlaces? places,
   String? focusStepKey,
@@ -102,7 +103,7 @@ Future<void> pumpJoinedScreen(
         supportedLocales: AppLocalizations.supportedLocales,
         localizationsDelegates: applicationLocalizationsDelegates,
         home: RunScreen(
-          runId: fixtureRunId,
+          runId: runId,
           runs: runs,
           focusStepKey: focusStepKey,
           awake: awake ?? FakeScreenAwake(),
