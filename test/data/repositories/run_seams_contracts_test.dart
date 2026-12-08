@@ -41,8 +41,8 @@ void main() {
       'M1, on the view',
       view,
       'When the rules cannot judge a run in progress (they throw on it), the '
-          'read of the run gives `RunUnreadable` (only an abort is offered), '
-          'never a view without its judgement',
+          'read of the run gives `RunUnreadable` (an abort is offered only '
+          'for a run in progress), never a view without its judgement',
     ),
     (
       'M2: in a record, a value per cell is placed by what was stored with it',

@@ -177,9 +177,9 @@ final class RunHead extends FormatValue {
 ///
 /// **A view always holds its judgement.** When the rules cannot judge a run
 /// in progress (they throw on it), the read of the run gives
-/// `RunUnreadable` (only an abort is offered), never a view without its
-/// judgement: an empty judgement in a view always means that the rules
-/// found nothing to say.
+/// `RunUnreadable` (an abort is offered only for a run in progress), never
+/// a view without its judgement: an empty judgement in a view always means
+/// that the rules found nothing to say.
 final class RunView extends FormatValue {
   /// A run.
   RunView({
@@ -1179,6 +1179,10 @@ final class RunWorksheetTyped extends RunWorksheetCell {
 /// and ONE line under the table that its display is not decided; while
 /// that reading is missing, it gives a computation that waits for a reading
 /// ([ComputationMissing]), drawn as nothing, like every computed cell.
+/// A reading with a number counts as typed; a reading that is missing or
+/// half typed (a `RunEntryTyping`, which has no number) counts as missing.
+/// The repository passes the reason of the worksheet table as it is and
+/// never builds the question itself.
 final class RunWorksheetComputed extends RunWorksheetCell {
   /// [computation]. Throws an [ArgumentError] for a [Computed].
   RunWorksheetComputed(this.computation) {

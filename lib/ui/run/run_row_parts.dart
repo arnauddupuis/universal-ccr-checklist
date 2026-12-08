@@ -15,10 +15,12 @@ import '../common/write_outcome.dart';
 ///
 /// The contract, for both members:
 /// - **null** means "no part": the run screen draws its own fallback for
-///   that row (docs/step-7/reviews/m5/map-m5.md, C.4): the duration in
-///   words ([RunRowView.printedDurations], or the question of a
-///   `TimerNotDecided` in [RunTimedView.timer]), what [RunTimedView.record]
-///   holds, and the judgement of [RunTimedView.judgements] for a timer; one
+///   that row (docs/step-7/reviews/m5/map-m5.md, C.4): from
+///   [RunTimedView.timer], for a `TimedRow` its `duration`, for a
+///   `TimerNotDecided` its question, for a `TimerNotSupported` its reason
+///   ([RunRowView.printedDurations] only as the printed text), what
+///   [RunTimedView.record] holds, and the judgement of
+///   [RunTimedView.judgements] for a timer; one
 ///   number field per cell for each column the row fills, with the
 ///   application texts of the worksheet, for a worksheet.
 /// - **a widget** REPLACES that fallback entirely for that row: the run
