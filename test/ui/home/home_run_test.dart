@@ -492,6 +492,29 @@ void main() {
       });
     }
 
+    for (final area in [DataArea.cells, DataArea.units]) {
+      testWidgets('a refusal for the cells is forgotten once a cell or a '
+          'unit changes (${area.name}): the cell entered, the refusal is gone '
+          'and a start succeeds (review of task E, "Should" 2)', (
+        tester,
+      ) async {
+        final data = await _home(tester);
+        final runs = data.runs_;
+        runs.startOutcome = RefusedCellsAtDate(const [RunNoCellAtPosition(2)]);
+        await tapScrolled(tester, _start);
+        expect(_said(tester), isNotNull);
+        expect(_runScreens(tester), 0);
+        // The diver enters the missing cell: the units repository says so.
+        runs.startOutcome = null;
+        data.units_.emit(DataChange({area}));
+        await tester.pumpAndSettle();
+        expect(_said(tester), isNull);
+        await tapScrolled(tester, _start);
+        expect(_said(tester), isNull);
+        expect(_runScreens(tester), 1);
+      });
+    }
+
     for (final (name, outcome, text) in <(String, StartOutcome, String)>[
       (
         'an archived unit',

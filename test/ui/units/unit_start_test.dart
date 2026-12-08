@@ -405,6 +405,26 @@ void main() {
       });
     }
 
+    for (final area in [DataArea.cells, DataArea.units]) {
+      testWidgets('a refusal for the cells is forgotten once a cell or the '
+          'unit changes (${area.name}): the cell entered, the refusal is gone '
+          'and a start succeeds (review of task E, "Should" 2)', (
+        tester,
+      ) async {
+        final (units, runs) = await _open(tester);
+        runs.startOutcome = RefusedCellsAtDate(const [RunNoCellAtPosition(2)]);
+        await tapScrolled(tester, _start);
+        expect(_said(tester), isNotNull);
+        runs.startOutcome = null;
+        units.emit(DataChange({area}));
+        await tester.pumpAndSettle();
+        expect(_said(tester), isNull);
+        await tapScrolled(tester, _start);
+        expect(_said(tester), isNull);
+        expect(_runScreens(tester), 1);
+      });
+    }
+
     testWidgets('a checklist in progress, read after the section drew its '
         'rows: the sentence names it with the three ways to end it, and its '
         'control opens it', (tester) async {

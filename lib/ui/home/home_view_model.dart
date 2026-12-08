@@ -113,7 +113,7 @@ class HomeViewModel extends ReadingViewModel<HomeView> with RunStartWrites {
 
   @override
   bool concerns(DataChange change) {
-    if (change.areas.contains(DataArea.runs)) forgetSaid();
+    forgetSaidOn(change);
     return change.areas.any(areas.contains) ||
         change.areas.contains(DataArea.runs);
   }
@@ -247,7 +247,8 @@ final class RunStartNotSaved extends RunStartSaid {
 ///
 /// One start at a time: while one runs ([starting]), a second touch starts
 /// nothing. A refusal is kept in [said] until the next start, or until a
-/// run is started, closed or cancelled. The screen never decides by itself
+/// run is started, closed or cancelled, a cell or a unit changes
+/// ([forgetOn]). The screen never decides by itself
 /// that a start would be refused: it says what the repository gives.
 mixin RunStartWrites<T> on ReadingViewModel<T> {
   /// The diver's data.
@@ -275,6 +276,21 @@ mixin RunStartWrites<T> on ReadingViewModel<T> {
   /// Forgets what the last start said (a run was started, closed or
   /// cancelled: what it said may no longer be true).
   void forgetSaid() => _said = null;
+
+  /// The changes after which what a start said may no longer be true: a
+  /// run started, closed or cancelled; a cell entered, corrected or
+  /// removed, and a unit changed (a refusal for the cells outlived the cell
+  /// that the diver entered: review of task E, "Should" 2).
+  static const Set<DataArea> forgetOn = {
+    DataArea.runs,
+    DataArea.cells,
+    DataArea.units,
+  };
+
+  /// Forgets what the last start said when [change] is one of [forgetOn].
+  void forgetSaidOn(DataChange change) {
+    if (change.areas.any(forgetOn.contains)) forgetSaid();
+  }
 
   /// Starts the list [definitionId] on the unit [unitId]: asks [chooseSystem]
   /// first while Metric or Imperial is not chosen. Gives the new run to
