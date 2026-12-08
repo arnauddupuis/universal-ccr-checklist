@@ -21,13 +21,7 @@ import 'screen_case.dart';
 /// TEST FIXTURE: the data of the application with the runs of [runs].
 final class RunCaseData extends FixedApplicationData implements RunsData {
   /// The data that gives [runs].
-  RunCaseData(this.runs_);
-
-  /// The runs it gives.
-  final FakeRunsRepository runs_;
-
-  @override
-  Future<RunsRepository> runs() async => runs_;
+  RunCaseData(FakeRunsRepository runs) : super(runs: runs);
 }
 
 /// TEST FIXTURE: the data holding [read] as the run [fixtureRunId].
