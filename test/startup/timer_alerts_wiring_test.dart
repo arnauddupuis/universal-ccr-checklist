@@ -44,6 +44,7 @@ import 'package:universal_ccr_checklist/navigation/route_arguments.dart';
 import 'package:universal_ccr_checklist/platform/notifications/fake_notifications.dart';
 import 'package:universal_ccr_checklist/platform/notifications/notifications.dart';
 import 'package:universal_ccr_checklist/startup/application_data.dart';
+import 'package:universal_ccr_checklist/startup/database_location.dart';
 import 'package:universal_ccr_checklist/startup/log_directory.dart';
 import 'package:universal_ccr_checklist/startup/start_up.dart';
 import 'package:universal_ccr_checklist/startup/timer_alerts_wiring.dart';
@@ -1068,6 +1069,66 @@ void main() {
       }
     });
 
+    testWidgets('the touch that launched the application on a slow phone, as '
+        'startApplication wires the lookup: the data opens later than the '
+        'limit of the lookup, and the touch still gives the run, since the '
+        'limit counts from the opening of the data (decision D65 (p); '
+        'docs/step-7/reviews/m5/wave-2-review-a.md, "Should" 2)', (
+      tester,
+    ) async {
+      final root = _folder();
+      final ids = await tester.runAsync(() async {
+        final first = DatabaseApplicationData(
+          location: TemporaryDatabaseLocation(root),
+          shippedFiles: GivenShippedFiles(_shipped()),
+          log: RecordingLog(),
+        );
+        final created = await _runInProgress(first);
+        await first.close();
+        return created;
+      });
+      final phone = FakeNotifications(
+        permitted: true,
+        exactPermitted: true,
+        launchedBy: NotificationTouch(
+          key: StartedTimerAlerts.keyOf(2)!,
+          opens: 'timer/${ids!.run}',
+        ),
+      );
+      final location = _SlowLocation(TemporaryDatabaseLocation(root));
+      final started = startApplication(
+        logDirectory: _Logs(Directory('${root.path}/logs')),
+        settings: storeWithDisclaimerSkipped(),
+        databaseLocation: location,
+        shippedFiles: GivenShippedFiles(_shipped()),
+        notifications: phone,
+        console: (_) {},
+      );
+      try {
+        await started.ready;
+        final context = tester.element(find.byType(DisclaimerGate));
+        final routes = <RunRoute>[];
+        final a = context.read<TimerAlertTouches>().runsTouched.listen(
+          routes.add,
+        );
+        // The folders of the data are not given yet: the data cannot open.
+        // Twice the limit of the lookup passes.
+        await tester.pump(StartedTimerAlerts.defaultRunLookupLimit * 2);
+        expect(routes, isEmpty);
+        location.give();
+        await settleOnData(
+          tester,
+          until: () => routes.isNotEmpty && runScreenRead(),
+        );
+        expect(routes, [RunRoute(ids.run)]);
+        unawaited(a.cancel());
+      } finally {
+        location.give();
+        ErrorHandlers.installed?.restore();
+        await _stopAll(tester, started);
+      }
+    });
+
     testWidgets('the runner of the application keeps the listener (no test '
         'listens to the touches here): the touch that launched the '
         'application and the opening of the run in progress give ONE screen '
@@ -1344,6 +1405,26 @@ Future<void> _stopAll(WidgetTester tester, StartedApplication started) async {
   );
   await settleOnData(tester, until: () => done);
   await tester.runAsync(started.data.close);
+}
+
+/// TEST FIXTURE: the folders of the data, given only when the test says so
+/// (a phone slow to open the data).
+class _SlowLocation implements DatabaseLocation {
+  _SlowLocation(this._inner);
+
+  final DatabaseLocation _inner;
+  final Completer<void> _given = Completer<void>();
+
+  /// The folders are given from now on.
+  void give() {
+    if (!_given.isCompleted) _given.complete();
+  }
+
+  @override
+  Future<DatabaseFolders> find() async {
+    await _given.future;
+    return _inner.find();
+  }
 }
 
 /// Test fixture: a log directory given by the test.
