@@ -207,6 +207,51 @@ void main() {
       expect(alerts.calls, isNot(contains('refresh')));
     });
 
+    testWidgets('the alerts are asked ONCE per opening and once per return '
+        'to the front: never at a read of the run, nor when the shade of the '
+        'notifications is pulled over the screen (docs/step-7/reviews/m5/'
+        'wave-3-review-g.md, "Should" 5, faults F4 and F5)', (tester) async {
+      final start = t0.subtract(const Duration(seconds: 1));
+      final records = {r46: _startedAt(shipped, r46, start)};
+      final runs = fakeRunsWith(timedRunView(shipped, records: records));
+      final alerts = FakeTimerAlerts();
+      final clock = FixtureClock(t0);
+      await pumpJoinedScreen(
+        tester,
+        () async => runs,
+        clock: clock,
+        alerts: alerts,
+      );
+      expect(alerts.scheduled, hasLength(1));
+      // Three reads of the run (a field saved, the cells, the settings).
+      for (final area in [
+        DataArea.runContent,
+        DataArea.cells,
+        DataArea.settings,
+      ]) {
+        final reads = runs.reads;
+        runs.emit(DataChange({area}));
+        await frameFor(tester);
+        expect(runs.reads, greaterThan(reads), reason: '$area is read');
+      }
+      expect(alerts.scheduled, hasLength(1));
+      // The shade pulled over the screen and pushed back: still on screen.
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+        await tester.pump();
+      }
+      await frameFor(tester);
+      expect(alerts.scheduled, hasLength(1));
+      // A real return: once.
+      await goAway(tester);
+      await comeBack(tester);
+      await frameFor(tester);
+      expect(alerts.scheduled, hasLength(2));
+    });
+
     testWidgets('two returns write a time held once', (tester) async {
       final r37timer = timerOf(shipped, r37);
       final start = t0.subtract(const Duration(seconds: 1));
