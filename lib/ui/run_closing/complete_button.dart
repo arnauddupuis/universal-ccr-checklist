@@ -69,7 +69,12 @@ class CompleteButton extends StatefulWidget {
 enum _Trouble { timersNotSaved, notRead }
 
 class _CompleteButtonState extends State<CompleteButton> {
+  /// Whether a touch is being answered: a second touch does nothing.
   bool _busy = false;
+
+  /// Whether the timers are being stopped: the button shows it.
+  bool _working = false;
+
   _Trouble? _trouble;
 
   /// The fixed sentence that the log gets when the run could not be read or
@@ -106,6 +111,7 @@ class _CompleteButtonState extends State<CompleteButton> {
           if (!go || !mounted) return;
         }
       }
+      setState(() => _working = true);
       try {
         await widget.beforeClosing();
       } on RunTimersNotSaved {
@@ -120,7 +126,12 @@ class _CompleteButtonState extends State<CompleteButton> {
       if (!mounted) return;
       await RunClosingRoutes.openConfirmation(context, widget.runId);
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _working = false;
+        });
+      }
     }
   }
 
@@ -145,7 +156,7 @@ class _CompleteButtonState extends State<CompleteButton> {
             onPressed: _busy ? null : () => unawaited(_touched()),
             prominent: true,
             height: sizes.finalButtonMinimumHeight,
-            busy: _busy,
+            busy: _working,
             busyText: texts.closingWorking,
           ),
           if (trouble != null)

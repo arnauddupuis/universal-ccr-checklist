@@ -123,14 +123,13 @@ RunView completableView({
   Map<String, List<RunJudgementView>> judged = const {},
   Map<String, AnswerState> states = const {},
   List<RunJudgementView> unplaced = const [],
+  List<RunRowView> extra = const [],
 }) {
   final base = sidewinderShapedView(
-    states: {
-      for (final key in _mandatory) key: AnswerState.passed,
-      ...states,
-    },
+    states: {for (final key in _mandatory) key: AnswerState.passed, ...states},
     judged: judged,
     unplaced: unplaced,
+    extra: extra,
   );
   return RunView(
     head: base.head,
@@ -184,5 +183,64 @@ const List<String> _mandatory = [
 ];
 
 /// TEST FIXTURE: a warning of [level] placed on the step [stepKey].
-RunJudgementView warningAt(WarningLevel level, {String stepKey = 'fixture.R8'}) =>
-    RunWarningAt(fixtureWarning(level, stepKey: stepKey));
+RunJudgementView warningAt(
+  WarningLevel level, {
+  String stepKey = 'fixture.R8',
+}) => RunWarningAt(fixtureWarning(level, stepKey: stepKey));
+
+/// TEST FIXTURE, INVENTED: two passed steps that show the SAME worksheet,
+/// as the repository gives it at each row that fills it (decision D65 (i)):
+/// the first fills its one typed column ([RunWorksheetTyped.atThisRow]
+/// true), the second shows it read-only; the cell at position 2 carries
+/// [judged] at both.
+List<RunRowView> sharedWorksheetRows(List<RunJudgementView> judged) {
+  RunWorksheetView sheet({required bool here}) => RunWorksheetView(
+    worksheetId: 'fixture.W9',
+    title: const Known(null),
+    columns: [
+      RunWorksheetColumn(
+        columnId: 'fixture.C9',
+        label: Known(LocalizedText.english('Fixture column')),
+        spec: const RunNumberSpec(
+          unit: RunNoUnit(),
+          required: Known(true),
+          maxDecimals: null,
+        ),
+        filledByDiver: true,
+        filledHere: here,
+      ),
+    ],
+    lines: [
+      for (var p = 1; p <= 3; p++)
+        RunWorksheetLine(
+          position: RunCellAtPosition(p, cellId: 100 + p),
+          cells: [
+            RunWorksheetTyped(
+              RunValueSlot(
+                position: RunCellAtPosition(p, cellId: 100 + p),
+                entry: const RunEntryEmpty(),
+                judgements: p == 2 ? judged : const [],
+              ),
+              atThisRow: here,
+            ),
+          ],
+        ),
+    ],
+  );
+  return [
+    fixtureStep(
+      'fixture.R61',
+      61,
+      'Fixture step that fills the shared worksheet',
+      state: AnswerState.passed,
+      worksheets: [sheet(here: true)],
+    ),
+    fixtureStep(
+      'fixture.R62',
+      62,
+      'Fixture step that shows the shared worksheet',
+      state: AnswerState.passed,
+      worksheets: [sheet(here: false)],
+    ),
+  ];
+}
