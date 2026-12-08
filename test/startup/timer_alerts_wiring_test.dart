@@ -27,7 +27,7 @@ import 'dart:io';
 import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart'
-    show CircularProgressIndicator, Locale, SizedBox;
+    show CircularProgressIndicator, Locale, Navigator, SizedBox;
 import 'package:provider/provider.dart';
 import 'package:universal_ccr_checklist/core/dates/calendar_date.dart';
 import 'package:universal_ccr_checklist/core/dates/clock_time.dart';
@@ -36,6 +36,8 @@ import 'package:universal_ccr_checklist/core/log/app_log.dart';
 import 'package:universal_ccr_checklist/data/db/local_database.dart' as db;
 import 'package:universal_ccr_checklist/data/format/format_model.dart';
 import 'package:universal_ccr_checklist/data/repositories/run_starter.dart';
+import 'package:universal_ccr_checklist/data/repositories/runs_repository.dart'
+    show RunUnreadable;
 import 'package:universal_ccr_checklist/data/seeding/shipped_content.dart';
 import 'package:universal_ccr_checklist/l10n/app_localizations.dart';
 import 'package:universal_ccr_checklist/navigation/route_arguments.dart';
@@ -53,6 +55,7 @@ import 'package:universal_ccr_checklist/ui/run/run_screen.dart';
 import '../data/seeding/support.dart' show GivenShippedFiles;
 import '../reminders/support.dart' show RecordingNotifications;
 import '../support/app_fixtures.dart';
+import '../support/home_fixtures.dart';
 import 'application_data_test.dart' show TemporaryDatabaseLocation;
 import 'start_up_data_test.dart' show runScreenRead, settleOnData;
 
@@ -1042,8 +1045,13 @@ void main() {
         expect(started.reminders.lastReport, isNotNull);
         expect(routes, [RunRoute(ids.run)]);
         expect(units, isEmpty);
-        // The run in progress, opened at the start of the process, and the
-        // touch of its alert give ONE screen of the run (decision D65 (d)).
+        // This test listens to the touches of the timer alerts itself: one
+        // listener at a time, so the runner of the application does NOT
+        // receive this touch, and the one screen of the run here is the
+        // opening of the run in progress at the start of the process. What
+        // the runner opens is proven by the test "the runner of the
+        // application keeps the listener" below (docs/step-7/reviews/m5/
+        // wave-3-round-review-e.md, "Should" 2).
         expect(find.byType(RunScreen, skipOffstage: false), findsOneWidget);
 
         final reminder = phone.scheduled.first;
@@ -1059,7 +1067,158 @@ void main() {
         await _stopAll(tester, started);
       }
     });
+
+    testWidgets('the runner of the application keeps the listener (no test '
+        'listens to the touches here): the touch that launched the '
+        'application and the opening of the run in progress give ONE screen '
+        'of the run; once that screen is left, a touch on the alert of the '
+        'run opens it again; a touch while it is on top keeps that SAME '
+        'screen (decision D65 (d); docs/step-7/reviews/m5/'
+        'wave-3-round-review-e.md, "Should" 2)', (tester) async {
+      final root = _folder();
+      final ids = await tester.runAsync(() async {
+        final first = DatabaseApplicationData(
+          location: TemporaryDatabaseLocation(root),
+          shippedFiles: GivenShippedFiles(_shipped()),
+          log: RecordingLog(),
+        );
+        final created = await _runInProgress(first);
+        await first.close();
+        return created;
+      });
+      final key = StartedTimerAlerts.keyOf(2)!;
+      final phone = FakeNotifications(
+        permitted: true,
+        exactPermitted: true,
+        launchedBy: NotificationTouch(key: key, opens: 'timer/${ids!.run}'),
+      );
+      final started = startApplication(
+        logDirectory: _Logs(Directory('${root.path}/logs')),
+        settings: storeWithDisclaimerSkipped(),
+        databaseLocation: TemporaryDatabaseLocation(root),
+        shippedFiles: GivenShippedFiles(_shipped()),
+        notifications: phone,
+        console: (_) {},
+      );
+      try {
+        await started.ready;
+        await settleOnData(
+          tester,
+          until: () => started.reminders.lastReport != null && runScreenRead(),
+        );
+        final screens = find.byType(RunScreen, skipOffstage: false);
+        expect(screens, findsOneWidget);
+        expect(tester.widget<RunScreen>(screens).runId, ids.run);
+
+        // The screen of the run is left: back to the home screen.
+        Navigator.of(tester.element(find.byType(RunScreen))).pop();
+        await settleOnData(tester);
+        expect(screens, findsNothing);
+
+        // The end of a timer of the run, in the shade, touched: the runner
+        // opens the run.
+        Future<void> touchTheAlert() async {
+          await _settled(
+            tester,
+            () => started.timerAlerts.showNow(
+              _alert(2, DateTime.now(), const Duration(seconds: 1)),
+            ),
+          );
+          expect(phone.shown.single.opens, 'timer/${ids.run}');
+          phone.touch(key);
+        }
+
+        await touchTheAlert();
+        await settleOnData(tester, until: runScreenRead);
+        expect(screens, findsOneWidget);
+        expect(tester.widget<RunScreen>(screens).runId, ids.run);
+        final state = tester.state(screens);
+
+        // A touch while it is on top: the same screen.
+        await touchTheAlert();
+        await settleOnData(tester, until: runScreenRead);
+        expect(screens, findsOneWidget);
+        expect(tester.state(screens), same(state));
+      } finally {
+        ErrorHandlers.installed?.restore();
+        await _stopAll(tester, started);
+      }
+    });
   });
+
+  group('the runner of the touches (lib/navigation/run_openings.dart), on '
+      'the fake runs repository', () {
+    testWidgets('two different runs touched before the application is shown '
+        'are both opened, in the order of the touches (docs/step-7/reviews/'
+        'm5/wave-3-round-review-e.md, "Should" 3)', (tester) async {
+      // TEST FIXTURES, INVENTED: two runs; a run is in progress one at a
+      // time, but the runner opens what it is given.
+      final first = fixtureRunning(runId: 41);
+      final second = fixtureRunning(runId: 42);
+      final touches = _QueuedTouches()
+        ..touch(RunRoute(first.runId))
+        ..touch(RunRoute(second.runId));
+      await startApp(
+        tester,
+        storeWithDisclaimerSkipped(),
+        data: fixtureHomeRunData(
+          runs: fixtureHomeRuns()
+            ..runs.addAll({
+              first.runId: RunUnreadable(first),
+              second.runId: RunUnreadable(second),
+            }),
+        ),
+        // TEST FIXTURE, INVENTED: the moment of the clock.
+        clock: () => DateTime(2026, 12, 7, 10),
+        timerAlertTouches: touches,
+      );
+      await tester.pumpAndSettle();
+      final screens = find.byType(RunScreen, skipOffstage: false);
+      // In the order of the navigator: the first under, the second on top.
+      expect(
+        [for (final s in tester.widgetList<RunScreen>(screens)) s.runId],
+        [first.runId, second.runId],
+      );
+      expect(
+        tester.widget<RunScreen>(find.byType(RunScreen)).runId,
+        second.runId,
+      );
+    });
+  });
+}
+
+/// TEST FIXTURE: the touches on the alerts of the timers, played by the
+/// test, as the interface says: one listener at a time, and the touches that
+/// come while nothing listens kept for the next listener.
+class _QueuedTouches implements TimerAlertTouches {
+  final List<RunRoute> _unheard = [];
+  StreamController<RunRoute>? _listener;
+
+  /// The diver touches the alert of a timer of [route].
+  void touch(RunRoute route) {
+    final listener = _listener;
+    if (listener != null) {
+      listener.add(route);
+    } else {
+      _unheard.add(route);
+    }
+  }
+
+  @override
+  Stream<RunRoute> get runsTouched {
+    late final StreamController<RunRoute> out;
+    out = StreamController<RunRoute>(
+      onListen: () {
+        _listener = out;
+        _unheard.forEach(out.add);
+        _unheard.clear();
+      },
+      onCancel: () {
+        if (identical(_listener, out)) _listener = null;
+      },
+    );
+    return out.stream;
+  }
 }
 
 /// The phone that fails to say what it permits: TEST FIXTURE.
