@@ -3417,5 +3417,9 @@
   "closingDone": "Done",
   "@closingDone": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (a). The button of the screen after a completion: it goes to the screen of the unit. Task C."
+  },
+  "closingNotJudgedHeading": "Not judged, not recorded",
+  "@closingNotJudgedHeading": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Task K4 of the trip build, item 3 (wave-3-review-c-domain.md, \"Should\" 1). The heading of what the rules could not judge on the final confirmation (each item a neutral box with the question it waits for), apart from the warnings that will be recorded (closingWarningsHeading): a closing records the warnings of the judgement only, never what is not judged (lib/data/repositories/run_closer.dart, warningsAtClosing; docs/step-7/rules.md, 2.4.4)."
   }
 }

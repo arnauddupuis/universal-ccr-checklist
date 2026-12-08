@@ -2663,5 +2663,9 @@
   "closingDone": "Fertig",
   "@closingDone": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingNotJudgedHeading": "Nicht beurteilt, wird nicht gespeichert",
+  "@closingNotJudgedHeading": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   }
 }

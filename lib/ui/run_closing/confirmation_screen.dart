@@ -391,6 +391,14 @@ class _ConfirmationList extends StatelessWidget {
     final critical = view.hasCriticalWarning;
     final blockers = refused ?? view.blockers;
     final placed = placedJudgements(view);
+    final recorded = [
+      for (final p in placed)
+        if (p.judgement is! RunNotJudged) p,
+    ];
+    final notJudgedItems = [
+      for (final p in placed)
+        if (p.judgement is RunNotJudged) p,
+    ];
     final failed = [
       for (final row in view.rows)
         if (row.step?.state == AnswerState.failed) row,
@@ -419,7 +427,6 @@ class _ConfirmationList extends StatelessWidget {
       prominent: critical || !canComplete,
       height: sizes.runScreenTouchTarget,
     );
-    final style = closingTextStyle(context);
     return SingleChildScrollView(
       key: const Key('closingList'),
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
@@ -459,27 +466,16 @@ class _ConfirmationList extends StatelessWidget {
               ),
           ],
           ClosingHeading(texts.closingWarningsHeading),
-          if (placed.isEmpty) ClosingLine(texts.closingNone),
-          for (final (i, judged) in placed.indexed) ...[
-            if (i == 0 || placed[i - 1].row != judged.row)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(switch (judged.row) {
-                  final RunRowView row => stepPlace(context, view, row),
-                  null => texts.closingWholeChecklist,
-                }, style: style),
-              ),
-            Builder(
-              builder: (context) {
-                final (text, level) = placedBox(context, judged);
-                return NoticeBox(
-                  key: ValueKey('closingWarning.$i'),
-                  text: text,
-                  style: level == null ? null : levelStyle(context, level),
-                  margin: const EdgeInsets.only(top: 8),
-                );
-              },
-            ),
+          if (recorded.isEmpty) ClosingLine(texts.closingNone),
+          ..._placedBoxes(context, view, recorded, 'closingWarning'),
+          // What the rules could not judge is never recorded (a closing
+          // records the warnings of the judgement only: run_closer.dart,
+          // warningsAtClosing; docs/step-7/rules.md, 2.4.4): under a heading
+          // of its own, never under the heading of what will be recorded
+          // (review of task C, domain, "Should" 1).
+          if (notJudgedItems.isNotEmpty) ...[
+            ClosingHeading(texts.closingNotJudgedHeading),
+            ..._placedBoxes(context, view, notJudgedItems, 'closingNotJudged'),
           ],
           ClosingHeading(texts.closingFailedHeading),
           if (failed.isEmpty) ClosingLine(texts.closingNone),
@@ -526,6 +522,41 @@ class _ConfirmationList extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The boxes of [placed], each under the place of its row when it is not
+/// the place of the box before; keys `<prefix>.<index>`.
+List<Widget> _placedBoxes(
+  BuildContext context,
+  RunView view,
+  List<PlacedJudgement> placed,
+  String prefix,
+) {
+  final texts = AppLocalizations.of(context);
+  final style = closingTextStyle(context);
+  return [
+    for (final (i, judged) in placed.indexed) ...[
+      if (i == 0 || placed[i - 1].row != judged.row)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(switch (judged.row) {
+            final RunRowView row => stepPlace(context, view, row),
+            null => texts.closingWholeChecklist,
+          }, style: style),
+        ),
+      Builder(
+        builder: (context) {
+          final (text, level) = placedBox(context, judged);
+          return NoticeBox(
+            key: ValueKey('$prefix.$i'),
+            text: text,
+            style: level == null ? null : levelStyle(context, level),
+            margin: const EdgeInsets.only(top: 8),
+          );
+        },
+      ),
+    ],
+  ];
 }
 
 /// One thing that stops the completion, with its place: a full-width

@@ -22,6 +22,7 @@ import 'package:universal_ccr_checklist/navigation/app_navigation.dart';
 import 'package:universal_ccr_checklist/navigation/route_arguments.dart';
 import 'package:universal_ccr_checklist/navigation/routes/run_routes.dart';
 import 'package:universal_ccr_checklist/platform/screen_awake/screen_awake.dart';
+import 'package:universal_ccr_checklist/ui/common/notice_box.dart';
 import 'package:universal_ccr_checklist/theme/app_theme.dart';
 import 'package:universal_ccr_checklist/ui/home/home_screen.dart';
 import 'package:universal_ccr_checklist/ui/run/run_screen.dart';
@@ -335,6 +336,61 @@ void main() {
       );
       expect(find.text(en.closingWholeChecklist), findsOneWidget);
       expect(find.text(en.runNotDecidedYet('fixture.Q2')), findsOneWidget);
+    });
+
+    testWidgets('what is not judged is never recorded: it is not under the '
+        'heading of the warnings that will be recorded, but under a heading '
+        'of its own, after them, in a neutral box (review of task C, domain, '
+        '"Should" 1; design, D25)', (tester) async {
+      await _confirm(
+        tester,
+        fakeRunsWith(
+          completableView(
+            judged: {
+              'fixture.R8': [
+                warningAt(WarningLevel.warning),
+                const RunNotJudged(
+                  NotJudged(
+                    place: RunPlace(stepKey: 'fixture.R8'),
+                    what: null,
+                    why: WaitsFor('fixture.Q3'),
+                  ),
+                ),
+              ],
+            },
+          ),
+        ),
+      );
+      final notJudged = find.text(en.runNotDecidedYet('fixture.Q3'));
+      expect(notJudged, findsOneWidget);
+      // Under the warnings that will be recorded: the warning only.
+      expect(find.byKey(const ValueKey('closingWarning.0')), findsOneWidget);
+      expect(find.byKey(const ValueKey('closingWarning.1')), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('closingWarning.0')),
+          matching: notJudged,
+        ),
+        findsNothing,
+      );
+      // Its own heading, below the recorded ones, above the failed steps.
+      double top(Finder f) => tester.getTopLeft(f).dy;
+      final heading = find.text(en.closingNotJudgedHeading);
+      expect(heading, findsOneWidget);
+      expect(
+        top(heading),
+        greaterThan(top(find.byKey(const ValueKey('closingWarning.0')))),
+      );
+      expect(top(notJudged), greaterThan(top(heading)));
+      expect(top(notJudged), lessThan(top(find.text(en.closingFailedHeading))));
+      // Neutral: no colour of a level.
+      final box = tester.widget<NoticeBox>(
+        find.byKey(const ValueKey('closingNotJudged.0')),
+      );
+      expect(box.style, isNull);
+      // With nothing not judged, no such heading.
+      await _confirm(tester, fakeRunsWith(completableView()));
+      expect(find.text(en.closingNotJudgedHeading), findsNothing);
     });
   });
 
