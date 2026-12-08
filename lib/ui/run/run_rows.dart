@@ -209,45 +209,70 @@ class RunRow extends StatelessWidget {
   }
 }
 
+/// Which part of what a row holds beside its text and its tick.
+enum _Details {
+  /// Everything, in order.
+  all,
+
+  /// What comes before its worksheets.
+  beforeSheets,
+
+  /// Its worksheets only.
+  sheets,
+
+  /// What comes after its worksheets.
+  afterSheets,
+}
+
 /// What a row holds beside its text and its tick: the lines of what its
 /// sheet has not decided, its values, its timer, its worksheets, the
-/// application texts shown with it, and the judgement placed on it.
+/// application texts shown with it, and the judgement placed on it; [part]
+/// of it, in that order.
 List<Widget> _rowDetails(
   BuildContext context,
   RunRowsContext rows,
-  RunRowView row,
-) {
+  RunRowView row, {
+  _Details part = _Details.all,
+}) {
+  final before = part == _Details.all || part == _Details.beforeSheets;
+  final sheets = part == _Details.all || part == _Details.sheets;
+  final after = part == _Details.all || part == _Details.afterSheets;
   final texts = AppLocalizations.of(context);
   final applies = row.appliesNotDecided;
   final valuesNotDecided = row.valuesNotDecided;
   final timed = row.timed;
   return [
-    if (applies != null)
-      RunMessage(texts.runAppliesNotDecided(whyText(texts, applies))),
-    if (valuesNotDecided != null)
-      RunMessage(texts.runValuesNotDecided(whyText(texts, valuesNotDecided))),
-    for (final value in row.values)
-      RunValue(rows: rows, row: row, value: value),
-    for (final printed in row.printedDurations)
-      Padding(
-        padding: const EdgeInsets.only(top: 8),
-        child: Text(texts.runPrinted(printed), style: _style(context)),
-      ),
-    if (timed != null)
-      rows.parts.timer(rows.partOf(row), timed) ??
-          RunTimerFallback(timed: timed),
-    for (final sheet in row.worksheets)
-      rows.parts.worksheet(rows.partOf(row), sheet) ??
-          RunWorksheetFallback(rows: rows, row: row, sheet: sheet),
-    for (final shown in row.shows)
-      Padding(
-        padding: const EdgeInsets.only(top: 8),
-        child: Text(
-          listText(context, shown.text, rows.view.appTextsLanguage),
-          style: _style(context),
+    if (before) ...[
+      if (applies != null)
+        RunMessage(texts.runAppliesNotDecided(whyText(texts, applies))),
+      if (valuesNotDecided != null)
+        RunMessage(texts.runValuesNotDecided(whyText(texts, valuesNotDecided))),
+      for (final value in row.values)
+        RunValue(rows: rows, row: row, value: value),
+      for (final printed in row.printedDurations)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(texts.runPrinted(printed), style: _style(context)),
         ),
-      ),
-    RunJudgements(judgements: row.judgements),
+      if (timed != null)
+        rows.parts.timer(rows.partOf(row), timed) ??
+            RunTimerFallback(timed: timed),
+    ],
+    if (sheets)
+      for (final sheet in row.worksheets)
+        rows.parts.worksheet(rows.partOf(row), sheet) ??
+            RunWorksheetFallback(rows: rows, row: row, sheet: sheet),
+    if (after) ...[
+      for (final shown in row.shows)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(
+            listText(context, shown.text, rows.view.appTextsLanguage),
+            style: _style(context),
+          ),
+        ),
+      RunJudgements(judgements: row.judgements),
+    ],
   ];
 }
 
@@ -526,8 +551,27 @@ class _StepRowState extends State<_StepRow> {
               if (tick case Undecided(:final question))
                 RunMessage(texts.runTickNotDecided(question)),
               if (trouble != null) RunMessage(troubleText(texts, trouble)),
-              ..._rowDetails(context, rows, row),
+              ..._rowDetails(context, rows, row, part: _Details.beforeSheets),
             ],
+          ),
+        ),
+        // A worksheet takes the whole width of the list, not the width left
+        // beside the box: its table holds one column of fields per column
+        // of the sheet (task G of the trip build).
+        ..._rowDetails(context, rows, row, part: _Details.sheets),
+        Padding(
+          padding: EdgeInsetsDirectional.only(
+            start: target + sizes.touchTargetSpacing,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: _rowDetails(
+              context,
+              rows,
+              row,
+              part: _Details.afterSheets,
+            ),
           ),
         ),
       ],

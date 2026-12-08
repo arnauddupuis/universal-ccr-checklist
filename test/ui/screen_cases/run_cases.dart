@@ -1,19 +1,31 @@
-// The cases of the screen of a run (task S of the trip build)
-// (test/ui/screen_cases/screen_case.dart says what a case is). The data is
-// INVENTED (test/ui/run/run_fixtures.dart): a run with every row kind of
-// the Sidewinder list, a warning of each level, an "at least" and a "not
-// judged"; the same run completed; a run that cannot be read.
+// The cases of the screen of a run (tasks S and G of the trip build)
+// (test/ui/screen_cases/screen_case.dart says what a case is).
+// - Task S: the data is INVENTED (test/ui/run/run_fixtures.dart): a run with
+//   every row kind of the Sidewinder list, a warning of each level, an "at
+//   least" and a "not judged"; the same run completed; a run that cannot be
+//   read.
+// - Task G: the SHIPPED Sidewinder list as the REAL runs repository gives
+//   it (test/ui/run/real_sidewinder_reads.dart), with the parts of M6 in the
+//   slot, on the clock of the cases: each phase of the three timers (R35,
+//   R37, R46) and each state of the worksheet at R11 and R42, by kind, the
+//   first timer scrolled into view.
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 import 'package:universal_ccr_checklist/data/format/format_model.dart';
 import 'package:universal_ccr_checklist/data/repositories/runs_repository.dart';
+import 'package:universal_ccr_checklist/navigation/route_arguments.dart';
 import 'package:universal_ccr_checklist/navigation/routes/run_routes.dart';
+import 'package:universal_ccr_checklist/startup/application_data.dart';
 import 'package:universal_ccr_checklist/ui/home/home_screen.dart';
+import 'package:universal_ccr_checklist/ui/run/parts/timed_step_part.dart';
 import 'package:universal_ccr_checklist/ui/run/run_screen.dart';
 
 import '../../support/app_fixtures.dart';
 import '../../support/fake_runs_repository.dart';
+import '../run/real_sidewinder_reads.dart';
 import '../run/run_fixtures.dart';
 import 'screen_case.dart';
 
@@ -75,6 +87,57 @@ RunView judgedSidewinderShapedView({RunState state = RunState.inProgress}) {
   );
 }
 
+/// Frames a tenth of a second apart: a running timer redraws for ever.
+Future<void> _frames(WidgetTester tester) async {
+  for (var i = 0; i < 5; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+/// Opens the screen of the real Sidewinder run in [state] as the route
+/// builds it, on the clock of the cases ([screenCaseNow]: a timer's phase
+/// depends on the instant), brings the first timer into view, then touches
+/// the buttons [touch] (by key) of every timer that offers it.
+Future<void> Function(WidgetTester) _openReal(
+  RealRunState state, {
+  String? touch,
+}) => (tester) async {
+  final reads = await realSidewinderReads(tester);
+  final home = tester.element(find.byType(HomeScreen));
+  final data = home.read<DiverData>() as FixedApplicationData;
+  data.runs_.runs[fixtureRunId] = reads[state]!;
+  unawaited(
+    Navigator.of(home).push<void>(
+      MaterialPageRoute<void>(
+        builder: (context) => RunRoutes.runScreenOf(
+          context,
+          const RunRoute(fixtureRunId),
+          now: screenCaseNow,
+        ),
+      ),
+    ),
+  );
+  await _frames(tester);
+  if (touch != null) {
+    // Each touch takes its button away (the timer keeps going, or runs).
+    final buttons = find.byKey(Key(touch));
+    expect(buttons, findsWidgets, reason: touch);
+    for (var i = 0; i < 3 && buttons.evaluate().isNotEmpty; i++) {
+      await tester.ensureVisible(buttons.first);
+      await _frames(tester);
+      await tester.tap(buttons.first);
+      await _frames(tester);
+    }
+    expect(buttons, findsNothing, reason: touch);
+  }
+  await tester.ensureVisible(find.byType(TimedStepPart).first);
+  await _frames(tester);
+};
+
+/// The data of a real case: the fake runs repository, which the case fills
+/// with the view the real repository gave.
+RunCaseData _realData() => RunCaseData(FakeRunsRepository());
+
 /// The screen of a run, in the states worth trying.
 final List<ScreenCase> runCases = [
   ScreenCase(
@@ -96,5 +159,56 @@ final List<ScreenCase> runCases = [
     screen: RunScreen,
     data: _data(RunUnreadable(fixtureHead())),
     open: _open,
+  ),
+  ScreenCase(
+    name:
+        'the real Sidewinder run: the timers ready, no reading in the '
+        'worksheet',
+    screen: RunScreen,
+    data: _realData,
+    open: _openReal(RealRunState.ready),
+  ),
+  ScreenCase(
+    name:
+        'the real Sidewinder run: the timers running, the readings typed, '
+        'the second column with its one line',
+    screen: RunScreen,
+    data: _realData,
+    open: _openReal(RealRunState.running),
+    settle: false,
+  ),
+  ScreenCase(
+    name:
+        'the real Sidewinder run: the timers at their end, a reading half '
+        'typed',
+    screen: RunScreen,
+    data: _realData,
+    open: _openReal(RealRunState.reached),
+  ),
+  ScreenCase(
+    name:
+        'the real Sidewinder run: "keep going" chosen where the model offers '
+        'it, a reading half typed',
+    screen: RunScreen,
+    data: _realData,
+    open: _openReal(RealRunState.reached, touch: 'timerKeepGoing'),
+    settle: false,
+  ),
+  ScreenCase(
+    name:
+        'the real Sidewinder run: the timers stopped short, the linearity '
+        'with its warning',
+    screen: RunScreen,
+    data: _realData,
+    open: _openReal(RealRunState.stoppedShort),
+  ),
+  ScreenCase(
+    name:
+        'the real Sidewinder run: the timers run again after a stop, the '
+        'linearity with its warning',
+    screen: RunScreen,
+    data: _realData,
+    open: _openReal(RealRunState.stoppedShort, touch: 'timerRunAgain'),
+    settle: false,
   ),
 ];

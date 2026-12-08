@@ -434,10 +434,6 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
     };
     final inProgress = head?.state == RunState.inProgress;
     final title = head?.listTitle;
-    final view = switch (read) {
-      RunOpened(:final view) => view,
-      _ => null,
-    };
     return Scaffold(
       appBar: ScreenBar(
         title: switch (title) {
@@ -445,8 +441,11 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
           _ => texts.runTitle,
         },
         titleKey: const Key('runTitle'),
+        // The progress is drawn under the bar, not in it: at the largest
+        // text size, beside the back button and the menu of the closing,
+        // it left the title of a real list a few letters per line (task G
+        // of the trip build, the screen cases of the shipped Sidewinder).
         actions: [
-          if (view != null) RunProgress(view: view),
           if (inProgress)
             RunClosingMenu(runId: widget.runId, beforeClosing: _beforeClosing),
         ],
@@ -502,7 +501,7 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
       key: _keyOf(row.key),
       child: RunRow(rows: rows, row: row),
     );
-    return SingleChildScrollView(
+    final list = SingleChildScrollView(
       key: const Key('runList'),
       controller: _scroll,
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
@@ -561,6 +560,19 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
         ],
       ),
     );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 8, 0),
+          child: Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: RunProgress(view: view),
+          ),
+        ),
+        Expanded(child: list),
+      ],
+    );
   }
 }
 
@@ -569,7 +581,7 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
 /// `<model>.<id>`).
 const String runNotesKey = 'run.notes';
 
-/// The progress of a run in the bar: the steps answered (passed, failed or
+/// The progress of a run, under the bar: the steps answered (passed, failed or
 /// skipped) of the steps of the run, "n / N" (rule R3.4 of
 /// docs/step-5/research/uiux.md). The view holds only the rows that apply
 /// to the unit (decision D61 (g)), so the steps counted are those that
