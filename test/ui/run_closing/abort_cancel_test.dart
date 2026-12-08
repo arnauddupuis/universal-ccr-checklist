@@ -104,6 +104,30 @@ void main() {
       expect(alerts.calls, isNot(contains('cancelAll')));
     });
 
+    testWidgets('the reason field is read with its name, TX17, empty and '
+        'with a reason typed (review of task C, design, "Should" 1)', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      final runs = fakeRunsWith(completableView());
+      await startOnRun(tester, runs);
+      await touchMenu(tester, _menuAbort);
+      void readsItsName(String when) {
+        final data = tester
+            .getSemantics(find.byKey(_reason))
+            .getSemanticsData();
+        expect(data.label, contains(en.closingAbortReason), reason: when);
+        expect(data.flagsCollection.isTextField, isTrue, reason: when);
+      }
+
+      readsItsName('empty');
+      await tester.enterText(find.byKey(_reason), _typed);
+      await tester.pumpAndSettle();
+      readsItsName('a reason typed');
+      expect(closings(runs), isEmpty);
+      semantics.dispose();
+    });
+
     testWidgets('TX18: beforeClosing first, then the alerts taken off, then '
         'the abort with the reason typed; then the screen of the unit, with '
         'no closing line (CHK-39)', (tester) async {
