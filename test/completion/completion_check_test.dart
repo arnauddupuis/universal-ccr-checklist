@@ -78,7 +78,7 @@ class Inv {
   final Trial f = Trial();
 
   Decided<Tick> r2Tick = const Known(Tick.mandatory);
-  Decided<Tick> r3Tick = const Known(Tick.optional);
+  Decided<Tick>? r3Tick = const Known(Tick.optional);
   Decided<RowKind> r3Kind = const Known(RowKind.step);
   Decided<Tick> r4Tick = const Known(Tick.mandatory);
   Decided<RowKind> r4Kind = const Known(RowKind.step);
@@ -1179,6 +1179,34 @@ final List<CompletionRow> rows = [
       run.remove('R8', 'C3');
     },
     const ['mandatoryStepUnanswered @R7'],
+  ),
+  CompletionRow(
+    'CP.57',
+    'none',
+    field31,
+    'R3 with its kind undecided (`inv.Q44`) and no tick, not answered',
+    'refused, with the question of its kind: a row that may be a step is '
+        'never passed in silence (decision D63 (b))',
+    (inv, run) {
+      inv.r3Kind = const Undecided('inv.Q44');
+      inv.r3Tick = null;
+      run.unanswer('R3');
+    },
+    const ['notDecided @R3 ?Q44'],
+  ),
+  CompletionRow(
+    'CP.58',
+    'none',
+    field31,
+    'R3 with its kind undecided (`inv.Q45`) and the tick `none`, not '
+        'answered',
+    'refused, with the question of its kind, as CP.57',
+    (inv, run) {
+      inv.r3Kind = const Undecided('inv.Q45');
+      inv.r3Tick = const Known(Tick.none);
+      run.unanswer('R3');
+    },
+    const ['notDecided @R3 ?Q45'],
   ),
 ];
 
