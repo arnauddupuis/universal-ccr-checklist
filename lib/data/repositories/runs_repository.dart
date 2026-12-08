@@ -488,9 +488,10 @@ final class RunOpened extends FormatValue implements RunRead {
 /// judge it (they throw on it: [RunsRepository.run], "Never a view without
 /// its judgement"). [head] is what can be shown. Nothing of its rows is
 /// guessed. **An abort is offered only when [RunHead.state] of [head] is
-/// [RunState.inProgress]**, and nothing else is (a completion of it gives
-/// [CompletionNotJudged]); a closed run that reads as unreadable offers no
-/// control at all (an abort of it gives [RunAlreadyClosed]).
+/// [RunState.inProgress]**, with the cancel and never a completion (decision
+/// D65 (b); a completion of it gives [CompletionNotJudged]); a closed run
+/// that reads as unreadable offers no control at all (an abort of it gives
+/// [RunAlreadyClosed]).
 final class RunUnreadable extends FormatValue implements RunRead {
   /// [head].
   const RunUnreadable(this.head);

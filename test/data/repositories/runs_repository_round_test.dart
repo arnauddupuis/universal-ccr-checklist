@@ -260,6 +260,26 @@ void main() {
     expect(age(after).judged, isNull);
   });
 
+  test('an unreadable run in progress takes an abort and a cancel, never a '
+      'completion; a closed run that reads as unreadable takes nothing '
+      '(RunUnreadable, decision D65 (b); review of the seams, fault R5)', () async {
+    final fx = await RunsFixture.open();
+    var id = await fx.start();
+    fx.judge = (_) => throw StateError('INVENTED failure of the rules');
+    expect(await fx.runs.run(id), isA<RunUnreadable>());
+    expect(await fx.runs.complete(id), isNot(isA<RunCompleted>()));
+    expect(await fx.runs.cancel(id), const RunCancelled());
+    id = await fx.start();
+    expect(await fx.runs.abort(id), const RunAborted(reasonKept: true));
+    final read = await fx.runs.run(id);
+    expect(read, isA<RunUnreadable>());
+    expect((read as RunUnreadable).head.state, RunState.aborted);
+    const closed = RunAlreadyClosed(RunState.aborted);
+    expect(await fx.runs.abort(id), closed);
+    expect(await fx.runs.complete(id), closed);
+    expect(await fx.runs.cancel(id), closed);
+  });
+
   test('PLAT-31 "$_plat31" (the part on weights; the repository part): the '
       'weight of row R24 (V17) is in kilograms under Metric and in pounds '
       'under Imperial; a weight typed in pounds is stored in kilograms by '
