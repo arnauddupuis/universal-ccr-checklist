@@ -534,8 +534,9 @@ final class Wall {
         members(name, element);
       case TypeAliasElement():
         check('${element.name}', element.aliasedType);
-      case TopLevelVariableElement():
-        check('${element.name}', element.type);
+      // A top-level variable is read through its getter and its setter:
+      // the export namespace lists those, never the variable (decision
+      // D55 (d), the dead branch m20 of the review of the last round).
       case PropertyAccessorElement():
         check('${element.name}', element.type);
       case ExecutableElement():

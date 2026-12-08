@@ -12,6 +12,8 @@ import 'l10n/app_localizations.dart';
 import 'navigation/app_navigation.dart';
 import 'startup/application_data.dart';
 import 'theme/app_theme.dart';
+import 'ui/common/cell_reminders.dart';
+import 'ui/common/cell_reminders_runner.dart';
 import 'ui/common/diver_deletions.dart';
 import 'ui/disclaimer/disclaimer_gate.dart';
 import 'ui/disclaimer/disclaimer_view_model.dart';
@@ -53,11 +55,15 @@ const List<LocalizationsDelegate<dynamic>> applicationLocalizationsDelegates =
 ///   opens a screen without a `BuildContext` below the navigator (wave 4:
 ///   the touch on a notification);
 /// - the [DiverDeletions], the one way the screens delete a unit or a cell
-///   (decision D45 (o)): today straight to the repository, built here
-///   and nowhere else (decision D53 (c)); in wave 4 through the scheduler
-///   of the cell reminders, an object that the start-up builds and hands
-///   to this class as a [DiverDeletions] (decision D53 (d)): this file
-///   imports nothing of `lib/reminders`;
+///   (decision D45 (o)): the [deletions] given here, which the start-up
+///   always gives (they go through the scheduler of the cell reminders,
+///   decisions D53 (d), D55 (c)); without them, as in the widget tests,
+///   straight to the repository, built here and nowhere else (decisions
+///   D53 (c), D59 (b)). This file imports nothing of `lib/reminders`;
+/// - the [CellReminders], the reminders of the age of the cells as the
+///   screens reach them (decision D55 (a)): the [reminders] given here,
+///   which the start-up always gives; without them, as in the widget
+///   tests, [NoCellReminders];
 /// - the [HomeViewModel], created at once, so that the data is opened while
 ///   the disclaimer is shown; the disclaimer never waits for it.
 ///
@@ -76,7 +82,9 @@ const List<LocalizationsDelegate<dynamic>> applicationLocalizationsDelegates =
 ///
 /// The [DisclaimerGate] is the `builder` of `MaterialApp`, above the
 /// navigator, so that nothing the navigator shows can be seen before the
-/// disclaimer is accepted.
+/// disclaimer is accepted. Above the gate, the [CellRemindersRunner] runs
+/// the passes of the reminders in the language shown, also before
+/// "Accept": a reminder is not a screen (decision D59 (c)).
 class UniversalCcrChecklistApp extends StatelessWidget {
   /// Creates the application on [settings], logging to [log], in [locale]
   /// if given, else in the language the diver chose in the settings, else
@@ -105,6 +113,8 @@ class UniversalCcrChecklistApp extends StatelessWidget {
     this.locale,
     this.clock,
     this.settingsReadTimeLimit = defaultSettingsReadTimeLimit,
+    this.deletions,
+    this.reminders,
   }) : assert(data is DiverData, 'the data must also be the DiverData');
 
   /// Where the settings of the shell are kept.
@@ -127,6 +137,17 @@ class UniversalCcrChecklistApp extends StatelessWidget {
 
   /// How long a read of the settings may take before it counts as failed.
   final Duration settingsReadTimeLimit;
+
+  /// The deletions of the application, through the scheduler of the cell
+  /// reminders: `startApplication` always gives them (decision D55 (c));
+  /// null in the widget tests, which then delete straight through the
+  /// repository (decision D59 (b)).
+  final DiverDeletions? deletions;
+
+  /// The reminders of the age of the cells: `startApplication` always gives
+  /// them; null in the widget tests, which then get [NoCellReminders]
+  /// (decision D59 (b)).
+  final CellReminders? reminders;
 
   @override
   Widget build(BuildContext context) {
@@ -157,7 +178,11 @@ class UniversalCcrChecklistApp extends StatelessWidget {
         ),
         Provider<AppNavigator>(create: (_) => AppNavigator()),
         Provider<DiverDeletions>(
-          create: (context) => RepositoryDeletions(context.read<DiverData>()),
+          create: (context) =>
+              deletions ?? RepositoryDeletions(context.read<DiverData>()),
+        ),
+        Provider<CellReminders>.value(
+          value: reminders ?? const NoCellReminders(),
         ),
         ChangeNotifierProvider<HomeViewModel>(
           lazy: false,
@@ -197,7 +222,8 @@ class UniversalCcrChecklistApp extends StatelessWidget {
           onUnknownRoute: AppNavigation.onUnknownRoute,
           onGenerateInitialRoutes: AppNavigation.onGenerateInitialRoutes,
           // The navigator is never null here: the routes are given above.
-          builder: (context, navigator) => DisclaimerGate(child: navigator!),
+          builder: (context, navigator) =>
+              CellRemindersRunner(child: DisclaimerGate(child: navigator!)),
         ),
       ),
     );

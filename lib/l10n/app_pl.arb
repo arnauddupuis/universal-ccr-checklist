@@ -176,6 +176,38 @@
   "@cellAgeReachedNoLimit": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
+  "reminderChannelName": "Przypomnienia o wieku ogniw",
+  "@reminderChannelName": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderChannelDescription": "Powiadomienie, gdy ogniwo O2 zbliża się do jednego ze swoich limitów wieku.",
+  "@reminderChannelDescription": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderTitle": "{unit}: ogniwo {position} zbliża się do limitu wieku",
+  "@reminderTitle": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderNearingInstallation": "Dnia {date} osiągnie swój limit wieku od instalacji.",
+  "@reminderNearingInstallation": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderNearingManufacture": "Dnia {date} osiągnie swój limit wieku od produkcji.",
+  "@reminderNearingManufacture": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderNearingInstallationNoDate": "Zbliża się do swojego limitu wieku od instalacji.",
+  "@reminderNearingInstallationNoDate": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderNearingManufactureNoDate": "Zbliża się do swojego limitu wieku od produkcji.",
+  "@reminderNearingManufactureNoDate": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderEditedLine": "{text} (limit zmieniony przez Ciebie)",
+  "@reminderEditedLine": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
   "cellManufactureDateMissing": "Brakuje daty produkcji: nie można pokazać ostrzeżenia wynikającego z daty produkcji.",
   "@cellManufactureDateMissing": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
