@@ -1473,6 +1473,15 @@
    "note": "New: the edge of the tolerance of the FX CCR tables."
   },
   {
+   "id": "LIN-22",
+   "text": "A printed limit is read as it is written: \">\" or \"<\" leaves the number itself outside the limit, and \"between\", \"min\", \"max\" or \"x to y\" keep it inside.",
+   "quotes": [
+    "A printed limit is read as it is written: \">\" or \"<\" leaves the number itself outside the limit, and \"between\", \"min\", \"max\" or \"x to y\" keep it inside."
+   ],
+   "status": "new",
+   "note": "New on 2026-12-07 (his answer \"Rule a\" to F25 and his yes to W11 of docs/step-7/questions-for-arnaud.md; docs/step-7/chat-2026-12-07-sidewinder.md): how a printed limit is read, beside the edge of the tolerance of the FX CCR tables (LIN-21)."
+  },
+  {
    "id": "CELL-01",
    "text": "Every cell has its own identity.",
    "quotes": [
@@ -3347,5 +3356,5 @@
    "reason": "It only introduces the list of the project steps, as on 2026-12-02."
   }
  ],
- "requirements_sha256": "e022b7f153e756d7ddb1c1dba89c746e223366032b58ab89232cf6c272bdbecd"
+ "requirements_sha256": "bb2cdd39d6d96849f6eb26606cbd423fae1fd84e7bfe724e2bbaf6eb47553e68"
 }
