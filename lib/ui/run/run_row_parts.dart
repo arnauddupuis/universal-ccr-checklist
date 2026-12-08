@@ -140,8 +140,12 @@ final class RunKeepGoing {
 /// its queue of writes, so that the saves of a part land in order with the
 /// saves of the fields (decision D34). Each call ends as the frame's
 /// [WriteOutcome] of the repository's [SaveOutcome]: [WriteFailed] when the
-/// save could not be made, [WriteDone] with [Saved], [RunAlreadyClosed] or
-/// [RunGone] otherwise. Never throws.
+/// save could not be made, otherwise [WriteDone] with one of the cases of
+/// [SaveOutcome] that a save can give: [Saved], [SaveRefusedNotStorable],
+/// [RunAlreadyClosed], [RunGone], or [RefusedCellsAtDate] (which only
+/// `RunsRepository.saveDateTime` returns, never [saveTimer]; a caller that
+/// switches on the outcome still names it, as the type is sealed). Never
+/// throws.
 abstract interface class RunRowWrites {
   /// Saves the timer of the step [stepKey] (`RunsRepository.saveTimer`):
   /// [startedAt] when the timer was started, and [held], the time the test
