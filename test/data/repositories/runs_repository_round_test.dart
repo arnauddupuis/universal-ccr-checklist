@@ -18,8 +18,7 @@ import 'package:universal_ccr_checklist/data/repositories/run_closer.dart'
     show judgementInputOf;
 import 'package:universal_ccr_checklist/data/repositories/runs_repository.dart';
 import 'package:universal_ccr_checklist/data/seeding/frozen_copies.dart';
-import 'package:universal_ccr_checklist/rules/completion.dart'
-    show rowsOfList;
+import 'package:universal_ccr_checklist/rules/completion.dart' show rowsOfList;
 import 'package:universal_ccr_checklist/rules/judge_run.dart' show judgeRun;
 
 import '../db/support.dart' show databaseFile;
@@ -207,22 +206,25 @@ void main() {
     expect((await fx.store.cell(first))!.installationDate, after);
   });
 
-  test('decision D68 (d): a removal date of a cell is never changed while a '
-      'run is in progress on its unit (decision D41 (a), already so)', () async {
-    final fx = await RunsFixture.open();
-    await fx.start();
-    await expectLater(
-      fx.store.setCellRemovalDate(fx.cells.first, _shift(runDay, -1)),
-      throwsA(
-        isA<db.RefusalException>().having(
-          (e) => e.refusal,
-          'refusal',
-          db.Refusal.runInProgress,
+  test(
+    'decision D68 (d): a removal date of a cell is never changed while a '
+    'run is in progress on its unit (decision D41 (a), already so)',
+    () async {
+      final fx = await RunsFixture.open();
+      await fx.start();
+      await expectLater(
+        fx.store.setCellRemovalDate(fx.cells.first, _shift(runDay, -1)),
+        throwsA(
+          isA<db.RefusalException>().having(
+            (e) => e.refusal,
+            'refusal',
+            db.Refusal.runInProgress,
+          ),
         ),
-      ),
-    );
-    expect((await fx.store.cell(fx.cells.first))!.removalDate, isNull);
-  });
+      );
+      expect((await fx.store.cell(fx.cells.first))!.removalDate, isNull);
+    },
+  );
 
   test('decision D68 (c), present behaviour that the seam now says: in a '
       'record, the typed values, the recorded warnings and the fingerprint '
@@ -260,25 +262,28 @@ void main() {
     expect(age(after).judged, isNull);
   });
 
-  test('an unreadable run in progress takes an abort and a cancel, never a '
-      'completion; a closed run that reads as unreadable takes nothing '
-      '(RunUnreadable, decision D65 (b); review of the seams, fault R5)', () async {
-    final fx = await RunsFixture.open();
-    var id = await fx.start();
-    fx.judge = (_) => throw StateError('INVENTED failure of the rules');
-    expect(await fx.runs.run(id), isA<RunUnreadable>());
-    expect(await fx.runs.complete(id), isNot(isA<RunCompleted>()));
-    expect(await fx.runs.cancel(id), const RunCancelled());
-    id = await fx.start();
-    expect(await fx.runs.abort(id), const RunAborted(reasonKept: true));
-    final read = await fx.runs.run(id);
-    expect(read, isA<RunUnreadable>());
-    expect((read as RunUnreadable).head.state, RunState.aborted);
-    const closed = RunAlreadyClosed(RunState.aborted);
-    expect(await fx.runs.abort(id), closed);
-    expect(await fx.runs.complete(id), closed);
-    expect(await fx.runs.cancel(id), closed);
-  });
+  test(
+    'an unreadable run in progress takes an abort and a cancel, never a '
+    'completion; a closed run that reads as unreadable takes nothing '
+    '(RunUnreadable, decision D65 (b); review of the seams, fault R5)',
+    () async {
+      final fx = await RunsFixture.open();
+      var id = await fx.start();
+      fx.judge = (_) => throw StateError('INVENTED failure of the rules');
+      expect(await fx.runs.run(id), isA<RunUnreadable>());
+      expect(await fx.runs.complete(id), isNot(isA<RunCompleted>()));
+      expect(await fx.runs.cancel(id), const RunCancelled());
+      id = await fx.start();
+      expect(await fx.runs.abort(id), const RunAborted(reasonKept: true));
+      final read = await fx.runs.run(id);
+      expect(read, isA<RunUnreadable>());
+      expect((read as RunUnreadable).head.state, RunState.aborted);
+      const closed = RunAlreadyClosed(RunState.aborted);
+      expect(await fx.runs.abort(id), closed);
+      expect(await fx.runs.complete(id), closed);
+      expect(await fx.runs.cancel(id), closed);
+    },
+  );
 
   test('PLAT-31 "$_plat31" (the part on weights; the repository part): the '
       'weight of row R24 (V17) is in kilograms under Metric and in pounds '
@@ -346,36 +351,37 @@ void main() {
     }
   });
 
-  test('a blocker marks only its own position: R11 passed with C1 typed at '
-      'position 1 only marks positions 2 and 3 as missing, never position 1 '
-      '(review of task R, data, S5, fault G17; judgement, fault F15)', () async {
-    final fx = await RunsFixture.open();
-    final id = await fx.start();
-    var view = await fx.view(id);
-    await fx.runs.saveNumber(
-      id,
-      typedSlot(sheetOf(view, r11, w1), c1, 1).target!,
-      number: _mv,
-      typedText: null,
-      typedIn: const RunUnitOfFile(FormatUnit.millivolts),
-    );
-    await fx.runs.saveStepState(id, r11, AnswerState.passed);
-    view = await fx.view(id);
-    final missing = [
-      for (final b in view.blockers)
-        if (b.stepKey == r11 && b.valueKey == c1) b.position,
-    ];
-    expect(missing, [
-      for (var p = 2; p <= fx.cells.length; p++) p,
-    ]);
-    for (var p = 1; p <= fx.cells.length; p++) {
-      expect(
-        typedSlot(sheetOf(view, r11, w1), c1, p).blocksCompletion,
-        p != 1,
-        reason: 'position $p',
+  test(
+    'a blocker marks only its own position: R11 passed with C1 typed at '
+    'position 1 only marks positions 2 and 3 as missing, never position 1 '
+    '(review of task R, data, S5, fault G17; judgement, fault F15)',
+    () async {
+      final fx = await RunsFixture.open();
+      final id = await fx.start();
+      var view = await fx.view(id);
+      await fx.runs.saveNumber(
+        id,
+        typedSlot(sheetOf(view, r11, w1), c1, 1).target!,
+        number: _mv,
+        typedText: null,
+        typedIn: const RunUnitOfFile(FormatUnit.millivolts),
       );
-    }
-  });
+      await fx.runs.saveStepState(id, r11, AnswerState.passed);
+      view = await fx.view(id);
+      final missing = [
+        for (final b in view.blockers)
+          if (b.stepKey == r11 && b.valueKey == c1) b.position,
+      ];
+      expect(missing, [for (var p = 2; p <= fx.cells.length; p++) p]);
+      for (var p = 1; p <= fx.cells.length; p++) {
+        expect(
+          typedSlot(sheetOf(view, r11, w1), c1, p).blocksCompletion,
+          p != 1,
+          reason: 'position $p',
+        );
+      }
+    },
+  );
 
   test('the count of the judgements: the warnings placed in a view (the '
       'worksheet counted at the row that fills each column only) are those '
@@ -393,9 +399,9 @@ void main() {
     final placed = _placed(view);
     final warnings = [
       for (final j in placed)
-        if (j case RunWarningAt(:final warning) || RunWarningAtLeast(
-          :final warning,
-        ))
+        if (j
+            case RunWarningAt(:final warning) ||
+                RunWarningAtLeast(:final warning))
           warning,
     ];
     expect(warnings, unorderedEquals(expected.warnings));

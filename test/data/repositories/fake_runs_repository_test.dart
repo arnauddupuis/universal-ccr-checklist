@@ -432,20 +432,23 @@ void main() {
       expect(completed.skippedAtCompletion, isEmpty);
     });
 
-    test('a run in progress wins over a list not offered: a start is refused '
-        'for the run in progress first (review of the seams, fault F8)', () async {
-      final head = fixtureRunHead();
-      final runs = inProgress()..running = head;
-      expect(
-        await runs.start(unitId: 3, definitionId: 5, date: date, time: time),
-        StartRefusedRunInProgress(head),
-      );
-      expect(
-        await runs.start(unitId: 2, definitionId: 6, date: date, time: time),
-        StartRefusedRunInProgress(head),
-      );
-      expect(runs.nextId, 1000, reason: 'nothing started');
-    });
+    test(
+      'a run in progress wins over a list not offered: a start is refused '
+      'for the run in progress first (review of the seams, fault F8)',
+      () async {
+        final head = fixtureRunHead();
+        final runs = inProgress()..running = head;
+        expect(
+          await runs.start(unitId: 3, definitionId: 5, date: date, time: time),
+          StartRefusedRunInProgress(head),
+        );
+        expect(
+          await runs.start(unitId: 2, definitionId: 6, date: date, time: time),
+          StartRefusedRunInProgress(head),
+        );
+        expect(runs.nextId, 1000, reason: 'nothing started');
+      },
+    );
 
     test('a negative time held throws, and nothing is recorded', () async {
       final runs = inProgress();

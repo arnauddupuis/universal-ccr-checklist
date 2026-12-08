@@ -81,9 +81,7 @@ void main() {
     expect(files, isNotEmpty, reason: 'tools/check.sh generates them');
     var read = 0;
     for (final file in files) {
-      for (final limit in _printedBounds(
-        jsonDecode(file.readAsStringSync()),
-      )) {
+      for (final limit in _printedBounds(jsonDecode(file.readAsStringSync()))) {
         final printed = limit['printed']! as String;
         final outside = _numberOutside(printed);
         if (outside == null) continue;

@@ -228,8 +228,7 @@ void main() {
     // value about a cell whose type has a kind not decided. A type that the
     // installed files no longer ship (retired, kept for its cells) and that
     // the run's frozen copy therefore does not hold gives the same shape.
-    final before = trial.Trial()
-      ..kinds['cell-types.CT23'] = CellKind.galvanic;
+    final before = trial.Trial()..kinds['cell-types.CT23'] = CellKind.galvanic;
     final dir = testFolder();
     final store = await openIn(dir);
     addTearDown(store.close);
@@ -246,7 +245,8 @@ void main() {
         await store.addCell(
           db.NewCell(
             unitId: unit,
-            cellTypeId: typeIds[p == 2 ? 'cell-types.CT23' : 'cell-types.CT21']!,
+            cellTypeId:
+                typeIds[p == 2 ? 'cell-types.CT23' : 'cell-types.CT21']!,
             position: p,
             installationDate: CalendarDate(2024, 6, 1),
           ),
@@ -258,15 +258,12 @@ void main() {
         .singleWhere((d) => d.definitionKey == 'trial.L1')
         .id;
     final runs = DatabaseRunsRepository(database: store, content: content);
-    final id =
-        (await runs.start(
-                  unitId: unit,
-                  definitionId: list,
-                  date: _TrialRun.day,
-                  time: ClockTime(8, 0),
-                )
-                as RunStarted)
-            .runId;
+    final id = (await runs.start(
+      unitId: unit,
+      definitionId: list,
+      date: _TrialRun.day,
+      time: ClockTime(8, 0),
+    ) as RunStarted).runId;
     Future<RunValueSlot> v1At(int position) async =>
         (await runs.run(id) as RunOpened).view.rows
             .singleWhere((r) => r.key == 'trial.R1')

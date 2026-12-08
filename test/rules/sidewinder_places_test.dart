@@ -20,12 +20,11 @@ const pre45 =
     'L208: "The negative and the positive check of the Sidewinder are a tick '
     'only: no field is added to record their PO2."';
 
-final Map<String, Object?> _file =
-    jsonDecode(File('assets/checklists/sidewinder.json').readAsStringSync())
-        as Map<String, Object?>;
-final List<String> _sheet = File(
-  'docs/content/sidewinder.md',
-).readAsLinesSync();
+final Map<String, Object?> _file = jsonDecode(
+  File('assets/checklists/sidewinder.json').readAsStringSync(),
+) as Map<String, Object?>;
+final List<String> _sheet = File('docs/content/sidewinder.md')
+    .readAsLinesSync();
 
 /// The rows of the one list of the file, in order.
 List<Map<String, Object?>> _rows() {
@@ -37,10 +36,12 @@ List<Map<String, Object?>> _rows() {
   ];
 }
 
-String _code(Map<String, Object?> row) => (row['id']! as String).split('.').last;
+String _code(Map<String, Object?> row) =>
+    (row['id']! as String).split('.').last;
 
-List<String> _roles(Map<String, Object?> row) =>
-    [for (final r in row['roles'] as List<Object?>? ?? const []) r! as String];
+List<String> _roles(Map<String, Object?> row) => [
+  for (final r in row['roles'] as List<Object?>? ?? const []) r! as String,
+];
 
 /// The number n of the line "- Source: …, PROTEC S1.n" of the block of
 /// [code] on the sheet; null when it has none.
@@ -57,9 +58,9 @@ int? _protecPlace(String code) {
 /// The id of the column of the worksheet whose part holds the millivolts in
 /// oxygen, read from the shipped cell types file.
 String _oxygenColumn() {
-  final types =
-      jsonDecode(File('assets/checklists/cell-types.json').readAsStringSync())
-          as Map<String, Object?>;
+  final types = jsonDecode(
+    File('assets/checklists/cell-types.json').readAsStringSync(),
+  ) as Map<String, Object?>;
   final parts = {
     for (final d in types['worksheetDefinitions']! as List<Object?>)
       for (final p in (d! as Map)['parts']! as List<Object?>)
@@ -91,9 +92,7 @@ void main() {
       ].contains(oxygen),
     );
     expect(flush, isNonNegative);
-    final next = rows
-        .skip(flush + 1)
-        .firstWhere((r) => r['kind'] == 'step');
+    final next = rows.skip(flush + 1).firstWhere((r) => r['kind'] == 'step');
     expect(_roles(next), contains('positiveCheck'));
     final flushPlace = _protecPlace(_code(rows[flush]));
     expect(flushPlace, isNotNull);
