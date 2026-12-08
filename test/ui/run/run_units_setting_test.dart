@@ -86,6 +86,13 @@ void main() {
       ),
     );
     expect(_sentence, findsNothing);
+    // Nor the sentence joined to the value in one line ("12 <sentence>"):
+    // an exact text could not see it (docs/step-7/reviews/m5/
+    // wave-3-review-g.md, "Should" 4, fault F9).
+    expect(
+      find.textContaining(_en.runUnitsSettingNotChosen, skipOffstage: false),
+      findsNothing,
+    );
     expect(_button, findsNothing);
     expect(
       find.textContaining(unitsSettingNotChosenKey, skipOffstage: false),
