@@ -20,6 +20,7 @@ import 'package:universal_ccr_checklist/ui/home/home_screen.dart';
 
 import '../support/app_fixtures.dart';
 import '../support/home_fixtures.dart';
+import 'screen_cases/run_cases.dart';
 import 'screen_cases/screen_case.dart';
 import 'screen_cases/settings_cases.dart';
 import 'screen_cases/shell_cases.dart';
@@ -56,6 +57,7 @@ final List<ScreenCase> _cases = [
   ...shellCases,
   ...settingsCases,
   ...unitsCases,
+  ...runCases,
 ];
 
 /// Asks the phone for [theme].
@@ -87,6 +89,7 @@ const List<Object?> _sampleArguments = [
   CellRoute(1),
   PositionRoute(2, 1),
   LevelsRoute(),
+  RunRoute(41),
 ];
 
 /// Starts the application in [screenCase] and brings its screen up. With
@@ -210,11 +213,12 @@ void main() {
     expect(shellCases, isNotEmpty);
     expect(settingsCases, isNotEmpty);
     expect(unitsCases, isNotEmpty);
+    expect(runCases, isNotEmpty);
     final names = [for (final c in _cases) c.name];
     expect(names.toSet(), hasLength(names.length));
   });
 
-  testWidgets('every screen of the route files (home, settings, units) is '
+  testWidgets('every screen of the route files (home, settings, units, run) is '
       'the screen of a case: a new screen cannot miss the themes and the '
       'largest text', (tester) async {
     final screens = {for (final c in _cases) c.screen};

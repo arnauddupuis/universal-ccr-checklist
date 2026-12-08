@@ -1259,5 +1259,698 @@
   "commonWriteFailed": "La modification n'a pas pu être enregistrée.",
   "@commonWriteFailed": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runTitle": "Checklist",
+  "@runTitle": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runLoading": "Ouverture de la checklist…",
+  "@runLoading": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runReadFailed": "La checklist n'a pas pu être lue.",
+  "@runReadFailed": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runGone": "Cette checklist n'existe plus.",
+  "@runGone": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runUnreadableInProgress": "Cette checklist ne peut pas être lue : rien ne peut en être affiché, et elle ne peut pas être terminée.",
+  "@runUnreadableInProgress": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runUnreadableClosed": "Cette checklist ne peut pas être lue : rien ne peut en être affiché.",
+  "@runUnreadableClosed": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runClosedCompleted": "Cette checklist est terminée : elle ne peut plus être modifiée.",
+  "@runClosedCompleted": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runClosedAborted": "Cette checklist a été interrompue : elle ne peut plus être modifiée.",
+  "@runClosedAborted": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runProgress": "{done} / {total}",
+  "@runProgress": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent.",
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "runProgressSpoken": "{done} étapes sur {total} répondues",
+  "@runProgressSpoken": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "runNumbered": "{number}. {text}",
+  "@runNumbered": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "runReminder": "Rappel : {text}",
+  "@runReminder": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent.",
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "runReminderNumbered": "{number}. Rappel : {text}",
+  "@runReminderNumbered": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "runBoxPass": "Étape {number}, {state} : toucher pour la marquer réussie",
+  "@runBoxPass": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "runBoxClear": "Étape {number}, réussie : toucher pour l'effacer",
+  "@runBoxClear": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "runBoxSaving": "Étape {number} : enregistrement…",
+  "@runBoxSaving": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "runOtherAnswers": "Autres réponses pour l'étape {number}",
+  "@runOtherAnswers": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "runOtherAnswersTitle": "Étape {number}",
+  "@runOtherAnswersTitle": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "runAnswerFailed": "Échec",
+  "@runAnswerFailed": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runAnswerSkipped": "Sauté / sans objet",
+  "@runAnswerSkipped": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runAnswerClear": "Effacer la réponse",
+  "@runAnswerClear": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runStateNotAnswered": "Sans réponse",
+  "@runStateNotAnswered": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runStatePassed": "Réussie",
+  "@runStatePassed": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runStateFailed": "Échec",
+  "@runStateFailed": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runStateSkipped": "Sautée / sans objet",
+  "@runStateSkipped": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runStepStateOptional": "{state} (étape facultative)",
+  "@runStepStateOptional": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent.",
+    "placeholders": {
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "runTickNotDecided": "Le fait que cette étape puisse rester sans réponse n'est pas encore décidé (question {question}).",
+  "@runTickNotDecided": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent.",
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "runKindNotDecided": "La nature de cette ligne n'est pas encore décidée (question {question}) : rien ne peut être saisi ici.",
+  "@runKindNotDecided": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent.",
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "runAppliesNotDecided": "Le fait que cette ligne s'applique à l'appareil n'est pas encore décidé (question {question}) : elle est affichée.",
+  "@runAppliesNotDecided": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent.",
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "runValuesNotDecided": "Le fait que cette ligne ait des valeurs à saisir n'est pas encore décidé (question {question}).",
+  "@runValuesNotDecided": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent.",
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "runSubStepNotSupported": "Cette version de l'application ne peut pas cocher une sous-étape : elle est affichée comme texte.",
+  "@runSubStepNotSupported": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runSectionTitleNotDecided": "Le titre de cette section n'est pas encore décidé (question {question}).",
+  "@runSectionTitleNotDecided": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent.",
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "runNotDecidedYet": "Pas encore décidé (question {question}).",
+  "@runNotDecidedYet": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent.",
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "runNotJudged": "Non évalué : {reason}",
+  "@runNotJudged": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "runReasonNoCell": "aucune cellule n'est connue pour cette valeur.",
+  "@runReasonNoCell": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runReasonZeroDivisor": "un nombre par lequel le calcul divise vaut zéro.",
+  "@runReasonZeroDivisor": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runWarningAtLeast": "{level}, ou plus : pas encore décidé (question {questions}). {text}",
+  "@runWarningAtLeast": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent.",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      },
+      "questions": {
+        "type": "String"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "runWarningAbove": "Au-dessus de {limit}.",
+  "@runWarningAbove": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent.",
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "runWarningAtOrAbove": "À {limit} ou au-dessus.",
+  "@runWarningAtOrAbove": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent.",
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "runWarningBelow": "En dessous de {limit}.",
+  "@runWarningBelow": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent.",
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "runWarningAtOrBelow": "À {limit} ou en dessous.",
+  "@runWarningAtOrBelow": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent.",
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "runWarningOutsideLimit": "En dehors d'une limite de la checklist.",
+  "@runWarningOutsideLimit": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runWarningAnswersRule": "Ne concorde pas avec une autre réponse de cette checklist.",
+  "@runWarningAnswersRule": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runWarningFailedStep": "Cette étape a échoué.",
+  "@runWarningFailedStep": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runWarningTimedTestStopped": "Le test a été arrêté avant sa durée.",
+  "@runWarningTimedTestStopped": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runWarningSolidStateZero": "Le capteur à état solide indique 0 mV dans l'air.",
+  "@runWarningSolidStateZero": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runWarningNotJudgedAtClosing": "Cette checklist n'a pas pu être évaluée à sa clôture.",
+  "@runWarningNotJudgedAtClosing": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runNumberWithUnit": "{number} {unit}",
+  "@runNumberWithUnit": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "runLabelledValue": "{label} : {value}",
+  "@runLabelledValue": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "runNoValue": "rien de saisi",
+  "@runNoValue": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runUnitMetres": "m",
+  "@runUnitMetres": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runUnitFeet": "ft",
+  "@runUnitFeet": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runUnitKilograms": "kg",
+  "@runUnitKilograms": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runUnitPounds": "lb",
+  "@runUnitPounds": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runUnitMonths": "mois",
+  "@runUnitMonths": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runUnitYears": "ans",
+  "@runUnitYears": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runUnitNotDecided": "Unité pas encore décidée (question {question})",
+  "@runUnitNotDecided": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent.",
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "runRequired": "Obligatoire",
+  "@runRequired": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runOptional": "Facultatif",
+  "@runOptional": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runRequiredNotDecided": "Le caractère obligatoire de cette valeur n'est pas encore décidé (question {question}).",
+  "@runRequiredNotDecided": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent.",
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "runMissing": "Manquant : nécessaire pour terminer la checklist.",
+  "@runMissing": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runNotANumber": "Pas encore un nombre : gardé tel que saisi, et compté comme manquant.",
+  "@runNotANumber": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runNotSaved": "Non enregistré : ce que vous avez saisi reste affiché ici.",
+  "@runNotSaved": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runNotSavedNotStorable": "Non enregistré : ceci ne peut pas être stocké tel que saisi.",
+  "@runNotSavedNotStorable": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runNotSavedClosed": "Non enregistré : la checklist a été clôturée ou annulée.",
+  "@runNotSavedClosed": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runValueTypeNotDecided": "La nature de cette valeur n'est pas encore décidée (question {question}) : elle ne peut pas être saisie.",
+  "@runValueTypeNotDecided": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent.",
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "runCannotBeTyped": "Cette valeur ne peut pas être saisie dans cette version de l'application : les notes libres peuvent la recevoir.",
+  "@runCannotBeTyped": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runValueLabel": "Valeur",
+  "@runValueLabel": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runCellValue": "Cellule {position}, {label}",
+  "@runCellValue": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent.",
+    "placeholders": {
+      "position": {
+        "type": "String"
+      },
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "runStepValueSpoken": "Étape {number}, {label}",
+  "@runStepValueSpoken": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "runCellNone": "Cellule {position} : aucune cellule n'est installée à cette position à la date de la checklist, donc rien ne peut être saisi pour elle.",
+  "@runCellNone": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent.",
+    "placeholders": {
+      "position": {
+        "type": "String"
+      }
+    }
+  },
+  "runCellSeveral": "Cellule {position} : plusieurs cellules sont installées à cette position à la date de la checklist ; celle qui a été lue n'est pas devinée, donc rien ne peut être saisi pour elle.",
+  "@runCellSeveral": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent.",
+    "placeholders": {
+      "position": {
+        "type": "String"
+      }
+    }
+  },
+  "runCellTakesNoValue": "Cellule {position} : rien ne peut être saisi pour cette cellule. {why}",
+  "@runCellTakesNoValue": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent.",
+    "placeholders": {
+      "position": {
+        "type": "String"
+      },
+      "why": {
+        "type": "String"
+      }
+    }
+  },
+  "runNothingToEnter": "Rien ne peut être saisi ici.",
+  "@runNothingToEnter": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runCellAge": "Cellule {position} : {age}, installée le {date}",
+  "@runCellAge": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent.",
+    "placeholders": {
+      "position": {
+        "type": "String"
+      },
+      "age": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "runCellAgeNotCounted": "Cellule {position} : installée le {date} ; son âge ne peut pas être compté.",
+  "@runCellAgeNotCounted": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent.",
+    "placeholders": {
+      "position": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "runCellAgeNoDate": "Cellule {position} : pas de date d'installation, donc son âge ne peut pas être compté.",
+  "@runCellAgeNoDate": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent.",
+    "placeholders": {
+      "position": {
+        "type": "String"
+      }
+    }
+  },
+  "runDurationSeconds": "{number} s",
+  "@runDurationSeconds": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "runDurationMinutes": "{number} min",
+  "@runDurationMinutes": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "runTimerMinimum": "Durée du test : au moins {duration}.",
+  "@runTimerMinimum": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent.",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "runTimerMaximum": "Durée du test : au plus {duration}.",
+  "@runTimerMaximum": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent.",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "runTimerKeepGoingOffered": "Le test peut continuer après cette durée.",
+  "@runTimerKeepGoingOffered": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runTimerKeepGoingNotOffered": "Le test ne continue pas après cette durée.",
+  "@runTimerKeepGoingNotOffered": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runTimerKeepGoingNotGiven": "La checklist ne dit pas si le test peut continuer après cette durée.",
+  "@runTimerKeepGoingNotGiven": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runTimerKeepGoingNotDecided": "Le fait que le test puisse continuer après cette durée n'est pas encore décidé (question {question}).",
+  "@runTimerKeepGoingNotDecided": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent.",
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "runTimerYourself": "Aucun minuteur n'est affiché ici dans cette version : chronométrez le test vous-même.",
+  "@runTimerYourself": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runTimerNotDecided": "Durée pas encore décidée (question {question}).",
+  "@runTimerNotDecided": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent.",
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "runTimerNotSupported": "Cette version de l'application ne peut pas chronométrer ce test.",
+  "@runTimerNotSupported": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runTimerHeld": "Temps tenu au dernier test : {held}",
+  "@runTimerHeld": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent.",
+    "placeholders": {
+      "held": {
+        "type": "String"
+      }
+    }
+  },
+  "runTimerNotStopped": "Un minuteur de ce test a été démarré et n'est pas arrêté.",
+  "@runTimerNotStopped": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runPrinted": "Tel qu'imprimé : {text}",
+  "@runPrinted": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent.",
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "runWorksheetNotDone": "{column} : {why}",
+  "@runWorksheetNotDone": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent.",
+    "placeholders": {
+      "column": {
+        "type": "String"
+      },
+      "why": {
+        "type": "String"
+      }
+    }
+  },
+  "runTimeLabel": "Heure (format : HH:MM)",
+  "@runTimeLabel": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runTimeErrorShape": "Saisissez l'heure au format : HH:MM, sur 24 heures.",
+  "@runTimeErrorShape": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runTimeErrorHour": "Les heures vont de 00 à 23.",
+  "@runTimeErrorHour": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runTimeErrorMinute": "Les minutes vont de 00 à 59.",
+  "@runTimeErrorMinute": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runDateCalendar": "Choisir la date de la checklist dans un calendrier",
+  "@runDateCalendar": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runDateAndTime": "{date} {time}",
+  "@runDateAndTime": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "runDateRefused": "La date n'a pas été changée : le {date}, les cellules de l'appareil aux positions {positions} ne sont pas exactement une cellule chacune, ou ne sont pas les cellules des valeurs saisies.",
+  "@runDateRefused": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "positions": {
+        "type": "String"
+      }
+    }
+  },
+  "runOpenUnit": "Ouvrir l'appareil",
+  "@runOpenUnit": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runNotesLabel": "Notes libres",
+  "@runNotesLabel": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   }
 }

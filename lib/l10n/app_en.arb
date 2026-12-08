@@ -1677,5 +1677,698 @@
   "commonWriteFailed": "The change could not be saved.",
   "@commonWriteFailed": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (a). A write failed for a reason that is not a refusal: the database failed (shared by the screens)."
+  },
+  "runTitle": "Checklist",
+  "@runTitle": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The title of the screen of a checklist when the title of its list cannot be read. The anchor of task S: its keys go directly after this one."
+  },
+  "runLoading": "Opening the checklist…",
+  "@runLoading": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Said while the screen of a checklist reads it for the first time."
+  },
+  "runReadFailed": "The checklist could not be read.",
+  "@runReadFailed": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A read of the checklist failed; a button \"Try again\" follows."
+  },
+  "runGone": "This checklist no longer exists.",
+  "@runGone": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The checklist was cancelled or never existed."
+  },
+  "runUnreadableInProgress": "This checklist cannot be read: nothing of it can be shown, and it cannot be completed.",
+  "@runUnreadableInProgress": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A checklist in progress whose own copy of its list, or whose judgement, cannot be read: nothing of it is shown (decision D63 (c))."
+  },
+  "runUnreadableClosed": "This checklist cannot be read: nothing of it can be shown.",
+  "@runUnreadableClosed": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A closed checklist whose own copy cannot be read."
+  },
+  "runClosedCompleted": "This checklist is completed: it can no longer be changed.",
+  "@runClosedCompleted": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). At the top of a completed checklist: it is read-only (REQUIREMENTS.md, line 175: \"Once a checklist is marked completed it is immutable\")."
+  },
+  "runClosedAborted": "This checklist was aborted: it can no longer be changed.",
+  "@runClosedAborted": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). At the top of an aborted checklist: it is read-only (REQUIREMENTS.md, line 173: \"An aborted checklist is kept in the history and is immutable like a completed one\")."
+  },
+  "runProgress": "{done} / {total}",
+  "@runProgress": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The progress in the bar: the steps answered, then the steps of the checklist (rule R3.4 of the interface research).",
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "runProgressSpoken": "{done} of {total} steps answered",
+  "@runProgressSpoken": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). What a screen reader reads for the progress in the bar.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "runNumbered": "{number}. {text}",
+  "@runNumbered": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A row with its number, which is the same on the run screen, the confirmation and the record (rule R5.15).",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "runReminder": "Reminder: {text}",
+  "@runReminder": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). A reminder shown in place, with no tick (REQUIREMENTS.md, line 100: \"A reminder that is one step inside a checklist [...] is shown in place, without a tick\").",
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "runReminderNumbered": "{number}. Reminder: {text}",
+  "@runReminderNumbered": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). A reminder with its number, as above.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "runBoxPass": "Step {number}, {state}: touch to mark it passed",
+  "@runBoxPass": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). What a screen reader reads for the box of a step that is not passed: one touch marks it passed (REQUIREMENTS.md, line 86).",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "runBoxClear": "Step {number}, passed: touch to clear it",
+  "@runBoxClear": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). What a screen reader reads for the box of a passed step: a touch clears it.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "runBoxSaving": "Step {number}: saving…",
+  "@runBoxSaving": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). What a screen reader reads for the box of a step while its answer is saved.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "runOtherAnswers": "Other answers for step {number}",
+  "@runOtherAnswers": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The second control of a step, which opens \"Failed\" and \"Skipped / not applicable\" (REQUIREMENTS.md, line 86: \"behind a second, separate control on the same row\"); it names its step, since it is repeated on the screen.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "runOtherAnswersTitle": "Step {number}",
+  "@runOtherAnswersTitle": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The title of the sheet of the other answers of a step.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "runAnswerFailed": "Failed",
+  "@runAnswerFailed": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The answer \"failed\" of a step (REQUIREMENTS.md, line 86: 'A step that failed gets a \"failed\" mark')."
+  },
+  "runAnswerSkipped": "Skipped / not applicable",
+  "@runAnswerSkipped": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The answer \"skipped / not applicable\" of an optional step; words of REQUIREMENTS.md, line 86."
+  },
+  "runAnswerClear": "Clear the answer",
+  "@runAnswerClear": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Clears the answer of a step: it is not answered again."
+  },
+  "runStateNotAnswered": "Not answered",
+  "@runStateNotAnswered": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The state of a step not answered yet."
+  },
+  "runStatePassed": "Passed",
+  "@runStatePassed": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The state of a step passed."
+  },
+  "runStateFailed": "Failed",
+  "@runStateFailed": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The state of a failed step (REQUIREMENTS.md, line 86)."
+  },
+  "runStateSkipped": "Skipped / not applicable",
+  "@runStateSkipped": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The state of a skipped step; words of REQUIREMENTS.md, line 86."
+  },
+  "runStepStateOptional": "{state} (optional step)",
+  "@runStepStateOptional": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The state of an optional step, with the word that says it is optional (REQUIREMENTS.md, line 85: \"a checklist can be completed with a step left unanswered if and only if that step is marked optional\").",
+    "placeholders": {
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "runTickNotDecided": "Whether this step may be left unanswered is not decided yet (question {question}).",
+  "@runTickNotDecided": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). A step whose tick (mandatory or optional) its content sheet has not decided: it offers no skip, and it stops a completion (decision D61 (g)).",
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "runKindNotDecided": "What this row is, is not decided yet (question {question}): nothing can be entered here.",
+  "@runKindNotDecided": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A row whose kind its content sheet has not decided: nothing can be entered on it.",
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "runAppliesNotDecided": "Whether this row applies to the unit is not decided yet (question {question}): it is shown.",
+  "@runAppliesNotDecided": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A row whose hardware its content sheet has not decided: it is shown and counts as applying (decision D61 (g)).",
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "runValuesNotDecided": "Whether this row has values to enter is not decided yet (question {question}).",
+  "@runValuesNotDecided": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A row whose values its content sheet has not decided.",
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "runSubStepNotSupported": "This version of the application cannot tick a sub-step: it is shown as text.",
+  "@runSubStepNotSupported": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A sub-step, which this version shows as text with no tick (decision D61 (k))."
+  },
+  "runSectionTitleNotDecided": "The title of this section is not decided yet (question {question}).",
+  "@runSectionTitleNotDecided": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A section whose title its content sheet has not decided.",
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "runNotDecidedYet": "Not decided yet (question {question}).",
+  "@runNotDecidedYet": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A text, a label or a judgement that a content sheet has not decided, with its question (decision D37).",
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "runNotJudged": "Not judged: {reason}",
+  "@runNotJudged": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Something the rules could not judge, and why (decision D37).",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "runReasonNoCell": "no cell is known for this value.",
+  "@runReasonNoCell": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The reason noCell of the rules: a value of a cell is about no cell."
+  },
+  "runReasonZeroDivisor": "a number the computation divides by is zero.",
+  "@runReasonZeroDivisor": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The reason zeroDivisor of the rules: a number a computation divides by is zero."
+  },
+  "runWarningAtLeast": "{level}, or higher: not decided yet (question {questions}). {text}",
+  "@runWarningAtLeast": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). A warning whose level means \"at least\" that level, with the questions its level waits for (decisions D37 (c), D40 (k)). It states no diving fact.",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      },
+      "questions": {
+        "type": "String"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "runWarningAbove": "Above {limit}.",
+  "@runWarningAbove": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). A value outside the limit that raised its warning: the limit is a high side, and its number itself does not raise it (REQUIREMENTS.md, line 127: \">\" or \"<\" leaves the number itself outside the limit). The number and its unit come from the limit of the frozen checklist.",
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "runWarningAtOrAbove": "At or above {limit}.",
+  "@runWarningAtOrAbove": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). As above, a high side whose number itself raises the warning.",
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "runWarningBelow": "Below {limit}.",
+  "@runWarningBelow": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). As above, a low side whose number itself does not raise the warning.",
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "runWarningAtOrBelow": "At or below {limit}.",
+  "@runWarningAtOrBelow": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). As above, a low side whose number itself raises the warning (the Sidewinder battery: \"warning when at or below 1.25 V\").",
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "runWarningOutsideLimit": "Outside a limit of the checklist.",
+  "@runWarningOutsideLimit": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). A value outside a limit whose side or number cannot be said in one line (a tolerance, a side left open by its sheet)."
+  },
+  "runWarningAnswersRule": "Does not agree with another answer of this checklist.",
+  "@runWarningAnswersRule": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). A warning of a rule between two answers of the checklist."
+  },
+  "runWarningFailedStep": "This step failed.",
+  "@runWarningFailedStep": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The warning of a failed step (REQUIREMENTS.md, line 86: \"A failed step is a warning if the step is optional and a critical warning if it is mandatory\"; the level comes from the rules)."
+  },
+  "runWarningTimedTestStopped": "The test was stopped before its duration.",
+  "@runWarningTimedTestStopped": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). REQUIREMENTS.md, line 92: \"A timed test stopped before its duration is recorded and is a warning\"."
+  },
+  "runWarningSolidStateZero": "The solid state sensor reads 0 mV in air.",
+  "@runWarningSolidStateZero": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). REQUIREMENTS.md, line 151: \"When a solid state sensor reads 0 mV in air, it is a critical warning\"."
+  },
+  "runWarningNotJudgedAtClosing": "This checklist could not be judged when it was closed.",
+  "@runWarningNotJudgedAtClosing": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). A closed checklist that could not be judged when it was aborted (decision D36 (2))."
+  },
+  "runNumberWithUnit": "{number} {unit}",
+  "@runNumberWithUnit": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A number with its unit.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "runLabelledValue": "{label}: {value}",
+  "@runLabelledValue": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A value shown with no field (a closed checklist, a computed cell): its label, then the value.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "runNoValue": "nothing entered",
+  "@runNoValue": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A value with nothing stored, shown with no field."
+  },
+  "runUnitMetres": "m",
+  "@runUnitMetres": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The unit of a depth under the Metric setting (REQUIREMENTS.md, line 37)."
+  },
+  "runUnitFeet": "ft",
+  "@runUnitFeet": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The unit of a depth under the Imperial setting (REQUIREMENTS.md, line 37: \"the Imperial setting only changes depths to feet\")."
+  },
+  "runUnitKilograms": "kg",
+  "@runUnitKilograms": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The unit of a weight under the Metric setting."
+  },
+  "runUnitPounds": "lb",
+  "@runUnitPounds": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The unit of a weight under the Imperial setting (REQUIREMENTS.md, line 37: \"weights to pounds (lb)\")."
+  },
+  "runUnitMonths": "months",
+  "@runUnitMonths": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The unit months beside a field."
+  },
+  "runUnitYears": "years",
+  "@runUnitYears": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The unit years beside a field."
+  },
+  "runUnitNotDecided": "Unit not decided yet (question {question})",
+  "@runUnitNotDecided": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A value whose unit its content sheet has not decided: the number is stored as typed (decision D61 (c)).",
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "runRequired": "Required",
+  "@runRequired": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). Said under a field before any touch: a value is needed to complete the checklist once its step is ticked (REQUIREMENTS.md, line 84; rule R3.7 of the interface research)."
+  },
+  "runOptional": "Optional",
+  "@runOptional": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). Said under a field that may stay empty."
+  },
+  "runRequiredNotDecided": "Whether this value is required is not decided yet (question {question}).",
+  "@runRequiredNotDecided": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). A value whose requirement its content sheet has not decided: it stops a completion and says so (decision D61 (g)).",
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "runMissing": "Missing: needed to complete the checklist.",
+  "@runMissing": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). A required value missing on a ticked step: it stops a completion (REQUIREMENTS.md, line 84: \"a checklist cannot be completed while a mandatory value is missing\"). Shown only where the repository says so."
+  },
+  "runNotANumber": "Not a number yet: kept as typed, and counted as missing.",
+  "@runNotANumber": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A text typed in a number field that is not a number yet: it is kept as typed and counts as missing (decision D61 (b))."
+  },
+  "runNotSaved": "Not saved: what you entered is still shown here.",
+  "@runNotSaved": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A save of the checklist failed: what was typed stays on the screen."
+  },
+  "runNotSavedNotStorable": "Not saved: this cannot be stored as typed.",
+  "@runNotSavedNotStorable": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The database cannot store what was typed (a number too long, a text with a broken character)."
+  },
+  "runNotSavedClosed": "Not saved: the checklist was closed or cancelled.",
+  "@runNotSavedClosed": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A save refused because the checklist was closed or cancelled meanwhile."
+  },
+  "runValueTypeNotDecided": "What this value is, is not decided yet (question {question}): it cannot be entered.",
+  "@runValueTypeNotDecided": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A value whose kind its content sheet has not decided: no field.",
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "runCannotBeTyped": "This value cannot be entered in this version of the application: the free notes can hold it.",
+  "@runCannotBeTyped": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A value this version cannot take (a duration in hours and minutes, a choice, a date): said where it would be (decision D61 (k)); the free notes can hold it."
+  },
+  "runValueLabel": "Value",
+  "@runValueLabel": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The label of a value whose list gives none."
+  },
+  "runCellValue": "Cell {position}, {label}",
+  "@runCellValue": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The label of a value of one cell: its position in the order of the dive computer, then the label of the value (REQUIREMENTS.md, line 123).",
+    "placeholders": {
+      "position": {
+        "type": "String"
+      },
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "runStepValueSpoken": "Step {number}, {label}",
+  "@runStepValueSpoken": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). What a screen reader reads as the name of a field of a step: the step, then the label of the field.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "runCellNone": "Cell {position}: no cell is installed at this position on the date of the checklist, so nothing can be entered for it.",
+  "@runCellNone": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). A position of the unit with no cell installed at the date of the checklist: no field (decision D61 (a); REQUIREMENTS.md, line 170).",
+    "placeholders": {
+      "position": {
+        "type": "String"
+      }
+    }
+  },
+  "runCellSeveral": "Cell {position}: several cells are installed at this position on the date of the checklist; which one was read is not guessed, so nothing can be entered for it.",
+  "@runCellSeveral": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). A position of the unit with several cells installed at the date of the checklist: which one was read is not guessed, and no field.",
+    "placeholders": {
+      "position": {
+        "type": "String"
+      }
+    }
+  },
+  "runCellTakesNoValue": "Cell {position}: nothing can be entered for this cell. {why}",
+  "@runCellTakesNoValue": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A cell that takes no value, and why.",
+    "placeholders": {
+      "position": {
+        "type": "String"
+      },
+      "why": {
+        "type": "String"
+      }
+    }
+  },
+  "runNothingToEnter": "Nothing can be entered here.",
+  "@runNothingToEnter": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A place of a value where nothing can be saved, for no reason the view gives."
+  },
+  "runCellAge": "Cell {position}: {age}, installed on {date}",
+  "@runCellAge": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The age of a cell at the date of the checklist, shown by the application (the Sidewinder sheet, row R10: \"the application shows the age of each cell from its installation date\").",
+    "placeholders": {
+      "position": {
+        "type": "String"
+      },
+      "age": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "runCellAgeNotCounted": "Cell {position}: installed on {date}; its age cannot be counted.",
+  "@runCellAgeNotCounted": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). A cell whose age cannot be counted in whole months or years.",
+    "placeholders": {
+      "position": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "runCellAgeNoDate": "Cell {position}: no installation date, so its age cannot be counted.",
+  "@runCellAgeNoDate": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). A cell with no installation date: its age cannot be counted (REQUIREMENTS.md, line 135).",
+    "placeholders": {
+      "position": {
+        "type": "String"
+      }
+    }
+  },
+  "runDurationSeconds": "{number} s",
+  "@runDurationSeconds": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A duration in seconds; the number comes from the checklist.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "runDurationMinutes": "{number} min",
+  "@runDurationMinutes": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A duration in minutes; the number comes from the checklist.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "runTimerMinimum": "Duration of the test: at least {duration}.",
+  "@runTimerMinimum": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The duration of a timed step that is a minimum (REQUIREMENTS.md, line 91: \"the application shows the duration of the test\").",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "runTimerMaximum": "Duration of the test: at most {duration}.",
+  "@runTimerMaximum": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The duration of a timed step that is a maximum.",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "runTimerKeepGoingOffered": "The test may go on after this duration.",
+  "@runTimerKeepGoingOffered": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The checklist lets the diver keep going once the duration is reached."
+  },
+  "runTimerKeepGoingNotOffered": "The test does not go on after this duration.",
+  "@runTimerKeepGoingNotOffered": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). REQUIREMENTS.md, line 91: \"Where a duration is a maximum, the possibility to keep going is not offered.\""
+  },
+  "runTimerKeepGoingNotGiven": "The checklist does not say whether the test may go on after this duration.",
+  "@runTimerKeepGoingNotGiven": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The checklist does not say whether the test may go on after its duration."
+  },
+  "runTimerKeepGoingNotDecided": "Whether the test may go on after this duration is not decided yet (question {question}).",
+  "@runTimerKeepGoingNotDecided": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). Whether the test may go on is not decided yet on its sheet.",
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "runTimerYourself": "No timer is shown here in this version: time the test yourself.",
+  "@runTimerYourself": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Where this version shows no timer: the diver times the test himself (plan of the trip build, section 5, cut 6)."
+  },
+  "runTimerNotDecided": "Duration not decided yet (question {question}).",
+  "@runTimerNotDecided": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A timed step whose duration its sheet has not decided: no timer.",
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "runTimerNotSupported": "This version of the application cannot time this test.",
+  "@runTimerNotSupported": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A duration this version cannot time."
+  },
+  "runTimerHeld": "Time held at the last test: {held}",
+  "@runTimerHeld": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The time a test was really held, as recorded (REQUIREMENTS.md, line 92: \"The time a test was really held is recorded\"), in minutes and seconds.",
+    "placeholders": {
+      "held": {
+        "type": "String"
+      }
+    }
+  },
+  "runTimerNotStopped": "A timer of this test was started and is not stopped.",
+  "@runTimerNotStopped": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A timer started and not stopped, as stored."
+  },
+  "runPrinted": "As printed: {text}",
+  "@runPrinted": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A duration as the paper form prints it, shown beside its step.",
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "runWorksheetNotDone": "{column}: {why}",
+  "@runWorksheetNotDone": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The one line under a worksheet for a column the application does not show yet, with why (decisions D61 (i), D64 (a)).",
+    "placeholders": {
+      "column": {
+        "type": "String"
+      },
+      "why": {
+        "type": "String"
+      }
+    }
+  },
+  "runTimeLabel": "Time (HH:MM)",
+  "@runTimeLabel": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The label of the time of the checklist (REQUIREMENTS.md, line 167: \"pre-fill user data (name, date, time)\")."
+  },
+  "runTimeErrorShape": "Type the time as HH:MM, on 24 hours.",
+  "@runTimeErrorShape": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A time typed in another form than HH:MM."
+  },
+  "runTimeErrorHour": "The hours go from 00 to 23.",
+  "@runTimeErrorHour": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The hours of a time are not between 00 and 23."
+  },
+  "runTimeErrorMinute": "The minutes go from 00 to 59.",
+  "@runTimeErrorMinute": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The minutes of a time are not between 00 and 59."
+  },
+  "runDateCalendar": "Choose the date of the checklist in a calendar",
+  "@runDateCalendar": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The button that opens the calendar of the date of the checklist."
+  },
+  "runDateAndTime": "{date} {time}",
+  "@runDateAndTime": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The date and the time of a closed checklist, shown with no field.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "runDateRefused": "The date was not changed: on {date}, the cells of the unit at positions {positions} are not exactly one cell each, or are not the cells of the values entered.",
+  "@runDateRefused": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). A date the checklist cannot take: at that date a position of the unit does not hold exactly one cell, or holds another cell than the one the values typed point to (decision D61 (a); REQUIREMENTS.md, line 170: \"its millivolts belong to the cells that were installed at that date\").",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "positions": {
+        "type": "String"
+      }
+    }
+  },
+  "runOpenUnit": "Open the unit",
+  "@runOpenUnit": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Opens the screen of the unit, where its cells are entered."
+  },
+  "runNotesLabel": "Free notes",
+  "@runNotesLabel": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The free notes of a checklist (REQUIREMENTS.md, line 95: \"a checklist has a free notes field\")."
   }
 }

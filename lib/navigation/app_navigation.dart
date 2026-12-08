@@ -7,6 +7,7 @@ import '../core/log/app_log.dart';
 import 'app_screen.dart';
 import 'route_arguments.dart';
 import 'routes/home_routes.dart';
+import 'routes/run_routes.dart';
 import 'routes/settings_routes.dart';
 import 'routes/units_routes.dart';
 
@@ -46,6 +47,7 @@ abstract final class AppNavigation {
     HomeRoutes.screens,
     SettingsRoutes.screens,
     UnitsRoutes.screens,
+    RunRoutes.screens,
   ]);
 
   static Map<String, AppScreen<Object?>> _merge(

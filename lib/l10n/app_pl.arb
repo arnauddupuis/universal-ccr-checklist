@@ -1259,5 +1259,698 @@
   "commonWriteFailed": "Nie udało się zapisać zmiany.",
   "@commonWriteFailed": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runTitle": "Lista kontrolna",
+  "@runTitle": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runLoading": "Otwieranie listy…",
+  "@runLoading": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runReadFailed": "Nie udało się odczytać listy.",
+  "@runReadFailed": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runGone": "Ta lista już nie istnieje.",
+  "@runGone": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runUnreadableInProgress": "Tej listy nie można odczytać: nie można nic z niej pokazać ani jej zakończyć.",
+  "@runUnreadableInProgress": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runUnreadableClosed": "Tej listy nie można odczytać: nie można nic z niej pokazać.",
+  "@runUnreadableClosed": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runClosedCompleted": "Ta lista jest zakończona: nie można jej już zmienić.",
+  "@runClosedCompleted": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runClosedAborted": "Ta lista została przerwana: nie można jej już zmienić.",
+  "@runClosedAborted": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runProgress": "{done} / {total}",
+  "@runProgress": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "runProgressSpoken": "Odpowiedziano na {done} z {total} kroków",
+  "@runProgressSpoken": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "runNumbered": "{number}. {text}",
+  "@runNumbered": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "runReminder": "Przypomnienie: {text}",
+  "@runReminder": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "runReminderNumbered": "{number}. Przypomnienie: {text}",
+  "@runReminderNumbered": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "runBoxPass": "Krok {number}, {state}: dotknij, aby oznaczyć jako zaliczony",
+  "@runBoxPass": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "runBoxClear": "Krok {number}, zaliczony: dotknij, aby wyczyścić",
+  "@runBoxClear": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "runBoxSaving": "Krok {number}: zapisywanie…",
+  "@runBoxSaving": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "runOtherAnswers": "Inne odpowiedzi dla kroku {number}",
+  "@runOtherAnswers": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "runOtherAnswersTitle": "Krok {number}",
+  "@runOtherAnswersTitle": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "runAnswerFailed": "Niezaliczony",
+  "@runAnswerFailed": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runAnswerSkipped": "Pominięty / nie dotyczy",
+  "@runAnswerSkipped": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runAnswerClear": "Wyczyść odpowiedź",
+  "@runAnswerClear": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStateNotAnswered": "Bez odpowiedzi",
+  "@runStateNotAnswered": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStatePassed": "Zaliczony",
+  "@runStatePassed": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStateFailed": "Niezaliczony",
+  "@runStateFailed": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStateSkipped": "Pominięty / nie dotyczy",
+  "@runStateSkipped": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStepStateOptional": "{state} (krok opcjonalny)",
+  "@runStepStateOptional": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "runTickNotDecided": "Nie zdecydowano jeszcze, czy ten krok może pozostać bez odpowiedzi (pytanie {question}).",
+  "@runTickNotDecided": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "runKindNotDecided": "Nie zdecydowano jeszcze, czym jest ten wiersz (pytanie {question}): nie można tu nic wpisać.",
+  "@runKindNotDecided": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "runAppliesNotDecided": "Nie zdecydowano jeszcze, czy ten wiersz dotyczy urządzenia (pytanie {question}): jest wyświetlany.",
+  "@runAppliesNotDecided": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "runValuesNotDecided": "Nie zdecydowano jeszcze, czy ten wiersz ma wartości do wpisania (pytanie {question}).",
+  "@runValuesNotDecided": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "runSubStepNotSupported": "Ta wersja aplikacji nie może odhaczyć podkroku: jest wyświetlany jako tekst.",
+  "@runSubStepNotSupported": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runSectionTitleNotDecided": "Nie zdecydowano jeszcze tytułu tej sekcji (pytanie {question}).",
+  "@runSectionTitleNotDecided": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "runNotDecidedYet": "Jeszcze nie zdecydowano (pytanie {question}).",
+  "@runNotDecidedYet": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "runNotJudged": "Nie oceniono: {reason}",
+  "@runNotJudged": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "runReasonNoCell": "dla tej wartości nie jest znana żadna cela.",
+  "@runReasonNoCell": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runReasonZeroDivisor": "liczba, przez którą dzieli obliczenie, wynosi zero.",
+  "@runReasonZeroDivisor": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runWarningAtLeast": "{level} lub wyżej: jeszcze nie zdecydowano (pytanie {questions}). {text}",
+  "@runWarningAtLeast": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      },
+      "questions": {
+        "type": "String"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "runWarningAbove": "Powyżej {limit}.",
+  "@runWarningAbove": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "runWarningAtOrAbove": "Równe {limit} lub powyżej.",
+  "@runWarningAtOrAbove": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "runWarningBelow": "Poniżej {limit}.",
+  "@runWarningBelow": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "runWarningAtOrBelow": "Równe {limit} lub poniżej.",
+  "@runWarningAtOrBelow": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "runWarningOutsideLimit": "Poza limitem listy.",
+  "@runWarningOutsideLimit": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runWarningAnswersRule": "Nie zgadza się z inną odpowiedzią tej listy.",
+  "@runWarningAnswersRule": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runWarningFailedStep": "Ten krok nie został zaliczony.",
+  "@runWarningFailedStep": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runWarningTimedTestStopped": "Test zatrzymano przed upływem jego czasu.",
+  "@runWarningTimedTestStopped": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runWarningSolidStateZero": "Czujnik półprzewodnikowy wskazuje 0 mV w powietrzu.",
+  "@runWarningSolidStateZero": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runWarningNotJudgedAtClosing": "Tej listy nie udało się ocenić przy zamknięciu.",
+  "@runWarningNotJudgedAtClosing": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runNumberWithUnit": "{number} {unit}",
+  "@runNumberWithUnit": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "runLabelledValue": "{label}: {value}",
+  "@runLabelledValue": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "runNoValue": "nic nie wpisano",
+  "@runNoValue": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runUnitMetres": "m",
+  "@runUnitMetres": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runUnitFeet": "ft",
+  "@runUnitFeet": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runUnitKilograms": "kg",
+  "@runUnitKilograms": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runUnitPounds": "lb",
+  "@runUnitPounds": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runUnitMonths": "miesiące",
+  "@runUnitMonths": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runUnitYears": "lata",
+  "@runUnitYears": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runUnitNotDecided": "Jednostka jeszcze nie ustalona (pytanie {question})",
+  "@runUnitNotDecided": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "runRequired": "Wymagane",
+  "@runRequired": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runOptional": "Opcjonalne",
+  "@runOptional": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runRequiredNotDecided": "Nie zdecydowano jeszcze, czy ta wartość jest wymagana (pytanie {question}).",
+  "@runRequiredNotDecided": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "runMissing": "Brak: potrzebne do zakończenia listy.",
+  "@runMissing": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runNotANumber": "To jeszcze nie liczba: zachowano jak wpisano i liczy się jako brak.",
+  "@runNotANumber": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runNotSaved": "Nie zapisano: to, co wpisano, jest nadal widoczne.",
+  "@runNotSaved": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runNotSavedNotStorable": "Nie zapisano: nie można tego zapisać w tej postaci.",
+  "@runNotSavedNotStorable": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runNotSavedClosed": "Nie zapisano: lista została zamknięta lub anulowana.",
+  "@runNotSavedClosed": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runValueTypeNotDecided": "Nie zdecydowano jeszcze, czym jest ta wartość (pytanie {question}): nie można jej wpisać.",
+  "@runValueTypeNotDecided": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "runCannotBeTyped": "Tej wartości nie można wpisać w tej wersji aplikacji: można ją zapisać w wolnych notatkach.",
+  "@runCannotBeTyped": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runValueLabel": "Wartość",
+  "@runValueLabel": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runCellValue": "Cela {position}, {label}",
+  "@runCellValue": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "position": {
+        "type": "String"
+      },
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "runStepValueSpoken": "Krok {number}, {label}",
+  "@runStepValueSpoken": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "runCellNone": "Cela {position}: w dniu listy na tej pozycji nie jest zainstalowana żadna cela, więc nie można nic dla niej wpisać.",
+  "@runCellNone": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "position": {
+        "type": "String"
+      }
+    }
+  },
+  "runCellSeveral": "Cela {position}: w dniu listy na tej pozycji jest zainstalowanych kilka cel; nie zgadujemy, którą odczytano, więc nie można nic dla niej wpisać.",
+  "@runCellSeveral": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "position": {
+        "type": "String"
+      }
+    }
+  },
+  "runCellTakesNoValue": "Cela {position}: dla tej celi nie można nic wpisać. {why}",
+  "@runCellTakesNoValue": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "position": {
+        "type": "String"
+      },
+      "why": {
+        "type": "String"
+      }
+    }
+  },
+  "runNothingToEnter": "Nie można tu nic wpisać.",
+  "@runNothingToEnter": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runCellAge": "Cela {position}: {age}, zainstalowana {date}",
+  "@runCellAge": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "position": {
+        "type": "String"
+      },
+      "age": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "runCellAgeNotCounted": "Cela {position}: zainstalowana {date}; nie można policzyć jej wieku.",
+  "@runCellAgeNotCounted": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "position": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "runCellAgeNoDate": "Cela {position}: brak daty instalacji, więc nie można policzyć jej wieku.",
+  "@runCellAgeNoDate": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "position": {
+        "type": "String"
+      }
+    }
+  },
+  "runDurationSeconds": "{number} s",
+  "@runDurationSeconds": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "runDurationMinutes": "{number} min",
+  "@runDurationMinutes": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "runTimerMinimum": "Czas testu: co najmniej {duration}.",
+  "@runTimerMinimum": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "runTimerMaximum": "Czas testu: najwyżej {duration}.",
+  "@runTimerMaximum": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "runTimerKeepGoingOffered": "Test może trwać dłużej niż ten czas.",
+  "@runTimerKeepGoingOffered": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runTimerKeepGoingNotOffered": "Test nie trwa dłużej niż ten czas.",
+  "@runTimerKeepGoingNotOffered": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runTimerKeepGoingNotGiven": "Lista nie mówi, czy test może trwać dłużej niż ten czas.",
+  "@runTimerKeepGoingNotGiven": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runTimerKeepGoingNotDecided": "Nie zdecydowano jeszcze, czy test może trwać dłużej niż ten czas (pytanie {question}).",
+  "@runTimerKeepGoingNotDecided": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "runTimerYourself": "W tej wersji nie ma tu stopera: zmierz czas testu samodzielnie.",
+  "@runTimerYourself": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runTimerNotDecided": "Czas jeszcze nie ustalony (pytanie {question}).",
+  "@runTimerNotDecided": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "runTimerNotSupported": "Ta wersja aplikacji nie może zmierzyć czasu tego testu.",
+  "@runTimerNotSupported": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runTimerHeld": "Czas utrzymania w ostatnim teście: {held}",
+  "@runTimerHeld": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "held": {
+        "type": "String"
+      }
+    }
+  },
+  "runTimerNotStopped": "Stoper tego testu został uruchomiony i nie zatrzymany.",
+  "@runTimerNotStopped": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runPrinted": "Jak wydrukowano: {text}",
+  "@runPrinted": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "runWorksheetNotDone": "{column}: {why}",
+  "@runWorksheetNotDone": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "column": {
+        "type": "String"
+      },
+      "why": {
+        "type": "String"
+      }
+    }
+  },
+  "runTimeLabel": "Godzina (HH:MM)",
+  "@runTimeLabel": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runTimeErrorShape": "Wpisz godzinę jako HH:MM, w formacie 24-godzinnym.",
+  "@runTimeErrorShape": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runTimeErrorHour": "Godziny mają wartości od 00 do 23.",
+  "@runTimeErrorHour": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runTimeErrorMinute": "Minuty mają wartości od 00 do 59.",
+  "@runTimeErrorMinute": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runDateCalendar": "Wybierz datę listy w kalendarzu",
+  "@runDateCalendar": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runDateAndTime": "{date} {time}",
+  "@runDateAndTime": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "runDateRefused": "Data nie została zmieniona: w dniu {date} na pozycjach {positions} urządzenia nie ma dokładnie jednej celi na pozycję albo nie są to cele wpisanych wartości.",
+  "@runDateRefused": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "positions": {
+        "type": "String"
+      }
+    }
+  },
+  "runOpenUnit": "Otwórz urządzenie",
+  "@runOpenUnit": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runNotesLabel": "Wolne notatki",
+  "@runNotesLabel": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   }
 }

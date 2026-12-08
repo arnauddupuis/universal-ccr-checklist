@@ -1,0 +1,573 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/numbers/typed_decimal_parser.dart';
+import '../../data/format/format_model.dart' show FormatUnit;
+import '../../data/repositories/runs_repository.dart';
+import '../../l10n/app_localizations.dart';
+import '../../theme/field_sizes.dart';
+import '../../widgets/date_field/date_field.dart' show DateFieldMessage;
+import '../../widgets/date_field/field_message_line.dart';
+import '../common/notice_box.dart';
+import '../common/write_outcome.dart';
+import 'run_texts.dart';
+import 'run_write_queue.dart';
+
+/// The most digits a number field takes before its decimal mark: an
+/// engineering bound of the field (decision D5), not a value of the
+/// domain. A longer number is kept as typed, as "not a number yet", and a
+/// number the database cannot store is refused by the repository
+/// (`SaveRefusedNotStorable`), which the field says.
+const int runFieldIntegerDigits = 9;
+
+/// The decimals a number takes when its value gives none (decision D21).
+const int runFieldDefaultDecimals = 2;
+
+/// Saves what a field holds, and gives how the save ended.
+typedef RunFieldSave<T> = Future<WriteOutcome<SaveOutcome>> Function(T value);
+
+/// The judgements placed on one thing (a value, a step, a timer, the run),
+/// one box each, in the order of the view, drawn as the view says them
+/// (decisions D37, D61 (f)): a warning in the colours of its level with the
+/// word of its level first, its text in the normal colour of the box; "at
+/// least" its level; "not judged" in a neutral box. Nothing is drawn when
+/// there is nothing.
+class RunJudgements extends StatelessWidget {
+  /// The boxes of [judgements].
+  const RunJudgements({super.key, required this.judgements});
+
+  /// What the view placed there.
+  final List<RunJudgementView> judgements;
+
+  @override
+  Widget build(BuildContext context) {
+    if (judgements.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final judgement in judgements)
+          Builder(
+            builder: (context) {
+              final (text, level) = judgementBox(context, judgement);
+              return NoticeBox(
+                text: text,
+                style: level == null ? null : levelStyle(context, level),
+                margin: const EdgeInsets.only(top: 8),
+              );
+            },
+          ),
+      ],
+    );
+  }
+}
+
+/// One neutral line of the run screen under a field or a row: what is
+/// missing, not saved, not a number yet, not decided (decision D56 (c):
+/// never in red).
+class RunMessage extends StatelessWidget {
+  /// Says [text].
+  const RunMessage(this.text, {super.key});
+
+  /// What it says.
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 8),
+    child: FieldMessageLine(text: text),
+  );
+}
+
+/// The words of [trouble] under a field.
+String troubleText(AppLocalizations texts, RunSaveTrouble trouble) =>
+    switch (trouble) {
+      RunSaveTrouble.failed => texts.runNotSaved,
+      RunSaveTrouble.notStorable => texts.runNotSavedNotStorable,
+      RunSaveTrouble.closed => texts.runNotSavedClosed,
+      RunSaveTrouble.cellsAtDate => texts.runNotSaved,
+    };
+
+/// What a field says of its requirement before any touch: "Required" in
+/// words (rule R3.7 of docs/step-5/research/uiux.md), "Optional", or the
+/// question when the sheet has not decided it.
+String requirementText(AppLocalizations texts, Decided<bool> required) =>
+    switch (required) {
+      Known(value: true) => texts.runRequired,
+      Known(value: false) => texts.runOptional,
+      Undecided(:final question) => texts.runRequiredNotDecided(question),
+    };
+
+/// The style of the text of the run screen: `bodyLarge` (rule R8.20) in the
+/// colour of the text, which holds 7:1 on the surface (rule R2.2).
+TextStyle? runTextStyle(BuildContext context) {
+  final theme = Theme.of(context);
+  return theme.textTheme.bodyLarge?.copyWith(
+    color: theme.colorScheme.onSurface,
+  );
+}
+
+/// The decoration of a field of the run screen: its label drawn as a
+/// widget, so that it wraps (decision D56 (g)), in the colour of the text;
+/// its unit after it; at least the height of a target of the run screen.
+InputDecoration runFieldDecoration(
+  BuildContext context, {
+  required String label,
+  String? unit,
+  Widget? error,
+}) {
+  final style = runTextStyle(context);
+  final target = Theme.of(context)
+      .extension<FieldSizes>()!
+      .runScreenTouchTarget;
+  return InputDecoration(
+    label: ExcludeSemantics(child: Text(label, style: style)),
+    // An icon at the end, not `suffix`: a suffix is drawn only once the
+    // field has the focus or a text, and the unit must be read before
+    // anything is typed (map of M5, C.2, item 2).
+    suffixIcon: unit == null
+        ? null
+        : Padding(
+            padding: const EdgeInsetsDirectional.only(start: 8, end: 12),
+            child: Center(
+              widthFactor: 1,
+              child: ExcludeSemantics(child: Text(unit, style: style)),
+            ),
+          ),
+    border: const OutlineInputBorder(),
+    constraints: BoxConstraints(minHeight: target),
+    error: error,
+  );
+}
+
+/// The one number field of the application on the run screen (decisions
+/// D34, D61 (b), (c), (f); map of M5, C.2, item 2):
+///
+/// - it shows what the view stores: a number with the decimal mark of the
+///   phone's region, a text kept as typed, or nothing;
+/// - it SAVES AT EVERY CHANGE, through the queue of the screen: a number
+///   with no text; a text that is not a number yet ("9," on the way to
+///   "9,5"), exactly as typed, with no number (it is then judged as
+///   missing, and the field says "not a number yet" once it loses the
+///   focus); nothing when it is emptied;
+/// - a millivolt field takes no minus sign (decision D61 (c));
+/// - a read that comes back never replaces what is typed while the field
+///   has the focus, nor while a save of it runs;
+/// - a save that fails keeps what is typed and says "not saved" under it,
+///   in the neutral style;
+/// - under it: whether it is required, in words, before any touch;
+///   "missing" only where the view says that it stops a completion
+///   ([RunValueSlot.blocksCompletion]); and every judgement placed on its
+///   slot ([RunValueSlot.judgements]), shown once the field loses the
+///   focus, so that no warning shows for a number half typed (rule R3.18).
+class RunNumberField extends StatefulWidget {
+  /// The field of [slot], typed as [spec].
+  const RunNumberField({
+    super.key,
+    required this.slot,
+    required this.spec,
+    required this.label,
+    required this.spokenName,
+    required this.readOnly,
+    required this.save,
+  });
+
+  /// What is stored, what is judged.
+  final RunValueSlot slot;
+
+  /// Its unit, its decimals, its requirement.
+  final RunNumberSpec spec;
+
+  /// The label drawn in the field.
+  final String label;
+
+  /// What a screen reader reads as the name of the field: the step, the
+  /// cell and the label.
+  final String spokenName;
+
+  /// Shows what is stored, with no input.
+  final bool readOnly;
+
+  /// Saves a number (with no text), a text that is not a number yet (with
+  /// no number), or nothing.
+  final RunFieldSave<(ExactDecimal?, String?)> save;
+
+  /// Whether the field refuses a minus sign: a millivolt field (decision
+  /// D61 (c)).
+  bool get refusesMinus => switch (spec.unit) {
+    RunUnitOfFile(unit: FormatUnit.millivolts) => true,
+    _ => false,
+  };
+
+  @override
+  State<RunNumberField> createState() => _RunNumberFieldState();
+}
+
+class _RunNumberFieldState extends State<RunNumberField> {
+  final TextEditingController _controller = TextEditingController();
+  final FocusNode _focus = FocusNode();
+  bool _shown = false;
+
+  /// What the view stored when the field last showed it, or when the diver
+  /// last typed: only a read that brings something else is shown.
+  RunEntry? _seen;
+  int _running = 0;
+  int _asked = 0;
+  RunSaveTrouble? _trouble;
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(_focusChanged);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The first text needs the decimal mark of the phone, which the
+    // context gives.
+    if (!_shown) {
+      _shown = true;
+      _seen = widget.slot.entry;
+      _controller.text = _stored();
+    }
+  }
+
+  @override
+  void didUpdateWidget(RunNumberField old) {
+    super.didUpdateWidget(old);
+    _showStored();
+  }
+
+  void _focusChanged() {
+    _showStored();
+    setState(() {});
+  }
+
+  /// What the view stores, as the field shows it.
+  String _stored() => switch (widget.slot.entry) {
+    RunEntryNumber(:final number) => shownNumber(context, number),
+    RunEntryTyping(:final text) => text,
+    _ => '',
+  };
+
+  /// Shows what the view stores in place of what is typed, unless the field
+  /// has the focus or a save of it runs, or the view brings nothing new
+  /// since the diver typed: what the diver types is never replaced by a
+  /// read (map of M5, C.2), nor by a read that came before the save of it.
+  /// A number shown with the other decimal mark, or with other zeros at its
+  /// end, is the same number and is left as typed.
+  void _showStored() {
+    if (_focus.hasFocus || _running > 0) return;
+    final entry = widget.slot.entry;
+    if (entry == _seen) return;
+    _seen = entry;
+    final typed = _parse(_controller.text).value;
+    if (entry is RunEntryNumber && typed != null) {
+      if (typed.compareTo(entry.number) == 0) return;
+    }
+    final stored = _stored();
+    if (_controller.text != stored) _controller.text = stored;
+  }
+
+  TypedDecimalResult _parse(String text) => parseTypedDecimal(
+    text,
+    maxIntegerDigits: runFieldIntegerDigits,
+    maxDecimals: widget.spec.maxDecimals ?? runFieldDefaultDecimals,
+    allowNegative: !widget.refusesMinus,
+  );
+
+  void _changed(String text) {
+    _seen = widget.slot.entry;
+    final parsed = _parse(text);
+    final (ExactDecimal?, String?) value = text.isEmpty
+        ? (null, null)
+        : (parsed.value, parsed.isAccepted ? null : text);
+    unawaited(_save(value));
+  }
+
+  Future<void> _save((ExactDecimal?, String?) value) async {
+    final asked = ++_asked;
+    setState(() => _running++);
+    final outcome = await widget.save(value);
+    if (!mounted) return;
+    setState(() {
+      _running--;
+      // The writes of the screen end in the order they were asked: the
+      // last one says how what is typed now was kept.
+      if (asked == _asked) _trouble = troubleOf(outcome);
+    });
+  }
+
+  @override
+  void dispose() {
+    _focus.removeListener(_focusChanged);
+    _focus.dispose();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppLocalizations.of(context);
+    final slot = widget.slot;
+    final unit = unitText(texts, widget.spec.unit);
+    final unitNotDecided = widget.spec.unit is RunUnitNotDecided;
+    final style = runTextStyle(context);
+    if (widget.readOnly) {
+      final stored = _stored();
+      final value = stored.isEmpty
+          ? texts.runNoValue
+          : (unit == null ? stored : texts.runNumberWithUnit(stored, unit));
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          MergeSemantics(
+            child: Text(
+              texts.runLabelledValue(widget.label, value),
+              style: style,
+            ),
+          ),
+          if (slot.entry is RunEntryTyping) RunMessage(texts.runNotANumber),
+          RunJudgements(judgements: slot.judgements),
+        ],
+      );
+    }
+    final focused = _focus.hasFocus;
+    final typedNotANumber =
+        _controller.text.isNotEmpty && !_parse(_controller.text).isAccepted;
+    final trouble = _trouble;
+    final messages = [
+      if (trouble != null) troubleText(texts, trouble),
+      if (!focused && typedNotANumber) texts.runNotANumber,
+      if (!focused && slot.blocksCompletion) texts.runMissing,
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        DateFieldMessage.neutralTheme(
+          context,
+          child: DateFieldMessage.readWithField(
+            name: [
+              widget.spokenName,
+              ?unit,
+              requirementText(texts, widget.spec.required),
+            ].join(', '),
+            message: messages.isEmpty ? null : messages.join(' '),
+            field: TextField(
+              controller: _controller,
+              focusNode: _focus,
+              keyboardType: TextInputType.numberWithOptions(
+                decimal: true,
+                signed: !widget.refusesMinus,
+              ),
+              textInputAction: TextInputAction.done,
+              autocorrect: false,
+              enableSuggestions: false,
+              inputFormatters: [
+                if (widget.refusesMinus) FilteringTextInputFormatter.deny('-'),
+              ],
+              onChanged: _changed,
+              onSubmitted: (_) => _focus.unfocus(),
+              style: style,
+              decoration: runFieldDecoration(
+                context,
+                label: widget.label,
+                // A unit not decided is a sentence: under the field, where
+                // it wraps, not beside it, where it would leave no room to
+                // type.
+                unit: unitNotDecided ? null : unit,
+              ),
+            ),
+          ),
+        ),
+        if (unitNotDecided && unit != null)
+          ExcludeSemantics(child: RunMessage(unit)),
+        ExcludeSemantics(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              requirementText(texts, widget.spec.required),
+              style: style,
+            ),
+          ),
+        ),
+        for (final message in messages)
+          ExcludeSemantics(child: RunMessage(message)),
+        if (!focused) RunJudgements(judgements: slot.judgements),
+      ],
+    );
+  }
+}
+
+/// A text field of the run screen: a text value of a row, a text of the
+/// header (the diver, the location, the buddy) or the free notes. It saves
+/// at every change through the queue of the screen; a read that comes back
+/// never replaces what is typed while it has the focus or a save of it
+/// runs; a save that fails keeps what is typed and says "not saved".
+class RunTextField extends StatefulWidget {
+  /// The field showing [stored].
+  const RunTextField({
+    super.key,
+    required this.stored,
+    required this.label,
+    required this.spokenName,
+    required this.readOnly,
+    required this.save,
+    this.requirement,
+    this.missing = false,
+    this.judgements = const [],
+    this.multiline = false,
+  });
+
+  /// What the view stores; null for nothing.
+  final String? stored;
+
+  /// The label drawn in the field.
+  final String label;
+
+  /// What a screen reader reads as its name.
+  final String spokenName;
+
+  /// Shows what is stored, with no input.
+  final bool readOnly;
+
+  /// Saves the text as typed.
+  final RunFieldSave<String> save;
+
+  /// Whether it is required, in words; null to say nothing.
+  final String? requirement;
+
+  /// Whether the view says that it stops a completion.
+  final bool missing;
+
+  /// What the view placed on it.
+  final List<RunJudgementView> judgements;
+
+  /// Whether it takes several lines: the free notes.
+  final bool multiline;
+
+  @override
+  State<RunTextField> createState() => _RunTextFieldState();
+}
+
+class _RunTextFieldState extends State<RunTextField> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.stored ?? '',
+  );
+  final FocusNode _focus = FocusNode();
+  late String? _seen = widget.stored;
+  int _running = 0;
+  int _asked = 0;
+  RunSaveTrouble? _trouble;
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(_focusChanged);
+  }
+
+  void _focusChanged() {
+    _showStored();
+    setState(() {});
+  }
+
+  @override
+  void didUpdateWidget(RunTextField old) {
+    super.didUpdateWidget(old);
+    _showStored();
+  }
+
+  void _showStored() {
+    if (_focus.hasFocus || _running > 0) return;
+    if (widget.stored == _seen) return;
+    _seen = widget.stored;
+    final stored = widget.stored ?? '';
+    if (_controller.text != stored) _controller.text = stored;
+  }
+
+  Future<void> _changed(String text) async {
+    _seen = widget.stored;
+    final asked = ++_asked;
+    setState(() => _running++);
+    final outcome = await widget.save(text);
+    if (!mounted) return;
+    setState(() {
+      _running--;
+      if (asked == _asked) _trouble = troubleOf(outcome);
+    });
+  }
+
+  @override
+  void dispose() {
+    _focus.removeListener(_focusChanged);
+    _focus.dispose();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppLocalizations.of(context);
+    final style = runTextStyle(context);
+    if (widget.readOnly) {
+      final stored = widget.stored;
+      return MergeSemantics(
+        child: Text(
+          texts.runLabelledValue(
+            widget.label,
+            stored == null || stored.isEmpty ? texts.runNoValue : stored,
+          ),
+          style: style,
+        ),
+      );
+    }
+    final focused = _focus.hasFocus;
+    final trouble = _trouble;
+    final requirement = widget.requirement;
+    final messages = [
+      if (trouble != null) troubleText(texts, trouble),
+      if (!focused && widget.missing) texts.runMissing,
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        DateFieldMessage.neutralTheme(
+          context,
+          child: DateFieldMessage.readWithField(
+            name: [widget.spokenName, ?requirement].join(', '),
+            message: messages.isEmpty ? null : messages.join(' '),
+            field: TextField(
+              controller: _controller,
+              focusNode: _focus,
+              keyboardType: widget.multiline
+                  ? TextInputType.multiline
+                  : TextInputType.text,
+              textCapitalization: TextCapitalization.sentences,
+              minLines: 1,
+              maxLines: widget.multiline ? null : 1,
+              onChanged: (text) => unawaited(_changed(text)),
+              style: style,
+              decoration: runFieldDecoration(context, label: widget.label),
+            ),
+          ),
+        ),
+        if (requirement != null)
+          ExcludeSemantics(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(requirement, style: style),
+            ),
+          ),
+        for (final message in messages)
+          ExcludeSemantics(child: RunMessage(message)),
+        if (!focused) RunJudgements(judgements: widget.judgements),
+      ],
+    );
+  }
+}

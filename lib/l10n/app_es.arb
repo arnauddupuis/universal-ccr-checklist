@@ -1259,5 +1259,698 @@
   "commonWriteFailed": "No se ha podido guardar el cambio.",
   "@commonWriteFailed": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runTitle": "Lista de verificación",
+  "@runTitle": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runLoading": "Abriendo la lista…",
+  "@runLoading": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runReadFailed": "No se pudo leer la lista.",
+  "@runReadFailed": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runGone": "Esta lista ya no existe.",
+  "@runGone": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runUnreadableInProgress": "Esta lista no se puede leer: no se puede mostrar nada de ella y no se puede completar.",
+  "@runUnreadableInProgress": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runUnreadableClosed": "Esta lista no se puede leer: no se puede mostrar nada de ella.",
+  "@runUnreadableClosed": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runClosedCompleted": "Esta lista está completada: ya no se puede cambiar.",
+  "@runClosedCompleted": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runClosedAborted": "Esta lista se abortó: ya no se puede cambiar.",
+  "@runClosedAborted": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runProgress": "{done} / {total}",
+  "@runProgress": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "runProgressSpoken": "{done} de {total} pasos respondidos",
+  "@runProgressSpoken": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "runNumbered": "{number}. {text}",
+  "@runNumbered": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "runReminder": "Recordatorio: {text}",
+  "@runReminder": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "runReminderNumbered": "{number}. Recordatorio: {text}",
+  "@runReminderNumbered": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "runBoxPass": "Paso {number}, {state}: toque para marcarlo como superado",
+  "@runBoxPass": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "runBoxClear": "Paso {number}, superado: toque para borrarlo",
+  "@runBoxClear": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "runBoxSaving": "Paso {number}: guardando…",
+  "@runBoxSaving": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "runOtherAnswers": "Otras respuestas para el paso {number}",
+  "@runOtherAnswers": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "runOtherAnswersTitle": "Paso {number}",
+  "@runOtherAnswersTitle": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "runAnswerFailed": "Fallido",
+  "@runAnswerFailed": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runAnswerSkipped": "Omitido / no aplicable",
+  "@runAnswerSkipped": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runAnswerClear": "Borrar la respuesta",
+  "@runAnswerClear": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStateNotAnswered": "Sin responder",
+  "@runStateNotAnswered": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStatePassed": "Superado",
+  "@runStatePassed": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStateFailed": "Fallido",
+  "@runStateFailed": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStateSkipped": "Omitido / no aplicable",
+  "@runStateSkipped": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStepStateOptional": "{state} (paso opcional)",
+  "@runStepStateOptional": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "runTickNotDecided": "Aún no se ha decidido si este paso puede quedar sin responder (pregunta {question}).",
+  "@runTickNotDecided": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "runKindNotDecided": "Aún no se ha decidido qué es esta fila (pregunta {question}): aquí no se puede introducir nada.",
+  "@runKindNotDecided": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "runAppliesNotDecided": "Aún no se ha decidido si esta fila se aplica al equipo (pregunta {question}): se muestra.",
+  "@runAppliesNotDecided": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "runValuesNotDecided": "Aún no se ha decidido si esta fila tiene valores que introducir (pregunta {question}).",
+  "@runValuesNotDecided": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "runSubStepNotSupported": "Esta versión de la aplicación no puede marcar un subpaso: se muestra como texto.",
+  "@runSubStepNotSupported": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runSectionTitleNotDecided": "Aún no se ha decidido el título de esta sección (pregunta {question}).",
+  "@runSectionTitleNotDecided": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "runNotDecidedYet": "Aún no decidido (pregunta {question}).",
+  "@runNotDecidedYet": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "runNotJudged": "No evaluado: {reason}",
+  "@runNotJudged": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "runReasonNoCell": "no se conoce ninguna célula para este valor.",
+  "@runReasonNoCell": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runReasonZeroDivisor": "un número por el que divide el cálculo es cero.",
+  "@runReasonZeroDivisor": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runWarningAtLeast": "{level}, o superior: aún no decidido (pregunta {questions}). {text}",
+  "@runWarningAtLeast": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      },
+      "questions": {
+        "type": "String"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "runWarningAbove": "Por encima de {limit}.",
+  "@runWarningAbove": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "runWarningAtOrAbove": "En {limit} o por encima.",
+  "@runWarningAtOrAbove": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "runWarningBelow": "Por debajo de {limit}.",
+  "@runWarningBelow": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "runWarningAtOrBelow": "En {limit} o por debajo.",
+  "@runWarningAtOrBelow": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "runWarningOutsideLimit": "Fuera de un límite de la lista.",
+  "@runWarningOutsideLimit": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runWarningAnswersRule": "No concuerda con otra respuesta de esta lista.",
+  "@runWarningAnswersRule": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runWarningFailedStep": "Este paso ha fallado.",
+  "@runWarningFailedStep": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runWarningTimedTestStopped": "La prueba se detuvo antes de su duración.",
+  "@runWarningTimedTestStopped": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runWarningSolidStateZero": "El sensor de estado sólido marca 0 mV en aire.",
+  "@runWarningSolidStateZero": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runWarningNotJudgedAtClosing": "Esta lista no se pudo evaluar al cerrarse.",
+  "@runWarningNotJudgedAtClosing": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runNumberWithUnit": "{number} {unit}",
+  "@runNumberWithUnit": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "runLabelledValue": "{label}: {value}",
+  "@runLabelledValue": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "runNoValue": "nada introducido",
+  "@runNoValue": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runUnitMetres": "m",
+  "@runUnitMetres": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runUnitFeet": "ft",
+  "@runUnitFeet": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runUnitKilograms": "kg",
+  "@runUnitKilograms": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runUnitPounds": "lb",
+  "@runUnitPounds": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runUnitMonths": "meses",
+  "@runUnitMonths": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runUnitYears": "años",
+  "@runUnitYears": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runUnitNotDecided": "Unidad aún no decidida (pregunta {question})",
+  "@runUnitNotDecided": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "runRequired": "Obligatorio",
+  "@runRequired": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runOptional": "Opcional",
+  "@runOptional": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runRequiredNotDecided": "Aún no se ha decidido si este valor es obligatorio (pregunta {question}).",
+  "@runRequiredNotDecided": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "runMissing": "Falta: necesario para completar la lista.",
+  "@runMissing": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runNotANumber": "Aún no es un número: se guarda tal como se escribió y cuenta como faltante.",
+  "@runNotANumber": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runNotSaved": "No guardado: lo que introdujo sigue mostrándose aquí.",
+  "@runNotSaved": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runNotSavedNotStorable": "No guardado: esto no se puede almacenar tal como se escribió.",
+  "@runNotSavedNotStorable": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runNotSavedClosed": "No guardado: la lista se cerró o se canceló.",
+  "@runNotSavedClosed": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runValueTypeNotDecided": "Aún no se ha decidido qué es este valor (pregunta {question}): no se puede introducir.",
+  "@runValueTypeNotDecided": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "runCannotBeTyped": "Este valor no se puede introducir en esta versión de la aplicación: las notas libres pueden recogerlo.",
+  "@runCannotBeTyped": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runValueLabel": "Valor",
+  "@runValueLabel": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runCellValue": "Célula {position}, {label}",
+  "@runCellValue": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "position": {
+        "type": "String"
+      },
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "runStepValueSpoken": "Paso {number}, {label}",
+  "@runStepValueSpoken": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "runCellNone": "Célula {position}: no hay ninguna célula instalada en esta posición en la fecha de la lista, así que no se puede introducir nada para ella.",
+  "@runCellNone": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "position": {
+        "type": "String"
+      }
+    }
+  },
+  "runCellSeveral": "Célula {position}: hay varias células instaladas en esta posición en la fecha de la lista; no se adivina cuál se leyó, así que no se puede introducir nada para ella.",
+  "@runCellSeveral": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "position": {
+        "type": "String"
+      }
+    }
+  },
+  "runCellTakesNoValue": "Célula {position}: no se puede introducir nada para esta célula. {why}",
+  "@runCellTakesNoValue": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "position": {
+        "type": "String"
+      },
+      "why": {
+        "type": "String"
+      }
+    }
+  },
+  "runNothingToEnter": "Aquí no se puede introducir nada.",
+  "@runNothingToEnter": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runCellAge": "Célula {position}: {age}, instalada el {date}",
+  "@runCellAge": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "position": {
+        "type": "String"
+      },
+      "age": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "runCellAgeNotCounted": "Célula {position}: instalada el {date}; su edad no se puede contar.",
+  "@runCellAgeNotCounted": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "position": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "runCellAgeNoDate": "Célula {position}: sin fecha de instalación, así que su edad no se puede contar.",
+  "@runCellAgeNoDate": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "position": {
+        "type": "String"
+      }
+    }
+  },
+  "runDurationSeconds": "{number} s",
+  "@runDurationSeconds": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "runDurationMinutes": "{number} min",
+  "@runDurationMinutes": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "runTimerMinimum": "Duración de la prueba: al menos {duration}.",
+  "@runTimerMinimum": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "runTimerMaximum": "Duración de la prueba: como máximo {duration}.",
+  "@runTimerMaximum": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "runTimerKeepGoingOffered": "La prueba puede continuar después de esta duración.",
+  "@runTimerKeepGoingOffered": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runTimerKeepGoingNotOffered": "La prueba no continúa después de esta duración.",
+  "@runTimerKeepGoingNotOffered": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runTimerKeepGoingNotGiven": "La lista no dice si la prueba puede continuar después de esta duración.",
+  "@runTimerKeepGoingNotGiven": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runTimerKeepGoingNotDecided": "Aún no se ha decidido si la prueba puede continuar después de esta duración (pregunta {question}).",
+  "@runTimerKeepGoingNotDecided": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "runTimerYourself": "En esta versión no se muestra ningún temporizador aquí: cronometre la prueba usted mismo.",
+  "@runTimerYourself": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runTimerNotDecided": "Duración aún no decidida (pregunta {question}).",
+  "@runTimerNotDecided": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "runTimerNotSupported": "Esta versión de la aplicación no puede cronometrar esta prueba.",
+  "@runTimerNotSupported": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runTimerHeld": "Tiempo mantenido en la última prueba: {held}",
+  "@runTimerHeld": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "held": {
+        "type": "String"
+      }
+    }
+  },
+  "runTimerNotStopped": "Se inició un temporizador de esta prueba y no se ha detenido.",
+  "@runTimerNotStopped": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runPrinted": "Tal como está impreso: {text}",
+  "@runPrinted": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "runWorksheetNotDone": "{column}: {why}",
+  "@runWorksheetNotDone": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "column": {
+        "type": "String"
+      },
+      "why": {
+        "type": "String"
+      }
+    }
+  },
+  "runTimeLabel": "Hora (HH:MM)",
+  "@runTimeLabel": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runTimeErrorShape": "Escriba la hora como HH:MM, en 24 horas.",
+  "@runTimeErrorShape": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runTimeErrorHour": "Las horas van de 00 a 23.",
+  "@runTimeErrorHour": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runTimeErrorMinute": "Los minutos van de 00 a 59.",
+  "@runTimeErrorMinute": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runDateCalendar": "Elegir la fecha de la lista en un calendario",
+  "@runDateCalendar": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runDateAndTime": "{date} {time}",
+  "@runDateAndTime": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "runDateRefused": "La fecha no se cambió: el {date}, las células del equipo en las posiciones {positions} no son exactamente una célula cada una, o no son las células de los valores introducidos.",
+  "@runDateRefused": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "positions": {
+        "type": "String"
+      }
+    }
+  },
+  "runOpenUnit": "Abrir el equipo",
+  "@runOpenUnit": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runNotesLabel": "Notas libres",
+  "@runNotesLabel": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   }
 }

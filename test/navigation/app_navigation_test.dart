@@ -11,6 +11,7 @@ import 'package:provider/provider.dart';
 import 'package:universal_ccr_checklist/navigation/app_navigation.dart';
 import 'package:universal_ccr_checklist/navigation/route_arguments.dart';
 import 'package:universal_ccr_checklist/navigation/routes/home_routes.dart';
+import 'package:universal_ccr_checklist/navigation/routes/run_routes.dart';
 import 'package:universal_ccr_checklist/navigation/routes/settings_routes.dart';
 import 'package:universal_ccr_checklist/navigation/routes/units_routes.dart';
 import 'package:universal_ccr_checklist/ui/disclaimer/disclaimer_gate.dart';
@@ -31,6 +32,7 @@ const List<Object?> _arguments = [
   CellRoute(1),
   PositionRoute(1, 1),
   LevelsRoute(),
+  RunRoute(1),
   'fixture',
   1,
 ];
@@ -49,17 +51,19 @@ const Map<String, Type> _takes = {
   UnitsRoutes.changeCell: PositionRoute,
   UnitsRoutes.cellEdit: CellRoute,
   UnitsRoutes.removeCell: CellRoute,
+  RunRoutes.run: RunRoute,
 };
 
 NavigatorState _navigator(WidgetTester tester) =>
     tester.state<NavigatorState>(find.byType(Navigator));
 
 void main() {
-  test('the table is the union of the three route files, each name once', () {
+  test('the table is the union of the four route files, each name once', () {
     final files = [
       ...HomeRoutes.screens.keys,
       ...SettingsRoutes.screens.keys,
       ...UnitsRoutes.screens.keys,
+      ...RunRoutes.screens.keys,
     ];
     expect(files.toSet(), hasLength(files.length));
     expect(AppNavigation.screens.keys.toSet(), files.toSet());
