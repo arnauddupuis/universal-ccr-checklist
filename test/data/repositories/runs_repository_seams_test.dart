@@ -253,7 +253,7 @@ void main() {
     expect(
       [
         _cell(RunWorksheetTyped(fixtureCellSlot(1), atThisRow: false)),
-        _cell(const RunWorksheetComputed(ComputationMissing())),
+        _cell(RunWorksheetComputed(const ComputationMissing())),
         _cell(const RunWorksheetPrinted(null)),
       ],
       ['typed', 'computed', 'printed'],
@@ -336,6 +336,64 @@ void main() {
     });
   });
 
+  test('a computed cell of a worksheet is given as shown, missing or not '
+      'done, never as an exact fraction the screen would format', () {
+    for (final ok in <Computation>[
+      ShownNumber(ExactDecimal.parse('1')),
+      const ComputationMissing(),
+      const ComputationNotDone(WaitsFor('fixture.Q3')),
+    ]) {
+      expect(RunWorksheetComputed(ok).computation, ok);
+    }
+    expect(
+      () => RunWorksheetComputed(
+        Computed(ExactDecimal.parse('1'), ExactDecimal.parse('2'), const []),
+      ),
+      throwsArgumentError,
+    );
+  });
+
+  test('a timed view carries a timer: a row with no timer has none', () {
+    expect(
+      () => RunTimedView(timer: const NoTimer(), record: TimerRecord.none),
+      throwsArgumentError,
+    );
+  });
+
+  test('the timers of a view are those its rows carry, with their step key, '
+      'in the order of the rows', () {
+    final record = TimerRecord(startedAt: DateTime.utc(2026, 12, 7, 10));
+    expect(view.stepTimers, [
+      StepTimer(
+        stepKey: 'fixture.R1',
+        timer: const TimerNotDecided(WaitsFor('fixture.Q2')),
+        record: TimerRecord.none,
+      ),
+    ]);
+    final timed = fixtureRunView(timerRecord: record);
+    expect(timed.stepTimers.single.record, record);
+  });
+
+  test('a value is found by its key in any row of the view, for a '
+      'placeholder of another row; a key not in the view gives null', () {
+    expect(
+      view.valueOf('fixture.V1'),
+      view.sections.single.rows.last.values.single,
+    );
+    expect(view.valueOf('fixture.V404'), isNull);
+  });
+
+  test('the steps a completion would skip are copied, cannot be changed, '
+      'and make two views differ', () {
+    final skipped = ['fixture.R1'];
+    final made = fixtureRunView(skippedAtCompletion: skipped);
+    skipped.add('fixture.R2');
+    expect(made.skippedAtCompletion, ['fixture.R1']);
+    expect(() => made.skippedAtCompletion.clear(), throwsUnsupportedError);
+    expect(made, isNot(fixtureRunView()));
+    expect(fixtureRunView().skippedAtCompletion, isEmpty);
+  });
+
   test('the lists a view type is given are copied and cannot be changed', () {
     final positions = <RunPosition>[const RunNoCellAtPosition(1)];
     final refused = RefusedCellsAtDate(positions);
@@ -362,7 +420,7 @@ void main() {
     for (final make in <Object Function()>[
       fixtureRunHead,
       fixtureRunView,
-      () => RunSummary(
+      () => RunHistoryEntry(
         head: fixtureRunHead(state: RunState.completed),
         recordedWarnings: const {WarningLevel.critical: 1},
       ),
@@ -405,10 +463,11 @@ void main() {
         notDecided: WaitsFor('fixture.Q1'),
       ),
       () => RunTimedView(
-        role: StepRole.negativeCheck,
-        duration: const DurationNotDecided(WaitsFor('fixture.Q1')),
-        startedAt: DateTime.utc(2026, 12, 7, 10),
-        held: const Duration(seconds: 1),
+        timer: const TimerNotDecided(WaitsFor('fixture.Q1')),
+        record: TimerRecord(
+          startedAt: DateTime.utc(2026, 12, 7, 10),
+          held: const Duration(seconds: 1),
+        ),
       ),
       () => RunWarningAt(warning),
       () => RunWarningAtLeast(
@@ -438,8 +497,13 @@ void main() {
         judged: const CellAgeNotJudged(),
         dates: const CellDatesNotRead(),
       ),
+      () => RunEntryCellAge(
+        installationDate: CalendarDate(2026, 1, 1),
+        age: CalendarCount(BigInt.one, years: false),
+        dates: const CellDatesNotRead(),
+      ),
       () => RunWorksheetTyped(fixtureCellSlot(1), atThisRow: true),
-      () => const RunWorksheetComputed(ComputationMissing()),
+      () => RunWorksheetComputed(const ComputationMissing()),
       () => RunWorksheetPrinted(Known(LocalizedText.english('Fixture'))),
       () => const RunStarted(3),
       () => StartRefusedRunInProgress(fixtureRunHead()),

@@ -96,9 +96,12 @@ final class TimerAlert {
     required this.body,
   });
 
-  /// Which timer: the place of its row in the frozen list of the run (one
-  /// run is in progress at a time), from 0. The implementation maps it to a
-  /// key of the phone.
+  /// Which timer: the NUMBER OF ITS ROW in the view of the run,
+  /// `RunRowView.number` (every timed step has one: a step is numbered
+  /// among the steps and reminders of the frozen list, from 1, the same on
+  /// every screen). One run is in progress at a time, so the number names
+  /// one timer. The caller takes it from the view and never computes it;
+  /// the implementation maps it to a key of the phone.
   final int slot;
 
   /// When the timer ends, as an instant (stored and compared in UTC).

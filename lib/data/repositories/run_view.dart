@@ -21,18 +21,18 @@ import '../../core/dates/calendar_date.dart';
 import '../../core/dates/clock_time.dart';
 import '../../core/numbers/exact_decimal.dart';
 import '../../rules/calendar.dart' show CalendarCount;
-import '../../rules/computed.dart' show Computation;
-import '../../rules/durations.dart' show DurationResolution;
+import '../../rules/computed.dart' show Computation, Computed;
 import '../../rules/judgement.dart' show JudgedWarning, NotJudged, Why;
 import '../../rules/run_input.dart'
     show AboutNothing, AnswerState, ValueSubject;
+import '../../rules/timer_model.dart'
+    show NoTimer, RowTimer, StepTimer, TimerRecord;
 import '../format/format_model.dart'
     show
         ChoiceOption,
         FormatUnit,
         HeaderField,
         RowKind,
-        StepRole,
         Tick,
         UnitBySetting,
         ValueType,
@@ -68,6 +68,9 @@ export '../../rules/judgement.dart'
         Why;
 export '../../rules/run_input.dart'
     show AboutBattery, AboutCell, AboutNothing, AnswerState, ValueSubject;
+// The timer model, whole: the types a timed view carries and the functions a
+// part draws them with (one model, lib/rules/timer_model.dart).
+export '../../rules/timer_model.dart';
 export '../format/format_values.dart'
     show Decided, Known, LocalizedText, Undecided;
 export 'cell_age_today.dart';
@@ -168,6 +171,12 @@ final class RunHead extends FormatValue {
 /// the judgement is the one the rules give NOW on what is stored (live, not
 /// recorded); for a closed run it is what the closing recorded (see
 /// [RunRecord]).
+///
+/// **A view always holds its judgement.** When the rules cannot judge a run
+/// in progress (they throw on it), the read of the run gives
+/// `RunUnreadable` (only an abort is offered), never a view without its
+/// judgement: an empty judgement in a view always means that the rules
+/// found nothing to say.
 final class RunView extends FormatValue {
   /// A run.
   RunView({
@@ -182,10 +191,12 @@ final class RunView extends FormatValue {
     required List<RunSectionView> sections,
     List<RunJudgementView> unplaced = const [],
     List<RunBlocker> blockers = const [],
+    List<String> skippedAtCompletion = const [],
   }) : headers = List.unmodifiable(headers),
        sections = List.unmodifiable(sections),
        unplaced = List.unmodifiable(unplaced),
-       blockers = List.unmodifiable(blockers);
+       blockers = List.unmodifiable(blockers),
+       skippedAtCompletion = List.unmodifiable(skippedAtCompletion);
 
   /// The head: status, date, time, title, unit.
   final RunHead head;
@@ -231,6 +242,18 @@ final class RunView extends FormatValue {
   /// same rules.
   final List<RunBlocker> blockers;
 
+  /// The steps that a completion NOW would record as skipped, by their key
+  /// ([RunRowView.key]), in the order of the list: the optional steps left
+  /// unanswered (REQUIREMENTS.md, "Failed and skipped steps": "An optional
+  /// step left unanswered when the checklist is completed is recorded as
+  /// skipped"). The repository fills it from the completion rules (task L,
+  /// lib/rules/completion.dart, `checkCompletion`), the same rules that
+  /// `RunsRepository.complete` records with; the final confirmation lists
+  /// them. Empty when [blockers] is not (no completion would be recorded),
+  /// and always empty for a closed run (what it recorded as skipped is the
+  /// state of its steps).
+  final List<String> skippedAtCompletion;
+
   /// Every row, headers first, then the rows of each section, in order.
   Iterable<RunRowView> get rows sync* {
     yield* headers;
@@ -238,6 +261,31 @@ final class RunView extends FormatValue {
       yield* section.rows;
     }
   }
+
+  /// The value [valueKey] of any row of this view, or null when no row of
+  /// the view has it (a value whose hardware does not apply is not in the
+  /// view). For a placeholder of a text that shows a value of another row
+  /// ([RunRowView.text]).
+  RunValueView? valueOf(String valueKey) {
+    for (final row in rows) {
+      for (final value in row.values) {
+        if (value.valueKey == valueKey) return value;
+      }
+    }
+    return null;
+  }
+
+  /// The timers of the view, one per row that has one, in the order of the
+  /// rows: each step key with the timer and the record that its
+  /// [RunRowView.timed] carries. What `settleStepTimers` (when the screen
+  /// opens or comes back) and `stepTimersAtClosing` (before a completion or
+  /// an abort, decision D61 (h)) take: the timers are settled from what the
+  /// view carries, never built again.
+  List<StepTimer> get stepTimers => [
+    for (final row in rows)
+      if (row.timed case final timed?)
+        StepTimer(stepKey: row.key, timer: timed.timer, record: timed.record),
+  ];
 
   /// Whether a warning at the critical level would be recorded if the run
   /// were closed now (for a closed run: was recorded): a warning drawn as
@@ -291,6 +339,7 @@ final class RunView extends FormatValue {
     sections,
     unplaced,
     blockers,
+    skippedAtCompletion,
   ];
 }
 
@@ -358,8 +407,20 @@ final class RunRowView extends FormatValue {
   /// says so and draws no control).
   final Decided<RowKind> kind;
 
-  /// Its text, one entry per printed cell, placeholders (`{V1}`) as the
-  /// file writes them; the language fallback is [RunHead.listLanguage].
+  /// Its text, one entry per printed cell, placeholders as the file writes
+  /// them; the language fallback is [RunHead.listLanguage].
+  ///
+  /// **A placeholder** `{<valueKey>}` shows the value of that key, which may
+  /// belong to ANOTHER row: row R9 of the Sidewinder list writes
+  /// `{sidewinder.V1}`, the planned depth typed at its header row R4, and
+  /// has no value of its own. The screen gets it with
+  /// [RunView.valueOf]`(valueKey)` and shows the entry of its one slot as
+  /// it shows it elsewhere: a [RunEntryNumber] is already in the unit of its
+  /// [RunNumberSpec.unit] (a depth in feet under the Imperial setting: the
+  /// conversion is the repository's), shown with that unit; a
+  /// [RunEntryTyping] shows its text as typed; a [RunEntryEmpty] shows a
+  /// blank, never 0 and never a guess. A key that [RunView.valueOf] does not
+  /// find shows a blank too.
   final List<Decided<LocalizedText>> text;
 
   /// The number the diver reads beside the row, the same on the run screen,
@@ -387,7 +448,9 @@ final class RunRowView extends FormatValue {
   /// question; null otherwise.
   final Why? valuesNotDecided;
 
-  /// The timer of a timed step, or null for a row with no duration.
+  /// The timer of the row: null when `rowTimerOf` gives `NoTimer` (a row
+  /// with no duration); otherwise the timer built once by the repository,
+  /// with what is stored of it ([RunTimedView]).
   final RunTimedView? timed;
 
   /// The worksheets whose columns this row fills, with the whole table as it
@@ -645,7 +708,9 @@ final class RunValueSlot extends FormatValue {
   }) : judgements = List.unmodifiable(judgements);
 
   /// The cell at this position for a value per cell; null for a value that
-  /// is not per cell.
+  /// is not per cell. In a run in progress, the cell at the position at the
+  /// date of the run; in a record, the cell STORED WITH THE VALUE when it
+  /// was written ([RunRecord]).
   final RunPosition? position;
 
   /// What the save of this slot names; null when nothing can be saved here:
@@ -754,8 +819,8 @@ final class RunEntryCellAge extends RunEntry {
   const RunEntryCellAge({
     required this.installationDate,
     required this.age,
-    required this.judged,
     required this.dates,
+    this.judged,
   });
 
   /// The installation date of the cell; null when it has none.
@@ -766,11 +831,18 @@ final class RunEntryCellAge extends RunEntry {
   /// counted (no installation date, a unit that is not decided).
   final CalendarCount? age;
 
-  /// The age judged at the DATE OF THE RUN with the run's FROZEN cell
-  /// types, as the widget of the cell ages draws it (REQUIREMENTS.md,
-  /// "Utility": "The warning is shown on the home screen, during the
-  /// checklist and as a notification").
-  final CellAgeToday judged;
+  /// In a run in progress: the age judged at the DATE OF THE RUN with the
+  /// run's FROZEN cell types, as the widget of the cell ages draws it
+  /// (REQUIREMENTS.md, "Utility": "The warning is shown on the home screen,
+  /// during the checklist and as a notification"); never null.
+  ///
+  /// In a record ([RunRecord]): ALWAYS null. A record shows only what was
+  /// RECORDED at the closing: the warnings about the age of this cell that
+  /// the closing recorded are in the [RunValueSlot.judgements] of the slot,
+  /// like every recorded warning, and nothing is judged again (the rules
+  /// judge the age of a cell only through a value stored about it, so a
+  /// fresh judgement could show a warning the closing never recorded).
+  final CellAgeToday? judged;
 
   /// The dates of the age limits of the cell, with the same frozen types.
   final CellDatesToday dates;
@@ -785,6 +857,14 @@ final class RunEntryCellAge extends RunEntry {
 /// (REQUIREMENTS.md, "Checklists": "A checklist dated in the past: its
 /// millivolts belong to the cells that were installed at that date"). Never
 /// guessed: one cell, none, or two.
+///
+/// In a run in progress the repository reads it from the cells of the unit
+/// at the date of the run. In a RECORD it is never read from the cells of
+/// the unit as they are today: a value per cell is placed by the cell and
+/// the position STORED WITH THE VALUE when it was written
+/// (`answer_values.cell_position`, which the past record keeps whatever a
+/// later correction of the cells), so a cell corrected later never moves
+/// or hides a value of the history.
 sealed class RunPosition extends FormatValue {
   const RunPosition(this.position);
 
@@ -908,33 +988,45 @@ final class RunNotJudged extends RunJudgementView {
 // ------------------------------------------------------------- timers
 
 /// The timer of a timed step (REQUIREMENTS.md, "Timed steps", "End of a
-/// timer"): the duration that applies, and what is stored of the last
-/// test.
+/// timer"): the timer of the row, and what is stored of the last test.
+///
+/// **The timer is built ONCE**, by the runs repository: [timer] is what
+/// `rowTimerOf` (lib/rules/timer_model.dart) gives on the run's FROZEN row
+/// and FROZEN cell types. A screen or a part never derives a timer again
+/// (from the row, its text, [RunRowView.printedDurations] or anything
+/// else): it draws from [timer] and [record] with the functions of the
+/// model (`timerPhase`, `canStart`, `canStop`, `startTimer`, `stopTimer`,
+/// `settleTimer`, `chooseKeepGoing`, `keptGoingFor`), writes what they
+/// return through `saveTimer`, and settles the timers of the run from
+/// [RunView.stepTimers]. So what is shown and what is stored come from one
+/// timer.
 final class RunTimedView extends FormatValue {
-  /// A timer.
+  /// A timer: [timer] with what is stored of it, [record]. Throws an
+  /// [ArgumentError] for a [NoTimer]: a row with no timer has no timed view.
   RunTimedView({
-    required this.role,
-    required this.duration,
-    this.startedAt,
-    this.held,
+    required this.timer,
+    required this.record,
     List<RunJudgementView> judgements = const [],
-  }) : judgements = List.unmodifiable(judgements);
+  }) : judgements = List.unmodifiable(judgements) {
+    if (timer is NoTimer) {
+      throw ArgumentError.value(
+        timer,
+        'timer',
+        'a row with no timer has no timed view',
+      );
+    }
+  }
 
-  /// The role the duration is resolved for: the single decided role of the
-  /// row, or null when it has none (never another role).
-  final StepRole? role;
+  /// The timer of the row: a `TimedRow` (its duration, kind, exact length
+  /// and whether "keep going" is offered), a `TimerNotDecided` (the
+  /// question it waits for: no Start button) or a `TimerNotSupported` (why
+  /// this version cannot time it). Never a [NoTimer].
+  final RowTimer timer;
 
-  /// The duration as `resolveDuration` gives it with the run's frozen cell
-  /// types: a number, a unit, a kind and "keep going", or the question it
-  /// waits for.
-  final DurationResolution duration;
-
-  /// When the last timer was started, in UTC; null when no timer ran.
-  final DateTime? startedAt;
-
-  /// The time the last test was really held; null while it runs and when no
-  /// timer ran (never zero for a timer that never ran).
-  final Duration? held;
+  /// What the run stores of the last test: when it was started (UTC), and
+  /// the time really held, null while it runs; [TimerRecord.none] when no
+  /// timer ran (never a time held of zero for a timer that never ran).
+  final TimerRecord record;
 
   /// The judgement about the time held (`timedTestStopped`): drawn by the
   /// timer part, or by the run screen when there is no timer part
@@ -942,7 +1034,7 @@ final class RunTimedView extends FormatValue {
   final List<RunJudgementView> judgements;
 
   @override
-  List<Object?> get props => [role, duration, startedAt, held, judgements];
+  List<Object?> get props => [timer, record, judgements];
 }
 
 // ------------------------------------------------------------- worksheets
@@ -1057,14 +1149,39 @@ final class RunWorksheetTyped extends RunWorksheetCell {
 }
 
 /// A cell of a column the application computes (REQUIREMENTS.md: "Computed
-/// by the application"), as the rules compute and cut it: a number as
-/// shown, a missing input, or not computed and why. Its warning, if any, is
-/// placed by the rules on a typed value of the line and drawn there.
+/// by the application"), as the rules compute and cut it. Its warning, if
+/// any, is placed by the rules on a typed value of the line and drawn
+/// there.
+///
+/// The repository fills it from the worksheet table of the rules
+/// (lib/rules/worksheet_table.dart, `worksheetTable`), and gives one of
+/// three, never a [Computed] (an exact fraction that the screen would have
+/// to format itself):
+/// - [ShownNumber]: the number as shown, already cut at the decimals of the
+///   sheet (from `EntryComputed.shown`); the screen draws it as it is;
+/// - [ComputationMissing]: the computation waits for a reading not typed
+///   yet (from `EntryEmpty`); the screen draws nothing, never 0;
+/// - [ComputationNotDone]: the computation is not done, with its reason or
+///   the question it waits for (from `EntryNotShown`); the screen draws a
+///   dash and one line that says why. The SECOND column of the linearity
+///   worksheet, whose display the cell types sheet has not decided
+///   (question Q3), is always this case: `ComputationNotDone` with
+///   `WaitsFor` the question Q3, drawn as a dash per cell and one line that
+///   its display is not decided (decision D61 (i)).
 final class RunWorksheetComputed extends RunWorksheetCell {
-  /// [computation].
-  const RunWorksheetComputed(this.computation);
+  /// [computation]. Throws an [ArgumentError] for a [Computed].
+  RunWorksheetComputed(this.computation) {
+    if (computation is Computed) {
+      throw ArgumentError.value(
+        computation,
+        'computation',
+        'a computed cell is given as shown, missing or not done',
+      );
+    }
+  }
 
-  /// The result.
+  /// The result: [ShownNumber], [ComputationMissing] or
+  /// [ComputationNotDone].
   final Computation computation;
 
   @override
@@ -1153,9 +1270,12 @@ enum RunHashCheck {
 }
 
 /// One line of the history of a unit: a run, light, with no row.
-final class RunSummary extends FormatValue {
+///
+/// Not the `RunSummary` of the layer (lib/data/db/run_reads.dart), which the
+/// repository reads to build it and never hands to a screen.
+final class RunHistoryEntry extends FormatValue {
   /// The run [head], with the count of its recorded warnings per level.
-  RunSummary({
+  RunHistoryEntry({
     required this.head,
     Map<WarningLevel, int> recordedWarnings = const {},
   }) : recordedWarnings = Map.unmodifiable(recordedWarnings);
@@ -1187,7 +1307,20 @@ final class RunRecord extends FormatValue {
   /// limit was open reads [RunWarningAtLeast] (from the judgement computed
   /// again on the frozen copies), and what that judgement could not judge
   /// reads [RunNotJudged]. A warning that the rules would raise today and
-  /// that was not recorded is never shown. [RunView.blockers] is empty.
+  /// that was not recorded is never shown. [RunView.blockers] and
+  /// [RunView.skippedAtCompletion] are empty.
+  ///
+  /// **Values per cell.** In a record, a value per cell is placed by the
+  /// cell and the position STORED WITH THE VALUE when it was written, never
+  /// by the cells of the unit today, nor by the cells at the date of the run
+  /// read again: [RunValueSlot.position] and the lines of a worksheet come
+  /// from what was stored with each value, so a cell corrected later (a
+  /// correction of milestone M4) never moves or hides a value of the
+  /// history.
+  ///
+  /// **The age of a cell.** In a record, [RunEntryCellAge.judged] is null:
+  /// the age of a cell shows only what was RECORDED at the closing (its
+  /// warnings, in the judgements of the slot), never a fresh judgement.
   final RunView view;
 
   /// The check of the fingerprint.

@@ -122,15 +122,23 @@ abstract interface class RunsRepository {
     required ClockTime time,
   });
 
-  /// The run [runId] with its rows, its entries and the judgement of the
-  /// rules as it stands NOW, read in one transaction: [RunOpened]; or
-  /// [RunGone] (cancelled, or never there); or [RunUnreadable] when its own
-  /// frozen copies cannot be read (only an abort is offered then). A closed
-  /// run reads too (the screen then draws it read-only); its record is
-  /// [record].
+  /// The run [runId] with its rows, its entries and its judgement, read in
+  /// one transaction: [RunOpened]; or [RunGone] (cancelled, or never
+  /// there); or [RunUnreadable] when its own frozen copies cannot be read
+  /// OR the rules cannot judge it (only an abort is offered then).
   ///
-  /// The judgement of a run in progress uses the run's frozen cell types,
-  /// its date and its cells at that date: never today's types, never today.
+  /// **Never a view without its judgement.** When the rules cannot judge a
+  /// run in progress (they throw on it), [run] gives [RunUnreadable], never
+  /// a [RunOpened] whose view has no judgement: a view with no warning
+  /// would tell the diver that nothing is wrong, and its
+  /// [RunView.hasCriticalWarning] would be false.
+  ///
+  /// For a run in progress, the judgement is the one the rules give NOW on
+  /// what is stored, with the run's frozen cell types, its date and its
+  /// cells at that date: never today's types, never today. A closed run
+  /// reads too, read-only, with the judgement its closing RECORDED, exactly
+  /// as [record] gives it (the view of its [RunRecord], with the same rules
+  /// for the cells and the cell ages); the history opens [record].
   Future<RunRead> run(int runId);
 
   // ------------------------------------------------------------- saves
@@ -200,7 +208,10 @@ abstract interface class RunsRepository {
   /// it runs (REQUIREMENTS.md, "End of a timer": "The time a test was really
   /// held is recorded"). Running it again overwrites the last test (decision
   /// D61 (h)). The step's state is left as it is: the end of a timer ticks
-  /// nothing. A negative [held] is a programming error and throws.
+  /// nothing. A negative [held] is a programming error and throws. The
+  /// caller saves what the timer model returns (`startTimer`, `stopTimer`,
+  /// `settleTimer`, `settleStepTimers`, `stepTimersAtClosing`: a
+  /// `TimerRecord` whose start is never null there).
   Future<SaveOutcome> saveTimer(
     int runId,
     String stepKey, {
@@ -220,7 +231,8 @@ abstract interface class RunsRepository {
   /// ([CompletionRefused], with every blocker and its place, the same as
   /// [RunView.blockers]); the run cannot be judged ([CompletionNotJudged]:
   /// a completion is never recorded unjudged, decision D36 (2)); the run
-  /// closed or gone meanwhile.
+  /// closed or gone meanwhile. The steps it records as skipped are those of
+  /// [RunView.skippedAtCompletion] on the same state of the run.
   Future<CompleteOutcome> complete(int runId);
 
   /// Ends the run as "Aborted / Do not dive" (REQUIREMENTS.md: "The diver
@@ -243,8 +255,10 @@ abstract interface class RunsRepository {
   /// The runs of the unit [unitId], newest first (by date, then time, then
   /// number), completed, aborted, and the one in progress if it is on this
   /// unit; each light, with no row and no frozen copy read but its title.
-  /// Null when the unit is gone.
-  Future<List<RunSummary>?> summaries(int unitId);
+  /// Null when the unit is gone. ([RunHistoryEntry] is the seam's own type;
+  /// the layer's `RunSummary`, which the implementation reads, is never
+  /// handed out.)
+  Future<List<RunHistoryEntry>?> summaries(int unitId);
 
   /// The record of the closed run [runId], read from its own frozen copy,
   /// with the check of its fingerprint ([RunRecord]).
@@ -464,8 +478,12 @@ final class RunOpened extends FormatValue implements RunRead {
   List<Object?> get props => [view];
 }
 
-/// The run exists but its own frozen copies cannot be read: [head] is what
-/// can be shown (its list title is null). Nothing of its rows is guessed.
+/// The run exists but cannot be shown with its judgement: its own frozen
+/// copies cannot be read (its list title is then null), or the rules cannot
+/// judge it (they throw on it: [RunsRepository.run], "Never a view without
+/// its judgement"). [head] is what can be shown. Nothing of its rows is
+/// guessed, and only an abort is offered (a completion of it gives
+/// [CompletionNotJudged]).
 final class RunUnreadable extends FormatValue implements RunRead {
   /// [head].
   const RunUnreadable(this.head);

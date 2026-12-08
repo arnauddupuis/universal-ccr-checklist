@@ -16,7 +16,9 @@ import '../common/write_outcome.dart';
 /// The contract, for both members:
 /// - **null** means "no part": the run screen draws its own fallback for
 ///   that row (docs/step-7/reviews/m5/map-m5.md, C.4): the duration in
-///   words and the judgement of [RunTimedView.judgements] for a timer; one
+///   words ([RunRowView.printedDurations], or the question of a
+///   `TimerNotDecided` in [RunTimedView.timer]), what [RunTimedView.record]
+///   holds, and the judgement of [RunTimedView.judgements] for a timer; one
 ///   number field per cell for each column the row fills, with the
 ///   application texts of the worksheet, for a worksheet.
 /// - **a widget** REPLACES that fallback entirely for that row: the run
@@ -90,8 +92,10 @@ final class RunPartContext {
 abstract interface class RunRowWrites {
   /// Saves the timer of the step [stepKey] (`RunsRepository.saveTimer`):
   /// [startedAt] when the timer was started, and [held], the time the test
-  /// was really held, or null while it runs. The caller never writes a time
-  /// held for a timer that did not run, and never a negative one.
+  /// was really held, or null while it runs: what a function of the timer
+  /// model returned (`startTimer`, `stopTimer`, `settleTimer`), never a
+  /// time computed by the part. The caller never writes a time held for a
+  /// timer that did not run, and never a negative one.
   Future<WriteOutcome<SaveOutcome>> saveTimer(
     String stepKey, {
     required DateTime startedAt,

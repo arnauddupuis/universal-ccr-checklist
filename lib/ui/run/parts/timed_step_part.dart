@@ -10,12 +10,17 @@ import '../run_row_parts.dart';
 /// timer if the user wants to"). Task P draws it; until then it draws
 /// nothing, and no [RunRowParts] builds it.
 ///
-/// What it is given: the row and its run ([part]), its timer as stored
-/// ([timed]: the duration resolved with the run's frozen cell types, the
-/// instant it was started and the time held), the clock ([now]), and the
-/// alerts of the phone ([alerts]). It saves only through
-/// [RunPartContext.writes] (`saveTimer`), never ticks the step, and draws
-/// [RunTimedView.judgements].
+/// What it is given: the row and its run ([part]), its timer as the view
+/// carries it ([timed]: [RunTimedView.timer], built once by the repository
+/// on the run's frozen row and cell types, and [RunTimedView.record], what
+/// is stored), the clock ([now]), and the alerts of the phone ([alerts]). It
+/// never derives a timer itself: it draws from [timed] with the functions of
+/// the timer model (lib/rules/timer_model.dart, exported by the
+/// repository's file), holds the diver's "keep going" as a
+/// `KeepGoingChoice` (`chooseKeepGoing`, `keptGoingFor`), names its alert
+/// by [RunRowView.number] of [RunPartContext.row] (`TimerAlert.slot`), saves
+/// only through [RunPartContext.writes] (`saveTimer`), never ticks the
+/// step, and draws [RunTimedView.judgements].
 class TimedStepPart extends StatelessWidget {
   /// The timer of [timed], in the row of [part].
   const TimedStepPart({

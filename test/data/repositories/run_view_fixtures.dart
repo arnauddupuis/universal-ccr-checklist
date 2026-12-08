@@ -54,8 +54,13 @@ RunValueSlot fixtureCellSlot(
 
 /// TEST FIXTURE: an invented run whose judgements are [atRow] on its step,
 /// [atSlot] on its value, [atTimer] on its timer, [atSheet] on its
-/// worksheet, [unplaced] on nothing.
+/// worksheet, [unplaced] on nothing; its head is [head], or
+/// [fixtureRunHead]; its timer holds [timerRecord], or nothing; a completion
+/// would skip [skippedAtCompletion].
 RunView fixtureRunView({
+  RunHead? head,
+  TimerRecord? timerRecord,
+  List<String> skippedAtCompletion = const [],
   List<RunJudgementView> atRow = const [],
   List<RunJudgementView> atSlot = const [],
   List<RunJudgementView> atTimer = const [],
@@ -67,7 +72,7 @@ RunView fixtureRunView({
     required: const Known(true),
   );
   return RunView(
-    head: fixtureRunHead(),
+    head: head ?? fixtureRunHead(),
     diverName: 'Fixture diver',
     location: null,
     buddy: null,
@@ -97,8 +102,8 @@ RunView fixtureRunView({
               state: AnswerState.notAnswered,
             ),
             timed: RunTimedView(
-              role: null,
-              duration: const NoDuration(),
+              timer: const TimerNotDecided(WaitsFor('fixture.Q2')),
+              record: timerRecord ?? TimerRecord.none,
               judgements: atTimer,
             ),
             judgements: atRow,
@@ -144,7 +149,7 @@ RunView fixtureRunView({
                         fixtureCellSlot(1, judgements: atSheet),
                         atThisRow: true,
                       ),
-                      const RunWorksheetComputed(ComputationMissing()),
+                      RunWorksheetComputed(const ComputationMissing()),
                     ],
                   ),
                 ],
@@ -155,5 +160,6 @@ RunView fixtureRunView({
       ),
     ],
     unplaced: unplaced,
+    skippedAtCompletion: skippedAtCompletion,
   );
 }

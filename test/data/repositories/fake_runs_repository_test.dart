@@ -44,9 +44,26 @@ void main() {
       held: const Duration(seconds: 2),
     ),
     await runs.complete(7),
-    await runs.abort(7, reason: 'fixture reason'),
-    await runs.cancel(7),
+    await runs.abort(8, reason: 'fixture reason'),
+    await runs.cancel(9),
   ];
+
+  // TEST FIXTURE: the runs 7, 8 and 9 in progress, and the list 5 offered on
+  // the unit 2, so that every write meets a state it is kept in.
+  FakeRunsRepository inProgress() => FakeRunsRepository()
+    ..runs = {
+      for (final id in [7, 8, 9])
+        id: RunOpened(fixtureRunView(head: fixtureRunHead(runId: id))),
+    }
+    ..startable = {
+      2: [
+        const StartableList(
+          definitionId: 5,
+          title: Undecided('fixture.Q3'),
+          listLanguage: 'en',
+        ),
+      ],
+    };
 
   test(
     'an empty fake gives nothing, and every run and record is gone',
@@ -65,7 +82,7 @@ void main() {
   test('it gives what a test put in', () async {
     final head = fixtureRunHead();
     final view = fixtureRunView();
-    final summary = RunSummary(head: head);
+    final summary = RunHistoryEntry(head: head);
     final record = RecordInProgress(head);
     final list = const StartableList(
       definitionId: 5,
@@ -91,7 +108,7 @@ void main() {
 
   test('every write is recorded with what it was given, and gives its '
       'default outcome', () async {
-    final runs = FakeRunsRepository();
+    final runs = inProgress();
     expect(await everyWrite(runs), [
       const RunStarted(1000),
       const Saved(),
@@ -118,8 +135,8 @@ void main() {
           'fixture.V1.a)',
       'saveTimer(7, fixture.R1, 2026-12-07T09:40:00.000Z, 2000000)',
       'complete(7)',
-      'abort(7, fixture reason)',
-      'cancel(7)',
+      'abort(8, fixture reason)',
+      'cancel(9)',
     ]);
   });
 
@@ -149,7 +166,7 @@ void main() {
 
   test('every write fails while writeFailure is set, and one kind only with '
       'failures', () async {
-    final runs = FakeRunsRepository()..writeFailure = StateError('fixture');
+    final runs = inProgress()..writeFailure = StateError('fixture');
     for (final write in <Future<Object> Function()>[
       () => runs.start(unitId: 2, definitionId: 5, date: date, time: time),
       () => runs.saveRunText(7, RunText.notes, ''),
@@ -214,6 +231,196 @@ void main() {
     runs.holdReads!.complete();
     await pumpEventQueue();
     expect(read, const RunGone());
+  });
+
+  group('by default the fake follows the contract of the repository', () {
+    test('a start is refused while a run is in progress, and for a list it '
+        'does not offer on the unit; a run started becomes the run in '
+        'progress and reads as opened', () async {
+      final runs = inProgress()..runs = {};
+      expect(
+        await runs.start(unitId: 3, definitionId: 5, date: date, time: time),
+        const RunGone(),
+      );
+      expect(
+        await runs.start(unitId: 2, definitionId: 6, date: date, time: time),
+        const RunGone(),
+      );
+      expect(runs.running, isNull);
+      expect(
+        await runs.start(unitId: 2, definitionId: 5, date: date, time: time),
+        const RunStarted(1000),
+      );
+      final head = (await runs.inProgress())!;
+      expect(head.runId, 1000);
+      expect(head.unitId, 2);
+      expect(head.unitName, FakeRunsRepository.unitNameOf(2));
+      expect(head.state, RunState.inProgress);
+      expect(head.date, date);
+      expect(head.time, time);
+      expect(head.listTitle, const Undecided<LocalizedText>('fixture.Q3'));
+      final read = await runs.run(1000);
+      expect(read, isA<RunOpened>());
+      expect((read as RunOpened).view.head, head);
+      expect(
+        await runs.start(unitId: 2, definitionId: 5, date: date, time: time),
+        StartRefusedRunInProgress(head),
+      );
+      expect(runs.nextId, 1001);
+    });
+
+    test('the view a started run reads as is the one a test gives', () async {
+      final runs = inProgress()
+        ..viewOfStarted = ((head) => fixtureRunView(head: head));
+      await runs.start(unitId: 2, definitionId: 5, date: date, time: time);
+      final view = (await runs.run(1000) as RunOpened).view;
+      expect(view, fixtureRunView(head: runs.running));
+    });
+
+    test('every save answers gone for a run it does not hold, closed for a '
+        'closed run, saved for a run in progress', () async {
+      Future<List<SaveOutcome>> saves(
+        FakeRunsRepository runs,
+        int id,
+      ) async => [
+        await runs.saveRunText(id, RunText.notes, ''),
+        await runs.saveDateTime(id, date, null),
+        await runs.saveStepState(id, 'fixture.R1', AnswerState.passed),
+        await runs.saveNumber(
+          id,
+          target,
+          number: null,
+          typedText: null,
+          typedIn: const RunNoUnit(),
+        ),
+        await runs.saveText(id, target, null),
+        await runs.saveChoice(id, target, null),
+        await runs.saveTimer(id, 'fixture.R1', startedAt: started, held: null),
+      ];
+      final runs = inProgress()
+        ..runs[10] = RunOpened(
+          fixtureRunView(
+            head: fixtureRunHead(runId: 10, state: RunState.completed),
+          ),
+        )
+        ..runs[11] = RunUnreadable(
+          fixtureRunHead(runId: 11, state: RunState.aborted),
+        )
+        ..runs[12] = const RunGone();
+      expect(await saves(runs, 7), everyElement(const Saved()));
+      expect(await saves(runs, 404), everyElement(const RunGone()));
+      expect(await saves(runs, 12), everyElement(const RunGone()));
+      expect(
+        await saves(runs, 10),
+        everyElement(const RunAlreadyClosed(RunState.completed)),
+      );
+      expect(
+        await saves(runs, 11),
+        everyElement(const RunAlreadyClosed(RunState.aborted)),
+      );
+    });
+
+    test('a completion is refused with the blockers of the view, is not '
+        'judged on an unreadable run, and once kept closes the run', () async {
+      const blocker = RunBlocker(
+        kind: RunBlockerKind.stepNotAnswered,
+        stepKey: 'fixture.R1',
+      );
+      final blocked = fixtureRunView();
+      final runs = inProgress()
+        ..running = fixtureRunHead()
+        ..runs[7] = RunOpened(
+          RunView(
+            head: blocked.head,
+            diverName: blocked.diverName,
+            location: null,
+            buddy: null,
+            notes: null,
+            unitCellCount: blocked.unitCellCount,
+            appTextsLanguage: blocked.appTextsLanguage,
+            headers: blocked.headers,
+            sections: blocked.sections,
+            blockers: const [blocker],
+          ),
+        )
+        ..runs[11] = RunUnreadable(fixtureRunHead(runId: 11));
+      expect(await runs.complete(7), CompletionRefused(const [blocker]));
+      expect(runs.running, fixtureRunHead(), reason: 'nothing written');
+      expect(await runs.complete(11), const CompletionNotJudged());
+      expect(await runs.complete(404), const RunGone());
+
+      expect(await runs.complete(8), const RunCompleted());
+      final closed = (await runs.run(8) as RunOpened).view;
+      expect(closed.head.state, RunState.completed);
+      expect(closed.blockers, isEmpty);
+      expect(
+        await runs.complete(8),
+        const RunAlreadyClosed(RunState.completed),
+      );
+      expect(await runs.abort(8), const RunAlreadyClosed(RunState.completed));
+      expect(await runs.cancel(8), const RunAlreadyClosed(RunState.completed));
+    });
+
+    test('an abort closes the run with its reason, also an unreadable one; a '
+        'cancel deletes the run; neither is then in progress', () async {
+      final runs = inProgress()
+        ..running = fixtureRunHead()
+        ..runs[11] = RunUnreadable(fixtureRunHead(runId: 11));
+      expect(
+        await runs.abort(7, reason: 'fixture reason'),
+        const RunAborted(reasonKept: true),
+      );
+      final aborted = (await runs.run(7) as RunOpened).view.head;
+      expect(aborted.state, RunState.aborted);
+      expect(aborted.abortReason, 'fixture reason');
+      expect(runs.running, isNull);
+      expect(await runs.abort(7), const RunAlreadyClosed(RunState.aborted));
+      expect(await runs.abort(11), const RunAborted(reasonKept: true));
+      expect(
+        await runs.run(11),
+        RunUnreadable(fixtureRunHead(runId: 11, state: RunState.aborted)),
+      );
+
+      runs.running = fixtureRunHead(runId: 9);
+      expect(await runs.cancel(9), const RunCancelled());
+      expect(await runs.run(9), const RunGone());
+      expect(runs.running, isNull);
+      expect(await runs.cancel(9), const RunGone());
+      expect(await runs.abort(404), const RunGone());
+    });
+
+    test('a negative time held throws, and nothing is recorded', () async {
+      final runs = inProgress();
+      await expectLater(
+        runs.saveTimer(
+          7,
+          'fixture.R1',
+          startedAt: started,
+          held: -const Duration(microseconds: 1),
+        ),
+        throwsArgumentError,
+      );
+      expect(runs.calls, isEmpty);
+    });
+
+    test('an outcome a test sets wins over the state', () async {
+      final runs = FakeRunsRepository()
+        ..running = fixtureRunHead()
+        ..startOutcome = const RunStarted(5)
+        ..saveOutcomes = {FakeRunWrite.saveText: const Saved()}
+        ..completeOutcome = const RunCompleted()
+        ..abortOutcome = const RunAborted(reasonKept: false)
+        ..cancelOutcome = const RunCancelled();
+      expect(
+        await runs.start(unitId: 2, definitionId: 5, date: date, time: time),
+        const RunStarted(5),
+      );
+      expect(await runs.saveText(404, target, null), const Saved());
+      expect(await runs.saveChoice(404, target, null), const RunGone());
+      expect(await runs.complete(404), const RunCompleted());
+      expect(await runs.abort(404), const RunAborted(reasonKept: false));
+      expect(await runs.cancel(404), const RunCancelled());
+    });
   });
 
   test('a change is announced on emit only, never by a write', () async {

@@ -9,8 +9,22 @@
 // [failures] from one kind of write) when it is set, throws [readFailure]
 // from a read when it is set, holds its reads on [holdReads] and its writes
 // on [holdWrites] (a save that runs, decision D56 (e)), and announces a
-// change only when a test calls [emit]: a write never changes what it reads
-// by itself, the change signal does.
+// change only when a test calls [emit].
+//
+// BY DEFAULT IT FOLLOWS THE CONTRACT of RunsRepository, so that a test that
+// forgets to set an outcome meets what the real repository does, never a
+// kinder answer: a start is refused while a run is in progress
+// ([StartRefusedRunInProgress]) and for a list the fake does not offer on
+// the unit ([RunGone]); a started run becomes the run in progress and reads
+// as opened; a save, a completion, an abort and a cancel answer [RunGone]
+// for a run the fake does not hold and [RunAlreadyClosed] for a closed one;
+// a completion is refused with the blockers of the run's view
+// ([CompletionRefused]) and is not judged for an unreadable run
+// ([CompletionNotJudged]); a negative time held throws. A completion, an
+// abort and a cancel that are kept change the status of the run that the
+// next read gives, as the database would; the fields saved change nothing
+// it reads (it judges nothing). An outcome a test sets wins over the
+// state.
 import 'dart:async';
 
 import 'package:universal_ccr_checklist/data/repositories/runs_repository.dart';
@@ -56,6 +70,9 @@ class FakeRunsRepository implements RunsRepository {
   /// An empty fake: no run in progress, no list, every run gone.
   FakeRunsRepository();
 
+  /// TEST FIXTURE: the name a started run gives its unit.
+  static String unitNameOf(int unitId) => 'Fixture unit $unitId';
+
   final StreamController<DataChange> _changes =
       StreamController<DataChange>.broadcast();
 
@@ -72,30 +89,49 @@ class FakeRunsRepository implements RunsRepository {
   Map<int, RunRead> runs = {};
 
   /// What [summaries] gives, by unit; null for a unit that is not there.
-  Map<int, List<RunSummary>> summariesOf = {};
+  Map<int, List<RunHistoryEntry>> summariesOf = {};
 
   /// What [record] gives, by run; [RunGone] for a run that is not there.
   Map<int, RecordRead> records = {};
 
   // ------------------------------------------------------------ outcomes
 
-  /// What [start] gives; null gives [RunStarted] with [nextId], counted up.
+  /// What [start] gives, whatever the state; null follows the contract:
+  /// [StartRefusedRunInProgress] while [running] is set; [RunGone] for a
+  /// list that [startable] does not hold for the unit (set this for an
+  /// archived unit or a retired list); otherwise [RunStarted] with
+  /// [nextId], counted up, the new run becoming [running] and reading as
+  /// [RunOpened] with the view of [viewOfStarted].
   StartOutcome? startOutcome;
 
-  /// The number the next run started gets when [startOutcome] is null.
+  /// The number the next run started gets.
   int nextId = 1000;
 
-  /// What each save gives, by kind; [Saved] for a kind that is not there.
+  /// The view a started run reads as, from its head; null gives a view with
+  /// no row (a TEST FIXTURE: no cell, no text, no judgement).
+  RunView Function(RunHead head)? viewOfStarted;
+
+  /// What each save gives, by kind, whatever the state; for a kind that is
+  /// not there: [RunGone] for a run the fake does not hold,
+  /// [RunAlreadyClosed] for a closed one, [Saved] otherwise.
   Map<FakeRunWrite, SaveOutcome> saveOutcomes = {};
 
-  /// What [complete] gives.
-  CompleteOutcome completeOutcome = const RunCompleted();
+  /// What [complete] gives, whatever the state; null follows the contract:
+  /// [RunGone], [RunAlreadyClosed], [CompletionNotJudged] for a run read as
+  /// [RunUnreadable], [CompletionRefused] with the view's
+  /// [RunView.blockers] when there are some, otherwise [RunCompleted], the
+  /// run then completed.
+  CompleteOutcome? completeOutcome;
 
-  /// What [abort] gives.
-  AbortOutcome abortOutcome = const RunAborted(reasonKept: true);
+  /// What [abort] gives, whatever the state; null follows the contract:
+  /// [RunGone], [RunAlreadyClosed], otherwise `RunAborted(reasonKept:
+  /// true)`, the run then aborted with its reason.
+  AbortOutcome? abortOutcome;
 
-  /// What [cancel] gives.
-  CancelOutcome cancelOutcome = const RunCancelled();
+  /// What [cancel] gives, whatever the state; null follows the contract:
+  /// [RunGone], [RunAlreadyClosed], otherwise [RunCancelled], the run then
+  /// gone.
+  CancelOutcome? cancelOutcome;
 
   // ------------------------------------------------------------ the parts
 
@@ -145,8 +181,72 @@ class FakeRunsRepository implements RunsRepository {
     return give();
   }
 
-  Future<SaveOutcome> _save(FakeRunWrite kind, String call) =>
-      _write(kind, call, () => saveOutcomes[kind] ?? const Saved());
+  Future<SaveOutcome> _save(FakeRunWrite kind, int runId, String call) =>
+      _write(
+        kind,
+        call,
+        () => saveOutcomes[kind] ?? _refusal(runId) ?? const Saved(),
+      );
+
+  /// The head of the run [runId] as the fake holds it, or null when it does
+  /// not hold it.
+  RunHead? _headOf(int runId) => switch (runs[runId]) {
+    RunOpened(:final view) => view.head,
+    RunUnreadable(:final head) => head,
+    RunGone() || null => null,
+  };
+
+  /// The refusal of a write on [runId] by its state: [RunGone] for a run the
+  /// fake does not hold, [RunAlreadyClosed] for a closed one, null for a run
+  /// in progress.
+  Object? _closedOrGone(int runId) {
+    final head = _headOf(runId);
+    if (head == null) return const RunGone();
+    return head.state == RunState.inProgress
+        ? null
+        : RunAlreadyClosed(head.state);
+  }
+
+  /// The same, as a save outcome.
+  SaveOutcome? _refusal(int runId) => _closedOrGone(runId) as SaveOutcome?;
+
+  /// Closes the run [runId] as [state], with [abortReason]: the next read
+  /// gives it closed, with nothing that stops a completion and nothing to
+  /// skip; it is no longer [running].
+  void _close(int runId, RunState state, {String? abortReason}) {
+    final read = runs[runId];
+    final head = _headOf(runId)!;
+    final closed = RunHead(
+      runId: head.runId,
+      unitId: head.unitId,
+      unitName: head.unitName,
+      state: state,
+      date: head.date,
+      time: head.time,
+      listTitle: head.listTitle,
+      listLanguage: head.listLanguage,
+      lastChangedAt: head.lastChangedAt,
+      abortReason: abortReason,
+    );
+    runs[runId] = switch (read) {
+      RunOpened(:final view) => RunOpened(
+        RunView(
+          head: closed,
+          diverName: view.diverName,
+          location: view.location,
+          buddy: view.buddy,
+          notes: view.notes,
+          unitCellCount: view.unitCellCount,
+          appTextsLanguage: view.appTextsLanguage,
+          headers: view.headers,
+          sections: view.sections,
+          unplaced: view.unplaced,
+        ),
+      ),
+      _ => RunUnreadable(closed),
+    };
+    if (running?.runId == runId) running = null;
+  }
 
   // ------------------------------------------------------------ reads
 
@@ -172,7 +272,7 @@ class FakeRunsRepository implements RunsRepository {
   }
 
   @override
-  Future<List<RunSummary>?> summaries(int unitId) async {
+  Future<List<RunHistoryEntry>?> summaries(int unitId) async {
     await _read();
     return summariesOf[unitId];
   }
@@ -194,13 +294,61 @@ class FakeRunsRepository implements RunsRepository {
   }) => _write(
     FakeRunWrite.start,
     'start($unitId, $definitionId, $date, $time)',
-    () => startOutcome ?? RunStarted(nextId++),
+    () => startOutcome ?? _start(unitId, definitionId, date, time),
   );
+
+  StartOutcome _start(
+    int unitId,
+    int definitionId,
+    CalendarDate date,
+    ClockTime time,
+  ) {
+    final inProgress = running;
+    if (inProgress != null) return StartRefusedRunInProgress(inProgress);
+    final list = startable[unitId]
+        ?.where((l) => l.definitionId == definitionId)
+        .firstOrNull;
+    if (list == null) return const RunGone();
+    final head = RunHead(
+      runId: nextId++,
+      unitId: unitId,
+      unitName: unitNameOf(unitId),
+      state: RunState.inProgress,
+      date: date,
+      time: time,
+      listTitle: list.title,
+      listLanguage: list.listLanguage,
+      lastChangedAt: DateTime.utc(
+        date.year,
+        date.month,
+        date.day,
+        time.hour,
+        time.minute,
+      ),
+    );
+    running = head;
+    runs[head.runId] = RunOpened(
+      viewOfStarted?.call(head) ??
+          RunView(
+            head: head,
+            diverName: null,
+            location: null,
+            buddy: null,
+            notes: null,
+            unitCellCount: 0,
+            appTextsLanguage: list.listLanguage,
+            headers: const [],
+            sections: const [],
+          ),
+    );
+    return RunStarted(head.runId);
+  }
 
   @override
   Future<SaveOutcome> saveRunText(int runId, RunText field, String text) =>
       _save(
         FakeRunWrite.saveRunText,
+        runId,
         'saveRunText($runId, ${field.name}, $text)',
       );
 
@@ -209,7 +357,11 @@ class FakeRunsRepository implements RunsRepository {
     int runId,
     CalendarDate date,
     ClockTime? time,
-  ) => _save(FakeRunWrite.saveDateTime, 'saveDateTime($runId, $date, $time)');
+  ) => _save(
+    FakeRunWrite.saveDateTime,
+    runId,
+    'saveDateTime($runId, $date, $time)',
+  );
 
   @override
   Future<SaveOutcome> saveStepState(
@@ -218,6 +370,7 @@ class FakeRunsRepository implements RunsRepository {
     AnswerState state,
   ) => _save(
     FakeRunWrite.saveStepState,
+    runId,
     'saveStepState($runId, $stepKey, ${state.name})',
   );
 
@@ -230,6 +383,7 @@ class FakeRunsRepository implements RunsRepository {
     required RunUnit typedIn,
   }) => _save(
     FakeRunWrite.saveNumber,
+    runId,
     'saveNumber($runId, ${_target(target)}, $number, $typedText, $typedIn)',
   );
 
@@ -240,6 +394,7 @@ class FakeRunsRepository implements RunsRepository {
     String? text,
   ) => _save(
     FakeRunWrite.saveText,
+    runId,
     'saveText($runId, ${_target(target)}, $text)',
   );
 
@@ -250,32 +405,79 @@ class FakeRunsRepository implements RunsRepository {
     String? optionId,
   ) => _save(
     FakeRunWrite.saveChoice,
+    runId,
     'saveChoice($runId, ${_target(target)}, $optionId)',
   );
 
+  /// Throws an [ArgumentError] for a negative [held], a programming error
+  /// (the contract of [RunsRepository.saveTimer]), before anything is
+  /// recorded.
   @override
   Future<SaveOutcome> saveTimer(
     int runId,
     String stepKey, {
     required DateTime startedAt,
     required Duration? held,
-  }) => _save(
-    FakeRunWrite.saveTimer,
-    'saveTimer($runId, $stepKey, ${startedAt.toUtc().toIso8601String()}, '
-    '${held?.inMicroseconds})',
+  }) async {
+    if (held != null && held.isNegative) {
+      throw ArgumentError.value(held, 'held', 'a time held is never negative');
+    }
+    return _save(
+      FakeRunWrite.saveTimer,
+      runId,
+      'saveTimer($runId, $stepKey, ${startedAt.toUtc().toIso8601String()}, '
+      '${held?.inMicroseconds})',
+    );
+  }
+
+  @override
+  Future<CompleteOutcome> complete(int runId) => _write(
+    FakeRunWrite.complete,
+    'complete($runId)',
+    () => completeOutcome ?? _complete(runId),
   );
 
-  @override
-  Future<CompleteOutcome> complete(int runId) =>
-      _write(FakeRunWrite.complete, 'complete($runId)', () => completeOutcome);
+  CompleteOutcome _complete(int runId) {
+    if (_closedOrGone(runId) case final CompleteOutcome refused) {
+      return refused;
+    }
+    switch (runs[runId]) {
+      case RunOpened(:final view) when view.blockers.isNotEmpty:
+        return CompletionRefused(view.blockers);
+      case RunUnreadable():
+        return const CompletionNotJudged();
+      case _:
+        _close(runId, RunState.completed);
+        return const RunCompleted();
+    }
+  }
 
   @override
-  Future<AbortOutcome> abort(int runId, {String? reason}) =>
-      _write(FakeRunWrite.abort, 'abort($runId, $reason)', () => abortOutcome);
+  Future<AbortOutcome> abort(int runId, {String? reason}) => _write(
+    FakeRunWrite.abort,
+    'abort($runId, $reason)',
+    () => abortOutcome ?? _abort(runId, reason),
+  );
+
+  AbortOutcome _abort(int runId, String? reason) {
+    if (_closedOrGone(runId) case final AbortOutcome refused) return refused;
+    _close(runId, RunState.aborted, abortReason: reason);
+    return const RunAborted(reasonKept: true);
+  }
 
   @override
-  Future<CancelOutcome> cancel(int runId) =>
-      _write(FakeRunWrite.cancel, 'cancel($runId)', () => cancelOutcome);
+  Future<CancelOutcome> cancel(int runId) => _write(
+    FakeRunWrite.cancel,
+    'cancel($runId)',
+    () => cancelOutcome ?? _cancel(runId),
+  );
+
+  CancelOutcome _cancel(int runId) {
+    if (_closedOrGone(runId) case final CancelOutcome refused) return refused;
+    runs.remove(runId);
+    if (running?.runId == runId) running = null;
+    return const RunCancelled();
+  }
 
   static String _target(RunValueTarget t) =>
       '${t.stepKey}, ${t.valueKey}, ${t.subject}';
