@@ -1624,9 +1624,9 @@
   "@historyOutcomeCompleted": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
-  "historyOutcomeAborted": "Interrompue / Ne pas plonger",
+  "historyOutcomeAborted": "Abandonnée / Ne pas plonger",
   "@historyOutcomeAborted": {
-    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent. Corrected by task K4 of the trip build, item 6 (decision D67 (c)): \"Interrompue / Ne pas plonger\" became the draft of the closing screens, \"Abandonnée / Ne pas plonger\" (closingAbortedOutcome, and TX16 uses the same word), so that one outcome has one French name; which word stands waits for Arnaud, who validates the French."
   },
   "historyOutcomeInProgress": "En cours",
   "@historyOutcomeInProgress": {
@@ -2442,7 +2442,7 @@
   },
   "closingAbortedOutcome": "Abandonnée / Ne pas plonger",
   "@closingAbortedOutcome": {
-    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). The English is TX7 of docs/content/app-texts.md."
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). The English is TX7 of docs/content/app-texts.md. Task K4 of the trip build, item 6 (decision D67 (c)): historyOutcomeAborted now says the same draft; which French word stands waits for Arnaud, who validates the French."
   },
   "closingAbortAction": "Abandonner / Ne pas plonger",
   "@closingAbortAction": {

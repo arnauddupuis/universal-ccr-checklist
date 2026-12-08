@@ -131,6 +131,19 @@ void main() {
     });
   }
 
+  test('decision D67 (c): one outcome, one name: the history '
+      '(historyOutcomeAborted) and the closing (closingAbortedOutcome) say the '
+      'same draft of TX7 in each of the five languages', () {
+    for (final code in ['en', 'fr', 'es', 'de', 'pl']) {
+      final texts = lookupAppLocalizations(Locale(code));
+      expect(
+        texts.historyOutcomeAborted,
+        texts.closingAbortedOutcome,
+        reason: code,
+      );
+    }
+  });
+
   test('every closing text of the sheet is in the five languages', () {
     for (final code in ['en', 'fr', 'es', 'de', 'pl']) {
       final texts = lookupAppLocalizations(Locale(code));
