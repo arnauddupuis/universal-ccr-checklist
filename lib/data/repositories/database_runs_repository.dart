@@ -691,8 +691,7 @@ class DatabaseRunsRepository implements RunsRepository {
   Future<Map<int, db.CellTypeRow>> _cellTypes() async =>
       _types ??= {for (final t in await _database.cellTypes()) t.id: t};
 
-  Future<RunHead> _headOf(db.RunRow row) =>
-      _headWith(row, _frozenOrNull(row));
+  Future<RunHead> _headOf(db.RunRow row) => _headWith(row, _frozenOrNull(row));
 
   Future<RunHead> _headWith(
     db.RunRow row,
@@ -1204,24 +1203,23 @@ final class _ViewBuilder {
   }
 
   /// [v] with [more] judgements on the row itself.
-  RunRowView _withMore(RunRowView v, List<RunJudgementView> more) =>
-      RunRowView(
-        key: v.key,
-        kind: v.kind,
-        text: v.text,
-        number: v.number,
-        parentKey: v.parentKey,
-        field: v.field,
-        step: v.step,
-        values: v.values,
-        valuesNotDecided: v.valuesNotDecided,
-        timed: v.timed,
-        worksheets: v.worksheets,
-        printedDurations: v.printedDurations,
-        shows: v.shows,
-        judgements: [...v.judgements, ...more],
-        appliesNotDecided: v.appliesNotDecided,
-      );
+  RunRowView _withMore(RunRowView v, List<RunJudgementView> more) => RunRowView(
+    key: v.key,
+    kind: v.kind,
+    text: v.text,
+    number: v.number,
+    parentKey: v.parentKey,
+    field: v.field,
+    step: v.step,
+    values: v.values,
+    valuesNotDecided: v.valuesNotDecided,
+    timed: v.timed,
+    worksheets: v.worksheets,
+    printedDurations: v.printedDurations,
+    shows: v.shows,
+    judgements: [...v.judgements, ...more],
+    appliesNotDecided: v.appliesNotDecided,
+  );
 
   List<RunJudgementView> _take(_Spot spot) {
     _drawn.add(spot);
@@ -1329,10 +1327,7 @@ final class _ViewBuilder {
       parentKey: r.parent,
       field: r.field,
       step: _hasTick(r)
-          ? RunStepView(
-              tick: _tickOf(r),
-              state: _stateOf(answer?.state),
-            )
+          ? RunStepView(tick: _tickOf(r), state: _stateOf(answer?.state))
           : null,
       values: switch (rowValues) {
         Known<List<RowValue>>(:final value) => [
@@ -1350,7 +1345,8 @@ final class _ViewBuilder {
           ? null
           : RunTimedView(
               timer: timer,
-              record: answer == null ||
+              record:
+                  answer == null ||
                       (answer.timerStartedAt == null && answer.held == null)
                   ? TimerRecord.none
                   : TimerRecord(
@@ -1472,11 +1468,7 @@ final class _ViewBuilder {
           position: null,
           target: _closed
               ? null
-              : RunValueTarget(
-                  stepKey: r.id,
-                  valueKey: v.id,
-                  subject: subject,
-                ),
+              : RunValueTarget(stepKey: r.id, valueKey: v.id, subject: subject),
           entry: _entryOf(v, spec.unit, stored),
           blocksCompletion: _blocks(r.id, v.id, null),
           judgements: _take(_ValueSpot(r.id, v.id, null)),
@@ -1517,7 +1509,11 @@ final class _ViewBuilder {
               valueKey: v.id,
               subject: AboutCell(at.cellId),
             ),
-      entry: _entryOf(v, spec.unit, _storedOf(r.id, v.id, AboutCell(at.cellId))),
+      entry: _entryOf(
+        v,
+        spec.unit,
+        _storedOf(r.id, v.id, AboutCell(at.cellId)),
+      ),
       blocksCompletion: _blocks(r.id, v.id, position),
       judgements: _take(_ValueSpot(r.id, v.id, at.cellId)),
     );
@@ -1544,13 +1540,12 @@ final class _ViewBuilder {
     );
   }
 
-  bool _blocks(String stepKey, String valueKey, int? position) =>
-      _blockers.any(
-        (b) =>
-            b.stepKey == stepKey &&
-            b.valueKey == valueKey &&
-            b.position == position,
-      );
+  bool _blocks(String stepKey, String valueKey, int? position) => _blockers.any(
+    (b) =>
+        b.stepKey == stepKey &&
+        b.valueKey == valueKey &&
+        b.position == position,
+  );
 
   /// The value stored for [stepKey], [valueKey] and [subject].
   db.AnswerValueRow? _storedOf(
@@ -1614,7 +1609,8 @@ final class _ViewBuilder {
     final unit = v.unit.valueOrNull;
     return RunEntryCellAge(
       installationDate: installed,
-      age: installed == null ||
+      age:
+          installed == null ||
               (unit != FormatUnit.months && unit != FormatUnit.years)
           ? null
           : _ageCount(installed, row.date, unit == FormatUnit.years),
@@ -1707,11 +1703,12 @@ final class _ViewBuilder {
       },
       required: switch (holds) {
         Undecided<Holds>(:final question) => Undecided(question),
-        _ => c.filled == const Known(FilledBy.diver)
-            // A column the diver fills that says nothing is required: the
-            // completion refuses it missing (lib/rules/completion.dart).
-            ? h?.required ?? const Known(true)
-            : const Known(false),
+        _ =>
+          c.filled == const Known(FilledBy.diver)
+              // A column the diver fills that says nothing is required: the
+              // completion refuses it missing (lib/rules/completion.dart).
+              ? h?.required ?? const Known(true)
+              : const Known(false),
       },
       maxDecimals: h?.maxDecimals,
     );
@@ -1758,8 +1755,7 @@ final class _ViewBuilder {
       return RunValueSlot(
         position: at,
         entry: const RunEntryEmpty(),
-        blocksCompletion:
-            step != null && _blocks(step, c.id, line.position),
+        blocksCompletion: step != null && _blocks(step, c.id, line.position),
       );
     }
     final placed = _withTakesNoValue(at);
