@@ -35,10 +35,14 @@
 //
 // The phases are chosen by --dart-define=OUTCOMES_PHASE=<phase>:
 //
-// - No phase (tools/check.sh, on the Linux target, or a device): the three
-//   tests on temporary folders, with settings in memory (Metric or Imperial
-//   not chosen yet: the first start asks for it, decision D65 (f)); nothing
-//   is left on the device.
+// - No phase (tools/check.sh, on the Linux target; or a device, with
+//   `flutter test integration_test/outcomes_test.dart -d <serial>`): the
+//   three tests on temporary folders, with settings in memory (Metric or
+//   Imperial not chosen yet: the first start asks for it, decision D65 (f));
+//   nothing is left on the device. On the Linux target only, a fourth test
+//   reads REQUIREMENTS.md from the repository and checks that the sentences
+//   the names quote are in it, word for word (a device has no copy of the
+//   repository).
 // - installed (a device only, so that the device tester can look at the
 //   history of the unit on the phone after the run): the three tests in the
 //   folders of the installed application, with its real settings:
@@ -1261,16 +1265,19 @@ void main() {
     });
     tearDownAll(() => root?.delete(recursive: true));
 
-    test('the sentences quoted by the names of the tests are in '
-        'REQUIREMENTS.md, word for word (on the Linux target, which reads the '
-        'files of the repository)', () {
-      final requirements = File('REQUIREMENTS.md')
-          .readAsStringSync()
-          .replaceAll('\n', ' ');
-      for (final sentence in _quoted) {
-        expect(requirements, contains(sentence));
-      }
-    });
+    // On the Linux target only, which runs in the repository: a device has
+    // no copy of it.
+    if (Platform.isLinux) {
+      test('the sentences quoted by the names of the tests are in '
+          'REQUIREMENTS.md, word for word', () {
+        final requirements = File('REQUIREMENTS.md')
+            .readAsStringSync()
+            .replaceAll('\n', ' ');
+        for (final sentence in _quoted) {
+          expect(requirements, contains(sentence));
+        }
+      });
+    }
   } else {
     setUpAll(() => expect(_devicePhases, contains(_phase)));
     place = _Place(
