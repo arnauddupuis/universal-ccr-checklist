@@ -101,6 +101,7 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
   /// Whether the screen of the phone is asked to stay on.
   bool _keptOn = false;
   bool _foreground = true;
+  bool _onTop = true;
 
   @override
   void initState() {
@@ -127,23 +128,42 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
     });
   }
 
-  void _modelChanged() => setState(() {});
+  void _modelChanged() {
+    setState(() {});
+    _applyAwake();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // A screen put on top of this one, or taken off: the route tells its
+    // dependents (`ModalRoute.isCurrentOf`).
+    _onTop = ModalRoute.isCurrentOf(context) ?? true;
+    _applyAwake();
+  }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // Inactive is still on the screen (the shade of the notifications
-    // pulled over it); hidden, paused and detached are not.
-    final foreground =
+    // pulled over it); hidden, paused and detached are not. No frame is
+    // drawn in the background, so the phone is asked here, not after a
+    // frame.
+    _foreground =
         state == AppLifecycleState.resumed ||
         state == AppLifecycleState.inactive;
-    if (foreground == _foreground) return;
-    _foreground = foreground;
-    // Back in the foreground: the flag is asked again, whatever the phone
-    // did with the window meanwhile (rule R6.3).
-    if (foreground && _keptOn) {
-      _keptOn = false;
-    }
-    setState(() {});
+    _applyAwake();
+  }
+
+  /// Keeps the screen on only while a run in progress is the screen on top
+  /// and the application is in the foreground (PLAT-10); asks again when it
+  /// comes back to the foreground (rule R6.3).
+  void _applyAwake() {
+    final head = switch (_model.state) {
+      ScreenReady(data: RunOpened(:final view)) => view.head,
+      ScreenReady(data: RunUnreadable(:final head)) => head,
+      _ => null,
+    };
+    _keepOn(head?.state == RunState.inProgress && _onTop && _foreground);
   }
 
   /// Asks the phone to keep the screen on, or to let it sleep, as [wanted]
@@ -209,13 +229,6 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
       RunGone() || null => null,
     };
     final inProgress = head?.state == RunState.inProgress;
-    // Kept on only while a run in progress is the screen on top and the
-    // application is in the foreground (PLAT-10).
-    final onTop = ModalRoute.isCurrentOf(context) ?? true;
-    final wanted = inProgress && onTop && _foreground;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _keepOn(wanted);
-    });
     final title = head?.listTitle;
     final view = switch (read) {
       RunOpened(:final view) => view,
