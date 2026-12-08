@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+
 import 'notifications.dart';
 
 /// [Notifications] kept in memory: for the unit and widget tests, and for
@@ -11,15 +13,19 @@ import 'notifications.dart';
 /// schedules nothing, scheduling needs no permission but nothing reaches the
 /// notification shade without it (neither [show] nor [fire]), every method
 /// but [start] throws a [StateError] before [start], and [touches] gives the
-/// touch that started the application first. A test plays the
-/// phone with [launchedBy], [permitted], [grantsWhenAsked], [touch] and
-/// [fire].
+/// touch that started the application first. An exact schedule is refused,
+/// and schedules nothing, while [exactPermitted] is false (the state of a
+/// fresh install on Android 14 and later). A test plays the phone with
+/// [launchedBy], [permitted], [grantsWhenAsked], [exactPermitted],
+/// [grantsExactInSettings], [touch] and [fire].
 final class FakeNotifications implements Notifications {
   /// A fake; [now] is the clock it judges the future on.
   FakeNotifications({
     DateTime Function()? now,
     this.permitted = false,
     this.grantsWhenAsked = false,
+    this.exactPermitted = false,
+    this.grantsExactInSettings = false,
     this.launchedBy,
   }) : _now = now ?? DateTime.now;
 
@@ -27,6 +33,22 @@ final class FakeNotifications implements Notifications {
 
   /// Whether the phone lets the application post notifications now.
   bool permitted;
+
+  /// Whether the phone lets the application set alarms at an exact time.
+  bool exactPermitted;
+
+  /// What the diver chooses in the settings of the exact alarms.
+  bool grantsExactInSettings;
+
+  /// How many times the settings of the exact alarms were opened.
+  int exactSettingsOpened = 0;
+
+  final Map<NotificationKey, ExactNotification> _exact = {};
+
+  /// The notifications scheduled at an exact moment and not shown yet, by
+  /// key.
+  List<ExactNotification> get scheduledExact =>
+      (_exact.keys.toList()..sort()).map((k) => _exact[k]!).toList();
 
   /// What the diver answers to the dialog of the phone.
   bool grantsWhenAsked;
@@ -83,8 +105,37 @@ final class FakeNotifications implements Notifications {
     if (!notification.localMoment.isAfter(_now())) {
       return ScheduleOutcome.momentPassed;
     }
+    _exact.remove(notification.content.key);
     _pending[notification.content.key] = notification;
     return ScheduleOutcome.scheduled;
+  }
+
+  @override
+  Future<ExactScheduleOutcome> scheduleExact(
+    NotificationContent content,
+    DateTime instant,
+  ) async {
+    _mustBeStarted();
+    final moment = exactMomentOf(instant);
+    if (!moment.isAfter(_now())) return ExactScheduleOutcome.momentPassed;
+    if (!exactPermitted) return ExactScheduleOutcome.exactAlarmsRefused;
+    _pending.remove(content.key);
+    _exact[content.key] = ExactNotification(content: content, moment: moment);
+    return ExactScheduleOutcome.scheduled;
+  }
+
+  @override
+  Future<bool> canScheduleExact() async {
+    _mustBeStarted();
+    return exactPermitted;
+  }
+
+  @override
+  Future<void> openExactAlarmSettings() async {
+    _mustBeStarted();
+    if (exactPermitted) return;
+    exactSettingsOpened++;
+    exactPermitted = grantsExactInSettings;
   }
 
   @override
@@ -92,6 +143,7 @@ final class FakeNotifications implements Notifications {
     _mustBeStarted();
     if (!permitted) return ShowOutcome.notAllowed;
     _pending.remove(content.key);
+    _exact.remove(content.key);
     _shown[content.key] = content;
     return ShowOutcome.shown;
   }
@@ -100,6 +152,7 @@ final class FakeNotifications implements Notifications {
   Future<void> cancel(NotificationKey key) async {
     _mustBeStarted();
     _pending.remove(key);
+    _exact.remove(key);
     _shown.remove(key);
   }
 
@@ -107,19 +160,24 @@ final class FakeNotifications implements Notifications {
   Future<void> cancelAll() async {
     _mustBeStarted();
     _pending.clear();
+    _exact.clear();
     _shown.clear();
   }
 
   @override
   Future<List<PendingNotification>> pending() async {
     _mustBeStarted();
+    final contents = [
+      for (final n in scheduled) n.content,
+      for (final n in scheduledExact) n.content,
+    ]..sort((a, b) => a.key.compareTo(b.key));
     return [
-      for (final n in scheduled)
+      for (final c in contents)
         PendingNotification(
-          key: n.content.key,
-          title: n.content.title,
-          body: n.content.body,
-          opens: n.content.opens,
+          key: c.key,
+          title: c.title,
+          body: c.body,
+          opens: c.opens,
         ),
     ];
   }
@@ -160,11 +218,14 @@ final class FakeNotifications implements Notifications {
   void fire() {
     final due = [
       for (final n in scheduled)
-        if (!n.localMoment.isAfter(_now())) n,
+        if (!n.localMoment.isAfter(_now())) n.content,
+      for (final n in scheduledExact)
+        if (!n.moment.isAfter(_now())) n.content,
     ];
-    for (final n in due) {
-      _pending.remove(n.content.key);
-      if (permitted) _shown[n.content.key] = n.content;
+    for (final c in due) {
+      _pending.remove(c.key);
+      _exact.remove(c.key);
+      if (permitted) _shown[c.key] = c;
     }
   }
 
@@ -177,4 +238,30 @@ final class FakeNotifications implements Notifications {
     }
     _touches.add(NotificationTouch(key: key, opens: content.opens));
   }
+}
+
+/// A notification scheduled at an exact [moment] in the fake
+/// ([FakeNotifications.scheduledExact]).
+@immutable
+final class ExactNotification {
+  /// The notification [content], at [moment].
+  const ExactNotification({required this.content, required this.moment});
+
+  /// What it says.
+  final NotificationContent content;
+
+  /// When its alarm rings: [exactMomentOf] the instant asked, in UTC.
+  final DateTime moment;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ExactNotification &&
+      other.content == content &&
+      other.moment.isAtSameMomentAs(moment);
+
+  @override
+  int get hashCode => Object.hash(content, moment.microsecondsSinceEpoch);
+
+  @override
+  String toString() => 'ExactNotification(${content.key.value}, $moment)';
 }

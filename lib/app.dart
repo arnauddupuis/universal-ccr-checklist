@@ -15,6 +15,7 @@ import 'theme/app_theme.dart';
 import 'ui/common/cell_reminders.dart';
 import 'ui/common/cell_reminders_runner.dart';
 import 'ui/common/diver_deletions.dart';
+import 'ui/common/timer_alerts.dart';
 import 'ui/disclaimer/disclaimer_gate.dart';
 import 'ui/disclaimer/disclaimer_view_model.dart';
 import 'ui/home/home_view_model.dart';
@@ -64,6 +65,11 @@ const List<LocalizationsDelegate<dynamic>> applicationLocalizationsDelegates =
 ///   screens reach them (decision D55 (a)): the [reminders] given here,
 ///   which the start-up always gives; without them, as in the widget
 ///   tests, [NoCellReminders];
+/// - the [TimerAlerts], the alerts of the phone at the end of a timer, and
+///   the [TimerAlertTouches], the touches on them (decision D62 (e)): the
+///   [timerAlerts] and [timerAlertTouches] given here, which the start-up
+///   always gives; without them, as in the widget tests, [NoTimerAlerts]
+///   and [NoTimerAlertTouches];
 /// - the [HomeViewModel], created at once, so that the data is opened while
 ///   the disclaimer is shown; the disclaimer never waits for it.
 ///
@@ -115,6 +121,8 @@ class UniversalCcrChecklistApp extends StatelessWidget {
     this.settingsReadTimeLimit = defaultSettingsReadTimeLimit,
     this.deletions,
     this.reminders,
+    this.timerAlerts,
+    this.timerAlertTouches,
   }) : assert(data is DiverData, 'the data must also be the DiverData');
 
   /// Where the settings of the shell are kept.
@@ -148,6 +156,16 @@ class UniversalCcrChecklistApp extends StatelessWidget {
   /// them; null in the widget tests, which then get [NoCellReminders]
   /// (decision D59 (b)).
   final CellReminders? reminders;
+
+  /// The alerts of the phone at the end of a timer: `startApplication`
+  /// always gives them (over the one notifications of the process, decision
+  /// D62 (e)); null in the widget tests, which then get [NoTimerAlerts].
+  final TimerAlerts? timerAlerts;
+
+  /// The touches on those alerts: `startApplication` always gives them (the
+  /// same object as [timerAlerts]); null in the widget tests, which then get
+  /// [NoTimerAlertTouches].
+  final TimerAlertTouches? timerAlertTouches;
 
   @override
   Widget build(BuildContext context) {
@@ -183,6 +201,10 @@ class UniversalCcrChecklistApp extends StatelessWidget {
         ),
         Provider<CellReminders>.value(
           value: reminders ?? const NoCellReminders(),
+        ),
+        Provider<TimerAlerts>(create: (_) => timerAlerts ?? NoTimerAlerts()),
+        Provider<TimerAlertTouches>.value(
+          value: timerAlertTouches ?? const NoTimerAlertTouches(),
         ),
         ChangeNotifierProvider<HomeViewModel>(
           lazy: false,

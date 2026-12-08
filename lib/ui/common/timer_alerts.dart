@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import '../../navigation/route_arguments.dart';
+
 /// The alerts of the phone at the end of a timer (REQUIREMENTS.md, "End of
 /// a timer": "the application shows it, vibrates and plays a sound [...]
 /// The phone also alerts when the application is in the background or the
@@ -167,4 +169,30 @@ final class NoTimerAlerts implements TimerAlerts {
 
   @override
   Future<void> openExactAlarmSettings() async {}
+}
+
+/// The touches of the diver on the alerts of the timers, as the frame
+/// reaches them (decision D62 (e): the ONE dispatcher of the touches of the
+/// start-up hands the touches of the timer alerts to their implementation,
+/// task A). Added by task A beside [TimerAlerts], whose members it does not
+/// change: the start-up gives the same object as both.
+abstract interface class TimerAlertTouches {
+  /// The run whose timer alert the diver touched, as the route of its
+  /// screen: given only while that run is the run in progress (a touch on
+  /// the alert of a run that is closed or gone gives nothing). The code of
+  /// the frame that opens it (task G, which owns the route of the run
+  /// screen) listens once for the life of the application; each touch is
+  /// given to one listener only, and a touch that comes while nothing
+  /// listens (the touch that launched the application) is kept for the
+  /// next listener.
+  Stream<RunRoute> get runsTouched;
+}
+
+/// No touches: the default of the frame and of the widget tests.
+final class NoTimerAlertTouches implements TimerAlertTouches {
+  /// No touches.
+  const NoTimerAlertTouches();
+
+  @override
+  Stream<RunRoute> get runsTouched => const Stream<RunRoute>.empty();
 }

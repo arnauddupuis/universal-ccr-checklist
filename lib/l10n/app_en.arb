@@ -306,6 +306,32 @@
       }
     }
   },
+  "timerAlertChannelName": "Timer alerts",
+  "@timerAlertChannelName": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The name of the channel of the alerts of the end of a timer, as the settings of Android show it (uiux R6.15: one channel per kind of notification, its name translated). Given in the language of the phone, the language of the settings of Android where the diver reads it. The anchor of task A of the trip build: its keys go directly after this one."
+  },
+  "timerAlertChannelDescription": "An alert at the end of the timer of a checklist step, also when the phone is locked or the application is in the background.",
+  "@timerAlertChannelDescription": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b), a behaviour of the application, no diving fact. What the channel of the timer alerts is for, as the settings of Android show it. REQUIREMENTS.md, line 92, \"End of a timer\": \"the application shows it, vibrates and plays a sound; this behaviour can be modified in the settings. The phone also alerts when the application is in the background or the phone is locked.\" Decisions D61 (h), D63 (f)."
+  },
+  "timerAlertTitle": "{checklist}: a timer has ended",
+  "@timerAlertTitle": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The title of the notification at the end of the timer of a step: {checklist} is the title of the checklist as the frozen copy of the run gives it. The caller (the timer part, the join) builds it and gives it to TimerAlerts. It states nothing about diving.",
+    "placeholders": {
+      "checklist": {
+        "type": "String"
+      }
+    }
+  },
+  "timerAlertBody": "The timer of step {step} has ended.",
+  "@timerAlertBody": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The text of the notification at the end of the timer of a step: {step} is the number of its row in the view of the run (RunRowView.number, the number the run screen shows; TimerAlert.slot). It states nothing about diving: the time held is recorded by the timer of the screen, never by the alert.",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      }
+    }
+  },
   "cellManufactureDateMissing": "Its manufacture date is missing: the warning from the manufacture date cannot be shown.",
   "@cellManufactureDateMissing": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (b). The warning of a cell without manufacture date (cause cellManufactureDateMissing), almost word for word REQUIREMENTS.md, line 135: \"When a cell has no manufacture date, the warning from the manufacture date cannot be shown: a warning tells the user that the cell is missing its manufacture date, and it stays as long as the date is empty.\""

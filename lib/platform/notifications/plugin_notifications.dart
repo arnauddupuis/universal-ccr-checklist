@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
@@ -156,12 +157,29 @@ final class PluginNotifications implements Notifications {
 
   static NotificationDetails _details(NotificationChannel channel) =>
       NotificationDetails(
-        android: AndroidNotificationDetails(
-          channel.id,
-          channel.name,
-          channelDescription: channel.description,
-          importance: _importanceOf(channel.importance),
-        ),
+        android: switch (channel.usage) {
+          NotificationUsage.notification => AndroidNotificationDetails(
+            channel.id,
+            channel.name,
+            channelDescription: channel.description,
+            importance: _importanceOf(channel.importance),
+          ),
+          // The channel of the device probe of wave 1, which played its
+          // sound with USAGE_ALARM and asked for its vibration at every
+          // posting, locked and in deep idle (docs/step-7/reviews/m5/
+          // wave-1-report-p0-device.md, section 6).
+          NotificationUsage.alarm => AndroidNotificationDetails(
+            channel.id,
+            channel.name,
+            channelDescription: channel.description,
+            importance: _importanceOf(channel.importance),
+            priority: Priority.high,
+            playSound: true,
+            enableVibration: true,
+            category: AndroidNotificationCategory.alarm,
+            audioAttributesUsage: AudioAttributesUsage.alarm,
+          ),
+        },
       );
 
   @override
@@ -180,6 +198,67 @@ final class PluginNotifications implements Notifications {
       payload: content.opens,
     );
     return ScheduleOutcome.scheduled;
+  }
+
+  /// The code of the error that the Android side of the plugin gives for a
+  /// schedule in an exact mode that the phone refuses
+  /// (`EXACT_ALARMS_PERMISSION_ERROR_CODE` of
+  /// FlutterLocalNotificationsPlugin.java, 23.0.4; seen on Android 16 by the
+  /// device probe of wave 1).
+  static const String exactAlarmsRefusedCode = 'exact_alarms_not_permitted';
+
+  @override
+  Future<ExactScheduleOutcome> scheduleExact(
+    NotificationContent content,
+    DateTime instant,
+  ) async {
+    _mustBeStarted();
+    final moment = exactMomentOf(instant);
+    if (!moment.isAfter(_now())) return ExactScheduleOutcome.momentPassed;
+    // Asked first: the Android side throws on a refused exact mode and
+    // stores nothing (checkCanScheduleExactAlarms before setupAlarm), and
+    // the error is caught below too, for a permission taken back between
+    // the two calls.
+    if (!await canScheduleExact()) {
+      return ExactScheduleOutcome.exactAlarmsRefused;
+    }
+    try {
+      await _plugin.zonedSchedule(
+        id: content.key.value,
+        scheduledDate: tz.TZDateTime.from(moment, tz.UTC),
+        notificationDetails: _details(content.channel),
+        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        title: content.title,
+        body: content.body,
+        payload: content.opens,
+      );
+    } on PlatformException catch (error) {
+      if (error.code == exactAlarmsRefusedCode) {
+        return ExactScheduleOutcome.exactAlarmsRefused;
+      }
+      rethrow;
+    } on ArgumentError {
+      // validateDateIsInTheFuture of the plugin, on the clock of the phone:
+      // the moment passed between the check above and the call.
+      return ExactScheduleOutcome.momentPassed;
+    }
+    return ExactScheduleOutcome.scheduled;
+  }
+
+  @override
+  Future<bool> canScheduleExact() async {
+    _mustBeStarted();
+    return await _android.canScheduleExactNotifications() ?? false;
+  }
+
+  @override
+  Future<void> openExactAlarmSettings() async {
+    _mustBeStarted();
+    // requestExactAlarmsPermission of FlutterLocalNotificationsPlugin.java
+    // opens ACTION_REQUEST_SCHEDULE_EXACT_ALARM for this package when the
+    // phone refuses, and answers once the diver comes back; at once when it
+    // permits. Its answer is read again by canScheduleExact.
+    await _android.requestExactAlarmsPermission();
   }
 
   @override

@@ -1,0 +1,413 @@
+import 'dart:async';
+import 'dart:ui' show Locale, PlatformDispatcher;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
+
+import '../core/log/app_log.dart';
+import '../l10n/app_localizations.dart';
+import '../navigation/route_arguments.dart';
+import '../platform/notifications/notifications.dart';
+import '../ui/common/timer_alerts.dart';
+
+/// The alerts of the end of a timer, wired into the application by the
+/// start-up (decisions D61 (h), D62 (e), D63 (f)): the implementation of the
+/// interfaces of the frame [TimerAlerts] and [TimerAlertTouches] over the ONE
+/// [Notifications] of the process, which the cell reminders share.
+/// `startApplication` builds one and hands it to `UniversalCcrChecklistApp`
+/// as both; the screens never see this class (the wall: no screen imports a
+/// file of lib/startup but application_data.dart).
+///
+/// - **Exact or nothing.** The end of a timer is scheduled at its instant, in
+///   UTC, in an exact mode that rings also while the phone is idle
+///   ([Notifications.scheduleExact]). When the phone refuses the alarms at
+///   an exact time (the state of a fresh install on Android 14 and later),
+///   NOTHING is scheduled and the outcome says so: never an inexact alarm,
+///   which the device probe saw about 67 seconds late (decision D63 (f);
+///   docs/step-7/reviews/m5/wave-1-report-p0-device.md, its table), an alert
+///   the diver would trust and that would come after the end. Without the
+///   permission to post notifications nothing is scheduled either: Android
+///   would drop the alert when it rings.
+/// - **The keys.** The alert of the timer [TimerAlert.slot] (the number of
+///   its row, from 1) has the key [keyBase] + slot, between [keyBase] + 1 and
+///   [keyBase] + [slotMaximum]: in the range of the notifications that are
+///   not rows of the cell reminders (2,000,000,000 and above, decision
+///   D41 (f)), which their scheduler never touches. A slot outside 1 to
+///   [slotMaximum] gets no alert.
+/// - **Only timer alerts are cancelled.** [cancel] cancels the key of one
+///   slot; [cancelAll] cancels every key of the timer range that the phone
+///   lists as pending or in the shade, and those this process scheduled or
+///   showed; never `Notifications.cancelAll`, never a cell reminder.
+/// - **The touches.** A notification of a timer opens `timer/<run>`, the run
+///   in progress when it was scheduled ([opensPrefix]); the touches that the
+///   dispatcher of the start-up routes here are given on [runsTouched] as the
+///   route of that run ([RunRoute]), only while that run is still the run in
+///   progress: a touch on the alert of a run that is closed or gone opens
+///   nothing.
+/// - **What the phone permits** ([reach]) is read when the start-up calls
+///   [followTheForeground], again each time the application comes back to
+///   the front (the diver may have changed a permission in the settings of
+///   the phone), at each [refresh], and by each schedule.
+/// - Every call is queued behind the one before it, so that a cancel at the
+///   closing never runs before a schedule asked earlier. No call throws: a
+///   failure of the phone is logged once, by its type, with a fixed sentence
+///   (decision D59 (g)), and the call says that it did nothing.
+final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
+  /// The alerts over [notifications], whose timer touches come from
+  /// [touches] (the dispatcher of the start-up; listened to at once).
+  /// [runInProgress] gives the identifier of the run in progress, or null;
+  /// a lookup that takes longer than [runLookupLimit] counts as failed. The
+  /// names of the channel are in [language] (by default the language of the
+  /// phone: the settings of Android, where the diver reads them, are in
+  /// it). Does no I/O.
+  StartedTimerAlerts({
+    required this._notifications,
+    required Stream<NotificationTouch> touches,
+    required this._runInProgress,
+    required this._log,
+    Locale Function()? language,
+    this._runLookupLimit = defaultRunLookupLimit,
+  }) : _language = language ?? _phoneLanguage {
+    _touches = touches.listen((touch) => unawaited(_route(touch)));
+  }
+
+  /// The key of the alert of slot 0: the key of slot n is this plus n
+  /// (map-m6.md, open point O4: `othersMinimum + 100000 + row ordinal`).
+  static const int keyBase = NotificationKey.othersMinimum + 100000;
+
+  /// The largest slot that gets an alert.
+  static const int slotMaximum = 99999;
+
+  /// The identifier of the channel of the alerts. Never change it once a
+  /// build is on a phone: Android would keep the old channel, with its
+  /// importance and its sound, and create a second one.
+  static const String channelId = 'timer-end';
+
+  /// What a notification of a timer opens: this, then the identifier of the
+  /// run in progress when it was scheduled, or nothing when it was not known.
+  static const String opensPrefix = 'timer/';
+
+  /// How long the lookup of the run in progress may take: an engineering
+  /// limit, so that a database that does not answer never holds an alert.
+  static const Duration defaultRunLookupLimit = Duration(seconds: 2);
+
+  /// The fixed sentence of a failure of the phone while the reach is read.
+  static const String readFailed =
+      'What the phone permits for the timer alerts could not be read';
+
+  /// The fixed sentence of a schedule that failed.
+  static const String scheduleFailed = 'A timer alert could not be scheduled';
+
+  /// The fixed sentence of a show that failed.
+  static const String showFailed = 'A timer alert could not be shown';
+
+  /// The fixed sentence of a cancel that failed.
+  static const String cancelFailed = 'A timer alert could not be cancelled';
+
+  /// The fixed sentence of a request to the diver that failed.
+  static const String askFailed =
+      'The permission for the timer alerts could not be asked';
+
+  /// The fixed sentence of a lookup of the run in progress that failed.
+  static const String runLookupFailed =
+      'The run in progress could not be read for a timer alert';
+
+  final Notifications _notifications;
+  final Future<int?> Function() _runInProgress;
+  final AppLog _log;
+  final Locale Function() _language;
+  final Duration _runLookupLimit;
+
+  final ValueNotifier<TimerAlertReach> _reach = ValueNotifier(
+    TimerAlertReach.notAvailable,
+  );
+  late final StreamSubscription<NotificationTouch> _touches;
+  final Set<NotificationKey> _known = {};
+  final List<RunRoute> _unheard = [];
+  StreamController<RunRoute>? _listener;
+  AppLifecycleListener? _lifecycle;
+  Future<void> _queue = Future<void>.value();
+  bool _stopped = false;
+
+  /// The key of the alert of [slot], or null when the slot gets none.
+  static NotificationKey? keyOf(int slot) =>
+      slot < 1 || slot > slotMaximum ? null : NotificationKey(keyBase + slot);
+
+  /// Whether [key] is the key of a timer alert.
+  static bool isTimerKey(NotificationKey key) =>
+      key.value > keyBase && key.value <= keyBase + slotMaximum;
+
+  /// The run that [opens] names, or null: anything that this class does not
+  /// write, and a notification scheduled when the run was not known.
+  static int? runOpenedBy(String opens) {
+    final m = _opensRun.firstMatch(opens);
+    return m == null ? null : int.parse(m.group(1)!);
+  }
+
+  static final RegExp _opensRun = RegExp(r'^timer/([1-9][0-9]{0,17})$');
+
+  /// The language of the phone, when the application has it; else English
+  /// (Arnaud's answer to question U12: "Yes, English is the default.").
+  static Locale _phoneLanguage() {
+    final phone = PlatformDispatcher.instance.locale;
+    return AppLocalizations.supportedLocales.any(
+          (l) => l.languageCode == phone.languageCode,
+        )
+        ? Locale(phone.languageCode)
+        : const Locale('en');
+  }
+
+  /// The channel of the alerts, named in [_language]: high importance, and
+  /// the alarm usage, so that the sound follows the volume of the alarms and
+  /// the phone vibrates (decision D61 (h): fixed before the first install on
+  /// a phone, since Android keeps them once the channel exists).
+  NotificationChannel get channel {
+    final texts = lookupAppLocalizations(_language());
+    return NotificationChannel(
+      id: channelId,
+      name: texts.timerAlertChannelName,
+      description: texts.timerAlertChannelDescription,
+      importance: NotificationImportance.high,
+      usage: NotificationUsage.alarm,
+    );
+  }
+
+  @override
+  ValueListenable<TimerAlertReach> get reach => _reach;
+
+  @override
+  Stream<RunRoute> get runsTouched {
+    late final StreamController<RunRoute> out;
+    out = StreamController<RunRoute>(
+      onListen: () {
+        _listener = out;
+        _unheard.forEach(out.add);
+        _unheard.clear();
+      },
+      onCancel: () {
+        if (identical(_listener, out)) _listener = null;
+      },
+    );
+    return out.stream;
+  }
+
+  /// Reads what the phone permits now, and again each time the application
+  /// comes back to the front. The start-up calls it once, after the binding
+  /// of Flutter is initialised; a second call does nothing.
+  void followTheForeground() {
+    if (_lifecycle != null || _stopped) return;
+    _lifecycle = AppLifecycleListener(onResume: () => unawaited(refresh()));
+    unawaited(refresh());
+  }
+
+  /// Stops following the foreground and the touches, and waits for the call
+  /// in progress; nothing reaches the phone after it. A test calls it before
+  /// it ends. Never throws.
+  Future<void> stop() async {
+    _stopped = true;
+    _lifecycle?.dispose();
+    _lifecycle = null;
+    await _touches.cancel();
+    await _queue;
+  }
+
+  /// Runs [work] after every call asked before it.
+  Future<T> _serial<T>(Future<T> Function() work) {
+    final result = _queue.then((_) => work());
+    _queue = result.then<void>((_) {}, onError: (Object _) {});
+    return result;
+  }
+
+  void _fail(String sentence, Object error, StackTrace stackTrace) {
+    _log.log(LogLevel.error, sentence, error: error, stackTrace: stackTrace);
+  }
+
+  static TimerAlertReach _reachOf({
+    required bool permitted,
+    required bool exact,
+  }) => !permitted
+      ? TimerAlertReach.notificationsRefused
+      : !exact
+      ? TimerAlertReach.exactAlarmsRefused
+      : TimerAlertReach.alertsWhenLocked;
+
+  @override
+  Future<void> refresh() => _serial(_read);
+
+  Future<void> _read() async {
+    if (_stopped) return;
+    try {
+      await _notifications.start();
+      final permitted = await _notifications.isPermitted();
+      final exact = await _notifications.canScheduleExact();
+      _reach.value = _reachOf(permitted: permitted, exact: exact);
+    } catch (error, stackTrace) {
+      _fail(readFailed, error, stackTrace);
+      _reach.value = TimerAlertReach.notAvailable;
+    }
+  }
+
+  /// What a notification of the timer of the run in progress opens.
+  Future<String> _opens() async {
+    try {
+      final run = await _runInProgress().timeout(_runLookupLimit);
+      return run == null ? opensPrefix : '$opensPrefix$run';
+    } catch (error, stackTrace) {
+      _log.log(
+        LogLevel.warning,
+        runLookupFailed,
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return opensPrefix;
+    }
+  }
+
+  NotificationContent _content(
+    TimerAlert alert,
+    NotificationKey key,
+    String opens,
+  ) => NotificationContent(
+    key: key,
+    title: alert.title,
+    body: alert.body,
+    opens: opens,
+    channel: channel,
+  );
+
+  @override
+  Future<TimerAlertScheduled> scheduleEnd(TimerAlert alert) =>
+      _serial(() async {
+        final key = keyOf(alert.slot);
+        if (key == null || _stopped) return TimerAlertScheduled.notScheduled;
+        try {
+          await _notifications.start();
+          // A second call for the same slot replaces the first, also when this
+          // one schedules nothing.
+          _known.add(key);
+          await _notifications.cancel(key);
+          final permitted = await _notifications.isPermitted();
+          if (!permitted) {
+            _reach.value = TimerAlertReach.notificationsRefused;
+            return TimerAlertScheduled.notScheduled;
+          }
+          final content = _content(alert, key, await _opens());
+          switch (await _notifications.scheduleExact(content, alert.endsAt)) {
+            case ExactScheduleOutcome.scheduled:
+              _reach.value = TimerAlertReach.alertsWhenLocked;
+              return TimerAlertScheduled.exact;
+            case ExactScheduleOutcome.exactAlarmsRefused:
+              _reach.value = TimerAlertReach.exactAlarmsRefused;
+              return TimerAlertScheduled.notScheduled;
+            case ExactScheduleOutcome.momentPassed:
+              return TimerAlertScheduled.notScheduled;
+          }
+        } catch (error, stackTrace) {
+          _fail(scheduleFailed, error, stackTrace);
+          return TimerAlertScheduled.notScheduled;
+        }
+      });
+
+  @override
+  Future<bool> showNow(TimerAlert alert) => _serial(() async {
+    final key = keyOf(alert.slot);
+    if (key == null || _stopped) return false;
+    try {
+      await _notifications.start();
+      _known.add(key);
+      final content = _content(alert, key, await _opens());
+      final outcome = await _notifications.show(content);
+      if (outcome == ShowOutcome.notAllowed) {
+        _reach.value = TimerAlertReach.notificationsRefused;
+      }
+      return outcome == ShowOutcome.shown;
+    } catch (error, stackTrace) {
+      _fail(showFailed, error, stackTrace);
+      return false;
+    }
+  });
+
+  @override
+  Future<void> cancel(int slot) => _serial(() async {
+    final key = keyOf(slot);
+    if (key == null) return;
+    try {
+      await _notifications.start();
+      await _notifications.cancel(key);
+      _known.remove(key);
+    } catch (error, stackTrace) {
+      _fail(cancelFailed, error, stackTrace);
+    }
+  });
+
+  @override
+  Future<void> cancelAll() => _serial(() async {
+    try {
+      await _notifications.start();
+      final keys = <NotificationKey>{
+        ..._known,
+        for (final p in await _notifications.pending())
+          if (isTimerKey(p.key)) p.key,
+        for (final a in await _notifications.active())
+          if (isTimerKey(a.key)) a.key,
+      };
+      for (final key in keys.toList()..sort()) {
+        await _notifications.cancel(key);
+        _known.remove(key);
+      }
+    } catch (error, stackTrace) {
+      _fail(cancelFailed, error, stackTrace);
+    }
+  });
+
+  @override
+  Future<void> askNotifications() => _serial(() async {
+    if (_stopped) return;
+    try {
+      await _notifications.start();
+      await _notifications.askPermission();
+    } catch (error, stackTrace) {
+      _fail(askFailed, error, stackTrace);
+    }
+    await _read();
+  });
+
+  @override
+  Future<void> openExactAlarmSettings() => _serial(() async {
+    if (_stopped) return;
+    try {
+      await _notifications.start();
+      await _notifications.openExactAlarmSettings();
+    } catch (error, stackTrace) {
+      _fail(askFailed, error, stackTrace);
+    }
+    await _read();
+  });
+
+  /// A touch on a notification of a timer: the route of its run, when that
+  /// run is still the run in progress.
+  Future<void> _route(NotificationTouch touch) async {
+    final run = runOpenedBy(touch.opens);
+    if (run == null) return;
+    final int? inProgress;
+    try {
+      inProgress = await _runInProgress().timeout(_runLookupLimit);
+    } catch (error, stackTrace) {
+      _log.log(
+        LogLevel.warning,
+        runLookupFailed,
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return;
+    }
+    if (inProgress != run || _stopped) return;
+    final route = RunRoute(run);
+    final listener = _listener;
+    if (listener != null) {
+      listener.add(route);
+    } else {
+      _unheard.add(route);
+    }
+  }
+}

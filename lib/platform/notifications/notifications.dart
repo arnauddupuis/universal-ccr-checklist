@@ -29,9 +29,10 @@ import '../../core/dates/clock_time.dart';
 ///   table that remembers the cell notifications (decision D40 (a)): the
 ///   number of a notification is the primary key of its row;
 /// - [othersMinimum] to [maximum] (2,000,000,000 and above) are kept for
-///   notifications that are not rows (the timers of M6). No code of lib/
-///   uses them today; the integration test of the gate of M4 uses the
-///   numbers of the rows.
+///   notifications that are not rows: the alerts of the end of a timer
+///   (`StartedTimerAlerts` of lib/startup/timer_alerts_wiring.dart, from
+///   [othersMinimum] + 100,001), which the scheduler of the cell reminders
+///   never touches.
 ///
 /// Two notifications never share a number only if the caller keeps the
 /// ranges and cancels what the table no longer holds: the scheduler cancels
@@ -120,6 +121,22 @@ enum NotificationImportance {
   max,
 }
 
+/// What the sound of a channel is for, as Android's audio attributes name
+/// it (`AudioAttributesUsage` of flutter_local_notifications 23.0.4): it
+/// decides which volume of the phone the sound follows.
+enum NotificationUsage {
+  /// `USAGE_NOTIFICATION`, the default of Android: the sound and the
+  /// vibration that the channel has by default (the cell reminders).
+  notification,
+
+  /// `USAGE_ALARM`: the sound follows the volume of the alarms, the
+  /// notification is of the category alarm (`CATEGORY_ALARM`), and it asks
+  /// for its sound and its vibration explicitly (the end of a timer;
+  /// decision D61 (h), with the channel of the device probe of wave 1,
+  /// docs/step-7/reviews/m5/wave-1-report-p0-device.md, section 6).
+  alarm,
+}
+
 /// A channel of notifications: on Android, what the diver can turn off or
 /// make quiet in the settings of the phone (uiux R6.15: "One channel per
 /// kind of notification").
@@ -127,7 +144,8 @@ enum NotificationImportance {
 /// Android creates the channel the first time a notification uses it, and
 /// keeps its name and its [importance] from then on: the importance is given
 /// explicitly by the caller (decision D41 (j)), and cannot be changed by the
-/// application once the channel exists on a phone.
+/// application once the channel exists on a phone. The same holds for its
+/// sound, its vibration and its [usage].
 @immutable
 final class NotificationChannel {
   /// A channel; [id] is never shown, [name] and [description] are.
@@ -136,7 +154,11 @@ final class NotificationChannel {
     required this.name,
     required this.description,
     required this.importance,
+    this.usage = NotificationUsage.notification,
   });
+
+  /// What its sound is for.
+  final NotificationUsage usage;
 
   /// The identifier of the channel. Never change it once shipped: Android
   /// would keep the old channel and create a second one.
@@ -157,10 +179,11 @@ final class NotificationChannel {
       other.id == id &&
       other.name == name &&
       other.description == description &&
-      other.importance == importance;
+      other.importance == importance &&
+      other.usage == usage;
 
   @override
-  int get hashCode => Object.hash(id, name, description, importance);
+  int get hashCode => Object.hash(id, name, description, importance, usage);
 }
 
 /// What a notification says and what a touch on it opens.
@@ -366,6 +389,45 @@ enum ScheduleOutcome {
   momentPassed,
 }
 
+/// What became of a notification given to [Notifications.scheduleExact].
+enum ExactScheduleOutcome {
+  /// It is pending, and its alarm rings at its instant (at the whole second
+  /// [exactMomentOf] gives), also while the phone is idle.
+  scheduled,
+
+  /// The phone does not let the application set alarms at an exact time:
+  /// NOTHING was scheduled, and nothing else changed (a pending notification
+  /// of the same key stays pending). Never an inexact alarm in its place.
+  exactAlarmsRefused,
+
+  /// Its instant is not in the future: nothing was scheduled.
+  momentPassed,
+}
+
+/// The moment at which an alert asked for [instant] is scheduled: [instant]
+/// in UTC, rounded UP to the whole second (the same instant when it is
+/// already a whole second).
+///
+/// flutter_local_notifications 23.0.4 gives Android the time of a schedule
+/// to the second (`TZDateTimeMapper.toMap` of tz_datetime_mapper.dart drops
+/// the milliseconds), and the device probe of wave 1 saw every alarm set at
+/// a whole second (`origWhen` ending in 000: an alarm asked at
+/// 1796685892283 was set at 1796685892000, so it rang up to one second
+/// before the instant asked; docs/step-7/reviews/m5/wave-1-report-p0-device
+/// .md, "the scheduled time is cut to the whole second"). Rounded up here,
+/// so that the alert never comes before the end of a timer: it comes less
+/// than one second after it, plus the delay of Android (within about 0.3 s
+/// in the probe). The time a test was held is never taken from an alert.
+DateTime exactMomentOf(DateTime instant) {
+  final utc = instant.toUtc();
+  final cut = DateTime.fromMillisecondsSinceEpoch(
+    utc.millisecondsSinceEpoch -
+        utc.millisecondsSinceEpoch % Duration.millisecondsPerSecond,
+    isUtc: true,
+  );
+  return cut.isAtSameMomentAs(utc) ? cut : cut.add(const Duration(seconds: 1));
+}
+
 /// What became of a notification given to [Notifications.show].
 enum ShowOutcome {
   /// It is in the notification shade.
@@ -410,6 +472,46 @@ abstract interface class Notifications {
   /// outcome says so.
   Future<ScheduleOutcome> schedule(ScheduledNotification notification);
 
+  /// Schedules [content] at [instant], an instant that holds in every time
+  /// zone (given to Android in UTC, never in the zone of the phone), in an
+  /// EXACT mode that rings also while the phone is idle
+  /// (`AndroidScheduleMode.exactAllowWhileIdle`; the device probe of wave 1
+  /// saw it ring within one second, locked, in deep idle and after the
+  /// application was killed from the background: docs/step-7/reviews/m5/
+  /// wave-1-report-p0-device.md). For the end of a timer (decision D63 (f)).
+  ///
+  /// The moment is [exactMomentOf] [instant]: rounded up to the whole
+  /// second, because the plugin and Android keep whole seconds only, so the
+  /// notification never comes before [instant] and comes up to about one
+  /// second after it. The time a test was held is never taken from it.
+  ///
+  /// - When the phone does not let the application set alarms at an exact
+  ///   time ([canScheduleExact] false: the state of a fresh install on
+  ///   Android 14 and later), NOTHING is scheduled and the outcome is
+  ///   [ExactScheduleOutcome.exactAlarmsRefused]: never an inexact alarm
+  ///   instead, which the probe saw about 67 seconds late.
+  /// - When the moment is not after now, nothing is scheduled and the
+  ///   outcome is [ExactScheduleOutcome.momentPassed].
+  /// - Otherwise it replaces a pending notification of the same key, and the
+  ///   outcome is [ExactScheduleOutcome.scheduled]. Like [schedule], it needs
+  ///   no permission to post notifications, and is not shown without it.
+  Future<ExactScheduleOutcome> scheduleExact(
+    NotificationContent content,
+    DateTime instant,
+  );
+
+  /// Whether the phone lets the application set alarms at an exact time
+  /// now (the permission "Alarms & reminders", SCHEDULE_EXACT_ALARM, which
+  /// the diver grants and can take back in the settings of the phone).
+  Future<bool> canScheduleExact();
+
+  /// Opens the screen of the settings of the phone where the diver lets the
+  /// application set alarms at an exact time ("Alarms & reminders"), and
+  /// returns once the diver has come back from it, or at once when the phone
+  /// already lets it. What the diver chose there is read with
+  /// [canScheduleExact].
+  Future<void> openExactAlarmSettings();
+
   /// Shows [content] now when the phone lets the application post
   /// notifications: it then replaces the pending or shown notification of
   /// the same key, and the outcome is [ShowOutcome.shown]. Otherwise nothing
@@ -420,7 +522,9 @@ abstract interface class Notifications {
   /// it leaves the notification shade. Nothing happens if there is none.
   Future<void> cancel(NotificationKey key);
 
-  /// Cancels every notification of the application, pending or shown.
+  /// Cancels every notification of the application, pending or shown. No
+  /// code of the application calls it (decision D62 (e)): the cell
+  /// reminders and the timer alerts each cancel their own keys only.
   Future<void> cancelAll();
 
   /// The notifications that are scheduled and not shown yet, by key.
@@ -441,6 +545,9 @@ abstract interface class Notifications {
 
   /// The notifications the diver touches, the one that started the
   /// application first. One listener only: the events that come before it
-  /// listens are kept for it.
+  /// listens are kept for it. In the application that listener is the
+  /// dispatcher of the start-up (`NotificationTouchRoutes`, decision
+  /// D62 (e)), which hands each touch to the cell reminders or to the timer
+  /// alerts by what it opens.
   Stream<NotificationTouch> get touches;
 }
