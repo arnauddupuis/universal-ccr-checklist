@@ -30,6 +30,8 @@ import 'package:provider/provider.dart';
 import 'package:universal_ccr_checklist/ui/home/home_screen.dart';
 import 'package:universal_ccr_checklist/ui/home/home_view_model.dart';
 import 'package:universal_ccr_checklist/ui/run/run_screen.dart';
+import 'package:universal_ccr_checklist/ui/settings/start_system_choice.dart'
+    show StartSystemChoice;
 import 'package:universal_ccr_checklist/ui/units/unit_screen.dart';
 
 import '../../rules/support/trial.dart' show expectQuoted;
@@ -351,7 +353,7 @@ void main() {
       final model = tester
           .element(find.byType(HomeScreen))
           .read<HomeViewModel>();
-      Future<MeasurementSystem?> none() async => null;
+      Future<StartSystemChoice?> none() async => null;
       unawaited(
         model.startList(
           unitId: 2,

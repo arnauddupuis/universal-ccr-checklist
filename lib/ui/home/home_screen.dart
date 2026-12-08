@@ -5,8 +5,6 @@ import 'package:provider/provider.dart';
 
 import '../../data/format/format_model.dart' show ListKind;
 import '../../data/repositories/catalogue_repository.dart';
-import '../../data/repositories/diver_settings_repository.dart'
-    show MeasurementSystem;
 import '../../data/repositories/runs_repository.dart';
 import '../../data/repositories/units_repository.dart';
 import '../../data/settings/shell_choices.dart';
@@ -25,6 +23,7 @@ import '../common/reading_view_model.dart';
 import '../common/screen_bar.dart';
 import '../common/translation_notice.dart';
 import '../disclaimer/disclaimer_view_model.dart';
+import '../settings/start_system_choice.dart' show chooseStartSystem;
 import '../units/units_parts.dart' show OutcomeNotice;
 import 'home_view_model.dart';
 
@@ -675,7 +674,7 @@ class RunStartRows extends StatelessWidget {
     final runId = await model.startList(
       unitId: unitId,
       definitionId: definitionId,
-      chooseSystem: () => chooseMeasurementSystem(context),
+      chooseSystem: () => chooseStartSystem(context),
     );
     if (runId != null && navigator.mounted) {
       unawaited(RunRoutes.openRun(navigator.context, runId));
@@ -767,50 +766,4 @@ String runStartSaidText(BuildContext context, RunStartSaid said) {
       RunStarted() => texts.commonWriteFailed,
     },
   };
-}
-
-/// Asks the diver to choose Metric or Imperial before the first checklist
-/// (decision D65 (f): REQUIREMENTS.md, line 37, gives no default, and a
-/// number typed before the choice would have to be typed again): one
-/// sentence that says why, then the two choices in the words of the
-/// settings, each a button of the height of a target of a run. Gives the
-/// choice touched, or null when the diver leaves (back, or a touch outside):
-/// nothing then starts.
-Future<MeasurementSystem?> chooseMeasurementSystem(BuildContext context) async {
-  if (!context.mounted) return null;
-  final texts = AppLocalizations.of(context);
-  final sizes = Theme.of(context).extension<FieldSizes>()!;
-  final style = ButtonStyle(
-    minimumSize: WidgetStatePropertyAll(
-      Size(double.infinity, sizes.runScreenTouchTarget),
-    ),
-  );
-  return showDialog<MeasurementSystem>(
-    context: context,
-    builder: (context) => AlertDialog(
-      key: const Key('startSystemDialog'),
-      title: Text(texts.settingsMeasurementHeader),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(texts.runStartUnitsWhy),
-            for (final system in MeasurementSystem.values) ...[
-              const SizedBox(height: 16),
-              OutlinedButton(
-                key: ValueKey('startSystem:${system.name}'),
-                style: style,
-                onPressed: () => Navigator.of(context).pop(system),
-                child: Text(switch (system) {
-                  MeasurementSystem.metric => texts.settingsMetric,
-                  MeasurementSystem.imperial => texts.settingsImperial,
-                }, textAlign: TextAlign.center),
-              ),
-            ],
-          ],
-        ),
-      ),
-    ),
-  );
 }

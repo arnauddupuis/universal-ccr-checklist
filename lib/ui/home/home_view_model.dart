@@ -3,13 +3,12 @@ import 'dart:async';
 import '../../core/dates/app_day.dart';
 import '../../core/time/clock.dart';
 import '../../data/repositories/catalogue_repository.dart';
-import '../../data/repositories/diver_settings_repository.dart'
-    show DiverSettingsView, MeasurementSystem;
 import '../../data/repositories/runs_repository.dart';
 import '../../data/repositories/units_repository.dart';
 import '../../startup/application_data.dart';
 import '../common/reading_view_model.dart';
 import '../common/write_outcome.dart';
+import '../settings/start_system_choice.dart';
 
 /// What the home screen shows: the units of the diver that are not
 /// archived, the default unit first, then the others in the order they were
@@ -322,26 +321,22 @@ mixin RunStartWrites<T> on ReadingViewModel<T> {
   Future<int?> startList({
     required int unitId,
     required int definitionId,
-    required Future<MeasurementSystem?> Function() chooseSystem,
+    required Future<StartSystemChoice?> Function() chooseSystem,
   }) async {
     if (_starting != null) return null;
     _starting = definitionId;
     _said = null;
     _notifyStart();
     try {
-      final settings = await runWrite<DiverSettingsView>(
-        () async => (await diver.diverSettings()).read(),
-        log: log,
-        failure: 'The settings could not be read before a start',
-      );
-      if (settings is! WriteDone<DiverSettingsView>) {
+      final chosenBefore = await readStartSystemChosen(diver, log);
+      if (chosenBefore is! WriteDone<bool>) {
         _said = RunStartNotSaved(definitionId);
         return null;
       }
-      if (settings.value.measurementSystem == null) {
+      if (!chosenBefore.value) {
         _asking = true;
         _notifyStart();
-        final MeasurementSystem? chosen;
+        final StartSystemChoice? chosen;
         try {
           chosen = await chooseSystem();
         } finally {
@@ -349,13 +344,7 @@ mixin RunStartWrites<T> on ReadingViewModel<T> {
           _notifyStart();
         }
         if (chosen == null || _startClosed) return null;
-        final MeasurementSystem system = chosen;
-        final saved = await runWrite<void>(
-          () async =>
-              (await diver.diverSettings()).setMeasurementSystem(system),
-          log: log,
-          failure: 'Metric or Imperial could not be saved before a start',
-        );
+        final saved = await saveStartSystemChoice(diver, chosen, log);
         if (saved is! WriteDone<void>) {
           _said = RunStartNotSaved(definitionId);
           return null;
