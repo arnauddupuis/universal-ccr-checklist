@@ -5,8 +5,10 @@ import '../data/db/local_database.dart';
 import '../data/db/open_local_database.dart';
 import '../data/repositories/catalogue_repository.dart';
 import '../data/repositories/current_cell_types.dart';
+import '../data/repositories/database_runs_repository.dart';
 import '../data/repositories/diver_settings_repository.dart';
 import '../data/repositories/level_editor.dart';
+import '../data/repositories/runs_repository.dart';
 import '../data/repositories/units_repository.dart';
 import '../data/seeding/seeding.dart';
 import '../data/seeding/shipped_content.dart';
@@ -91,6 +93,11 @@ abstract interface class DiverData {
   /// The editor of the levels, once the database is open and seeded. Throws
   /// an [ApplicationDataException] when it cannot be opened.
   Future<LevelEditor> levelEditor();
+
+  /// The runs: how a screen starts, reads, fills, closes and looks back at a
+  /// checklist run (decision D61 (d)), once the database is open and
+  /// seeded. Throws an [ApplicationDataException] when it cannot be opened.
+  Future<RunsRepository> runs();
 }
 
 /// The database as the application opened it, with what it ships.
@@ -105,6 +112,7 @@ class OpenedData {
     required this.levelEditor,
     required this.units,
     required this.diverSettings,
+    required this.runs,
   });
 
   /// The database: what the code that is not a screen is wired from (the
@@ -132,6 +140,10 @@ class OpenedData {
 
   /// The settings of the diver's data, for the screens.
   final DiverSettingsRepository diverSettings;
+
+  /// The runs, for the screens: the one way to start and close a run
+  /// (through `RunStarter` and `RunCloser`, which it keeps).
+  final RunsRepository runs;
 }
 
 /// The [ApplicationData] of the application: at start, after the log and the
@@ -189,6 +201,9 @@ class DatabaseApplicationData
 
   @override
   Future<LevelEditor> levelEditor() async => (await open()).levelEditor;
+
+  @override
+  Future<RunsRepository> runs() async => (await open()).runs;
 
   /// Closes the database, if it was opened. Never throws: a database that
   /// failed to open has nothing to close.
@@ -255,6 +270,7 @@ class DatabaseApplicationData
           database: database,
           units: units,
         ),
+        runs: DatabaseRunsRepository(database: database, content: content),
       );
     } catch (error, stackTrace) {
       // Why a file was refused is a word of an enum, never a text (decision
