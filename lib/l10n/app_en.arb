@@ -1455,6 +1455,435 @@
   "@cellPositionLabel": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (a). The heading of the position of a corrected cell (decision D40 (f): it can be corrected only while no recorded value points to the cell)."
   },
+  "timerStart": "Start timer",
+  "@timerStart": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The label of the button that starts the timer of a timed step (REQUIREMENTS.md, line 91: \"offers a button to run a timer if the user wants to\"). The anchor of task P of the trip build: its keys (\"timer*\" but not \"timerAlert*\", and \"worksheet*\") go directly after this one."
+  },
+  "timerStartOf": "Start the timer of step {number}",
+  "@timerStartOf": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). What a screen reader reads for \"Start timer\" ({number}: the number of the step): a button repeated on the run screen says what it acts on.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "timerStop": "Stop",
+  "@timerStop": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The label of the button that stops a running timer."
+  },
+  "timerStopOf": "Stop the timer of step {number}",
+  "@timerStopOf": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). What a screen reader reads for \"Stop\" ({number}: the number of the step).",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "timerKeepGoing": "Keep going",
+  "@timerKeepGoing": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The label of the button that lets a timer keep going once its end is recorded, offered only where the file offers it and never on a maximum (REQUIREMENTS.md, line 91: \"Where a duration is a maximum, the possibility to keep going is not offered.\")."
+  },
+  "timerKeepGoingOf": "Keep going with the timer of step {number}",
+  "@timerKeepGoingOf": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). What a screen reader reads for \"Keep going\" ({number}: the number of the step).",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "timerRunAgain": "Run again",
+  "@timerRunAgain": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The label of the button that starts a timer again after its end or a stop; the new test overwrites the last one (decision D61 (h))."
+  },
+  "timerRunAgainOf": "Run the timer of step {number} again",
+  "@timerRunAgainOf": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). What a screen reader reads for \"Run again\" ({number}: the number of the step).",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "timerSaving": "Saving…",
+  "@timerSaving": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). In place of the label of a button of a timer while its write runs: the button is disabled and shows that the touch was taken (decision D56 (e))."
+  },
+  "timerSeconds": "{number} s",
+  "@timerSeconds": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A duration of the file in seconds; {number} is the number of the file with the decimal mark of the phone's region.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "timerMinutes": "{number} min",
+  "@timerMinutes": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A duration of the file in minutes; {number} is the number of the file with the decimal mark of the phone's region.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "timerDurationMinimum": "Duration: {duration}, minimum.",
+  "@timerDurationMinimum": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The duration of a timed step and its kind, always shown (REQUIREMENTS.md, line 91: \"the application shows the duration of the test\"); {duration} and the kind come from the frozen file of the run.",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "timerDurationMaximum": "Duration: {duration}, maximum.",
+  "@timerDurationMaximum": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). As timerDurationMinimum, for a duration that is a maximum: the timer stops at its end, with no keep going (REQUIREMENTS.md, line 91).",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "timerDurationDefault": "This is the default duration.",
+  "@timerDurationDefault": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). Under the duration when it comes from a general rule of the cell types file, not from the row (REQUIREMENTS.md, line 91: \"the default is 60 seconds for the negative check, as a maximum, and 3 minutes for the positive check\")."
+  },
+  "timerKeepGoingNotDecided": "Whether the timer may keep going is not decided yet (question {question}).",
+  "@timerKeepGoingNotDecided": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). When the sheet has not decided whether the timer may keep going: its question ({question}). No \"Keep going\" is offered.",
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "timerNotDecided": "The duration is not decided yet (question {question}): no timer can be run.",
+  "@timerNotDecided": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A timed step whose duration (or role) is not decided on its sheet: its question ({question}), and no button.",
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "timerCannotBeRead": "The duration cannot be read: no timer can be run.",
+  "@timerCannotBeRead": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A timed step whose duration cannot be read (a reason, not a question): no button."
+  },
+  "timerNotSupportedRoles": "This version cannot time this step: it has several roles.",
+  "@timerNotSupportedRoles": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A timed step that this version cannot time: the row has several roles (map of M6, open point O8). No button."
+  },
+  "timerNotSupportedPrecision": "This version cannot time this step: its duration is not a whole number of milliseconds.",
+  "@timerNotSupportedPrecision": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A timed step that this version cannot time: its duration is not a whole number of milliseconds, the precision at which a time held is stored. No button."
+  },
+  "timerNotSupportedTooLong": "This version cannot time this step: its duration is too long.",
+  "@timerNotSupportedTooLong": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A timed step that this version cannot time: its duration is too long. No button."
+  },
+  "timerLeft": "{time} left",
+  "@timerLeft": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). While a timer runs: the time left ({time}, m:ss, rounded up by the timer model so that it never reads 0 while time remains).",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "timerKeepingGoing": "Keeping going: {time}",
+  "@timerKeepingGoing": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). While a timer keeps going after its end: the time since its start ({time}, m:ss).",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "timerReached": "Time reached: {time}.",
+  "@timerReached": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). At the end of a timer, read by the screen reader as it changes (rule R6.8 of docs/step-5/research/uiux.md); {time} is the duration (m:ss).",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "timerHeldOf": "Held {held} of {duration}.",
+  "@timerHeldOf": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The time held as recorded ({held}, m:ss, cut to the second) and the duration ({duration}) (REQUIREMENTS.md, line 92: \"The time a test was really held is recorded.\").",
+    "placeholders": {
+      "held": {
+        "type": "String"
+      },
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "timerNotRun": "The timer was not run.",
+  "@timerNotRun": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). On a closed run or a record: the timer of the step was never started."
+  },
+  "timerNoTimeHeld": "No time held was recorded.",
+  "@timerNoTimeHeld": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). On a closed run or a record: the timer was started and no time held is stored."
+  },
+  "timerClockMovedBack": "The clock of the phone went back before the start of the timer: the time shown may be wrong.",
+  "@timerClockMovedBack": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). While a timer runs and the clock of the phone is before its start: the time elapsed is shown as zero by the timer model."
+  },
+  "timerStoppedEarly": "The test was stopped before its duration.",
+  "@timerStoppedEarly": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The warning of a timed test stopped before its duration, after the word of its level (REQUIREMENTS.md, line 92: \"A timed test stopped before its duration is recorded and is a warning\"). The level comes from the rules."
+  },
+  "timerWarningOther": "A warning about this timer.",
+  "@timerWarningOther": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A warning placed on a timer whose cause is not the time held: the word of its level comes before it."
+  },
+  "timerNotJudgedQuestion": "The time held is not judged: not decided yet (question {question}).",
+  "@timerNotJudgedQuestion": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The time held could not be judged: the question of the sheet it waits for ({question}), in a neutral box.",
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "timerNotJudged": "The time held cannot be judged.",
+  "@timerNotJudged": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The time held could not be judged, for a reason: a neutral box."
+  },
+  "timerReachNotAvailable": "The phone will not sound, vibrate or alert at the end of a timer: this version shows the end on this screen only.",
+  "@timerReachNotAvailable": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). Under a timer when this build alerts through nothing of the phone (TimerAlertReach.notAvailable): said always, in plain words (decision D63 (f))."
+  },
+  "timerReachNotificationsRefused": "The phone will not sound, vibrate or alert at the end of a timer, also when it is locked or the application is in the background: notifications are not allowed.",
+  "@timerReachNotificationsRefused": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). Under a timer when the diver has not permitted notifications (TimerAlertReach.notificationsRefused): every alert of the end goes through a notification (decision D63 (f))."
+  },
+  "timerReachExactAlarmsRefused": "The phone will not alert at the end of a timer when it is locked or the application is in the background: alarms at an exact time are not allowed.",
+  "@timerReachExactAlarmsRefused": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). Under a timer when alarms at an exact time are not permitted (TimerAlertReach.exactAlarmsRefused): nothing is scheduled then (decision D63 (f))."
+  },
+  "timerAllowNotifications": "Allow notifications",
+  "@timerAllowNotifications": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The button under timerReachNotificationsRefused: asks the phone for the permission of notifications."
+  },
+  "timerAllowExactAlarms": "Allow exact alarms",
+  "@timerAllowExactAlarms": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The button under timerReachExactAlarmsRefused: opens the screen of the phone where alarms at an exact time are allowed."
+  },
+  "timerEndTitle": "End of a timer",
+  "@timerEndTitle": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The title of the alert of the phone at the end of a timer (REQUIREMENTS.md, line 92: \"the application shows it, vibrates and plays a sound\")."
+  },
+  "timerEndBody": "Step {number}: {duration} reached.",
+  "@timerEndBody": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The body of that alert: {number} is the number of the step, {duration} its duration in words.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "worksheetCellHeader": "Cell",
+  "@worksheetCellHeader": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The heading of the first column of a worksheet: the cells, in the order of the dive computer."
+  },
+  "worksheetCellName": "Cell {position}",
+  "@worksheetCellName": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The name of the cell of a line of a worksheet: its position in the unit ({position}), as the cells are named on the home screen (homeCellLine).",
+    "placeholders": {
+      "position": {
+        "type": "int"
+      }
+    }
+  },
+  "worksheetFieldLabel": "{cell}, column {column}",
+  "@worksheetFieldLabel": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). What a screen reader reads for a cell of a worksheet: the cell ({cell}) and the label of the column ({column}) (rule R7.4 of docs/step-5/research/uiux.md).",
+    "placeholders": {
+      "cell": {
+        "type": "String"
+      },
+      "column": {
+        "type": "String"
+      }
+    }
+  },
+  "worksheetValueLabel": "{label}: {value}",
+  "@worksheetValueLabel": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). What a screen reader reads for a computed or printed cell: its label ({label}) and what it shows ({value}).",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "worksheetEmptyLabel": "{label}: empty",
+  "@worksheetEmptyLabel": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). What a screen reader reads for a computed cell that waits for a reading: nothing is drawn in it, never 0.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "worksheetNotShownLabel": "{label}: not shown",
+  "@worksheetNotShownLabel": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). What a screen reader reads for a computed cell that is not shown (a dash is drawn; a line under the table says why).",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "worksheetNoField": "{label}: nothing can be entered",
+  "@worksheetNoField": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). What a screen reader reads for a typed cell where nothing can be entered (no cell, or a cell that takes no value, at that position).",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "worksheetDash": "—",
+  "@worksheetDash": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Drawn in a computed cell that is not shown; one line under the table says why."
+  },
+  "worksheetValueMillivolts": "{value} mV",
+  "@worksheetValueMillivolts": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A number in millivolts of a worksheet, with the decimal mark of the phone's region (plan, P4).",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "worksheetValuePercent": "{value}%",
+  "@worksheetValuePercent": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A percentage of a worksheet (the linearity), with the decimal mark of the phone's region (REQUIREMENTS.md, line 121: \"The coefficient is shown as a percentage with 2 decimals\").",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "worksheetValueOther": "{value} {unit}",
+  "@worksheetValueOther": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A number of a worksheet in another unit of the file ({unit}).",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "worksheetUnitNotDecided": "Unit not decided yet ({question})",
+  "@worksheetUnitNotDecided": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The unit of a column that its sheet has not decided: its question.",
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "worksheetTextNotDecided": "Not decided yet (question {question}).",
+  "@worksheetTextNotDecided": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A title, a label or an application text of a worksheet that its sheet has not decided: its question.",
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "worksheetColumnNotDecided": "Column {column}: how it is shown is not decided yet (question {question}).",
+  "@worksheetColumnNotDecided": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). ONE line under the table for a column whose cells wait for a question of the sheet ({column}: its label; {question}): on the Sidewinder, the second column, whose display is not decided (decisions D61 (i), D64 (a)).",
+    "placeholders": {
+      "column": {
+        "type": "String"
+      },
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "worksheetZeroDivisor": "Column {column}, {cell}: cannot be computed: it would divide by zero.",
+  "@worksheetZeroDivisor": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). A computed cell that cannot be computed: its formula would divide by zero (the rules: zeroDivisor). {column}: the label of the column; {cell}: the cell.",
+    "placeholders": {
+      "column": {
+        "type": "String"
+      },
+      "cell": {
+        "type": "String"
+      }
+    }
+  },
+  "worksheetNotComputed": "Column {column}, {cell}: cannot be computed by this version.",
+  "@worksheetNotComputed": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A computed cell that this version cannot compute, for another reason of the rules.",
+    "placeholders": {
+      "column": {
+        "type": "String"
+      },
+      "cell": {
+        "type": "String"
+      }
+    }
+  },
+  "worksheetNoCell": "{cell}: no cell is installed at this position at the date of the checklist: nothing can be entered.",
+  "@worksheetNoCell": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A position of the unit with no cell at the date of the checklist: a neutral line, no field (decision D44 (f)).",
+    "placeholders": {
+      "cell": {
+        "type": "String"
+      }
+    }
+  },
+  "worksheetCellsAtPosition": "{cell}: several cells are installed at this position at the date of the checklist: nothing can be entered.",
+  "@worksheetCellsAtPosition": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A position of the unit with two cells or more at the date of the checklist: which one was read is not guessed.",
+    "placeholders": {
+      "cell": {
+        "type": "String"
+      }
+    }
+  },
+  "worksheetCellNotDecided": "{cell}: its cell type is not decided yet (question {question}): nothing can be entered.",
+  "@worksheetCellNotDecided": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A cell whose cell type has a kind that the sheet has not decided: it takes no value; its question.",
+    "placeholders": {
+      "cell": {
+        "type": "String"
+      },
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "worksheetCellTakesNoValue": "{cell}: nothing can be entered for this cell.",
+  "@worksheetCellTakesNoValue": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A cell that takes no value, for a reason.",
+    "placeholders": {
+      "cell": {
+        "type": "String"
+      }
+    }
+  },
   "cellTypeLabel": "Cell type",
   "@cellTypeLabel": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (a). The heading of the choice of the cell type (REQUIREMENTS.md, line 139: \"The rules live in the cell type.\")."

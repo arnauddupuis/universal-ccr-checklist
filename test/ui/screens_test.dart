@@ -21,6 +21,7 @@ import 'package:universal_ccr_checklist/ui/home/home_screen.dart';
 import '../support/app_fixtures.dart';
 import '../support/home_fixtures.dart';
 import 'screen_cases/run_cases.dart';
+import 'screen_cases/run_parts_cases.dart';
 import 'screen_cases/screen_case.dart';
 import 'screen_cases/settings_cases.dart';
 import 'screen_cases/shell_cases.dart';
@@ -58,6 +59,7 @@ final List<ScreenCase> _cases = [
   ...settingsCases,
   ...unitsCases,
   ...runCases,
+  ...runPartsCases,
 ];
 
 /// Asks the phone for [theme].
@@ -214,6 +216,7 @@ void main() {
     expect(settingsCases, isNotEmpty);
     expect(unitsCases, isNotEmpty);
     expect(runCases, isNotEmpty);
+    expect(runPartsCases, isNotEmpty);
     final names = [for (final c in _cases) c.name];
     expect(names.toSet(), hasLength(names.length));
   });
