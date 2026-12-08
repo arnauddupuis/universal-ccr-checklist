@@ -85,11 +85,20 @@ class _RunConfirmationScreenState extends State<RunConfirmationScreen>
   /// when another screen was put on top meanwhile.
   bool _completed = false;
 
-  /// What stops the completion, as a refused completion gave it.
+  /// What stops the completion, as a refused completion gave it, until the
+  /// next read of the run: the list is then the view's again.
   List<RunBlocker>? _refused;
 
-  /// The rules could not judge the run at its completion.
+  /// The rules could not judge the run at its completion, until the next
+  /// read of the run.
   bool _notJudged = false;
+
+  /// The state of the last read of the run: each read that ends gives a
+  /// new one, which forgets [_refused] and [_notJudged], said of the run as
+  /// it was (the review of task C, outcomes, "Should" 1: a refusal kept for
+  /// the life of the page hid TX4 once nothing stopped the completion any
+  /// more).
+  ScreenState<RunRead>? _lastRead;
 
   /// The completion could not be saved.
   bool _notSaved = false;
@@ -112,6 +121,12 @@ class _RunConfirmationScreenState extends State<RunConfirmationScreen>
   }
 
   void _changed() {
+    final state = _model.state;
+    if (state is ScreenReady<RunRead> && !identical(state, _lastRead)) {
+      _lastRead = state;
+      _refused = null;
+      _notJudged = false;
+    }
     setState(() {});
     _applyAwake();
   }
@@ -180,7 +195,15 @@ class _RunConfirmationScreenState extends State<RunConfirmationScreen>
     switch (outcome) {
       case WriteDone(value: RunCompleted()):
         await cancelTimerAlerts(alerts, _log);
-        if ((route?.isCurrent ?? false) && navigator.mounted) {
+        // On top: the screen of the two closing lines. Taken off while the
+        // completion was written (`RunRoutes.openRun`, from the touch of an
+        // alert, removes what is above the run screen): the run IS
+        // completed, so that screen is shown all the same, through the
+        // navigator, and the lines of REQUIREMENTS.md line 172 are never
+        // lost (decision D67 (d); review of task C, outcomes, "Should" 2).
+        final onTop = route?.isCurrent ?? false;
+        final takenOff = !mounted || !(route?.isActive ?? false);
+        if (navigator.mounted && (onTop || takenOff)) {
           unawaited(RunClosingRoutes.showCompleted(navigator, widget.runId));
           return;
         }
