@@ -568,6 +568,63 @@ void main() {
     }
   });
 
+  group('a stop while keeping going (the note of timerPhase; docs/step-7/'
+      'reviews/m5/wave-2-report-p.md, "Changes needed" 2): ', () {
+    for (final id in rows) {
+      final timer = shipped.timerOf(id) as TimedRow;
+      if (!timer.keepGoingOffered) continue;
+      testWidgets('$id: stopped exactly at the end, the duration is saved, '
+          'the choice is forgotten, and the timer reads as reached, never as '
+          'still keeping going', (tester) async {
+        final row = _Row(shipped, id);
+        await row.open(tester);
+        await row.tap(tester, 'timerStart');
+        await row.playBack(tester);
+        await row.advance(tester, row.timer.length);
+        await row.playBack(tester);
+        await row.tap(tester, 'timerKeepGoing');
+        expect(row.keepGoing.of(id), isNotNull);
+        await row.tap(tester, 'timerStop');
+        expect(row.writes.asked.last, (
+          id,
+          TimerRecord(startedAt: row.started, held: row.timer.length),
+        ));
+        expect(row.keepGoing.of(id), isNull);
+        await row.playBack(tester);
+        expect(
+          _status(tester),
+          en.timerReached(
+            '${row.timer.length.inMinutes}:'
+            '${(row.timer.length.inSeconds % 60).toString().padLeft(2, '0')}',
+          ),
+        );
+        expect(find.byKey(const Key('timerStop')), findsNothing);
+      });
+
+      testWidgets('$id: a stop whose save ends after the part is gone (its '
+          'row scrolled away) still forgets the choice and cancels the '
+          'alert', (tester) async {
+        final row = _Row(shipped, id);
+        await row.open(tester);
+        await row.tap(tester, 'timerStart');
+        await row.playBack(tester);
+        await row.advance(tester, row.timer.length);
+        await row.playBack(tester);
+        await row.tap(tester, 'timerKeepGoing');
+        row.repository.holdWrites = Completer<void>();
+        await tester.tap(find.byKey(const Key('timerStop')));
+        await tester.pump();
+        await tester.pumpWidget(const SizedBox.shrink());
+        row.repository.holdWrites!.complete();
+        await tester.pump();
+        await tester.pump();
+        expect(row.writes.asked.last.$2.held, isNotNull);
+        expect(row.keepGoing.of(id), isNull);
+        expect(row.alerts.calls.last, 'cancel(${row.number})');
+      });
+    }
+  });
+
   group('the alerts of the phone: ', () {
     const id = 'sidewinder.R35';
 

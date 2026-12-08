@@ -159,6 +159,60 @@ void main() {
     }
   }
 
+  test('the note of timerPhase (docs/step-7/reviews/m5/wave-2-report-p.md, '
+      '"Changes needed" 2): a stop exactly at the end while keeping going '
+      'records the duration, which, with the choice still held, reads as '
+      'keeping going, and the closing would stop it again; once the choice '
+      'is forgotten (as the holder must at a kept stop), it reads as '
+      'reached and the closing writes nothing', () {
+    for (final MapEntry(key: id, value: timed) in offered.entries) {
+      final started = startTimer(timed, TimerRecord.none, t0)!;
+      final atTheEnd = t0.add(timed.length);
+      final choice = chooseKeepGoing(timed, started, atTheEnd)!;
+      final stopped = stopTimer(
+        timed,
+        started,
+        atTheEnd,
+        keptGoing: keptGoingFor(choice, started),
+      )!;
+      expect(stopped.held, timed.length, reason: id);
+      // The choice still held: the record reads as keeping going.
+      expect(
+        timerPhase(
+          timed,
+          stopped,
+          atTheEnd.add(_stopPastTheEnd),
+          keptGoing: keptGoingFor(choice, stopped),
+        ),
+        isA<TimerKeepingGoing>(),
+        reason: id,
+      );
+      final later = atTheEnd.add(_stopPastTheEnd);
+      expect(
+        stepTimersAtClosing(
+          [StepTimer(stepKey: 'step', timer: timed, record: stopped)],
+          later,
+          keptGoing: {'step': choice},
+        ).single.record.held,
+        timed.length + _stopPastTheEnd,
+        reason: '$id: the closing stops it again',
+      );
+      // Forgotten: reached, and the closing writes nothing.
+      expect(
+        timerPhase(timed, stopped, later),
+        const TimerReached(recorded: true, keepGoing: true),
+        reason: id,
+      );
+      expect(
+        stepTimersAtClosing([
+          StepTimer(stepKey: 'step', timer: timed, record: stopped),
+        ], later),
+        isEmpty,
+        reason: id,
+      );
+    }
+  });
+
   test('on a maximum, "keep going" cannot be chosen: written or not, its end '
       'gives no choice', () {
     final started = startTimer(maximum, TimerRecord.none, t0)!;

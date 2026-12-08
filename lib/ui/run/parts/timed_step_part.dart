@@ -343,7 +343,10 @@ class _TimedStepPartState extends State<TimedStepPart>
   }
 
   /// Saves [record] through the run screen's queue; draws it until the view
-  /// carries it. True when it was kept.
+  /// carries it. True when it was kept, also when the part is no longer
+  /// drawn once the save ends (its row scrolled away): what follows a kept
+  /// stop (the choice of "keep going" forgotten, the alert cancelled) is
+  /// then still done.
   Future<bool> _save(TimerRecord record) async {
     setState(() {
       _pending = record;
@@ -355,11 +358,11 @@ class _TimedStepPartState extends State<TimedStepPart>
       startedAt: record.startedAt!,
       held: record.held,
     );
-    if (!mounted) return false;
     final kept = switch (outcome) {
       WriteDone(value: Saved()) => true,
       _ => false,
     };
+    if (!mounted) return kept;
     setState(() {
       _writing = false;
       if (!kept) {
@@ -386,7 +389,7 @@ class _TimedStepPartState extends State<TimedStepPart>
     _part.keepGoing.forget(_stepKey);
     final start = started.startedAt!;
     final alert = _alertOf(timer, start);
-    if (!await _save(started) || alert == null) return;
+    if (!await _save(started) || alert == null || !mounted) return;
     final scheduled = await widget.alerts.scheduleEnd(alert);
     if (!mounted) return;
     _scheduledFor = start;
@@ -403,11 +406,14 @@ class _TimedStepPartState extends State<TimedStepPart>
     );
     if (stopped == null) return;
     final number = _part.row.number;
+    final keepGoing = _part.keepGoing;
+    final stepKey = _stepKey;
     if (!await _save(stopped)) return;
     // A stopped timer no longer keeps going: the choice would otherwise make
-    // a time held equal to the duration read as keeping going, and the
-    // closing would stop it again.
-    _part.keepGoing.forget(_stepKey);
+    // a time held equal to the duration (a stop exactly at the end) read as
+    // keeping going, and the closing would stop it again (the note of
+    // `timerPhase`). Forgotten also when the part is no longer drawn.
+    keepGoing.forget(stepKey);
     if (number != null) await widget.alerts.cancel(number);
   }
 
