@@ -26,6 +26,7 @@ void main() {
   const view = 'lib/data/repositories/run_view.dart';
   const alerts = 'lib/ui/common/timer_alerts.dart';
   const model = 'lib/rules/timer_model.dart';
+  const parts = 'lib/ui/run/run_row_parts.dart';
 
   final contracts = <(String, String, String)>[
     (
@@ -57,13 +58,19 @@ void main() {
           'RECORDED at the closing',
     ),
     (
-      'M4: the computed cells of a worksheet, and the second column',
+      'M4: the second column of the worksheet, once its reading is typed',
       view,
-      'The SECOND column of the linearity worksheet, whose display the cell '
-          'types sheet has not decided (question Q3), is always this case: '
-          '`ComputationNotDone` with `WaitsFor` the question Q3, drawn as a '
-          'dash per cell and one line that its display is not decided '
-          '(decision D61 (i))',
+      'once the reading it is computed from is typed, the repository gives a '
+          'computation not done, which waits for the question '
+          '(`ComputationNotDone` with `WaitsFor` the question Q3), drawn as a '
+          'dash and ONE line under the table that its display is not decided',
+    ),
+    (
+      'M4: the second column of the worksheet, while its reading is missing',
+      view,
+      'while that reading is missing, it gives a computation that waits for a '
+          'reading ([ComputationMissing]), drawn as nothing, like every '
+          'computed cell',
     ),
     (
       'the timer of a row is built once, by the repository',
@@ -86,6 +93,51 @@ void main() {
           '`RunRowView.number`',
     ),
     (
+      'a timed row with no number gets no alert (the alert)',
+      alerts,
+      '**A timed row whose number is null gets no alert:** the caller makes '
+          'no [TimerAlert] for it',
+    ),
+    (
+      'a timed row with no number gets no alert (the timed view)',
+      view,
+      'a timed row whose number is null gets no alert',
+    ),
+    (
+      'an unreadable run offers an abort only while it is in progress',
+      repository,
+      '**An abort is offered only when [RunHead.state] of [head] is '
+          '[RunState.inProgress]**',
+    ),
+    (
+      'the keep-going holder: who creates it',
+      parts,
+      '**Who creates it:** the run screen (task S), ONE for the life of the '
+          'screen of a run',
+    ),
+    (
+      'the keep-going holder: who reads and writes it',
+      parts,
+      '**Who reads and writes it:** the timed step part (task P), with [of] '
+          'and [choose], by the key of its step',
+    ),
+    (
+      'the keep-going holder: who reads all of it',
+      parts,
+      '**Who reads all of it:** the join (task G), before a closing',
+    ),
+    (
+      'the keep-going holder: how long it lives',
+      parts,
+      'A row that scrolls away and comes back keeps its choice; a screen left '
+          'and found again starts with none',
+    ),
+    (
+      'the keep-going holder: a new start resets the choice of its step',
+      parts,
+      '**A new start of a timer resets the choice of its step:**',
+    ),
+    (
       'a placeholder shows a value that may be of another row',
       view,
       '**A placeholder** `{<valueKey>}` shows the value of that key, which '
@@ -103,4 +155,20 @@ void main() {
       expect(_docOf(path), contains(sentence));
     });
   }
+
+  test('the view types export the timer model WITHOUT the functions that '
+      'build or settle a timer from a row of the file: a screen cannot derive '
+      'a timer ($view)', () {
+    final directives = RegExp(
+      r"export\s+'\.\./\.\./rules/timer_model\.dart'([^;]*);",
+    ).allMatches(File(view).readAsStringSync()).toList();
+    expect(directives, hasLength(1));
+    final hidden = RegExp(r'^\s*hide\s+(.*)$', dotAll: true)
+        .firstMatch(directives.single.group(1)!)
+        ?.group(1)
+        ?.split(',')
+        .map((name) => name.trim())
+        .toSet();
+    expect(hidden, {'rowTimerOf', 'settleTimers', 'timersAtClosing'});
+  });
 }

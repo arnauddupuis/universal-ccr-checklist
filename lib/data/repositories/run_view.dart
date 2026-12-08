@@ -68,9 +68,12 @@ export '../../rules/judgement.dart'
         Why;
 export '../../rules/run_input.dart'
     show AboutBattery, AboutCell, AboutNothing, AnswerState, ValueSubject;
-// The timer model, whole: the types a timed view carries and the functions a
-// part draws them with (one model, lib/rules/timer_model.dart).
-export '../../rules/timer_model.dart';
+// The timer model (lib/rules/timer_model.dart): the types a timed view carries
+// and the functions a part draws them with, WITHOUT the functions that build
+// or settle a timer from a row of the file, so that a screen cannot derive a
+// timer; the runs repository imports the model itself.
+export '../../rules/timer_model.dart'
+    hide rowTimerOf, settleTimers, timersAtClosing;
 export '../format/format_values.dart'
     show Decided, Known, LocalizedText, Undecided;
 export 'cell_age_today.dart';
@@ -1000,6 +1003,9 @@ final class RunNotJudged extends RunJudgementView {
 /// return through `saveTimer`, and settles the timers of the run from
 /// [RunView.stepTimers]. So what is shown and what is stored come from one
 /// timer.
+///
+/// The alert at its end is named by the [RunRowView.number] of its row
+/// (`TimerAlert.slot`): a timed row whose number is null gets no alert.
 final class RunTimedView extends FormatValue {
   /// A timer: [timer] with what is stored of it, [record]. Throws an
   /// [ArgumentError] for a [NoTimer]: a row with no timer has no timed view.
@@ -1163,11 +1169,16 @@ final class RunWorksheetTyped extends RunWorksheetCell {
 ///   yet (from `EntryEmpty`); the screen draws nothing, never 0;
 /// - [ComputationNotDone]: the computation is not done, with its reason or
 ///   the question it waits for (from `EntryNotShown`); the screen draws a
-///   dash and one line that says why. The SECOND column of the linearity
-///   worksheet, whose display the cell types sheet has not decided
-///   (question Q3), is always this case: `ComputationNotDone` with
-///   `WaitsFor` the question Q3, drawn as a dash per cell and one line that
-///   its display is not decided (decision D61 (i)).
+///   dash and one line that says why.
+///
+/// **The SECOND column of the linearity worksheet**, whose display the cell
+/// types sheet has not decided (question Q3; decision D61 (i)): once the
+/// reading it is computed from is typed, the repository gives a
+/// computation not done, which waits for the question
+/// (`ComputationNotDone` with `WaitsFor` the question Q3), drawn as a dash
+/// and ONE line under the table that its display is not decided; while
+/// that reading is missing, it gives a computation that waits for a reading
+/// ([ComputationMissing]), drawn as nothing, like every computed cell.
 final class RunWorksheetComputed extends RunWorksheetCell {
   /// [computation]. Throws an [ArgumentError] for a [Computed].
   RunWorksheetComputed(this.computation) {

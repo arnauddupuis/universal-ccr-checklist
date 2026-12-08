@@ -84,9 +84,13 @@ final class StartableList extends FormatValue {
 /// member keeps.
 abstract interface class RunsRepository {
   /// The changes the layer announces once a write is kept. A screen of a run
-  /// reads again on a change whose areas include [DataArea.runs] (task L may
-  /// add a finer area for the saves of the fields of a run: a screen of a
-  /// run then reads on both) and [DataArea.settings] (the Metric or Imperial
+  /// reads again on a change whose areas include [DataArea.runs] (a run
+  /// started, completed, aborted or cancelled, or its date or time
+  /// changed), [DataArea.runContent] (a field of a run in progress saved: a
+  /// text, the state or the timer of a step, a value, and its date or time;
+  /// the layer announces it alone for the saves of a field, so a screen
+  /// that shows only lists of runs listens to [DataArea.runs] only)
+  /// and [DataArea.settings] (the Metric or Imperial
   /// setting changes how a depth reads). The cells of a unit cannot change
   /// while a run is in progress on it (decision D40 (f)).
   Stream<DataChange> changes();
@@ -125,7 +129,8 @@ abstract interface class RunsRepository {
   /// The run [runId] with its rows, its entries and its judgement, read in
   /// one transaction: [RunOpened]; or [RunGone] (cancelled, or never
   /// there); or [RunUnreadable] when its own frozen copies cannot be read
-  /// OR the rules cannot judge it (only an abort is offered then).
+  /// OR the rules cannot judge it (an abort is then offered only for a run
+  /// in progress: see [RunUnreadable]).
   ///
   /// **Never a view without its judgement.** When the rules cannot judge a
   /// run in progress (they throw on it), [run] gives [RunUnreadable], never
@@ -482,8 +487,10 @@ final class RunOpened extends FormatValue implements RunRead {
 /// copies cannot be read (its list title is then null), or the rules cannot
 /// judge it (they throw on it: [RunsRepository.run], "Never a view without
 /// its judgement"). [head] is what can be shown. Nothing of its rows is
-/// guessed, and only an abort is offered (a completion of it gives
-/// [CompletionNotJudged]).
+/// guessed. **An abort is offered only when [RunHead.state] of [head] is
+/// [RunState.inProgress]**, and nothing else is (a completion of it gives
+/// [CompletionNotJudged]); a closed run that reads as unreadable offers no
+/// control at all (an abort of it gives [RunAlreadyClosed]).
 final class RunUnreadable extends FormatValue implements RunRead {
   /// [head].
   const RunUnreadable(this.head);

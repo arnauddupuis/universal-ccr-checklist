@@ -383,6 +383,23 @@ void main() {
     expect(view.valueOf('fixture.V404'), isNull);
   });
 
+  test('a value on a HEADER row is found by its key too (a placeholder may '
+      'show a value of the head of the list)', () {
+    final atHeader = RunValueView(
+      valueKey: 'fixture.HV1',
+      type: const Known(ValueType.cellMillivoltsInAir),
+      spec: RunNumberSpec(unit: const RunNoUnit(), required: const Known(true)),
+      slots: [fixtureCellSlot(1)],
+    );
+    final withHeaderValue = fixtureRunView(headerValues: [atHeader]);
+    expect(withHeaderValue.headers.single.values.single, atHeader);
+    expect(withHeaderValue.valueOf('fixture.HV1'), atHeader);
+    expect(
+      withHeaderValue.valueOf('fixture.V1'),
+      withHeaderValue.sections.single.rows.last.values.single,
+    );
+  });
+
   test('the steps a completion would skip are copied, cannot be changed, '
       'and make two views differ', () {
     final skipped = ['fixture.R1'];

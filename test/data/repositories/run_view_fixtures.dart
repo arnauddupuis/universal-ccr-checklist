@@ -56,9 +56,10 @@ RunValueSlot fixtureCellSlot(
 /// [atSlot] on its value, [atTimer] on its timer, [atSheet] on its
 /// worksheet, [unplaced] on nothing; its head is [head], or
 /// [fixtureRunHead]; its timer holds [timerRecord], or nothing; a completion
-/// would skip [skippedAtCompletion].
+/// would skip [skippedAtCompletion]; its header row holds [headerValues].
 RunView fixtureRunView({
   RunHead? head,
+  List<RunValueView> headerValues = const [],
   TimerRecord? timerRecord,
   List<String> skippedAtCompletion = const [],
   List<RunJudgementView> atRow = const [],
@@ -85,6 +86,7 @@ RunView fixtureRunView({
         kind: const Known(RowKind.header),
         text: [Known(LocalizedText.english('Fixture header'))],
         field: HeaderField.diver,
+        values: headerValues,
       ),
     ],
     sections: [

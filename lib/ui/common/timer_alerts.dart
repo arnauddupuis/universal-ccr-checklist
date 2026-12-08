@@ -101,7 +101,9 @@ final class TimerAlert {
   /// among the steps and reminders of the frozen list, from 1, the same on
   /// every screen). One run is in progress at a time, so the number names
   /// one timer. The caller takes it from the view and never computes it;
-  /// the implementation maps it to a key of the phone.
+  /// the implementation maps it to a key of the phone. **A timed row whose
+  /// number is null gets no alert:** the caller makes no [TimerAlert] for
+  /// it, schedules and shows nothing, and never invents a slot.
   final int slot;
 
   /// When the timer ends, as an instant (stored and compared in UTC).

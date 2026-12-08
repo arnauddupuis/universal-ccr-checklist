@@ -61,6 +61,7 @@ final class RunPartContext {
     required this.writes,
     required this.numberField,
     required this.readOnly,
+    required this.keepGoing,
   });
 
   /// The run, as the last read gave it.
@@ -81,6 +82,56 @@ final class RunPartContext {
   /// what is stored and offers no control (REQUIREMENTS.md, "Checklists":
   /// "Once a checklist is marked completed it is immutable").
   final bool readOnly;
+
+  /// The diver's "keep going" choices of the run, by step: the ONE holder of
+  /// the run screen, the same in the context of every row ([RunKeepGoing]).
+  /// A part never keeps the choice in its own State.
+  final RunKeepGoing keepGoing;
+}
+
+/// The diver's choices of "keep going" in ONE run, by step key (decision
+/// D61 (h): "keep going" lives in memory; REQUIREMENTS.md, "End of a timer").
+///
+/// - **Who creates it:** the run screen (task S), ONE for the life of the
+///   screen of a run, and it passes that same holder in the
+///   [RunPartContext] of every row.
+/// - **Who reads and writes it:** the timed step part (task P), with [of]
+///   and [choose], by the key of its step ([RunRowView.key]). The part never
+///   keeps the choice in its own State, which a lazy list drops when the row
+///   scrolls away.
+/// - **Who reads all of it:** the join (task G), before a closing (complete
+///   or abort): it passes [byStep] to `stepTimersAtClosing`
+///   (`keptGoing: keepGoing.byStep`), so that a timer kept going records the
+///   time really held, not its duration.
+/// - **How long it lives:** as long as the screen of the run. A row that
+///   scrolls away and comes back keeps its choice; a screen left and found
+///   again starts with none (nothing of it is stored).
+/// - **A new start of a timer resets the choice of its step:** the part
+///   calls [forget] for that step when it saves a new start (`startTimer`).
+///   A choice is also tied to the start it was made on
+///   (`KeepGoingChoice.startedAt`): `keptGoingFor` never lets it hold for
+///   another start, even if the holder still keeps it.
+final class RunKeepGoing {
+  /// No choice yet: what the run screen creates when it opens.
+  RunKeepGoing();
+
+  final Map<String, KeepGoingChoice> _byStep = {};
+
+  /// The choice of the step [stepKey], or null when none was made since the
+  /// screen opened or the timer of that step was last started.
+  KeepGoingChoice? of(String stepKey) => _byStep[stepKey];
+
+  /// Records [choice] for the step [stepKey] (what `chooseKeepGoing` gave);
+  /// it replaces an earlier choice of that step.
+  void choose(String stepKey, KeepGoingChoice choice) =>
+      _byStep[stepKey] = choice;
+
+  /// Drops the choice of the step [stepKey]: at a new start of its timer.
+  void forget(String stepKey) => _byStep.remove(stepKey);
+
+  /// Every choice, by step key: a copy, as it stands when it is read, that
+  /// cannot be changed. What `stepTimersAtClosing` takes as `keptGoing`.
+  Map<String, KeepGoingChoice> get byStep => Map.unmodifiable(_byStep);
 }
 
 /// The saves that a part makes itself. The run screen implements it over

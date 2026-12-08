@@ -16,9 +16,13 @@ import '../run_row_parts.dart';
 /// is stored), the clock ([now]), and the alerts of the phone ([alerts]). It
 /// never derives a timer itself: it draws from [timed] with the functions of
 /// the timer model (lib/rules/timer_model.dart, exported by the
-/// repository's file), holds the diver's "keep going" as a
-/// `KeepGoingChoice` (`chooseKeepGoing`, `keptGoingFor`), names its alert
-/// by [RunRowView.number] of [RunPartContext.row] (`TimerAlert.slot`), saves
+/// repository's file without the functions that build or settle a timer
+/// from a row of the file), keeps the diver's "keep going" in
+/// [RunPartContext.keepGoing], never in a State of its own
+/// (`chooseKeepGoing`, then `keepGoing.choose`; `keptGoingFor` on
+/// `keepGoing.of`; `keepGoing.forget` at a new start), names its alert by
+/// [RunRowView.number] of [RunPartContext.row] (`TimerAlert.slot`; a row
+/// whose number is null gets no alert), saves
 /// only through [RunPartContext.writes] (`saveTimer`), never ticks the
 /// step, and draws [RunTimedView.judgements].
 class TimedStepPart extends StatelessWidget {

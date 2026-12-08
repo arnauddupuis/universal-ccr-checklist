@@ -66,6 +66,7 @@ void main() {
     writes: writes,
     numberField: _numberField,
     readOnly: false,
+    keepGoing: RunKeepGoing(),
   );
 
   test('the plain parts give no part: the run screen draws its fallback', () {
@@ -73,6 +74,7 @@ void main() {
     expect(parts.timer(part, row.timed!), isNull);
     expect(parts.worksheet(part, sheet), isNull);
     expect(writes.asked, isEmpty);
+    expect(part.keepGoing.byStep, isEmpty);
   });
 
   testWidgets('the timer and the worksheet parts draw nothing until task P '
@@ -88,6 +90,7 @@ void main() {
     );
     await _drawsNothing(tester, WorksheetPart(part: part, sheet: sheet));
     expect(writes.asked, isEmpty);
+    expect(part.keepGoing.byStep, isEmpty);
   });
 
   testWidgets('the closing stubs draw nothing and close nothing until task C '
