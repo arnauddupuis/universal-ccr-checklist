@@ -1,14 +1,18 @@
 // The seams of the run screen (task Z of the trip build): the slot of the
-// parts of M6 gives no part until they exist, the parts and the closing stubs
-// draw nothing, the plain alerts say that the phone will not alert and do
+// parts of M6 gives no part until they exist, the closing stubs draw
+// nothing, the plain alerts say that the phone will not alert and do
 // nothing, the clock gives the phone's time, and the route of a run is
 // compared by what it holds. INVENTED values only; no test here proves a
 // requirement: tasks S, P, A, C and G draw what these hold.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:universal_ccr_checklist/app.dart'
+    show applicationLocalizationsDelegates;
 import 'package:universal_ccr_checklist/core/time/clock.dart';
 import 'package:universal_ccr_checklist/data/repositories/runs_repository.dart';
+import 'package:universal_ccr_checklist/l10n/app_localizations.dart';
 import 'package:universal_ccr_checklist/navigation/route_arguments.dart';
+import 'package:universal_ccr_checklist/theme/app_theme.dart';
 import 'package:universal_ccr_checklist/ui/common/timer_alerts.dart';
 import 'package:universal_ccr_checklist/ui/common/write_outcome.dart';
 import 'package:universal_ccr_checklist/ui/run/parts/timed_step_part.dart';
@@ -77,18 +81,30 @@ void main() {
     expect(part.keepGoing.byStep, isEmpty);
   });
 
-  testWidgets('the timer and the worksheet parts draw nothing until task P '
-      'draws them', (tester) async {
-    await _drawsNothing(
-      tester,
+  // Task P draws the two parts (their tests: test/ui/run/parts/); what the
+  // seams still hold of them: drawn, they write nothing and choose nothing
+  // by themselves.
+  testWidgets('the timer and the worksheet parts, drawn, write nothing and '
+      'choose nothing by themselves', (tester) async {
+    for (final widget in [
       TimedStepPart(
         part: part,
         timed: row.timed!,
         now: systemNow,
         alerts: NoTimerAlerts(),
       ),
-    );
-    await _drawsNothing(tester, WorksheetPart(part: part, sheet: sheet));
+      WorksheetPart(part: part, sheet: sheet),
+    ]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppThemes.light,
+          localizationsDelegates: applicationLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: ListView(children: [widget])),
+        ),
+      );
+      await tester.pump();
+    }
     expect(writes.asked, isEmpty);
     expect(part.keepGoing.byStep, isEmpty);
   });

@@ -190,36 +190,49 @@ class _WorksheetPartState extends State<WorksheetPart> {
     required List<Widget> cells,
   }) {
     final border = BorderSide(color: Theme.of(context).colorScheme.outline);
-    return DecoratedBox(
-      key: key,
-      decoration: BoxDecoration(border: Border(bottom: border)),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: first,
-            child: Padding(padding: const EdgeInsets.all(4), child: head),
-          ),
-          Expanded(
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              controller: _scrolls.add(key),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final cell in cells)
-                    SizedBox(
-                      width: other,
-                      child: Padding(
-                        padding: const EdgeInsets.all(4),
-                        child: cell,
-                      ),
-                    ),
-                ],
+    // Each line, its head and each of its cells is a node of its own, read
+    // in the order drawn: the cell first, then its columns (rule R7.4 of
+    // docs/step-5/research/uiux.md).
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      child: DecoratedBox(
+        key: key,
+        decoration: BoxDecoration(border: Border(bottom: border)),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: first,
+              child: Semantics(
+                container: true,
+                child: Padding(padding: const EdgeInsets.all(4), child: head),
               ),
             ),
-          ),
-        ],
+            Expanded(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                controller: _scrolls.add(key),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final cell in cells)
+                      Semantics(
+                        container: true,
+                        child: SizedBox(
+                          width: other,
+                          child: Padding(
+                            padding: const EdgeInsets.all(4),
+                            child: cell,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -266,13 +279,21 @@ class _WorksheetPartState extends State<WorksheetPart> {
     final name = texts.worksheetCellName(position.position);
     final label = texts.worksheetFieldLabel(name, _label(context, column));
     final style = Theme.of(context).textTheme.bodyLarge;
-    Widget said(String text, String semantics, {Key? key}) => Text(
-      text,
-      key: key,
-      textAlign: TextAlign.end,
-      style: style,
-      semanticsLabel: semantics,
-    );
+    // An empty cell draws no text at all (nothing that could read as a 0),
+    // and says to a screen reader that it is empty.
+    Widget said(String text, String semantics, {Key? key}) => text.isEmpty
+        ? Semantics(
+            key: key,
+            label: semantics,
+            child: const SizedBox(width: double.infinity),
+          )
+        : Text(
+            text,
+            key: key,
+            textAlign: TextAlign.end,
+            style: style,
+            semanticsLabel: semantics,
+          );
     switch (cell) {
       case RunWorksheetTyped(:final slot, :final atThisRow):
         if (!_takesValues(position) || slot.target == null) {

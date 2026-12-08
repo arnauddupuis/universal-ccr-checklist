@@ -487,16 +487,14 @@ final class FixtureNumberField {
       value: stored,
       readOnly: request.readOnly,
       textField: true,
-      child: SizedBox(
-        height: 64,
-        child: Text(
-          stored,
-          key: Key(
-            'field:${request.slot.target?.valueKey}:'
-            '${request.slot.position?.position}:'
-            '${request.readOnly ? 'readOnly' : 'input'}',
-          ),
+      child: ConstrainedBox(
+        key: Key(
+          'field:${request.slot.target?.valueKey}:'
+          '${request.slot.position?.position}:'
+          '${request.readOnly ? 'readOnly' : 'input'}',
         ),
+        constraints: const BoxConstraints(minHeight: 64, minWidth: 48),
+        child: stored.isEmpty ? null : Text(stored),
       ),
     );
   }
