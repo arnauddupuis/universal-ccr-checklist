@@ -368,70 +368,76 @@ class RecordHead extends StatelessWidget {
         ),
       ),
     );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        MergeSemantics(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ExcludeSemantics(
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.only(end: 8, top: 2),
-                  child: Icon(
-                    aborted ? Icons.do_not_disturb_on_outlined : Icons.task_alt,
-                    color: theme.colorScheme.onSurface,
-                  ),
-                ),
-              ),
-              Expanded(
-                child: Text(
-                  outcomeText(texts, head.state),
-                  key: const Key('recordOutcome'),
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    color: theme.colorScheme.onSurface,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        if (aborted)
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
           MergeSemantics(
-            child: Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(
-                switch (head.abortReason) {
-                  final String reason when reason.isNotEmpty =>
-                    texts.historyAbortReason(reason),
-                  _ => texts.historyNoAbortReason,
-                },
-                key: const Key('recordAbortReason'),
-                style: style,
-              ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ExcludeSemantics(
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 8, top: 2),
+                    child: Icon(
+                      aborted
+                          ? Icons.do_not_disturb_on_outlined
+                          : Icons.task_alt,
+                      color: theme.colorScheme.onSurface,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: Text(
+                    outcomeText(texts, head.state),
+                    key: const Key('recordOutcome'),
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      color: theme.colorScheme.onSurface,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-        line(
-          texts.historyDateLabel,
-          dateTimeText(texts, head),
-          key: const Key('recordDate'),
-        ),
-        line(texts.historyUnitLabel, head.unitName),
-        if (readable) ...[
+          if (aborted)
+            MergeSemantics(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  switch (head.abortReason) {
+                    final String reason when reason.isNotEmpty =>
+                      texts.historyAbortReason(reason),
+                    _ => texts.historyNoAbortReason,
+                  },
+                  key: const Key('recordAbortReason'),
+                  style: style,
+                ),
+              ),
+            ),
           line(
-            texts.historyDiverLabel,
-            diverName,
-            key: const Key('recordDiver'),
+            texts.historyDateLabel,
+            dateTimeText(texts, head),
+            key: const Key('recordDate'),
           ),
-          line(
-            texts.historyLocationLabel,
-            location,
-            key: const Key('recordLocation'),
-          ),
-          line(texts.historyBuddyLabel, buddy, key: const Key('recordBuddy')),
+          line(texts.historyUnitLabel, head.unitName),
+          if (readable) ...[
+            line(
+              texts.historyDiverLabel,
+              diverName,
+              key: const Key('recordDiver'),
+            ),
+            line(
+              texts.historyLocationLabel,
+              location,
+              key: const Key('recordLocation'),
+            ),
+            line(texts.historyBuddyLabel, buddy, key: const Key('recordBuddy')),
+          ],
         ],
-      ],
+      ),
     );
   }
 }
