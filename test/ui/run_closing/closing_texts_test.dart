@@ -96,7 +96,9 @@ final List<(String, String, String, String)> _texts = [
     'TX17',
     _en.closingAbortReason,
     'Shown: the reason field of the second confirmation of the control that '
-        'aborts (Q18); the reason is optional (REQUIREMENTS.md, line 173)',
+        'aborts (Q18); also on the screen opened by the button "Aborted / Do '
+        'not dive" of the final confirmation (TX7) (Q23); the reason is '
+        'optional (REQUIREMENTS.md, line 173)',
   ),
   (
     'closingAbortConfirm',
@@ -115,6 +117,19 @@ final List<(String, String, String, String)> _texts = [
   ),
 ];
 
+/// The "Shown" line of the section "### Text [tx]" of the sheet [sheet],
+/// without its leading "- ".
+String _shownLine(String sheet, String tx) {
+  final lines = sheet.split('\n');
+  final at = lines.indexOf('### Text $tx');
+  expect(at, isNot(-1), reason: 'the section of $tx on the sheet');
+  for (final line in lines.skip(at + 1)) {
+    if (line.startsWith('### ')) break;
+    if (line.startsWith('- Shown: ')) return line.substring(2);
+  }
+  fail('no "Shown" line in the section of $tx');
+}
+
 void main() {
   final shipped = _shipped();
   final arb = _arb();
@@ -126,8 +141,10 @@ void main() {
       expect(text, isNotNull, reason: tx);
       expect(arb[key], text);
       expect(english, text);
-      // The "Shown" line quoted here is on the sheet.
-      expect(sheet.replaceAll('\n', ' '), contains(shown.substring(7, 60)));
+      // The "Shown" line quoted here is, whole, in the "Shown" line of the
+      // section of the same text on the sheet (the review of task C,
+      // domain, "Should" 3: characters 7 to 60 alone let a clause drop).
+      expect(_shownLine(sheet, tx), contains(shown));
     });
   }
 
