@@ -1,7 +1,7 @@
 // The device test of the gate of milestone M5 for the saving of a run
 // (REQUIREMENTS.md, "Execute a checklist": "every time a field is changed,
 // we need to save the current state of the checklist"; map of M5, C.2,
-// "Tests"; its requirement is named here once wave 3 runs it): what is
+// "Tests"; CHK-07 of docs/step-5/requirements-coverage.md): what is
 // typed on the screen of a run is on the phone after the application is
 // killed, with nothing else done.
 //
@@ -24,26 +24,18 @@
 //   screen shows the tick, the location and the percent as typed.
 // Each phase prints ONE line that starts with "SAVE AND KILL:".
 //
-// WAITING FOR WAVE 3. The two phases need the runs repository, which task R
-// writes in the same wave as the run screen, and the join of the two (task
-// G: `runsSourceOf` of lib/ui/run/run_access.dart gives `data.runs`). Until
-// then a phase fails at once, saying so: it is not run in tools/check.sh,
-// which gives no phase.
-//
-// - No phase (tools/check.sh, on the Linux target): the application started
-//   on temporary folders opens the screen of a run through its route, and
-//   the test asserts what the start-up gives TODAY, as present behaviour:
-//   the data of the application gives no runs repository to the screen,
-//   which says that the checklist could not be read, keeps the screen of
-//   the phone as it is, and logs it once. When wave 3 joins the
-//   repository, this assertion fails, and the sequence of the phases runs
-//   here on temporary folders instead.
+// - No phase (tools/check.sh, on the Linux target): the same two phases
+//   run one after the other on temporary folders, the application stopped
+//   in between (its data closed, the way a kill leaves the file: every
+//   save is a transaction of its own, decision D34) and started again on
+//   the same folders. A real kill is only on a device.
 import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:universal_ccr_checklist/core/errors/error_handlers.dart';
 import 'package:universal_ccr_checklist/data/db/local_database.dart' as db;
 import 'package:universal_ccr_checklist/data/format/format_model.dart';
 import 'package:universal_ccr_checklist/data/repositories/runs_repository.dart';
@@ -55,7 +47,6 @@ import 'package:universal_ccr_checklist/startup/database_location.dart';
 import 'package:universal_ccr_checklist/startup/log_directory.dart';
 import 'package:universal_ccr_checklist/startup/start_up.dart';
 import 'package:universal_ccr_checklist/ui/home/home_screen.dart';
-import 'package:universal_ccr_checklist/ui/run/run_access.dart';
 import 'package:universal_ccr_checklist/ui/run/run_fields.dart';
 import 'package:universal_ccr_checklist/ui/run/run_screen.dart';
 
@@ -140,17 +131,8 @@ Future<void> _openRun(WidgetTester tester, int runId) async {
   expect(find.byType(RunScreen), findsOneWidget);
 }
 
-/// The runs repository of [started], or a failure that says what waits.
-Future<RunsRepository> _runs(StartedApplication started) async {
-  try {
-    return await runsSourceOf(started.data)();
-  } on RunsNotReachable {
-    fail(
-      'SAVE AND KILL: waiting for wave 3: the data of the application gives '
-      'no runs repository to the run screen yet (lib/ui/run/run_access.dart)',
-    );
-  }
-}
+/// The runs repository of [started], the one the run screen reaches.
+Future<RunsRepository> _runs(StartedApplication started) => started.data.runs();
 
 /// The text field of the number field of the value [valueKey].
 Finder _numberField(String valueKey) => find.descendant(
@@ -236,25 +218,43 @@ Future<void> _read(WidgetTester tester, StartedApplication started) async {
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  tearDown(() => ErrorHandlers.installed?.restore());
 
   if (_phase.isEmpty) {
-    testWidgets('present behaviour, not decided: until wave 3 joins the '
-        'runs repository, the screen of a run on the data of the start-up '
-        'says that the checklist could not be read', (tester) async {
+    testWidgets('CHK-07, "every time a field is changed, we need to save the '
+        'current state of the checklist" (the part that the Linux target '
+        'holds: the two phases on temporary folders, what is typed on the '
+        'screen of a run read back after the application is stopped and '
+        'started again; the kill itself is the device run)', (tester) async {
       final root = await Directory.systemTemp.createTemp('save-and-kill-');
       addTearDown(() => root.delete(recursive: true));
-      final started = await _start(
-        tester,
-        location: _Folders(root),
-        logs: _Logs(Directory('${root.path}/logs')),
-        settings: InMemorySettingsStore(),
-      );
-      expect(started.data, isNot(isA<RunsData>()));
-      await _openRun(tester, 1);
-      final texts = lookupAppLocalizations(const Locale('en'));
-      expect(find.text(texts.runReadFailed), findsOneWidget);
-      await tester.pumpWidget(const SizedBox.shrink());
-      await started.data.close();
+      final settings = InMemorySettingsStore();
+      for (final phase in _devicePhases) {
+        final started = await _start(
+          tester,
+          location: _Folders(root),
+          logs: _Logs(Directory('${root.path}/logs')),
+          settings: settings,
+        );
+        try {
+          switch (phase) {
+            case 'write':
+              await _write(tester, started);
+            case 'read':
+              await _read(tester, started);
+          }
+        } finally {
+          await tester.pumpWidget(const SizedBox.shrink());
+          await started.timerAlerts.stop();
+          await started.touches.stop();
+          await started.reminders.stop();
+          await started.data.close();
+          // The handlers of this start go, so that the next phase can start
+          // the application again and a failure reaches the test framework
+          // (StartedApplication.handlers).
+          started.handlers.restore();
+        }
+      }
     });
     return;
   }

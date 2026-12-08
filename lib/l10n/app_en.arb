@@ -2309,6 +2309,14 @@
   "@runTitle": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (a). The title of the screen of a checklist when the title of its list cannot be read. The anchor of task S: its keys go directly after this one."
   },
+  "runUnitsSettingNotChosen": "Choose Metric or Imperial in the settings before you enter this value.",
+  "@runUnitsSettingNotChosen": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Under a depth or a weight field of a checklist started before the Metric or Imperial setting was chosen (REQUIREMENTS.md gives no default: \"Units: a setting, Metric or Imperial.\"): the value cannot be kept as a number until the setting is chosen (decision D65 (f)). Shown in place of \"Unit not decided yet\". Task G of the trip build."
+  },
+  "runOpenSettings": "Open the settings",
+  "@runOpenSettings": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The button under that sentence: opens the settings, where Metric or Imperial is chosen (decision D65 (f)). Task G of the trip build."
+  },
   "runLoading": "Opening the checklist…",
   "@runLoading": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (a). Said while the screen of a checklist reads it for the first time."

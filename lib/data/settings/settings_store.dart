@@ -48,7 +48,13 @@ enum SettingKey {
   /// that the notice does not come back after a change of language
   /// (decision D40 (m)). Which languages show it is held beside its text
   /// (decision D43 (g)).
-  translationNoticeDismissed('notice.translationDismissed');
+  translationNoticeDismissed('notice.translationDismissed'),
+
+  /// The row of the run in progress that the diver changed last, a text
+  /// `"<runId>:<rowKey>"`: the run screen reopens there (REQUIREMENTS.md:
+  /// "it reopens where it was left"; map of M5, C.2, item 9). Absent when
+  /// no run was changed.
+  runLastChangedRow('run.lastChangedRow');
 
   const SettingKey(this.storageName);
 

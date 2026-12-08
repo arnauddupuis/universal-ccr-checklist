@@ -1604,6 +1604,14 @@
   "@runTitle": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
+  "runUnitsSettingNotChosen": "Wybierz w ustawieniach jednostki metryczne lub imperialne, zanim wpiszesz tę wartość.",
+  "@runUnitsSettingNotChosen": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runOpenSettings": "Otwórz ustawienia",
+  "@runOpenSettings": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
   "runLoading": "Otwieranie listy…",
   "@runLoading": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."

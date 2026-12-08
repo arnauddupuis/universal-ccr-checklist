@@ -1,0 +1,181 @@
+// The views of a run of the SHIPPED Sidewinder list as the REAL runs
+// repository gives them (task G of the trip build: the screen cases of the
+// timers and of the worksheet, docs/step-7/reviews/m5/trip-build-plan.md,
+// wave 3, G): a database file in a temporary folder, seeded from the files
+// of assets/checklists/ (test/data/repositories/runs_repository_support.dart),
+// a run started on it, its timers and its worksheet readings saved through
+// the repository, and the view read back. The screen cases then hand those
+// views to the screen through the fake runs repository (a case cannot hold
+// a database open across its frames), so what a case draws is what the
+// repository gave: its rows, its timers, its worksheet table and its
+// judgement. Built once per test process, then kept: the views are plain
+// values.
+//
+// No domain value is typed here: every duration is the timer's of the view,
+// every unit the column's. TEST FIXTURES, INVENTED: the instants (from the
+// clock of the screen cases), the millivolt readings, and what the
+// repository's fixture names as invented (the unit, its cells, the day).
+import 'package:flutter_test/flutter_test.dart';
+import 'package:universal_ccr_checklist/data/repositories/runs_repository.dart';
+
+import '../../data/repositories/runs_repository_support.dart';
+import '../screen_cases/screen_case.dart' show screenCaseNow;
+
+/// The states of the timers and of the worksheet that the cases show.
+enum RealRunState {
+  /// No timer run; no reading typed.
+  ready,
+
+  /// The three timers running; every reading of the first and the third
+  /// column typed (the second column then shows its dash and its line).
+  running,
+
+  /// The three timers at their end, recorded; one reading half typed.
+  reached,
+
+  /// The three timers stopped before their end, with what the rules say
+  /// of it; one reading of oxygen far below the others (the linearity
+  /// with its warning).
+  stoppedShort,
+}
+
+/// TEST FIXTURE, INVENTED: a reading in air.
+final ExactDecimal _air = ExactDecimal.parse('10.5');
+
+/// TEST FIXTURE, INVENTED: a reading in oxygen close to the others.
+final ExactDecimal _oxygen = ExactDecimal.parse('47.2');
+
+/// TEST FIXTURE, INVENTED: a reading in oxygen far below the others.
+final ExactDecimal _oxygenLow = ExactDecimal.parse('21.3');
+
+/// TEST FIXTURE, INVENTED: a reading half typed.
+const String _halfTyped = '9,';
+
+Map<RealRunState, RunRead>? _kept;
+
+/// The run of each [RealRunState], as the real repository reads it.
+Future<Map<RealRunState, RunRead>> realSidewinderReads(
+  WidgetTester tester,
+) async {
+  final kept = _kept;
+  if (kept != null) return kept;
+  final reads = (await tester.runAsync(_build))!;
+  return _kept = reads;
+}
+
+Future<Map<RealRunState, RunRead>> _build() async {
+  final fx = await RunsFixture.open();
+  final now = screenCaseNow();
+  final reads = <RealRunState, RunRead>{};
+  for (final state in RealRunState.values) {
+    final id = await fx.start();
+    var view = await fx.view(id);
+    for (final key in [r35, r37, r46]) {
+      final timer = rowOf(view, key).timed!.timer as TimedRow;
+      final TimerRecord? record = switch (state) {
+        RealRunState.ready => null,
+        // Started a second ago.
+        RealRunState.running => startTimer(
+          timer,
+          TimerRecord.none,
+          now.subtract(const Duration(seconds: 1)),
+        ),
+        // Started twice its duration ago, its end written.
+        RealRunState.reached => settleTimer(
+          timer,
+          startTimer(timer, TimerRecord.none, now.subtract(timer.length * 2))!,
+          now,
+        ),
+        // Started its duration ago, stopped half way.
+        RealRunState.stoppedShort => stopTimer(
+          timer,
+          startTimer(timer, TimerRecord.none, now.subtract(timer.length))!,
+          now.subtract(timer.length ~/ 2),
+        ),
+      };
+      if (record == null) continue;
+      expect(
+        await fx.runs.saveTimer(
+          id,
+          key,
+          startedAt: record.startedAt!,
+          held: record.held,
+        ),
+        const Saved(),
+      );
+    }
+    // A reading [number], or a text [typing] that is not yet a number.
+    Future<void> type(
+      String rowKey,
+      String column,
+      int p,
+      ExactDecimal? number, {
+      String? typing,
+    }) async {
+      final sheet = sheetOf(view, rowKey, w1);
+      final spec = sheet.columns.singleWhere((c) => c.columnId == column).spec;
+      expect(
+        await fx.runs.saveNumber(
+          id,
+          typedSlot(sheet, column, p).target!,
+          number: number,
+          typedText: typing,
+          typedIn: spec.unit,
+        ),
+        const Saved(),
+      );
+    }
+
+    for (var p = 1; p <= fx.cells.length; p++) {
+      switch (state) {
+        case RealRunState.ready:
+          break;
+        case RealRunState.running:
+          await type(r11, c1, p, _air);
+          await type(r42, c3, p, _oxygen);
+        case RealRunState.reached:
+          // Half typed at the second position: a text that is not yet a
+          // number (decision D61 (b)).
+          if (p == 2) {
+            await type(r11, c1, p, null, typing: _halfTyped);
+          } else {
+            await type(r11, c1, p, _air);
+          }
+        case RealRunState.stoppedShort:
+          await type(r11, c1, p, _air);
+          await type(r42, c3, p, p == fx.cells.length ? _oxygenLow : _oxygen);
+      }
+    }
+    view = await fx.view(id);
+    _expectShape(state, view);
+    reads[state] = RunOpened(view);
+    expect(await fx.runs.cancel(id), const RunCancelled());
+  }
+  return reads;
+}
+
+/// The view of [state] holds what its case is meant to show, as the
+/// repository judged it.
+void _expectShape(RealRunState state, RunView view) {
+  final onOxygen = [
+    for (final w in warningsOf(view))
+      if (w.place.valueKey == c3 || w.place.valueKey == c4) w,
+  ];
+  final timerWarnings = [
+    for (final key in [r35, r37, r46]) ...rowOf(view, key).timed!.judgements,
+  ];
+  switch (state) {
+    case RealRunState.ready:
+      expect(timerWarnings, isEmpty);
+      for (final key in [r35, r37, r46]) {
+        expect(rowOf(view, key).timed!.record, TimerRecord.none);
+      }
+    case RealRunState.running:
+      expect(onOxygen, isEmpty, reason: 'readings close to each other');
+    case RealRunState.reached:
+      expect(timerWarnings, isEmpty, reason: 'every end reached');
+    case RealRunState.stoppedShort:
+      expect(timerWarnings, isNotEmpty, reason: 'stopped before the end');
+      expect(onOxygen, isNotEmpty, reason: 'the linearity is judged');
+  }
+}

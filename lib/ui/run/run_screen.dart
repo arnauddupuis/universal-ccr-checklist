@@ -5,17 +5,21 @@ import 'package:provider/provider.dart';
 
 import '../../core/dates/app_day.dart';
 import '../../core/log/app_log.dart';
+import '../../core/time/clock.dart';
 import '../../data/repositories/runs_repository.dart';
 import '../../l10n/app_localizations.dart';
 import '../../platform/screen_awake/screen_awake.dart';
+import '../common/decimal_mark.dart';
 import '../common/localized_text.dart';
 import '../common/reading_body.dart';
 import '../common/reading_view_model.dart';
 import '../common/screen_bar.dart';
+import '../common/timer_alerts.dart';
 import '../run_closing/complete_button.dart';
 import '../run_closing/run_closing_menu.dart';
-import 'run_access.dart';
+import 'parts/part_texts.dart' show durationWords;
 import 'run_fields.dart';
+import 'run_join.dart';
 import 'run_places.dart';
 import 'run_row_parts.dart';
 import 'run_rows.dart';
@@ -39,14 +43,36 @@ import 'run_write_queue.dart';
 ///   changed last ([RunPlaces]), else at the first step not answered (map
 ///   of M5, C.2, item 9).
 /// - It keeps the screen of the phone on while it shows a run in progress
-///   and is the screen on top, sets it again when the application comes
-///   back to the foreground, and lets it sleep when it is left (PLAT-10).
+///   and is drawn: the screen on top, or under a dialog, a sheet or a date
+///   picker that the run opens (decision D65 (g)); it sets it again when
+///   the application comes back to the foreground, and lets it sleep when
+///   it is left, closed, or covered by a page (PLAT-10; D62 (e)).
 /// - A screen put on top of it (a touch on a notification: decision D62
 ///   (e)) leaves it as it is: its state, its queue and the field that had
 ///   the focus stay under it.
 /// - The draft notice is NOT shown at the top of a running checklist
 ///   (docs/HANDOFF.md, "The sheet of the application's texts"; plan of the
 ///   trip build, section 1, point 10).
+/// - The timers (task G, [RunTimersJoin]): when the screen opens and when
+///   the application comes back to the front, the timers whose end passed
+///   while the screen was away are written at their end, and the alert of
+///   each timer still running is asked of the phone again; a screen put on
+///   top and taken off is not a return, and settles nothing. Before a
+///   closing, the writes end and the timers still running are stopped
+///   ([RunTimersJoin.beforeClosing]).
+/// - ONE screen per run: [ShownRunScreens] lets `RunRoutes.openRun` bring
+///   this screen back on top, with the row asked in view, in place of a
+///   second screen with a second queue (decision D65 (d)).
+///
+/// THE LIST IS NOT LAZY, and the join counts on it: every row and every
+/// part is built and stays mounted while the screen is shown, so the part
+/// of a timed row is always there to follow its timer, write its end the
+/// moment it comes and show it (`TimedStepPart`). A lazy list (a
+/// `ListView.builder`, slivers) would drop the part of a row scrolled out
+/// of view: the join would then have to follow the running timers itself,
+/// write their ends while their rows are off screen and show them with
+/// `TimerAlerts.showNow` (docs/step-7/reviews/m5/wave-2-review-p.md, "FOR
+/// THE NEXT WAVE").
 class RunScreen extends StatefulWidget {
   /// The screen of the run [runId].
   const RunScreen({
@@ -57,6 +83,8 @@ class RunScreen extends StatefulWidget {
     this.parts = const PlainRunRowParts(),
     this.awake = const ChannelScreenAwake(),
     this.places,
+    this.alerts,
+    this.now = systemNow,
   });
 
   /// The run.
@@ -68,23 +96,72 @@ class RunScreen extends StatefulWidget {
   /// The row to bring into view when the screen opens, or null.
   final String? focusStepKey;
 
-  /// The parts of the timers and of the worksheets ([PlainRunRowParts]
-  /// until task G changes the route).
+  /// The parts of the timers and of the worksheets: the route gives the
+  /// parts of milestone M6 (`M6RunRowParts`); [PlainRunRowParts], the
+  /// fallback of every row, when none is given.
   final RunRowParts parts;
 
   /// The screen of the phone.
   final ScreenAwake awake;
 
-  /// Where the run was left; the memory of the process when null.
+  /// Where the run was left: the route gives the places kept in the
+  /// settings of the phone ([SettingsRunPlaces]), found again after the
+  /// application was stopped; a place in the memory of this screen only
+  /// ([MemoryRunPlaces]) when null.
   final RunPlaces? places;
+
+  /// The alerts of the phone at the end of a timer: the route gives those
+  /// of the frame (`TimerAlerts`), the same as its parts; none
+  /// ([NoTimerAlerts]) when null.
+  final TimerAlerts? alerts;
+
+  /// The clock of the timers: the clock of the phone, or a test's.
+  final Now now;
 
   @override
   State<RunScreen> createState() => _RunScreenState();
 }
 
+/// The screens of runs that are shown, by run: what lets
+/// `RunRoutes.openRun` bring the screen of a run back on top in place of
+/// pushing a second one (decision D65 (d)). A screen is held from the
+/// moment its route is known until it is disposed, or until it finds its
+/// run gone: the identifier of a run is used again after a cancel (decision
+/// D65 (d)), and the screen of a run gone never stands for the next run.
+abstract final class ShownRunScreens {
+  static final Map<int, _RunScreenState> _shown = {};
+
+  /// When a screen of the run [runId] is in [navigator], removes every
+  /// route above it, brings [focusStepKey] into view on it when given, and
+  /// returns true: that SAME screen, with its state, its queue of writes
+  /// and its holder of the "keep going" choices, is on top again. Returns
+  /// false, changing nothing, when no screen of that run is there.
+  static bool bringBack(
+    NavigatorState navigator,
+    int runId, {
+    String? focusStepKey,
+  }) {
+    final state = _shown[runId];
+    final route = state?._route;
+    if (state == null ||
+        !state.mounted ||
+        route == null ||
+        !route.isActive ||
+        route.navigator != navigator) {
+      return false;
+    }
+    if (!route.isCurrent) navigator.popUntil((r) => r == route);
+    if (focusStepKey != null) state._bringIntoView(focusStepKey);
+    return true;
+  }
+}
+
 class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
   late final RunViewModel _model;
   late final RunWriteQueue _queue;
+  late final RunTimersJoin _join;
+  late final TimerAlerts _alerts = widget.alerts ?? NoTimerAlerts();
+  late final AppLog _log;
 
   /// The ONE holder of the "keep going" choices of this screen of a run,
   /// passed in the context of every part (decision D64 (c)).
@@ -92,7 +169,7 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
   final Map<String, GlobalKey> _rowKeys = {};
   final ScrollController _scroll = ScrollController();
 
-  RunPlaces get _places => widget.places ?? MemoryRunPlaces.ofProcess;
+  late final RunPlaces _places = widget.places ?? MemoryRunPlaces();
 
   bool _placed = false;
   String? _lastChanged;
@@ -103,17 +180,36 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
   bool _foreground = true;
   bool _onTop = true;
 
+  /// The route of this screen, once known.
+  ModalRoute<Object?>? _route;
+
+  /// Whether the timers were settled on the first read of the run.
+  bool _settledOnOpen = false;
+
+  /// Whether the application went to the background (hidden or paused)
+  /// since the timers were last settled: its return to the front settles
+  /// them again.
+  bool _away = false;
+
   @override
   void initState() {
     super.initState();
-    final log = context.read<AppLog>();
+    _log = context.read<AppLog>();
     _model = RunViewModel(
       runs: widget.runs,
       runId: widget.runId,
       day: context.read<AppDay>(),
-      log: log,
+      log: _log,
     )..addListener(_modelChanged);
-    _queue = RunWriteQueue(runs: widget.runs, runId: widget.runId, log: log);
+    _queue = RunWriteQueue(runs: widget.runs, runId: widget.runId, log: _log);
+    _join = RunTimersJoin(
+      runs: widget.runs,
+      runId: widget.runId,
+      queue: _queue,
+      keepGoing: _keepGoing,
+      alerts: _alerts,
+      now: widget.now,
+    );
     WidgetsBinding.instance.addObserver(this);
     unawaited(_model.start());
     unawaited(_readPlace());
@@ -131,15 +227,168 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
   void _modelChanged() {
     setState(() {});
     _applyAwake();
+    switch (_model.state) {
+      case ScreenReady(data: RunOpened(:final view)):
+        if (!_settledOnOpen) {
+          _settledOnOpen = true;
+          unawaited(_settle(view));
+        }
+      case ScreenGone() || ScreenReady(data: RunGone()):
+        // The run is gone: its identifier may be given to the next run.
+        _forget();
+        _forgetPlace();
+      case _:
+    }
+    if (_closed(_model.state)) _forgetPlace();
+  }
+
+  /// Whether [state] shows the run closed (completed or aborted).
+  static bool _closed(ScreenState<RunRead> state) => switch (state) {
+    ScreenReady(data: RunOpened(:final view)) =>
+      view.head.state != RunState.inProgress,
+    ScreenReady(data: RunUnreadable(:final head)) =>
+      head.state != RunState.inProgress,
+    _ => false,
+  };
+
+  /// Forgets the place where the run was left, once: the run is closed or
+  /// gone, and the next run may take its identifier (decision D65 (d)).
+  void _forgetPlace() {
+    if (_placeForgotten) return;
+    _placeForgotten = true;
+    unawaited(_places.forget(widget.runId));
+  }
+
+  /// Whether [_forgetPlace] ran.
+  bool _placeForgotten = false;
+
+  /// When the screen is left: the run is read once more, and its place is
+  /// forgotten when it is closed or gone (a closing, then the screen left,
+  /// before any read of the screen saw the closing). Nobody waits for it.
+  static Future<void> _forgetPlaceIfClosed(
+    RunsSource runs,
+    RunPlaces places,
+    int runId,
+  ) async {
+    try {
+      final read = await (await runs()).run(runId);
+      final closed = switch (read) {
+        RunOpened(:final view) => view.head.state != RunState.inProgress,
+        RunUnreadable(:final head) => head.state != RunState.inProgress,
+        RunGone() => true,
+      };
+      if (closed) await places.forget(runId);
+    } on Object {
+      // The data could not be read: the place stays. A place is only where
+      // the screen opens; the run screen forgets it at its next read of the
+      // run closed or gone.
+    }
+  }
+
+  /// Settles the timers of [view], the view just read (on open).
+  Future<void> _settle(RunView view) async {
+    try {
+      await _join.settle(view, _alertOf);
+    } on Object catch (error, stackTrace) {
+      _log.log(
+        LogLevel.error,
+        _settleFailure,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+  }
+
+  /// Back to the front: the writes asked end, the run is read again, and
+  /// its timers are settled on that read.
+  Future<void> _settleAgain() async {
+    try {
+      await _queue.drained;
+      final read = await (await widget.runs()).run(widget.runId);
+      if (!mounted) return;
+      if (read case RunOpened(:final view)) {
+        await _join.settle(view, _alertOf);
+      }
+    } on Object catch (error, stackTrace) {
+      _log.log(
+        LogLevel.error,
+        _settleFailure,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+  }
+
+  /// The fixed sentence that the log gets when the timers could not be
+  /// settled (the alerts of the phone, or the read of the run, failed).
+  static const String _settleFailure =
+      'The timers of a checklist could not be settled';
+
+  /// The alert of the end of the timer [timer] of [row], at [endsAt]: with
+  /// the texts that the part of the row schedules with (decision D65 (j):
+  /// `timerEndTitle`, `timerEndBody` with `durationWords`), so that one end
+  /// never has two wordings; null once the screen is gone. The slot is the
+  /// number of the row, given by the view (`TimerAlert.slot`).
+  TimerAlert? _alertOf(RunRowView row, TimedRow timer, DateTime endsAt) {
+    final number = row.number;
+    if (!mounted || number == null) return null;
+    final texts = AppLocalizations.of(context);
+    return TimerAlert(
+      slot: number,
+      endsAt: endsAt,
+      title: texts.timerEndTitle,
+      body: texts.timerEndBody(
+        number,
+        durationWords(
+          texts,
+          timer.duration.number,
+          timer.duration.unit,
+          phoneDecimalMark(context),
+        ),
+      ),
+    );
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // A screen put on top of this one, or taken off: the route tells its
-    // dependents (`ModalRoute.isCurrentOf`).
-    _onTop = ModalRoute.isCurrentOf(context) ?? true;
+    // A route put on top of this one, or taken off. Taken off, it is NOT a
+    // return of the application to the front: nothing is settled.
+    //
+    // What the run opens above itself (the sheet of the other answers, the
+    // date picker, the dialogs of the closing) leaves the screen of the run
+    // drawn under it, and the phone keeps it on (decision D65 (g)); a page
+    // put on top COVERS it, once its transition has ended, and the phone
+    // may sleep (decision D62 (e)). The overlay of the navigator says which:
+    // a route covered by a page is offstage, and its tickers are off
+    // (`TickerMode`); under a dialog or a sheet it is still drawn, and they
+    // are on.
+    final route = ModalRoute.of(context);
+    _onTop = TickerMode.valuesOf(context).enabled && (route?.isActive ?? true);
+    if (route != _route) {
+      _route = route;
+      if (route != null && _model.state is! ScreenGone) {
+        ShownRunScreens._shown[widget.runId] = this;
+      }
+    }
     _applyAwake();
+  }
+
+  /// This screen no longer stands for its run in [ShownRunScreens].
+  void _forget() {
+    if (ShownRunScreens._shown[widget.runId] == this) {
+      ShownRunScreens._shown.remove(widget.runId);
+    }
+  }
+
+  /// Brings the row [key] into view, after the next frame.
+  void _bringIntoView(String key) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final row = _rowKeys[key]?.currentContext;
+      if (row == null || !row.mounted) return;
+      unawaited(Scrollable.ensureVisible(row));
+    });
+    WidgetsBinding.instance.scheduleFrame();
   }
 
   @override
@@ -152,11 +401,24 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
         state == AppLifecycleState.resumed ||
         state == AppLifecycleState.inactive;
     _applyAwake();
+    switch (state) {
+      case AppLifecycleState.hidden ||
+          AppLifecycleState.paused ||
+          AppLifecycleState.detached:
+        _away = true;
+      case AppLifecycleState.resumed when _away:
+        // The return of the application to the front: once per return.
+        _away = false;
+        if (_settledOnOpen) unawaited(_settleAgain());
+      case AppLifecycleState.resumed || AppLifecycleState.inactive:
+    }
   }
 
-  /// Keeps the screen on only while a run in progress is the screen on top
-  /// and the application is in the foreground (PLAT-10); asks again when it
-  /// comes back to the foreground (rule R6.3).
+  /// Keeps the screen on only while a run in progress is drawn, as the
+  /// screen on top or under a dialog, a sheet or a date picker (decision
+  /// D65 (g)), never under a page, and the application is in the foreground
+  /// (PLAT-10); asks again when it comes back to the foreground (rule
+  /// R6.3).
   void _applyAwake() {
     final head = switch (_model.state) {
       ScreenReady(data: RunOpened(:final view)) => view.head,
@@ -178,6 +440,10 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _forget();
+    if (!_placeForgotten) {
+      unawaited(_forgetPlaceIfClosed(widget.runs, _places, widget.runId));
+    }
     WidgetsBinding.instance.removeObserver(this);
     if (_keptOn) unawaited(widget.awake.release());
     _model
@@ -230,10 +496,6 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
     };
     final inProgress = head?.state == RunState.inProgress;
     final title = head?.listTitle;
-    final view = switch (read) {
-      RunOpened(:final view) => view,
-      _ => null,
-    };
     return Scaffold(
       appBar: ScreenBar(
         title: switch (title) {
@@ -241,8 +503,11 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
           _ => texts.runTitle,
         },
         titleKey: const Key('runTitle'),
+        // The progress is drawn under the bar, not in it: at the largest
+        // text size, beside the back button and the menu of the closing,
+        // it left the title of a real list a few letters per line (task G
+        // of the trip build, the screen cases of the shipped Sidewinder).
         actions: [
-          if (view != null) RunProgress(view: view),
           if (inProgress)
             RunClosingMenu(runId: widget.runId, beforeClosing: _beforeClosing),
         ],
@@ -262,9 +527,11 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
     );
   }
 
-  /// What the screen does before a closing: the writes asked so far end
-  /// first. Task G adds the timers (`stepTimersAtClosing`).
-  Future<void> _beforeClosing() => _queue.drained;
+  /// What the screen does before a closing ([RunTimersJoin.beforeClosing]):
+  /// the writes asked so far end first, then every timer still running is
+  /// stopped with the "keep going" choices of this screen and saved; it
+  /// completes with an error when one of those saves is not kept.
+  Future<void> _beforeClosing() => _join.beforeClosing();
 
   Widget _unreadable(BuildContext context, RunHead head) {
     final texts = AppLocalizations.of(context);
@@ -296,7 +563,7 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
       key: _keyOf(row.key),
       child: RunRow(rows: rows, row: row),
     );
-    return SingleChildScrollView(
+    final list = SingleChildScrollView(
       key: const Key('runList'),
       controller: _scroll,
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
@@ -355,6 +622,19 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
         ],
       ),
     );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 8, 0),
+          child: Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: RunProgress(view: view),
+          ),
+        ),
+        Expanded(child: list),
+      ],
+    );
   }
 }
 
@@ -363,7 +643,7 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
 /// `<model>.<id>`).
 const String runNotesKey = 'run.notes';
 
-/// The progress of a run in the bar: the steps answered (passed, failed or
+/// The progress of a run, under the bar: the steps answered (passed, failed or
 /// skipped) of the steps of the run, "n / N" (rule R3.4 of
 /// docs/step-5/research/uiux.md). The view holds only the rows that apply
 /// to the unit (decision D61 (g)), so the steps counted are those that
