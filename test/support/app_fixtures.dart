@@ -12,6 +12,8 @@ import 'package:universal_ccr_checklist/data/repositories/diver_settings_reposit
     show DiverSettingsRepository;
 import 'package:universal_ccr_checklist/data/repositories/level_editor.dart'
     show LevelEditor;
+import 'package:universal_ccr_checklist/data/repositories/runs_repository.dart'
+    show RunsRepository;
 import 'package:universal_ccr_checklist/data/repositories/units_repository.dart'
     show UnitsRepository;
 import 'package:universal_ccr_checklist/data/settings/settings_store.dart';
@@ -20,6 +22,7 @@ import 'package:universal_ccr_checklist/ui/common/cell_reminders.dart';
 import 'package:universal_ccr_checklist/ui/disclaimer/disclaimer_view_model.dart';
 
 import 'fake_repositories.dart';
+import 'fake_runs_repository.dart';
 
 export 'package:universal_ccr_checklist/data/settings/settings_store.dart'
     show InMemorySettingsStore;
@@ -115,8 +118,10 @@ class FixedApplicationData implements ApplicationData, DiverData {
     FakeUnitsRepository? units,
     FakeDiverSettingsRepository? diverSettings,
     FakeLevelEditor? levelEditor,
+    FakeRunsRepository? runs,
     this.failure,
   }) : catalogue_ = catalogue ?? FixedCatalogue(inventedCatalogue()),
+       runs_ = runs ?? FakeRunsRepository(),
        units_ = units ?? FakeUnitsRepository(),
        diverSettings_ = diverSettings ?? FakeDiverSettingsRepository(),
        levelEditor_ = levelEditor ?? FakeLevelEditor();
@@ -132,6 +137,9 @@ class FixedApplicationData implements ApplicationData, DiverData {
 
   /// The editor of the levels it gives.
   final FakeLevelEditor levelEditor_;
+
+  /// The runs it gives (an empty fake by default).
+  final FakeRunsRepository runs_;
 
   /// The failure it throws, if any.
   Object? failure;
@@ -163,6 +171,12 @@ class FixedApplicationData implements ApplicationData, DiverData {
   Future<LevelEditor> levelEditor() async {
     await _check();
     return levelEditor_;
+  }
+
+  @override
+  Future<RunsRepository> runs() async {
+    await _check();
+    return runs_;
   }
 }
 

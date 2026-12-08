@@ -87,8 +87,10 @@ const layerTypes = {'LocalDatabase', 'ShippedContent'};
 /// The implementations of the repositories and the opened data: a screen that
 /// holds one could reach what the class keeps for the code that is not a
 /// screen (decision D48 (a)). The classes that start and close a run are not
-/// here: milestone M5 decides how its screens reach them.
+/// here: milestone M5 decides how its screens reach them (through the
+/// runs repository, `DiverData.runs()`, whose implementation keeps them).
 const implementationTypes = {
+  'DatabaseRunsRepository',
   'DatabaseUnitsRepository',
   'DatabaseDiverSettingsRepository',
   'DatabaseCatalogueRepository',

@@ -247,6 +247,7 @@ void main() {
       ('level_editor', 'DatabaseLevelEditor'),
       ('run_starter', 'RunStarter'),
       ('run_closer', 'RunCloser'),
+      ('database_runs_repository', 'DatabaseRunsRepository'),
     ]) {
       expect(
         await wall.keptPrivate('lib/data/repositories/$file.dart', cls),
