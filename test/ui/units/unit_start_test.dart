@@ -466,6 +466,28 @@ void main() {
       expect(find.byKey(const Key('unitStarts')), findsNothing);
     });
 
+    testWidgets('a change of the unit (archived, DataArea.units) or of the '
+        'shipped catalogue reads again: once the repository gives no list, '
+        'no start is offered any more', (tester) async {
+      final (units, runs) = await _open(tester);
+      expect(_start, findsOneWidget);
+      for (final area in [DataArea.units, DataArea.catalogue]) {
+        runs.startable = {
+          _unitId: [fixtureStartable()],
+        };
+        runs.emit(DataChange(const {DataArea.runs}));
+        await tester.pumpAndSettle();
+        expect(_start, findsOneWidget);
+        runs.startable = {};
+        // What the layer announces on the one signal, which the units
+        // repository gives.
+        units.emit(DataChange({area}));
+        await tester.pumpAndSettle();
+        expect(_start, findsNothing, reason: area.name);
+        expect(find.byKey(const Key('noStart')), findsOneWidget);
+      }
+    });
+
     testWidgets('the runs that cannot be read: the section says so and '
         'offers to try again, the rest of the screen stays', (tester) async {
       final runs = _runs()..readFailure = StateError('fixture: invented');

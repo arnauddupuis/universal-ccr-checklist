@@ -280,7 +280,7 @@ mixin RunStartWrites<T> on ReadingViewModel<T> {
   /// first while Metric or Imperial is not chosen. Gives the new run to
   /// open, or null when nothing started ([said] then says why, or the choice
   /// was left). Never throws.
-  Future<int?> startRun({
+  Future<int?> startList({
     required int unitId,
     required int definitionId,
     required Future<MeasurementSystem?> Function() chooseSystem,

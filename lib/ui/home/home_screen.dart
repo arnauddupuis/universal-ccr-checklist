@@ -639,7 +639,7 @@ class RunStartRows extends StatelessWidget {
     final texts = AppLocalizations.of(context);
     // Under the choice of Metric or Imperial the rows stay as they were
     // drawn: the choice is modal, and the start takes no second touch
-    // ([RunStartWrites.startRun]).
+    // ([RunStartWrites.startList]).
     final starting = model.asking ? null : model.starting;
     final said = model.said;
     return Column(
@@ -674,7 +674,7 @@ class RunStartRows extends StatelessWidget {
 
   Future<void> _start(BuildContext context, int definitionId) async {
     final navigator = Navigator.of(context);
-    final runId = await model.startRun(
+    final runId = await model.startList(
       unitId: unitId,
       definitionId: definitionId,
       chooseSystem: () => chooseMeasurementSystem(context),

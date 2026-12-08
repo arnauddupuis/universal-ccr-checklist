@@ -59,11 +59,10 @@ const String chk21 =
     'L168: "A checklist in progress must be completed, aborted or cancelled '
     'before another one is started."';
 
-/// PLAT-31. REQUIREMENTS.md, line 37 (the setting asked before the first
-/// start, decision D65 (f)).
-const String plat31 =
-    'L37: "the Imperial setting only changes depths to feet and weights to '
-    'pounds (lb)."';
+/// REQUIREMENTS.md, line 37, the setting asked before the first start
+/// (decision D65 (f)); no requirement is named for it: the units of a run
+/// under each setting are proven by the tests of the runs repository.
+const String unitsSetting = 'L37: "a setting, Metric or Imperial."';
 
 /// TEST FIXTURE: the moment of the clock of the application, an invented
 /// day.
@@ -226,14 +225,14 @@ void main() {
   });
 
   group('on the shipped files and a real database', () {
-    testWidgets('CHK-05 and PLAT-31 (the setting asked before the first '
-        'start, decision D65 (f)): from home, "Start" asks Metric or '
-        'Imperial first; once Metric is chosen, the Sidewinder starts on the '
-        'default unit with the name of the settings, the day of the '
-        'application and the time of the clock, and its depths and weights '
-        'are given in the units of the choice. $chk05 $plat31', (tester) async {
+    testWidgets('CHK-05, and the setting asked before the first start '
+        '(decision D65 (f)): from home, "Start" asks Metric or Imperial '
+        'first; once Metric is chosen, the Sidewinder starts on the default '
+        'unit with the name of the settings, the day of the application and '
+        'the time of the clock, and its depths and weights are given in the '
+        'units of the choice. $chk05 $unitsSetting', (tester) async {
       expectQuoted(chk05);
-      expectQuoted(plat31);
+      expectQuoted(unitsSetting);
       final data = await _start(tester);
       final unitId = await _sidewinder(tester, data, 'Invented unit');
       final settings = await _run(tester, data.diverSettings);
