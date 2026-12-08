@@ -2133,6 +2133,133 @@
   "@commonWriteFailed": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (a). A write failed for a reason that is not a refusal: the database failed (shared by the screens)."
   },
+  "historyTitle": "Past checklists",
+  "@historyTitle": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The title of the list of the past checklists of a unit (REQUIREMENTS.md, line 178: \"List past checklists\"). The anchor of task H of the trip build: its keys go directly after this one."
+  },
+  "historyLoading": "Reading the past checklists…",
+  "@historyLoading": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). While the list of the past checklists of a unit is read for the first time."
+  },
+  "historyReadFailed": "The past checklists could not be read.",
+  "@historyReadFailed": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The list of the past checklists could not be read; a button \"Try again\" follows."
+  },
+  "historyUnitGone": "This unit no longer exists.",
+  "@historyUnitGone": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The unit of the list of past checklists was deleted."
+  },
+  "historyEmpty": "No checklist recorded on this unit.",
+  "@historyEmpty": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The list of the past checklists of a unit that has none (map of M7, E.6)."
+  },
+  "historyOutcomeCompleted": "Completed",
+  "@historyOutcomeCompleted": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The outcome of a completed checklist, in the list of the past checklists and at the top of its record (REQUIREMENTS.md, line 175: \"Once a checklist is marked completed\")."
+  },
+  "historyOutcomeAborted": "Aborted / Do not dive",
+  "@historyOutcomeAborted": {
+    "description": "Draft, not validated by Arnaud. Text TX7 of docs/content/app-texts.md, word for word in English (a test compares it with the shipped application texts file). Shown: \"shown on an aborted checklist in the list of past checklists (Q6); also when one aborted checklist is opened (Q22)\". The key of task H; the closing screens (task C) may add their own key with the same text."
+  },
+  "historyOutcomeInProgress": "In progress",
+  "@historyOutcomeInProgress": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The checklist in progress in the list of the past checklists of its unit; a touch opens it (REQUIREMENTS.md, line 168)."
+  },
+  "historyWarningsRecorded": "{count, plural, =0{No warning recorded} =1{1 warning recorded} other{{count} warnings recorded}}",
+  "@historyWarningsRecorded": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). How many warnings the closing of a past checklist recorded, of every level, with no level (map of M7, O7: a level is shown on the list only when it is critical).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "historyCriticalRecorded": "{level}: recorded on this checklist.",
+  "@historyCriticalRecorded": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). In the list of the past checklists, when the closing recorded a critical warning: the word of the critical level ({level}, the key warningLevelCritical) first, in the colours and with the icon of the level (REQUIREMENTS.md, line 89; map of M7, O7).",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "historyListUnreadable": "The list of this checklist cannot be read",
+  "@historyListUnreadable": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). In place of the title of a past checklist whose own copy of its list cannot be read: never another title."
+  },
+  "historyRecordTitle": "Past checklist",
+  "@historyRecordTitle": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The title of the record of a past checklist when the title of its list cannot be read."
+  },
+  "historyRecordLoading": "Opening the past checklist…",
+  "@historyRecordLoading": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). While the record of a past checklist is read for the first time."
+  },
+  "historyRecordReadFailed": "The past checklist could not be read.",
+  "@historyRecordReadFailed": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The record of a past checklist could not be read; a button \"Try again\" follows."
+  },
+  "historyRecordGone": "This checklist no longer exists.",
+  "@historyRecordGone": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The checklist of a record was cancelled, or never existed."
+  },
+  "historyRecordInProgress": "This checklist is still in progress: it has no record yet.",
+  "@historyRecordInProgress": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The record of a checklist still in progress was asked: the checklist itself is opened, and this line stays under it."
+  },
+  "historyOpenRun": "Open the checklist",
+  "@historyOpenRun": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Opens the checklist in progress."
+  },
+  "historyRecordUnreadable": "This record cannot be fully read: only its outcome, its date, the warnings recorded and the check of its fingerprint are shown.",
+  "@historyRecordUnreadable": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A past checklist whose own frozen copies cannot be read (map of M7, W7: \"This record cannot be fully read\")."
+  },
+  "historyHashDiffers": "This record does not match its fingerprint: it was changed outside the application.",
+  "@historyHashDiffers": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The record of a past checklist does not match the fingerprint its closing stored (plan, \"Technical choices\"; decision D28; map of M7, W8), in the colours of a warning; the rest of the record is still shown."
+  },
+  "historyHashNotChecked": "The fingerprint of this record could not be checked.",
+  "@historyHashNotChecked": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The fingerprint of a past checklist cannot be checked (a form this version does not know); never said as \"matches\". A neutral line."
+  },
+  "historyNotJudgedAtAbort": "This checklist could not be judged when it was aborted.",
+  "@historyNotJudgedAtAbort": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The warning that the closing records when the rules could not judge a checklist that was aborted (cause notJudgedAtClosing, recorded at an abort only: decision D36 (2); docs/HANDOFF.md, \"Before M7\": it had no text). Shown at the top of the record, after the word of its level."
+  },
+  "historyAbortReason": "Reason given for the abort: {reason}",
+  "@historyAbortReason": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The reason of an abort, as the diver typed it (REQUIREMENTS.md, line 173: \"a reason can be given (optional)\").",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "historyNoAbortReason": "No reason was given for the abort.",
+  "@historyNoAbortReason": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). An aborted checklist with no reason kept (REQUIREMENTS.md, line 173: \"a reason can be given (optional)\")."
+  },
+  "historyDateLabel": "Date and time",
+  "@historyDateLabel": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The label of the date and the time of a past checklist, at the top of its record."
+  },
+  "historyUnitLabel": "Unit",
+  "@historyUnitLabel": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The label of the unit of a past checklist, at the top of its record."
+  },
+  "historyDiverLabel": "Diver",
+  "@historyDiverLabel": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The label of the diver of a past checklist, at the top of its record."
+  },
+  "historyLocationLabel": "Dive location",
+  "@historyLocationLabel": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The label of the dive location of a past checklist, at the top of its record (REQUIREMENTS.md, line 101: \"Dive Location\")."
+  },
+  "historyBuddyLabel": "Dive buddy",
+  "@historyBuddyLabel": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The label of the dive buddy of a past checklist, at the top of its record (REQUIREMENTS.md, line 101: \"Dive Buddy\")."
+  },
   "runTitle": "Checklist",
   "@runTitle": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (a). The title of the screen of a checklist when the title of its list cannot be read. The anchor of task S: its keys go directly after this one."

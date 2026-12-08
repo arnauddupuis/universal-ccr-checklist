@@ -1508,6 +1508,133 @@
   "@commonWriteFailed": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
+  "historyTitle": "Listas anteriores",
+  "@historyTitle": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "historyLoading": "Leyendo las listas anteriores…",
+  "@historyLoading": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "historyReadFailed": "No se pudieron leer las listas anteriores.",
+  "@historyReadFailed": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "historyUnitGone": "Este equipo ya no existe.",
+  "@historyUnitGone": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "historyEmpty": "No hay ninguna lista registrada en este equipo.",
+  "@historyEmpty": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "historyOutcomeCompleted": "Completada",
+  "@historyOutcomeCompleted": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "historyOutcomeAborted": "Abortada / No bucear",
+  "@historyOutcomeAborted": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "historyOutcomeInProgress": "En curso",
+  "@historyOutcomeInProgress": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "historyWarningsRecorded": "{count, plural, =0{Ninguna advertencia registrada} =1{1 advertencia registrada} other{{count} advertencias registradas}}",
+  "@historyWarningsRecorded": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "historyCriticalRecorded": "{level}: registrada en esta lista.",
+  "@historyCriticalRecorded": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "historyListUnreadable": "No se puede leer la lista de esta verificación",
+  "@historyListUnreadable": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "historyRecordTitle": "Lista anterior",
+  "@historyRecordTitle": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "historyRecordLoading": "Abriendo la lista anterior…",
+  "@historyRecordLoading": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "historyRecordReadFailed": "No se pudo leer la lista anterior.",
+  "@historyRecordReadFailed": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "historyRecordGone": "Esta lista ya no existe.",
+  "@historyRecordGone": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "historyRecordInProgress": "Esta lista sigue en curso: aún no tiene registro.",
+  "@historyRecordInProgress": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "historyOpenRun": "Abrir la lista",
+  "@historyOpenRun": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "historyRecordUnreadable": "Este registro no se puede leer por completo: solo se muestran su resultado, su fecha, las advertencias registradas y la comprobación de su huella.",
+  "@historyRecordUnreadable": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "historyHashDiffers": "Este registro no coincide con su huella: se modificó fuera de la aplicación.",
+  "@historyHashDiffers": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "historyHashNotChecked": "No se pudo comprobar la huella de este registro.",
+  "@historyHashNotChecked": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "historyNotJudgedAtAbort": "Esta lista no se pudo evaluar cuando se abortó.",
+  "@historyNotJudgedAtAbort": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "historyAbortReason": "Motivo indicado para abortar: {reason}",
+  "@historyAbortReason": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "historyNoAbortReason": "No se indicó ningún motivo para abortar.",
+  "@historyNoAbortReason": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "historyDateLabel": "Fecha y hora",
+  "@historyDateLabel": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "historyUnitLabel": "Equipo",
+  "@historyUnitLabel": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "historyDiverLabel": "Buceador",
+  "@historyDiverLabel": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "historyLocationLabel": "Lugar de buceo",
+  "@historyLocationLabel": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "historyBuddyLabel": "Compañero de buceo",
+  "@historyBuddyLabel": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
   "runTitle": "Lista de verificación",
   "@runTitle": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."

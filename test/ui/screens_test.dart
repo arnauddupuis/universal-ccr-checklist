@@ -20,6 +20,7 @@ import 'package:universal_ccr_checklist/ui/home/home_screen.dart';
 
 import '../support/app_fixtures.dart';
 import '../support/home_fixtures.dart';
+import 'screen_cases/history_cases.dart';
 import 'screen_cases/run_cases.dart';
 import 'screen_cases/run_parts_cases.dart';
 import 'screen_cases/screen_case.dart';
@@ -60,6 +61,7 @@ final List<ScreenCase> _cases = [
   ...unitsCases,
   ...runCases,
   ...runPartsCases,
+  ...historyCases,
 ];
 
 /// Asks the phone for [theme].
@@ -92,6 +94,7 @@ const List<Object?> _sampleArguments = [
   PositionRoute(2, 1),
   LevelsRoute(),
   RunRoute(41),
+  RunRecordRoute(41),
 ];
 
 /// Starts the application in [screenCase] and brings its screen up. With

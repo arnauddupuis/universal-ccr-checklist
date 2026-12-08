@@ -296,7 +296,13 @@ class _WorksheetPartState extends State<WorksheetPart> {
           );
     switch (cell) {
       case RunWorksheetTyped(:final slot, :final atThisRow):
-        if (!_takesValues(position) || slot.target == null) {
+        // A read-only part (a closed run, a record) draws what is stored at
+        // a position that holds one cell, with or without a target: a
+        // record has none, and its typed readings are shown (decision D65
+        // (h)). A run that takes input draws no field where nothing can be
+        // saved.
+        if (!_takesValues(position) ||
+            (slot.target == null && !_part.readOnly)) {
           return said('', texts.worksheetNoField(label));
         }
         return _part.numberField(
