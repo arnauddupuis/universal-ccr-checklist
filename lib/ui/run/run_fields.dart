@@ -124,9 +124,18 @@ InputDecoration runFieldDecoration(
       .runScreenTouchTarget;
   return InputDecoration(
     label: ExcludeSemantics(child: Text(label, style: style)),
-    suffix: unit == null
+    // An icon at the end, not `suffix`: a suffix is drawn only once the
+    // field has the focus or a text, and the unit must be read before
+    // anything is typed (map of M5, C.2, item 2).
+    suffixIcon: unit == null
         ? null
-        : ExcludeSemantics(child: Text(unit, style: style)),
+        : Padding(
+            padding: const EdgeInsetsDirectional.only(start: 8, end: 12),
+            child: Center(
+              widthFactor: 1,
+              child: ExcludeSemantics(child: Text(unit, style: style)),
+            ),
+          ),
     border: const OutlineInputBorder(),
     constraints: BoxConstraints(minHeight: target),
     error: error,
