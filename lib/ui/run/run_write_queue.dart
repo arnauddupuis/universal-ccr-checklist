@@ -19,7 +19,8 @@ import 'run_row_parts.dart';
 /// throws.
 ///
 /// It is also the [RunRowWrites] of the parts of the run screen, so that
-/// the saves of a timer land in order with the saves of the fields.
+/// the saves of a timer land in order with the saves of the fields; it
+/// writes one record of a timer once ([saveTimer]).
 final class RunWriteQueue implements RunRowWrites {
   /// The writes of the run [runId], through [runs], logged to [log].
   RunWriteQueue({required this.runs, required this.runId, required this.log});
@@ -64,15 +65,42 @@ final class RunWriteQueue implements RunRowWrites {
     return done.future;
   }
 
+  /// The record of the timer of each step that this queue saved last, as
+  /// it was kept ([Saved]).
+  final Map<String, (DateTime, Duration?)> _timersSaved = {};
+
+  /// Saves the timer of [stepKey], after every write asked before it.
+  ///
+  /// A record of a timer is written ONCE: when the record that this queue
+  /// saved last for that step is the same start and the same time held, it
+  /// is kept already, and the write ends as [Saved] with nothing written.
+  /// So the end of a timer that both the join (when the screen opens or
+  /// comes back, `settleStepTimers`) and the part of its row see writes its
+  /// time held once (task G of the trip build). The check is made when the
+  /// write's turn comes, after the writes before it have ended.
   @override
   Future<WriteOutcome<SaveOutcome>> saveTimer(
     String stepKey, {
     required DateTime startedAt,
     required Duration? held,
-  }) => save(
-    (runs, runId) =>
-        runs.saveTimer(runId, stepKey, startedAt: startedAt, held: held),
-  );
+  }) {
+    final record = (startedAt.toUtc(), held);
+    return save((runs, runId) async {
+      if (_timersSaved[stepKey] == record) return const Saved();
+      final outcome = await runs.saveTimer(
+        runId,
+        stepKey,
+        startedAt: startedAt,
+        held: held,
+      );
+      if (outcome is Saved) {
+        _timersSaved[stepKey] = record;
+      } else {
+        _timersSaved.remove(stepKey);
+      }
+      return outcome;
+    });
+  }
 }
 
 /// How a save of a field ended, as the field says it: nothing to say, or

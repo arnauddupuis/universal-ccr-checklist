@@ -4,9 +4,14 @@ import 'run_access.dart';
 
 /// The view model of the screen of ONE run: it reads the run through the
 /// runs repository at the start, again on each change of the run, of the
-/// fields of a run or of the settings (the Metric or Imperial setting
-/// changes how a depth reads: `RunsRepository.changes`), and again on a
-/// new day. A run cancelled meanwhile, or never there, is gone: the screen
+/// fields of a run, of the settings (the Metric or Imperial setting
+/// changes how a depth reads: `RunsRepository.changes`) or of the cells (the
+/// cells of a position can be corrected while a run is in progress, and
+/// the view places each value by its cell: docs/step-7/reviews/m5/
+/// wave-2-review-r-data.md, "FOR THE NEXT WAVE"), and again on a new day.
+/// A read that shows a number in another unit never saves it: a field saves
+/// only what the diver types. A run cancelled meanwhile, or never there, is
+/// gone: the screen
 /// says so and reads it no more, also when a new run later takes its
 /// number (decision D48 (d)).
 class RunViewModel extends RowReadingViewModel<RunRead> {
@@ -32,7 +37,12 @@ class RunViewModel extends RowReadingViewModel<RunRead> {
 
   @override
   bool concerns(DataChange change) => change.areas.any(
-    const {DataArea.runs, DataArea.runContent, DataArea.settings}.contains,
+    const {
+      DataArea.runs,
+      DataArea.runContent,
+      DataArea.settings,
+      DataArea.cells,
+    }.contains,
   );
 
   @override

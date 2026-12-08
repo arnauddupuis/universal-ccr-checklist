@@ -10,7 +10,6 @@ import 'package:universal_ccr_checklist/data/format/format_model.dart';
 import 'package:universal_ccr_checklist/data/repositories/runs_repository.dart';
 import 'package:universal_ccr_checklist/navigation/routes/run_routes.dart';
 import 'package:universal_ccr_checklist/ui/home/home_screen.dart';
-import 'package:universal_ccr_checklist/ui/run/run_access.dart';
 import 'package:universal_ccr_checklist/ui/run/run_screen.dart';
 
 import '../../support/app_fixtures.dart';
@@ -19,7 +18,7 @@ import '../run/run_fixtures.dart';
 import 'screen_case.dart';
 
 /// TEST FIXTURE: the data of the application with the runs of [runs].
-final class RunCaseData extends FixedApplicationData implements RunsData {
+final class RunCaseData extends FixedApplicationData {
   /// The data that gives [runs].
   RunCaseData(FakeRunsRepository runs) : super(runs: runs);
 }
