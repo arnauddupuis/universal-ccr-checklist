@@ -9,7 +9,6 @@
 // views of test/ui/run/run_fixtures.dart.
 import 'dart:async';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:universal_ccr_checklist/data/repositories/runs_repository.dart';

@@ -21,6 +21,7 @@ import 'package:universal_ccr_checklist/ui/home/home_screen.dart';
 import '../support/app_fixtures.dart';
 import '../support/home_fixtures.dart';
 import 'screen_cases/run_cases.dart';
+import 'screen_cases/run_closing_cases.dart';
 import 'screen_cases/run_parts_cases.dart';
 import 'screen_cases/screen_case.dart';
 import 'screen_cases/settings_cases.dart';
@@ -60,6 +61,7 @@ final List<ScreenCase> _cases = [
   ...unitsCases,
   ...runCases,
   ...runPartsCases,
+  ...runClosingCases,
 ];
 
 /// Asks the phone for [theme].
