@@ -1,8 +1,12 @@
+import '../../core/time/clock.dart';
+import '../../data/repositories/runs_repository.dart'
+    show RunHead, StartableList;
 import '../../data/repositories/units_repository.dart';
 import '../../startup/application_data.dart';
 import '../common/diver_deletions.dart';
 import '../common/reading_view_model.dart';
 import '../common/write_outcome.dart';
+import '../home/home_view_model.dart' show RunStartWrites, unitsAndRunsChanges;
 
 /// The writes of the screen of a unit, each said in place under its own
 /// button.
@@ -138,5 +142,81 @@ class UnitViewModel extends RowReadingViewModel<UnitDetail?> {
   void dispose() {
     _closed = true;
     super.dispose();
+  }
+}
+
+/// What the section "Checklists" of the screen of a unit shows: the
+/// checklist in progress, on this unit or another, and the lists that the
+/// runs repository says can be started on this unit.
+final class UnitRuns {
+  /// The run [running] in progress, if any, and the lists [startable].
+  UnitRuns({required this.running, required List<StartableList> startable})
+    : startable = List.unmodifiable(startable);
+
+  /// The checklist in progress, on any unit, or null.
+  final RunHead? running;
+
+  /// The lists that can be started on the unit, in the order of its model
+  /// file; empty for an archived unit, a model no longer shipped, or a unit
+  /// gone.
+  final List<StartableList> startable;
+}
+
+/// The view model of the section "Checklists" of the screen of ONE unit
+/// (task E of the trip build): it reads the runs repository (the run in
+/// progress, the lists that can be started on the unit [unitId]), again
+/// when a run is started, closed or cancelled (`DataArea.runs`, NEVER
+/// `DataArea.runContent`: a field saved in a run wakes nothing here, the
+/// plan of the trip build, risk 5), when the unit is archived or brought
+/// back, and when the shipped catalogue changes; and it starts a checklist
+/// on the unit ([RunStartWrites]). The screen of the unit says when the
+/// unit is gone ([UnitViewModel]): this one is a part of it, not a screen
+/// of a row.
+class UnitRunsViewModel extends ReadingViewModel<UnitRuns> with RunStartWrites {
+  /// The checklists of the unit [unitId] of [diver].
+  UnitRunsViewModel({
+    required this.diver,
+    required this.unitId,
+    required super.day,
+    required super.log,
+    this.now = systemNow,
+  });
+
+  /// The diver's data.
+  @override
+  final DiverData diver;
+
+  /// The unit.
+  final int unitId;
+
+  /// The clock of the time of a start.
+  @override
+  final Now now;
+
+  /// The areas of the units that change what can be started.
+  static const Set<DataArea> areas = {DataArea.units, DataArea.catalogue};
+
+  @override
+  String get readFailure => 'The checklists of a unit could not be read';
+
+  @override
+  Future<Stream<DataChange>> changes() async =>
+      unitsAndRunsChanges(await diver.units(), await diver.runs(), areas);
+
+  @override
+  bool concerns(DataChange change) {
+    if (change.areas.contains(DataArea.runs)) forgetSaid();
+    return change.areas.any(areas.contains) ||
+        change.areas.contains(DataArea.runs);
+  }
+
+  @override
+  Future<UnitRuns> read(CalendarDate today) async {
+    final runs = await diver.runs();
+    final running = await runs.inProgress();
+    final startable = running == null
+        ? await runs.startableLists(unitId)
+        : const <StartableList>[];
+    return UnitRuns(running: running, startable: startable);
   }
 }

@@ -80,6 +80,98 @@
   "@homeAddUnit": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
+  "runStartHeader": "Checklisten",
+  "@runStartHeader": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartList": "{title} starten",
+  "@runStartList": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartListOn": "{title} auf {unit} starten",
+  "@runStartListOn": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartStarting": "Wird gestartet…",
+  "@runStartStarting": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartInProgress": "Laufende Checkliste: {title}, {unit}, {date}",
+  "@runStartInProgress": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartContinue": "Checkliste fortsetzen",
+  "@runStartContinue": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartInProgressHere": "Auf diesem Gerät läuft eine Checkliste: {title}, {date}.",
+  "@runStartInProgressHere": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartInProgressElsewhere": "Auf {unit} läuft eine Checkliste: {title}, {date}. Sie muss abgeschlossen, abgebrochen oder verworfen werden, bevor eine andere startet.",
+  "@runStartInProgressElsewhere": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartOpenInProgress": "Laufende Checkliste öffnen",
+  "@runStartOpenInProgress": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartRefusedInProgress": "Die Checkliste wurde nicht gestartet: Auf {unit} läuft eine Checkliste: {title}, {date}. Sie muss abgeschlossen, abgebrochen oder verworfen werden, bevor eine andere startet.",
+  "@runStartRefusedInProgress": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartRefusedCells": "Die Checkliste wurde nicht gestartet: Am {date} {positions}. Eine Checkliste startet nur, wenn jede Zellenposition des Geräts an ihrem Datum genau eine eingebaute Zelle hat: Tragen Sie zuerst die Zellen ein oder korrigieren Sie sie.",
+  "@runStartRefusedCells": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartCellNone": "hat Position {position} keine eingebaute Zelle",
+  "@runStartCellNone": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartCellSeveral": "hat Position {position} {count, plural, =1{1 eingebaute Zelle} other{{count} eingebaute Zellen}}",
+  "@runStartCellSeveral": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartCellOther": "hat Position {position} eine andere Zelle als die ihrer Werte",
+  "@runStartCellOther": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartOpenUnit": "Gerät öffnen",
+  "@runStartOpenUnit": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartShowCells": "Zellen anzeigen",
+  "@runStartShowCells": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartRefusedArchived": "Die Checkliste wurde nicht gestartet: Dieses Gerät ist archiviert.",
+  "@runStartRefusedArchived": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartRefusedRetired": "Die Checkliste wurde nicht gestartet: Diese Version der Anwendung liefert sie nicht mehr.",
+  "@runStartRefusedRetired": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartRefusedGone": "Die Checkliste wurde nicht gestartet: Dieses Gerät oder diese Checkliste existiert nicht mehr.",
+  "@runStartRefusedGone": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartNone": "Auf diesem Gerät kann keine Checkliste gestartet werden.",
+  "@runStartNone": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartReadFailed": "Die Checklisten dieses Geräts konnten nicht gelesen werden.",
+  "@runStartReadFailed": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartUnitsWhy": "Wählen Sie vor der ersten Checkliste metrisch oder imperial: Tiefen und Gewichte werden in den Einheiten dieser Einstellung eingegeben und angezeigt. Sie kann später in den Einstellungen geändert werden.",
+  "@runStartUnitsWhy": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runStartPastChecklists": "Frühere Checklisten",
+  "@runStartPastChecklists": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
   "homeDefaultUnit": "Standardgerät",
   "@homeDefaultUnit": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."

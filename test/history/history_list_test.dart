@@ -323,13 +323,15 @@ void main() {
   testWidgets('loading, then a read that fails says so with "Try again", '
       'which reads again', (tester) async {
     final runs = FakeRunsRepository()
-      ..summariesOf[fixtureUnitId] = fixtureEntries()
-      ..holdReads = Completer<void>();
+      ..summariesOf[fixtureUnitId] = fixtureEntries();
     await startApp(
       tester,
       storeWithDisclaimerSkipped(),
       data: historyData(runs),
     );
+    // Held only once the application has started: the home screen reads the
+    // runs too (the run in progress), and would wait with the history.
+    runs.holdReads = Completer<void>();
     await openHistory(tester, settle: false);
     expect(find.text(en.historyLoading), findsOneWidget);
     runs

@@ -7,7 +7,10 @@ import '../../core/dates/app_day.dart';
 import '../../core/log/app_log.dart';
 import '../../data/repositories/units_repository.dart';
 import '../../l10n/app_localizations.dart';
+import '../../data/repositories/runs_repository.dart' show RunHead;
+import '../../navigation/routes/run_routes.dart';
 import '../../navigation/routes/units_routes.dart';
+import '../../navigation/run_openings.dart';
 import '../../startup/application_data.dart';
 import '../../widgets/cell_age/cell_age_warnings.dart';
 import '../../widgets/cell_age/unit_positions.dart';
@@ -15,8 +18,11 @@ import '../common/diver_deletions.dart';
 import '../common/draft_notice.dart';
 import '../common/notice_box.dart';
 import '../common/reading_body.dart';
+import '../common/reading_view_model.dart';
 import '../common/refusal_texts.dart';
 import '../common/screen_bar.dart';
+import '../home/home_screen.dart'
+    show RunEntryButton, RunStartRows, runListTitle;
 import 'unit_view_model.dart';
 import 'units_parts.dart';
 
@@ -28,6 +34,8 @@ import 'units_parts.dart';
 ///    line 32; `UnitSummary.showsDraftNotice`, computed by the repository);
 ///    a neutral line when its model is no longer shipped, when it is
 ///    archived (with the day), and when a checklist is in progress on it;
+///    then its checklists ([UnitChecklists]): start, continue, the past
+///    ones;
 /// 3. its cells by position, as the home screen shows them (decision D44
 ///    (x)): a position with no cell is the neutral line of the home screen
 ///    ([UnitPositions]), with "Enter the cell"; a cell is a row that opens
@@ -182,6 +190,8 @@ class _UnitBody extends StatelessWidget {
             key: const Key('inProgressNotice'),
             text: texts.unitInProgressNotice,
           ),
+        // Its checklists: start, continue, the past ones (task E).
+        UnitChecklists(unitId: unit.id, unitName: unit.name, busy: busy),
         UnitsHeader(text: texts.unitCellsHeader),
         for (final position in detail.today.positions)
           _Position(
@@ -428,6 +438,193 @@ class _CellRow extends StatelessWidget {
         enabled: !busy,
         onTap: () => unawaited(UnitsRoutes.openCell(context, cell.id)),
       ),
+    );
+  }
+}
+
+/// The section "Checklists" of the screen of a unit (task E of the trip
+/// build), with its own [UnitRunsViewModel]: a widget of its own, so that
+/// what other tasks add to the screen of a unit stays apart from it.
+///
+/// - While no checklist is in progress: one row "Start" per list that the
+///   runs repository says can be started on this unit (decision D44 (z)),
+///   each starting the checklist and opening it at once
+///   ([RunStartRows]); a refusal is said under its row, with what to do
+///   (the refusal for the cells brings the cells of the unit into view,
+///   where "Enter the cell" is). An archived unit or a model no longer
+///   shipped offers no start (the repository gives no list).
+/// - While a checklist is in progress on this unit: "Continue the
+///   checklist" in place of the rows "Start"; on another unit: one sentence
+///   that says so, and that it must be completed, aborted or cancelled
+///   before another starts (REQUIREMENTS.md, line 168), with the control
+///   that opens it.
+/// - Then the row "Past checklists", which opens the history of the unit
+///   ([EntryRoutes.openUnitHistory]).
+///
+/// Nothing opens or starts while a write of the screen runs ([busy]).
+class UnitChecklists extends StatelessWidget {
+  /// The checklists of the unit [unitId], named [unitName].
+  const UnitChecklists({
+    super.key,
+    required this.unitId,
+    required this.unitName,
+    required this.busy,
+  });
+
+  /// The unit.
+  final int unitId;
+
+  /// Its name.
+  final String unitName;
+
+  /// Whether a write of the screen of the unit runs.
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) =>
+      ChangeNotifierProvider<UnitRunsViewModel>(
+        create: (context) {
+          final model = UnitRunsViewModel(
+            diver: context.read<DiverData>(),
+            unitId: unitId,
+            day: context.read<AppDay>(),
+            log: context.read<AppLog>(),
+          );
+          unawaited(model.start());
+          return model;
+        },
+        child: _UnitChecklistsBody(
+          unitId: unitId,
+          unitName: unitName,
+          busy: busy,
+        ),
+      );
+}
+
+class _UnitChecklistsBody extends StatefulWidget {
+  const _UnitChecklistsBody({
+    required this.unitId,
+    required this.unitName,
+    required this.busy,
+  });
+
+  final int unitId;
+  final String unitName;
+  final bool busy;
+
+  @override
+  State<_UnitChecklistsBody> createState() => _UnitChecklistsBodyState();
+}
+
+class _UnitChecklistsBodyState extends State<_UnitChecklistsBody> {
+  /// The end of the section: the cells of the unit come right after it.
+  final GlobalKey _end = GlobalKey(debugLabel: 'the end of the checklists');
+
+  /// Brings the cells of the unit into view: the end of this section at the
+  /// top of the screen, at once (no slow animation: REQUIREMENTS.md, line
+  /// 167).
+  void _showCells(BuildContext _) {
+    final end = _end.currentContext;
+    if (end == null) return;
+    unawaited(Scrollable.ensureVisible(end));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final model = context.watch<UnitRunsViewModel>();
+    final busy = widget.busy;
+    Widget line(String text, Key key) => Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Semantics(
+        container: true,
+        child: Text(text, key: key, style: theme.textTheme.bodyLarge),
+      ),
+    );
+    final List<Widget> rows = switch (model.state) {
+      ScreenLoading() || ScreenGone() => const [],
+      ScreenOpenFailed() || ScreenReadFailed() => [
+        NoticeBox(
+          key: const Key('unitRunsReadFailed'),
+          text: texts.runStartReadFailed,
+        ),
+        RunEntryButton(
+          key: const Key('unitRunsRetry'),
+          label: texts.commonTryAgain,
+          onPressed: () => unawaited(model.retry()),
+        ),
+      ],
+      ScreenReady(data: UnitRuns(:final running, :final startable)) =>
+        switch (running) {
+          final RunHead head when head.unitId == widget.unitId => [
+            line(
+              texts.runStartInProgressHere(
+                runListTitle(context, head),
+                head.date.format(),
+              ),
+              const Key('runInProgressHere'),
+            ),
+            RunEntryButton(
+              key: const Key('continueRun'),
+              label: texts.runStartContinue,
+              filled: true,
+              onPressed: busy
+                  ? null
+                  : () => unawaited(RunRoutes.openRun(context, head.runId)),
+            ),
+          ],
+          final RunHead head => [
+            line(
+              texts.runStartInProgressElsewhere(
+                head.unitName,
+                runListTitle(context, head),
+                head.date.format(),
+              ),
+              const Key('runInProgressElsewhere'),
+            ),
+            RunEntryButton(
+              key: const Key('openRunInProgress'),
+              label: texts.runStartOpenInProgress,
+              onPressed: busy
+                  ? null
+                  : () => unawaited(RunRoutes.openRun(context, head.runId)),
+            ),
+          ],
+          null when startable.isEmpty => [
+            line(texts.runStartNone, const Key('noStart')),
+          ],
+          null => [
+            RunStartRows(
+              key: const Key('unitStarts'),
+              model: model,
+              unitId: widget.unitId,
+              unitName: widget.unitName,
+              lists: startable,
+              busy: busy,
+              showCells: _showCells,
+              showCellsLabel: texts.runStartShowCells,
+            ),
+          ],
+        },
+    };
+    return Column(
+      key: const Key('unitChecklists'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        UnitsHeader(text: texts.runStartHeader),
+        ...rows,
+        RunEntryButton(
+          key: const Key('pastChecklists'),
+          label: texts.runStartPastChecklists,
+          onPressed: busy
+              ? null
+              : () => unawaited(
+                  EntryRoutes.openUnitHistory(context, widget.unitId),
+                ),
+        ),
+        SizedBox(key: _end, height: 0),
+      ],
     );
   }
 }

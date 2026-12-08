@@ -182,9 +182,12 @@ Future<void> _tap(
 
 /// What the box under [key] says, or null.
 String? _said(WidgetTester tester, String key) {
+  // Also when the box is just under the view: the section of the checklists
+  // (task E) made the screen longer.
   final box = find.descendant(
-    of: find.byKey(Key(key)),
-    matching: find.byType(NoticeBox),
+    of: find.byKey(Key(key), skipOffstage: false),
+    matching: find.byType(NoticeBox, skipOffstage: false),
+    skipOffstage: false,
   );
   return box.evaluate().isEmpty ? null : tester.widget<NoticeBox>(box).text;
 }

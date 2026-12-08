@@ -5,7 +5,18 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart'
-    show BuildContext, Key, TextField, ValueKey;
+    show BuildContext, Key, Navigator, NavigatorState, TextField, ValueKey;
+import 'package:universal_ccr_checklist/data/repositories/diver_settings_repository.dart'
+    show MeasurementSystem;
+import 'package:universal_ccr_checklist/data/repositories/runs_repository.dart'
+    show
+        RefusedCellsAtDate,
+        RunCellsAtPosition,
+        RunHead,
+        RunNoCellAtPosition,
+        RunUnreadable,
+        StartOutcome,
+        StartRefusedRunInProgress;
 import 'package:universal_ccr_checklist/data/repositories/units_repository.dart';
 import 'package:universal_ccr_checklist/navigation/app_navigation.dart';
 import 'package:universal_ccr_checklist/navigation/routes/units_routes.dart';
@@ -20,6 +31,9 @@ import 'package:universal_ccr_checklist/ui/units/unit_edit_screen.dart';
 import 'package:universal_ccr_checklist/ui/units/unit_screen.dart';
 
 import '../../support/app_fixtures.dart';
+import '../../support/fake_runs_repository.dart';
+import '../../support/home_fixtures.dart'
+    show fixtureRunning, fixtureSettingsWith, fixtureStartable;
 import '../../support/units_fixtures.dart';
 import 'screen_case.dart';
 
@@ -409,4 +423,114 @@ final List<ScreenCase> cellsCases = [
     data: () => _cells(cells: [_archivedCell()]),
     open: _from((c) => UnitsRoutes.openRemoveCell(c, 81)),
   ),
+  // The section "Checklists" of the screen of a unit (task E of the trip
+  // build): the unit 7, whose screen shows every part, with its runs.
+  ScreenCase(
+    name: 'a unit, two checklists to start with long titles',
+    screen: UnitScreen,
+    data: () => _unitRunsData(),
+    open: _from((c) => AppNavigation.openUnit(c, 7)),
+  ),
+  ScreenCase(
+    name: 'a unit, its start refused for the cells of two positions',
+    screen: UnitScreen,
+    data: () => _unitRunsData(
+      startOutcome: RefusedCellsAtDate([
+        const RunNoCellAtPosition(1),
+        RunCellsAtPosition(2, cellIds: const [71, 72]),
+      ]),
+    ),
+    open: (tester) async {
+      await _from((c) => AppNavigation.openUnit(c, 7))(tester);
+      await tapScrolled(tester, find.byKey(ValueKey('startList:$_longList')));
+    },
+  ),
+  ScreenCase(
+    name: 'a unit, its start refused for a checklist in progress',
+    screen: UnitScreen,
+    data: () =>
+        _unitRunsData(startOutcome: StartRefusedRunInProgress(_elsewhere())),
+    open: (tester) async {
+      await _from((c) => AppNavigation.openUnit(c, 7))(tester);
+      await tapScrolled(tester, find.byKey(ValueKey('startList:$_longList')));
+    },
+  ),
+  ScreenCase(
+    name: 'a unit, the checklist in progress on it',
+    screen: UnitScreen,
+    data: () => _unitRunsData(running: _here()),
+    open: _backThenUnit,
+  ),
+  ScreenCase(
+    name: 'a unit, a checklist in progress on another unit',
+    screen: UnitScreen,
+    data: () => _unitRunsData(running: _elsewhere()),
+    open: _backThenUnit,
+  ),
+  ScreenCase(
+    name: 'a unit, its checklists that cannot be read',
+    screen: UnitScreen,
+    data: () {
+      final data = _unitRunsData();
+      data.runs_.readFailure = StateError('fixture: invented');
+      return data;
+    },
+    open: _from((c) => AppNavigation.openUnit(c, 7)),
+  ),
 ];
+
+/// TEST FIXTURE: the number of an invented list with a long title.
+const int _longList = 21;
+
+/// TEST FIXTURE: the data of the unit 7 of [fixtureFullUnitDetail] with two
+/// invented lists of long titles that can be started on it, [running] in
+/// progress, and [startOutcome] as the answer of a start.
+FixedApplicationData _unitRunsData({
+  RunHead? running,
+  StartOutcome? startOutcome,
+}) => FixedApplicationData(
+  catalogue: FixedCatalogue(fixtureUnitModels()),
+  units: _units([fixtureFullUnitDetail()]),
+  diverSettings: fixtureSettingsWith(MeasurementSystem.metric),
+  runs: FakeRunsRepository()
+    ..startable = {
+      7: [
+        fixtureStartable(
+          definitionId: _longList,
+          title:
+              'Fixture checklist with a long invented title that does not '
+              'fit on one line of a small phone',
+        ),
+        fixtureStartable(
+          definitionId: _longList + 1,
+          title: 'Fixture second checklist, also with a long invented title',
+        ),
+      ],
+    }
+    ..running = running
+    ..runs = {if (running != null) running.runId: RunUnreadable(running)}
+    ..startOutcome = startOutcome,
+);
+
+/// TEST FIXTURE: a run in progress on the unit 7, with a long title.
+RunHead _here() => fixtureRunning(
+  unitId: 7,
+  unitName: 'Fixture unit seven',
+  title: 'Fixture running checklist with a long invented title',
+);
+
+/// TEST FIXTURE: a run in progress on another unit, with long names.
+RunHead _elsewhere() => fixtureRunning(
+  runId: 78,
+  unitId: 9,
+  unitName: 'Fixture unit nine with a long invented name',
+  title: 'Fixture running checklist with a long invented title',
+);
+
+/// Leaves the run that the home screen opened at the start of the process,
+/// then opens the unit 7.
+Future<void> _backThenUnit(WidgetTester tester) async {
+  tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+  await tester.pumpAndSettle();
+  await _from((c) => AppNavigation.openUnit(c, 7))(tester);
+}

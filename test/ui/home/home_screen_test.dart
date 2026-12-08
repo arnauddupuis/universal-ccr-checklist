@@ -437,13 +437,14 @@ void main() {
     });
 
     testWidgets('a change of the units, the cells, the levels, the settings '
-        'or the catalogue reads again and shows it at once; a change of a '
-        'run or of a notification does not read', (tester) async {
+        'or the catalogue reads again and shows it at once; a field saved in '
+        'a run or a change of a notification does not read (a run started or '
+        'closed does: test/ui/home/home_run_test.dart)', (tester) async {
       final data = await _home(tester);
       expect(find.text(_en.homeNoUnit), findsOneWidget);
       final asked = data.units_.daysAsked.length;
       data.units_.home = fixtureHomeUnits();
-      data.units_.emit(DataChange({DataArea.runs}));
+      data.units_.emit(DataChange({DataArea.runContent}));
       data.units_.emit(DataChange({DataArea.cellNotifications}));
       await tester.pumpAndSettle();
       expect(data.units_.daysAsked, hasLength(asked));
