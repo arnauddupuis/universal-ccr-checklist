@@ -184,15 +184,15 @@
   "@reminderChannelDescription": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
-  "reminderTitle": "{unit} : la cellule {position} approche de sa fin de vie",
+  "reminderTitle": "{unit} : la cellule {position} approche d'une limite d'âge",
   "@reminderTitle": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
-  "reminderNearingInstallation": "Le {date}, elle atteint sa limite d'âge depuis son installation.",
+  "reminderNearingInstallation": "Le {date}, elle atteindra sa limite d'âge depuis son installation.",
   "@reminderNearingInstallation": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
-  "reminderNearingManufacture": "Le {date}, elle atteint sa limite d'âge depuis sa fabrication.",
+  "reminderNearingManufacture": "Le {date}, elle atteindra sa limite d'âge depuis sa fabrication.",
   "@reminderNearingManufacture": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
@@ -204,7 +204,7 @@
   "@reminderNearingManufactureNoDate": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
-  "reminderEditedLine": "{text} (modifiée)",
+  "reminderEditedLine": "{text} (limite modifiée par vous)",
   "@reminderEditedLine": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },

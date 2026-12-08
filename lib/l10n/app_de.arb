@@ -184,27 +184,27 @@
   "@reminderChannelDescription": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "reminderTitle": "{unit}: Zelle {position} nähert sich dem Ende ihrer Lebensdauer",
+  "reminderTitle": "{unit}: Zelle {position} nähert sich einer Altersgrenze",
   "@reminderTitle": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "reminderNearingInstallation": "Am {date} erreicht sie ihre Altersgrenze seit ihrem Einbau.",
+  "reminderNearingInstallation": "Am {date} erreicht sie ihre Altersgrenze ab dem Einbau.",
   "@reminderNearingInstallation": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "reminderNearingManufacture": "Am {date} erreicht sie ihre Altersgrenze seit ihrer Herstellung.",
+  "reminderNearingManufacture": "Am {date} erreicht sie ihre Altersgrenze ab der Herstellung.",
   "@reminderNearingManufacture": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "reminderNearingInstallationNoDate": "Sie nähert sich ihrer Altersgrenze seit ihrem Einbau.",
+  "reminderNearingInstallationNoDate": "Sie nähert sich ihrer Altersgrenze ab dem Einbau.",
   "@reminderNearingInstallationNoDate": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "reminderNearingManufactureNoDate": "Sie nähert sich ihrer Altersgrenze seit ihrer Herstellung.",
+  "reminderNearingManufactureNoDate": "Sie nähert sich ihrer Altersgrenze ab der Herstellung.",
   "@reminderNearingManufactureNoDate": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "reminderEditedLine": "{text} (geändert)",
+  "reminderEditedLine": "{text} (Grenze von Ihnen geändert)",
   "@reminderEditedLine": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },

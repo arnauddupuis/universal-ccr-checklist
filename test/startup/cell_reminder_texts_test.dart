@@ -67,6 +67,21 @@ void main() {
       expect(words.title(_facts()), t.reminderTitle('Invented unit', 2));
       expect(words.title(_facts()), contains('Invented unit'));
       expect(words.title(_facts()), contains('2'));
+      // One title for every age limit, from the installation date or from
+      // the manufacture date (decision D62 (c)).
+      expect(
+        words.title(_facts(quantity: Quantity.ageFromManufacture)),
+        words.title(_facts()),
+      );
+    });
+
+    test('$code: the mark of an edited limit says that the LIMIT was edited '
+        'by the diver, in the words of the screens of the dates of a cell '
+        '(decisions D44 (h), D62 (c))', () {
+      final mark = t.reminderEditedLine('').trim();
+      expect(mark, isNotEmpty);
+      expect(t.cellDatesFromInstallationEdited, endsWith(mark));
+      expect(t.cellDatesFromManufactureEdited, endsWith(mark));
     });
 
     test('$code: the text gives the word of the level, which age limit, and '

@@ -184,15 +184,15 @@
   "@reminderChannelDescription": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "reminderTitle": "{unit}: ogniwo {position} zbliża się do końca żywotności",
+  "reminderTitle": "{unit}: ogniwo {position} zbliża się do limitu wieku",
   "@reminderTitle": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "reminderNearingInstallation": "{date} osiągnie swój limit wieku od instalacji.",
+  "reminderNearingInstallation": "Dnia {date} osiągnie swój limit wieku od instalacji.",
   "@reminderNearingInstallation": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "reminderNearingManufacture": "{date} osiągnie swój limit wieku od produkcji.",
+  "reminderNearingManufacture": "Dnia {date} osiągnie swój limit wieku od produkcji.",
   "@reminderNearingManufacture": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
@@ -204,7 +204,7 @@
   "@reminderNearingManufactureNoDate": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "reminderEditedLine": "{text} (zmieniony)",
+  "reminderEditedLine": "{text} (limit zmieniony przez Ciebie)",
   "@reminderEditedLine": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },

@@ -694,6 +694,30 @@ void _fakeTests() {
       );
       expect(shade.toString(), 'ShadeNotification(1, c, T)');
     });
+
+    test('the moment of a schedule is its day at its time in the local time '
+        'zone of this process, on every day of a year, the days of a change '
+        'of summer time included: run under several time zones (TZ), no day '
+        'moves and no hour shifts', () {
+      // TEST FIXTURES: the year and the time.
+      final time = ClockTime(9, 0);
+      for (
+        var day = CalendarDate(2027, 1, 1);
+        day.year == 2027;
+        day = CalendarDate.fromDateTime(
+          DateTime(day.year, day.month, day.day + 1, 12),
+        )
+      ) {
+        final moment = ScheduledNotification(
+          content: fixtureContent(1),
+          day: day,
+          time: time,
+        ).localMoment;
+        expect(CalendarDate.fromDateTime(moment), day);
+        expect((moment.hour, moment.minute), (time.hour, time.minute));
+        expect(moment.isUtc, isFalse);
+      }
+    });
   });
 }
 
