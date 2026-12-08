@@ -550,6 +550,46 @@ void main() {
   group('the saves: ', () {
     const id = 'sidewinder.R46';
 
+    testWidgets('the save of an end that fails is asked once for that start, '
+        'not again at every redraw, and the part says that it could not be '
+        'saved', (tester) async {
+      final row = _Row(shipped, id);
+      await row.open(tester);
+      await row.tap(tester, 'timerStart');
+      await row.playBack(tester);
+      row.repository.writeFailure = StateError('fixture');
+      await row.advance(tester, row.timer.length);
+      for (var i = 0; i < 5; i++) {
+        await row.advance(tester, TimedStepPart.redrawEvery);
+      }
+      expect(row.helds, [
+        TimerRecord(startedAt: row.started, held: row.timer.length),
+      ]);
+      expect(find.text(en.commonWriteFailed), findsOneWidget);
+    });
+
+    testWidgets('run again forgets the "keep going" of its step, also a '
+        'choice the holder still keeps from an earlier start', (tester) async {
+      final row = _Row(shipped, id);
+      // TEST FIXTURE, INVENTED: an earlier start, kept going.
+      final earlier = t0.subtract(row.timer.length * 3);
+      final earlierChoice = chooseKeepGoing(
+        row.timer,
+        TimerRecord(startedAt: earlier),
+        earlier.add(row.timer.length),
+      )!;
+      row.keepGoing.choose(id, earlierChoice);
+      row.clock.at = t0.add(row.timer.length + _pastTheEnd);
+      await row.open(
+        tester,
+        record: TimerRecord(startedAt: t0, held: row.timer.length),
+      );
+      expect(row.keepGoing.of(id), earlierChoice);
+      await row.tap(tester, 'timerRunAgain');
+      expect(row.writes.asked.single.$2.held, isNull);
+      expect(row.keepGoing.of(id), isNull);
+    });
+
     testWidgets('while a save runs the button says so and a second touch '
         'sends nothing', (tester) async {
       final row = _Row(shipped, id);
