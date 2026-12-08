@@ -1,7 +1,7 @@
 // The screen kept on (REQUIREMENTS.md, "Field conditions": "keep the screen
 // on while a checklist is running"): the channel to the activity of the
 // application, and its fake. The run screen's use of it is tested in
-// test/ui/run/run_screen_test.dart (PLAT-10).
+// test/ui/run/run_screen_test.dart.
 import 'dart:io';
 
 import 'package:flutter/services.dart';

@@ -1,6 +1,7 @@
-// The device test of the gate of milestone M5 for CHK-07 (REQUIREMENTS.md,
-// "Execute a checklist": "every time a field is changed, we need to save
-// the current state of the checklist"; map of M5, C.2, "Tests"): what is
+// The device test of the gate of milestone M5 for the saving of a run
+// (REQUIREMENTS.md, "Execute a checklist": "every time a field is changed,
+// we need to save the current state of the checklist"; map of M5, C.2,
+// "Tests"; its requirement is named here once wave 3 runs it): what is
 // typed on the screen of a run is on the phone after the application is
 // killed, with nothing else done.
 //
