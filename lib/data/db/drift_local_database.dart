@@ -21,6 +21,7 @@ import 'app_database.dart' hide BatteryValue, DiverSettings;
 import 'local_database.dart';
 import 'manufacture_date.dart';
 import 'run_hash.dart';
+import 'run_reads.dart';
 
 /// The text that starts the error of every trigger of immutability.
 const String closedRunMarker = 'closed run is immutable';
@@ -144,15 +145,24 @@ class DriftLocalDatabase implements LocalDatabase {
   }
 
   /// Runs [write], a write of the run [runId], as [_write] does; once it is
-  /// kept, [changes] announces the runs of the unit of that run (review of
-  /// the first wave of M4: a history that listens to one unit).
-  Future<T> _writeOfRun<T>(int runId, Future<T> Function() write) {
+  /// kept, [changes] announces [areas] of the unit of that run (review of
+  /// the first wave of M4: a history that listens to one unit): the runs
+  /// (a start, a closing, a cancel, a date), or what one run holds (a field
+  /// saved, [DataArea.runContent]).
+  Future<T> _writeOfRun<T>(
+    int runId,
+    Future<T> Function() write, {
+    Set<DataArea> areas = const {DataArea.runs},
+  }) {
     int? unit;
     return _write(() async {
       unit = await _unitOfRun(runId);
       return write();
-    }, () => DataChange({DataArea.runs}, unitId: unit));
+    }, () => DataChange(areas, unitId: unit));
   }
+
+  /// The area of a field saved on a run in progress.
+  static const Set<DataArea> _fieldSaved = {DataArea.runContent};
 
   /// The unit of the run [runId], or null when there is no such run.
   Future<int?> _unitOfRun(int runId) async {
@@ -801,8 +811,99 @@ class DriftLocalDatabase implements LocalDatabase {
   });
 
   @override
+  Future<RunSnapshot?> runSnapshot(int runId) => _readConsistently(() async {
+    final r = await (_db.select(
+      _db.runs,
+    )..where((x) => x.id.equals(runId))).getSingleOrNull();
+    if (r == null) return null;
+    final row = _runRow(r);
+    return RunSnapshot(
+      atClosing: RunAtClosing(
+        run: row,
+        answers: await answersOf(runId),
+        values: await valuesOf(runId),
+        cells: await cellsOf(row.unitId),
+      ),
+      cellsAtRunDate: await cellsInstalledAt(row.unitId, row.date),
+    );
+  });
+
+  @override
+  Future<List<RunSummary>> runSummariesOf(
+    int unitId,
+  ) => _readConsistently(() async {
+    final runs = _db.runs;
+    // The columns a list shows, by name: never a frozen copy.
+    final rows =
+        await (_db.selectOnly(runs)
+              ..addColumns([
+                runs.id,
+                runs.definitionId,
+                runs.definitionKey,
+                runs.status,
+                runs.runDate,
+                runs.runTime,
+                runs.origin,
+              ])
+              ..where(runs.unitId.equals(unitId))
+              ..orderBy([
+                OrderingTerm.desc(runs.runDate),
+                OrderingTerm.desc(runs.runTime),
+                OrderingTerm.desc(runs.id),
+              ]))
+            .get();
+    final w = _db.recordedWarnings;
+    final count = w.id.count();
+    final counted =
+        await (_db.selectOnly(w).join([
+                innerJoin(runs, runs.id.equalsExp(w.runId), useColumns: false),
+              ])
+              ..addColumns([w.runId, w.level, count])
+              ..where(runs.unitId.equals(unitId))
+              ..groupBy([w.runId, w.level]))
+            .get();
+    final counts = <(int, WarningLevel), int>{
+      for (final c in counted)
+        (
+          c.read(w.runId)!,
+          _enum(WarningLevel.values, (v) => v.storageName, c.read(w.level)!),
+        ): c.read(
+          count,
+        )!,
+    };
+    int countOf(int run, WarningLevel level) => counts[(run, level)] ?? 0;
+    return [
+      for (final r in rows)
+        RunSummary(
+          id: r.read(runs.id)!,
+          unitId: unitId,
+          definitionId: r.read(runs.definitionId)!,
+          definitionKey: r.read(runs.definitionKey)!,
+          status: _enum(
+            RunStatus.values,
+            (v) => v.storageName,
+            r.read(runs.status)!,
+          ),
+          date: _date(r.read(runs.runDate)!),
+          time: switch (r.read(runs.runTime)) {
+            null => null,
+            final t => _time(t),
+          },
+          origin: _enum(
+            RunOrigin.values,
+            (v) => v.storageName,
+            r.read(runs.origin)!,
+          ),
+          infoCount: countOf(r.read(runs.id)!, WarningLevel.info),
+          warningCount: countOf(r.read(runs.id)!, WarningLevel.warning),
+          criticalCount: countOf(r.read(runs.id)!, WarningLevel.critical),
+        ),
+    ];
+  });
+
+  @override
   Future<void> saveRunText(int runId, RunTextField field, String? text) =>
-      _writeOfRun(runId, () async {
+      _writeOfRun(runId, areas: _fieldSaved, () async {
         _storable(text, field.name);
         // An empty name, location or buddy is "nothing": a screen that
         // clears the field stores NULL, never a refused empty text (review
@@ -822,6 +923,8 @@ class DriftLocalDatabase implements LocalDatabase {
   Future<void> saveRunDateTime(int runId, CalendarDate date, ClockTime? time) =>
       _writeOfRun(
         runId,
+        // A field of the run, and what a list of the runs shows and orders.
+        areas: const {DataArea.runs, DataArea.runContent},
         () => _updateRun(
           runId,
           RunsCompanion(
@@ -859,7 +962,7 @@ class DriftLocalDatabase implements LocalDatabase {
 
   @override
   Future<void> saveStepState(int runId, String stepKey, StepState state) =>
-      _writeOfRun(runId, () async {
+      _writeOfRun(runId, areas: _fieldSaved, () async {
         _storable(stepKey, 'stepKey');
         await _touch(runId);
         final id = await _answerId(runId, stepKey);
@@ -874,7 +977,7 @@ class DriftLocalDatabase implements LocalDatabase {
     String stepKey, {
     required DateTime? startedAt,
     required Duration? held,
-  }) => _writeOfRun(runId, () async {
+  }) => _writeOfRun(runId, areas: _fieldSaved, () async {
     _storable(stepKey, 'stepKey');
     await _touch(runId);
     final id = await _answerId(runId, stepKey);
@@ -894,7 +997,7 @@ class DriftLocalDatabase implements LocalDatabase {
     ValueSubject subject = const NoSubject(),
     ExactDecimal? number,
     String? text,
-  }) => _writeOfRun(runId, () async {
+  }) => _writeOfRun(runId, areas: _fieldSaved, () async {
     final unscaled = number == null ? null : _scaled(number);
     final cellId = subject is CellSubject ? subject.cellId : null;
     final battery = subject is BatterySubject ? subject.name : null;
@@ -1028,55 +1131,63 @@ class DriftLocalDatabase implements LocalDatabase {
   }
 
   @override
-  Future<void> completeRun(int runId, {ClosingWarnings? warnings}) =>
-      _closeWith(runId, RunStatus.completed, null, warnings);
+  Future<void> completeRun(
+    int runId, {
+    ClosingWarnings? warnings,
+    ClosingSkips? skipped,
+  }) => _closeWith(runId, RunStatus.completed, null, warnings, skipped);
 
   @override
   Future<void> abortRun(
     int runId, {
     required String? reason,
     ClosingWarnings? warnings,
-  }) => _closeWith(runId, RunStatus.aborted, reason, warnings);
+  }) => _closeWith(runId, RunStatus.aborted, reason, warnings, null);
 
-  /// Closes the run [runId] in one transaction, with the [warnings] that it
-  /// gives on the run as that transaction reads it. What [warnings] throws
-  /// is kept here, the transaction is rolled back, and it is thrown again as
+  /// Closes the run [runId] in one transaction, in this order: the run is
+  /// marked as changed and read; the steps that [skipped] names on it are
+  /// recorded as skipped (a completion only); the run is read again; the
+  /// [warnings] that it gives on the run as it is now are written; the hash
+  /// is computed and the run closed. What [skipped] or [warnings] throws is
+  /// kept here, the transaction is rolled back, and it is thrown again as
   /// it was (as in [startRun]).
   Future<void> _closeWith(
     int runId,
     RunStatus status,
     String? reason,
     ClosingWarnings? warnings,
+    ClosingSkips? skipped,
   ) async {
     Object? refusal;
     StackTrace? refusalStack;
+    T kept<T>(T Function() call) {
+      try {
+        return call();
+      } catch (e, s) {
+        refusal = e;
+        refusalStack = s;
+        rethrow;
+      }
+    }
+
     try {
       await _writeOfRun(runId, () async {
         _storable(reason, 'reason');
-        if (warnings != null) {
+        if (warnings != null || skipped != null) {
           // Refused here for a completed or aborted run (a
           // [ClosedRunException]) or one that does not exist (a
-          // [StateError]), before [warnings] is called.
+          // [StateError]), before [skipped] and [warnings] are called.
           await _touch(runId);
-          final row = _runRow(
-            await (_db.select(
-              _db.runs,
-            )..where((x) => x.id.equals(runId))).getSingle(),
-          );
-          final atClosing = RunAtClosing(
-            run: row,
-            answers: await answersOf(runId),
-            values: await valuesOf(runId),
-            cells: await cellsOf(row.unitId),
-          );
-          final List<NewWarning> given;
-          try {
-            given = warnings(atClosing);
-          } catch (e, s) {
-            refusal = e;
-            refusalStack = s;
-            rethrow;
+          var atClosing = await _atClosing(runId);
+          if (skipped != null) {
+            final keys = kept(() => skipped(atClosing));
+            await _recordSkipped(runId, atClosing, keys);
+            // What is judged and hashed is the run with its skips.
+            atClosing = await _atClosing(runId);
           }
+          final given = warnings == null
+              ? const <NewWarning>[]
+              : kept(() => warnings(atClosing));
           for (final w in given) {
             if (w.runId != runId) {
               throw ArgumentError.value(
@@ -1097,6 +1208,54 @@ class DriftLocalDatabase implements LocalDatabase {
       final refused = refusal;
       if (refused != null) Error.throwWithStackTrace(refused, refusalStack!);
       rethrow;
+    }
+  }
+
+  /// The run [runId] as the transaction of the caller reads it.
+  Future<RunAtClosing> _atClosing(int runId) async {
+    final row = _runRow(
+      await (_db.select(
+        _db.runs,
+      )..where((x) => x.id.equals(runId))).getSingle(),
+    );
+    return RunAtClosing(
+      run: row,
+      answers: await answersOf(runId),
+      values: await valuesOf(runId),
+      cells: await cellsOf(row.unitId),
+    );
+  }
+
+  /// Records as skipped, in the transaction of the caller, the steps [keys]
+  /// of the run [runId] as [run] holds it: each must have no answer or an
+  /// answer not answered, and be named once; else an [ArgumentError] named
+  /// `skipped`, before any of them is written.
+  Future<void> _recordSkipped(
+    int runId,
+    RunAtClosing run,
+    List<String> keys,
+  ) async {
+    final states = {for (final a in run.answers) a.stepKey: a.state};
+    final seen = <String>{};
+    for (final key in keys) {
+      _storable(key, 'skipped');
+      if (!seen.add(key)) {
+        throw ArgumentError.value(key, 'skipped', 'a step named twice');
+      }
+      final state = states[key];
+      if (state != null && state != StepState.notAnswered) {
+        throw ArgumentError.value(
+          key,
+          'skipped',
+          'a step that is answered cannot be recorded as skipped',
+        );
+      }
+    }
+    for (final key in keys) {
+      final id = await _answerId(runId, key);
+      await (_db.update(_db.answers)..where((a) => a.id.equals(id))).write(
+        AnswersCompanion(state: Value(StepState.skipped.storageName)),
+      );
     }
   }
 

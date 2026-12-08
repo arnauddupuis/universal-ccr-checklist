@@ -74,6 +74,8 @@ Once Arnaud answers F2 there (his line `- Arnaud:` under the label is filled):
 
 `ANSWER GENERAL F2` passes only when the file has a line that starts with `**F2.` or `- **F2.**`, and the first `- Arnaud:` line after it, before the next label or heading, holds his answer: not empty, and not only `?`. A label that the file lists as a bullet with no `Arnaud:` line (part 3 of the file) exists, so a question may wait for it, but it is never answered until the main session gives it an `Arnaud:` line. The word `GENERAL` is reserved: it is never a source key.
 
+The rule of F2 was decided on 2026-12-07 by Arnaud's answer "Rule a" to F25, and it is now the sentence of REQUIREMENTS.md, line 127, "A printed limit is read as it is written: ">" or "<" leaves the number itself outside the limit, and "between", "min", "max" or "x to y" keep it inside.": a limit that waited for F2 and whose printed words are one of the forms that the sentence names (">", "<", "between", "min", "max", "x to y") is written by reading them as they are written, with the origin `ANSWER GENERAL F25` (the label of the answer that decides it; `ANSWER GENERAL F2` also passes the checker, and is not written any more). Any OTHER printed form of a limit ("+/-", "above", "at least", "should hold", a bare number and the others listed in [the check of 2026-12-07](../step-7/reviews/requirements-w11/check.md)) is not decided by that sentence: it stays a question of its sheet, and nobody reads it by guesswork. "min" in "5 min" is minutes, not a limit.
+
 ## Syntax of every sheet
 
 ### Lines and blocks
@@ -547,7 +549,7 @@ A row has no `Role` line, or one line per role: a step that holds two tests has 
 | a `Fills` line, with `Value: none` or with values | worksheet, beside the values if any | |
 
 - **`per cell`** means one value per cell of the unit, in the order of the dive computer (REQUIREMENTS.md: "The cells are entered in the order of the dive computer."). The number of cells comes from the unit, never from the sheet. The two millivolt types and `cell age from installation` are always `per cell`. `number` and `date` may be. `choice`, `text`, `battery` and `hours and minutes` never are.
-- **`required` or `optional`** is about the value. It is separate from `Step`, which is about the tick. A `required` value belongs to its step: it is asked when the step is marked as passed. On an optional step that is skipped or left unanswered, no value is asked (decision D46 (a); Arnaud's answer Q43 of the Sidewinder sheet).
+- **`required` or `optional`** is about the value. It is separate from `Step`, which is about the tick. A `required` value belongs to its step: it is asked when the step is marked as passed. On an optional step that is failed, skipped or left unanswered, no value is asked (decision D46 (a); Arnaud's answer Q43 of the Sidewinder sheet; REQUIREMENTS.md, line 84: "A mandatory value of an optional step is needed only when the step is ticked."). On a MANDATORY step it is also asked when the step is marked as failed: line 84 exempts an optional step only, and line 99 says of the millivolts that "a tick is not enough, the value must be written" (decision D63 (a)); an abort is never refused.
 - **`filled by the application`** takes the place of `required` or `optional` on a `cell age from installation`, and only there: the application shows the age of each cell under the row, from the installation date of the cell, and the diver types nothing (Arnaud's answer Q11 of the Sidewinder sheet; decision D47 (6), (7)). It is never required. Its limits are `none` or `? (Qn)` (check 29, `number-limit`): the age is judged by the levels of quantity `age from installation` of the cell types, never a second time. Example: `- Value V5: cell age from installation, months, filled by the application, per cell`.
 - **`hours and minutes`** is a duration typed as hours and minutes, with no unit of the list (`none`) (Arnaud's answer Q19 (a) of the Sidewinder sheet: "duration in hours and minutes"; decision D47 (5)): `- Value V15: hours and minutes, none, optional`. Its limits are `none` or `? (Qn)` (check 29, `number-limit`).
 - **The units** are a closed list. A unit that is not on it is written `? (Qn)`; the list grows only with a new version of this format.
@@ -567,8 +569,8 @@ A row has no `Role` line, or one line per role: a step that holds two tests has 
 
 | Unit by the setting | Metric | Imperial | Its source |
 |---|---|---|---|
-| `m or ft` | m | ft | REQUIREMENTS.md: "the Imperial setting only changes depths to feet" |
-| `kg or lb` | kg | lb | Arnaud's answer Q9 (a) of the Sidewinder sheet, "by the Metric/Imperial setting", for the weight; REQUIREMENTS.md is to follow it after his yes to W9 (a) of [docs/step-7/questions-for-arnaud.md](../step-7/questions-for-arnaud.md) (decision D46 (h)), and no sheet writes it before that yes |
+| `m or ft` | m | ft | REQUIREMENTS.md, line 37: "the Imperial setting only changes depths to feet and weights to pounds (lb)" |
+| `kg or lb` | kg | lb | REQUIREMENTS.md, line 37: "the Imperial setting only changes depths to feet and weights to pounds (lb)", since Arnaud's yes to W9 (a) of [docs/step-7/questions-for-arnaud.md](../step-7/questions-for-arnaud.md) on 2026-12-07, which follows his answer Q9 (a) of the Sidewinder sheet, "by the Metric/Imperial setting", for the weight (decision D46 (h)) |
 
 The application shows each of these values in the unit of the column of the setting, and the shipped file carries the word `depth` or `weight` for it, never a unit (docs/step-7/checklist-format.md, "Values": the same table).
 

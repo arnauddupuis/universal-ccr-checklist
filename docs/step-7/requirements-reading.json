@@ -488,12 +488,12 @@
   },
   {
    "id": "PLAT-31",
-   "text": "In the first version the Imperial setting only changes depths to feet.",
+   "text": "In the first version the Imperial setting only changes depths to feet and weights to pounds (lb).",
    "quotes": [
-    "the Imperial setting only changes depths to feet."
+    "the Imperial setting only changes depths to feet and weights to pounds (lb)."
    ],
    "status": "new",
-   "note": "New: what the Imperial setting changes in the first version."
+   "note": "New: what the Imperial setting changes in the first version. On 2026-12-07 the sentence also names the weights: \"the Imperial setting only changes depths to feet.\" became \"the Imperial setting only changes depths to feet and weights to pounds (lb).\" (his yes to W9 (a) of docs/step-7/questions-for-arnaud.md; docs/step-7/chat-2026-12-07-sidewinder.md)."
   },
   {
    "id": "PLAT-32",
@@ -1471,6 +1471,15 @@
    ],
    "status": "new",
    "note": "New: the edge of the tolerance of the FX CCR tables."
+  },
+  {
+   "id": "LIN-22",
+   "text": "A printed limit is read as it is written: \">\" or \"<\" leaves the number itself outside the limit, and \"between\", \"min\", \"max\" or \"x to y\" keep it inside.",
+   "quotes": [
+    "A printed limit is read as it is written: \">\" or \"<\" leaves the number itself outside the limit, and \"between\", \"min\", \"max\" or \"x to y\" keep it inside."
+   ],
+   "status": "new",
+   "note": "New on 2026-12-07 (his answer \"Rule a\" to F25 and his yes to W11 of docs/step-7/questions-for-arnaud.md; docs/step-7/chat-2026-12-07-sidewinder.md): how a printed limit is read, beside the edge of the tolerance of the FX CCR tables (LIN-21)."
   },
   {
    "id": "CELL-01",
@@ -3102,6 +3111,24 @@
    "note": "New on 2026-12-07 (his yes to W10 (a) of docs/step-7/questions-for-arnaud.md; docs/step-7/chat-2026-12-07-sidewinder.md)."
   },
   {
+   "id": "PRE-44",
+   "text": "On the Sidewinder, two more steps are at their Protec place: the positive check, right after the oxygen flush, and the mouthpiece and mushroom valve check, among the assembly steps.",
+   "quotes": [
+    "Two more steps are at their Protec place: the positive check, right after the oxygen flush, and the mouthpiece and mushroom valve check, among the assembly steps."
+   ],
+   "status": "new",
+   "note": "New on 2026-12-07 (his yes to W9 (c) of docs/step-7/questions-for-arnaud.md; docs/step-7/chat-2026-12-07-sidewinder.md)."
+  },
+  {
+   "id": "PRE-45",
+   "text": "The negative and the positive check of the Sidewinder are a tick only: no field is added to record their PO2.",
+   "quotes": [
+    "The negative and the positive check of the Sidewinder are a tick only: no field is added to record their PO2."
+   ],
+   "status": "new",
+   "note": "New on 2026-12-07 (his yes to W9 (b) of docs/step-7/questions-for-arnaud.md; docs/step-7/chat-2026-12-07-sidewinder.md)."
+  },
+  {
    "id": "STAT-01",
    "text": "O2 cells millivolt evolution over time, per cell.",
    "quotes": [
@@ -3329,5 +3356,5 @@
    "reason": "It only introduces the list of the project steps, as on 2026-12-02."
   }
  ],
- "requirements_sha256": "19a6014a6ed1e14f62dd14b076d0905f7564fe0152c9d847ad70cd639ad607ee"
+ "requirements_sha256": "bb2cdd39d6d96849f6eb26606cbd423fae1fd84e7bfe724e2bbaf6eb47553e68"
 }

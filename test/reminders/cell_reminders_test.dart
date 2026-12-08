@@ -659,6 +659,38 @@ void main() {
       await thenOnce(b, phone, scheduler, cell);
     });
 
+    test('the order: the number is cancelled on the phone FIRST, while its '
+        'row is still remembered, and the row is forgotten after (D49 (b)): '
+        'a row is never forgotten while its alarm may still be set', () async {
+      for (final (start, failingCall) in [
+        // ScheduleNew, before the time.
+        (at(day, 8, 0), 'schedule'),
+        // ScheduleAgain of a remembered reminder.
+        (before, 'schedule'),
+      ]) {
+        final b = await Bench.open(start);
+        final cell = await b.addCell();
+        if (start == before) await b.scheduler.run();
+        final atCancel = <List<String>>[];
+        final error = fixtureError(failingCall);
+        final phone = RecordingNotifications(b.phone)
+          ..beforeCall = (call) async {
+            if (call.startsWith(failingCall)) throw error;
+            if (call.startsWith('cancel ')) atCancel.add(await b.remembered());
+          };
+        final scheduler = b.newScheduler(notifications: phone);
+        await expectLater(
+          scheduler.run(),
+          throwsA(predicate((e) => identical(e, error))),
+        );
+        expect(phone.calls.where((c) => c.startsWith('cancel ')), hasLength(1));
+        expect(atCancel, [
+          ['c$cell LV21 $day scheduled'],
+        ], reason: 'the row while the number is cancelled, from $start');
+        expect(await b.remembered(), isEmpty);
+      }
+    });
+
     test('the cancel after the error throws too: the row is forgotten all '
         'the same, and the FIRST error goes on (D48 (f))', () async {
       final (b, phone, scheduler) = await counting(before);
@@ -1243,6 +1275,7 @@ void main() {
           DataArea.catalogue => isTrue,
           DataArea.settings ||
           DataArea.runs ||
+          DataArea.runContent ||
           DataArea.cellNotifications => isFalse,
         }, reason: area.name);
       }

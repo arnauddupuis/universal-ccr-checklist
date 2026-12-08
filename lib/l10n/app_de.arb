@@ -176,6 +176,38 @@
   "@cellAgeReachedNoLimit": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
+  "reminderChannelName": "Erinnerungen an das Zellalter",
+  "@reminderChannelName": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderChannelDescription": "Eine Benachrichtigung, wenn sich eine O2-Zelle einer ihrer Altersgrenzen nähert.",
+  "@reminderChannelDescription": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderTitle": "{unit}: Zelle {position} nähert sich einer Altersgrenze",
+  "@reminderTitle": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderNearingInstallation": "Am {date} erreicht sie ihre Altersgrenze ab dem Einbau.",
+  "@reminderNearingInstallation": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderNearingManufacture": "Am {date} erreicht sie ihre Altersgrenze ab der Herstellung.",
+  "@reminderNearingManufacture": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderNearingInstallationNoDate": "Sie nähert sich ihrer Altersgrenze ab dem Einbau.",
+  "@reminderNearingInstallationNoDate": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderNearingManufactureNoDate": "Sie nähert sich ihrer Altersgrenze ab der Herstellung.",
+  "@reminderNearingManufactureNoDate": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderEditedLine": "{text} (Grenze von Ihnen geändert)",
+  "@reminderEditedLine": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
   "cellManufactureDateMissing": "Das Herstellungsdatum fehlt: Die Warnung nach dem Herstellungsdatum kann nicht angezeigt werden.",
   "@cellManufactureDateMissing": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
@@ -404,7 +436,7 @@
   "@settingsMeasurementNotChosen": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "settingsMeasurementNote": "In dieser Version wird jeder Druck in bar eingegeben und angezeigt, auch bei imperial: Die Einstellung imperial ändert nur Tiefen in Fuß. Der PO2 ist immer in bar.",
+  "settingsMeasurementNote": "In dieser Version wird jeder Druck in bar eingegeben und angezeigt, auch bei imperial: Die Einstellung imperial ändert nur Tiefen in Fuß und Gewichte in Pfund (lb). Der PO2 ist immer in bar.",
   "@settingsMeasurementNote": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },

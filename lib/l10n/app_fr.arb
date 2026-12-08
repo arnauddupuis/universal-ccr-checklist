@@ -176,6 +176,38 @@
   "@cellAgeReachedNoLimit": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
+  "reminderChannelName": "Rappels de l'âge des cellules",
+  "@reminderChannelName": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "reminderChannelDescription": "Une notification quand une cellule O2 approche de l'une de ses limites d'âge.",
+  "@reminderChannelDescription": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "reminderTitle": "{unit} : la cellule {position} approche d'une limite d'âge",
+  "@reminderTitle": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "reminderNearingInstallation": "Le {date}, elle atteindra sa limite d'âge depuis son installation.",
+  "@reminderNearingInstallation": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "reminderNearingManufacture": "Le {date}, elle atteindra sa limite d'âge depuis sa fabrication.",
+  "@reminderNearingManufacture": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "reminderNearingInstallationNoDate": "Elle approche de sa limite d'âge depuis son installation.",
+  "@reminderNearingInstallationNoDate": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "reminderNearingManufactureNoDate": "Elle approche de sa limite d'âge depuis sa fabrication.",
+  "@reminderNearingManufactureNoDate": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "reminderEditedLine": "{text} (limite modifiée par vous)",
+  "@reminderEditedLine": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
   "cellManufactureDateMissing": "Sa date de fabrication manque : l'avertissement lié à la date de fabrication ne peut pas être affiché.",
   "@cellManufactureDateMissing": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
@@ -404,7 +436,7 @@
   "@settingsMeasurementNotChosen": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
-  "settingsMeasurementNote": "Dans cette version, toute pression est saisie et affichée en bar, aussi en impérial : le réglage impérial ne change que les profondeurs en pieds. La PO2 est toujours en bar.",
+  "settingsMeasurementNote": "Dans cette version, toute pression est saisie et affichée en bar, aussi en impérial : le réglage impérial ne change que les profondeurs en pieds et les poids en livres (lb). La PO2 est toujours en bar.",
   "@settingsMeasurementNote": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },

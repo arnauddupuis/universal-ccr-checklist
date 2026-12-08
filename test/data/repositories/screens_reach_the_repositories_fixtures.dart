@@ -38,6 +38,8 @@ final class Checked {
 
   /// What the wall finds in it, all of it, each as its line (0 for what a
   /// file hands out), its kind and its detail: "12 dynamicCall d.open()".
+  /// In a copy ([from]), the line can be given as "[text]", the line of the
+  /// one occurrence of that text in the copy, counted from [from].
   /// A finding of a file of the same library is written with its path.
   final List<String> finds;
 
@@ -1210,8 +1212,10 @@ Future<void> p4(BuildContext context) =>
         '3 typedRefused OpenedData',
         '4 deletesOutsideSeam deleteUnit',
         // The copy is not lib/app.dart: it may not build the deletions of
-        // the frame (decision D53 (c)).
-        '11 buildsDeletions RepositoryDeletions',
+        // the frame (decision D53 (c)). Its line is read from the copy, so
+        // that the fixture does not move with lib/app.dart (decision D55
+        // (d)).
+        '[RepositoryDeletions(] buildsDeletions RepositoryDeletions',
       ], from: appChangeStart),
       // The screen calls a function that the frame gives: what refuses the
       // probe is the frame.
@@ -1453,13 +1457,17 @@ Object? p13() => zzHandle;
           '$_unusedImport'
           "import '../../main.dart';\n"
           "import '../../startup/log_directory.dart';\n"
-          "export '../../reminders/cell_reminders.dart';\n",
+          "export '../../reminders/cell_reminders.dart';\n"
+          // The wiring of the cell reminders (decision D53 (d)): the frame
+          // reaches it through its interfaces only.
+          "import '../../startup/cell_reminders_wiring.dart';\n",
     },
     [
       Checked('lib/ui/zzwall_form/start.dart', _s, [
         '2 importsStartUp lib/main.dart',
         '3 importsStartUp lib/startup/log_directory.dart',
         '4 importsReminders lib/reminders/cell_reminders.dart',
+        '5 importsStartUp lib/startup/cell_reminders_wiring.dart',
       ]),
     ],
   ),
@@ -1776,6 +1784,13 @@ Future<void> f<T>(DiverDeletions deletions, T t, (int, {int b}) r) async {
   h();
   final k = [g].first.call;
   k();
+}
+
+// `call` torn off a type parameter bounded by a function type (decision
+// D55 (d); wave-3-last-round-review-g-wall.md, n7).
+void callOf<F extends void Function()>(F f) {
+  final c = f.call;
+  c();
 }
 
 // A type parameter bounded by itself ($_correctionReview, M1).

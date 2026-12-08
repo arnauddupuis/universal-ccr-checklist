@@ -26,8 +26,9 @@
 // not a validated fact.
 //
 // The whole runs compare what is not judged by key AND place (the value,
-// the cell or the row), and assert a warning wherever every answer of a
-// limit raises one (decision D54 (b)).
+// the cell or the row), assert a warning wherever every answer of a limit
+// raises one (decision D54 (b)), and assert that every warning of a limit
+// or a level that they record is one that the oracle raises at that place.
 
 import 'dart:convert';
 import 'dart:io';
@@ -88,14 +89,38 @@ const reminderInPlace =
     'L100: "A reminder that is one step inside a checklist, such as the FX '
     'CCR pre-jump drill, is shown in place, without a tick."';
 const depthBySetting =
-    'L37: "the Imperial setting only changes depths to feet."';
-// The sentence that the sheet gives as the origin of the critical level of
-// the limit of the column C1, with Arnaud's answer to sidewinder.Q45
-// (decision D57 (d)); its requirement is about printed limits that are not
-// about cells, so this file quotes it and does not name it.
-const prohibitedIsCritical =
-    'L88: "If the manufacturer\'s manual says that diving is "prohibited" '
-    'outside the limit, it is a critical warning (red)."';
+    'L37: "the Imperial setting only changes depths to feet and weights to '
+    'pounds (lb)."';
+// The sentences of line 207 on the millivolts of the Sidewinder (Arnaud's
+// yes to W10 (a), 2026-12-07), which the sheet cites beside the limits of
+// the columns C1 and C3 and the notes R50 and R51; each is named only by
+// the test that proves it on the shipped file.
+const pre40 =
+    'L207: "The millivolt steps of the Sidewinder show the ranges of the '
+    'KISS manual: 9 to 13 mV in air, 35 to 60 mV in oxygen."';
+const pre41 =
+    'L207: "A reading above 13 mV in air is a critical warning (red): the '
+    'manual says "DO NOT DIVE" outside that range."';
+const pre42 = 'L207: "A reading above 60 mV in oxygen is a warning (orange)."';
+const pre43 =
+    'L207: "A reading of exactly 13 mV or exactly 60 mV raises nothing."';
+
+/// The words of REQUIREMENTS.md for the three levels of a warning
+/// ([redWords], [blueAndOrangeWords]), each with the level of lib/data that
+/// has that name.
+const redWords = 'L88: "it is a critical warning (red)."';
+const blueAndOrangeWords =
+    'L179: "an info (blue) during that month, then a warning (orange) at the '
+    'limit"';
+const levelWords = {
+  'info (blue)': WarningLevel.info,
+  'warning (orange)': WarningLevel.warning,
+  'critical warning (red)': WarningLevel.critical,
+};
+
+/// The words between the quotes of [sentence], written `L<n>: "<quote>"`.
+String quoteOf(String sentence) =>
+    RegExp(r'^L\d+: "(.*)"$').firstMatch(sentence)![1]!;
 
 /// The words of the sheet that say which side of its number raises a
 /// limit (docs/content/FORMAT.md, "Limits": "`below` | smaller than the
@@ -969,22 +994,191 @@ void main() {
       'its sheet line "- Limit: critical when above 13 mV" (its level by '
       'sidewinder.Q45 and its edge by sidewinder.Q46, answered on 2026-12-07; '
       'decision D57; until then an open level and an open edge, decisions '
-      'D37, D52 (a) and D54 (a)). For a galvanic cell and for a solid state '
-      'sensor, a reading strictly above its number records one warning at '
-      'the decided level of the line, never an "at least" level: nothing is '
-      'left not judged beside it; exactly on its number and under it, '
-      'nothing of the column', () {
+      'D37, D52 (a) and D54 (a); its level and its number are those of the '
+      'sentence of line 207 that the sheet cites, held by the test of that '
+      'sentence '
+      'below). For a galvanic cell and for a solid state sensor, a reading '
+      'strictly above its number records one warning at the decided level of '
+      'the line, never an "at least" level: nothing is left not judged beside '
+      'it; exactly on its number and under it, nothing of the column', () {
     expectQuoted(cell31);
-    // The sentence the sheet gives as the origin of the level, with his
-    // answer to sidewinder.Q45 (decision D57 (d)).
-    expectQuoted(prohibitedIsCritical);
+    holdsDecidedColumn('C1', '- Limit: critical when above 13 mV');
+  });
+
+  /// The one column of the worksheets of the real Sidewinder file that
+  /// shows a part the diver fills with [type] and that carries limits.
+  WorksheetColumn columnHolding(PartType type) {
+    final parts = {
+      for (final def in cellTypes.definitions)
+        for (final part in def.parts)
+          if (part.body.holds?.valueOrNull?.type == Known(type)) part.id,
+    };
+    final columns = [
+      for (final w in sidewinder.worksheets)
+        for (final c in w.columns)
+          if (parts.contains(c.part?.valueOrNull) && c.limits.isNotEmpty) c,
+    ];
+    expect(columns, hasLength(1), reason: '$type');
+    return columns.single;
+  }
+
+  /// The code of the sheet of an identifier of the Sidewinder file
+  /// (`sidewinder.C1` gives `C1`).
+  String codeOf(String id) => id.substring(id.indexOf('.') + 1);
+
+  /// What [sentence] ([pre41] or [pre42]) says of the readings of [type]:
+  /// "A reading above <number> <unit> in <gas> is a <level words>". On the
+  /// real file, the one column of [type] with limits cites the sentence
+  /// beside its limit line, and that line is the sentence read with the
+  /// words of FORMAT.md ("above": the number itself does not raise it); for
+  /// the galvanic cell 1 and the solid state sensor 2, a reading above the
+  /// number records one warning at the level of the sentence, of that
+  /// column; nothing is left not judged.
+  void holdsAbove(String sentence, String gas, PartType type) {
+    expectQuoted(sentence);
+    expectQuoted(redWords);
+    expectQuoted(blueAndOrangeWords);
+    final quote = quoteOf(sentence);
+    final m = RegExp(
+      '^A reading above ([0-9.]+) (\\S+) in $gas is an? '
+      '(${levelWords.keys.map(RegExp.escape).join('|')})',
+    ).firstMatch(quote);
+    expect(m, isNotNull, reason: quote);
+    final level = levelWords[m![3]]!;
+    final column = columnHolding(type);
+    final code = codeOf(column.id);
+    // The sheet cites the sentence beside the limit of the column.
+    sheetBlockLine('### Column $code', '  - Origin: REQ "$quote"');
     final words = holdsDecidedColumn(
-      'C1',
-      '- Limit: critical when above 13 mV',
+      code,
+      '- Limit: ${level.wire} when above ${m[1]} ${m[2]}',
     );
-    // What the line says, read in the words of the sentence it cites:
-    // "critical warning (red)".
-    expect(prohibitedIsCritical, contains('${words.level.wire} warning'));
+    expect(words.level, level);
+    expect(words.side, LimitSide.high);
+    expect(words.edge, isFalse);
+    expect(words.number, ExactDecimal.parse(m[1]!));
+    expect(words.unit.wire, m[2]);
+  }
+
+  test('PRE-41 $pre41 On the real Sidewinder file (draft sheet, not '
+      'validated), the one column of its worksheets that holds the '
+      'millivolts in air and carries a limit (C1) cites this sentence beside '
+      'its limit, whose line is the sentence: critical, above its number, in '
+      'its unit; for a galvanic cell and for a solid state sensor, a reading '
+      'above that number records one critical warning (red) of that column, '
+      'and nothing is left not judged', () {
+    holdsAbove(pre41, 'air', PartType.cellMillivoltsInAir);
+  });
+
+  test('PRE-42 $pre42 On the real Sidewinder file (draft sheet, not '
+      'validated), the one column of its worksheets that holds the '
+      'millivolts in oxygen and carries a limit (C3) cites this sentence '
+      'beside its limit, whose line is the sentence: warning, above its '
+      'number, in its unit; for a galvanic cell and for a solid state '
+      'sensor, a reading above that number records one warning (orange) of '
+      'that column, and nothing is left not judged', () {
+    holdsAbove(pre42, 'oxygen', PartType.cellMillivoltsInOxygen);
+  });
+
+  test('PRE-43 $pre43 On the real Sidewinder file (draft sheet, not '
+      'validated), the columns of the millivolts in air (C1) and in oxygen '
+      '(C3) cite this sentence beside their limits, whose numbers are those '
+      'of the sentence; a reading of exactly the number in air, typed in C1, '
+      'and of exactly the number in oxygen, typed in C3, for each invented '
+      'cell (two galvanic cells and a solid state sensor), records no '
+      'warning of a limit or a level of the millivolts about that reading '
+      'and leaves none of them not judged (the age of the cell is judged '
+      'apart)', () {
+    expectQuoted(pre43);
+    final quote = quoteOf(pre43);
+    final m = RegExp(
+      r'^A reading of exactly ([0-9.]+) (\S+) or exactly ([0-9.]+) (\S+) '
+      r'raises nothing\.$',
+    ).firstMatch(quote);
+    expect(m, isNotNull, reason: quote);
+    for (final (type, number, unit) in [
+      (PartType.cellMillivoltsInAir, m![1]!, m[2]!),
+      (PartType.cellMillivoltsInOxygen, m[3]!, m[4]!),
+    ]) {
+      final column = columnHolding(type);
+      sheetBlockLine(
+        '### Column ${codeOf(column.id)}',
+        '  - Origin: REQ "$quote"',
+      );
+      final limit = column.limits.single as BoundLimit;
+      final reading = ExactDecimal.parse(number);
+      expect(limit.number, Known(reading), reason: column.id);
+      expect(limit.unit.valueOrNull?.wire, unit, reason: column.id);
+      // The limits and levels that judge a reading in millivolts: those of
+      // the column and the levels of the cell types for that quantity (the
+      // age of the cell is judged apart, rules.md, R13).
+      final ofTheReading = {
+        for (final (i, _) in column.limits.indexed) '${column.id}#limits[$i]',
+        for (final l in cellTypes.levels)
+          if (l.quantity == Quantity.millivoltsInAir ||
+              l.quantity == Quantity.millivoltsInOxygen)
+            l.id,
+      };
+      for (final cell in cells.keys) {
+        final judged = columnReading(column.id, reading, cell);
+        expect(
+          aboutTheReading(judged).map(summary),
+          isEmpty,
+          reason: '${column.id}, cell $cell, $reading',
+        );
+        expect(
+          judged.notJudged.where((n) => ofTheReading.contains(n.what)),
+          isEmpty,
+          reason: '${column.id}, cell $cell, $reading',
+        );
+      }
+    }
+  });
+
+  test('PRE-40 $pre40 On the real Sidewinder file (draft sheet, not '
+      'validated), the step that fills the column of the millivolts in air '
+      '(C1) has one note (R50), and the step that fills the column of the '
+      'millivolts in oxygen (C3) has one note (R51); each cites this '
+      'sentence, and its English text shows both numbers of the range of its '
+      'gas and its unit; the upper number of each range is the number of '
+      'the limit of its column', () {
+    expectQuoted(pre40);
+    final quote = quoteOf(pre40);
+    final m = RegExp(
+      r'the KISS manual: ([0-9.]+) to ([0-9.]+) (\S+) in air, '
+      r'([0-9.]+) to ([0-9.]+) (\S+) in oxygen\.$',
+    ).firstMatch(quote);
+    expect(m, isNotNull, reason: quote);
+    final rows = [for (final l in sidewinder.lists) ...rowsOf(l)];
+    for (final (type, low, high, unit) in [
+      (PartType.cellMillivoltsInAir, m![1]!, m[2]!, m[3]!),
+      (PartType.cellMillivoltsInOxygen, m[4]!, m[5]!, m[6]!),
+    ]) {
+      final column = columnHolding(type);
+      final step = rows.singleWhere(
+        (r) => r.fills.any((f) => f.columns.contains(column.id)),
+      );
+      final notes = [
+        for (final r in rows)
+          if (r.parent == step.id && r.kind == const Known(RowKind.note)) r,
+      ];
+      expect(notes, hasLength(1), reason: step.id);
+      final note = notes.single;
+      sheetLine(codeOf(note.id), '  - Origin: REQ "$quote"');
+      final text = note.text.single.valueOrNull!['en']!;
+      for (final number in [low, high]) {
+        expect(
+          RegExp('(?<![0-9.])${RegExp.escape(number)}(?![0-9.])')
+              .hasMatch(text),
+          isTrue,
+          reason: '${note.id}: "$text" and $number',
+        );
+      }
+      expect(text, contains(unit), reason: note.id);
+      final limit = column.limits.single as BoundLimit;
+      expect(limit.number, Known(ExactDecimal.parse(high)), reason: column.id);
+      expect(limit.unit.valueOrNull?.wire, unit, reason: column.id);
+    }
   });
 
   test('On the real Sidewinder file (draft sheet, not validated), a reading '
@@ -1421,6 +1615,21 @@ void main() {
               nothing,
               isNot(contains('${w.limit.key}@${_placeOfWarning(w)}')),
               reason: summary(w),
+            );
+          }
+          // A recorded warning of a limit or a level is one that the oracle
+          // raises, by key AND place: a limit judged where the files do not
+          // put it (for example the limit of the column C1 also applied to
+          // the column C3) fails here (the review of the tests of the third
+          // round on the Sidewinder answers, "Should be corrected", 1).
+          for (final w in judged.warnings) {
+            if (!_isLimitKey(w.limit.key, file)) continue;
+            expect(
+              raised.keys,
+              contains('${w.limit.key}@${_placeOfWarning(w)}'),
+              reason:
+                  'a warning that no limit of the files raises there: '
+                  '${summary(w)}',
             );
           }
           // A warning wherever every answer of a limit raises one (decision
@@ -2476,6 +2685,21 @@ Oracle undecidedMet(
           expectAge();
         }
         if (outcomes.contains('-')) nothing.add('${l.id}@c$cellId');
+        // Every answer raises the age or its time before: at least the
+        // lowest level they give.
+        if (outcomes.isNotEmpty &&
+            !outcomes.contains('-') &&
+            !outcomes.contains('cannot tell')) {
+          final given = {for (final o in outcomes) o.split(' ').last};
+          final lowest = WarningLevel.values.firstWhere(
+            (w) => given.contains(w.wire),
+          );
+          final at = '${l.id}@c$cellId';
+          final before = raised[at];
+          if (before == null || lowest.index < before.index) {
+            raised[at] = lowest;
+          }
+        }
       }
     }
   }

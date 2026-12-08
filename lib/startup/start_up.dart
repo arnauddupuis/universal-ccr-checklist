@@ -15,7 +15,10 @@ import '../data/seeding/shipped_content.dart';
 import '../data/settings/settings_repository.dart';
 import '../data/settings/settings_store.dart';
 import '../l10n/app_localizations.dart';
+import '../platform/notifications/notifications.dart';
+import '../platform/notifications/plugin_notifications.dart';
 import 'application_data.dart';
+import 'cell_reminders_wiring.dart';
 import 'database_location.dart';
 import 'log_directory.dart';
 
@@ -27,6 +30,7 @@ class StartedApplication {
     this.ready,
     this.logAttached,
     this.data,
+    this.reminders,
   );
 
   /// The error handlers installed at start. The application keeps them for
@@ -54,8 +58,16 @@ class StartedApplication {
   final Future<void> logAttached;
 
   /// The data of the application: its database, opened and seeded at start.
-  /// A test closes it before it deletes its folders.
+  /// A test calls [StartedCellReminders.stop] of [reminders], then closes
+  /// it, before it deletes its folders.
   final DatabaseApplicationData data;
+
+  /// The reminders of the age of the cells over [data]: the one scheduler
+  /// of the process, which the application gets as its `CellReminders` and
+  /// as its `DiverDeletions` (decisions D55 (a) to (c), D59 (b)). Its
+  /// reports and its `stop()` are for the code that is not a screen (the
+  /// integration test of the gate of M4).
+  final StartedCellReminders reminders;
 }
 
 /// Starts the application: the log, the error handlers, then the
@@ -100,6 +112,13 @@ class StartedApplication {
 /// settings; it is for tests, and `lib/main.dart` never gives it (decision
 /// D43 (c)).
 ///
+/// The reminders of the age of the cells ([StartedApplication.reminders])
+/// reach the phone through [notifications], the notifications of this
+/// platform when null (`notificationsOfThisPlatform`); a test gives a
+/// `FakeNotifications`. Their passes start once the application has loaded
+/// its settings (`CellRemindersRunner`), and the application deletes units
+/// and cells through them, always (decision D55 (c)).
+///
 /// In a release build a part of the screen that fails to build shows
 /// [TranslatedBrokenPart]. [clock], [debugMode] and [console] are given to
 /// the log and the handlers; tests set them.
@@ -114,6 +133,7 @@ StartedApplication startApplication({
   void Function(String message)? console,
   Locale? locale,
   Duration settingsReadTimeLimit = defaultSettingsReadTimeLimit,
+  Notifications? notifications,
 }) {
   final printToConsole = console ?? debugPrint;
   final log = DeferredLog(clock: clock);
@@ -124,6 +144,11 @@ StartedApplication startApplication({
     shippedFiles: shippedFiles ?? AssetShippedFiles(rootBundle),
     log: log,
     now: databaseClock,
+  );
+  final reminders = StartedCellReminders(
+    data: data,
+    notifications: notifications ?? notificationsOfThisPlatform(),
+    log: log,
   );
   final handlers = runWithErrorHandlers(
     log: log,
@@ -151,6 +176,8 @@ StartedApplication startApplication({
             log: log,
             locale: locale,
             settingsReadTimeLimit: settingsReadTimeLimit,
+            deletions: reminders,
+            reminders: reminders,
           ),
         );
       } finally {
@@ -164,6 +191,7 @@ StartedApplication startApplication({
     ready.future,
     logAttached.future,
     data,
+    reminders,
   );
 }
 

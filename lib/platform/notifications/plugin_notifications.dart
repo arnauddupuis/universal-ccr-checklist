@@ -235,5 +235,29 @@ final class PluginNotifications implements Notifications {
   }
 
   @override
+  Future<List<ShadeNotification>> active() async {
+    _mustBeStarted();
+    final shown = await _android.getActiveNotifications();
+    final kept = [
+      for (final n in shown)
+        if (n.id case final id?
+            when id >= NotificationKey.minimum && id <= NotificationKey.maximum)
+          ShadeNotification(
+            key: NotificationKey(id),
+            channelId: n.channelId,
+            title: n.title,
+            body: n.body,
+          ),
+    ];
+    return kept..sort((a, b) => a.key.compareTo(b.key));
+  }
+
+  @override
+  Future<void> openSettings() async {
+    _mustBeStarted();
+    await _android.openAppNotificationSettings();
+  }
+
+  @override
   Stream<NotificationTouch> get touches => _touches.stream;
 }

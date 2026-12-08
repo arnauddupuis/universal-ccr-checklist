@@ -75,7 +75,7 @@ Questions: Q30, Q40. Arnaud:
 | R21 | step, tick mandatory | "Check that you and your buddy have practiced bailout procedures and understand what to do in an emergency"<br>(changed, KISS S1.14; printed "My buddy and I have practiced bailout procedures and understand what to do in an emergency."; why: Protec style: an instruction, not a statement in the first person. "My buddy and I" becomes "you and your buddy". No final full stop.) | nothing typed | no limit<br>no timer |  |  |
 | R22 | step, tick optional | "Note surface interval before this dive: {V15}"<br>(changed, KISS S1.15; printed "My surface interval before this dive is ________."; why: Protec style: an instruction, not a statement in the first person. A colon before the blank. No final full stop.) | V15: hours and minutes, none, optional (a duration typed in hours and minutes)<br>label none | V15: none<br>no timer | Q10 |  |
 | R23 | step, tick optional | "Note CNS before this dive: {V16}"<br>(changed, KISS S1.16; printed "My CNS before this dive is ________."; why: Protec style: an instruction, not a statement in the first person. A colon before the blank. No final full stop.) | V16: number, %, optional<br>label none | V16: none<br>no timer |  |  |
-| R24 | step, tick mandatory | "Note weight used: {V17}"<br>(changed, KISS S1.17; printed "I am using ________ lb/kg of weight."; why: Protec style: an instruction, not a statement in the first person. "I am using ___ lb/kg of weight." becomes "Note weight used: ___". The printed units "lb/kg" are not in the text: only the unit used is shown, and the weight follows the Metric/Imperial setting. No final full stop.) | V17: number, ? (Q9), required<br>label none | V17: none<br>no timer | Q9 |  |
+| R24 | step, tick mandatory | "Note weight used: {V17}"<br>(changed, KISS S1.17; printed "I am using ________ lb/kg of weight."; why: Protec style: an instruction, not a statement in the first person. "I am using ___ lb/kg of weight." becomes "Note weight used: ___". The printed units "lb/kg" are not in the text: only the unit used is shown, and the weight follows the Metric/Imperial setting. No final full stop.) | V17: number, kg or lb, required (in kg or lb, as the Metric or Imperial setting says)<br>label none | V17: none<br>no timer |  |  |
 | R25 | step, tick mandatory | "Pack scrubber canisters, put screens in place"<br>(as printed, PROTEC S1.3) | nothing typed | no limit<br>no timer |  |  |
 | R26 | step, tick mandatory | "Inspect and lube canister o-rings"<br>(as printed, PROTEC S1.4) | nothing typed | no limit<br>no timer |  |  |
 | R27 | step, tick mandatory | "Install heads with proper tower alignments"<br>(as printed, PROTEC S1.5) | nothing typed | no limit<br>no timer |  |  |
@@ -112,19 +112,11 @@ Questions: Q30, Q40. Arnaud:
 | N5 | KISS other "53" | no |  |  |
 | N6 | KISS other "54" | no |  |  |
 
-## Questions for Arnaud: still open (1)
+## Questions for Arnaud: still open (0)
 
-### Q9 (about R4, R9, R24, R40, R41)
+None.
 
-Depths and pressures are decided by the sentence quoted below. Two points are left. (a) Weight (R24): kg, lb, or by the Metric/Imperial setting? (b) The texts print "feet/meter" (R9), "lb/kg" (R24) and "PSI/BAR" (R40, R41): keep these words, or show only the unit used? The depth fields (V1, V4) keep this question mark only because the sheet cannot write metres or feet yet: nothing to answer for them.
-- REQ "In the first version every pressure is typed and shown in bar, also in Imperial: the Imperial setting only changes depths to feet."
-- PRINTED KISS S1.2 "feet/meter"
-- PRINTED KISS S1.17 "lb/kg of weight."
-- PRINTED KISS S2.6 "PSI/BAR in it."
-- Answered, and "? (Q9)" is still written in: R24
-- Arnaud: a) by the Metric/Imperial setting. b) Only the unit used. The exception being PO2 that is always in bar or other exceptions that we previously defined.
-
-## Questions for Arnaud: answered (43)
+## Questions for Arnaud: answered (44)
 
 | Question | About | His answer |
 |---|---|---|
@@ -136,6 +128,7 @@ Depths and pressures are decided by the sentence quoted below. Two points are le
 | Q6 | R4, R9 | Yes |
 | Q7 | R5 | bar (the setpoint is the PO2 a hCCR or eCCR automatically maintain, the commonly accepted value is 1.3) |
 | Q8 | R6 | a (it's important for successive dives and decompression but we don't have to manage it) |
+| Q9 | R4, R9, R24, R40, R41 | a) by the Metric/Imperial setting. b) Only the unit used. The exception being PO2 that is always in bar or other exceptions that we previously defined. |
 | Q10 | R4, R5, R6, R9, R10, R12 (removed), R13, R14, R15, R16, R22, R23, R24, R40, R41 | Optional: R4, R5, R6, R16, R22, R23. The others are mandatory. |
 | Q11 | R10 | c |
 | Q12 | R11 | Yes |

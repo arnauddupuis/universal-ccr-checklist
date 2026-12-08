@@ -22,6 +22,7 @@ import '../../core/dates/calendar_date.dart';
 import '../../core/dates/clock_time.dart';
 import '../../core/numbers/exact_decimal.dart';
 import 'manufacture_date.dart';
+import 'run_reads.dart';
 
 /// Where a model or a checklist definition comes from (plan, "Data model").
 enum Origin {
@@ -978,8 +979,20 @@ enum DataArea {
   /// The settings of the diver's data.
   settings,
 
-  /// A run: started, a field saved, completed, aborted, cancelled.
+  /// A run: started, completed, aborted, cancelled; its date or time
+  /// changed. What a list of the runs shows changes (their number, their
+  /// status, their order, their warnings).
   runs,
+
+  /// What a run in progress holds, saved field by field: a text field, the
+  /// state or the timer of a step, a value; and its date or time, which
+  /// also changes [runs]. A field is saved at each change, a keystroke
+  /// included (REQUIREMENTS.md: "every time a field is changed, we need to
+  /// save the current state of the checklist"), so a reader that shows
+  /// only lists of runs does not listen to it (the plan of the trip build,
+  /// risk 5). A reader of what one run holds listens to both areas: the
+  /// start and the closing of a run announce [runs] only.
+  runContent,
 
   /// The remembered notifications of the cells.
   cellNotifications,
@@ -1177,7 +1190,8 @@ class RunAtClosing with _ValueEquality {
        values = List.unmodifiable(values),
        cells = List.unmodifiable(cells);
 
-  /// The run, still in progress.
+  /// The run: in progress when it closes; as the file holds it in a
+  /// snapshot (`RunSnapshot`, run_reads.dart).
   final RunRow run;
 
   /// Its answers.
@@ -2366,6 +2380,23 @@ abstract interface class LocalDatabase {
   /// The run in progress, or null.
   Future<RunRow?> runInProgress();
 
+  /// The run [runId] as the file holds it now, in one read transaction:
+  /// the run with its frozen copies, its answers, its values, the cells of
+  /// its unit (removed ones included) and the cells installed at the date of
+  /// the run ([RunSnapshot]); null when there is no such run. Whatever its
+  /// status. It writes nothing and announces nothing. What a screen judges
+  /// from it (`judgementInputOf` and `completionInputOf` of
+  /// lib/data/repositories/run_closer.dart) is what the closing would judge
+  /// on the same state of the file.
+  Future<RunSnapshot?> runSnapshot(int runId);
+
+  /// The runs of the unit [unitId], whatever their status, newest first (by
+  /// date, then time, a run with no time after those of its day that have
+  /// one, then the latest started), each without its frozen copies (no
+  /// column of a frozen copy is read), with the number of warnings it has
+  /// recorded at each level ([RunSummary]). One read transaction.
+  Future<List<RunSummary>> runSummariesOf(int unitId);
+
   /// Saves one text field of a run in progress. An empty [text] given for
   /// the diver's name, the location or the buddy is stored as nothing
   /// (NULL), as null is, so that a screen that clears one of these fields
@@ -2419,9 +2450,16 @@ abstract interface class LocalDatabase {
   /// exist. Nothing is then written.
   Future<int> recordWarning(NewWarning warning);
 
-  /// Marks the run as completed, with its [warnings]: in one transaction,
-  /// the run is read ([RunAtClosing]), [warnings] is called on it, each
-  /// warning it gives is written, and only then is the hash of the content
+  /// Marks the run as completed, with the steps of [skipped] recorded as
+  /// skipped and its [warnings]: in one transaction, the run is marked as
+  /// changed (refused for a closed run) and read ([RunAtClosing]);
+  /// [skipped] is called on it, and each step it names is recorded as
+  /// skipped (its answer created, or written over when it is not answered;
+  /// an [ArgumentError] named `skipped`, before anything of it is written,
+  /// for a key whose answer is passed, failed or skipped already, or named
+  /// twice); the run is read again, so that [warnings] judges the run as it
+  /// is closed; [warnings] is called on it, each warning it gives is
+  /// written, and only then is the hash of the content
   /// computed (the warnings are part of it), never given by the caller, and
   /// read back in that transaction: a run closed here always matches its
   /// hash (docs/step-7/database.md, "The hash of a closed run"). Warnings
@@ -2429,17 +2467,26 @@ abstract interface class LocalDatabase {
   /// application closes a run only through `RunCloser`
   /// (lib/data/repositories), which gives the warnings of the rules; a test
   /// refuses any other caller in `lib/`. Without [warnings], no warning is
-  /// written (the tests of this layer).
+  /// written (the tests of this layer); without [skipped], no step is
+  /// recorded as skipped.
   ///
   /// Throws as [saveRunText]; an [ArgumentError] for a warning of another
-  /// run or a text that cannot be stored; what [warnings] throws, as it
-  /// was thrown; a [StateError] if the database does not hold what was
-  /// hashed. In every case nothing is written: the run stays in progress,
-  /// with no warning of this closing.
-  Future<void> completeRun(int runId, {ClosingWarnings? warnings});
+  /// run, a step that cannot be recorded as skipped, or a text that cannot
+  /// be stored; what [skipped] and [warnings] throw, as it was thrown; a
+  /// [StateError] if the database does not hold what was hashed. In every
+  /// case nothing is written: the run stays in progress as it was, with no
+  /// step skipped and no warning of this closing.
+  Future<void> completeRun(
+    int runId, {
+    ClosingWarnings? warnings,
+    ClosingSkips? skipped,
+  });
 
   /// Marks the run as aborted, with an optional reason and its [warnings],
-  /// as [completeRun] does. Throws as [completeRun]; an [ArgumentError]
+  /// as [completeRun] does; a step left unanswered stays as it is (no step
+  /// is recorded as skipped: REQUIREMENTS.md records as skipped an optional
+  /// step left unanswered "when the checklist is completed"). Throws as
+  /// [completeRun]; an [ArgumentError]
   /// named `reason` for a reason that cannot be stored, before anything is
   /// written and before [warnings] is called.
   Future<void> abortRun(

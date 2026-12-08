@@ -251,6 +251,61 @@
   "@cellAgeReachedNoLimit": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (b). The warning of an age limit reached, when the application cannot tell which of the age limits raised it. REQUIREMENTS.md, line 146: \"A cell past its age limit is a warning.\""
   },
+  "reminderChannelName": "Cell age reminders",
+  "@reminderChannelName": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The name of the channel of the reminders of the age of the cells, as the settings of Android show it (uiux R6.15: one channel per kind of notification, its name translated). The same words as settingsRemindersHeader. Android keeps the name the channel had when it was created on a phone, until the application gives it again."
+  },
+  "reminderChannelDescription": "A notification when an O2 cell nears one of its age limits.",
+  "@reminderChannelDescription": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). What the channel of the reminders is for, as the settings of Android show it. REQUIREMENTS.md, line 179: \"We need to display a warning when the galvanic cells are nearing their end of life. The warning is shown on the home screen, during the checklist and as a notification.\" Decision D40 (l)."
+  },
+  "reminderTitle": "{unit}: cell {position} nears an age limit",
+  "@reminderTitle": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The title of a reminder of the age of a cell (decision D59 (d)): the name of the unit as the diver typed it, and the position of the cell, from 1 in the order of the dive computer. One title for every age limit: it says \"an age limit\", not \"its end of life\", so that it holds for a limit counted from the installation date, for one counted from the manufacture date and for a solid state sensor (decision D62 (c), after the domain review of task J: REQUIREMENTS.md, line 145, \"The date of installation drives the end of life\", and line 147, on the age from the date of manufacture, \"The point is purely argumentative\"). REQUIREMENTS.md, line 179: \"We need to display a warning when the galvanic cells are nearing their end of life. The warning is shown on the home screen, during the checklist and as a notification.\" and \"It applies to the three age limits (installation, manufacture, solid state).\"",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      },
+      "position": {
+        "type": "int"
+      }
+    }
+  },
+  "reminderNearingInstallation": "On {date} it reaches its age limit from its installation.",
+  "@reminderNearingInstallation": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The text of a reminder of an age limit counted from the installation date, after the word of its level (warningLine): the day the limit is reached first (decision D51 (i)), read from the dates of the rules; the number of the limit is not given, the home screen gives it (decision D59 (d)). The age limit of a solid state sensor is counted from its installation too. REQUIREMENTS.md, line 179: \"We need to display a warning when the galvanic cells are nearing their end of life. The warning is shown on the home screen, during the checklist and as a notification.\" REQUIREMENTS.md, line 179: \"It applies to the three age limits (installation, manufacture, solid state).\"",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderNearingManufacture": "On {date} it reaches its age limit from its manufacture.",
+  "@reminderNearingManufacture": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The same, for the age limit counted from the manufacture date (decision D59 (d)). Same sources.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderNearingInstallationNoDate": "It nears its age limit from its installation.",
+  "@reminderNearingInstallationNoDate": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). As reminderNearingInstallation, when the day the limit is reached is not decided by the content sheet (decisions D41 (h), D59 (d)). Same sources."
+  },
+  "reminderNearingManufactureNoDate": "It nears its age limit from its manufacture.",
+  "@reminderNearingManufactureNoDate": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). As reminderNearingManufacture, when the day the limit is reached is not decided (decisions D41 (h), D59 (d)). Same sources."
+  },
+  "reminderEditedLine": "{text} (limit edited by you)",
+  "@reminderEditedLine": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The text of a reminder whose limit the diver edited in the settings: the sentence, then the mark that says that the LIMIT was edited by the diver, in the words of the screens of the dates of a cell (cellDatesFromInstallationEdited, cellDatesFromManufactureEdited: \"(limit edited by you)\"; decisions D40 (i), D44 (h), D62 (c)), so that it cannot be read as the cell being edited. One text with its placeholder (decision D56 (h)).",
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
   "cellManufactureDateMissing": "Its manufacture date is missing: the warning from the manufacture date cannot be shown.",
   "@cellManufactureDateMissing": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (b). The warning of a cell without manufacture date (cause cellManufactureDateMissing), almost word for word REQUIREMENTS.md, line 135: \"When a cell has no manufacture date, the warning from the manufacture date cannot be shown: a warning tells the user that the cell is missing its manufacture date, and it stays as long as the date is empty.\""
@@ -499,9 +554,9 @@
   "@settingsMeasurementNotChosen": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (a). When the diver has chosen neither: REQUIREMENTS.md gives no default, and neither option is shown selected (docs/step-7/database.md, decision 51)."
   },
-  "settingsMeasurementNote": "In this version every pressure is typed and shown in bar, also in Imperial: the Imperial setting only changes depths to feet. PO2 is always in bar.",
+  "settingsMeasurementNote": "In this version every pressure is typed and shown in bar, also in Imperial: the Imperial setting only changes depths to feet and weights to pounds (lb). PO2 is always in bar.",
   "@settingsMeasurementNote": {
-    "description": "Draft, not validated by Arnaud: not new wording, the sentences of REQUIREMENTS.md, line 37, shortened. Kind (b). Under Metric or Imperial, always (decision D44 (ae)). REQUIREMENTS.md, line 37: \"In the first version every pressure is typed and shown in bar, also in Imperial: the Imperial setting only changes depths to feet. PO2 is always in bar, even for people using imperial units.\""
+    "description": "Draft, not validated by Arnaud: not new wording, the sentences of REQUIREMENTS.md, line 37, shortened. Kind (b). Under Metric or Imperial, always (decision D44 (ae)). REQUIREMENTS.md, line 37: \"In the first version every pressure is typed and shown in bar, also in Imperial: the Imperial setting only changes depths to feet and weights to pounds (lb). PO2 is always in bar, even for people using imperial units.\""
   },
   "settingsLanguageHeader": "Language",
   "@settingsLanguageHeader": {

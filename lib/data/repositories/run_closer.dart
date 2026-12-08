@@ -5,6 +5,7 @@
 /// Pure Dart: no Flutter import.
 library;
 
+import '../../rules/completion.dart';
 import '../../rules/judge_run.dart';
 import '../../rules/judgement.dart';
 import '../../rules/run_input.dart';
@@ -30,13 +31,38 @@ final class AbortReasonRefusedException implements Exception {
   String toString() => 'AbortReasonRefusedException(run $runId)';
 }
 
+/// A run cannot be completed: every reason why, as the completion rules
+/// give them (lib/rules/completion.dart; REQUIREMENTS.md: "a checklist
+/// cannot be completed while a mandatory value is missing." and "a
+/// checklist can be completed with a step left unanswered if and only if
+/// that step is marked optional."). Nothing was written: the run is still
+/// in progress, as it was; it can still be aborted.
+final class CompletionRefusedException implements Exception {
+  /// The completion of [runId] was refused for [blockers].
+  CompletionRefusedException(this.runId, List<CompletionBlocker> blockers)
+    : blockers = List.unmodifiable(blockers);
+
+  /// The run, still in progress.
+  final int runId;
+
+  /// Every reason, in the order of the list; never empty.
+  final List<CompletionBlocker> blockers;
+
+  @override
+  String toString() =>
+      'CompletionRefusedException(run $runId, ${blockers.length} reasons)';
+}
+
 /// Closes the runs of [database]. No other code of the application calls
 /// the closing methods of `LocalDatabase`, and no code of the application
 /// records a warning on a run in progress (a test reads the sources).
 ///
 /// A run is closed with its warnings in one transaction (decision B of
-/// milestone M3): the database reads the run, [warningsAtClosing] judges it
-/// with the rules, on its own frozen copies and at its own date, the
+/// milestone M3): the database reads the run; for a completion,
+/// [skipsAtCompletion] checks it with the completion rules and refuses it
+/// when it cannot be completed, and the optional steps left unanswered are
+/// recorded as skipped; the run is read again; [warningsAtClosing] judges
+/// it with the rules, on its own frozen copies and at its own date; the
 /// warnings are written, and the hash is computed over them. A critical
 /// warning never stops the closing (REQUIREMENTS.md: "A critical warning is
 /// recorded but does not prevent the checklist from finishing"), and what
@@ -53,26 +79,39 @@ class RunCloser {
   /// The function that judges a run.
   final RunJudge judge;
 
-  /// Marks the run [runId] as completed, with its warnings.
+  /// Marks the run [runId] as completed, with the optional steps left
+  /// unanswered recorded as skipped (REQUIREMENTS.md: "An optional step
+  /// left unanswered when the checklist is completed is recorded as
+  /// skipped.") and its warnings. Returns the keys of the steps recorded as
+  /// skipped, in the order of the list.
   ///
-  /// Throws what `LocalDatabase.completeRun` throws: among them a
+  /// Throws a [CompletionRefusedException] when the completion rules refuse
+  /// the run as the closing transaction reads it, and what
+  /// `LocalDatabase.completeRun` throws: among them a
   /// [db.ClosedRunException] for a run already closed, a
   /// [FrozenRunException] when the run cannot be read from its own row, and
   /// what the rules throw. In every case nothing is written: the run stays
-  /// in progress, with no warning (a completion is never recorded with a
-  /// judgement that failed).
-  Future<void> complete(int runId) => _database.completeRun(
-    runId,
-    warnings: (run) => warningsAtClosing(run, judge: judge),
-  );
+  /// in progress as it was, with no step skipped and no warning (a
+  /// completion is never recorded with a judgement that failed).
+  Future<List<String>> complete(int runId) async {
+    var skipped = const <String>[];
+    await _database.completeRun(
+      runId,
+      skipped: (run) => skipped = skipsAtCompletion(run),
+      warnings: (run) => warningsAtClosing(run, judge: judge),
+    );
+    return skipped;
+  }
 
   /// Marks the run [runId] as aborted, with its warnings (REQUIREMENTS.md,
   /// of an aborted checklist: "Its values count in the statistics") and the
   /// optional [reason].
   ///
   /// An abort is never stopped by the rules (REQUIREMENTS.md: "The diver
-  /// can abort at any moment."; decision D36 (2)): when the run cannot be
-  /// judged, it is aborted with the one warning of [warningsAtAbort]. Throws
+  /// can abort at any moment."; decision D36 (2)): the completion rules are
+  /// not asked, a step left unanswered stays unanswered (decision D61 (g)),
+  /// and when the run cannot be judged, it is aborted with the one warning
+  /// of [warningsAtAbort]. Throws
   /// an [AbortReasonRefusedException] when [reason] cannot be stored, a
   /// [db.ClosedRunException] for a run already closed, and what the
   /// database throws; in every such case nothing is written.
@@ -92,6 +131,36 @@ class RunCloser {
 
 /// A function that judges a run: `judgeRun` of lib/rules.
 typedef RunJudge = RunJudgement Function(RunJudgementInput input);
+
+/// The steps to record as skipped when [run] is completed, as the
+/// transaction that completes it reads it: the optional steps left
+/// unanswered that `checkCompletion` lists. Throws a
+/// [CompletionRefusedException] with every reason when the completion rules
+/// refuse the run, and a [FrozenRunException] when the run cannot be read
+/// from its own row; the completion is then refused, with nothing written.
+List<String> skipsAtCompletion(db.RunAtClosing run) {
+  final check = checkCompletion(
+    completionInputOf(run, decodeFrozenRun(run.run)),
+  );
+  if (!check.canComplete) {
+    throw CompletionRefusedException(run.run.id, check.blockers);
+  }
+  return check.skippedAtCompletion;
+}
+
+/// The input of the completion rules for [run], whose frozen copies are
+/// [frozen] (docs/step-7/rules.md, section 10): the input of the rules
+/// ([judgementInputOf]), the number of cells that the run froze when it
+/// started, and the text stored with each value. The closing and a screen
+/// that shows a run in progress (from `LocalDatabase.runSnapshot`) build it
+/// here, so that what the screen says is missing is what the closing
+/// refuses.
+CompletionInput completionInputOf(db.RunAtClosing run, FrozenRun frozen) =>
+    CompletionInput(
+      run: judgementInputOf(run, frozen),
+      cellCount: run.run.unitCellCount,
+      texts: {for (final v in run.values) v.id: ?v.text},
+    );
 
 /// The warnings to record for [run], as the transaction that closes it
 /// reads it: its frozen copies decoded from its own row (`decodeFrozenRun`),

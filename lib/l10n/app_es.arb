@@ -176,6 +176,38 @@
   "@cellAgeReachedNoLimit": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
+  "reminderChannelName": "Recordatorios de la edad de las células",
+  "@reminderChannelName": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderChannelDescription": "Una notificación cuando una célula de O2 se acerca a uno de sus límites de edad.",
+  "@reminderChannelDescription": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderTitle": "{unit}: la célula {position} se acerca a un límite de edad",
+  "@reminderTitle": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderNearingInstallation": "El {date} alcanzará su límite de edad contado desde su instalación.",
+  "@reminderNearingInstallation": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderNearingManufacture": "El {date} alcanzará su límite de edad contado desde su fabricación.",
+  "@reminderNearingManufacture": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderNearingInstallationNoDate": "Se acerca a su límite de edad contado desde su instalación.",
+  "@reminderNearingInstallationNoDate": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderNearingManufactureNoDate": "Se acerca a su límite de edad contado desde su fabricación.",
+  "@reminderNearingManufactureNoDate": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderEditedLine": "{text} (límite modificado por usted)",
+  "@reminderEditedLine": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
   "cellManufactureDateMissing": "Falta su fecha de fabricación: no se puede mostrar el aviso basado en la fecha de fabricación.",
   "@cellManufactureDateMissing": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
@@ -404,7 +436,7 @@
   "@settingsMeasurementNotChosen": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "settingsMeasurementNote": "En esta versión toda presión se escribe y se muestra en bar, también en imperial: el ajuste imperial solo cambia las profundidades a pies. La PO2 siempre está en bar.",
+  "settingsMeasurementNote": "En esta versión toda presión se escribe y se muestra en bar, también en imperial: el ajuste imperial solo cambia las profundidades a pies y los pesos a libras (lb). La PO2 siempre está en bar.",
   "@settingsMeasurementNote": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
