@@ -10,7 +10,7 @@
 // file (TimedRow.length), never typed.
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:universal_ccr_checklist/ui/run/timers/timer_model.dart';
+import 'package:universal_ccr_checklist/rules/timer_model.dart';
 
 import 'support/timer_fixtures.dart';
 

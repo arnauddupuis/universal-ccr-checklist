@@ -17,7 +17,7 @@ import 'package:universal_ccr_checklist/data/format/format_model.dart';
 import 'package:universal_ccr_checklist/data/format/format_values.dart';
 import 'package:universal_ccr_checklist/rules/durations.dart';
 import 'package:universal_ccr_checklist/rules/judgement.dart';
-import 'package:universal_ccr_checklist/ui/run/timers/timer_model.dart';
+import 'package:universal_ccr_checklist/rules/timer_model.dart';
 
 import 'support/timer_fixtures.dart';
 
@@ -331,8 +331,7 @@ void main() {
 
   test('the model is pure: no Flutter, no clock of its own, no file of the '
       'layer, the start or the platform', () {
-    final source = File('lib/ui/run/timers/timer_model.dart')
-        .readAsStringSync();
+    final source = File('lib/rules/timer_model.dart').readAsStringSync();
     for (final forbidden in [
       'package:flutter',
       'dart:io',

@@ -2,7 +2,7 @@
 // controlled clock: `test/timers/` (a minimum, a maximum that stops, "keep
 // going", the two defaults of A1)").
 //
-// The timer model (lib/ui/run/timers/timer_model.dart) runs on the REAL
+// The timer model (lib/rules/timer_model.dart) runs on the REAL
 // generated files of assets/checklists/, decoded as shipped: the Sidewinder
 // negative check R35 (a maximum that stops), its positive check R37 (the
 // default of the positive check, with "keep going"), its pre-breathe R46 (a
@@ -20,7 +20,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:universal_ccr_checklist/data/format/format_model.dart';
 import 'package:universal_ccr_checklist/data/format/format_values.dart';
 import 'package:universal_ccr_checklist/rules/durations.dart';
-import 'package:universal_ccr_checklist/ui/run/timers/timer_model.dart';
+import 'package:universal_ccr_checklist/rules/timer_model.dart';
 
 import 'support/timer_fixtures.dart';
 
