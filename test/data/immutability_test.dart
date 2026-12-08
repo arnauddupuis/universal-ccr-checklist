@@ -957,6 +957,11 @@ void main() {
       'run',
       'runsOf',
       'runInProgress',
+      // The trip build, task L (decision D61): the read of a run in one
+      // transaction for its live judgement, and the light read of the
+      // history; neither writes.
+      'runSnapshot',
+      'runSummariesOf',
       'saveRunText',
       'saveRunDateTime',
       'saveStepState',
