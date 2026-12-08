@@ -8,8 +8,15 @@ import 'package:universal_ccr_checklist/core/numbers/exact_decimal.dart';
 import 'package:universal_ccr_checklist/data/format/format_model.dart'
     show CellKind, FormatUnit, LimitSide, Quantity, WarningLevel;
 import 'package:universal_ccr_checklist/data/format/format_values.dart';
+import 'package:universal_ccr_checklist/data/repositories/diver_settings_repository.dart'
+    show DiverSettingsView, MeasurementSystem;
+import 'package:universal_ccr_checklist/data/repositories/runs_repository.dart'
+    show ClockTime, RunHead, RunState, RunUnreadable, StartableList;
 import 'package:universal_ccr_checklist/data/repositories/units_repository.dart';
 import 'package:universal_ccr_checklist/rules/judgement.dart' show LimitForm;
+
+import 'app_fixtures.dart';
+import 'fake_runs_repository.dart';
 
 /// TEST FIXTURE: the key of an invented age limit counted from the
 /// installation date.
@@ -334,3 +341,81 @@ HomeUnits fixtureLongHomeUnits() {
     }),
   ], defaultUnitId: 1);
 }
+
+// ------------------------------------------------------------ the runs
+//
+// TEST FIXTURES of the entry points of a checklist (task E of the trip
+// build): INVENTED lists, runs and settings, as the runs repository and the
+// settings of the diver give them. No value here is a value of the domain.
+
+/// TEST FIXTURE: the number of an invented list that can be started.
+const int fixtureListId = 11;
+
+/// TEST FIXTURE: the number of a second invented list.
+const int fixtureSecondListId = 12;
+
+/// TEST FIXTURE: an invented list that can be started, [title] in English.
+StartableList fixtureStartable({
+  int definitionId = fixtureListId,
+  String title = 'Fixture checklist',
+}) => StartableList(
+  definitionId: definitionId,
+  title: Known(LocalizedText({'en': title})),
+  listLanguage: 'en',
+);
+
+/// TEST FIXTURE: an invented run [runId] in progress on the unit [unitId]
+/// named [unitName].
+RunHead fixtureRunning({
+  int runId = 77,
+  int unitId = 2,
+  String unitName = 'Fixture unit two',
+  String title = 'Fixture running checklist',
+}) => RunHead(
+  runId: runId,
+  unitId: unitId,
+  unitName: unitName,
+  state: RunState.inProgress,
+  date: CalendarDate(2026, 12, 5),
+  time: ClockTime(8, 15),
+  listTitle: Known(LocalizedText({'en': title})),
+  listLanguage: 'en',
+  lastChangedAt: DateTime.utc(2026, 12, 5, 8, 20),
+);
+
+/// TEST FIXTURE: the settings of the diver with Metric or Imperial chosen
+/// as [system] (null: not chosen, as on a new installation).
+FakeDiverSettingsRepository fixtureSettingsWith(MeasurementSystem? system) =>
+    FakeDiverSettingsRepository(
+      view: DiverSettingsView(
+        name: null,
+        measurementSystem: system,
+        chosenDefaultUnitId: null,
+        defaultUnit: null,
+        choosableUnits: const [],
+      ),
+    );
+
+/// TEST FIXTURE: the runs of the home screen of [fixtureHomeUnits]: the
+/// lists [lists] (by default one invented list) can be started on its
+/// default unit, 2; [running], when given, is in progress.
+FakeRunsRepository fixtureHomeRuns({
+  List<StartableList>? lists,
+  RunHead? running,
+}) => FakeRunsRepository()
+  ..startable = {
+    2: lists ?? [fixtureStartable()],
+  }
+  ..running = running
+  ..runs = {if (running != null) running.runId: RunUnreadable(running)};
+
+/// TEST FIXTURE: the data of the home screen of [fixtureHomeUnits] with
+/// [runs], Metric chosen unless [settings] says otherwise.
+FixedApplicationData fixtureHomeRunData({
+  FakeRunsRepository? runs,
+  FakeDiverSettingsRepository? settings,
+}) => FixedApplicationData(
+  units: FakeUnitsRepository(home: fixtureHomeUnits()),
+  runs: runs ?? fixtureHomeRuns(),
+  diverSettings: settings ?? fixtureSettingsWith(MeasurementSystem.metric),
+);

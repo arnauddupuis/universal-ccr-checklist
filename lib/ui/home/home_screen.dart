@@ -728,8 +728,8 @@ String runStartSaidText(BuildContext context, RunStartSaid said) {
     RunStartRefused(:final outcome, :final date) => switch (outcome) {
       StartRefusedRunInProgress(:final running) =>
         texts.runStartRefusedInProgress(
-          runListTitle(context, running),
           running.unitName,
+          runListTitle(context, running),
           running.date.format(),
         ),
       RefusedCellsAtDate(:final positions) => texts.runStartRefusedCells(
