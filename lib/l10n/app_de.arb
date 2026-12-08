@@ -1824,11 +1824,14 @@
       }
     }
   },
-  "runBoxPass": "Schritt {number}, {state}: tippen, um ihn als bestanden zu markieren",
+  "runBoxPass": "Schritt {number}, {text}, {state}: tippen, um ihn als bestanden zu markieren",
   "@runBoxPass": {
-    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). Corrected by task K2 of the trip build (item 16; docs/step-7/reviews/m5/wave-2-review-s-a11y.md, \"Should\" 3): the label now holds the text of the step ({text}, with its values), so that a screen reader hears which step before what a touch does; the state is no longer read again with the text of the row. {state} is the state as the row shows it (with \"optional step\").",
     "placeholders": {
       "number": {
+        "type": "String"
+      },
+      "text": {
         "type": "String"
       },
       "state": {
@@ -1836,11 +1839,17 @@
       }
     }
   },
-  "runBoxClear": "Schritt {number}, bestanden: tippen, um es zu löschen",
+  "runBoxClear": "Schritt {number}, {text}, {state}: tippen, um es zu löschen",
   "@runBoxClear": {
-    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). Corrected by task K2 of the trip build (item 16; docs/step-7/reviews/m5/wave-2-review-s-a11y.md, \"Should\" 3): the label now holds the text of the step ({text}) and the state as the row shows it ({state}: passed, with \"optional step\" on an optional step), in place of the fixed word \"passed\".",
     "placeholders": {
       "number": {
+        "type": "String"
+      },
+      "text": {
+        "type": "String"
+      },
+      "state": {
         "type": "String"
       }
     }
@@ -2198,9 +2207,9 @@
       }
     }
   },
-  "runCellNone": "Zelle {position}: An dieser Position ist am Datum der Checkliste keine Zelle eingebaut, daher kann dafür nichts eingegeben werden.",
+  "runCellNone": "Zelle {position}: Für diese Position ist am Datum der Checkliste keine Zelle erfasst. Diese Version der Anwendung kann dafür keinen Wert speichern.",
   "@runCellNone": {
-    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). Corrected by task K2 of the trip build (item 18; docs/step-7/reviews/m5/wave-2-review-s-domain.md, \"Should\" 1): REQUIREMENTS.md line 170 says \"If no cell is recorded for that date, the value is recorded and the cells are created on demand\", which this version leaves out (decision D61 (k): \"cells created for a run dated in the past\" is said on the screen where it would be); the sentence now says that this version cannot record the value, not that no cell is installed is the reason. Polish: \"Ogniwo\", as in every earlier Polish key (item 19).",
     "placeholders": {
       "position": {
         "type": "String"
@@ -2426,6 +2435,31 @@
   },
   "runNotesLabel": "Freie Notizen",
   "@runNotesLabel": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runTooManyDecimals": "Zu viele Nachkommastellen: Dieser Wert nimmt höchstens {count} nach dem Dezimaltrennzeichen. Wie eingegeben gespeichert und als fehlend gezählt.",
+  "@runTooManyDecimals": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "runBoxReadOnly": "Schritt {number}: {state}",
+  "@runBoxReadOnly": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "runCellAgesFromToday": "Diese Einbaudaten und dieses Alter werden aus den Zellen berechnet, wie sie heute erfasst sind: Sie werden nicht mit dieser Checkliste gespeichert.",
+  "@runCellAgesFromToday": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
   "closingQuestion": "Sind Sie sicher, dass Sie alles richtig geprüft haben (muss ich Sie daran erinnern, dass Ihr Leben davon abhängt)?",
