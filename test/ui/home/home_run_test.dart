@@ -225,6 +225,61 @@ void main() {
       expect(_top(tester).arguments, RunRoute(firstId));
     });
 
+    testWidgets('the starts are under the default unit ONLY: scrolled to the '
+        'other unit, no start is under its card (review of task E, '
+        '"Should" 3, F16)', (tester) async {
+      await _home(tester);
+      final other = find.byKey(const ValueKey('unit:1'));
+      await scrollTo(tester, other);
+      await tester.ensureVisible(other);
+      await tester.pumpAndSettle();
+      final below = tester.getRect(other).bottom;
+      final starts = find.byWidgetPredicate(
+        (w) =>
+            w.key is ValueKey<String> &&
+            (w.key! as ValueKey<String>).value.startsWith('startList:'),
+        skipOffstage: false,
+      );
+      expect(starts, findsWidgets);
+      for (final start in starts.evaluate()) {
+        expect(
+          tester.getRect(find.byWidget(start.widget, skipOffstage: false)).top,
+          lessThan(below),
+          reason: 'a start under the card of a unit that is not the default',
+        );
+      }
+      expect(
+        find.byKey(const Key('homeStarts'), skipOffstage: false),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('with two lists, a refusal is said under the list touched '
+        'only (review of task E, "Should" 3, F3)', (tester) async {
+      final data = await _home(
+        tester,
+        data: fixtureHomeRunData(
+          runs: fixtureHomeRuns(
+            lists: [
+              fixtureStartable(),
+              fixtureStartable(
+                definitionId: fixtureSecondListId,
+                title: 'Fixture second checklist',
+              ),
+            ],
+          ),
+        ),
+      );
+      data.runs_.startOutcome = const StartRefusedUnitArchived();
+      await tapScrolled(tester, _startOf(fixtureSecondListId));
+      expect(_said(tester, fixtureSecondListId), _en.runStartRefusedArchived);
+      expect(_said(tester, fixtureListId), isNull);
+      expect(
+        find.byKey(const ValueKey('startSaid:$fixtureListId')),
+        findsNothing,
+      );
+    });
+
     testWidgets('no start on home with no default unit, nor when the '
         'repository gives no list for it', (tester) async {
       await _home(

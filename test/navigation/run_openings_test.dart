@@ -126,6 +126,31 @@ void main() {
     expect(find.byType(HomeScreen), findsOneWidget);
   });
 
+  testWidgets('a touch for run B while run A is on top opens B, on top of '
+      'A (review of task E, "Should" 3, F10)', (tester) async {
+    final touches = _Touches();
+    await startApp(
+      tester,
+      storeWithDisclaimerSkipped(),
+      data: fixtureHomeRunData(
+        runs: fixtureHomeRuns()
+          ..runs.addAll({
+            41: RunUnreadable(_run41()),
+            42: RunUnreadable(fixtureRunning(runId: 42)),
+          }),
+      ),
+      clock: _now,
+      timerAlertTouches: touches,
+    );
+    touches.touch(const RunRoute(41));
+    await tester.pumpAndSettle();
+    expect(_top(tester).arguments, const RunRoute(41));
+    touches.touch(const RunRoute(42));
+    await tester.pumpAndSettle();
+    expect(_top(tester).arguments, const RunRoute(42));
+    expect(_runScreens(tester), 2);
+  });
+
   testWidgets('a touch of the run already on top opens nothing more', (
     tester,
   ) async {
