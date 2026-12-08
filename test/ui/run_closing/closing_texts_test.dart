@@ -161,6 +161,23 @@ void main() {
     }
   });
 
+  test(
+    'in German, a checklist already closed is never said "completed" '
+    'when it was aborted: closingAlreadyClosed does not use the word of '
+    'Completed (wave-3-review-c-domain.md, "Should" 5; task K4, item 22)',
+    () {
+      final de = lookupAppLocalizations(const Locale('de'));
+      final completed = de.historyOutcomeCompleted.toLowerCase();
+      expect(completed, de.closingCompletedOutcome.toLowerCase());
+      final said = de.closingAlreadyClosed(de.closingAbortedOutcome);
+      expect(said, contains(de.closingAbortedOutcome));
+      expect(
+        said.replaceAll(de.closingAbortedOutcome, '').toLowerCase(),
+        isNot(contains(completed)),
+      );
+    },
+  );
+
   test('every closing text of the sheet is in the five languages', () {
     for (final code in ['en', 'fr', 'es', 'de', 'pl']) {
       final texts = lookupAppLocalizations(Locale(code));

@@ -2520,9 +2520,9 @@
   "@closingCompletedOutcome": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "closingAlreadyClosed": "Diese Checkliste ist bereits abgeschlossen: {outcome}.",
+  "closingAlreadyClosed": "Diese Checkliste ist bereits beendet: {outcome}.",
   "@closingAlreadyClosed": {
-    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). Corrected by task K4 of the trip build, item 22 (wave-3-review-c-domain.md, \"Should\" 5): \"bereits abgeschlossen\" became \"bereits beendet\": \"Abgeschlossen\" is this file's word for Completed, and an aborted checklist read \"already completed: aborted\"; the English says \"closed\"."
   },
   "closingUnitLine": "Einheit: {unit}",
   "@closingUnitLine": {
