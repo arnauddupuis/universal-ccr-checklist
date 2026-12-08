@@ -25,7 +25,9 @@ import 'package:universal_ccr_checklist/navigation/routes/run_routes.dart';
 import 'package:universal_ccr_checklist/theme/app_theme.dart';
 import 'package:universal_ccr_checklist/theme/field_sizes.dart';
 import 'package:universal_ccr_checklist/ui/common/notice_box.dart';
+import 'package:provider/provider.dart';
 import 'package:universal_ccr_checklist/ui/home/home_screen.dart';
+import 'package:universal_ccr_checklist/ui/home/home_view_model.dart';
 import 'package:universal_ccr_checklist/ui/run/run_screen.dart';
 import 'package:universal_ccr_checklist/ui/units/unit_screen.dart';
 
@@ -283,6 +285,36 @@ void main() {
       await tester.pumpAndSettle();
       expect(runs.calls, hasLength(1));
       expect(_runScreens(tester), 1);
+    });
+
+    testWidgets('two starts asked at once write once: the view model keeps '
+        'its own guard, under the disabled buttons', (tester) async {
+      final data = await _home(tester);
+      final runs = data.runs_;
+      final hold = runs.holdWrites = Completer<void>();
+      final model = tester
+          .element(find.byType(HomeScreen))
+          .read<HomeViewModel>();
+      Future<MeasurementSystem?> none() async => null;
+      unawaited(
+        model.startList(
+          unitId: 2,
+          definitionId: fixtureListId,
+          chooseSystem: none,
+        ),
+      );
+      unawaited(
+        model.startList(
+          unitId: 2,
+          definitionId: fixtureSecondListId,
+          chooseSystem: none,
+        ),
+      );
+      await tester.pump();
+      hold.complete();
+      runs.holdWrites = null;
+      await tester.pumpAndSettle();
+      expect(runs.calls, hasLength(1));
     });
 
     testWidgets('a screen opened on top while the start runs (a touch on a '
