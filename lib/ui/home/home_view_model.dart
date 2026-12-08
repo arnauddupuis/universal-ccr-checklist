@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../../core/dates/app_day.dart';
 import '../../core/time/clock.dart';
 import '../../data/repositories/catalogue_repository.dart';
 import '../../data/repositories/diver_settings_repository.dart'
@@ -234,6 +235,28 @@ final class RunStartNotSaved extends RunStartSaid {
   const RunStartNotSaved(super.definitionId);
 }
 
+/// The date and the time of a start, both from ONE reading of the clock,
+/// [instant] (review of task E, "Should" 4: from two readings, a start one
+/// second after midnight could be dated the day before at 00:00).
+///
+/// The date is the day of the application, [today] (`AppDay`, decision D43
+/// (k)), when [instant] is on it. `AppDay` reads the day again only
+/// [AppDay.afterMidnight] after midnight: when [instant] is on the next day
+/// and within that margin of its midnight, the day has turned and `AppDay`
+/// has not yet, so the date is the day of [instant]. Any other difference
+/// (the clock of the application that a test gives `AppDay`, which the
+/// clock of the start is not) keeps the day of the application, as before.
+(CalendarDate, ClockTime) startMoment(DateTime instant, CalendarDate today) {
+  final day = CalendarDate.fromDateTime(instant);
+  final midnight = DateTime(instant.year, instant.month, instant.day);
+  final turning =
+      day != today &&
+      CalendarDate.fromDateTime(midnight.subtract(const Duration(hours: 12))) ==
+          today &&
+      instant.difference(midnight) <= AppDay.afterMidnight;
+  return (turning ? day : today, ClockTime.fromDateTime(instant));
+}
+
 /// How a screen starts a checklist (REQUIREMENTS.md, line 167: "start a
 /// checklist process [...], pre-fill user data (name, date, time)"): on the
 /// unit and the list given, dated the day of the application (`AppDay`) at
@@ -338,8 +361,7 @@ mixin RunStartWrites<T> on ReadingViewModel<T> {
           return null;
         }
       }
-      final date = day.today;
-      final time = ClockTime.fromDateTime(now());
+      final (date, time) = startMoment(now(), day.today);
       final outcome = await runWrite<StartOutcome>(
         () async => (await diver.runs()).start(
           unitId: unitId,

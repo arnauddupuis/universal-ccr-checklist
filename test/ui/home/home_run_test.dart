@@ -18,6 +18,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:universal_ccr_checklist/data/repositories/diver_settings_repository.dart'
     show MeasurementSystem;
+import 'package:universal_ccr_checklist/core/dates/app_day.dart';
 import 'package:universal_ccr_checklist/data/repositories/runs_repository.dart';
 import 'package:universal_ccr_checklist/l10n/app_localizations.dart';
 import 'package:universal_ccr_checklist/navigation/route_arguments.dart';
@@ -340,6 +341,81 @@ void main() {
       expect(find.byType(HomeScreen), findsOneWidget);
       // Not "Starting…" any more: the run is in progress for the fake.
       expect(find.text(_en.runStartStarting), findsNothing);
+    });
+  });
+
+  group('one clock for the date and the time of a start (review of task E, '
+      '"Should" 4)', () {
+    /// Starts the list on the default unit with the view model alone: the
+    /// day of the application from [appClock] (read once, when the day is
+    /// made: it has not turned at midnight yet), the time of the start
+    /// from [clock], which gives the next of its instants at each reading.
+    Future<String> startWith(
+      DateTime Function() appClock,
+      List<DateTime> clock,
+    ) async {
+      final data = fixtureHomeRunData();
+      final day = AppDay(now: appClock);
+      addTearDown(day.dispose);
+      var readings = 0;
+      final model = HomeViewModel(
+        diver: data,
+        data: data,
+        day: day,
+        log: RecordingLog(),
+        now: () => clock[readings++],
+      );
+      addTearDown(model.dispose);
+      final id = await model.startList(
+        unitId: 2,
+        definitionId: fixtureListId,
+        chooseSystem: () async => null,
+      );
+      expect(id, isNotNull);
+      expect(readings, 1, reason: 'the clock of the start is read once');
+      return data.runs_.calls.single;
+    }
+
+    test('a clock that crosses midnight between two readings: the date and '
+        'the time come from ONE instant, the first', () async {
+      // TEST FIXTURES, INVENTED: one millisecond before midnight, then
+      // after it.
+      final call = await startWith(() => DateTime(2026, 12, 7, 23, 59, 59), [
+        DateTime(2026, 12, 7, 23, 59, 59, 999),
+        DateTime(2026, 12, 8, 0, 0, 0, 1),
+      ]);
+      expect(
+        call,
+        'start(2, $fixtureListId, ${CalendarDate(2026, 12, 7)}, '
+        '${ClockTime.fromDateTime(DateTime(2026, 12, 7, 23, 59))})',
+      );
+    });
+
+    test(
+      'a start in the margin after midnight in which the day of the '
+      'application has not turned yet (AppDay.afterMidnight): dated the '
+      'day of the instant at its time, never the day before at 00:00',
+      () async {
+        final instant = DateTime(2026, 12, 8).add(AppDay.afterMidnight ~/ 2);
+        final call = await startWith(() => DateTime(2026, 12, 7, 23, 59, 59), [
+          instant,
+        ]);
+        expect(
+          call,
+          'start(2, $fixtureListId, ${CalendarDate.fromDateTime(instant)}, '
+          '${ClockTime.fromDateTime(instant)})',
+        );
+      },
+    );
+
+    test('the day of the application on another day than the clock of the '
+        'start (a test clock): the day of the application (decision D43 '
+        '(k)), as before', () {
+      final instant = DateTime(2026, 12, 9, 8);
+      expect(startMoment(instant, CalendarDate(2026, 12, 7)), (
+        CalendarDate(2026, 12, 7),
+        ClockTime.fromDateTime(instant),
+      ));
     });
   });
 
