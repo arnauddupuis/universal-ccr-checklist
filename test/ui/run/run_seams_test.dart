@@ -1,8 +1,8 @@
 // The seams of the run screen (task Z of the trip build): the slot of the
 // parts of M6 gives no part until they exist, the closing controls call
 // nothing by being drawn, the plain alerts say that the phone will not
-// alert and do nothing, the clock gives the phone's time, and the route of a run is
-// compared by what it holds. INVENTED values only; no test here proves a
+// alert and do nothing, the clock gives the phone's time, and the route of
+// a run is compared by what it holds. INVENTED values only; no test here proves a
 // requirement: tasks S, P, A, C and G draw what these hold.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
