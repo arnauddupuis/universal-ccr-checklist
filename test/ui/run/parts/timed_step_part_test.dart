@@ -18,6 +18,7 @@
 // run (FIELD-45), keeps the timer of the pre-breathe (FIELD-11), and shows
 // the end (FIELD-42, its first part).
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -413,6 +414,133 @@ void main() {
     });
   }
 
+  group('the words a diver reads, for each timed row of the shipped list, '
+      'from its sheet line (docs/step-7/reviews/m5/wave-2-review-p-domain.md, '
+      '"Should" 1 and 2): ', () {
+    // Each expected word is read out of a line quoted from a content sheet
+    // (checked here to stand in that sheet, word for word), and the
+    // duration is checked against the sentence of REQUIREMENTS.md it comes
+    // from. Nothing is read from the timer of the model: if the generated
+    // file changed, these tests would fail.
+    final sheetDuration = RegExp(
+      r'^- Duration: (\d+) (s|min), (minimum|maximum), keep going (yes|no)$',
+    );
+    final sheetDefault = RegExp(r'^- Duration: default, keep going (yes|no)$');
+    for (final (
+          id,
+          sheetLine,
+          rule,
+          requirement,
+          requirementPattern,
+        )
+        in <(String, String, List<String>?, String, String)>[
+          (
+            'sidewinder.R35',
+            // docs/content/sidewinder.md, row R35.
+            '- Duration: 60 s, maximum, keep going no',
+            null,
+            'L219: "Its timer stops at 60 seconds, with no possibility to '
+                'keep going"',
+            r'stops at (\d+) (seconds)',
+          ),
+          (
+            'sidewinder.R37',
+            // docs/content/sidewinder.md, row R37; its duration is the
+            // general rule GR2 of docs/content/cell-types.md.
+            '- Duration: default, keep going yes',
+            ['- Value: 3 min', '- Kind: minimum'],
+            'L219: "For the positive test the manual gives no number (the '
+                'counterlungs must stay firm "for several minutes"): we '
+                'default to 3 minutes."',
+            r'default to (\d+) (minutes)',
+          ),
+          (
+            'sidewinder.R46',
+            // docs/content/sidewinder.md, row R46.
+            '- Duration: 5 min, minimum, keep going yes',
+            null,
+            'L93: "it is a full 5 minutes of breathing and monitoring just '
+                'before entering the water"',
+            r'a full (\d+) (minutes)',
+          ),
+        ]) {
+      testWidgets('$id: the duration with its unit and its kind, the line of '
+          'the default duration only where the sheet says "default", and '
+          '"keep going" at the end as the sheet says; read from "$sheetLine"'
+          '${rule == null ? '' : ' and ${rule.join(', ')} (GR2)'}; '
+          'REQUIREMENTS.md "$requirement"', (tester) async {
+        final sidewinder = File(
+          'docs/content/sidewinder.md',
+        ).readAsLinesSync();
+        expect(sidewinder, contains(sheetLine), reason: 'the sheet line');
+        final String number;
+        final String unit;
+        final String kind;
+        final bool keepGoing;
+        final isDefault = sheetDefault.firstMatch(sheetLine);
+        if (isDefault != null) {
+          final cellTypes = File(
+            'docs/content/cell-types.md',
+          ).readAsStringSync();
+          final gr2 = cellTypes.substring(
+            cellTypes.indexOf('### General rule GR2'),
+            cellTypes.indexOf('### General rule GR3'),
+          );
+          for (final line in rule!) {
+            expect(gr2.split('\n'), contains(line), reason: 'GR2');
+          }
+          final value = RegExp(r'^- Value: (\d+) (s|min)$').firstMatch(rule[0])!;
+          number = value.group(1)!;
+          unit = value.group(2)!;
+          kind = RegExp(r'^- Kind: (\w+)$').firstMatch(rule[1])!.group(1)!;
+          keepGoing = isDefault.group(1) == 'yes';
+        } else {
+          final m = sheetDuration.firstMatch(sheetLine)!;
+          number = m.group(1)!;
+          unit = m.group(2)!;
+          kind = m.group(3)!;
+          keepGoing = m.group(4) == 'yes';
+        }
+        // The sheet and REQUIREMENTS.md say the same duration.
+        expect(
+          Duration(
+            seconds: unit == 's' ? int.parse(number) : 0,
+            minutes: unit == 'min' ? int.parse(number) : 0,
+          ),
+          durationReadFrom(requirement, requirementPattern),
+        );
+        final words = unit == 's'
+            ? en.timerSeconds(number)
+            : en.timerMinutes(number);
+        final line = kind == 'maximum'
+            ? en.timerDurationMaximum(words)
+            : en.timerDurationMinimum(words);
+
+        final row = _Row(shipped, id);
+        await row.open(tester);
+        expect(
+          tester.widget<Text>(find.byKey(const Key('timerDuration'))).data,
+          line,
+        );
+        expect(
+          find.text(en.timerDurationDefault),
+          isDefault != null ? findsOneWidget : findsNothing,
+          reason: 'the line of the default duration',
+        );
+        await row.tap(tester, 'timerStart');
+        await row.playBack(tester);
+        await row.advance(tester, row.timer.length);
+        await row.playBack(tester);
+        expect(
+          find.byKey(const Key('timerKeepGoing')),
+          keepGoing ? findsOneWidget : findsNothing,
+          reason: 'keep going ${keepGoing ? 'yes' : 'no'}',
+        );
+        expect(find.byKey(const Key('timerRunAgain')), findsOneWidget);
+      });
+    }
+  });
+
   group('keep going (the shipped rows that offer it): ', () {
     for (final id in rows) {
       final timer = shipped.timerOf(id) as TimedRow;
@@ -568,6 +696,68 @@ void main() {
       expect(find.text(en.commonWriteFailed), findsOneWidget);
     });
 
+    testWidgets('a save of an end that failed leaves a control: "Run again" '
+        'is offered at once, and the end is written again at the next view '
+        'of the run, once the failure has cleared (docs/step-7/reviews/m5/'
+        'wave-2-review-p.md, "Should" 2)', (tester) async {
+      final row = _Row(shipped, id);
+      row.alerts = FakeTimerAlerts(
+        reach: TimerAlertReach.exactAlarmsRefused,
+        scheduledAnswer: TimerAlertScheduled.notScheduled,
+      );
+      await row.open(tester);
+      await row.tap(tester, 'timerStart');
+      await row.playBack(tester);
+      row.repository.writeFailure = StateError('fixture');
+      await row.advance(tester, row.timer.length);
+      final end = TimerRecord(startedAt: row.started, held: row.timer.length);
+      expect(row.helds, [end]);
+      expect(find.text(en.commonWriteFailed), findsOneWidget);
+      expect(find.byKey(const Key('timerRunAgain')), findsOneWidget);
+      expect(find.byKey(const Key('timerKeepGoing')), findsNothing);
+      // The same view, drawn again: nothing is asked again.
+      await row.advance(tester, TimedStepPart.redrawEvery);
+      expect(row.helds, [end]);
+
+      // The failure clears; the run is read again (the database still holds
+      // the timer running): the end is written again, and the phone is not
+      // asked a second time to show it.
+      row.repository.writeFailure = null;
+      row.view(TimerRecord(startedAt: row.started));
+      row.repository.emit(DataChange({DataArea.runContent}));
+      await tester.pump();
+      await tester.pump();
+      await tester.pump();
+      expect(row.helds, [end, end]);
+      expect(row.alerts.shown, hasLength(1));
+      expect(find.text(en.commonWriteFailed), findsNothing);
+      await row.playBack(tester);
+      expect(
+        _status(tester),
+        en.timerReached(
+          '${row.timer.length.inMinutes}:'
+          '${(row.timer.length.inSeconds % 60).toString().padLeft(2, '0')}',
+        ),
+      );
+    });
+
+    testWidgets('"Run again" after a save of an end that failed starts the '
+        'timer again', (tester) async {
+      final row = _Row(shipped, id);
+      await row.open(tester);
+      await row.tap(tester, 'timerStart');
+      await row.playBack(tester);
+      row.repository.writeFailure = StateError('fixture');
+      await row.advance(tester, row.timer.length);
+      row.repository.writeFailure = null;
+      await row.advance(tester, _partWay);
+      await row.tap(tester, 'timerRunAgain');
+      expect(row.writes.asked.last, (
+        id,
+        TimerRecord(startedAt: row.clock.at, held: null),
+      ));
+    });
+
     testWidgets('run again forgets the "keep going" of its step, also a '
         'choice the holder still keeps from an earlier start', (tester) async {
       final row = _Row(shipped, id);
@@ -617,6 +807,54 @@ void main() {
       expect(row.alerts.scheduled, isEmpty);
     });
 
+    for (final (name, outcome) in <(String, SaveOutcome)>[
+      ('completed meanwhile', const RunAlreadyClosed(RunState.completed)),
+      ('aborted meanwhile', const RunAlreadyClosed(RunState.aborted)),
+      ('cancelled meanwhile', const RunGone()),
+    ]) {
+      testWidgets('a save refused because the checklist was $name is not '
+          'said as a save that failed, and the timer shows what is stored '
+          '(fault A12 of docs/step-7/reviews/m5/wave-2-review-p.md)', (
+        tester,
+      ) async {
+        final row = _Row(shipped, id);
+        await row.open(tester);
+        row.repository.saveOutcomes[FakeRunWrite.saveTimer] = outcome;
+        await row.tap(tester, 'timerStart');
+        expect(row.writes.asked, hasLength(1));
+        expect(find.text(en.commonWriteFailed), findsNothing);
+        expect(find.byKey(const Key('timerWriteFailed')), findsNothing);
+        expect(find.byKey(const Key('timerStart')), findsOneWidget);
+        expect(row.alerts.scheduled, isEmpty);
+      });
+    }
+
+    testWidgets('what this part saved is drawn only until the view brings '
+        'a record: a view that brings ANOTHER record (written by the '
+        'closing, or by another screen) is drawn as it is (fault A13 of '
+        'docs/step-7/reviews/m5/wave-2-review-p.md)', (tester) async {
+      final row = _Row(shipped, id);
+      await row.open(tester);
+      await row.tap(tester, 'timerStart');
+      // Not played back: the part draws what it saved, running.
+      await row.advance(tester, _partWay);
+      expect(find.byKey(const Key('timerStop')), findsOneWidget);
+      // The run is read again, with the timer stopped by the closing.
+      final stored = TimerRecord(startedAt: row.started, held: _partWay);
+      row.view(stored);
+      row.repository.emit(DataChange({DataArea.runContent}));
+      await tester.pump();
+      await tester.pump();
+      expect(
+        _status(tester),
+        en.timerHeldOf(
+          '0:${_partWay.inSeconds.toString().padLeft(2, '0')}',
+          row.durationWords,
+        ),
+      );
+      expect(find.byKey(const Key('timerStop')), findsNothing);
+    });
+
     testWidgets('a timer never run writes nothing, however long the screen '
         'stays open: never a time held of 0', (tester) async {
       final row = _Row(shipped, id);
@@ -639,6 +877,175 @@ void main() {
       await row.open(tester, record: TimerRecord(startedAt: t0));
       expect(row.helds, [TimerRecord(startedAt: t0, held: row.timer.length)]);
       expect(row.alerts.shown, isEmpty);
+    });
+  });
+
+  group('the ticker of a running timer (docs/step-7/reviews/m5/'
+      'wave-3-round-review-e.md, "Should" 4): ', () {
+    const id = 'sidewinder.R46';
+
+    /// TEST FIXTURE, INVENTED: how long the application stays away.
+    const away = Duration(seconds: 5);
+
+    String leftAt(_Row row) {
+      final phase =
+          timerPhase(row.timer, row.writes.asked.first.$2, row.clock.at)
+              as TimerRunning;
+      return en.timerLeft(
+        '${phase.shownRemaining.inMinutes}:'
+        '${(phase.shownRemaining.inSeconds % 60).toString().padLeft(2, '0')}',
+      );
+    }
+
+    /// Moves the clock and the time of the test together by [by], in steps
+    /// of the redraw.
+    Future<void> pass(WidgetTester tester, _Row row, Duration by) async {
+      var left = by;
+      while (left > Duration.zero) {
+        final step = left < TimedStepPart.redrawEvery
+            ? left
+            : TimedStepPart.redrawEvery;
+        row.clock.advance(step);
+        await tester.pump(step);
+        left -= step;
+      }
+    }
+
+    void cycle(WidgetTester tester, List<AppLifecycleState> states) {
+      for (final state in states) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+    }
+
+    const toBackground = [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+    ];
+    const toFront = [
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ];
+
+    testWidgets('the application in the background: the ticker stops (the '
+        'part reads the clock no more), and the part wakes once, at the end, '
+        'to write it and, with no alert of the phone set, to have it shown; '
+        'back in front, the time is drawn again from the clock at once', (
+      tester,
+    ) async {
+      addTearDown(
+        () => tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        ),
+      );
+      final row = _Row(shipped, id);
+      row.alerts = FakeTimerAlerts(
+        reach: TimerAlertReach.exactAlarmsRefused,
+        scheduledAnswer: TimerAlertScheduled.notScheduled,
+      );
+      await row.open(tester);
+      await row.tap(tester, 'timerStart');
+      await row.playBack(tester);
+      await pass(tester, row, _partWay);
+      final before = _status(tester);
+      expect(before, leftAt(row));
+
+      cycle(tester, toBackground);
+      await tester.pump();
+      final reads = row.clock.reads;
+      await pass(tester, row, away);
+      expect(row.clock.reads, reads, reason: 'no wake in the background');
+      expect(row.helds, isEmpty);
+
+      cycle(tester, toFront);
+      await tester.pump();
+      expect(_status(tester), leftAt(row));
+      expect(_status(tester), isNot(before));
+      // It ticks again in front.
+      await pass(tester, row, away);
+      expect(_status(tester), leftAt(row));
+
+      // Away again until past the end: one wake, at the end.
+      cycle(tester, toBackground);
+      await tester.pump();
+      final elapsed = row.clock.at.difference(row.started);
+      await pass(tester, row, row.timer.length - elapsed + _pastTheEnd);
+      expect(row.helds, [
+        TimerRecord(startedAt: row.started, held: row.timer.length),
+      ]);
+      expect(row.alerts.shown.single.slot, row.number);
+      final afterEnd = row.clock.reads;
+      await pass(tester, row, away);
+      expect(row.clock.reads, afterEnd, reason: 'no wake after the end');
+      cycle(tester, toFront);
+      await tester.pump();
+      expect(row.helds, hasLength(1));
+    });
+
+    testWidgets('a page over the part: the ticker stops (the part reads the '
+        'clock no more), the end is still written and shown at its time; '
+        'the page taken off, the part is drawn again from the clock', (
+      tester,
+    ) async {
+      final row = _Row(shipped, id);
+      row.alerts = FakeTimerAlerts(
+        reach: TimerAlertReach.exactAlarmsRefused,
+        scheduledAnswer: TimerAlertScheduled.notScheduled,
+      );
+      await row.open(tester);
+      await row.tap(tester, 'timerStart');
+      await row.playBack(tester);
+      await pass(tester, row, _partWay);
+      unawaited(
+        Navigator.of(tester.element(find.byType(TimedStepPart))).push(
+          MaterialPageRoute<void>(
+            builder: (_) => const Scaffold(body: Text('INVENTED page')),
+          ),
+        ),
+      );
+      // The transition of the page ends: the part is covered.
+      await tester.pumpAndSettle();
+      final reads = row.clock.reads;
+      await pass(tester, row, away);
+      expect(row.clock.reads, reads, reason: 'no wake under a page');
+      final elapsed = row.clock.at.difference(row.started);
+      await pass(tester, row, row.timer.length - elapsed + _pastTheEnd);
+      expect(row.helds, [
+        TimerRecord(startedAt: row.started, held: row.timer.length),
+      ]);
+      expect(row.alerts.shown.single.slot, row.number);
+      Navigator.of(tester.element(find.text('INVENTED page'))).pop();
+      await tester.pumpAndSettle();
+      await row.playBack(tester);
+      expect(
+        _status(tester),
+        en.timerReached(
+          '${row.timer.length.inMinutes}:'
+          '${(row.timer.length.inSeconds % 60).toString().padLeft(2, '0')}',
+        ),
+      );
+    });
+
+    testWidgets('a page over the part, taken off before the end: the time '
+        'left is drawn again from the clock', (tester) async {
+      final row = _Row(shipped, id);
+      await row.open(tester);
+      await row.tap(tester, 'timerStart');
+      await row.playBack(tester);
+      await pass(tester, row, _partWay);
+      unawaited(
+        Navigator.of(tester.element(find.byType(TimedStepPart))).push(
+          MaterialPageRoute<void>(
+            builder: (_) => const Scaffold(body: Text('INVENTED page')),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      row.clock.advance(away);
+      Navigator.of(tester.element(find.text('INVENTED page'))).pop();
+      await tester.pumpAndSettle();
+      expect(_status(tester), leftAt(row));
     });
   });
 
@@ -665,6 +1072,21 @@ void main() {
       await row.advance(tester, row.timer.length);
       expect(row.writes.asked, isEmpty);
     });
+
+    for (final reach in TimerAlertReach.values) {
+      testWidgets('no line on the alerts of the phone, whatever the phone '
+          'permits ($reach): a record is not timed again (fault A10 of '
+          'docs/step-7/reviews/m5/wave-2-review-p.md)', (tester) async {
+        final row = _Row(shipped, id)..readOnly = true;
+        row.alerts = FakeTimerAlerts(reach: reach);
+        await row.open(
+          tester,
+          record: TimerRecord(startedAt: t0, held: _partWay),
+        );
+        expect(find.byKey(const Key('timerReach')), findsNothing);
+        expect(find.byType(TextButton), findsNothing);
+      });
+    }
 
     testWidgets('a timer never run reads as such', (tester) async {
       final row = _Row(shipped, id)..readOnly = true;

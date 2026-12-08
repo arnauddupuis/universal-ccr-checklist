@@ -16,7 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:universal_ccr_checklist/core/numbers/decimal_formatter.dart';
 import 'package:universal_ccr_checklist/data/format/format_model.dart'
-    show WarningLevel;
+    show LocalizedText, WarningLevel;
 import 'package:universal_ccr_checklist/data/repositories/runs_repository.dart';
 import 'package:universal_ccr_checklist/l10n/app_localizations.dart';
 import 'package:universal_ccr_checklist/ui/common/notice_box.dart';
@@ -409,6 +409,113 @@ void main() {
       field.requests.where((r) => r.slot.position?.position == 1),
       isNotEmpty,
     );
+  });
+
+  testWidgets('a position with two cells: the line under the table that '
+      'says so, neutral, and no field on that line (fault B7 of '
+      'docs/step-7/reviews/m5/wave-2-review-p.md)', (tester) async {
+    final built = shipped.sheetView(_r11, _w1);
+    // TEST FIXTURE, INVENTED: a second cell at position 2.
+    final two = RunCellsAtPosition(
+      2,
+      cellIds: [fixtureCellId(2), fixtureCellId(2) + 100],
+    );
+    final sheet = RunWorksheetView(
+      worksheetId: built.worksheetId,
+      title: built.title,
+      columns: built.columns,
+      lines: [
+        for (final line in built.lines)
+          line.position.position == 2
+              ? RunWorksheetLine(position: two, cells: line.cells)
+              : line,
+      ],
+      shows: built.shows,
+    );
+    await show(tester, _r11, sheet);
+    final line = en.worksheetCellsAtPosition(en.worksheetCellName(2));
+    expect(find.widgetWithText(NoticeBox, line), findsOneWidget);
+    expect(
+      tester.widget<NoticeBox>(find.widgetWithText(NoticeBox, line)).style,
+      isNull,
+    );
+    expect(
+      field.requests.where((r) => r.slot.position?.position == 2),
+      isEmpty,
+    );
+    expect(
+      field.requests.where((r) => r.slot.position?.position == 1),
+      isNotEmpty,
+    );
+  });
+
+  testWidgets('the title of the worksheet, as the view gives it, above the '
+      'table (fault B9 of docs/step-7/reviews/m5/wave-2-review-p.md)', (
+    tester,
+  ) async {
+    final sheet = shipped.sheetView(_r42, _w1, readings: _readings);
+    await show(tester, _r42, sheet);
+    final title = switch (sheet.title) {
+      Known(value: final LocalizedText text) =>
+        text.entries[shipped.model.defaultLanguage]!,
+      _ => fail('the shipped title of W1 is not decided'),
+    };
+    expect(
+      tester.widget<Text>(find.byKey(const Key('worksheetTitle'))).data,
+      title,
+    );
+    expect(
+      tester.getBottomLeft(find.byKey(const Key('worksheetTitle'))).dy,
+      lessThanOrEqualTo(
+        tester.getTopLeft(find.byKey(const Key('worksheetHeader'))).dy,
+      ),
+    );
+  });
+
+  testWidgets('each heading of the table stands over the values of its own '
+      'column: the label of a column is above the cell of that column on '
+      'every line, never above another (fault B4 of docs/step-7/reviews/m5/'
+      'wave-2-review-p.md)', (tester) async {
+    final sheet = shipped.sheetView(_r42, _w1, readings: _readings);
+    await show(tester, _r42, sheet);
+    String labelOf(RunWorksheetColumn column) => switch (column.label) {
+      Known(value: final LocalizedText text) =>
+        text.entries[shipped.model.defaultLanguage]!,
+      _ => fail('the shipped label of ${column.columnId} is not decided'),
+    };
+    // The cell of [column] on the line of [position], as the part draws it.
+    Finder cellOf(RunWorksheetColumn column, int position) {
+      final input = column.filledHere ? 'input' : 'readOnly';
+      for (final key in [
+        'field:${column.columnId}:$position:$input',
+        'worksheetShown:$position:${column.columnId}',
+        'worksheetDash:$position:${column.columnId}',
+        'worksheetEmpty:$position:${column.columnId}',
+      ]) {
+        final found = find.byKey(Key(key));
+        if (found.evaluate().isNotEmpty) return found;
+      }
+      return fail('no cell of ${column.columnId} at $position');
+    }
+
+    final header = find.byKey(const Key('worksheetHeader'));
+    for (var p = 1; p <= cells; p++) {
+      for (final column in sheet.columns) {
+        final label = find.descendant(
+          of: header,
+          matching: find.text(labelOf(column)),
+        );
+        expect(label, findsOneWidget, reason: column.columnId);
+        final heading = tester.getRect(label);
+        final cell = tester.getRect(cellOf(column, p));
+        // The heading lies across the width of the cell under it.
+        expect(
+          heading.left >= cell.left - 1 && heading.right <= cell.right + 1,
+          isTrue,
+          reason: '${column.columnId} on line $p: heading $heading, cell $cell',
+        );
+      }
+    }
   });
 
   for (final locale in AppLocalizations.supportedLocales) {

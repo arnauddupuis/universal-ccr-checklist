@@ -43,7 +43,13 @@ import '../../../../support/fake_runs_repository.dart';
 import '../../../../timers/support/timer_fixtures.dart';
 
 export '../../../../timers/support/timer_fixtures.dart'
-    show quoteOf, rowOf, shippedCellTypes, shippedSidewinder, t0;
+    show
+        durationReadFrom,
+        quoteOf,
+        rowOf,
+        shippedCellTypes,
+        shippedSidewinder,
+        t0;
 
 /// The generated application texts file, decoded as shipped.
 AppTextsFile shippedAppTexts() => decodeAppTextsFileText(
@@ -397,8 +403,14 @@ final class FixtureClock {
   /// The instant it gives.
   DateTime at;
 
+  /// How many times the clock was read: how often a part woke.
+  int reads = 0;
+
   /// The clock.
-  DateTime now() => at;
+  DateTime now() {
+    reads++;
+    return at;
+  }
 
   /// Moves it by [by].
   void advance(Duration by) => at = at.add(by);
