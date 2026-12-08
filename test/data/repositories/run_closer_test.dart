@@ -998,6 +998,35 @@ void main() {
       expect(await u.db.verifyRunHash(run), isNull);
     });
 
+    test('all or nothing: a fault of the closing after the skips were '
+        'written (the clock, when the run is closed) leaves the optional step '
+        'unanswered as it was, with nothing of the closing written', () async {
+      final u = await _unit();
+      final run = await u.start(CalendarDate(2024, 6, 15));
+      await u.answerTheRest(run);
+      final before = [
+        await u.db.run(run),
+        await u.db.answersOf(run),
+        await u.db.valuesOf(run),
+      ];
+      expect(
+        (await u.db.answersOf(run)).where((a) => a.stepKey == 'trial.R7'),
+        isEmpty,
+      );
+      // The closing reads the clock twice: when it marks the run, before
+      // the skips, and when it closes it, after the skips and the warnings.
+      u.clock.failAfter(2);
+      await expectLater(u.closer.complete(run), throwsA(anything));
+      u.clock.failAt = null;
+      expect([
+        await u.db.run(run),
+        await u.db.answersOf(run),
+        await u.db.valuesOf(run),
+      ], before);
+      expect(await u.db.warningsOf(run), isEmpty);
+      expect(await u.closer.complete(run), ['trial.R7']);
+    });
+
     test(
       'completionInputOf gives the rules the input of the judgement, the '
       'number of cells that the run froze and the text of each value',

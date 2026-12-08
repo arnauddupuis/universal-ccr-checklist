@@ -11,7 +11,14 @@
 // this layer never reads them.
 import 'dart:io';
 
+import 'package:drift/drift.dart'
+    show ApplyInterceptor, QueryExecutor, QueryInterceptor, TransactionExecutor;
+import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:universal_ccr_checklist/data/db/app_database.dart'
+    show AppDriftDatabase;
+import 'package:universal_ccr_checklist/data/db/drift_local_database.dart'
+    show DriftLocalDatabase;
 import 'package:universal_ccr_checklist/core/dates/calendar_date.dart';
 import 'package:universal_ccr_checklist/core/dates/clock_time.dart';
 import 'package:universal_ccr_checklist/core/numbers/exact_decimal.dart';
@@ -78,6 +85,64 @@ Future<_Bench> _bench() async {
   final b = _Bench(dir, clock, db, await seed(db));
   addTearDown(() => b.db.close());
   return b;
+}
+
+/// Every statement that the connection runs, with the executor it runs on:
+/// a transaction or not.
+class _Statements extends QueryInterceptor {
+  final List<(String, QueryExecutor)> selects = [];
+  final List<String> others = [];
+  int transactions = 0;
+
+  @override
+  TransactionExecutor beginTransaction(QueryExecutor parent) {
+    transactions++;
+    return super.beginTransaction(parent);
+  }
+
+  @override
+  Future<List<Map<String, Object?>>> runSelect(
+    QueryExecutor executor,
+    String statement,
+    List<Object?> args,
+  ) {
+    selects.add((statement, executor));
+    return super.runSelect(executor, statement, args);
+  }
+
+  @override
+  Future<int> runInsert(QueryExecutor e, String statement, List<Object?> a) {
+    others.add(statement);
+    return super.runInsert(e, statement, a);
+  }
+
+  @override
+  Future<int> runUpdate(QueryExecutor e, String statement, List<Object?> a) {
+    others.add(statement);
+    return super.runUpdate(e, statement, a);
+  }
+
+  @override
+  Future<int> runDelete(QueryExecutor e, String statement, List<Object?> a) {
+    others.add(statement);
+    return super.runDelete(e, statement, a);
+  }
+
+  void clear() {
+    selects.clear();
+    others.clear();
+    transactions = 0;
+  }
+}
+
+/// The layer on a database in memory whose statements [statements] sees.
+LocalDatabase _watched(_Statements statements) {
+  final layer = DriftLocalDatabase(
+    AppDriftDatabase(NativeDatabase.memory().interceptWith(statements)),
+    now: fixedNow,
+  );
+  addTearDown(layer.close);
+  return layer;
 }
 
 /// A warning of [run], invented.
@@ -379,6 +444,31 @@ void main() {
       ], containsAll([b.s.cellId, newCell]));
     });
 
+    test('one read transaction: every statement of the snapshot runs in one '
+        'transaction, and none writes', () async {
+      final statements = _Statements();
+      final db = _watched(statements);
+      final s = await seed(db);
+      final run = await startInventedRun(db, s);
+      await db.saveValue(
+        run,
+        'invented.R1',
+        'mv-air',
+        subject: CellSubject(s.cellId),
+        number: ExactDecimal.parse('9.10'),
+      );
+      statements.clear();
+      expect(await db.runSnapshot(run), isNotNull);
+      expect(statements.transactions, 1);
+      expect(statements.others, isEmpty);
+      // The run, its answers, its values, the cells of its unit, the cells
+      // at its date.
+      expect(statements.selects.length, greaterThanOrEqualTo(5));
+      final executors = {for (final (_, e) in statements.selects) e};
+      expect(executors, hasLength(1));
+      expect(executors.single, isA<TransactionExecutor>());
+    });
+
     test('one read transaction: snapshots taken while saves run each see one '
         'state of the file (as many answers as values, and the instant of '
         'the last save that wrote them)', () async {
@@ -565,11 +655,8 @@ void main() {
           second,
           reason: 'Invented',
           warnings: (_) => [
-            NewWarning(
-              runId: second,
-              level: WarningLevel.warning,
-              cause: 'invented',
-            ),
+            for (final level in [WarningLevel.warning, WarningLevel.critical])
+              NewWarning(runId: second, level: level, cause: 'invented'),
           ],
         );
         final elsewhere = await startOn(other, CalendarDate(2026, 2, 1), null);
@@ -615,7 +702,7 @@ void main() {
             RunStatus.aborted,
             CalendarDate(2026, 1, 2),
             ClockTime(8, 30),
-            (0, 1, 0),
+            (0, 1, 1),
           ),
           expected(first, RunStatus.completed, CalendarDate(2026, 1, 2), null, (
             1,
@@ -631,6 +718,37 @@ void main() {
           [elsewhere],
         );
         expect(await b.db.runSummariesOf(other + 1), isEmpty);
+      },
+    );
+
+    test(
+      'no frozen copy is read: no statement of the light read names a '
+      'column of a frozen copy, and it runs in one read transaction',
+      () async {
+        final statements = _Statements();
+        final db = _watched(statements);
+        final s = await seed(db);
+        final run = await startInventedRun(db, s);
+        statements.clear();
+        expect(
+          [for (final r in await db.runSummariesOf(s.unitId)) r.id],
+          [run],
+        );
+        expect(statements.transactions, 1);
+        expect(statements.others, isEmpty);
+        expect(statements.selects, isNotEmpty);
+        for (final (sql, executor) in statements.selects) {
+          expect(executor, isA<TransactionExecutor>());
+          for (final column in [
+            'definition_json',
+            'cell_types_json',
+            'app_texts_json',
+            'unit_hardware_options_json',
+            '*',
+          ]) {
+            expect(sql, isNot(contains(column)), reason: sql);
+          }
+        }
       },
     );
 

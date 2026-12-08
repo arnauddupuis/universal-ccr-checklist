@@ -28,6 +28,8 @@ The decisions A to F of the main session for this milestone are applied as given
 
 **Completed on 2026-12-07 for the trip build** (milestone M7, task L of its first wave; decisions D60 and D61 (b) and (g)): section 10, the check of whether a run can be completed, `lib/rules/completion.dart`, with its decision table (rows CP.1 to CP.45, held by `test/completion/completion_check_test.dart`, which runs them and compares them with this file word for word) and its tests on the real Sidewinder file; section 8 follows Arnaud's answers of 2026-12-07 to Q41 to Q46 of the Sidewinder sheet (decision D57), which it still listed as open.
 
+**Completed on 2026-12-07 by part 2 of the same task:** section 10, "In the closing, and for the run screen": the completion check asked in the transaction that completes a run (`RunCloser`, `skipsAtCompletion`, `completionInputOf`), never on an abort, and the snapshot that lets the run screen ask it on the same input.
+
 ## Contents
 
 1. Requirements of M3, and which section answers each
@@ -1485,6 +1487,16 @@ Worksheet `inv.W1`, definition WD21, columns C1 (WP21), C2 (WP22), C3 (WP23). Wo
 - each optional step whose value is required (R15 and R17 today): passed with its value empty or of spaces, refused with that value; left unanswered without it, completed and listed; skipped or failed without it, completed (FIELD-59, FIELD-30; decisions D46 (a), D60 (e), D61 (g));
 - the millivolts of one cell missing in a required column (C1 at R11, C3 at R42), at each position in turn, refuse it with that column and that position (FIELD-30);
 - an answer left on a reminder or a note changes nothing.
+
+### In the closing, and for the run screen
+
+Written on 2026-12-07 with the layer of the trip build (task L, part 2; the text for [database.md](database.md) is in the report of that task, for the main session to place). The completion rules are asked in the transaction that completes a run, and only there in the layer:
+
+- `RunCloser.complete(runId)` (lib/data/repositories/run_closer.dart) gives `LocalDatabase.completeRun` the function `skipsAtCompletion`: on the run as the closing transaction reads it, it decodes the frozen copies (`decodeFrozenRun`), builds the input with `completionInputOf(run, frozen)` (the input of `judgeRun` from `judgementInputOf`, `RunRow.unitCellCount`, and the text of each value that has one), and calls `checkCompletion`. When `canComplete` is false it throws `CompletionRefusedException(runId, blockers)`, with every reason in the order of the list, and nothing of the completion is written: the run stays in progress as it was (FIELD-30, FIELD-31). Otherwise the layer records each step of `skippedAtCompletion` as skipped (FIELD-36, FIELD-46: the record), reads the run again, and only then are the warnings of `judgeRun` written and the hash computed, so that the skips are judged and hashed with the run. `complete` returns the keys recorded as skipped.
+- `RunCloser.abort` never asks the completion rules (L173: "The diver can abort at any moment."): a step left unanswered stays unanswered (decision D61 (g)), and a required value that is missing stops nothing.
+- A screen that shows a run in progress reads it with `LocalDatabase.runSnapshot(runId)`, in one read transaction, and gives `snapshot.atClosing` to the same `judgementInputOf` and `completionInputOf`: what it shows as missing, and the warnings it shows, are what the closing would refuse and record on the same state of the file.
+
+Tests: `test/data/repositories/run_closer_test.dart` (on the invented files "trial" and "F", and on the shipped Sidewinder list read from `assets/checklists`, with the time of a whole completion printed) and `test/data/db/run_closing_test.dart` (the layer: the skips, the order, all or nothing at each step, the snapshot, the change areas, the light read of the history).
 
 ### Decisions taken for the completion
 
