@@ -16,7 +16,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:universal_ccr_checklist/data/format/format_model.dart'
-    show Tick, WarningLevel;
+    show HeaderField, Tick, WarningLevel;
 import 'package:universal_ccr_checklist/data/repositories/runs_repository.dart';
 import 'package:universal_ccr_checklist/l10n/app_localizations.dart';
 import 'package:universal_ccr_checklist/ui/common/draft_notice.dart';
@@ -151,28 +151,101 @@ void main() {
     }
   });
 
-  testWidgets('the head of a completed record: its outcome, the date and the '
-      'time, the unit, the diver, the location, the buddy; a screen reader '
+  testWidgets('the head of a completed record: its outcome, then, of the '
+      'date and the time, the unit, the diver, the location and the buddy, '
+      'each line that no header row of the record shows; a screen reader '
       'reads it in that order, one line each', (tester) async {
     final semantics = tester.ensureSemantics();
     final record = fixtureRecord();
     await showRecord(tester, RecordOpened(record));
     final view = record.view;
     final head = view.head;
+    final inRows = {
+      for (final header in view.headers)
+        if (header.field case final HeaderField field) field,
+    };
     final labels = readLabels(tester, find.byType(RecordHead));
     expect(labels, [
       en.historyOutcomeCompleted,
-      en.runLabelledValue(
-        en.historyDateLabel,
-        en.runDateAndTime(head.date.format(), head.time!.format()),
-      ),
+      if (!inRows.contains(HeaderField.date))
+        en.runLabelledValue(
+          en.historyDateLabel,
+          en.runDateAndTime(head.date.format(), head.time!.format()),
+        ),
       en.runLabelledValue(en.historyUnitLabel, head.unitName),
-      en.runLabelledValue(en.historyDiverLabel, view.diverName!),
-      en.runLabelledValue(en.historyLocationLabel, en.runNoValue),
-      en.runLabelledValue(en.historyBuddyLabel, en.runNoValue),
+      if (!inRows.contains(HeaderField.diver))
+        en.runLabelledValue(en.historyDiverLabel, view.diverName!),
+      if (!inRows.contains(HeaderField.location))
+        en.runLabelledValue(en.historyLocationLabel, en.runNoValue),
+      if (!inRows.contains(HeaderField.buddy))
+        en.runLabelledValue(en.historyBuddyLabel, en.runNoValue),
     ]);
     expect(find.byKey(const Key('recordAbortReason')), findsNothing);
     semantics.dispose();
+  });
+
+  testWidgets('a readable record shows the diver, the date, the location and '
+      'the buddy once, in its header rows, never again in its head; a record '
+      'that cannot be read, whose rows are not drawn, shows the date and the '
+      'time in its head (review of task H, "Should" 4)', (tester) async {
+    final record = fixtureRecord();
+    final view = record.view;
+    final head = view.head;
+    final keyOf = {
+      for (final header in view.headers)
+        if (header.field case final HeaderField field) field: header.key,
+    };
+    // The INVENTED view has a header row of each of the four.
+    expect(
+      keyOf.keys,
+      containsAll([
+        HeaderField.diver,
+        HeaderField.date,
+        HeaderField.location,
+        HeaderField.buddy,
+      ]),
+    );
+    await showRecord(tester, RecordOpened(record));
+    for (final key in keyOf.values) {
+      expect(
+        find.byKey(ValueKey('recordRow.$key'), skipOffstage: false),
+        findsOneWidget,
+        reason: key,
+      );
+    }
+    for (final key in [
+      'recordDate',
+      'recordDiver',
+      'recordLocation',
+      'recordBuddy',
+    ]) {
+      expect(find.byKey(Key(key), skipOffstage: false), findsNothing);
+    }
+    // The diver's name and the date, each drawn once on the whole record.
+    expect(
+      find.textContaining(view.diverName!, skipOffstage: false),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining(head.date.format(), skipOffstage: false),
+      findsOneWidget,
+    );
+    await showRecord(
+      tester,
+      RecordUnreadable(head, recorded: const [], hash: RunHashCheck.matches),
+    );
+    expect(
+      find.descendant(
+        of: find.byType(RecordHead),
+        matching: find.text(
+          en.runLabelledValue(
+            en.historyDateLabel,
+            en.runDateAndTime(head.date.format(), head.time!.format()),
+          ),
+        ),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('CHK-36 "$chk36": the record of an aborted run says its outcome '
