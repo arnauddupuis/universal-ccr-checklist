@@ -1088,6 +1088,238 @@
   "@cellPositionLabel": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
+  "timerStart": "Iniciar temporizador",
+  "@timerStart": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerStartOf": "Iniciar el temporizador del paso {number}",
+  "@timerStartOf": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerStop": "Detener",
+  "@timerStop": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerStopOf": "Detener el temporizador del paso {number}",
+  "@timerStopOf": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerKeepGoing": "Continuar",
+  "@timerKeepGoing": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerKeepGoingOf": "Continuar el temporizador del paso {number}",
+  "@timerKeepGoingOf": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerRunAgain": "Volver a iniciar",
+  "@timerRunAgain": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerRunAgainOf": "Volver a iniciar el temporizador del paso {number}",
+  "@timerRunAgainOf": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerSaving": "Guardando…",
+  "@timerSaving": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerSeconds": "{number} s",
+  "@timerSeconds": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerMinutes": "{number} min",
+  "@timerMinutes": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerDurationMinimum": "Duración: {duration}, mínimo.",
+  "@timerDurationMinimum": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerDurationMaximum": "Duración: {duration}, máximo.",
+  "@timerDurationMaximum": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerDurationDefault": "Es la duración por defecto.",
+  "@timerDurationDefault": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerKeepGoingNotDecided": "Aún no está decidido si el temporizador puede continuar (pregunta {question}).",
+  "@timerKeepGoingNotDecided": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerNotDecided": "La duración aún no está decidida (pregunta {question}): no se puede iniciar ningún temporizador.",
+  "@timerNotDecided": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerCannotBeRead": "No se puede leer la duración: no se puede iniciar ningún temporizador.",
+  "@timerCannotBeRead": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerNotSupportedRoles": "Esta versión no puede cronometrar este paso: tiene varios papeles.",
+  "@timerNotSupportedRoles": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerNotSupportedPrecision": "Esta versión no puede cronometrar este paso: su duración no es un número entero de milisegundos.",
+  "@timerNotSupportedPrecision": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerNotSupportedTooLong": "Esta versión no puede cronometrar este paso: su duración es demasiado larga.",
+  "@timerNotSupportedTooLong": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerLeft": "Quedan {time}",
+  "@timerLeft": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerKeepingGoing": "Continúa: {time}",
+  "@timerKeepingGoing": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerReached": "Tiempo alcanzado: {time}.",
+  "@timerReached": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerHeldOf": "Mantenido {held} de {duration}.",
+  "@timerHeldOf": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerNotRun": "El temporizador no se inició.",
+  "@timerNotRun": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerNoTimeHeld": "No se registró ningún tiempo mantenido.",
+  "@timerNoTimeHeld": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerClockMovedBack": "El reloj del teléfono retrocedió antes del inicio del temporizador: el tiempo mostrado puede ser erróneo.",
+  "@timerClockMovedBack": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerStoppedEarly": "La prueba se detuvo antes de cumplir su duración.",
+  "@timerStoppedEarly": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerWarningOther": "Una advertencia sobre este temporizador.",
+  "@timerWarningOther": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerNotJudgedQuestion": "El tiempo mantenido no se juzga: aún no decidido (pregunta {question}).",
+  "@timerNotJudgedQuestion": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerNotJudged": "El tiempo mantenido no se puede juzgar.",
+  "@timerNotJudged": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerReachNotAvailable": "El teléfono no sonará, no vibrará ni avisará al final de un temporizador: esta versión muestra el final solo en esta pantalla.",
+  "@timerReachNotAvailable": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerReachNotificationsRefused": "El teléfono no sonará, no vibrará ni avisará al final de un temporizador, tampoco si está bloqueado o la aplicación está en segundo plano: las notificaciones no están permitidas.",
+  "@timerReachNotificationsRefused": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerReachExactAlarmsRefused": "El teléfono no avisará al final de un temporizador si está bloqueado o la aplicación está en segundo plano: las alarmas a hora exacta no están permitidas.",
+  "@timerReachExactAlarmsRefused": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerAllowNotifications": "Permitir notificaciones",
+  "@timerAllowNotifications": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerAllowExactAlarms": "Permitir alarmas exactas",
+  "@timerAllowExactAlarms": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerEndTitle": "Fin de un temporizador",
+  "@timerEndTitle": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerEndBody": "Paso {number}: se alcanzó la duración de {duration}.",
+  "@timerEndBody": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "worksheetCellHeader": "Célula",
+  "@worksheetCellHeader": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "worksheetCellName": "Célula {position}",
+  "@worksheetCellName": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "worksheetFieldLabel": "{cell}, columna {column}",
+  "@worksheetFieldLabel": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "worksheetValueLabel": "{label}: {value}",
+  "@worksheetValueLabel": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "worksheetEmptyLabel": "{label}: vacío",
+  "@worksheetEmptyLabel": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "worksheetNotShownLabel": "{label}: no se muestra",
+  "@worksheetNotShownLabel": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "worksheetNoField": "{label}: no se puede introducir nada",
+  "@worksheetNoField": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "worksheetDash": "—",
+  "@worksheetDash": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "worksheetValueMillivolts": "{value} mV",
+  "@worksheetValueMillivolts": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "worksheetValuePercent": "{value} %",
+  "@worksheetValuePercent": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "worksheetValueOther": "{value} {unit}",
+  "@worksheetValueOther": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "worksheetUnitNotDecided": "Unidad aún no decidida ({question})",
+  "@worksheetUnitNotDecided": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "worksheetTextNotDecided": "Aún no decidido (pregunta {question}).",
+  "@worksheetTextNotDecided": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "worksheetColumnNotDecided": "Columna {column}: aún no está decidido cómo se muestra (pregunta {question}).",
+  "@worksheetColumnNotDecided": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "worksheetZeroDivisor": "Columna {column}, {cell}: no se puede calcular: división por cero.",
+  "@worksheetZeroDivisor": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "worksheetNotComputed": "Columna {column}, {cell}: esta versión no puede calcularla.",
+  "@worksheetNotComputed": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "worksheetNoCell": "{cell}: no hay ninguna célula instalada en esta posición en la fecha de la lista de comprobación: no se puede introducir nada.",
+  "@worksheetNoCell": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "worksheetCellsAtPosition": "{cell}: hay varias células instaladas en esta posición en la fecha de la lista de comprobación: no se puede introducir nada.",
+  "@worksheetCellsAtPosition": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "worksheetCellNotDecided": "{cell}: su tipo de célula aún no está decidido (pregunta {question}): no se puede introducir nada.",
+  "@worksheetCellNotDecided": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "worksheetCellTakesNoValue": "{cell}: no se puede introducir nada para esta célula.",
+  "@worksheetCellTakesNoValue": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
   "cellTypeLabel": "Tipo de célula",
   "@cellTypeLabel": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."

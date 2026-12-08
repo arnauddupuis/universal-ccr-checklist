@@ -1088,6 +1088,238 @@
   "@cellPositionLabel": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
+  "timerStart": "Uruchom minutnik",
+  "@timerStart": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerStartOf": "Uruchom minutnik kroku {number}",
+  "@timerStartOf": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerStop": "Zatrzymaj",
+  "@timerStop": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerStopOf": "Zatrzymaj minutnik kroku {number}",
+  "@timerStopOf": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerKeepGoing": "Kontynuuj",
+  "@timerKeepGoing": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerKeepGoingOf": "Kontynuuj minutnik kroku {number}",
+  "@timerKeepGoingOf": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerRunAgain": "Uruchom ponownie",
+  "@timerRunAgain": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerRunAgainOf": "Uruchom ponownie minutnik kroku {number}",
+  "@timerRunAgainOf": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerSaving": "Zapisywanie…",
+  "@timerSaving": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerSeconds": "{number} s",
+  "@timerSeconds": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerMinutes": "{number} min",
+  "@timerMinutes": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerDurationMinimum": "Czas: {duration}, minimum.",
+  "@timerDurationMinimum": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerDurationMaximum": "Czas: {duration}, maksimum.",
+  "@timerDurationMaximum": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerDurationDefault": "To jest czas domyślny.",
+  "@timerDurationDefault": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerKeepGoingNotDecided": "Nie zdecydowano jeszcze, czy minutnik może biec dalej (pytanie {question}).",
+  "@timerKeepGoingNotDecided": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerNotDecided": "Czas nie jest jeszcze ustalony (pytanie {question}): nie można uruchomić minutnika.",
+  "@timerNotDecided": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerCannotBeRead": "Nie można odczytać czasu: nie można uruchomić minutnika.",
+  "@timerCannotBeRead": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerNotSupportedRoles": "Ta wersja nie może odmierzać czasu tego kroku: ma on kilka ról.",
+  "@timerNotSupportedRoles": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerNotSupportedPrecision": "Ta wersja nie może odmierzać czasu tego kroku: jego czas nie jest całkowitą liczbą milisekund.",
+  "@timerNotSupportedPrecision": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerNotSupportedTooLong": "Ta wersja nie może odmierzać czasu tego kroku: jego czas jest zbyt długi.",
+  "@timerNotSupportedTooLong": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerLeft": "Pozostało {time}",
+  "@timerLeft": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerKeepingGoing": "Trwa dalej: {time}",
+  "@timerKeepingGoing": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerReached": "Osiągnięto czas: {time}.",
+  "@timerReached": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerHeldOf": "Utrzymano {held} z {duration}.",
+  "@timerHeldOf": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerNotRun": "Minutnik nie był uruchomiony.",
+  "@timerNotRun": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerNoTimeHeld": "Nie zapisano utrzymanego czasu.",
+  "@timerNoTimeHeld": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerClockMovedBack": "Zegar telefonu cofnął się przed start minutnika: pokazany czas może być błędny.",
+  "@timerClockMovedBack": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerStoppedEarly": "Test zatrzymano przed upływem jego czasu.",
+  "@timerStoppedEarly": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerWarningOther": "Ostrzeżenie dotyczące tego minutnika.",
+  "@timerWarningOther": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerNotJudgedQuestion": "Utrzymany czas nie jest oceniany: jeszcze nie zdecydowano (pytanie {question}).",
+  "@timerNotJudgedQuestion": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerNotJudged": "Nie można ocenić utrzymanego czasu.",
+  "@timerNotJudged": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerReachNotAvailable": "Telefon nie zadzwoni, nie zawibruje ani nie zaalarmuje na końcu minutnika: ta wersja pokazuje koniec tylko na tym ekranie.",
+  "@timerReachNotAvailable": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerReachNotificationsRefused": "Telefon nie zadzwoni, nie zawibruje ani nie zaalarmuje na końcu minutnika, także gdy jest zablokowany lub aplikacja działa w tle: powiadomienia nie są dozwolone.",
+  "@timerReachNotificationsRefused": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerReachExactAlarmsRefused": "Telefon nie zaalarmuje na końcu minutnika, gdy jest zablokowany lub aplikacja działa w tle: alarmy o dokładnej godzinie nie są dozwolone.",
+  "@timerReachExactAlarmsRefused": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerAllowNotifications": "Zezwól na powiadomienia",
+  "@timerAllowNotifications": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerAllowExactAlarms": "Zezwól na dokładne alarmy",
+  "@timerAllowExactAlarms": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerEndTitle": "Koniec minutnika",
+  "@timerEndTitle": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerEndBody": "Krok {number}: osiągnięto czas {duration}.",
+  "@timerEndBody": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "worksheetCellHeader": "Ogniwo",
+  "@worksheetCellHeader": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "worksheetCellName": "Ogniwo {position}",
+  "@worksheetCellName": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "worksheetFieldLabel": "{cell}, kolumna {column}",
+  "@worksheetFieldLabel": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "worksheetValueLabel": "{label}: {value}",
+  "@worksheetValueLabel": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "worksheetEmptyLabel": "{label}: puste",
+  "@worksheetEmptyLabel": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "worksheetNotShownLabel": "{label}: nie pokazano",
+  "@worksheetNotShownLabel": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "worksheetNoField": "{label}: nie można nic wpisać",
+  "@worksheetNoField": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "worksheetDash": "—",
+  "@worksheetDash": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "worksheetValueMillivolts": "{value} mV",
+  "@worksheetValueMillivolts": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "worksheetValuePercent": "{value}%",
+  "@worksheetValuePercent": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "worksheetValueOther": "{value} {unit}",
+  "@worksheetValueOther": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "worksheetUnitNotDecided": "Jednostka jeszcze nie ustalona ({question})",
+  "@worksheetUnitNotDecided": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "worksheetTextNotDecided": "Jeszcze nie ustalono (pytanie {question}).",
+  "@worksheetTextNotDecided": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "worksheetColumnNotDecided": "Kolumna {column}: sposób wyświetlania nie jest jeszcze ustalony (pytanie {question}).",
+  "@worksheetColumnNotDecided": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "worksheetZeroDivisor": "Kolumna {column}, {cell}: nie można obliczyć: dzielenie przez zero.",
+  "@worksheetZeroDivisor": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "worksheetNotComputed": "Kolumna {column}, {cell}: ta wersja nie może tego obliczyć.",
+  "@worksheetNotComputed": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "worksheetNoCell": "{cell}: w dniu listy kontrolnej w tej pozycji nie ma zainstalowanego ogniwa: nie można nic wpisać.",
+  "@worksheetNoCell": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "worksheetCellsAtPosition": "{cell}: w dniu listy kontrolnej w tej pozycji jest kilka ogniw: nie można nic wpisać.",
+  "@worksheetCellsAtPosition": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "worksheetCellNotDecided": "{cell}: jego typ ogniwa nie jest jeszcze ustalony (pytanie {question}): nie można nic wpisać.",
+  "@worksheetCellNotDecided": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "worksheetCellTakesNoValue": "{cell}: dla tego ogniwa nie można nic wpisać.",
+  "@worksheetCellTakesNoValue": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
   "cellTypeLabel": "Typ ogniwa",
   "@cellTypeLabel": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."

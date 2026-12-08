@@ -1088,6 +1088,238 @@
   "@cellPositionLabel": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
+  "timerStart": "Lancer le minuteur",
+  "@timerStart": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "timerStartOf": "Lancer le minuteur de l'étape {number}",
+  "@timerStartOf": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "timerStop": "Arrêter",
+  "@timerStop": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "timerStopOf": "Arrêter le minuteur de l'étape {number}",
+  "@timerStopOf": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "timerKeepGoing": "Continuer",
+  "@timerKeepGoing": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "timerKeepGoingOf": "Continuer le minuteur de l'étape {number}",
+  "@timerKeepGoingOf": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "timerRunAgain": "Relancer",
+  "@timerRunAgain": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "timerRunAgainOf": "Relancer le minuteur de l'étape {number}",
+  "@timerRunAgainOf": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "timerSaving": "Enregistrement…",
+  "@timerSaving": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "timerSeconds": "{number} s",
+  "@timerSeconds": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "timerMinutes": "{number} min",
+  "@timerMinutes": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "timerDurationMinimum": "Durée : {duration}, minimum.",
+  "@timerDurationMinimum": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "timerDurationMaximum": "Durée : {duration}, maximum.",
+  "@timerDurationMaximum": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "timerDurationDefault": "C'est la durée par défaut.",
+  "@timerDurationDefault": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "timerKeepGoingNotDecided": "La possibilité de continuer le minuteur n'est pas encore décidée (question {question}).",
+  "@timerKeepGoingNotDecided": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "timerNotDecided": "La durée n'est pas encore décidée (question {question}) : aucun minuteur ne peut être lancé.",
+  "@timerNotDecided": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "timerCannotBeRead": "La durée ne peut pas être lue : aucun minuteur ne peut être lancé.",
+  "@timerCannotBeRead": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "timerNotSupportedRoles": "Cette version ne peut pas chronométrer cette étape : elle a plusieurs rôles.",
+  "@timerNotSupportedRoles": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "timerNotSupportedPrecision": "Cette version ne peut pas chronométrer cette étape : sa durée n'est pas un nombre entier de millisecondes.",
+  "@timerNotSupportedPrecision": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "timerNotSupportedTooLong": "Cette version ne peut pas chronométrer cette étape : sa durée est trop longue.",
+  "@timerNotSupportedTooLong": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "timerLeft": "Reste {time}",
+  "@timerLeft": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "timerKeepingGoing": "Au-delà de la durée : {time}",
+  "@timerKeepingGoing": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "timerReached": "Durée atteinte : {time}.",
+  "@timerReached": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "timerHeldOf": "Tenu {held} sur {duration}.",
+  "@timerHeldOf": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "timerNotRun": "Le minuteur n'a pas été lancé.",
+  "@timerNotRun": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "timerNoTimeHeld": "Aucun temps tenu n'a été enregistré.",
+  "@timerNoTimeHeld": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "timerClockMovedBack": "L'horloge du téléphone est revenue avant le début du minuteur : le temps affiché peut être faux.",
+  "@timerClockMovedBack": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "timerStoppedEarly": "Le test a été arrêté avant la fin de sa durée.",
+  "@timerStoppedEarly": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "timerWarningOther": "Un avertissement sur ce minuteur.",
+  "@timerWarningOther": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "timerNotJudgedQuestion": "Le temps tenu n'est pas jugé : pas encore décidé (question {question}).",
+  "@timerNotJudgedQuestion": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "timerNotJudged": "Le temps tenu ne peut pas être jugé.",
+  "@timerNotJudged": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "timerReachNotAvailable": "Le téléphone ne sonnera pas, ne vibrera pas et n'alertera pas à la fin d'un minuteur : cette version montre la fin sur cet écran seulement.",
+  "@timerReachNotAvailable": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "timerReachNotificationsRefused": "Le téléphone ne sonnera pas, ne vibrera pas et n'alertera pas à la fin d'un minuteur, même s'il est verrouillé ou si l'application est en arrière-plan : les notifications ne sont pas autorisées.",
+  "@timerReachNotificationsRefused": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "timerReachExactAlarmsRefused": "Le téléphone n'alertera pas à la fin d'un minuteur s'il est verrouillé ou si l'application est en arrière-plan : les alarmes à heure exacte ne sont pas autorisées.",
+  "@timerReachExactAlarmsRefused": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "timerAllowNotifications": "Autoriser les notifications",
+  "@timerAllowNotifications": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "timerAllowExactAlarms": "Autoriser les alarmes exactes",
+  "@timerAllowExactAlarms": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "timerEndTitle": "Fin d'un minuteur",
+  "@timerEndTitle": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "timerEndBody": "Étape {number} : la durée de {duration} est atteinte.",
+  "@timerEndBody": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "worksheetCellHeader": "Cellule",
+  "@worksheetCellHeader": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "worksheetCellName": "Cellule {position}",
+  "@worksheetCellName": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "worksheetFieldLabel": "{cell}, colonne {column}",
+  "@worksheetFieldLabel": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "worksheetValueLabel": "{label} : {value}",
+  "@worksheetValueLabel": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "worksheetEmptyLabel": "{label} : vide",
+  "@worksheetEmptyLabel": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "worksheetNotShownLabel": "{label} : non affiché",
+  "@worksheetNotShownLabel": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "worksheetNoField": "{label} : rien ne peut être saisi",
+  "@worksheetNoField": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "worksheetDash": "—",
+  "@worksheetDash": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "worksheetValueMillivolts": "{value} mV",
+  "@worksheetValueMillivolts": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "worksheetValuePercent": "{value} %",
+  "@worksheetValuePercent": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "worksheetValueOther": "{value} {unit}",
+  "@worksheetValueOther": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "worksheetUnitNotDecided": "Unité pas encore décidée ({question})",
+  "@worksheetUnitNotDecided": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "worksheetTextNotDecided": "Pas encore décidé (question {question}).",
+  "@worksheetTextNotDecided": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "worksheetColumnNotDecided": "Colonne {column} : son affichage n'est pas encore décidé (question {question}).",
+  "@worksheetColumnNotDecided": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "worksheetZeroDivisor": "Colonne {column}, {cell} : ne peut pas être calculée : division par zéro.",
+  "@worksheetZeroDivisor": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "worksheetNotComputed": "Colonne {column}, {cell} : ne peut pas être calculée par cette version.",
+  "@worksheetNotComputed": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "worksheetNoCell": "{cell} : aucune cellule n'est installée à cette position à la date de la liste de contrôle : rien ne peut être saisi.",
+  "@worksheetNoCell": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "worksheetCellsAtPosition": "{cell} : plusieurs cellules sont installées à cette position à la date de la liste de contrôle : rien ne peut être saisi.",
+  "@worksheetCellsAtPosition": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "worksheetCellNotDecided": "{cell} : son type de cellule n'est pas encore décidé (question {question}) : rien ne peut être saisi.",
+  "@worksheetCellNotDecided": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "worksheetCellTakesNoValue": "{cell} : rien ne peut être saisi pour cette cellule.",
+  "@worksheetCellTakesNoValue": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
   "cellTypeLabel": "Type de cellule",
   "@cellTypeLabel": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
