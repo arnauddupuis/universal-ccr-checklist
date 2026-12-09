@@ -592,9 +592,9 @@
   "@settingsRemindersHeader": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "settingsRemindersText": "Die Anwendung sendet eine Benachrichtigung, wenn sich eine Zelle einer ihrer Altersgrenzen nähert. Benachrichtigungen werden in den Einstellungen von Android ein- oder ausgeschaltet; ohne sie bleiben die Warnungen auf dem Startbildschirm.",
+  "settingsRemindersText": "Die Anwendung kann Sie mit einer Benachrichtigung warnen, wenn sich eine Zelle einer ihrer Altersgrenzen nähert, sofern das Telefon ihre Benachrichtigungen erlaubt. Benachrichtigungen werden in den Einstellungen von Android ein- oder ausgeschaltet; ohne sie bleiben die Warnungen auf dem Startbildschirm und in der Checkliste.",
   "@settingsRemindersText": {
-    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). Corrected by the round K8 of the trip build (decision D80 (d)), as the English: its first part takes the words of reminderPermissionText, and the warnings stay on the home screen and in the checklist."
   },
   "settingsRemindersAllowed": "Benachrichtigungen sind erlaubt.",
   "@settingsRemindersAllowed": {

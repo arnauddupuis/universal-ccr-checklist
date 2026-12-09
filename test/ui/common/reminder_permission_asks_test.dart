@@ -16,6 +16,13 @@ const ReminderStatus _waiting = ReminderStatus(
   permission: ReminderPermission.notPermitted,
   waiting: 1,
 );
+
+/// TEST FIXTURE: the status that a pass gives after a refusal, when it
+/// differs from the one before (here, one more reminder waits).
+const ReminderStatus _afterARefusal = ReminderStatus(
+  permission: ReminderPermission.notPermitted,
+  waiting: 2,
+);
 const ReminderStatus _permitted = ReminderStatus(
   permission: ReminderPermission.permitted,
   waiting: 0,
@@ -69,8 +76,62 @@ void main() {
     final reminders = FakeCellReminders(initial: _waiting);
     await asks.ask(reminders);
     expect(reminders.calls, ['askPermission']);
-    expect(asks.askedNotPermitted, isTrue);
+    // No pass told anything during the call: a refusal is not known
+    // (decision D80 (e)).
+    expect(asks.askedNotPermitted, isFalse);
     expect(asks.noticeHidden, isTrue);
     expect(asks.notNow, isFalse);
   });
+
+  test('decision D80 (e): "not permitted" is said only when a pass that '
+      'ended during the call said it; a request that failed runs no pass and '
+      'says nothing', () async {
+    final asks = ReminderPermissionAsks();
+    final reminders = FakeCellReminders(initial: _waiting);
+    // The request fails: the wiring logs it and runs no pass, so the status
+    // tells no one.
+    await asks.ask(reminders);
+    expect(asks.askedNotPermitted, isFalse);
+    expect(asks.noticeHidden, isTrue, reason: 'decision D59 (f)');
+
+    // A pass ends during the next call, and says "not permitted".
+    reminders.onAskPermission = () async {
+      reminders.statusNotifier.value = _afterARefusal;
+    };
+    await asks.ask(reminders);
+    expect(asks.askedNotPermitted, isTrue);
+
+    // A later request that fails: nothing new is known, what was said stays.
+    reminders.onAskPermission = null;
+    await asks.ask(reminders);
+    expect(asks.askedNotPermitted, isTrue);
+
+    // A pass that ends with "permitted": nothing refused any more.
+    reminders.onAskPermission = () async {
+      reminders.statusNotifier.value = _permitted;
+    };
+    await asks.ask(reminders);
+    expect(asks.askedNotPermitted, isFalse);
+    expect(asks.noticeHidden, isFalse);
+  });
+
+  test(
+    'decision D80 (e): while a call runs, what was said before stays',
+    () async {
+      final asks = ReminderPermissionAsks();
+      final reminders = FakeCellReminders(initial: _waiting);
+      reminders.onAskPermission = () async {
+        reminders.statusNotifier.value = _afterARefusal;
+      };
+      await asks.ask(reminders);
+      expect(asks.askedNotPermitted, isTrue);
+      final answer = Completer<void>();
+      reminders.onAskPermission = () => answer.future;
+      final second = asks.ask(reminders);
+      expect(asks.asking, isTrue);
+      expect(asks.askedNotPermitted, isTrue);
+      answer.complete();
+      await second;
+    },
+  );
 }

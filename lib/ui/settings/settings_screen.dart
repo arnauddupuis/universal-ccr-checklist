@@ -14,6 +14,7 @@ import '../../navigation/app_navigation.dart';
 import '../../navigation/routes/settings_routes.dart';
 import '../../navigation/routes/units_routes.dart';
 import '../../startup/application_data.dart';
+import '../../theme/field_sizes.dart';
 import '../../theme/warning_level_colours.dart';
 import '../common/cell_reminders.dart';
 import '../common/localized_text.dart';
@@ -662,9 +663,12 @@ class _LanguageSectionState extends State<_LanguageSection>
 ///    ([ReminderPermissionAsks.ask]: once, disabled while it runs),
 ///    whatever the diver answered to the notice of a unit: the diver came
 ///    to ask;
-/// 4. once the application asked during this run and they are still not
-///    allowed, the line that says that Android did not allow them and that
-///    they are turned on in its settings (decision D62 (d));
+/// 4. once a pass of the reminders that ended during an ask of this run
+///    said that they are not allowed
+///    ([ReminderPermissionAsks.askedNotPermitted]: never after a request
+///    that failed, decision D80 (e)), the line that says that Android did not allow them and that
+///    they are turned on in its settings (decision D62 (d)); it stays while
+///    a new ask runs, so that the section does not jump;
 /// 5. always, the row that opens the notification settings of Android
 ///    ([CellReminders.openSystemSettings]; uiux R6.14), and under it, when
 ///    the phone could not be asked, the line that says so and where they are
@@ -717,6 +721,21 @@ class _RemindersSectionState extends State<_RemindersSection> {
                 child: _OwnNode(
                   child: OutlinedButton(
                     key: const Key('remindersAllow'),
+                    // The whole width, at least the height of a touch
+                    // target, and its outline grows with its text, as the
+                    // buttons of the other screens (WideButton of
+                    // lib/ui/units/units_parts.dart): at 200% its text
+                    // filled the height of the outline (decision D80 (f)).
+                    style: ButtonStyle(
+                      minimumSize: WidgetStatePropertyAll(
+                        Size(
+                          double.infinity,
+                          Theme.of(context)
+                              .extension<FieldSizes>()!
+                              .minimumTouchTarget,
+                        ),
+                      ),
+                    ),
                     onPressed: asks.asking
                         ? null
                         : () => unawaited(asks.ask(reminders)),
@@ -729,7 +748,9 @@ class _RemindersSectionState extends State<_RemindersSection> {
                   ),
                 ),
               ),
-            if (notAllowed && asks.askedNotPermitted && !asks.asking)
+            // Also while Android's dialog is up: the line that was shown
+            // stays, and the section does not jump (decision D80 (e)).
+            if (notAllowed && asks.askedNotPermitted)
               _Paragraph(
                 key: const Key('remindersRefused'),
                 text: texts.settingsRemindersRefused,

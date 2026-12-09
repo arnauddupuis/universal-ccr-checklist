@@ -592,9 +592,9 @@
   "@settingsRemindersHeader": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
-  "settingsRemindersText": "L'application envoie une notification quand une cellule approche d'une de ses limites d'âge. Les notifications s'activent ou se désactivent dans les réglages d'Android ; sans elles, les avertissements restent sur l'écran d'accueil.",
+  "settingsRemindersText": "L'application peut vous avertir par une notification quand une cellule approche d'une de ses limites d'âge, si le téléphone autorise ses notifications. Les notifications s'activent ou se désactivent dans les réglages d'Android ; sans elles, les avertissements restent sur l'écran d'accueil et dans la check-list.",
   "@settingsRemindersText": {
-    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent. Corrected by the round K8 of the trip build (decision D80 (d)), as the English: its first part takes the words of reminderPermissionText, and the warnings stay on the home screen and in the checklist."
   },
   "settingsRemindersAllowed": "Les notifications sont autorisées.",
   "@settingsRemindersAllowed": {
