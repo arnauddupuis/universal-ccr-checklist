@@ -24,7 +24,6 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -201,7 +200,8 @@ void _tallView(WidgetTester tester) {
 final Finder _notice = find.byKey(const Key('reminderPermissionNotice'));
 
 void main() {
-  testWidgets('A new installation reaches the home screen and the screen of '
+  testWidgets('CHK-19, the part "as a notification": a new installation '
+      'reaches the home screen and the screen of '
       'a unit, and nothing asks the phone by itself (uiux R6.12); on the '
       'shipped Sidewinder model with three galvanic cells (D78 (f)) the '
       'status says how many reminders wait, and the notice shows; the touch '

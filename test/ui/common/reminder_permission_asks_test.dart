@@ -1,0 +1,76 @@
+// What the diver said about the permission of the notifications during one
+// run of the application (lib/ui/common/reminder_permission_asks.dart;
+// decisions D59 (f), D62 (d), D78 (b)), on the reminders played by the test
+// (FakeCellReminders). Its place in the frame: test/ui/units/
+// reminder_permission_notice_test.dart.
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:universal_ccr_checklist/ui/common/cell_reminders.dart';
+import 'package:universal_ccr_checklist/ui/common/reminder_permission_asks.dart';
+
+import '../../support/app_fixtures.dart';
+
+/// TEST FIXTURES: statuses of the reminders.
+const ReminderStatus _waiting = ReminderStatus(
+  permission: ReminderPermission.notPermitted,
+  waiting: 1,
+);
+const ReminderStatus _permitted = ReminderStatus(
+  permission: ReminderPermission.permitted,
+  waiting: 0,
+);
+
+void main() {
+  test('at the start nothing is said: the notice may show', () {
+    final asks = ReminderPermissionAsks();
+    expect(asks.notNow, isFalse);
+    expect(asks.askedNotPermitted, isFalse);
+    expect(asks.asking, isFalse);
+    expect(asks.noticeHidden, isFalse);
+  });
+
+  test('"Not now" hides the notice and asks nothing', () {
+    final asks = ReminderPermissionAsks();
+    var told = 0;
+    asks.addListener(() => told++);
+    asks.sayNotNow();
+    asks.sayNotNow();
+    expect(asks.notNow, isTrue);
+    expect(asks.noticeHidden, isTrue);
+    expect(asks.askedNotPermitted, isFalse);
+    expect(told, 1);
+  });
+
+  test('an ask runs once while it runs; after it, permitted: nothing is '
+      'hidden', () async {
+    final asks = ReminderPermissionAsks();
+    final reminders = FakeCellReminders(initial: _waiting);
+    final answer = Completer<void>();
+    reminders.onAskPermission = () async {
+      await answer.future;
+      reminders.statusNotifier.value = _permitted;
+    };
+    final first = asks.ask(reminders);
+    expect(asks.asking, isTrue);
+    final second = asks.ask(reminders);
+    answer.complete();
+    await Future.wait([first, second]);
+    expect(reminders.calls, ['askPermission']);
+    expect(asks.asking, isFalse);
+    expect(asks.askedNotPermitted, isFalse);
+    expect(asks.noticeHidden, isFalse);
+  });
+
+  test('an ask that leaves the status not permitted hides the notice until '
+      'the next start (a refusal, or Android showed nothing: decision '
+      'D62 (d))', () async {
+    final asks = ReminderPermissionAsks();
+    final reminders = FakeCellReminders(initial: _waiting);
+    await asks.ask(reminders);
+    expect(reminders.calls, ['askPermission']);
+    expect(asks.askedNotPermitted, isTrue);
+    expect(asks.noticeHidden, isTrue);
+    expect(asks.notNow, isFalse);
+  });
+}
