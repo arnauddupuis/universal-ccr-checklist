@@ -287,8 +287,15 @@ class FakeCellReminders implements CellReminders {
     await onAskPermission?.call();
   }
 
+  /// What [openSystemSettings] answers: whether the phone was asked without
+  /// a failure (decision D78 (d)). Set by the test.
+  bool settingsOpen = true;
+
   @override
-  Future<void> openSystemSettings() async => calls.add('openSystemSettings');
+  Future<bool> openSystemSettings() async {
+    calls.add('openSystemSettings');
+    return settingsOpen;
+  }
 
   @override
   Stream<int> get unitsTouched {

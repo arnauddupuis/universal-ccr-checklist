@@ -179,10 +179,11 @@ final class StartedCellReminders implements CellReminders, DiverDeletions {
   }());
 
   @override
-  Future<void> openSystemSettings() async {
+  Future<bool> openSystemSettings() async {
     try {
       await _notifications.start();
       await _notifications.openSettings();
+      return true;
     } catch (error, stackTrace) {
       _log.log(
         LogLevel.error,
@@ -190,6 +191,7 @@ final class StartedCellReminders implements CellReminders, DiverDeletions {
         error: error,
         stackTrace: stackTrace,
       );
+      return false;
     }
   }
 

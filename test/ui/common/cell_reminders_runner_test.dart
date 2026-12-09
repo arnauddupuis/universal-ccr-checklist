@@ -210,7 +210,8 @@ void main() {
     reminders.status.addListener(listener);
     await reminders.run(const Locale('en'));
     await reminders.askPermission();
-    await reminders.openSystemSettings();
+    // Nothing opens the settings of the phone: it says so (D78 (d)).
+    expect(await reminders.openSystemSettings(), isFalse);
     reminders.status.removeListener(listener);
     expect(told, 0);
     expect(reminders.status.value, ReminderStatus.unknown);

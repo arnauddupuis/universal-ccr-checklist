@@ -298,6 +298,16 @@ class _NextStart extends RecordingNotifications {
       const Stream<NotificationTouch>.empty();
 }
 
+/// TEST FIXTURE: a phone that fails to open the settings of the
+/// notifications (an INVENTED error).
+class _SettingsFail extends RecordingNotifications {
+  _SettingsFail(super.inner);
+
+  @override
+  Future<void> openSettings() async =>
+      throw StateError('fixture: the settings could not be opened');
+}
+
 /// A clock that a test moves.
 class _Clock {
   _Clock(this.now);
@@ -819,10 +829,22 @@ void main() {
       expect(told, [waiting, w.reminders.status.value]);
     });
 
-    test('openSystemSettings opens the settings of the phone once', () async {
+    test('openSystemSettings opens the settings of the phone once, and says '
+        'that the phone was asked (decision D78 (d))', () async {
       final w = await _World.open();
-      await w.reminders.openSystemSettings();
+      expect(await w.reminders.openSystemSettings(), isTrue);
       expect(w.phone.settingsOpened, 1);
+    });
+
+    test('openSystemSettings says false when the phone fails to open them, '
+        'and logs it once by its type (decisions D62 (d), D78 (d))', () async {
+      final w = await _World.open(through: _SettingsFail.new);
+      final before = w.log.entries.length;
+      expect(await w.reminders.openSystemSettings(), isFalse);
+      final logged = w.log.entries.skip(before).toList();
+      expect(logged, hasLength(1));
+      expect(logged.single.message, StartedCellReminders.settingsFailed);
+      expect(logged.single.level, LogLevel.error);
     });
   });
 
