@@ -242,9 +242,10 @@ void main() {
 
     testWidgets('after an ask that left the notifications not allowed (a '
         'refusal, or Android showed nothing), the notice of every unit is '
-        'hidden until the next start; the settings do not say that Android '
-        'refused them: no pass told it, and a request that failed looks the '
-        'same (decision D80 (e))', (tester) async {
+        'hidden until the next start, and the settings say that they are '
+        'still not allowed and that they are turned on in the settings of '
+        'Android: the same condition, though no status was told (decision '
+        'D81)', (tester) async {
       final reminders = FakeCellReminders(initial: _waiting);
       // The phone answers nothing: the status stays "not permitted".
       await _start(tester, reminders);
@@ -259,8 +260,8 @@ void main() {
       await _back(tester);
       await tester.tap(find.byKey(const Key('openSettings')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('remindersRefused')), findsNothing);
-      expect(find.text(_en.settingsRemindersRefused), findsNothing);
+      expect(find.byKey(const Key('remindersRefused')), findsOneWidget);
+      expect(find.text(_en.settingsRemindersRefused), findsOneWidget);
       expect(find.byKey(const Key('remindersAllow')), findsOneWidget);
       expect(reminders.calls.where((c) => c == 'askPermission'), hasLength(1));
     });

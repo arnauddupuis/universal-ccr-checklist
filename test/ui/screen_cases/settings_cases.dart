@@ -182,6 +182,9 @@ final List<ScreenCase> settingsCases = [
         await tester.tap(find.byKey(key));
         await tester.pumpAndSettle();
       }
+      // The ask told no status, as a refusal on a phone: the line under
+      // the button is shown (decision D81), in each language and size.
+      expect(find.byKey(const Key('remindersRefused')), findsOneWidget);
     },
     // TEST FIXTURE: an invented number of reminders waiting; the phone
     // answers nothing and opens nothing.

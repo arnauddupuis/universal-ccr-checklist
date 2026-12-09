@@ -63,18 +63,21 @@ String? _stateText(WidgetTester tester) => _state.evaluate().isEmpty
           )
           .data;
 
-/// TEST FIXTURE: the status that a pass gives after a refusal, when it
-/// differs from the one before (one reminder less waits).
-const ReminderStatus _afterARefusal = ReminderStatus(
-  permission: ReminderPermission.notPermitted,
-  waiting: 1,
-);
-
-/// Inside an ask: a pass of the reminders ends and says "not permitted"
-/// with a status that differs from the one before, so it is told (decision
-/// D80 (e): only such a pass says that Android did not allow them).
-Future<void> _aPassSaysNotPermitted(FakeCellReminders reminders) async {
-  reminders.statusNotifier.value = _afterARefusal;
+/// Inside an ask: Android shows its dialog, the diver refuses, and the pass
+/// of the reminders that follows ends with the SAME status as before (not
+/// permitted, the same reminders waiting), so it tells no one: the usual
+/// case on a phone (decision D81). A request that failed is the same call
+/// with nothing done ([FakeCellReminders.onAskPermission] left null).
+Future<void> _aRefusalTellsNothing(FakeCellReminders reminders) async {
+  var told = false;
+  void listen() => told = true;
+  reminders.statusNotifier.addListener(listen);
+  reminders.statusNotifier.value = ReminderStatus(
+    permission: reminders.statusNotifier.value.permission,
+    waiting: reminders.statusNotifier.value.waiting,
+  );
+  reminders.statusNotifier.removeListener(listen);
+  expect(told, isFalse, reason: 'the same status tells no one');
 }
 
 int _asks(FakeCellReminders reminders) =>
@@ -162,12 +165,11 @@ void main() {
     });
 
     testWidgets('after an ask that left the notifications not allowed: the '
-        'line that says that Android did not allow them and that they are '
+        'line that says that they are still not allowed and that they are '
         'turned on in its settings, under the button, which stays', (
       tester,
     ) async {
       final reminders = FakeCellReminders(initial: _waiting);
-      reminders.onAskPermission = () => _aPassSaysNotPermitted(reminders);
       await _open(tester, reminders);
       expect(_refused, findsNothing);
       await tester.tap(_allow);
@@ -236,7 +238,6 @@ void main() {
     final handle = tester.ensureSemantics();
     final reminders = FakeCellReminders(initial: _waiting)
       ..settingsOpen = false;
-    reminders.onAskPermission = () => _aPassSaysNotPermitted(reminders);
     await _open(tester, reminders);
     await tester.tap(_allow);
     await tester.pumpAndSettle();
@@ -268,10 +269,39 @@ void main() {
     handle.dispose();
   });
 
-  group('decision D80 (e): "Android did not allow" only after a refusal', () {
-    testWidgets('a request that failed (no pass ran, nothing told): no line '
-        'that Android did not allow them; the line of state and the button '
-        'stay', (tester) async {
+  group('decision D81 (which changes D80 (e)): the line after any ask that '
+      'left the notifications not allowed, in words true in every case', () {
+    testWidgets('a refusal that tells no status (the usual case on a phone): '
+        'the line is shown, under the button, with the words of D81', (
+      tester,
+    ) async {
+      final reminders = FakeCellReminders(initial: _waiting);
+      reminders.onAskPermission = () => _aRefusalTellsNothing(reminders);
+      await _open(tester, reminders);
+      expect(_refused, findsNothing);
+      await tester.tap(_allow);
+      await tester.pumpAndSettle();
+      expect(_asks(reminders), 1);
+      expect(_refused, findsOneWidget);
+      expect(
+        tester
+            .widget<Text>(
+              find.descendant(of: _refused, matching: find.byType(Text)),
+            )
+            .data,
+        _en.settingsRemindersRefused,
+      );
+      expect(_stateText(tester), _en.settingsRemindersNotAllowed);
+      expect(_allow, findsOneWidget);
+      expect(
+        tester.getTopLeft(_refused).dy,
+        greaterThan(tester.getTopLeft(_allow).dy),
+      );
+    });
+
+    testWidgets('a request that failed (no pass ran, nothing told): the line '
+        'is shown too, and its words, in the five languages, do not say that '
+        'Android refused', (tester) async {
       final reminders = FakeCellReminders(initial: _waiting);
       // The request fails before Android: the wiring logs it and runs no
       // pass, so the status tells no one.
@@ -279,16 +309,62 @@ void main() {
       await tester.tap(_allow);
       await tester.pumpAndSettle();
       expect(_asks(reminders), 1);
-      expect(_refused, findsNothing);
-      expect(find.text(_en.settingsRemindersRefused), findsNothing);
+      expect(_refused, findsOneWidget);
+      expect(find.text(_en.settingsRemindersRefused), findsOneWidget);
       expect(_stateText(tester), _en.settingsRemindersNotAllowed);
       expect(_allow, findsOneWidget);
+      // The words of decision D81.
+      expect(
+        _en.settingsRemindersRefused,
+        'Notifications are still not allowed; they are turned on in the '
+        'notification settings of Android.',
+      );
+      // The old words, one per language, that said that Android refused.
+      const refusedWords = {
+        'en': 'did not allow',
+        'fr': "n'a pas autorisé",
+        'de': 'hat die Benachrichtigungen nicht erlaubt',
+        'es': 'no permitió',
+        'pl': 'nie zezwolił',
+      };
+      for (final locale in AppLocalizations.supportedLocales) {
+        final text = lookupAppLocalizations(locale).settingsRemindersRefused;
+        expect(
+          text,
+          isNot(contains(refusedWords[locale.languageCode]!)),
+          reason: '$locale',
+        );
+        expect(text, contains('Android'), reason: '$locale');
+      }
+    });
+
+    testWidgets('once the status says "permitted", the line goes; an ask '
+        'that ends permitted takes it away too', (tester) async {
+      final reminders = FakeCellReminders(initial: _waiting);
+      await _open(tester, reminders);
+      await tester.tap(_allow);
+      await tester.pumpAndSettle();
+      expect(_refused, findsOneWidget);
+      // Allowed in the settings of Android: the line goes with the button.
+      reminders.statusNotifier.value = _permitted;
+      await tester.pumpAndSettle();
+      expect(_refused, findsNothing);
+      // Taken away again in Android, then asked and allowed.
+      reminders.statusNotifier.value = _waiting;
+      await tester.pumpAndSettle();
+      reminders.onAskPermission = () async {
+        reminders.statusNotifier.value = _permitted;
+      };
+      await tester.tap(_allow);
+      await tester.pumpAndSettle();
+      expect(_refused, findsNothing);
+      expect(_stateText(tester), _en.settingsRemindersAllowed);
     });
 
     testWidgets('while Android\'s dialog is up for a second ask, the line '
-        'that was shown stays, and nothing under it moves', (tester) async {
+        'stays at the same place, and nothing under it moves', (tester) async {
       final reminders = FakeCellReminders(initial: _waiting);
-      reminders.onAskPermission = () => _aPassSaysNotPermitted(reminders);
+      reminders.onAskPermission = () => _aRefusalTellsNothing(reminders);
       await _open(tester, reminders);
       await tester.tap(_allow);
       await tester.pumpAndSettle();
@@ -296,7 +372,10 @@ void main() {
       final line = tester.getRect(_refused);
       final row = tester.getRect(_row);
       final answer = Completer<void>();
-      reminders.onAskPermission = () => answer.future;
+      reminders.onAskPermission = () async {
+        await answer.future;
+        await _aRefusalTellsNothing(reminders);
+      };
       await tester.tap(_allow);
       await tester.pump();
       expect(
@@ -311,8 +390,23 @@ void main() {
       expect(tester.getRect(_row), row);
       answer.complete();
       await tester.pumpAndSettle();
-      expect(_refused, findsOneWidget, reason: 'nothing new was told');
+      expect(_asks(reminders), 2);
+      expect(_refused, findsOneWidget);
+      expect(tester.getRect(_refused), line);
       expect(tester.getRect(_row), row);
+    });
+
+    testWidgets('a new start (a new application, so a new record of the '
+        'asks) shows no line until it asks', (tester) async {
+      final reminders = FakeCellReminders(initial: _waiting);
+      await _open(tester, reminders);
+      await tester.tap(_allow);
+      await tester.pumpAndSettle();
+      expect(_refused, findsOneWidget);
+      await _open(tester, reminders);
+      expect(_stateText(tester), _en.settingsRemindersNotAllowed);
+      expect(_allow, findsOneWidget);
+      expect(_refused, findsNothing);
     });
   });
 

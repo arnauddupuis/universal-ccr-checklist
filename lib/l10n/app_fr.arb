@@ -612,9 +612,9 @@
   "@settingsRemindersAsking": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
-  "settingsRemindersRefused": "Android n'a pas autorisé les notifications ; elles s'activent dans les réglages des notifications d'Android.",
+  "settingsRemindersRefused": "Les notifications ne sont toujours pas autorisées ; elles s'activent dans les réglages des notifications d'Android.",
   "@settingsRemindersRefused": {
-    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent. Changed by the round K8 of the trip build (decision D81, which changes D80 (e)), as the English: it said that Android did not allow the notifications; it is now shown after any ask that left them not allowed, also after a request that failed, so it says only that they are still not allowed and where they are turned on."
   },
   "settingsRemindersOpenSettings": "Réglages des notifications d'Android",
   "@settingsRemindersOpenSettings": {

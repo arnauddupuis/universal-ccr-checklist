@@ -663,12 +663,14 @@ class _LanguageSectionState extends State<_LanguageSection>
 ///    ([ReminderPermissionAsks.ask]: once, disabled while it runs),
 ///    whatever the diver answered to the notice of a unit: the diver came
 ///    to ask;
-/// 4. once a pass of the reminders that ended during an ask of this run
-///    said that they are not allowed
-///    ([ReminderPermissionAsks.askedNotPermitted]: never after a request
-///    that failed, decision D80 (e)), the line that says that Android did not allow them and that
-///    they are turned on in its settings (decision D62 (d)); it stays while
-///    a new ask runs, so that the section does not jump;
+/// 4. once the application asked during this run and they are still not
+///    allowed ([ReminderPermissionAsks.askedNotPermitted], the flag that
+///    also hides the notice of a unit: a refusal, Android that showed
+///    nothing, or a request that failed, which cannot be told apart), the
+///    line that says that they are still not allowed and that they are
+///    turned on in the notification settings of Android (decisions D62 (d),
+///    D81); it stays while a new ask runs, so that the section does not
+///    jump, and goes when the status says "permitted";
 /// 5. always, the row that opens the notification settings of Android
 ///    ([CellReminders.openSystemSettings]; uiux R6.14), and under it, when
 ///    the phone could not be asked, the line that says so and where they are
@@ -748,8 +750,9 @@ class _RemindersSectionState extends State<_RemindersSection> {
                   ),
                 ),
               ),
-            // Also while Android's dialog is up: the line that was shown
-            // stays, and the section does not jump (decision D80 (e)).
+            // After any ask that left them not allowed, also while Android's
+            // dialog is up: the line that was shown stays, and the section
+            // does not jump (decisions D80 (e), D81).
             if (notAllowed && asks.askedNotPermitted)
               _Paragraph(
                 key: const Key('remindersRefused'),
