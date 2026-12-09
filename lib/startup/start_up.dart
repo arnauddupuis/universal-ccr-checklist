@@ -18,6 +18,8 @@ import '../l10n/app_localizations.dart';
 import '../platform/notifications/notifications.dart';
 import '../platform/notifications/plugin_notifications.dart';
 import '../reminders/cell_reminder_facts.dart' show unitOpenedBy;
+import '../ui/common/cell_reminders.dart' show ReminderPermission;
+import '../ui/common/timer_alerts.dart' show TimerAlertReach;
 import 'application_data.dart';
 import 'cell_reminders_wiring.dart';
 import 'database_location.dart';
@@ -187,6 +189,7 @@ StartedApplication startApplication({
         (await (await data.open()).database.runInProgress())?.id,
     log: log,
   );
+  followOnePermission(reminders, timerAlerts);
   final handlers = runWithErrorHandlers(
     log: log,
     debugMode: debugMode,
@@ -235,6 +238,58 @@ StartedApplication startApplication({
     timerAlerts,
     touches,
   );
+}
+
+/// Makes the two users of the ONE permission to post notifications follow
+/// each other (decision D78 (e)): the cell reminders ask for it from the
+/// screen of a unit or the settings ([StartedCellReminders.askPermission]),
+/// the timer alerts from a timed step of a checklist
+/// ([StartedTimerAlerts.askNotifications]), and each reads what the phone
+/// permits only by its own calls, at a pass of the reminders or a read of
+/// the alerts, and at a return to the foreground. So that neither says a
+/// stale permission until then:
+///
+/// - when what the timer alerts read says otherwise than the status of the
+///   reminders (notifications refused, against permitted, or the other
+///   way), the reminders run a pass, which reads the phone again and
+///   schedules what waited ([StartedCellReminders.readThePermissionAgain]:
+///   nothing before their first pass);
+/// - when the permission of the status of the reminders says otherwise
+///   than what the timer alerts read, the alerts read the phone again
+///   ([StartedTimerAlerts.refresh]).
+///
+/// Each side acts only when the two differ, and a status or a reach that is
+/// not known (a failure, or not read yet) moves nothing: two reads that
+/// agree end it.
+void followOnePermission(
+  StartedCellReminders reminders,
+  StartedTimerAlerts timerAlerts,
+) {
+  bool? permittedByAlerts() => switch (timerAlerts.reach.value) {
+    TimerAlertReach.notAvailable => null,
+    TimerAlertReach.notificationsRefused => false,
+    TimerAlertReach.exactAlarmsRefused ||
+    TimerAlertReach.alertsWhenLocked => true,
+  };
+  bool? permittedByReminders() => switch (reminders.status.value.permission) {
+    ReminderPermission.unknown => null,
+    ReminderPermission.notPermitted => false,
+    ReminderPermission.permitted => true,
+  };
+  timerAlerts.reach.addListener(() {
+    final alerts = permittedByAlerts();
+    final status = permittedByReminders();
+    if (alerts != null && status != null && alerts != status) {
+      unawaited(reminders.readThePermissionAgain());
+    }
+  });
+  reminders.status.addListener(() {
+    final alerts = permittedByAlerts();
+    final status = permittedByReminders();
+    if (alerts != null && status != null && alerts != status) {
+      unawaited(timerAlerts.refresh());
+    }
+  });
 }
 
 /// The ONE listener of the touches of the notifications of the process
