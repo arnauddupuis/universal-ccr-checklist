@@ -388,11 +388,22 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
 
   /// Brings the row [key] into view, after the next frame; before the first
   /// read is shown, the screen opens at it.
+  ///
+  /// The row asked wins over the field that had the focus (decision D73
+  /// (b)): a field of this screen that had the focus when a page was put
+  /// on top takes it back when the screen is on top again, and a field that
+  /// takes the focus brings ITSELF into view after the frame, over the row
+  /// asked (on a device, the card of step 9 on the final confirmation
+  /// brought the run back at the free notes, at the end of the list:
+  /// docs/step-7/trip-device-pictures.md, "WHAT LOOKS WRONG", point 3). So
+  /// that field lets the focus go first; what it holds is already saved
+  /// (every change is saved at once).
   void _bringIntoView(String key) {
     if (!_placed) {
       _askedRow = key;
       return;
     }
+    FocusScope.of(context).focusedChild?.unfocus();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final row = _rowKeys[key]?.currentContext;
       if (row == null || !row.mounted) return;
