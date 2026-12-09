@@ -2705,5 +2705,9 @@
   "closingBlockerHint": "Ouvre cette étape dans la checklist",
   "@closingBlockerHint": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingSkippedOnceUnblocked": "Les étapes facultatives laissées sans réponse seront listées ici quand plus rien n'empêchera de terminer.",
+  "@closingSkippedOnceUnblocked": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   }
 }

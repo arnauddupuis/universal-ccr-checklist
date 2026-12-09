@@ -38,7 +38,10 @@ import 'completed_screen.dart' show ClosingLines;
 /// target that opens the run at its row; the warnings that the completion
 /// would record, as the view gives them, each counted once (decision D65
 /// (i)); the failed steps; the skipped steps, which include the optional
-/// steps left unanswered (`RunView.skippedAtCompletion`); a line that says
+/// steps left unanswered (`RunView.skippedAtCompletion`) once nothing stops
+/// the completion, and while something does, the steps marked as skipped
+/// with a line that says when the others will be listed (decision D73
+/// (f)); a line that says
 /// that once completed it can no longer be changed; then the buttons:
 /// normally the big button (TX4), then "Aborted / Do not dive" (TX7); with a
 /// critical warning, TX7 first and prominent, the big button second, not
@@ -408,7 +411,15 @@ class _ConfirmationList extends StatelessWidget {
       for (final row in view.rows)
         if (row.step?.state == AnswerState.failed) row,
     ];
-    final skippedKeys = view.skippedAtCompletion.toSet();
+    // While something stops the completion, the view gives no step that a
+    // completion would record as skipped (`RunView.skippedAtCompletion` is
+    // empty): only the steps the diver marked as skipped are listed, and a
+    // line says when the optional steps left unanswered will be (decision
+    // D73 (f)).
+    final blocked = blockers.isNotEmpty;
+    final skippedKeys = blocked
+        ? const <String>{}
+        : view.skippedAtCompletion.toSet();
     final skipped = [
       for (final row in view.rows)
         if (row.step?.state == AnswerState.skipped ||
@@ -490,8 +501,15 @@ class _ConfirmationList extends StatelessWidget {
               stepPlace(context, view, row),
             ),
           ClosingHeading(texts.closingSkippedHeading),
-          ClosingLine(texts.closingSkippedNote),
-          if (skipped.isEmpty) ClosingLine(texts.closingNone),
+          if (blocked)
+            ClosingLine(
+              key: const Key('closingSkippedOnceUnblocked'),
+              texts.closingSkippedOnceUnblocked,
+            )
+          else ...[
+            ClosingLine(texts.closingSkippedNote),
+            if (skipped.isEmpty) ClosingLine(texts.closingNone),
+          ],
           for (final row in skipped)
             ClosingLine(
               key: ValueKey('closingSkipped.${row.key}'),

@@ -2705,5 +2705,9 @@
   "closingBlockerHint": "Otwiera ten krok na liście kontrolnej",
   "@closingBlockerHint": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingSkippedOnceUnblocked": "Kroki opcjonalne bez odpowiedzi zostaną tu wymienione, gdy nic nie będzie uniemożliwiać ukończenia.",
+  "@closingSkippedOnceUnblocked": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   }
 }

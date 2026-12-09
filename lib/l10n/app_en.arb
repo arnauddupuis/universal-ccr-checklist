@@ -3451,5 +3451,9 @@
   "closingBlockerHint": "Opens this step in the checklist",
   "@closingBlockerHint": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (a). Task K4 of the trip build, item 16 (wave-3-review-c-design.md, \"Should\" 2). What a screen reader says of a touch on one thing that stops the completion on the final confirmation (the hint of the target): the touch opens the checklist at its step. Read only, never drawn."
+  },
+  "closingSkippedOnceUnblocked": "The optional steps left unanswered will be listed here once nothing stops the completion.",
+  "@closingSkippedOnceUnblocked": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Under the heading of the skipped steps of the final confirmation WHILE something stops the completion, in place of closingSkippedNote and of \"None.\" (closingNone): the view gives the optional steps that a completion would record as skipped only when nothing stops the completion (RunView.skippedAtCompletion is empty while there are blockers), so the steps the diver marked as skipped are listed, and this line says when the others will be (decision D73 (f); docs/step-7/trip-device-pictures.md, \"WHAT LOOKS WRONG\", point 8: the list said \"None.\" with optional steps left unanswered). REQUIREMENTS.md, line 86: \"An optional step left unanswered when the checklist is completed is recorded as skipped.\""
   }
 }

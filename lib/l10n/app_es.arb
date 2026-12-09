@@ -2705,5 +2705,9 @@
   "closingBlockerHint": "Abre este paso en la lista de comprobación",
   "@closingBlockerHint": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingSkippedOnceUnblocked": "Los pasos opcionales sin respuesta se mostrarán aquí cuando nada impida completarla.",
+  "@closingSkippedOnceUnblocked": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   }
 }
