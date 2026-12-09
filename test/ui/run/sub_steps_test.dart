@@ -242,13 +242,16 @@ void main() {
       tester.getTopLeft(box(nestSubOfSub)).dx,
       step + 2 * runNestingIndent,
     );
+    // A sub-step with no box starts where the text of a sub-step of its
+    // level starts: set in from the text of its parent.
+    double textAt(String text) => tester.getTopLeft(find.text(text)).dx;
+    final stepText = textAt(_en.runNumbered('1', nestStepText));
+    expect(textAt(nestTextSubText), stepText + runNestingIndent);
+    expect(textAt(nestTextSubText), textAt(nestTickedSubText));
+    expect(textAt(nestSubOfSubText), stepText + 2 * runNestingIndent);
     expect(
-      tester.getTopLeft(find.text(nestTextSubText)).dx,
-      step + runNestingIndent,
-    );
-    expect(
-      tester.getTopLeft(find.text(nestThirdLevelText)).dx,
-      step + runNestingLevels * runNestingIndent,
+      textAt(nestThirdLevelText),
+      stepText + runNestingLevels * runNestingIndent,
     );
     // A tick of its own: a box and the other answers; none: neither.
     for (final key in [nestStep, nestTickedSub, nestSubOfSub, nestLastStep]) {

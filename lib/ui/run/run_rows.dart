@@ -242,7 +242,6 @@ class RunRow extends StatelessWidget {
     final level = row.parentKey == null
         ? 0
         : (rows.parentsOf(row).length).clamp(1, runNestingLevels);
-    final indent = level * runNestingIndent;
     final Widget body = switch (row.kind) {
       Undecided(:final question) => _Plain(
         rows: rows,
@@ -264,6 +263,16 @@ class RunRow extends StatelessWidget {
       // A sub-step with no tick of its own is text under its step.
       Known() => _Plain(rows: rows, row: row),
     };
+    // A row with no box under another row (a note, a sub-step with no tick
+    // of its own) starts where the text of a row with a box of its level
+    // starts: its text is set in from the text of its parent, not under the
+    // box of its parent.
+    final sizes = Theme.of(context).extension<FieldSizes>()!;
+    final indent =
+        level * runNestingIndent +
+        (level > 0 && body is _Plain
+            ? sizes.runScreenTouchTarget + sizes.touchTargetSpacing
+            : 0);
     return Padding(
       padding: EdgeInsetsDirectional.only(start: indent, top: 8, bottom: 8),
       child: body,
