@@ -40,8 +40,9 @@ import 'part_texts.dart';
 /// - a computed cell as the view gives it: a [ShownNumber] as it is, with
 ///   the decimal mark of the phone's region and its unit; a
 ///   [ComputationMissing] as an EMPTY cell, never 0; a [ComputationNotDone]
-///   as a dash, and ONE line under the worksheet per column and question, or
-///   per column, cell and reason;
+///   as a dash, and ONE line under the worksheet per column that waits for
+///   a question (it names no question: decision D73 (e)), or per column,
+///   cell and reason;
 /// - a position that does not hold exactly one cell, or whose cell takes no
 ///   value, as a neutral line, with no field;
 /// - the application texts of the worksheet ([RunWorksheetView.shows]: TX10
@@ -748,8 +749,8 @@ class _WorksheetPartState extends State<WorksheetPart> {
   };
 
   /// The lines under the worksheet, in order: each position that takes no
-  /// value, then each computation not done (ONE line per column and
-  /// question; one per column, cell and reason).
+  /// value, then each computation not done (ONE line per column that waits
+  /// for a question; one per column, cell and reason).
   List<String> _linesUnder(AppLocalizations texts) {
     final lines = <String>[];
     for (final line in _sheet.lines) {
@@ -767,7 +768,9 @@ class _WorksheetPartState extends State<WorksheetPart> {
           break;
       }
     }
-    final questions = <(String, String)>{};
+    // ONE line per column that waits for a question: the line names no
+    // question (decision D73 (e)).
+    final notShown = <String>{};
     for (final (i, column) in _sheet.columns.indexed) {
       final label = WorksheetPart.columnLabel(context, _part, column);
       for (final line in _sheet.lines) {
@@ -777,9 +780,9 @@ class _WorksheetPartState extends State<WorksheetPart> {
           computation: ComputationNotDone(:final why),
         )) {
           switch (why) {
-            case WaitsFor(:final question):
-              if (questions.add((column.columnId, question))) {
-                lines.add(texts.worksheetColumnNotDecided(label, question));
+            case WaitsFor():
+              if (notShown.add(column.columnId)) {
+                lines.add(texts.worksheetColumnNotDecided(label));
               }
             case Because(reason: NotJudgedReason.zeroDivisor):
               lines.add(

@@ -1287,12 +1287,21 @@ class RunWorksheetFallback extends StatelessWidget {
         }
       }
     }
+    final notShown = <String>{};
     for (final (index, (column, why)) in notDone.indexed) {
+      // A column that waits for a question says, as the part does, that
+      // this version does not show it, once, naming no question (decision
+      // D73 (e)).
+      if (why is WaitsFor && !notShown.add(column)) continue;
       children.add((
         'notDone.$index',
-        RunMessage(
-          texts.runWorksheetNotDone(column, notJudgedText(texts, why)),
-        ),
+        RunMessage(switch (why) {
+          WaitsFor() => texts.worksheetColumnNotDecided(column),
+          Because() => texts.runWorksheetNotDone(
+            column,
+            notJudgedText(texts, why),
+          ),
+        }),
       ));
     }
     for (final (index, shown) in sheet.shows.indexed) {

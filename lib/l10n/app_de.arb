@@ -1392,9 +1392,9 @@
   "@worksheetTextNotDecided": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "worksheetColumnNotDecided": "Spalte {column}: Ihre Anzeige ist noch nicht entschieden (Frage {question}).",
+  "worksheetColumnNotDecided": "Diese Version der Anwendung zeigt die Werte der Spalte {column} noch nicht an.",
   "@worksheetColumnNotDecided": {
-    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). Changed by decision D73 (e): the identifier of the question is no longer shown (see the English description)."
   },
   "worksheetZeroDivisor": "Spalte {column}, {cell}: kann nicht berechnet werden: Division durch null.",
   "@worksheetZeroDivisor": {

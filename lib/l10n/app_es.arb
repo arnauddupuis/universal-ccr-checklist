@@ -1392,9 +1392,9 @@
   "@worksheetTextNotDecided": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "worksheetColumnNotDecided": "Columna {column}: aún no está decidido cómo se muestra (pregunta {question}).",
+  "worksheetColumnNotDecided": "Esta versión de la aplicación aún no muestra los valores de la columna {column}.",
   "@worksheetColumnNotDecided": {
-    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). Changed by decision D73 (e): the identifier of the question is no longer shown (see the English description)."
   },
   "worksheetZeroDivisor": "Columna {column}, {cell}: no se puede calcular: división por cero.",
   "@worksheetZeroDivisor": {

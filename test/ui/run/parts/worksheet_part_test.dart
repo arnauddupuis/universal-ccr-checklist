@@ -304,7 +304,8 @@ void main() {
 
     testWidgets('the second column, whose display is not decided: a dash '
         'once its reading is typed, empty before, and ONE line under the '
-        'table with its question (decisions D61 (i), D64 (a))', (tester) async {
+        'table, which names no question (decisions D61 (i), D64 (a), D73 '
+        '(e))', (tester) async {
       final none = shipped.sheetView(_r11, _w1);
       await show(tester, _r11, none);
       expect(find.text(en.worksheetDash), findsNothing);
@@ -321,10 +322,10 @@ void main() {
       for (var p = 1; p <= cells; p++) {
         expect(find.byKey(Key('worksheetDash:$p:$_c2')), findsOneWidget);
       }
-      expect(
-        find.text(en.worksheetColumnNotDecided('/ .21', why.question!)),
-        findsOneWidget,
-      );
+      expect(find.text(en.worksheetColumnNotDecided('/ .21')), findsOneWidget);
+      // The column waits for a question, which the diver does not read.
+      expect(why.question, isNotNull);
+      expect(find.textContaining(why.question!), findsNothing);
       expect(find.text(en.worksheetDash), findsNWidgets(cells));
     });
 

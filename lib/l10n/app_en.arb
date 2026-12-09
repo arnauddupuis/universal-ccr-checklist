@@ -1989,14 +1989,11 @@
       }
     }
   },
-  "worksheetColumnNotDecided": "Column {column}: how it is shown is not decided yet (question {question}).",
+  "worksheetColumnNotDecided": "This version of the application does not show the values of column {column} yet.",
   "@worksheetColumnNotDecided": {
-    "description": "Draft, not validated by Arnaud: new wording. Kind (a). ONE line under the table for a column whose cells wait for a question of the sheet ({column}: its label; {question}): on the Sidewinder, the second column, whose display is not decided (decisions D61 (i), D64 (a)).",
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). ONE line under the worksheet for a column whose cells wait for a question of the sheet ({column}: its heading): on the Sidewinder, the second column, whose display is not decided (decisions D61 (i), D64 (a)); each of its cells shows a dash. Also the line of the fallback of the run screen for such a column. CHANGED by decision D73 (e): it said \"Column {column}: how it is shown is not decided yet (question {question}).\", a note for the developers that a device showed to the diver (docs/step-7/trip-device-pictures.md, \"WHAT LOOKS WRONG\", point 7); it now says what the diver needs, without the identifier of the question. The question stays here, for us: on the Sidewinder it is Q3 of the cell types sheet (cell-types.Q3), asked of Arnaud with the build.",
     "placeholders": {
       "column": {
-        "type": "String"
-      },
-      "question": {
         "type": "String"
       }
     }

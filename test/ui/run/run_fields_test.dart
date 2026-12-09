@@ -617,15 +617,13 @@ void main() {
       await pumpRunScreen(tester, runs);
       final dash = find.textContaining(RunWorksheetFallback.notDoneDash);
       expect(dash, findsNWidgets(2), reason: 'cells 1 and 2 at R11');
+      // The column waits for a question: the line says that this version
+      // does not show it, and names no question (decision D73 (e)).
       expect(
-        find.text(
-          _en.runWorksheetNotDone(
-            'Fixture computed one',
-            _en.runNotDecidedYet('fixture.Q3'),
-          ),
-        ),
+        find.text(_en.worksheetColumnNotDecided('Fixture computed one')),
         findsOneWidget,
       );
+      expect(find.textContaining('fixture.Q3'), findsNothing);
       expect(
         find.text(
           _en.runLabelledValue(
