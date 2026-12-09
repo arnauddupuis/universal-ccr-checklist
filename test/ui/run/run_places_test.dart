@@ -63,8 +63,32 @@ bool _inView(WidgetTester tester, String key) {
   return list.contains(tester.getCenter(_box(key)));
 }
 
-/// The first step not answered of the INVENTED view: where a run with no
-/// place opens.
+/// Whether the list is at its very top: where a run in which nothing was
+/// answered or typed opens (decision D73 (c)); the INVENTED view answers no
+/// step.
+bool _atTop(WidgetTester tester) {
+  expect(
+    sidewinderShapedView().rows.every(
+      (row) => row.step == null || row.step!.state == AnswerState.notAnswered,
+    ),
+    isTrue,
+  );
+  return tester
+          .state<ScrollableState>(
+            find
+                .descendant(
+                  of: find.byKey(const Key('runList')),
+                  matching: find.byType(Scrollable),
+                )
+                .first,
+          )
+          .position
+          .pixels ==
+      0;
+}
+
+/// The first step not answered of the INVENTED view: where a run with a
+/// step answered and no place opens.
 String _firstNotAnswered() => sidewinderShapedView().rows
     .firstWhere((row) => row.step?.state == AnswerState.notAnswered)
     .key;
@@ -170,8 +194,8 @@ void main() {
     });
 
     testWidgets('cancelled, then a new run takes its identifier: the new run '
-        'opens at its first step not answered, never where the cancelled one '
-        'was left (decision D65 (d))', (tester) async {
+        'opens at its top (nothing answered in it: decision D73 (c)), never '
+        'where the cancelled one was left (decision D65 (d))', (tester) async {
       final store = storeWithDisclaimerSkipped();
       final runs = fakeRunsWith(sidewinderShapedView());
       await _start(tester, runs, store);
@@ -192,14 +216,14 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
       await _start(tester, runs, store);
       await _openRun(tester);
-      expect(_inView(tester, _firstNotAnswered()), isTrue);
+      expect(_atTop(tester), isTrue);
       expect(_inView(tester, _changedRow), isFalse);
     });
 
     testWidgets('cancelled and left before any read of the screen saw the '
         'cancel: the screen reads the run once more when it is left, and '
-        'the place is forgotten; the new run opens at its first step not '
-        'answered', (tester) async {
+        'the place is forgotten; the new run opens at its top (nothing '
+        'answered in it: decision D73 (c))', (tester) async {
       final store = storeWithDisclaimerSkipped();
       final runs = fakeRunsWith(sidewinderShapedView());
       await _start(tester, runs, store);
@@ -214,7 +238,7 @@ void main() {
       expect(store.values.containsKey(SettingKey.runLastChangedRow), isFalse);
       runs.runs[fixtureRunId] = RunOpened(sidewinderShapedView());
       await _openRun(tester);
-      expect(_inView(tester, _firstNotAnswered()), isTrue);
+      expect(_atTop(tester), isTrue);
       expect(_inView(tester, _changedRow), isFalse);
     });
 
@@ -255,13 +279,15 @@ void main() {
     });
 
     testWidgets('a store that fails never fails a save, and the screen opens '
-        'at its first step not answered', (tester) async {
+        'at its top (nothing answered in it: decision D73 (c))', (
+      tester,
+    ) async {
       final store = storeWithDisclaimerSkipped();
       final runs = fakeRunsWith(sidewinderShapedView());
       await _start(tester, runs, store);
       store.failing = true;
       await _openRun(tester);
-      expect(_inView(tester, _firstNotAnswered()), isTrue);
+      expect(_atTop(tester), isTrue);
       await _change(tester);
       expect(runs.calls, ['saveStepState(41, $_changedRow, passed)']);
       store.failing = false;
