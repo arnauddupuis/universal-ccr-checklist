@@ -1,3 +1,4 @@
+import '../../core/log/app_log.dart';
 import '../../data/repositories/runs_repository.dart';
 import '../../startup/application_data.dart';
 import '../common/reading_view_model.dart';
@@ -63,14 +64,30 @@ class HistoryViewModel extends RowReadingViewModel<HistoryList?> {
   Future<HistoryList?> read(CalendarDate today) async {
     final entries = await (await diver.runs()).summaries(unitId);
     if (entries == null) return null;
-    final unit = await (await diver.units()).unit(unitId, today);
     return HistoryList(
       entries: entries,
-      // A unit that the units repository no longer reads, while the runs
-      // repository still lists its runs, keeps the notice: a draft is never
-      // hidden for want of a read.
-      showsDraftNotice: unit?.today.unit.showsDraftNotice ?? true,
+      showsDraftNotice: await _showsDraftNotice(today),
     );
+  }
+
+  /// Whether the unit shows the notice of a draft. A unit that the units
+  /// repository no longer reads, or cannot read, while the runs repository
+  /// lists its runs, keeps the notice: a draft is never hidden for want of
+  /// a read, and the list of the runs that could be read is still drawn
+  /// (the review of task H, "Should" 5).
+  Future<bool> _showsDraftNotice(CalendarDate today) async {
+    try {
+      final unit = await (await diver.units()).unit(unitId, today);
+      return unit?.today.unit.showsDraftNotice ?? true;
+    } on Object catch (error, stackTrace) {
+      log.log(
+        LogLevel.warning,
+        'The unit of a list of past checklists could not be read',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return true;
+    }
   }
 
   @override

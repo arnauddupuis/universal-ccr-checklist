@@ -120,9 +120,9 @@
   "@runStartRefusedInProgress": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "runStartRefusedCells": "Lista kontrolna nie została rozpoczęta: w dniu {date} {positions}. Lista kontrolna rozpoczyna się tylko wtedy, gdy w każdej pozycji ogniwa rebreathera jest w jej dniu zamontowane dokładnie jedno ogniwo: najpierw wprowadź lub popraw ogniwa.",
+  "runStartRefusedCells": "Lista kontrolna nie została rozpoczęta: w dniu {date} {positions}. Lista kontrolna rozpoczyna się tylko wtedy, gdy w każdej pozycji ogniwa rebreathera jest w dniu listy kontrolnej zamontowane dokładnie jedno ogniwo: najpierw wprowadź lub popraw ogniwa.",
   "@runStartRefusedCells": {
-    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). Corrected by task K4 of the trip build, item 20: \"w jej dniu\" became \"w dniu listy kontrolnej\", as the English now says."
   },
   "runStartCellNone": "w pozycji {position} nie ma zamontowanego ogniwa",
   "@runStartCellNone": {
@@ -356,9 +356,9 @@
   "@cellNotDecidedYet": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "refusalRunInProgress": "Na tym rebreatherze trwa lista kontrolna: najpierw ją zakończ lub anuluj.",
+  "refusalRunInProgress": "Na tym rebreatherze trwa lista kontrolna: najpierw ją ukończ, przerwij lub anuluj.",
   "@refusalRunInProgress": {
-    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). Corrected by task K4 of the trip build, item 21: \"przerwij\" added, as the English now says."
   },
   "refusalValuesPointToCell": "Wartości zapisanych list kontrolnych wskazują na to ogniwo: nie można poprawić jego typu ani pozycji. Zamiast tego wymień ogniwo.",
   "@refusalValuesPointToCell": {
@@ -924,9 +924,9 @@
   "@unitArchivedNotice": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "unitInProgressNotice": "Na tym rebreatherze trwa lista kontrolna. Dopóki nie zostanie ukończona lub anulowana, nie można zmienić jego ogniw, liczby ogniw ani opcji, a rebreathera nie można zarchiwizować ani usunąć.",
+  "unitInProgressNotice": "Na tym rebreatherze trwa lista kontrolna. Dopóki nie zostanie ukończona, przerwana lub anulowana, nie można zmienić jego ogniw, liczby ogniw ani opcji, a rebreathera nie można zarchiwizować ani usunąć.",
   "@unitInProgressNotice": {
-    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). Corrected by task K4 of the trip build, item 21: \"przerwana\" added, as the English now says."
   },
   "unitOptionsLine": "Opcje sprzętowe: {names}",
   "@unitOptionsLine": {
@@ -1674,9 +1674,9 @@
   "@historyRecordUnreadable": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "historyHashDiffers": "Ten zapis nie zgadza się ze swoim odciskiem: został zmieniony poza aplikacją.",
+  "historyHashDiffers": "Ten zapis nie zgadza się już z odciskiem zapisanym przy jego zamknięciu.",
   "@historyHashDiffers": {
-    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). Corrected by task K4 of the trip build, item 19: it says only what the check finds, as the English now does."
   },
   "historyHashNotChecked": "Nie udało się sprawdzić odcisku tego zapisu.",
   "@historyHashNotChecked": {
@@ -2688,6 +2688,14 @@
   },
   "closingDone": "Gotowe",
   "@closingDone": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingNotJudgedHeading": "Nieocenione, nie zostaną zapisane",
+  "@closingNotJudgedHeading": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingBlockerHint": "Otwiera ten krok na liście kontrolnej",
+  "@closingBlockerHint": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   }
 }

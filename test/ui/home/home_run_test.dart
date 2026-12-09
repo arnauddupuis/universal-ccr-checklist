@@ -18,6 +18,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:universal_ccr_checklist/data/repositories/diver_settings_repository.dart'
     show MeasurementSystem;
+import 'package:universal_ccr_checklist/core/dates/app_day.dart';
 import 'package:universal_ccr_checklist/data/repositories/runs_repository.dart';
 import 'package:universal_ccr_checklist/l10n/app_localizations.dart';
 import 'package:universal_ccr_checklist/navigation/route_arguments.dart';
@@ -29,6 +30,8 @@ import 'package:provider/provider.dart';
 import 'package:universal_ccr_checklist/ui/home/home_screen.dart';
 import 'package:universal_ccr_checklist/ui/home/home_view_model.dart';
 import 'package:universal_ccr_checklist/ui/run/run_screen.dart';
+import 'package:universal_ccr_checklist/ui/settings/start_system_choice.dart'
+    show StartSystemChoice;
 import 'package:universal_ccr_checklist/ui/units/unit_screen.dart';
 
 import '../../rules/support/trial.dart' show expectQuoted;
@@ -224,6 +227,61 @@ void main() {
       expect(_top(tester).arguments, RunRoute(firstId));
     });
 
+    testWidgets('the starts are under the default unit ONLY: scrolled to the '
+        'other unit, no start is under its card (review of task E, '
+        '"Should" 3, F16)', (tester) async {
+      await _home(tester);
+      final other = find.byKey(const ValueKey('unit:1'));
+      await scrollTo(tester, other);
+      await tester.ensureVisible(other);
+      await tester.pumpAndSettle();
+      final below = tester.getRect(other).bottom;
+      final starts = find.byWidgetPredicate(
+        (w) =>
+            w.key is ValueKey<String> &&
+            (w.key! as ValueKey<String>).value.startsWith('startList:'),
+        skipOffstage: false,
+      );
+      expect(starts, findsWidgets);
+      for (final start in starts.evaluate()) {
+        expect(
+          tester.getRect(find.byWidget(start.widget, skipOffstage: false)).top,
+          lessThan(below),
+          reason: 'a start under the card of a unit that is not the default',
+        );
+      }
+      expect(
+        find.byKey(const Key('homeStarts'), skipOffstage: false),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('with two lists, a refusal is said under the list touched '
+        'only (review of task E, "Should" 3, F3)', (tester) async {
+      final data = await _home(
+        tester,
+        data: fixtureHomeRunData(
+          runs: fixtureHomeRuns(
+            lists: [
+              fixtureStartable(),
+              fixtureStartable(
+                definitionId: fixtureSecondListId,
+                title: 'Fixture second checklist',
+              ),
+            ],
+          ),
+        ),
+      );
+      data.runs_.startOutcome = const StartRefusedUnitArchived();
+      await tapScrolled(tester, _startOf(fixtureSecondListId));
+      expect(_said(tester, fixtureSecondListId), _en.runStartRefusedArchived);
+      expect(_said(tester, fixtureListId), isNull);
+      expect(
+        find.byKey(const ValueKey('startSaid:$fixtureListId')),
+        findsNothing,
+      );
+    });
+
     testWidgets('no start on home with no default unit, nor when the '
         'repository gives no list for it', (tester) async {
       await _home(
@@ -295,7 +353,7 @@ void main() {
       final model = tester
           .element(find.byType(HomeScreen))
           .read<HomeViewModel>();
-      Future<MeasurementSystem?> none() async => null;
+      Future<StartSystemChoice?> none() async => null;
       unawaited(
         model.startList(
           unitId: 2,
@@ -340,6 +398,81 @@ void main() {
       expect(find.byType(HomeScreen), findsOneWidget);
       // Not "Starting…" any more: the run is in progress for the fake.
       expect(find.text(_en.runStartStarting), findsNothing);
+    });
+  });
+
+  group('one clock for the date and the time of a start (review of task E, '
+      '"Should" 4)', () {
+    /// Starts the list on the default unit with the view model alone: the
+    /// day of the application from [appClock] (read once, when the day is
+    /// made: it has not turned at midnight yet), the time of the start
+    /// from [clock], which gives the next of its instants at each reading.
+    Future<String> startWith(
+      DateTime Function() appClock,
+      List<DateTime> clock,
+    ) async {
+      final data = fixtureHomeRunData();
+      final day = AppDay(now: appClock);
+      addTearDown(day.dispose);
+      var readings = 0;
+      final model = HomeViewModel(
+        diver: data,
+        data: data,
+        day: day,
+        log: RecordingLog(),
+        now: () => clock[readings++],
+      );
+      addTearDown(model.dispose);
+      final id = await model.startList(
+        unitId: 2,
+        definitionId: fixtureListId,
+        chooseSystem: () async => null,
+      );
+      expect(id, isNotNull);
+      expect(readings, 1, reason: 'the clock of the start is read once');
+      return data.runs_.calls.single;
+    }
+
+    test('a clock that crosses midnight between two readings: the date and '
+        'the time come from ONE instant, the first', () async {
+      // TEST FIXTURES, INVENTED: one millisecond before midnight, then
+      // after it.
+      final call = await startWith(() => DateTime(2026, 12, 7, 23, 59, 59), [
+        DateTime(2026, 12, 7, 23, 59, 59, 999),
+        DateTime(2026, 12, 8, 0, 0, 0, 1),
+      ]);
+      expect(
+        call,
+        'start(2, $fixtureListId, ${CalendarDate(2026, 12, 7)}, '
+        '${ClockTime.fromDateTime(DateTime(2026, 12, 7, 23, 59))})',
+      );
+    });
+
+    test(
+      'a start in the margin after midnight in which the day of the '
+      'application has not turned yet (AppDay.afterMidnight): dated the '
+      'day of the instant at its time, never the day before at 00:00',
+      () async {
+        final instant = DateTime(2026, 12, 8).add(AppDay.afterMidnight ~/ 2);
+        final call = await startWith(() => DateTime(2026, 12, 7, 23, 59, 59), [
+          instant,
+        ]);
+        expect(
+          call,
+          'start(2, $fixtureListId, ${CalendarDate.fromDateTime(instant)}, '
+          '${ClockTime.fromDateTime(instant)})',
+        );
+      },
+    );
+
+    test('the day of the application on another day than the clock of the '
+        'start (a test clock): the day of the application (decision D43 '
+        '(k)), as before', () {
+      final instant = DateTime(2026, 12, 9, 8);
+      expect(startMoment(instant, CalendarDate(2026, 12, 7)), (
+        CalendarDate(2026, 12, 7),
+        ClockTime.fromDateTime(instant),
+      ));
     });
   });
 
@@ -489,6 +622,29 @@ void main() {
         await tapScrolled(tester, find.byKey(const Key('showCells')));
         expect(find.byType(UnitScreen), findsOneWidget);
         expect(_top(tester).arguments, const UnitRoute(2));
+      });
+    }
+
+    for (final area in [DataArea.cells, DataArea.units]) {
+      testWidgets('a refusal for the cells is forgotten once a cell or a '
+          'unit changes (${area.name}): the cell entered, the refusal is gone '
+          'and a start succeeds (review of task E, "Should" 2)', (
+        tester,
+      ) async {
+        final data = await _home(tester);
+        final runs = data.runs_;
+        runs.startOutcome = RefusedCellsAtDate(const [RunNoCellAtPosition(2)]);
+        await tapScrolled(tester, _start);
+        expect(_said(tester), isNotNull);
+        expect(_runScreens(tester), 0);
+        // The diver enters the missing cell: the units repository says so.
+        runs.startOutcome = null;
+        data.units_.emit(DataChange({area}));
+        await tester.pumpAndSettle();
+        expect(_said(tester), isNull);
+        await tapScrolled(tester, _start);
+        expect(_said(tester), isNull);
+        expect(_runScreens(tester), 1);
       });
     }
 

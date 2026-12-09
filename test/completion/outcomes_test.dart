@@ -32,8 +32,11 @@ import 'package:universal_ccr_checklist/data/format/format_model.dart';
 import 'package:universal_ccr_checklist/data/repositories/database_runs_repository.dart';
 import 'package:universal_ccr_checklist/data/repositories/runs_repository.dart';
 import 'package:universal_ccr_checklist/navigation/routes/run_routes.dart';
+import 'package:universal_ccr_checklist/ui/common/notice_box.dart';
 import 'package:universal_ccr_checklist/ui/home/home_screen.dart';
 import 'package:universal_ccr_checklist/ui/run/run_screen.dart';
+import 'package:universal_ccr_checklist/ui/run/run_texts.dart'
+    show judgementBox;
 import 'package:universal_ccr_checklist/ui/run_closing/abort_dialog.dart';
 import 'package:universal_ccr_checklist/ui/run_closing/cancel_dialog.dart';
 import 'package:universal_ccr_checklist/ui/run_closing/completed_screen.dart';
@@ -216,6 +219,9 @@ Future<(RunsFixture, _Counting, int, FakeTimerAlerts)> _run(
   if (answer != null) await tester.runAsync(() => answer(fx, id));
   addTearDown(() async {
     await tester.pumpWidget(const SizedBox.shrink());
+    // The reads that the screens taken off had asked end before the
+    // database closes ("This database has already been closed" otherwise).
+    await _settle(tester);
     await tester.runAsync(fx.store.close);
   });
   final runs = _Counting(fx);
@@ -335,22 +341,53 @@ Future<void> _fill(
   expect((await fx.view(id)).blockers, isEmpty);
 }
 
-/// The warning boxes that the final confirmation draws: a warning at its
-/// level or "at least" it (a "not judged" is not recorded).
-int _warningBoxes(RunView view) => [
-  for (final row in view.rows) ...[
-    ...row.judgements,
-    ...?row.timed?.judgements,
-    for (final value in row.values)
-      for (final slot in value.slots) ...slot.judgements,
-    for (final sheet in row.worksheets)
-      for (final line in sheet.lines)
-        for (final cell in line.cells)
-          if (cell case RunWorksheetTyped(:final slot, atThisRow: true))
-            ...slot.judgements,
-  ],
-  ...view.unplaced,
-].where((j) => j is! RunNotJudged).length;
+/// The warnings that the final confirmation draws: a warning at its level
+/// or "at least" it (a "not judged" is not recorded), each once, in the
+/// order of the list.
+List<RunJudgementView> _judgementsShown(RunView view) => [
+  for (final j in [
+    ...view.unplaced,
+    for (final row in view.rows) ...[
+      ...row.judgements,
+      ...?row.timed?.judgements,
+      for (final value in row.values)
+        for (final slot in value.slots) ...slot.judgements,
+      for (final sheet in row.worksheets)
+        for (final line in sheet.lines)
+          for (final cell in line.cells)
+            if (cell case RunWorksheetTyped(:final slot, atThisRow: true))
+              ...slot.judgements,
+    ],
+  ])
+    if (j is! RunNotJudged) j,
+];
+
+/// The warning of each of [_judgementsShown].
+List<JudgedWarning> _warningsShown(RunView view) => [
+  for (final j in _judgementsShown(view))
+    switch (j) {
+      RunWarningAt(:final warning) ||
+      RunWarningAtLeast(:final warning) => warning,
+      RunNotJudged() => throw StateError('not judged: never shown here'),
+    },
+];
+
+/// The number of the warning boxes that the final confirmation draws.
+int _warningBoxes(RunView view) => _warningsShown(view).length;
+
+/// A warning by its row and what it is: the answer of its row and the value
+/// of that answer it is about, its level, its cause and the key of the
+/// limit applied, as the closing records them (lib/data/repositories/
+/// run_closer.dart, newWarningOf); compared pair by pair with the rows that
+/// the completion recorded (review of task C, outcomes, "Should" 4).
+String _pairOf(JudgedWarning w) =>
+    'answer ${w.place.answerId}, value ${w.place.valueId}: '
+    '${w.level.name} ${w.cause.wire} ${w.limit.key}';
+
+/// The same for a recorded row.
+String _recordedPair(db.WarningRow r) =>
+    'answer ${r.answerId}, value ${r.answerValueId}: '
+    '${r.level.name} ${r.cause} ${r.limit.limitKey}';
 
 /// The row R13 of the shipped Sidewinder list (an identifier of the sheet,
 /// docs/step-7/views/sidewinder.view.md: a mandatory step with a required
@@ -438,6 +475,14 @@ void main() {
         .evaluate()
         .length;
     expect(shownWarnings, _warningBoxes(before));
+    // Each box drawn says its warning, in the order of the list.
+    final context = tester.element(find.byType(RunConfirmationScreen));
+    for (final (i, j) in _judgementsShown(before).indexed) {
+      final box = tester.widget<NoticeBox>(
+        find.byKey(ValueKey('closingWarning.$i')),
+      );
+      expect(box.text, contains(judgementBox(context, j).$1), reason: '$j');
+    }
 
     // The second touch, twice at once: one completion.
     final big = find.byKey(_big);
@@ -468,6 +513,11 @@ void main() {
     }
     final recorded = await _ask(tester, () => fx.store.warningsOf(id));
     expect(recorded.length, shownWarnings);
+    // Which warnings: the (row, warning) pairs shown are the pairs recorded.
+    expect(
+      [for (final r in recorded) _recordedPair(r)]..sort(),
+      [for (final w in _warningsShown(before)) _pairOf(w)]..sort(),
+    );
   });
 
   testWidgets('CHK-13, line 174: "$chk13" and FIELD-07, line 89: '

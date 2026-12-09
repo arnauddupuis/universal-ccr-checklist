@@ -1,14 +1,14 @@
 import 'dart:async';
 
+import '../../core/dates/app_day.dart';
 import '../../core/time/clock.dart';
 import '../../data/repositories/catalogue_repository.dart';
-import '../../data/repositories/diver_settings_repository.dart'
-    show DiverSettingsView, MeasurementSystem;
 import '../../data/repositories/runs_repository.dart';
 import '../../data/repositories/units_repository.dart';
 import '../../startup/application_data.dart';
 import '../common/reading_view_model.dart';
 import '../common/write_outcome.dart';
+import '../settings/start_system_choice.dart';
 
 /// What the home screen shows: the units of the diver that are not
 /// archived, the default unit first, then the others in the order they were
@@ -113,7 +113,7 @@ class HomeViewModel extends ReadingViewModel<HomeView> with RunStartWrites {
 
   @override
   bool concerns(DataChange change) {
-    if (change.areas.contains(DataArea.runs)) forgetSaid();
+    forgetSaidOn(change);
     return change.areas.any(areas.contains) ||
         change.areas.contains(DataArea.runs);
   }
@@ -234,6 +234,28 @@ final class RunStartNotSaved extends RunStartSaid {
   const RunStartNotSaved(super.definitionId);
 }
 
+/// The date and the time of a start, both from ONE reading of the clock,
+/// [instant] (review of task E, "Should" 4: from two readings, a start one
+/// second after midnight could be dated the day before at 00:00).
+///
+/// The date is the day of the application, [today] (`AppDay`, decision D43
+/// (k)), when [instant] is on it. `AppDay` reads the day again only
+/// [AppDay.afterMidnight] after midnight: when [instant] is on the next day
+/// and within that margin of its midnight, the day has turned and `AppDay`
+/// has not yet, so the date is the day of [instant]. Any other difference
+/// (the clock of the application that a test gives `AppDay`, which the
+/// clock of the start is not) keeps the day of the application, as before.
+(CalendarDate, ClockTime) startMoment(DateTime instant, CalendarDate today) {
+  final day = CalendarDate.fromDateTime(instant);
+  final midnight = DateTime(instant.year, instant.month, instant.day);
+  final turning =
+      day != today &&
+      CalendarDate.fromDateTime(midnight.subtract(const Duration(hours: 12))) ==
+          today &&
+      instant.difference(midnight) <= AppDay.afterMidnight;
+  return (turning ? day : today, ClockTime.fromDateTime(instant));
+}
+
 /// How a screen starts a checklist (REQUIREMENTS.md, line 167: "start a
 /// checklist process [...], pre-fill user data (name, date, time)"): on the
 /// unit and the list given, dated the day of the application (`AppDay`) at
@@ -247,7 +269,8 @@ final class RunStartNotSaved extends RunStartSaid {
 ///
 /// One start at a time: while one runs ([starting]), a second touch starts
 /// nothing. A refusal is kept in [said] until the next start, or until a
-/// run is started, closed or cancelled. The screen never decides by itself
+/// run is started, closed or cancelled, a cell or a unit changes
+/// ([forgetOn]). The screen never decides by itself
 /// that a start would be refused: it says what the repository gives.
 mixin RunStartWrites<T> on ReadingViewModel<T> {
   /// The diver's data.
@@ -276,6 +299,21 @@ mixin RunStartWrites<T> on ReadingViewModel<T> {
   /// cancelled: what it said may no longer be true).
   void forgetSaid() => _said = null;
 
+  /// The changes after which what a start said may no longer be true: a
+  /// run started, closed or cancelled; a cell entered, corrected or
+  /// removed, and a unit changed (a refusal for the cells outlived the cell
+  /// that the diver entered: review of task E, "Should" 2).
+  static const Set<DataArea> forgetOn = {
+    DataArea.runs,
+    DataArea.cells,
+    DataArea.units,
+  };
+
+  /// Forgets what the last start said when [change] is one of [forgetOn].
+  void forgetSaidOn(DataChange change) {
+    if (change.areas.any(forgetOn.contains)) forgetSaid();
+  }
+
   /// Starts the list [definitionId] on the unit [unitId]: asks [chooseSystem]
   /// first while Metric or Imperial is not chosen. Gives the new run to
   /// open, or null when nothing started ([said] then says why, or the choice
@@ -283,26 +321,22 @@ mixin RunStartWrites<T> on ReadingViewModel<T> {
   Future<int?> startList({
     required int unitId,
     required int definitionId,
-    required Future<MeasurementSystem?> Function() chooseSystem,
+    required Future<StartSystemChoice?> Function() chooseSystem,
   }) async {
     if (_starting != null) return null;
     _starting = definitionId;
     _said = null;
     _notifyStart();
     try {
-      final settings = await runWrite<DiverSettingsView>(
-        () async => (await diver.diverSettings()).read(),
-        log: log,
-        failure: 'The settings could not be read before a start',
-      );
-      if (settings is! WriteDone<DiverSettingsView>) {
+      final chosenBefore = await readStartSystemChosen(diver, log);
+      if (chosenBefore is! WriteDone<bool>) {
         _said = RunStartNotSaved(definitionId);
         return null;
       }
-      if (settings.value.measurementSystem == null) {
+      if (!chosenBefore.value) {
         _asking = true;
         _notifyStart();
-        final MeasurementSystem? chosen;
+        final StartSystemChoice? chosen;
         try {
           chosen = await chooseSystem();
         } finally {
@@ -310,20 +344,13 @@ mixin RunStartWrites<T> on ReadingViewModel<T> {
           _notifyStart();
         }
         if (chosen == null || _startClosed) return null;
-        final MeasurementSystem system = chosen;
-        final saved = await runWrite<void>(
-          () async =>
-              (await diver.diverSettings()).setMeasurementSystem(system),
-          log: log,
-          failure: 'Metric or Imperial could not be saved before a start',
-        );
+        final saved = await saveStartSystemChoice(diver, chosen, log);
         if (saved is! WriteDone<void>) {
           _said = RunStartNotSaved(definitionId);
           return null;
         }
       }
-      final date = day.today;
-      final time = ClockTime.fromDateTime(now());
+      final (date, time) = startMoment(now(), day.today);
       final outcome = await runWrite<StartOutcome>(
         () async => (await diver.runs()).start(
           unitId: unitId,

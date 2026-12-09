@@ -18,8 +18,11 @@ import 'package:universal_ccr_checklist/core/log/app_log.dart';
 import 'package:universal_ccr_checklist/data/format/format_model.dart';
 import 'package:universal_ccr_checklist/data/repositories/runs_repository.dart';
 import 'package:universal_ccr_checklist/l10n/app_localizations.dart';
+import 'package:universal_ccr_checklist/navigation/app_navigation.dart';
 import 'package:universal_ccr_checklist/navigation/route_arguments.dart';
+import 'package:universal_ccr_checklist/navigation/routes/run_routes.dart';
 import 'package:universal_ccr_checklist/platform/screen_awake/screen_awake.dart';
+import 'package:universal_ccr_checklist/ui/common/notice_box.dart';
 import 'package:universal_ccr_checklist/theme/app_theme.dart';
 import 'package:universal_ccr_checklist/ui/home/home_screen.dart';
 import 'package:universal_ccr_checklist/ui/run/run_screen.dart';
@@ -28,6 +31,7 @@ import 'package:universal_ccr_checklist/ui/run_closing/completed_screen.dart';
 import 'package:universal_ccr_checklist/ui/run_closing/confirmation_screen.dart';
 import 'package:universal_ccr_checklist/ui/units/unit_screen.dart';
 
+import '../../rules/support/trial.dart' show expectQuoted;
 import '../../support/app_fixtures.dart' show RecordingLog;
 import '../../support/fake_runs_repository.dart';
 import 'closing_fixtures.dart';
@@ -166,6 +170,47 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(_abort), findsNothing);
       expect(find.text(en.closingQuestion), findsNothing);
+    });
+
+    testWidgets('a run in progress that cannot be read: its "Aborted / Do '
+        'not dive" (TX7) opens the second confirmation of the abort and '
+        'never completes (review of task C, outcomes, "Should" 3, R12)', (
+      tester,
+    ) async {
+      final runs = FakeRunsRepository()
+        ..runs[fixtureRunId] = RunUnreadable(fixtureHead());
+      await startClosing(tester, runs);
+      unawaited(
+        Navigator.of(homeOf(tester)).pushNamed<void>(
+          '/run/confirm',
+          arguments: const RunRoute(fixtureRunId),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await touch(tester, _abort);
+      expect(find.byType(AbortDialog), findsOneWidget);
+      expect(closings(runs), isEmpty);
+    });
+
+    testWidgets('CHK-39, REQUIREMENTS.md line 173: "The two lines above are '
+        'not shown after an abort." The screen after a completion, opened '
+        'for an ABORTED run: no closing line, "not completed" said (review '
+        'of task C, outcomes, "Should" 3, G2; design, D23)', (tester) async {
+      expectQuoted('L173: "The two lines above are not shown after an abort."');
+      final runs = fakeRunsWith(sidewinderShapedView(state: RunState.aborted));
+      await startClosing(tester, runs);
+      unawaited(
+        Navigator.of(homeOf(tester)).pushNamed<void>(
+          '/run/completed',
+          arguments: const RunRoute(fixtureRunId),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(RunCompletedScreen), findsOneWidget);
+      expect(find.text(en.closingBubbleCheck), findsNothing);
+      expect(find.text(en.closingKnowYourPo2), findsNothing);
+      expect(find.byType(ClosingLines), findsNothing);
+      expect(find.text(en.closingNotCompleted), findsOneWidget);
     });
   });
 
@@ -334,6 +379,61 @@ void main() {
       expect(find.text(en.closingWholeChecklist), findsOneWidget);
       expect(find.text(en.runNotDecidedYet('fixture.Q2')), findsOneWidget);
     });
+
+    testWidgets('what is not judged is never recorded: it is not under the '
+        'heading of the warnings that will be recorded, but under a heading '
+        'of its own, after them, in a neutral box (review of task C, domain, '
+        '"Should" 1; design, D25)', (tester) async {
+      await _confirm(
+        tester,
+        fakeRunsWith(
+          completableView(
+            judged: {
+              'fixture.R8': [
+                warningAt(WarningLevel.warning),
+                const RunNotJudged(
+                  NotJudged(
+                    place: RunPlace(stepKey: 'fixture.R8'),
+                    what: null,
+                    why: WaitsFor('fixture.Q3'),
+                  ),
+                ),
+              ],
+            },
+          ),
+        ),
+      );
+      final notJudged = find.text(en.runNotDecidedYet('fixture.Q3'));
+      expect(notJudged, findsOneWidget);
+      // Under the warnings that will be recorded: the warning only.
+      expect(find.byKey(const ValueKey('closingWarning.0')), findsOneWidget);
+      expect(find.byKey(const ValueKey('closingWarning.1')), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('closingWarning.0')),
+          matching: notJudged,
+        ),
+        findsNothing,
+      );
+      // Its own heading, below the recorded ones, above the failed steps.
+      double top(Finder f) => tester.getTopLeft(f).dy;
+      final heading = find.text(en.closingNotJudgedHeading);
+      expect(heading, findsOneWidget);
+      expect(
+        top(heading),
+        greaterThan(top(find.byKey(const ValueKey('closingWarning.0')))),
+      );
+      expect(top(notJudged), greaterThan(top(heading)));
+      expect(top(notJudged), lessThan(top(find.text(en.closingFailedHeading))));
+      // Neutral: no colour of a level.
+      final box = tester.widget<NoticeBox>(
+        find.byKey(const ValueKey('closingNotJudged.0')),
+      );
+      expect(box.style, isNull);
+      // With nothing not judged, no such heading.
+      await _confirm(tester, fakeRunsWith(completableView()));
+      expect(find.text(en.closingNotJudgedHeading), findsNothing);
+    });
   });
 
   group('what stops the completion (REQUIREMENTS.md, lines 84 and 85)', () {
@@ -453,6 +553,63 @@ void main() {
       expect(find.byType(RunScreen), findsNothing);
     });
 
+    testWidgets('CHK-11 (the part "When the checklist is validated, we show '
+        'these 2 lines"): the confirmation taken off while the completion '
+        'is written (RunRoutes.openRun, from the touch of an alert): the '
+        'run is completed once, and the screen of TX5 and TX6 is shown all '
+        'the same (decision D67 (d); review of task C, outcomes, "Should" '
+        '2)', (tester) async {
+      final runs = fakeRunsWith(completableView());
+      await _confirm(tester, runs);
+      runs.holdWrites = Completer<void>();
+      await touch(tester, _big, settle: false);
+      expect(find.text(en.closingWorking), findsOneWidget);
+      unawaited(
+        RunRoutes.openRun(
+          tester.element(find.byType(RunConfirmationScreen)),
+          fixtureRunId,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(RunConfirmationScreen), findsNothing);
+      runs.holdWrites!.complete();
+      runs.holdWrites = null;
+      await tester.pumpAndSettle();
+      expect(closings(runs), ['complete(41)']);
+      expect(find.byType(RunCompletedScreen), findsOneWidget);
+      expect(find.text(en.closingBubbleCheck), findsOneWidget);
+      expect(find.text(en.closingKnowYourPo2), findsOneWidget);
+      // Above the home screen only: back never returns to the run.
+      expect(find.byType(RunScreen, skipOffstage: false), findsNothing);
+    });
+
+    testWidgets('a screen put on top while the completion is written (a '
+        'touch on a notification, decision D62 (e)): once back, the two '
+        'closing lines are given in place, on the confirmation', (
+      tester,
+    ) async {
+      final runs = fakeRunsWith(completableView());
+      await _confirm(tester, runs);
+      runs.holdWrites = Completer<void>();
+      await touch(tester, _big, settle: false);
+      final opened = homeOf(tester)
+          .read<AppNavigator>()
+          .openUnitFromNotification(3);
+      expect(opened, isTrue);
+      await tester.pumpAndSettle();
+      expect(find.byType(UnitScreen), findsOneWidget);
+      runs.holdWrites!.complete();
+      runs.holdWrites = null;
+      await tester.pumpAndSettle();
+      expect(closings(runs), ['complete(41)']);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byType(RunConfirmationScreen), findsOneWidget);
+      expect(find.byType(ClosingLines), findsOneWidget);
+      expect(find.text(en.closingBubbleCheck), findsOneWidget);
+      expect(find.text(en.closingKnowYourPo2), findsOneWidget);
+    });
+
     testWidgets('refused (CompletionRefused): nothing written, said, with '
         'its blockers', (tester) async {
       final runs = fakeRunsWith(completableView());
@@ -464,6 +621,42 @@ void main() {
       expect(find.byKey(const ValueKey('closingBlocker.1')), findsOneWidget);
       expect(find.byKey(_big), findsNothing);
       expect(find.byType(RunCompletedScreen), findsNothing);
+    });
+
+    testWidgets('a refusal is said of the run as it was: the next read of '
+        'the run forgets it; with nothing that stops the completion any '
+        'more, TX4 is back and the list is the view\'s (review of task C, '
+        'outcomes, "Should" 1)', (tester) async {
+      final runs = fakeRunsWith(completableView());
+      await _confirm(tester, runs);
+      runs.completeOutcome = CompletionRefused(_blockers.sublist(0, 2));
+      await touch(tester, _big);
+      expect(find.text(en.closingRefused), findsOneWidget);
+      expect(find.byKey(_big), findsNothing);
+      // The diver answered them on the run screen: the run is read again.
+      runs.completeOutcome = null;
+      runs.emit(DataChange(const {DataArea.runContent}));
+      await tester.pumpAndSettle();
+      expect(find.text(en.closingRefused), findsNothing);
+      expect(find.byKey(const ValueKey('closingBlocker.0')), findsNothing);
+      expect(find.byKey(_big), findsOneWidget);
+      // And a "not judged" the same way.
+      runs.completeOutcome = const CompletionNotJudged();
+      await touch(tester, _big);
+      expect(find.text(en.closingNotJudged), findsOneWidget);
+      runs.completeOutcome = null;
+      runs.emit(DataChange(const {DataArea.runContent}));
+      await tester.pumpAndSettle();
+      expect(find.text(en.closingNotJudged), findsNothing);
+      expect(find.byKey(_big), findsOneWidget);
+      // A refused list that the view still has: the view's list is shown.
+      runs.runs[fixtureRunId] = RunOpened(
+        withBlockers(sidewinderShapedView(), _blockers.sublist(2, 3)),
+      );
+      runs.emit(DataChange(const {DataArea.runContent}));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('closingBlocker.0')), findsOneWidget);
+      expect(find.byKey(const ValueKey('closingBlocker.1')), findsNothing);
     });
 
     testWidgets('not judged (CompletionNotJudged, decision D36 (2)): said, '

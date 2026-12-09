@@ -168,7 +168,8 @@ final class UnitRuns {
 /// when a run is started, closed or cancelled (`DataArea.runs`, NEVER
 /// `DataArea.runContent`: a field saved in a run wakes nothing here, the
 /// plan of the trip build, risk 5), when the unit is archived or brought
-/// back, and when the shipped catalogue changes; and it starts a checklist
+/// back, when a cell of a unit changes (a refusal for the cells is then
+/// forgotten), and when the shipped catalogue changes; and it starts a checklist
 /// on the unit ([RunStartWrites]). The screen of the unit says when the
 /// unit is gone ([UnitViewModel]): this one is a part of it, not a screen
 /// of a row.
@@ -193,8 +194,14 @@ class UnitRunsViewModel extends ReadingViewModel<UnitRuns> with RunStartWrites {
   @override
   final Now now;
 
-  /// The areas of the units that change what can be started.
-  static const Set<DataArea> areas = {DataArea.units, DataArea.catalogue};
+  /// The areas of the units that change what can be started, or whether a
+  /// start is refused (the cells: a refusal for the cells is forgotten when
+  /// a cell is entered, review of task E, "Should" 2).
+  static const Set<DataArea> areas = {
+    DataArea.units,
+    DataArea.cells,
+    DataArea.catalogue,
+  };
 
   @override
   String get readFailure => 'The checklists of a unit could not be read';
@@ -205,7 +212,7 @@ class UnitRunsViewModel extends ReadingViewModel<UnitRuns> with RunStartWrites {
 
   @override
   bool concerns(DataChange change) {
-    if (change.areas.contains(DataArea.runs)) forgetSaid();
+    forgetSaidOn(change);
     return change.areas.any(areas.contains) ||
         change.areas.contains(DataArea.runs);
   }

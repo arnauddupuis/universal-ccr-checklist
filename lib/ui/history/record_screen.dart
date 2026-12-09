@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../core/dates/app_day.dart';
 import '../../core/log/app_log.dart';
 import '../../core/time/clock.dart';
+import '../../data/format/format_model.dart' show HeaderField;
 import '../../data/repositories/runs_repository.dart';
 import '../../l10n/app_localizations.dart';
 import '../../navigation/routes/run_routes.dart';
@@ -200,6 +201,10 @@ class _RecordScreenState extends State<RecordScreen> {
             location: view.location,
             buddy: view.buddy,
             readable: true,
+            inRows: {
+              for (final header in view.headers)
+                if (header.field case final HeaderField field) field,
+            },
           ),
           if (record.showsDraftNotice)
             const DraftNotice(
@@ -338,6 +343,7 @@ class RecordHead extends StatelessWidget {
     this.diverName,
     this.location,
     this.buddy,
+    this.inRows = const {},
   });
 
   /// The run.
@@ -349,6 +355,12 @@ class RecordHead extends StatelessWidget {
 
   /// The diver's name, the location, the buddy, as recorded.
   final String? diverName, location, buddy;
+
+  /// The fields that the header rows of a readable record show: the head
+  /// leaves them out, so that each is shown once (the review of task H,
+  /// "Should" 4: the diver, the date, the location and the buddy were shown
+  /// twice). A field that no header row shows stays in the head.
+  final Set<HeaderField> inRows;
 
   @override
   Widget build(BuildContext context) {
@@ -418,24 +430,32 @@ class RecordHead extends StatelessWidget {
                 ),
               ),
             ),
-          line(
-            texts.historyDateLabel,
-            dateTimeText(texts, head),
-            key: const Key('recordDate'),
-          ),
+          if (!inRows.contains(HeaderField.date))
+            line(
+              texts.historyDateLabel,
+              dateTimeText(texts, head),
+              key: const Key('recordDate'),
+            ),
           line(texts.historyUnitLabel, head.unitName),
           if (readable) ...[
-            line(
-              texts.historyDiverLabel,
-              diverName,
-              key: const Key('recordDiver'),
-            ),
-            line(
-              texts.historyLocationLabel,
-              location,
-              key: const Key('recordLocation'),
-            ),
-            line(texts.historyBuddyLabel, buddy, key: const Key('recordBuddy')),
+            if (!inRows.contains(HeaderField.diver))
+              line(
+                texts.historyDiverLabel,
+                diverName,
+                key: const Key('recordDiver'),
+              ),
+            if (!inRows.contains(HeaderField.location))
+              line(
+                texts.historyLocationLabel,
+                location,
+                key: const Key('recordLocation'),
+              ),
+            if (!inRows.contains(HeaderField.buddy))
+              line(
+                texts.historyBuddyLabel,
+                buddy,
+                key: const Key('recordBuddy'),
+              ),
           ],
         ],
       ),

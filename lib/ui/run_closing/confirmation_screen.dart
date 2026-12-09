@@ -85,11 +85,20 @@ class _RunConfirmationScreenState extends State<RunConfirmationScreen>
   /// when another screen was put on top meanwhile.
   bool _completed = false;
 
-  /// What stops the completion, as a refused completion gave it.
+  /// What stops the completion, as a refused completion gave it, until the
+  /// next read of the run: the list is then the view's again.
   List<RunBlocker>? _refused;
 
-  /// The rules could not judge the run at its completion.
+  /// The rules could not judge the run at its completion, until the next
+  /// read of the run.
   bool _notJudged = false;
+
+  /// The state of the last read of the run: each read that ends gives a
+  /// new one, which forgets [_refused] and [_notJudged], said of the run as
+  /// it was (the review of task C, outcomes, "Should" 1: a refusal kept for
+  /// the life of the page hid TX4 once nothing stopped the completion any
+  /// more).
+  ScreenState<RunRead>? _lastRead;
 
   /// The completion could not be saved.
   bool _notSaved = false;
@@ -112,6 +121,12 @@ class _RunConfirmationScreenState extends State<RunConfirmationScreen>
   }
 
   void _changed() {
+    final state = _model.state;
+    if (state is ScreenReady<RunRead> && !identical(state, _lastRead)) {
+      _lastRead = state;
+      _refused = null;
+      _notJudged = false;
+    }
     setState(() {});
     _applyAwake();
   }
@@ -180,7 +195,15 @@ class _RunConfirmationScreenState extends State<RunConfirmationScreen>
     switch (outcome) {
       case WriteDone(value: RunCompleted()):
         await cancelTimerAlerts(alerts, _log);
-        if ((route?.isCurrent ?? false) && navigator.mounted) {
+        // On top: the screen of the two closing lines. Taken off while the
+        // completion was written (`RunRoutes.openRun`, from the touch of an
+        // alert, removes what is above the run screen): the run IS
+        // completed, so that screen is shown all the same, through the
+        // navigator, and the lines of REQUIREMENTS.md line 172 are never
+        // lost (decision D67 (d); review of task C, outcomes, "Should" 2).
+        final onTop = route?.isCurrent ?? false;
+        final takenOff = !mounted || !(route?.isActive ?? false);
+        if (navigator.mounted && (onTop || takenOff)) {
           unawaited(RunClosingRoutes.showCompleted(navigator, widget.runId));
           return;
         }
@@ -368,6 +391,14 @@ class _ConfirmationList extends StatelessWidget {
     final critical = view.hasCriticalWarning;
     final blockers = refused ?? view.blockers;
     final placed = placedJudgements(view);
+    final recorded = [
+      for (final p in placed)
+        if (p.judgement is! RunNotJudged) p,
+    ];
+    final notJudgedItems = [
+      for (final p in placed)
+        if (p.judgement is RunNotJudged) p,
+    ];
     final failed = [
       for (final row in view.rows)
         if (row.step?.state == AnswerState.failed) row,
@@ -396,7 +427,6 @@ class _ConfirmationList extends StatelessWidget {
       prominent: critical || !canComplete,
       height: sizes.runScreenTouchTarget,
     );
-    final style = closingTextStyle(context);
     return SingleChildScrollView(
       key: const Key('closingList'),
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
@@ -436,27 +466,16 @@ class _ConfirmationList extends StatelessWidget {
               ),
           ],
           ClosingHeading(texts.closingWarningsHeading),
-          if (placed.isEmpty) ClosingLine(texts.closingNone),
-          for (final (i, judged) in placed.indexed) ...[
-            if (i == 0 || placed[i - 1].row != judged.row)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(switch (judged.row) {
-                  final RunRowView row => stepPlace(context, view, row),
-                  null => texts.closingWholeChecklist,
-                }, style: style),
-              ),
-            Builder(
-              builder: (context) {
-                final (text, level) = placedBox(context, judged);
-                return NoticeBox(
-                  key: ValueKey('closingWarning.$i'),
-                  text: text,
-                  style: level == null ? null : levelStyle(context, level),
-                  margin: const EdgeInsets.only(top: 8),
-                );
-              },
-            ),
+          if (recorded.isEmpty) ClosingLine(texts.closingNone),
+          ..._placedBoxes(context, view, recorded, 'closingWarning'),
+          // What the rules could not judge is never recorded (a closing
+          // records the warnings of the judgement only: run_closer.dart,
+          // warningsAtClosing; docs/step-7/rules.md, 2.4.4): under a heading
+          // of its own, never under the heading of what will be recorded
+          // (review of task C, domain, "Should" 1).
+          if (notJudgedItems.isNotEmpty) ...[
+            ClosingHeading(texts.closingNotJudgedHeading),
+            ..._placedBoxes(context, view, notJudgedItems, 'closingNotJudged'),
           ],
           ClosingHeading(texts.closingFailedHeading),
           if (failed.isEmpty) ClosingLine(texts.closingNone),
@@ -505,6 +524,41 @@ class _ConfirmationList extends StatelessWidget {
   }
 }
 
+/// The boxes of [placed], each under the place of its row when it is not
+/// the place of the box before; keys `<prefix>.<index>`.
+List<Widget> _placedBoxes(
+  BuildContext context,
+  RunView view,
+  List<PlacedJudgement> placed,
+  String prefix,
+) {
+  final texts = AppLocalizations.of(context);
+  final style = closingTextStyle(context);
+  return [
+    for (final (i, judged) in placed.indexed) ...[
+      if (i == 0 || placed[i - 1].row != judged.row)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(switch (judged.row) {
+            final RunRowView row => stepPlace(context, view, row),
+            null => texts.closingWholeChecklist,
+          }, style: style),
+        ),
+      Builder(
+        builder: (context) {
+          final (text, level) = placedBox(context, judged);
+          return NoticeBox(
+            key: ValueKey('$prefix.$i'),
+            text: text,
+            style: level == null ? null : levelStyle(context, level),
+            margin: const EdgeInsets.only(top: 8),
+          );
+        },
+      ),
+    ],
+  ];
+}
+
 /// One thing that stops the completion, with its place: a full-width
 /// target that opens the run at its row (rule R5.20 of
 /// docs/step-5/research/uiux.md), read as one node.
@@ -530,6 +584,8 @@ class _BlockerTarget extends StatelessWidget {
       child: MergeSemantics(
         child: Semantics(
           button: true,
+          // What a touch does (the review of task C, design, "Should" 2).
+          hint: AppLocalizations.of(context).closingBlockerHint,
           child: Material(
             color: theme.colorScheme.surface,
             shape: RoundedRectangleBorder(

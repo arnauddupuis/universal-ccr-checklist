@@ -282,6 +282,8 @@ FieldSizes closingSizes(BuildContext context) =>
 /// action runs, with [busyText].
 class ClosingButton extends StatelessWidget {
   /// A button that says [text] and calls [onPressed] (null: disabled).
+  /// While [busy], it is drawn in its normal colours and a touch does
+  /// nothing.
   const ClosingButton({
     super.key,
     required this.text,
@@ -310,6 +312,9 @@ class ClosingButton extends StatelessWidget {
   /// What it says while its action runs.
   final String? busyText;
 
+  /// The action of a button whose action runs: none.
+  static void _nothing() {}
+
   @override
   Widget build(BuildContext context) {
     final size = Size.fromHeight(height);
@@ -317,9 +322,16 @@ class ClosingButton extends StatelessWidget {
         ? Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const SizedBox.square(
+              SizedBox.square(
                 dimension: 24,
-                child: CircularProgressIndicator(strokeWidth: 3),
+                // In the colour of the text of the button: the button keeps
+                // its normal colours while its action runs.
+                child: Builder(
+                  builder: (context) => CircularProgressIndicator(
+                    strokeWidth: 3,
+                    color: DefaultTextStyle.of(context).style.color,
+                  ),
+                ),
               ),
               const SizedBox(width: 12),
               Flexible(
@@ -330,9 +342,14 @@ class ClosingButton extends StatelessWidget {
         : Text(text, textAlign: TextAlign.center);
     const padding = EdgeInsets.symmetric(horizontal: 16, vertical: 12);
     final textStyle = Theme.of(context).textTheme.titleMedium;
+    // While its action runs, the button keeps its normal colours, so that
+    // "Saving..." holds 7:1 (the disabled colours fell to 2.25, and near 1 in
+    // the high-contrast themes: the review of task C, design, "Should" 3); a
+    // touch then does nothing, and nothing is sent twice.
+    final VoidCallback? pressed = busy ? _nothing : onPressed;
     return prominent
         ? FilledButton(
-            onPressed: onPressed,
+            onPressed: pressed,
             style: FilledButton.styleFrom(
               minimumSize: size,
               padding: padding,
@@ -341,7 +358,7 @@ class ClosingButton extends StatelessWidget {
             child: label,
           )
         : OutlinedButton(
-            onPressed: onPressed,
+            onPressed: pressed,
             style: OutlinedButton.styleFrom(
               minimumSize: size,
               padding: padding,

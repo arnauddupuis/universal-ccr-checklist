@@ -120,9 +120,9 @@
   "@runStartRefusedInProgress": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
-  "runStartRefusedCells": "La check-list n'a pas démarré : le {date}, {positions}. Une check-list ne démarre que si chaque position de cellule du recycleur porte exactement une cellule installée à sa date : saisissez ou corrigez d'abord les cellules.",
+  "runStartRefusedCells": "La check-list n'a pas démarré : le {date}, {positions}. Une check-list ne démarre que si chaque position de cellule du recycleur porte exactement une cellule installée à la date de la check-list : saisissez ou corrigez d'abord les cellules.",
   "@runStartRefusedCells": {
-    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent. Corrected by task K4 of the trip build, item 20: \"à sa date\" became \"à la date de la check-list\", as the English now says."
   },
   "runStartCellNone": "la position {position} n'a aucune cellule installée",
   "@runStartCellNone": {
@@ -356,9 +356,9 @@
   "@cellNotDecidedYet": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
-  "refusalRunInProgress": "Une check-list est en cours sur ce recycleur : terminez-la ou annulez-la d'abord.",
+  "refusalRunInProgress": "Une check-list est en cours sur ce recycleur : terminez-la, abandonnez-la ou annulez-la d'abord.",
   "@refusalRunInProgress": {
-    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent. Corrected by task K4 of the trip build, item 21: \"abandonnez-la\" added, as the English now says."
   },
   "refusalValuesPointToCell": "Des valeurs de check-lists enregistrées désignent cette cellule : son type et sa position ne peuvent pas être corrigés. Changez plutôt la cellule.",
   "@refusalValuesPointToCell": {
@@ -924,9 +924,9 @@
   "@unitArchivedNotice": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
-  "unitInProgressNotice": "Une liste de contrôle est en cours sur ce recycleur. Tant qu'elle n'est pas terminée ou annulée, ses cellules, son nombre de cellules et ses options ne peuvent pas être modifiés, et le recycleur ne peut être ni archivé ni supprimé.",
+  "unitInProgressNotice": "Une liste de contrôle est en cours sur ce recycleur. Tant qu'elle n'est pas terminée, abandonnée ou annulée, ses cellules, son nombre de cellules et ses options ne peuvent pas être modifiés, et le recycleur ne peut être ni archivé ni supprimé.",
   "@unitInProgressNotice": {
-    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent. Corrected by task K4 of the trip build, item 21: \"abandonnée\" added, as the English now says (the word of the closing for an aborted checklist)."
   },
   "unitOptionsLine": "Options matérielles : {names}",
   "@unitOptionsLine": {
@@ -1616,9 +1616,9 @@
   "@historyOutcomeCompleted": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
-  "historyOutcomeAborted": "Interrompue / Ne pas plonger",
+  "historyOutcomeAborted": "Abandonnée / Ne pas plonger",
   "@historyOutcomeAborted": {
-    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent. Corrected by task K4 of the trip build, item 6 (decision D67 (c)): \"Interrompue / Ne pas plonger\" became the draft of the closing screens, \"Abandonnée / Ne pas plonger\" (closingAbortedOutcome, and TX16 uses the same word), so that one outcome has one French name; which word stands waits for Arnaud, who validates the French."
   },
   "historyOutcomeInProgress": "En cours",
   "@historyOutcomeInProgress": {
@@ -1674,9 +1674,9 @@
   "@historyRecordUnreadable": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
-  "historyHashDiffers": "Cet enregistrement ne correspond pas à son empreinte : il a été modifié en dehors de l'application.",
+  "historyHashDiffers": "Cet enregistrement ne correspond plus à l'empreinte stockée lors de sa clôture.",
   "@historyHashDiffers": {
-    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent. Corrected by task K4 of the trip build, item 19: it says only what the check finds, as the English now does."
   },
   "historyHashNotChecked": "L'empreinte de cet enregistrement n'a pas pu être vérifiée.",
   "@historyHashNotChecked": {
@@ -2468,7 +2468,7 @@
   },
   "closingAbortedOutcome": "Abandonnée / Ne pas plonger",
   "@closingAbortedOutcome": {
-    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). The English is TX7 of docs/content/app-texts.md."
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). The English is TX7 of docs/content/app-texts.md. Task K4 of the trip build, item 6 (decision D67 (c)): historyOutcomeAborted now says the same draft; which French word stands waits for Arnaud, who validates the French."
   },
   "closingAbortAction": "Abandonner / Ne pas plonger",
   "@closingAbortAction": {
@@ -2688,6 +2688,14 @@
   },
   "closingDone": "Terminé",
   "@closingDone": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingNotJudgedHeading": "Non jugé, non enregistré",
+  "@closingNotJudgedHeading": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingBlockerHint": "Ouvre cette étape dans la checklist",
+  "@closingBlockerHint": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   }
 }

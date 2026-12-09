@@ -120,9 +120,9 @@
   "@runStartRefusedInProgress": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "runStartRefusedCells": "Die Checkliste wurde nicht gestartet: Am {date} {positions}. Eine Checkliste startet nur, wenn jede Zellenposition des Geräts an ihrem Datum genau eine eingebaute Zelle hat: Tragen Sie zuerst die Zellen ein oder korrigieren Sie sie.",
+  "runStartRefusedCells": "Die Checkliste wurde nicht gestartet: Am {date} {positions}. Eine Checkliste startet nur, wenn jede Zellenposition des Geräts am Datum der Checkliste genau eine eingebaute Zelle hat: Tragen Sie zuerst die Zellen ein oder korrigieren Sie sie.",
   "@runStartRefusedCells": {
-    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). Corrected by task K4 of the trip build, item 20: \"an ihrem Datum\" became \"am Datum der Checkliste\", as the English now says."
   },
   "runStartCellNone": "hat Position {position} keine eingebaute Zelle",
   "@runStartCellNone": {
@@ -356,9 +356,9 @@
   "@cellNotDecidedYet": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "refusalRunInProgress": "Auf diesem Gerät läuft eine Checkliste: Schließen Sie sie zuerst ab oder brechen Sie sie ab.",
+  "refusalRunInProgress": "Auf diesem Gerät läuft eine Checkliste: Schließen Sie sie zuerst ab, brechen Sie sie ab oder verwerfen Sie sie.",
   "@refusalRunInProgress": {
-    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). Corrected by task K4 of the trip build, item 21: cancel is now \"verwerfen\", the word of the cancel of a checklist (closingCancelConfirm), and \"abbrechen\" says abort only."
   },
   "refusalValuesPointToCell": "Werte gespeicherter Checklisten verweisen auf diese Zelle: Ihr Typ und ihre Position können nicht korrigiert werden. Wechseln Sie stattdessen die Zelle.",
   "@refusalValuesPointToCell": {
@@ -924,9 +924,9 @@
   "@unitArchivedNotice": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "unitInProgressNotice": "Auf diesem Gerät läuft eine Checkliste. Bis sie abgeschlossen oder abgebrochen ist, können seine Zellen, seine Zellenanzahl und seine Optionen nicht geändert werden, und das Gerät kann weder archiviert noch gelöscht werden.",
+  "unitInProgressNotice": "Auf diesem Gerät läuft eine Checkliste. Bis sie abgeschlossen, abgebrochen oder verworfen ist, können seine Zellen, seine Zellenanzahl und seine Optionen nicht geändert werden, und das Gerät kann weder archiviert noch gelöscht werden.",
   "@unitInProgressNotice": {
-    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). Corrected by task K4 of the trip build, item 21: \"abgebrochen\" now says aborted, as the closing does, and cancelled is \"verworfen\", the word of the cancel of a checklist (closingCancelConfirm), no longer \"abgebrochen\" for both (wave-3-review-e-domain.md, \"Remarks\" 5)."
   },
   "unitOptionsLine": "Hardware-Optionen: {names}",
   "@unitOptionsLine": {
@@ -1674,9 +1674,9 @@
   "@historyRecordUnreadable": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "historyHashDiffers": "Diese Aufzeichnung stimmt nicht mit ihrem Fingerabdruck überein: Sie wurde außerhalb der Anwendung geändert.",
+  "historyHashDiffers": "Diese Aufzeichnung stimmt nicht mehr mit dem Fingerabdruck überein, der beim Schließen gespeichert wurde.",
   "@historyHashDiffers": {
-    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). Corrected by task K4 of the trip build, item 19: it says only what the check finds, as the English now does."
   },
   "historyHashNotChecked": "Der Fingerabdruck dieser Aufzeichnung konnte nicht geprüft werden.",
   "@historyHashNotChecked": {
@@ -2546,9 +2546,9 @@
   "@closingCompletedOutcome": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "closingAlreadyClosed": "Diese Checkliste ist bereits abgeschlossen: {outcome}.",
+  "closingAlreadyClosed": "Diese Checkliste ist bereits beendet: {outcome}.",
   "@closingAlreadyClosed": {
-    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). Corrected by task K4 of the trip build, item 22 (wave-3-review-c-domain.md, \"Should\" 5): \"bereits abgeschlossen\" became \"bereits beendet\": \"Abgeschlossen\" is this file's word for Completed, and an aborted checklist read \"already completed: aborted\"; the English says \"closed\"."
   },
   "closingUnitLine": "Einheit: {unit}",
   "@closingUnitLine": {
@@ -2688,6 +2688,14 @@
   },
   "closingDone": "Fertig",
   "@closingDone": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingNotJudgedHeading": "Nicht beurteilt, wird nicht gespeichert",
+  "@closingNotJudgedHeading": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingBlockerHint": "Öffnet diesen Schritt in der Checkliste",
+  "@closingBlockerHint": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   }
 }

@@ -14,12 +14,12 @@ import 'package:flutter_test/flutter_test.dart';
 const List<String> _readers = [
   'lib/data/db/',
   'lib/data/repositories/',
-  'lib/ui/settings/',
   // Decision D65 (f): a start, while the setting is not chosen, first asks
-  // for it and saves it through the settings of the diver (task E of the
-  // trip build). These two files, and no other of lib/ui/home.
-  'lib/ui/home/home_view_model.dart',
-  'lib/ui/home/home_screen.dart',
+  // for it and saves it through the settings of the diver; decision D66
+  // (c): that choice is a helper of lib/ui/settings
+  // (start_system_choice.dart), and the screens that start a checklist
+  // never name the setting.
+  'lib/ui/settings/',
 ];
 
 /// What a file that reads the setting names.

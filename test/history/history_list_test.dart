@@ -302,6 +302,37 @@ void main() {
     expect(find.byType(HistoryRow), findsNWidgets(fixtureEntries().length));
   });
 
+  for (final (name, unreadable)
+      in <(String, void Function(FakeUnitsRepository))>[
+        // The review of task H, "Should" 3 (fault M16): the unit no longer read.
+        ('no longer read', (units) => units.units.remove(fixtureUnitId)),
+        // The review of task H, "Should" 5: the units repository fails.
+        (
+          'that the units repository fails to read',
+          (units) => units.readFailure = StateError('INVENTED failure'),
+        ),
+      ]) {
+    testWidgets('a unit $name while its runs are read: the list is drawn, '
+        'and the notice of a draft (TX8) is kept: a draft is never hidden '
+        'for want of a read', (tester) async {
+      final runs = FakeRunsRepository()
+        ..summariesOf[fixtureUnitId] = fixtureEntries();
+      final data = historyData(runs, draft: false);
+      final log = RecordingLog();
+      await startApp(
+        tester,
+        storeWithDisclaimerSkipped(),
+        data: data,
+        log: log,
+      );
+      unreadable(data.units_);
+      await openHistory(tester);
+      expect(find.text(en.historyReadFailed), findsNothing);
+      expect(find.byType(HistoryRow), findsNWidgets(fixtureEntries().length));
+      expect(find.byType(DraftNotice), findsOneWidget);
+    });
+  }
+
   testWidgets('an empty list says so in one sentence', (tester) async {
     await start(tester, entries: const []);
     expect(find.text(en.historyEmpty), findsOneWidget);

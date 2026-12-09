@@ -231,20 +231,28 @@ class _AbortDialogState extends State<AbortDialog> {
               ] else ...[
                 ClosingLine(texts.closingAbortLine),
                 const SizedBox(height: 8),
-                TextField(
-                  key: const Key('closingAbortReason'),
-                  controller: _reason,
-                  enabled: !_busy,
-                  minLines: 1,
-                  maxLines: 4,
-                  // The done key closes the keyboard and aborts nothing
-                  // (rule R4.5 of docs/step-5/research/uiux.md).
-                  textInputAction: TextInputAction.done,
-                  onSubmitted: (_) {},
-                  style: closingTextStyle(context),
-                  decoration: runFieldDecoration(
-                    context,
-                    label: texts.closingAbortReason,
+                // The field is read with its name, TX17: the decoration of
+                // the fields of a run leaves its label out of what is read,
+                // as each field of a run is named around it (RunTextField;
+                // the review of task C, design, "Should" 1).
+                Semantics(
+                  label: texts.closingAbortReason,
+                  textField: true,
+                  child: TextField(
+                    key: const Key('closingAbortReason'),
+                    controller: _reason,
+                    enabled: !_busy,
+                    minLines: 1,
+                    maxLines: 4,
+                    // The done key closes the keyboard and aborts nothing
+                    // (rule R4.5 of docs/step-5/research/uiux.md).
+                    textInputAction: TextInputAction.done,
+                    onSubmitted: (_) {},
+                    style: closingTextStyle(context),
+                    decoration: runFieldDecoration(
+                      context,
+                      label: texts.closingAbortReason,
+                    ),
                   ),
                 ),
                 if (trouble != null) ClosingTrouble(trouble),

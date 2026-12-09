@@ -405,6 +405,68 @@ void main() {
       });
     }
 
+    for (final area in [DataArea.cells, DataArea.units]) {
+      testWidgets('a refusal for the cells is forgotten once a cell or the '
+          'unit changes (${area.name}): the cell entered, the refusal is gone '
+          'and a start succeeds (review of task E, "Should" 2)', (
+        tester,
+      ) async {
+        final (units, runs) = await _open(tester);
+        runs.startOutcome = RefusedCellsAtDate(const [RunNoCellAtPosition(2)]);
+        await tapScrolled(tester, _start);
+        expect(_said(tester), isNotNull);
+        runs.startOutcome = null;
+        units.emit(DataChange({area}));
+        await tester.pumpAndSettle();
+        expect(_said(tester), isNull);
+        await tapScrolled(tester, _start);
+        expect(_said(tester), isNull);
+        expect(_runScreens(tester), 1);
+      });
+    }
+
+    testWidgets('on a small phone, "Enter the cell" of the position refused '
+        'is out of view before "Show the cells", and in view after it '
+        '(review of task E, "Should" 3, F12b)', (tester) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      // TEST FIXTURE, INVENTED: lists enough for the cells to start below
+      // the view, as on the real screen of a unit.
+      final (_, runs) = await _open(
+        tester,
+        runs: _runs(
+          lists: [
+            fixtureStartable(),
+            for (var i = 1; i <= 6; i++)
+              fixtureStartable(
+                definitionId: 900 + i,
+                title: 'Fixture checklist $i',
+              ),
+          ],
+        ),
+      );
+      runs.startOutcome = RefusedCellsAtDate(const [RunNoCellAtPosition(2)]);
+      await tapScrolled(tester, _start);
+      final enter = find.byKey(const ValueKey('enterCell:2'));
+      final list = find.byType(ListView);
+      // Whole in the view of the list: built, and inside its rectangle.
+      bool inView() {
+        if (enter.evaluate().isEmpty) return false;
+        final at = tester.getRect(enter);
+        final view = tester.getRect(list);
+        return at.top >= view.top && at.bottom <= view.bottom;
+      }
+
+      final show = find.byKey(const Key('showCells'));
+      await tester.ensureVisible(show);
+      await tester.pumpAndSettle();
+      expect(inView(), isFalse, reason: 'out of view before the touch');
+      await tester.tap(show);
+      await tester.pumpAndSettle();
+      expect(inView(), isTrue, reason: 'in view after the touch');
+    });
+
     testWidgets('a checklist in progress, read after the section drew its '
         'rows: the sentence names it with the three ways to end it, and its '
         'control opens it', (tester) async {

@@ -174,9 +174,9 @@
       }
     }
   },
-  "runStartRefusedCells": "The checklist did not start: on {date}, {positions}. A checklist starts only when each cell position of the unit holds exactly one cell installed on its date: enter or correct the cells first.",
+  "runStartRefusedCells": "The checklist did not start: on {date}, {positions}. A checklist starts only when each cell position of the unit holds exactly one cell installed on the date of the checklist: enter or correct the cells first.",
   "@runStartRefusedCells": {
-    "description": "Draft, not validated by Arnaud: new wording. Kind (b), a behaviour of the application. Said under a button \"Start\" when the runs repository refuses the start for the cells (decision D61 (a): \"a checklist starts, and its date changes, only when each cell position of the unit holds exactly one cell at the date of the run; the refusal says why and opens the unit\"); nothing was written. {date}: the date the checklist was asked for (YYYY-MM-DD); {positions}: each position the refusal names, with what is wrong there (runStartCellNone, runStartCellSeveral, runStartCellOther), separated by commas. Above \"Open the unit\" (home) or \"Show the cells\" (the screen of the unit).",
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b), a behaviour of the application. Said under a button \"Start\" when the runs repository refuses the start for the cells (decision D61 (a): \"a checklist starts, and its date changes, only when each cell position of the unit holds exactly one cell at the date of the run; the refusal says why and opens the unit\"); nothing was written. {date}: the date the checklist was asked for (YYYY-MM-DD); {positions}: each position the refusal names, with what is wrong there (runStartCellNone, runStartCellSeveral, runStartCellOther), separated by commas. Above \"Open the unit\" (home) or \"Show the cells\" (the screen of the unit). Corrected by task K4 of the trip build, item 20 (wave-3-review-e-domain.md, \"Should\" 1; wave-3-review-e.md, \"Should\" 6; decision D66 (e)): \"installed on its date\" became \"installed on the date of the checklist\", the reviewer's suggestion: \"its\" could be read as the date of the unit or of the position (decision D61 (a): \"at the date of the run\").",
     "placeholders": {
       "date": {
         "type": "String"
@@ -544,9 +544,9 @@
       }
     }
   },
-  "refusalRunInProgress": "A checklist is in progress on this unit: complete or cancel it first.",
+  "refusalRunInProgress": "A checklist is in progress on this unit: complete, abort or cancel it first.",
   "@refusalRunInProgress": {
-    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A refusal of a write (shared by the screens): a checklist is in progress on the unit (decisions D40 (f), D41 (a), D42 (a))."
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A refusal of a write (shared by the screens): a checklist is in progress on the unit (decisions D40 (f), D41 (a), D42 (a)). Corrected by task K4 of the trip build, item 21 (wave-3-report-e.md, \"Changes I need\" 2; decision D65 (n)): \"abort\" added; the English is the one that report asked for, word for word."
   },
   "refusalValuesPointToCell": "Values of recorded checklists point to this cell: its type and its position cannot be corrected. Change the cell instead.",
   "@refusalValuesPointToCell": {
@@ -1287,9 +1287,9 @@
       }
     }
   },
-  "unitInProgressNotice": "A checklist is in progress on this unit. Until it is completed or cancelled, its cells, its number of cells and its options cannot be changed, and the unit cannot be archived or deleted.",
+  "unitInProgressNotice": "A checklist is in progress on this unit. Until it is completed, aborted or cancelled, its cells, its number of cells and its options cannot be changed, and the unit cannot be archived or deleted.",
   "@unitInProgressNotice": {
-    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A neutral notice on the screen of a unit while a checklist is in progress on it. Decision D40 (f): \"While a checklist is in progress on a unit, the type and the position of its cells, its number of cells and its options cannot be changed: the application says to complete or cancel the checklist first.\"; D41 (a): no cell of that unit gets a removal date and no installed cell is added to it; D42 (a) and the repository (archiveUnit, deleteUnit): refused while a checklist is in progress."
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A neutral notice on the screen of a unit while a checklist is in progress on it. Decision D40 (f): \"While a checklist is in progress on a unit, the type and the position of its cells, its number of cells and its options cannot be changed: the application says to complete or cancel the checklist first.\"; D41 (a): no cell of that unit gets a removal date and no installed cell is added to it; D42 (a) and the repository (archiveUnit, deleteUnit): refused while a checklist is in progress. Corrected by task K4 of the trip build, item 21 (wave-3-report-e.md, \"Changes I need\" 1; decision D65 (n)): it named only \"completed or cancelled\", and an abort also ends a checklist (REQUIREMENTS.md, line 173); the English is the one that report asked for, word for word."
   },
   "unitOptionsLine": "Hardware options: {names}",
   "@unitOptionsLine": {
@@ -2369,9 +2369,9 @@
   "@historyRecordUnreadable": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (a). A past checklist whose own frozen copies cannot be read (map of M7, W7: \"This record cannot be fully read\")."
   },
-  "historyHashDiffers": "This record does not match its fingerprint: it was changed outside the application.",
+  "historyHashDiffers": "This record no longer matches the fingerprint stored when it was closed.",
   "@historyHashDiffers": {
-    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The record of a past checklist does not match the fingerprint its closing stored (plan, \"Technical choices\"; decision D28; map of M7, W8), in the colours of a warning; the rest of the record is still shown."
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The record of a past checklist does not match the fingerprint its closing stored (plan, \"Technical choices\"; decision D28; map of M7, W8), in the colours of a warning; the rest of the record is still shown. Corrected by task K4 of the trip build, item 19 (wave-3-review-h-domain.md, D1): it said \"it was changed outside the application\", more than the check finds (decision D28: a hash detects a migration or an import that altered a record); it now says only what the check finds, in the words of that review; the doc comment of the seam says the same (task K1)."
   },
   "historyHashNotChecked": "The fingerprint of this record could not be checked.",
   "@historyHashNotChecked": {
@@ -3433,5 +3433,13 @@
   "closingDone": "Done",
   "@closingDone": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (a). The button of the screen after a completion: it goes to the screen of the unit. Task C."
+  },
+  "closingNotJudgedHeading": "Not judged, not recorded",
+  "@closingNotJudgedHeading": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Task K4 of the trip build, item 3 (wave-3-review-c-domain.md, \"Should\" 1). The heading of what the rules could not judge on the final confirmation (each item a neutral box with the question it waits for), apart from the warnings that will be recorded (closingWarningsHeading): a closing records the warnings of the judgement only, never what is not judged (lib/data/repositories/run_closer.dart, warningsAtClosing; docs/step-7/rules.md, 2.4.4). The anchor of task K4 of the trip build: its new keys of the closing go directly after this one."
+  },
+  "closingBlockerHint": "Opens this step in the checklist",
+  "@closingBlockerHint": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Task K4 of the trip build, item 16 (wave-3-review-c-design.md, \"Should\" 2). What a screen reader says of a touch on one thing that stops the completion on the final confirmation (the hint of the target): the touch opens the checklist at its step. Read only, never drawn."
   }
 }
