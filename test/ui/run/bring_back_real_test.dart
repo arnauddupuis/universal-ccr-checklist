@@ -21,9 +21,12 @@
 // TEST FIXTURES, INVENTED: the note typed, and what real_sidewinder_reads.dart
 // names as invented. No value of a sheet is typed here: the steps are those
 // the view gives as stopping the completion.
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:universal_ccr_checklist/data/repositories/runs_repository.dart';
+import 'package:universal_ccr_checklist/navigation/routes/run_routes.dart';
 import 'package:universal_ccr_checklist/ui/run/run_screen.dart';
 import 'package:universal_ccr_checklist/ui/run_closing/confirmation_screen.dart';
 
@@ -168,11 +171,37 @@ void main() {
       'completion: that step is in view', (tester) async {
     await start(tester);
     await _typeIn(tester, _firstField, 'Invented Diver');
-    // Back at the top before the big button, as the diver who scrolls
-    // down to it keeps the focus in the header field.
+    // The big button is touched with the focus still in the header field.
     await touchBigButton(tester);
     await _touchCardOf(tester, view, last());
     _whollyInView(tester, last());
+  });
+
+  testWidgets('decision D73 (b): the row asked wins over the place where '
+      'the run was left also when no screen of the run is shown: the run '
+      'left at its free notes, its screen closed, then opened with the '
+      'first step that stops the completion asked: that step is in view', (
+    tester,
+  ) async {
+    await start(tester);
+    await _typeIn(tester, _notes, _note);
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    // The screen of the run is left: the place where it was left is kept.
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await tester.pumpAndSettle();
+    expect(find.byType(RunScreen), findsNothing);
+    unawaited(
+      RunRoutes.openRun(homeOf(tester), fixtureRunId, focusStepKey: early()),
+    );
+    await tester.pumpAndSettle();
+    _whollyInView(tester, early());
+    // Without a row asked, it reopens where it was left.
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await tester.pumpAndSettle();
+    await openTheRun(tester);
+    final list = tester.getRect(find.byKey(const Key('runList')));
+    expect(list.contains(tester.getCenter(_notes)), isTrue);
   });
 
   testWidgets('with nothing focused, the card of the first step brings it '
