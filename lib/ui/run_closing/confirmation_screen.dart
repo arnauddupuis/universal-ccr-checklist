@@ -253,52 +253,57 @@ class _RunConfirmationScreenState extends State<RunConfirmationScreen>
           title: texts.closingConfirmTitle,
           titleKey: const Key('closingConfirmTitle'),
         ),
-        body: _completed
-            ? ClosingLines(runId: widget.runId, unitId: _unitOf(state))
-            : switch (state) {
-                ScreenGone() => _Ended(
-                  text: texts.closingGone,
-                  button: texts.closingGoHome,
-                  onPressed: () =>
-                      RunClosingRoutes.toHome(Navigator.of(context)),
-                ),
-                _ => ReadingBody<RunRead>(
-                  state: state,
-                  loading: texts.closingLoading,
-                  readFailed: texts.closingReadFailed,
-                  onRetry: () => unawaited(_model.retry()),
-                  ready: (context, read) => switch (read) {
-                    RunOpened(:final view)
-                        when view.head.state == RunState.inProgress =>
-                      _ConfirmationList(
-                        view: view,
-                        completing: _completing,
-                        refused: _refused,
-                        notJudged: _notJudged,
-                        notSaved: _notSaved,
-                        onComplete: () => unawaited(_complete()),
-                        onAbort: () => _abort(view.head),
-                        onRow: _openRow,
+        // The list ends above the navigation bar of the system (the
+        // application is drawn edge to edge): its last element is whole above
+        // it (decision D72 (d)).
+        body: SafeArea(
+          child: _completed
+              ? ClosingLines(runId: widget.runId, unitId: _unitOf(state))
+              : switch (state) {
+                  ScreenGone() => _Ended(
+                    text: texts.closingGone,
+                    button: texts.closingGoHome,
+                    onPressed: () =>
+                        RunClosingRoutes.toHome(Navigator.of(context)),
+                  ),
+                  _ => ReadingBody<RunRead>(
+                    state: state,
+                    loading: texts.closingLoading,
+                    readFailed: texts.closingReadFailed,
+                    onRetry: () => unawaited(_model.retry()),
+                    ready: (context, read) => switch (read) {
+                      RunOpened(:final view)
+                          when view.head.state == RunState.inProgress =>
+                        _ConfirmationList(
+                          view: view,
+                          completing: _completing,
+                          refused: _refused,
+                          notJudged: _notJudged,
+                          notSaved: _notSaved,
+                          onComplete: () => unawaited(_complete()),
+                          onAbort: () => _abort(view.head),
+                          onRow: _openRow,
+                        ),
+                      RunOpened(:final view) => _closed(context, view.head),
+                      RunUnreadable(:final head)
+                          when head.state == RunState.inProgress =>
+                        _Ended(
+                          text: texts.closingUnreadable,
+                          button: texts.closingAbortedOutcome,
+                          buttonKey: const Key('closingAbortOpen'),
+                          onPressed: () => _abort(head),
+                        ),
+                      RunUnreadable(:final head) => _closed(context, head),
+                      RunGone() => _Ended(
+                        text: texts.closingGone,
+                        button: texts.closingGoHome,
+                        onPressed: () =>
+                            RunClosingRoutes.toHome(Navigator.of(context)),
                       ),
-                    RunOpened(:final view) => _closed(context, view.head),
-                    RunUnreadable(:final head)
-                        when head.state == RunState.inProgress =>
-                      _Ended(
-                        text: texts.closingUnreadable,
-                        button: texts.closingAbortedOutcome,
-                        buttonKey: const Key('closingAbortOpen'),
-                        onPressed: () => _abort(head),
-                      ),
-                    RunUnreadable(:final head) => _closed(context, head),
-                    RunGone() => _Ended(
-                      text: texts.closingGone,
-                      button: texts.closingGoHome,
-                      onPressed: () =>
-                          RunClosingRoutes.toHome(Navigator.of(context)),
-                    ),
-                  },
-                ),
-              },
+                    },
+                  ),
+                },
+        ),
       ),
     );
   }

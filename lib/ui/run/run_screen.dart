@@ -522,17 +522,24 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
             RunClosingMenu(runId: widget.runId, beforeClosing: _beforeClosing),
         ],
       ),
-      body: ReadingBody<RunRead>(
-        state: state,
-        loading: texts.runLoading,
-        readFailed: texts.runReadFailed,
-        gone: texts.runGone,
-        onRetry: () => unawaited(_model.retry()),
-        ready: (context, read) => switch (read) {
-          RunOpened(:final view) => _list(context, view),
-          RunUnreadable(:final head) => _unreadable(context, head),
-          RunGone() => Center(child: Text(texts.runGone)),
-        },
+      // The application is drawn edge to edge (Android 16): the list ends
+      // above the navigation bar of the system, as the home screen and the
+      // screen of a unit do, so that its last element is whole above it and
+      // a field brought into view by the focus is above it (decision D72
+      // (d)).
+      body: SafeArea(
+        child: ReadingBody<RunRead>(
+          state: state,
+          loading: texts.runLoading,
+          readFailed: texts.runReadFailed,
+          gone: texts.runGone,
+          onRetry: () => unawaited(_model.retry()),
+          ready: (context, read) => switch (read) {
+            RunOpened(:final view) => _list(context, view),
+            RunUnreadable(:final head) => _unreadable(context, head),
+            RunGone() => Center(child: Text(texts.runGone)),
+          },
+        ),
       ),
     );
   }
