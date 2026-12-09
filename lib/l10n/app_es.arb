@@ -2458,6 +2458,10 @@
   "@runCellAgesFromToday": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
+  "runRequiredOnceTicked": "Obligatorio solo cuando el paso está marcado.",
+  "@runRequiredOnceTicked": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
   "closingQuestion": "¿Está seguro de haberlo comprobado todo correctamente (debo recordarle que su vida depende de ello)?",
   "@closingQuestion": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). The English is TX4 of docs/content/app-texts.md."

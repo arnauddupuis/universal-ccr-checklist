@@ -87,6 +87,7 @@ final class RunRowsContext {
       },
       readOnly: readOnly || request.readOnly,
       bare: request.form == RunNumberFieldForm.bare,
+      step: row.step,
       save: (value) => _saveNumber(row.key, request.slot, request.spec, value),
     ),
     readOnly: readOnly,
@@ -933,6 +934,7 @@ class RunValue extends StatelessWidget {
           label: shownLabel,
           spokenName: spoken,
           readOnly: rows.readOnly,
+          step: row.step,
           save: (v) => rows._saveNumber(row.key, slot, value.spec, v),
         );
       case ValueType.text:
@@ -944,7 +946,11 @@ class RunValue extends StatelessWidget {
           label: shownLabel,
           spokenName: spoken,
           readOnly: rows.readOnly,
-          requirement: requirementText(texts, value.spec.required),
+          requirement: requirementText(
+            texts,
+            value.spec.required,
+            step: row.step,
+          ),
           missing: slot.blocksCompletion,
           judgements: slot.judgements,
           save: (text) => rows.save(
@@ -1230,6 +1236,7 @@ class RunWorksheetFallback extends StatelessWidget {
                       // Named above the field, never inside it (decision
                       // D72 (b)).
                       labelAbove: true,
+                      step: row.step,
                       save: (v) =>
                           rows._saveNumber(row.key, slot, column.spec, v),
                     ),

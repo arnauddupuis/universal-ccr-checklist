@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/numbers/typed_decimal_parser.dart';
-import '../../data/format/format_model.dart' show FormatUnit;
+import '../../data/format/format_model.dart' show FormatUnit, Tick;
 import '../../data/repositories/runs_repository.dart';
 import '../../l10n/app_localizations.dart';
 import '../../navigation/app_navigation.dart';
@@ -93,13 +93,31 @@ String troubleText(AppLocalizations texts, RunSaveTrouble trouble) =>
 
 /// What a field says of its requirement before any touch: "Required" in
 /// words (rule R3.7 of docs/step-5/research/uiux.md), "Optional", or the
-/// question when the sheet has not decided it.
-String requirementText(AppLocalizations texts, Decided<bool> required) =>
-    switch (required) {
-      Known(value: true) => texts.runRequired,
-      Known(value: false) => texts.runOptional,
-      Undecided(:final question) => texts.runRequiredNotDecided(question),
-    };
+/// question when the sheet has not decided it. The ONE place that chooses
+/// these words, for every field of a value of the run screen (the plain
+/// field and the bare field of the worksheet alike).
+///
+/// A required value of a [step] whose tick is KNOWN to be optional and
+/// which is not passed (not answered, failed or skipped) is required only
+/// once the step is ticked (REQUIREMENTS.md, line 84: "A mandatory value of
+/// an optional step is needed only when the step is ticked."; decision D73
+/// (d)): "Required" alone stays for a value of a mandatory step, of a step
+/// whose tick is not decided, of an optional step that is passed, and of a
+/// row with no tick (a header; [step] null).
+String requirementText(
+  AppLocalizations texts,
+  Decided<bool> required, {
+  RunStepView? step,
+}) => switch (required) {
+  Known(value: true)
+      when step != null &&
+          step.tick == const Known<Tick>(Tick.optional) &&
+          step.state != AnswerState.passed =>
+    texts.runRequiredOnceTicked,
+  Known(value: true) => texts.runRequired,
+  Known(value: false) => texts.runOptional,
+  Undecided(:final question) => texts.runRequiredNotDecided(question),
+};
 
 /// The style of the text of the run screen: `bodyLarge` (rule R8.20) in the
 /// colour of the text, which holds 7:1 on the surface (rule R2.2).
@@ -185,10 +203,16 @@ class RunNumberField extends StatefulWidget {
     required this.save,
     this.bare = false,
     this.labelAbove = false,
+    this.step,
   });
 
   /// What is stored, what is judged.
   final RunValueSlot slot;
+
+  /// The tick and the state of the step of the row of the field, or null
+  /// for a row with no tick: what it says of its requirement depends on
+  /// them ([requirementText]; decision D73 (d)).
+  final RunStepView? step;
 
   /// Its unit, its decimals, its requirement.
   final RunNumberSpec spec;
@@ -464,7 +488,7 @@ class _RunNumberFieldState extends State<RunNumberField> {
             name: [
               widget.spokenName,
               ?unit,
-              requirementText(texts, widget.spec.required),
+              requirementText(texts, widget.spec.required, step: widget.step),
             ].join(', '),
             message: messages.isEmpty ? null : messages.join(' '),
             field: TextField(
@@ -501,7 +525,7 @@ class _RunNumberFieldState extends State<RunNumberField> {
           child: Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text(
-              requirementText(texts, widget.spec.required),
+              requirementText(texts, widget.spec.required, step: widget.step),
               style: style,
             ),
           ),

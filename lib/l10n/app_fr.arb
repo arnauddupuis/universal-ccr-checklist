@@ -2458,6 +2458,10 @@
   "@runCellAgesFromToday": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
+  "runRequiredOnceTicked": "Obligatoire seulement quand l'étape est cochée.",
+  "@runRequiredOnceTicked": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
   "closingQuestion": "Êtes-vous certain d'avoir tout vérifié correctement (dois-je vous rappeler que votre vie en dépend) ?",
   "@closingQuestion": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). The English is TX4 of docs/content/app-texts.md."
