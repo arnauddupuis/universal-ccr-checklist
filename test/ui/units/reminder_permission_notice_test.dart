@@ -258,10 +258,7 @@ void main() {
       await _back(tester);
       await tester.tap(find.byKey(const Key('openSettings')));
       await tester.pumpAndSettle();
-      expect(
-        find.byKey(const Key('remindersRefused')),
-        findsOneWidget,
-      );
+      expect(find.byKey(const Key('remindersRefused')), findsOneWidget);
       expect(find.text(_en.settingsRemindersRefused), findsOneWidget);
       expect(reminders.calls.where((c) => c == 'askPermission'), hasLength(1));
     });
@@ -285,12 +282,10 @@ void main() {
     final notNow = labels.indexOf(_en.reminderPermissionNotNow);
     final cells = labels.indexOf(_en.unitCellsHeader);
     expect(sentence, greaterThanOrEqualTo(0));
-    expect([sentence, allow, notNow, cells], [
-      sentence,
-      sentence + 1,
-      sentence + 2,
-      sentence + 3,
-    ]);
+    expect(
+      [sentence, allow, notNow, cells],
+      [sentence, sentence + 1, sentence + 2, sentence + 3],
+    );
     expect(
       nodeLabelled(
         tester,

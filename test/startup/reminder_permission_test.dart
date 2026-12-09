@@ -279,10 +279,7 @@ void main() {
       );
       expect(phone.timesAsked, 1);
       // Every reminder that waited is scheduled, or shown at once.
-      expect(
-        phone.scheduled.length + phone.shown.length,
-        waiting.waiting,
-      );
+      expect(phone.scheduled.length + phone.shown.length, waiting.waiting);
       final rows = await tester.runAsync(() async {
         final o = await started.data.open();
         return [
@@ -313,7 +310,10 @@ void main() {
       'once, with no return to the foreground: the reminders that waited are '
       'scheduled, and the screen of the unit shows no notice', (tester) async {
     _tallView(tester);
-    final phone = FakeNotifications(grantsWhenAsked: true, exactPermitted: true);
+    final phone = FakeNotifications(
+      grantsWhenAsked: true,
+      exactPermitted: true,
+    );
     final started = _start(phone);
     try {
       await started.ready;
@@ -368,7 +368,10 @@ void main() {
       'refused (what the run screen draws is TimerAlerts.reach, of the '
       'frame)', (tester) async {
     _tallView(tester);
-    final phone = FakeNotifications(grantsWhenAsked: true, exactPermitted: true);
+    final phone = FakeNotifications(
+      grantsWhenAsked: true,
+      exactPermitted: true,
+    );
     final started = _start(phone);
     try {
       await started.ready;

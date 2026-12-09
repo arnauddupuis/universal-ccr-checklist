@@ -337,9 +337,7 @@ class ReminderPermissionNotice extends StatelessWidget {
             children: [
               TextButton(
                 key: const Key('reminderPermissionAllow'),
-                onPressed: asking
-                    ? null
-                    : () => unawaited(asks.ask(reminders)),
+                onPressed: asking ? null : () => unawaited(asks.ask(reminders)),
                 child: Text(
                   asking
                       ? texts.reminderPermissionAsking
