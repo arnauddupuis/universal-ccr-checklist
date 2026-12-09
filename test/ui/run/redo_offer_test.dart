@@ -19,8 +19,8 @@
 // from the shipped cell types file (general rule GR3), never written here.
 //
 // TEST FIXTURES, INVENTED: the instants of the clock (the last change of
-// the run plus or minus a second), the name typed, the INVENTED list with no
-// positive check (test/ui/run/run_fixtures.dart), and what
+// the run plus or minus a second), the name and the reading typed, the
+// INVENTED list with no positive check (test/ui/run/run_fixtures.dart), and what
 // real_sidewinder_reads.dart names as invented.
 import 'dart:async';
 
@@ -34,8 +34,11 @@ import 'package:universal_ccr_checklist/navigation/route_arguments.dart';
 import 'package:universal_ccr_checklist/navigation/routes/run_routes.dart';
 import 'package:universal_ccr_checklist/rules/general_rules.dart';
 import 'package:universal_ccr_checklist/rules/redo_offer.dart';
+import 'package:universal_ccr_checklist/ui/run/parts/timed_step_part.dart';
 import 'package:universal_ccr_checklist/ui/run/run_screen.dart';
 
+import '../../data/repositories/runs_repository_support.dart'
+    show RunsFixture, rowOf;
 import '../../rules/support/shipped.dart';
 import '../../support/fake_runs_repository.dart';
 import '../run_closing/closing_fixtures.dart';
@@ -202,6 +205,60 @@ void main() {
     expect(find.byKey(ValueKey('runBox.$_r37')), findsOneWidget);
   });
 
+  testWidgets('decision D61 (h), "running a timer again overwrites its time '
+      'held": the row of the positive check, already PASSED and its timer run '
+      'to its end, is brought into view by "Go to the positive check" with '
+      '"Run again" offered; nothing is saved', (tester) async {
+    // The run read by the REAL repository: R37 passed, its timer started
+    // twice its duration before its end was written (INVENTED instants).
+    final read = (await tester.runAsync(() async {
+      final fx = await RunsFixture.open();
+      final id = await fx.start();
+      final timer = rowOf(await fx.view(id), _r37).timed!.timer as TimedRow;
+      final started = DateTime.utc(2026, 12, 6, 7);
+      final ended = settleTimer(
+        timer,
+        startTimer(timer, TimerRecord.none, started)!,
+        started.add(timer.length * 2),
+      )!;
+      expect(
+        await fx.runs.saveTimer(
+          id,
+          _r37,
+          startedAt: ended.startedAt!,
+          held: ended.held,
+        ),
+        const Saved(),
+      );
+      expect(
+        await fx.runs.saveStepState(id, _r37, AnswerState.passed),
+        const Saved(),
+      );
+      return RunOpened(await fx.view(id));
+    }))!;
+    final passed = read.view;
+    expect(rowOf(passed, _r37).step!.state, AnswerState.passed);
+    expect(rowOf(passed, _r37).timed!.record.held, isNotNull);
+    final h = await start(tester, given: passed);
+    clock = passed.head.lastChangedAt.add(delay);
+    await h.open();
+    await tester.tap(_go);
+    await tester.pumpAndSettle();
+    _whollyInView(tester, _r37);
+    final part = find.byWidgetPredicate(
+      (w) => w is TimedStepPart && w.part.row.key == _r37,
+    );
+    expect(part, findsOneWidget);
+    expect(
+      find.descendant(
+        of: part,
+        matching: find.byKey(const Key('timerRunAgain')),
+      ),
+      findsOneWidget,
+    );
+    expect(runs.calls, isEmpty);
+  });
+
   testWidgets('"Not now": the box goes, nothing is saved, and it is back '
       'when the screen of the run is opened again', (tester) async {
     final h = await start(tester);
@@ -238,6 +295,47 @@ void main() {
     expect(runs.calls, isNotEmpty);
     expect(_box, findsNothing);
   });
+
+  for (final scale in const [1.0, 2.0]) {
+    testWidgets('text at ${(scale * 100).round()}%: a reading typed in the '
+        'worksheet far down the list: the box goes, and the field the diver '
+        'types in does not move on the screen (nothing jumps under his '
+        'finger)', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final h = await start(tester);
+      clock = view.head.lastChangedAt.add(delay);
+      await h.open();
+      expect(_box, findsOneWidget);
+      final sheet = find.byKey(
+        const ValueKey('worksheet:sidewinder.R42:sidewinder.W1'),
+      );
+      final field = find
+          .descendant(of: sheet, matching: find.byType(TextField))
+          .first;
+      await tester.scrollUntilVisible(
+        field,
+        300,
+        scrollable: find
+            .descendant(
+              of: find.byKey(const Key('runList')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(field);
+      await tester.pumpAndSettle();
+      final before = tester.getRect(field);
+      expect(_box, findsOneWidget);
+      await tester.enterText(field, '47');
+      await tester.pump();
+      expect(_box, findsNothing);
+      expect(tester.getRect(field), before);
+      await tester.pumpAndSettle();
+      expect(tester.getRect(field), before);
+    });
+  }
 
   testWidgets('a value typed in the header: the box goes', (tester) async {
     final h = await start(tester);

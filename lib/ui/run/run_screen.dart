@@ -310,14 +310,35 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
   /// The offer goes: a change was made in the checklist.
   void _redoGone() {
     if (_redo == null || !mounted) return;
+    _keepPlaceWithoutTheOffer();
     setState(() => _redo = null);
   }
 
   /// "Not now": the offer goes until the screen is opened again.
-  void _redoNotNow() => setState(() {
-    _redo = null;
-    _redoAnswered = true;
-  });
+  void _redoNotNow() {
+    _keepPlaceWithoutTheOffer();
+    setState(() {
+      _redo = null;
+      _redoAnswered = true;
+    });
+  }
+
+  /// The box of the offer, to measure it before it goes.
+  final GlobalKey _redoBox = GlobalKey(debugLabel: 'redoOffer');
+
+  /// The box of the offer is about to go, and the list to grow upwards by
+  /// its height: the list is scrolled back by that height in the same
+  /// frame, so that what the diver looks at (the field he types in) stays
+  /// where it is on the screen and nothing jumps under his finger.
+  void _keepPlaceWithoutTheOffer() {
+    final height = _redoBox.currentContext?.size?.height;
+    if (height == null || !_scroll.hasClients) return;
+    final position = _scroll.position;
+    final back = position.pixels - height;
+    _scroll.jumpTo(
+      back < position.minScrollExtent ? position.minScrollExtent : back,
+    );
+  }
 
   /// "Go to the positive check": the row [stepKey] is brought into view as
   /// the final confirmation brings a row ([_bringIntoView]), and the offer
@@ -782,18 +803,20 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
           ),
           // Above the list, not in it: in view whatever the row the run
           // reopens at (it reopens where it was left, line 169). At most
-          // half of the height, so that the list keeps the other half; at
-          // the largest text sizes the box scrolls inside it.
+          // two thirds of the height, so that the list keeps a third; at
+          // the largest text sizes (200% on a phone 412 dp wide) its
+          // sentence scrolls inside it, with its scroll bar shown, and its
+          // two buttons stay whole in view.
           if (redo != null)
             ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: constraints.maxHeight / 2),
-              child: SingleChildScrollView(
-                key: const Key('redoOfferScroll'),
-                child: RedoOfferBox(
-                  offer: redo,
-                  onGo: () => _redoGo(redo.stepKey),
-                  onNotNow: _redoNotNow,
-                ),
+              key: _redoBox,
+              constraints: BoxConstraints(
+                maxHeight: constraints.maxHeight * 2 / 3,
+              ),
+              child: RedoOfferBox(
+                offer: redo,
+                onGo: () => _redoGo(redo.stepKey),
+                onNotNow: _redoNotNow,
               ),
             ),
           Expanded(child: list),

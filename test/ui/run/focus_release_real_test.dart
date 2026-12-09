@@ -320,6 +320,13 @@ void main() {
       final reads = await realSidewinderReads(tester);
       view = (reads[RealRunState.ready]! as RunOpened).view;
       await startOnRun(tester, fakeRunsWith(view));
+      // The run of the fixture was last changed longer ago than the delay
+      // of the offer to redo the positive check, on the clock of the phone
+      // (decision D86 (b)): at 200%, its box takes up to half of the screen
+      // and covered the middle of the big button. It is answered "Not
+      // now", so that the list has the screen it had before the offer.
+      await tester.tap(find.byKey(const Key('redoNotNow')));
+      await tester.pumpAndSettle();
       final big = find.byKey(const Key('closingComplete'));
       await tester.ensureVisible(big);
       await tester.pumpAndSettle();

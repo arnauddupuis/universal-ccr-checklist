@@ -11,6 +11,11 @@
 //   slot, on the clock of the cases: each phase of the three timers (R35,
 //   R37, R46) and each state of the worksheet at R11 and R42, by kind, the
 //   first timer scrolled into view.
+// - Wave 1, task B (decision D86 (b)): the SHIPPED Sidewinder list as the
+//   REAL runs repository gives it, opened at the top on the clock of the
+//   cases, later than the last change of the run by the delay of the
+//   general rule GR3 or more: the box of the offer to redo the positive
+//   check above the list.
 // - Task K2 (wave 4): a warning box of each level under the fields of a
 //   number, a text and a cell of a worksheet, on the INVENTED run
 //   (docs/step-7/reviews/m5/wave-2-review-s-a11y.md, "Should" 5).
@@ -23,6 +28,7 @@ import 'package:universal_ccr_checklist/data/format/format_model.dart';
 import 'package:universal_ccr_checklist/data/repositories/runs_repository.dart';
 import 'package:universal_ccr_checklist/navigation/route_arguments.dart';
 import 'package:universal_ccr_checklist/navigation/routes/run_routes.dart';
+import 'package:universal_ccr_checklist/rules/general_rules.dart';
 import 'package:universal_ccr_checklist/startup/application_data.dart';
 import 'package:universal_ccr_checklist/ui/home/home_screen.dart';
 import 'package:universal_ccr_checklist/ui/run/parts/timed_step_part.dart';
@@ -173,6 +179,41 @@ Future<void> Function(WidgetTester) _openReal(
   await _frames(tester);
 };
 
+/// Opens the screen of the real Sidewinder run, timers ready, on the clock
+/// of the cases ([screenCaseNow]), at its top: the clock is later than the
+/// last change of the run by the delay of the offer to redo the positive
+/// check (the view's own, from the shipped cell types file) or more, so the
+/// box of the offer is shown (decision D86 (b)).
+Future<void> _openRealWithTheOffer(WidgetTester tester) async {
+  final reads = await realSidewinderReads(tester);
+  final read = reads[RealRunState.ready]! as RunOpened;
+  final delay = read.view.positiveChecks.first.delay;
+  expect(
+    delay is RuleUsable<RedoDelay> &&
+        !screenCaseNow().isBefore(
+          read.view.head.lastChangedAt.add(delay.value.length),
+        ),
+    isTrue,
+    reason: 'the clock of the cases is past the delay of the offer',
+  );
+  final home = tester.element(find.byType(HomeScreen));
+  final data = home.read<DiverData>() as FixedApplicationData;
+  data.runs_.runs[fixtureRunId] = read;
+  unawaited(
+    Navigator.of(home).push<void>(
+      MaterialPageRoute<void>(
+        builder: (context) => RunRoutes.runScreenOf(
+          context,
+          const RunRoute(fixtureRunId),
+          now: screenCaseNow,
+        ),
+      ),
+    ),
+  );
+  await _frames(tester);
+  expect(find.byKey(const Key('redoOffer')), findsOneWidget);
+}
+
 /// The data of a real case: the fake runs repository, which the case fills
 /// with the view the real repository gave.
 RunCaseData _realData() => RunCaseData(FakeRunsRepository());
@@ -223,6 +264,15 @@ final List<ScreenCase> runCases = [
       ),
     ),
     open: _open,
+  ),
+  ScreenCase(
+    name:
+        'the real Sidewinder run opened after the delay of the offer to redo '
+        'the positive check: the box of the offer above the list (decision '
+        'D86 (b))',
+    screen: RunScreen,
+    data: _realData,
+    open: _openRealWithTheOffer,
   ),
   ScreenCase(
     name:
