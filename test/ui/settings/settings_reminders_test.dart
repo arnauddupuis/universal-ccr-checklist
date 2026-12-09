@@ -371,7 +371,12 @@ void main() {
       tester.platformDispatcher.textScaleFactorTestValue = scale;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await _open(tester, FakeCellReminders(initial: _waiting));
-      final button = tester.getRect(_allow);
+      // The drawn outline: the Material of the button, inside the margin
+      // that Material adds around a small button to make a touch target.
+      Rect outline(Finder button) => tester.getRect(
+        find.descendant(of: button, matching: find.byType(Material)).first,
+      );
+      final button = outline(_allow);
       final text = tester.getRect(
         find.descendant(of: _allow, matching: find.byType(Text)),
       );
@@ -391,7 +396,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      final wide = tester.getRect(
+      final wide = outline(
         find.descendant(
           of: find.byKey(const Key('wide')),
           matching: find.byType(OutlinedButton),
