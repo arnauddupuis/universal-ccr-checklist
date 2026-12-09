@@ -2765,5 +2765,21 @@
   "closingCancelledNotice": "Lista kontrolna została anulowana i nie jest zapisywana.",
   "@closingCancelledNotice": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "redoOffer": "Ta lista kontrolna została ostatnio zmieniona {delay} temu lub dawniej. Wcześniejsze zaznaczenia pozostają bez zmian. Test pozytywny można wykonać ponownie.",
+  "@redoOffer": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "redoGoToCheck": "Przejdź do testu pozytywnego",
+  "@redoGoToCheck": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "redoNotNow": "Nie teraz",
+  "@redoNotNow": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "redoHours": "{number} godz.",
+  "@redoHours": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   }
 }

@@ -2765,5 +2765,21 @@
   "closingCancelledNotice": "La lista de comprobación está cancelada y no se registra.",
   "@closingCancelledNotice": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "redoOffer": "Esta lista se modificó por última vez hace {delay} o más. Las marcas anteriores se quedan como están. La prueba positiva se puede volver a hacer.",
+  "@redoOffer": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "redoGoToCheck": "Ir a la prueba positiva",
+  "@redoGoToCheck": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "redoNotNow": "Ahora no",
+  "@redoNotNow": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "redoHours": "{number} h",
+  "@redoHours": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   }
 }

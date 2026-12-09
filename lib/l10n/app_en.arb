@@ -3511,5 +3511,31 @@
   "closingCancelledNotice": "The checklist is cancelled and is not recorded.",
   "@closingCancelledNotice": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (b). The one line of a short notice on the home screen, shown after a cancel, which goes away by itself (decision D76 (d); docs/step-7/trip-device-pictures.md, point 11: the home screen appeared with nothing that said what had happened). REQUIREMENTS.md, line 168: \"a cancelled checklist is not recorded, and so it is not in the statistics.\""
+  },
+  "redoOffer": "This checklist was last changed {delay} ago or more. The earlier ticks stay as they are. The positive check can be done again.",
+  "@redoOffer": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b), a behaviour of the application. Decision D86 (b): the one sentence of the box at the top of the run screen when the run is opened, or the application comes back to the front, and the last change made in the checklist is the delay of the general rule GR3 ago or more (plan, P29: \"The 6 hours of the offer to redo the positive check count from the last change made in the checklist.\"). REQUIREMENTS.md, line 169: \"When a checklist is reopened after a long pause, the earlier ticks stay as they are, and it reopens where it was left. We can offer to redo the positive check (the negative one is going to be false, because the unit is still full of oxygen). The offer appears after 6 hours by default (or else we might bug the cave divers, who often have a long walk to their dive site), on every checklist that has a positive check.\" It says only that: when the checklist was last changed, that the earlier ticks stay as they are, and that the positive check can be done again; no reason of its own, and nothing about the negative check. {delay}: the delay of the rule, read from the run's own cell types file, with its unit (redoHours, timerMinutes or timerSeconds), never a number of the code. Above the buttons redoGoToCheck and redoNotNow.",
+    "placeholders": {
+      "delay": {
+        "type": "String"
+      }
+    }
+  },
+  "redoGoToCheck": "Go to the positive check",
+  "@redoGoToCheck": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Decision D86 (b): the first button of the box redoOffer; it brings the row of the positive check into view (the first such row of the list), and changes nothing in the checklist. REQUIREMENTS.md, line 169: \"When a checklist is reopened after a long pause, the earlier ticks stay as they are, and it reopens where it was left. We can offer to redo the positive check (the negative one is going to be false, because the unit is still full of oxygen). The offer appears after 6 hours by default (or else we might bug the cave divers, who often have a long walk to their dive site), on every checklist that has a positive check.\""
+  },
+  "redoNotNow": "Not now",
+  "@redoNotNow": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Decision D86 (b): the second button of the box redoOffer; the box goes until the screen of this checklist is opened again, and nothing in the checklist changes."
+  },
+  "redoHours": "{number} h",
+  "@redoHours": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A delay of the file in hours, inside redoOffer (the general rule GR3 of the cell types file, whose unit is h); {number} is the number of the file with the decimal mark of the phone's region, as in timerMinutes and timerSeconds.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
   }
 }

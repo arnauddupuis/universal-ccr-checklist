@@ -2765,5 +2765,21 @@
   "closingCancelledNotice": "Die Checkliste ist verworfen und wird nicht gespeichert.",
   "@closingCancelledNotice": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "redoOffer": "Diese Checkliste wurde zuletzt vor {delay} oder mehr geändert. Die bisherigen Häkchen bleiben, wie sie sind. Der Positivtest kann erneut gemacht werden.",
+  "@redoOffer": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "redoGoToCheck": "Zum Positivtest",
+  "@redoGoToCheck": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "redoNotNow": "Nicht jetzt",
+  "@redoNotNow": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "redoHours": "{number} Std.",
+  "@redoHours": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   }
 }

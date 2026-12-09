@@ -9,6 +9,7 @@ import '../../core/time/clock.dart';
 import '../../data/repositories/runs_repository.dart';
 import '../../l10n/app_localizations.dart';
 import '../../platform/screen_awake/screen_awake.dart';
+import '../../rules/redo_offer.dart' show redoOfferAt;
 import '../common/decimal_mark.dart';
 import '../common/localized_text.dart';
 import '../common/reading_body.dart';
@@ -18,6 +19,7 @@ import '../common/timer_alerts.dart';
 import '../run_closing/complete_button.dart';
 import '../run_closing/run_closing_menu.dart';
 import 'parts/part_texts.dart' show durationWords;
+import 'redo_offer_box.dart';
 import 'run_fields.dart';
 import 'run_join.dart';
 import 'run_places.dart';
@@ -61,6 +63,16 @@ import 'run_write_queue.dart';
 ///   top and taken off is not a return, and settles nothing. Before a
 ///   closing, the writes end and the timers still running are stopped
 ///   ([RunTimersJoin.beforeClosing]).
+/// - The offer to redo the positive check (decision D86 (b); REQUIREMENTS.md,
+///   line 169): when the screen opens on a run in progress, and when the
+///   application comes back to the front with it shown, the rule
+///   (`redoOfferAt`) is asked with the clock of the timers ([now]), never
+///   while the screen simply stays open; an offer made is ONE box above the
+///   list ([RedoOfferBox]), in view whatever the row the run reopens at. It
+///   goes at "Not now" and at "Go to the positive check" (which brings the
+///   row into view) until the screen of the run is opened again, and as
+///   soon as a change is made in the checklist. Neither it nor its buttons
+///   change anything.
 /// - ONE screen per run: [ShownRunScreens] lets `RunRoutes.openRun` bring
 ///   this screen back on top, with the row asked in view, in place of a
 ///   second screen with a second queue (decision D65 (d)).
@@ -192,6 +204,24 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
   /// them again.
   bool _away = false;
 
+  /// The offer to redo the positive check that is shown, or null.
+  RedoOffer? _redo;
+
+  /// When an offer is shown: the start of each timer in the view it was
+  /// made on. A view whose timers started at other instants holds a timer
+  /// started since: a change made in the checklist (a timer is saved by
+  /// its part, not through [_changed]). A timer written at its end keeps
+  /// its start, and is no change of the diver.
+  Map<String, DateTime?> _redoTimers = const {};
+
+  /// Whether the rule was asked on the first read of the run.
+  bool _redoAsked = false;
+
+  /// Whether the diver answered the offer ("Not now", or "Go to the
+  /// positive check"): no offer until the screen of the run is opened
+  /// again.
+  bool _redoAnswered = false;
+
   @override
   void initState() {
     super.initState();
@@ -230,6 +260,15 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
     _applyAwake();
     switch (_model.state) {
       case ScreenReady(data: RunOpened(:final view)):
+        if (!_redoAsked) {
+          // The opening: asked BEFORE the timers are settled, on the run as
+          // it was left.
+          _redoAsked = true;
+          _askRedo(view);
+        } else if (_redo != null &&
+            !_sameStarts(_timerStarts(view), _redoTimers)) {
+          _redo = null;
+        }
         if (!_settledOnOpen) {
           _settledOnOpen = true;
           unawaited(_settle(view));
@@ -241,6 +280,54 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
       case _:
     }
     if (_closed(_model.state)) _forgetPlace();
+  }
+
+  /// Asks the rule of the offer to redo the positive check on [view], at the
+  /// instant of the clock of the timers (decision D86 (b)): the opening and
+  /// each return of the application to the front, never otherwise. No
+  /// offer once the diver answered one on this screen.
+  void _askRedo(RunView view) {
+    if (_redoAnswered) return;
+    _redo = redoOfferAt(
+      inProgress: view.head.state == RunState.inProgress,
+      lastChangedAt: view.head.lastChangedAt,
+      checks: view.positiveChecks,
+      now: widget.now(),
+    );
+    _redoTimers = _timerStarts(view);
+  }
+
+  /// The start of each timer of [view], by step.
+  static Map<String, DateTime?> _timerStarts(RunView view) => {
+    for (final timer in view.stepTimers)
+      timer.stepKey: timer.record.startedAt?.toUtc(),
+  };
+
+  static bool _sameStarts(Map<String, DateTime?> a, Map<String, DateTime?> b) =>
+      a.length == b.length &&
+      a.entries.every((e) => b.containsKey(e.key) && b[e.key] == e.value);
+
+  /// The offer goes: a change was made in the checklist.
+  void _redoGone() {
+    if (_redo == null || !mounted) return;
+    setState(() => _redo = null);
+  }
+
+  /// "Not now": the offer goes until the screen is opened again.
+  void _redoNotNow() => setState(() {
+    _redo = null;
+    _redoAnswered = true;
+  });
+
+  /// "Go to the positive check": the row [stepKey] is brought into view as
+  /// the final confirmation brings a row ([_bringIntoView]), and the offer
+  /// goes until the screen is opened again. Nothing is saved.
+  void _redoGo(String stepKey) {
+    setState(() {
+      _redo = null;
+      _redoAnswered = true;
+    });
+    _bringIntoView(stepKey);
   }
 
   /// Whether [state] shows the run closed (completed or aborted).
@@ -431,6 +518,13 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
       case AppLifecycleState.resumed when _away:
         // The return of the application to the front: once per return.
         _away = false;
+        // The offer to redo the positive check is asked again, on the run
+        // as the screen shows it, before its timers are settled.
+        if (_redoAsked) {
+          if (_model.state case ScreenReady(data: RunOpened(:final view))) {
+            setState(() => _askRedo(view));
+          }
+        }
         if (_settledOnOpen) unawaited(_settleAgain());
       case AppLifecycleState.resumed || AppLifecycleState.inactive:
     }
@@ -458,7 +552,10 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
     unawaited(wanted ? widget.awake.keepOn() : widget.awake.release());
   }
 
-  void _changed(String rowKey) => unawaited(_places.keep(widget.runId, rowKey));
+  void _changed(String rowKey) {
+    _redoGone();
+    unawaited(_places.keep(widget.runId, rowKey));
+  }
 
   @override
   void dispose() {
@@ -671,18 +768,37 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
         ],
       ),
     );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 8, 0),
-          child: Align(
-            alignment: AlignmentDirectional.centerEnd,
-            child: RunProgress(view: view),
+    final redo = inProgress ? _redo : null;
+    return LayoutBuilder(
+      builder: (context, constraints) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 8, 0),
+            child: Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: RunProgress(view: view),
+            ),
           ),
-        ),
-        Expanded(child: list),
-      ],
+          // Above the list, not in it: in view whatever the row the run
+          // reopens at (it reopens where it was left, line 169). At most
+          // half of the height, so that the list keeps the other half; at
+          // the largest text sizes the box scrolls inside it.
+          if (redo != null)
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: constraints.maxHeight / 2),
+              child: SingleChildScrollView(
+                key: const Key('redoOfferScroll'),
+                child: RedoOfferBox(
+                  offer: redo,
+                  onGo: () => _redoGo(redo.stepKey),
+                  onNotNow: _redoNotNow,
+                ),
+              ),
+            ),
+          Expanded(child: list),
+        ],
+      ),
     );
   }
 }
