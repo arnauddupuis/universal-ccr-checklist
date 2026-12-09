@@ -70,8 +70,8 @@ List<String> _block(String code) {
   return _sheet.skip(at + 1).takeWhile((l) => !l.startsWith('#')).toList();
 }
 
-/// Whether the block of [code] on the sheet says "- Place: moved" with an
-/// origin "ANSWER Q<n>": its place was moved by an answer of Arnaud.
+/// Whether the block of [code] on the sheet says `- Place: moved` with an
+/// origin `ANSWER Q<n>`: its place was moved by an answer of Arnaud.
 bool _movedByAnswer(String code) {
   final lines = _block(code);
   final at = lines.indexOf('- Place: moved');
