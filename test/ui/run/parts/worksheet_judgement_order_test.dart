@@ -1,16 +1,19 @@
 // The boxes of a line of the worksheet (lib/ui/run/parts/worksheet_part.dart,
 // `_judgements`): in which order they are drawn, and which wait while the
-// field of the line has the focus (decisions D80 (a) and D83 (a) to (c)).
+// field of the line has the focus (decisions D80 (a), D83 (b) and (c), and
+// D84, which replaces D83 (a)).
 //
-// - The boxes are drawn IN THE ORDER THE VIEW GIVES THEM: the order of the
-//   slots of the line, and within a slot the order of its judgements, in a
-//   run and in a record (decision D83 (a); the round K8 had drawn what is
-//   said about the cell first).
+// - The boxes are drawn THE MOST SERIOUS FIRST: by level over all the slots
+//   of the line, critical, warning, info, then the neutral boxes; a warning
+//   "at least" its level at that level; within a level, in the order the
+//   view gives them (the slots in the order of the columns, then the
+//   judgements of a slot in their order), in a run and in a record
+//   (decision D84).
 // - While the field of a slot has the focus, a judgement of that slot that
 //   is NOT about the cell waits until the focus leaves (rule R3.18 of
 //   docs/step-5/research/uiux.md: "A range check runs when the field loses
 //   focus or the keyboard's "done" key is pressed, not at each keystroke.");
-//   what is said about the cell stays (decision D80 (a)). Nothing is moved.
+//   what is said about the cell stays (decision D80 (a)).
 //
 // The worksheet W1 of the shipped Sidewinder list at its row R11 (the
 // readings in air), built as the runs repository builds it
@@ -31,6 +34,8 @@ import 'package:universal_ccr_checklist/ui/common/write_outcome.dart';
 import 'package:universal_ccr_checklist/ui/run/parts/worksheet_part.dart';
 import 'package:universal_ccr_checklist/ui/run/run_fields.dart';
 import 'package:universal_ccr_checklist/ui/run/run_row_parts.dart';
+import 'package:universal_ccr_checklist/ui/run/run_texts.dart'
+    show notJudgedText, whyText;
 
 import '../../../support/fake_runs_repository.dart';
 import '../run_fixtures.dart' show fixtureWarning;
@@ -44,6 +49,12 @@ final cell25 = quoteOf(
   'empty."',
 );
 
+// FIELD-05, REQUIREMENTS.md line 89.
+final field05 = quoteOf(
+  'L89: "there are three levels, info (in blue for example), warning (in '
+  'orange) and critical warning (in red)."',
+);
+
 // LIN-10, REQUIREMENTS.md line 124.
 final lin10 = quoteOf(
   'L124: "I wouldn\'t dive with a number below 75%: it is a critical '
@@ -53,6 +64,7 @@ final lin10 = quoteOf(
 const _w1 = 'sidewinder.W1';
 const _r11 = 'sidewinder.R11';
 const _c1 = 'sidewinder.C1';
+const _c3 = 'sidewinder.C3';
 
 /// TEST FIXTURE, INVENTED: a reading in air of cell 1, so that its slot
 /// holds a value.
@@ -92,6 +104,20 @@ final RunJudgementView _typeUnknown = RunNotJudged(
     why: const Because(NotJudgedReason.cellTypeUnknown),
   ),
 );
+
+/// TEST FIXTURES, INVENTED, for a line that mixes every level over two
+/// slots (decision D84): each with a cause whose sentence is its own, so
+/// that each box is told from the others by its text.
+WarningCause get _causeOfCriticalA => WarningCause.failedStep;
+WarningCause get _causeOfCriticalB => WarningCause.solidStateReadsZero;
+WarningCause get _causeOfWarning => WarningCause.answersRule;
+WarningCause get _causeOfAtLeast => WarningCause.timedTestStopped;
+const Why _higherIf = WaitsFor('fixture.Q');
+const Why _neutralWhy = Because(NotJudgedReason.noCell);
+
+/// TEST FIXTURE, INVENTED: a warning at [level] for [cause].
+RunJudgementView _at(WarningLevel level, WarningCause cause) =>
+    RunWarningAt(fixtureWarning(level, stepKey: _r11, cause: cause));
 
 /// [sheet] with the slot of [column] at [position] carrying [judgements]
 /// in that order, everything else as it was.
@@ -245,21 +271,23 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('decision D83 (a): the boxes are drawn in the order the view '
-      'gives them, in a run and in a record: an info about the cell that the '
-      'view puts first stays first', (tester) async {
+  testWidgets('decision D84: the boxes are drawn the most serious first: '
+      'an info about the cell that the view puts first on the slot is drawn '
+      'BELOW the critical warning of the value (LIN-10, "$lin10")', (
+    tester,
+  ) async {
     await show(tester, sheetWith([_cellInfo, _valueWarning]));
     final drawn = boxes(tester);
     expect(drawn, hasLength(2));
-    expect(drawn[0], _infoText);
-    expect(_isCritical(drawn[1]), isTrue, reason: drawn[1]);
+    expect(_isCritical(drawn[0]), isTrue, reason: drawn[0]);
+    expect(drawn[1], _infoText);
   });
 
   for (final readOnly in const [false, true]) {
     final where = readOnly ? 'in a record' : 'in a run';
-    testWidgets('decision D83 (a), $where: LIN-10, "$lin10": the critical '
-        'warning of the value, put first on the slot by the view, is drawn '
-        'above the info about the cell (CELL-25, "$cell25")', (tester) async {
+    testWidgets('decision D84, $where: LIN-10, "$lin10": the critical '
+        'warning of the value is drawn above the info about the cell '
+        '(CELL-25, "$cell25")', (tester) async {
       await show(
         tester,
         sheetWith([_valueWarning, _cellInfo]),
@@ -272,13 +300,62 @@ void main() {
     });
   }
 
+  testWidgets('decision D84: a line that carries, in a mixed order over two '
+      'slots (air, then oxygen), a warning, an info, two critical warnings, '
+      'a warning "at least" and a box not judged is drawn critical, '
+      'critical (in the order of the view), the warnings (the "at least" at '
+      'its level, in the order of the view), the info, the neutral box last '
+      '(FIELD-05, "$field05"; LIN-10, "$lin10")', (tester) async {
+    final onAir = [
+      _at(WarningLevel.warning, _causeOfWarning),
+      _cellInfo,
+      _at(WarningLevel.critical, _causeOfCriticalA),
+    ];
+    final onOxygen = [
+      RunWarningAtLeast(
+        fixtureWarning(
+          WarningLevel.warning,
+          stepKey: _r11,
+          cause: _causeOfAtLeast,
+        ),
+        mayBeHigher: const [_higherIf],
+      ),
+      RunNotJudged(
+        NotJudged(
+          place: const RunPlace(stepKey: _r11),
+          what: null,
+          why: _neutralWhy,
+        ),
+      ),
+      _at(WarningLevel.critical, _causeOfCriticalB),
+    ];
+    final sheet = _withJudgements(sheetWith(onAir), _c3, 1, onOxygen);
+    final expected = [
+      en.warningLine(en.warningLevelCritical, en.runWarningFailedStep),
+      en.warningLine(en.warningLevelCritical, en.runWarningSolidStateZero),
+      en.warningLine(en.warningLevelWarning, en.runWarningAnswersRule),
+      en.runWarningAtLeast(
+        en.warningLevelWarning,
+        whyText(en, _higherIf),
+        en.runWarningTimedTestStopped,
+      ),
+      _infoText,
+      notJudgedText(en, _neutralWhy),
+    ];
+    for (final readOnly in const [false, true]) {
+      await show(tester, sheet, readOnly: readOnly);
+      expect(boxes(tester), expected, reason: 'read only: $readOnly');
+    }
+  });
+
   testWidgets('decision D83 (b): what cannot be judged for a cell type '
       'unknown, on the slot of the field, waits while the field has the '
       'focus, like a judgement of the value', (tester) async {
     await show(tester, sheetWith([_typeUnknown, _cellInfo]));
     final before = boxes(tester);
     expect(before, hasLength(2));
-    expect(before[1], _infoText);
+    // Decision D84: the info above the neutral box.
+    expect(before[0], _infoText);
     await tester.tap(field());
     await tester.pump();
     expect(boxes(tester), [_infoText]);
