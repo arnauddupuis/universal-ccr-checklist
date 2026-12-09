@@ -28,26 +28,32 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:universal_ccr_checklist/core/dates/calendar_date.dart';
+import 'package:universal_ccr_checklist/core/dates/clock_time.dart';
 import 'package:universal_ccr_checklist/core/errors/error_handlers.dart';
 import 'package:universal_ccr_checklist/data/db/local_database.dart' as db;
 import 'package:universal_ccr_checklist/data/db/manufacture_date.dart';
 import 'package:universal_ccr_checklist/data/format/format_model.dart';
+import 'package:universal_ccr_checklist/data/repositories/runs_repository.dart'
+    show RunStarted;
 import 'package:universal_ccr_checklist/data/seeding/shipped_content.dart';
 import 'package:universal_ccr_checklist/l10n/app_localizations.dart';
 import 'package:universal_ccr_checklist/navigation/app_navigation.dart';
+import 'package:universal_ccr_checklist/navigation/routes/run_routes.dart';
 import 'package:universal_ccr_checklist/platform/notifications/fake_notifications.dart';
 import 'package:universal_ccr_checklist/startup/log_directory.dart';
 import 'package:universal_ccr_checklist/startup/start_up.dart';
 import 'package:universal_ccr_checklist/ui/common/cell_reminders.dart';
+import 'package:universal_ccr_checklist/ui/common/notice_box.dart';
 import 'package:universal_ccr_checklist/ui/common/timer_alerts.dart';
 import 'package:universal_ccr_checklist/ui/disclaimer/disclaimer_gate.dart';
 import 'package:universal_ccr_checklist/ui/home/home_screen.dart';
+import 'package:universal_ccr_checklist/ui/run/run_screen.dart';
 import 'package:universal_ccr_checklist/ui/units/unit_screen.dart';
 
 import '../data/seeding/support.dart' show GivenShippedFiles;
 import '../support/app_fixtures.dart';
 import 'application_data_test.dart' show TemporaryDatabaseLocation;
-import 'start_up_data_test.dart' show settleOnData;
+import 'start_up_data_test.dart' show runScreenRead, settleOnData;
 
 final AppLocalizations _en = lookupAppLocalizations(const Locale('en'));
 
@@ -405,6 +411,110 @@ void main() {
       expect(phone.timesAsked, 1);
       expect(alerts.reach.value, TimerAlertReach.alertsWhenLocked);
       expect(_notice, findsNothing);
+    } finally {
+      await _stop(tester, started);
+    }
+  });
+
+  testWidgets('decision D80 (g), round-k7-review.md "Should" 5: the other way '
+      'on the run screen itself: a run on a timed step of the shipped '
+      'Sidewinder list says that the notifications are not allowed; once '
+      'they are allowed from the notice of a unit, the same run, opened '
+      'again, no longer says it', (tester) async {
+    _tallView(tester);
+    final phone = FakeNotifications(
+      grantsWhenAsked: true,
+      exactPermitted: true,
+    );
+    final started = _start(phone);
+    try {
+      await started.ready;
+      await settleOnData(
+        tester,
+        until: () =>
+            started.reminders.lastReport != null &&
+            find.byType(CircularProgressIndicator).evaluate().isEmpty,
+      );
+      // TEST FIXTURES, INVENTED: the cells, installed today, one at each
+      // position of the model, so that a run starts.
+      final today = CalendarDate.fromDateTime(DateTime.now());
+      late int unit;
+      late int runId;
+      await _settled(tester, () async {
+        final model = (await (await started.data.catalogue()).shippedModels())
+            .singleWhere((m) => m.modelKey == 'sidewinder');
+        unit = await _unitWithCells(
+          started,
+          cells: model.cellsByDefault!,
+          installed: today,
+        );
+        final runs = await started.data.runs();
+        final list = (await runs.startableLists(unit)).first;
+        final start = await runs.start(
+          unitId: unit,
+          definitionId: list.definitionId,
+          date: today,
+          time: ClockTime.fromDateTime(DateTime.now()),
+        );
+        runId = (start as RunStarted).runId;
+      });
+      await settleOnData(
+        tester,
+        until: () => started.reminders.status.value.wantsPermission,
+      );
+
+      /// Opens the run, on its first timed step, and waits until it is read.
+      Future<void> openRun() async {
+        unawaited(
+          RunRoutes.openRun(
+            tester.element(find.byType(HomeScreen, skipOffstage: false)),
+            runId,
+          ),
+        );
+        await settleOnData(tester, until: runScreenRead);
+        final reach = find.byKey(const Key('timerReach'), skipOffstage: false);
+        expect(reach, findsWidgets);
+        await tester.ensureVisible(reach.first);
+        await tester.pumpAndSettle();
+      }
+
+      String reachText() {
+        final box = find.byKey(const Key('timerReach')).first;
+        return switch (tester.widget(box)) {
+          NoticeBox(:final text) => text,
+          Text(:final data) => data!,
+          final other => fail('$other'),
+        };
+      }
+
+      await openRun();
+      expect(reachText(), _en.timerReachNotificationsRefused);
+      await tester.pageBack();
+      await settleOnData(
+        tester,
+        until: () => find.byType(RunScreen).evaluate().isEmpty,
+      );
+
+      await _openUnit(tester, unit);
+      await tester.tap(find.byKey(const Key('reminderPermissionAllow')));
+      await tester.pump();
+      await settleOnData(
+        tester,
+        until: () =>
+            started.reminders.status.value.permission ==
+            ReminderPermission.permitted,
+      );
+      expect(phone.timesAsked, 1);
+      await tester.pageBack();
+      await settleOnData(
+        tester,
+        until: () => find.byType(UnitScreen).evaluate().isEmpty,
+      );
+
+      await openRun();
+      expect(reachText(), isNot(_en.timerReachNotificationsRefused));
+      expect(find.text(_en.timerReachNotificationsRefused), findsNothing);
+      expect(reachText(), _en.timerReachAlertsWhenLocked);
     } finally {
       await _stop(tester, started);
     }
