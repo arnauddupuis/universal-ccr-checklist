@@ -1317,13 +1317,14 @@ void _pluginTests() {
         '${day.day.toString().padLeft(2, '0')}';
 
     test(
-      'start() initialises the plugin with the icon of the application',
+      'start() initialises the plugin with the small icon of the '
+      'notifications (decision D78 (g))',
       () async {
         final side = _AndroidSide();
         final n = side.build(now: DateTime.now);
         await n.start();
         expect(side.lastCall('initialize'), {
-          'defaultIcon': '@mipmap/ic_launcher',
+          'defaultIcon': '@drawable/ic_notification',
         });
         expect(await (n as PluginNotifications).timeZoneName(), 'Europe/Paris');
       },
