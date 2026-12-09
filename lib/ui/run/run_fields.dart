@@ -104,11 +104,19 @@ String troubleText(AppLocalizations texts, RunSaveTrouble trouble) =>
 /// (d)): "Required" alone stays for a value of a mandatory step, of a step
 /// whose tick is not decided, of an optional step that is passed, and of a
 /// row with no tick (a header; [step] null).
-String requirementText(
+///
+/// Said only while the value is missing (decision D76 (b)): a field that
+/// [holdsValue] (a number, a text) says nothing of its requirement, neither
+/// drawn nor read, and null is returned; the words come back when the field
+/// is emptied. A text that is not yet a number is not a value: the number
+/// field keeps its requirement, and its own line "not a number yet".
+String? requirementText(
   AppLocalizations texts,
   Decided<bool> required, {
   RunStepView? step,
+  bool holdsValue = false,
 }) => switch (required) {
+  _ when holdsValue => null,
   Known(value: true)
       when step != null &&
           step.tick == const Known<Tick>(Tick.optional) &&
@@ -463,6 +471,16 @@ class _RunNumberFieldState extends State<RunNumberField> {
     final unit = unitText(texts, widget.spec.unit);
     final unitNotDecided = widget.spec.unit is RunUnitNotDecided;
     final focused = _focus.hasFocus;
+    // What the field shows is saved at each change (`_changed`): a number
+    // in it is the value, and the requirement is no longer said (decision
+    // D76 (b)); a text that is not a number yet is not a value.
+    final requirement = requirementText(
+      texts,
+      widget.spec.required,
+      step: widget.step,
+      holdsValue:
+          _controller.text.isNotEmpty && _parse(_controller.text).value != null,
+    );
     final typedNotANumber =
         _controller.text.isNotEmpty && !_parse(_controller.text).isAccepted;
     final trouble = _trouble;
@@ -485,11 +503,7 @@ class _RunNumberFieldState extends State<RunNumberField> {
         DateFieldMessage.neutralTheme(
           context,
           child: DateFieldMessage.readWithField(
-            name: [
-              widget.spokenName,
-              ?unit,
-              requirementText(texts, widget.spec.required, step: widget.step),
-            ].join(', '),
+            name: [widget.spokenName, ?unit, ?requirement].join(', '),
             message: messages.isEmpty ? null : messages.join(' '),
             field: TextField(
               controller: _controller,
@@ -521,15 +535,13 @@ class _RunNumberFieldState extends State<RunNumberField> {
         if (unitNotDecided && unit != null)
           ExcludeSemantics(child: RunMessage(unit)),
         if (settingNotChosen) const RunOpenSettings(),
-        ExcludeSemantics(
-          child: Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text(
-              requirementText(texts, widget.spec.required, step: widget.step),
-              style: style,
+        if (requirement != null)
+          ExcludeSemantics(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(requirement, style: style),
             ),
           ),
-        ),
         for (final message in messages)
           ExcludeSemantics(child: RunMessage(message)),
         if (!focused && !widget.bare)
@@ -554,6 +566,7 @@ class RunTextField extends StatefulWidget {
     required this.readOnly,
     required this.save,
     this.requirement,
+    this.step,
     this.missing = false,
     this.judgements = const [],
     this.multiline = false,
@@ -574,8 +587,14 @@ class RunTextField extends StatefulWidget {
   /// Saves the text as typed.
   final RunFieldSave<String> save;
 
-  /// Whether it is required, in words; null to say nothing.
-  final String? requirement;
+  /// Whether it is required, as the sheet says; null to say nothing. Its
+  /// words are those of [requirementText], said only while the field holds
+  /// no text (decision D76 (b)).
+  final Decided<bool>? requirement;
+
+  /// The tick and the state of the step of the row of the field, or null
+  /// for a row with no tick ([requirementText]).
+  final RunStepView? step;
 
   /// Whether the view says that it stops a completion.
   final bool missing;
@@ -680,7 +699,18 @@ class _RunTextFieldState extends State<RunTextField> {
     }
     final focused = _focus.hasFocus;
     final trouble = _trouble;
-    final requirement = widget.requirement;
+    // What the field shows is saved at each change (`_changed`). A text of
+    // spaces only is missing, as the rules count it (lib/rules/
+    // completion.dart, `_hasText`).
+    final required = widget.requirement;
+    final requirement = required == null
+        ? null
+        : requirementText(
+            texts,
+            required,
+            step: widget.step,
+            holdsValue: _controller.text.trim().isNotEmpty,
+          );
     final messages = [
       if (trouble != null) troubleText(texts, trouble),
       if (!focused && widget.missing) texts.runMissing,

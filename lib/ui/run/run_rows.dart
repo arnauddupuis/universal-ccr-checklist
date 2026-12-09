@@ -642,10 +642,9 @@ class _HeaderRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final texts = AppLocalizations.of(context);
     final view = rows.view;
     final label = rowText(context, view, row);
-    Widget text(RunText field, String? stored, {String? requirement}) =>
+    Widget text(RunText field, String? stored, {Decided<bool>? requirement}) =>
         RunTextField(
           stored: stored,
           label: label,
@@ -662,12 +661,12 @@ class _HeaderRow extends StatelessWidget {
       HeaderField.location => text(
         RunText.location,
         view.location,
-        requirement: texts.runOptional,
+        requirement: const Known(false),
       ),
       HeaderField.buddy => text(
         RunText.buddy,
         view.buddy,
-        requirement: texts.runOptional,
+        requirement: const Known(false),
       ),
       HeaderField.date => RunDateTime(rows: rows, row: row, label: label),
       HeaderField.other || null => null,
@@ -946,11 +945,8 @@ class RunValue extends StatelessWidget {
           label: shownLabel,
           spokenName: spoken,
           readOnly: rows.readOnly,
-          requirement: requirementText(
-            texts,
-            value.spec.required,
-            step: row.step,
-          ),
+          requirement: value.spec.required,
+          step: row.step,
           missing: slot.blocksCompletion,
           judgements: slot.judgements,
           save: (text) => rows.save(
