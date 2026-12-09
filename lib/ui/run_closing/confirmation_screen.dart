@@ -38,7 +38,10 @@ import 'completed_screen.dart' show ClosingLines;
 /// target that opens the run at its row; the warnings that the completion
 /// would record, as the view gives them, each counted once (decision D65
 /// (i)); the failed steps; the skipped steps, which include the optional
-/// steps left unanswered (`RunView.skippedAtCompletion`); a line that says
+/// steps left unanswered (`RunView.skippedAtCompletion`) once nothing stops
+/// the completion, and while something does, the steps marked as skipped
+/// with a line that says when the others will be listed (decision D73
+/// (f)); a line that says
 /// that once completed it can no longer be changed; then the buttons:
 /// normally the big button (TX4), then "Aborted / Do not dive" (TX7); with a
 /// critical warning, TX7 first and prominent, the big button second, not
@@ -253,52 +256,57 @@ class _RunConfirmationScreenState extends State<RunConfirmationScreen>
           title: texts.closingConfirmTitle,
           titleKey: const Key('closingConfirmTitle'),
         ),
-        body: _completed
-            ? ClosingLines(runId: widget.runId, unitId: _unitOf(state))
-            : switch (state) {
-                ScreenGone() => _Ended(
-                  text: texts.closingGone,
-                  button: texts.closingGoHome,
-                  onPressed: () =>
-                      RunClosingRoutes.toHome(Navigator.of(context)),
-                ),
-                _ => ReadingBody<RunRead>(
-                  state: state,
-                  loading: texts.closingLoading,
-                  readFailed: texts.closingReadFailed,
-                  onRetry: () => unawaited(_model.retry()),
-                  ready: (context, read) => switch (read) {
-                    RunOpened(:final view)
-                        when view.head.state == RunState.inProgress =>
-                      _ConfirmationList(
-                        view: view,
-                        completing: _completing,
-                        refused: _refused,
-                        notJudged: _notJudged,
-                        notSaved: _notSaved,
-                        onComplete: () => unawaited(_complete()),
-                        onAbort: () => _abort(view.head),
-                        onRow: _openRow,
+        // The list ends above the navigation bar of the system (the
+        // application is drawn edge to edge): its last element is whole above
+        // it (decision D72 (d)).
+        body: SafeArea(
+          child: _completed
+              ? ClosingLines(runId: widget.runId, unitId: _unitOf(state))
+              : switch (state) {
+                  ScreenGone() => _Ended(
+                    text: texts.closingGone,
+                    button: texts.closingGoHome,
+                    onPressed: () =>
+                        RunClosingRoutes.toHome(Navigator.of(context)),
+                  ),
+                  _ => ReadingBody<RunRead>(
+                    state: state,
+                    loading: texts.closingLoading,
+                    readFailed: texts.closingReadFailed,
+                    onRetry: () => unawaited(_model.retry()),
+                    ready: (context, read) => switch (read) {
+                      RunOpened(:final view)
+                          when view.head.state == RunState.inProgress =>
+                        _ConfirmationList(
+                          view: view,
+                          completing: _completing,
+                          refused: _refused,
+                          notJudged: _notJudged,
+                          notSaved: _notSaved,
+                          onComplete: () => unawaited(_complete()),
+                          onAbort: () => _abort(view.head),
+                          onRow: _openRow,
+                        ),
+                      RunOpened(:final view) => _closed(context, view.head),
+                      RunUnreadable(:final head)
+                          when head.state == RunState.inProgress =>
+                        _Ended(
+                          text: texts.closingUnreadable,
+                          button: texts.closingAbortedOutcome,
+                          buttonKey: const Key('closingAbortOpen'),
+                          onPressed: () => _abort(head),
+                        ),
+                      RunUnreadable(:final head) => _closed(context, head),
+                      RunGone() => _Ended(
+                        text: texts.closingGone,
+                        button: texts.closingGoHome,
+                        onPressed: () =>
+                            RunClosingRoutes.toHome(Navigator.of(context)),
                       ),
-                    RunOpened(:final view) => _closed(context, view.head),
-                    RunUnreadable(:final head)
-                        when head.state == RunState.inProgress =>
-                      _Ended(
-                        text: texts.closingUnreadable,
-                        button: texts.closingAbortedOutcome,
-                        buttonKey: const Key('closingAbortOpen'),
-                        onPressed: () => _abort(head),
-                      ),
-                    RunUnreadable(:final head) => _closed(context, head),
-                    RunGone() => _Ended(
-                      text: texts.closingGone,
-                      button: texts.closingGoHome,
-                      onPressed: () =>
-                          RunClosingRoutes.toHome(Navigator.of(context)),
-                    ),
-                  },
-                ),
-              },
+                    },
+                  ),
+                },
+        ),
       ),
     );
   }
@@ -403,7 +411,15 @@ class _ConfirmationList extends StatelessWidget {
       for (final row in view.rows)
         if (row.step?.state == AnswerState.failed) row,
     ];
-    final skippedKeys = view.skippedAtCompletion.toSet();
+    // While something stops the completion, the view gives no step that a
+    // completion would record as skipped (`RunView.skippedAtCompletion` is
+    // empty): only the steps the diver marked as skipped are listed, and a
+    // line says when the optional steps left unanswered will be (decision
+    // D73 (f)).
+    final blocked = blockers.isNotEmpty;
+    final skippedKeys = blocked
+        ? const <String>{}
+        : view.skippedAtCompletion.toSet();
     final skipped = [
       for (final row in view.rows)
         if (row.step?.state == AnswerState.skipped ||
@@ -485,8 +501,15 @@ class _ConfirmationList extends StatelessWidget {
               stepPlace(context, view, row),
             ),
           ClosingHeading(texts.closingSkippedHeading),
-          ClosingLine(texts.closingSkippedNote),
-          if (skipped.isEmpty) ClosingLine(texts.closingNone),
+          if (blocked)
+            ClosingLine(
+              key: const Key('closingSkippedOnceUnblocked'),
+              texts.closingSkippedOnceUnblocked,
+            )
+          else ...[
+            ClosingLine(texts.closingSkippedNote),
+            if (skipped.isEmpty) ClosingLine(texts.closingNone),
+          ],
           for (final row in skipped)
             ClosingLine(
               key: ValueKey('closingSkipped.${row.key}'),

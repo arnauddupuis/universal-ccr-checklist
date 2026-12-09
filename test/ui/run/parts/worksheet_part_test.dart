@@ -304,7 +304,8 @@ void main() {
 
     testWidgets('the second column, whose display is not decided: a dash '
         'once its reading is typed, empty before, and ONE line under the '
-        'table with its question (decisions D61 (i), D64 (a))', (tester) async {
+        'table, which names no question (decisions D61 (i), D64 (a), D73 '
+        '(e))', (tester) async {
       final none = shipped.sheetView(_r11, _w1);
       await show(tester, _r11, none);
       expect(find.text(en.worksheetDash), findsNothing);
@@ -321,10 +322,10 @@ void main() {
       for (var p = 1; p <= cells; p++) {
         expect(find.byKey(Key('worksheetDash:$p:$_c2')), findsOneWidget);
       }
-      expect(
-        find.text(en.worksheetColumnNotDecided('/ .21', why.question!)),
-        findsOneWidget,
-      );
+      expect(find.text(en.worksheetColumnNotDecided('/ .21')), findsOneWidget);
+      // The column waits for a question, which the diver does not read.
+      expect(why.question, isNotNull);
+      expect(find.textContaining(why.question!), findsNothing);
       expect(find.text(en.worksheetDash), findsNWidgets(cells));
     });
 
@@ -544,9 +545,10 @@ void main() {
   });
 
   for (final locale in AppLocalizations.supportedLocales) {
-    testWidgets('${locale.languageCode}: at 200% on a small phone the table '
-        'scrolls sideways, every line together, with its first column kept in '
-        'view, and nothing overflows', (tester) async {
+    testWidgets('${locale.languageCode}: at 200% on a small phone the '
+        'worksheet is drawn cell by cell (decision D72 (b): it no longer '
+        'scrolls sideways), each cell under its name, and nothing '
+        'overflows', (tester) async {
       tester.view.physicalSize = const Size(360, 640);
       tester.view.devicePixelRatio = 1;
       tester.platformDispatcher.textScaleFactorTestValue = 2;
@@ -556,28 +558,24 @@ void main() {
       await show(tester, _r42, sheet, locale: locale);
       expect(tester.takeException(), isNull);
       final texts = lookupAppLocalizations(locale);
-      final name = find.text(texts.worksheetCellName(1));
-      final before = tester.getTopLeft(name);
-      final scrollables = find.descendant(
-        of: find.byType(WorksheetPart),
-        matching: find.byType(Scrollable),
+      expect(find.byKey(const Key('worksheetCells')), findsOneWidget);
+      expect(find.byKey(const Key('worksheetTable')), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(WorksheetPart),
+          matching: find.byType(Scrollable),
+        ),
+        findsNothing,
       );
-      expect(scrollables, findsNWidgets(cells + 1));
-      final first = tester.state<ScrollableState>(scrollables.at(1));
-      expect(first.position.maxScrollExtent, greaterThan(0));
-      await tester.drag(
-        find.byKey(const Key('worksheetLine:1')),
-        const Offset(-200, 0),
-      );
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-      final offsets = {
-        for (final e in scrollables.evaluate())
-          ((e as StatefulElement).state as ScrollableState).position.pixels,
-      };
-      expect(offsets, hasLength(1));
-      expect(offsets.single, greaterThan(0));
-      expect(tester.getTopLeft(name), before);
+      for (var p = 1; p <= cells; p++) {
+        expect(
+          find.descendant(
+            of: find.byKey(Key('worksheetLine:$p')),
+            matching: find.text(texts.worksheetCellName(p)),
+          ),
+          findsOneWidget,
+        );
+      }
     });
   }
 }

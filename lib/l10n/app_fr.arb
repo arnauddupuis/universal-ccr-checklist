@@ -1392,9 +1392,9 @@
   "@worksheetTextNotDecided": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
-  "worksheetColumnNotDecided": "Colonne {column} : son affichage n'est pas encore décidé (question {question}).",
+  "worksheetColumnNotDecided": "Cette version de l'application n'affiche pas encore les valeurs de la colonne {column}.",
   "@worksheetColumnNotDecided": {
-    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent. Changed by decision D73 (e): the identifier of the question is no longer shown (see the English description)."
   },
   "worksheetZeroDivisor": "Colonne {column}, {cell} : ne peut pas être calculée : division par zéro.",
   "@worksheetZeroDivisor": {
@@ -1418,6 +1418,10 @@
   },
   "worksheetCellTakesNoValue": "{cell} : rien ne peut être saisi pour cette cellule.",
   "@worksheetCellTakesNoValue": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "worksheetColumnHeading": "{column} :",
+  "@worksheetColumnHeading": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
   "cellTypeLabel": "Type de cellule",
@@ -2454,6 +2458,10 @@
   "@runCellAgesFromToday": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
+  "runRequiredOnceTicked": "Obligatoire seulement quand l'étape est cochée.",
+  "@runRequiredOnceTicked": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
   "closingQuestion": "Êtes-vous certain d'avoir tout vérifié correctement (dois-je vous rappeler que votre vie en dépend) ?",
   "@closingQuestion": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). The English is TX4 of docs/content/app-texts.md."
@@ -2696,6 +2704,10 @@
   },
   "closingBlockerHint": "Ouvre cette étape dans la checklist",
   "@closingBlockerHint": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingSkippedOnceUnblocked": "Les étapes facultatives laissées sans réponse seront listées ici quand plus rien n'empêchera de terminer.",
+  "@closingSkippedOnceUnblocked": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   }
 }

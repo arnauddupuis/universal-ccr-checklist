@@ -869,9 +869,13 @@ void main() {
     await pumpRunScreen(tester, fakeRunsWith(sidewinderShapedView()));
     final fields = [
       for (var p = 1; p <= 3; p++)
-        find.widgetWithText(
-          TextField,
-          _en.runCellValue('$p', 'Fixture typed one'),
+        // Each labelled above it, not inside it (decision D72 (b)).
+        find.descendant(
+          of: find.ancestor(
+            of: find.text(_en.runCellValue('$p', 'Fixture typed one')),
+            matching: find.byType(RunNumberField),
+          ),
+          matching: find.byType(TextField),
         ),
     ];
     for (final field in fields) {

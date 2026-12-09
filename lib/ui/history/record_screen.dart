@@ -158,18 +158,23 @@ class _RecordScreenState extends State<RecordScreen> {
         },
         titleKey: const Key('recordTitle'),
       ),
-      body: ReadingBody<RecordRead>(
-        state: state,
-        loading: texts.historyRecordLoading,
-        readFailed: texts.historyRecordReadFailed,
-        gone: texts.historyRecordGone,
-        onRetry: () => unawaited(_model.retry()),
-        ready: (context, read) => switch (read) {
-          RecordOpened(:final record) => _record(context, record),
-          RecordUnreadable() => _unreadable(context, read),
-          RecordInProgress(:final head) => _inProgress(context, head),
-          RunGone() => GoneView(text: texts.historyRecordGone),
-        },
+      // The list ends above the navigation bar of the system (the
+      // application is drawn edge to edge): its last element is whole above
+      // it (decision D72 (d)).
+      body: SafeArea(
+        child: ReadingBody<RecordRead>(
+          state: state,
+          loading: texts.historyRecordLoading,
+          readFailed: texts.historyRecordReadFailed,
+          gone: texts.historyRecordGone,
+          onRetry: () => unawaited(_model.retry()),
+          ready: (context, read) => switch (read) {
+            RecordOpened(:final record) => _record(context, record),
+            RecordUnreadable() => _unreadable(context, read),
+            RecordInProgress(:final head) => _inProgress(context, head),
+            RunGone() => GoneView(text: texts.historyRecordGone),
+          },
+        ),
       ),
     );
   }

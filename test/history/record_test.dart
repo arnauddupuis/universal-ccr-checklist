@@ -432,9 +432,10 @@ void main() {
         final label = column == 'fixture.C1'
             ? 'Fixture typed one'
             : 'Fixture typed two';
-        final shown = en.runLabelledValue(
+        final value = en.runNumberWithUnit(entry.number.toString(), 'mV');
+        final heard = en.runLabelledValue(
           en.worksheetFieldLabel(en.worksheetCellName(p), label),
-          en.runNumberWithUnit(entry.number.toString(), 'mV'),
+          value,
         );
         // At its cell, at the row that fills its column (the INVENTED
         // view of the run screen carries the readings of a half at its own
@@ -442,7 +443,11 @@ void main() {
         expect(
           find.descendant(
             of: inRow(row, find.byKey(ValueKey('worksheetLine:$p'))),
-            matching: find.text(shown),
+            // The value drawn alone at its cell, heard with its cell and its
+            // column (decision D72 (b)).
+            matching: find.byWidgetPredicate(
+              (w) => w is Text && w.data == value && w.semanticsLabel == heard,
+            ),
           ),
           findsOneWidget,
           reason: '$row $column $p',

@@ -1392,9 +1392,9 @@
   "@worksheetTextNotDecided": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "worksheetColumnNotDecided": "Kolumna {column}: sposób wyświetlania nie jest jeszcze ustalony (pytanie {question}).",
+  "worksheetColumnNotDecided": "Ta wersja aplikacji nie wyświetla jeszcze wartości kolumny {column}.",
   "@worksheetColumnNotDecided": {
-    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). Changed by decision D73 (e): the identifier of the question is no longer shown (see the English description)."
   },
   "worksheetZeroDivisor": "Kolumna {column}, {cell}: nie można obliczyć: dzielenie przez zero.",
   "@worksheetZeroDivisor": {
@@ -1418,6 +1418,10 @@
   },
   "worksheetCellTakesNoValue": "{cell}: dla tego ogniwa nie można nic wpisać.",
   "@worksheetCellTakesNoValue": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "worksheetColumnHeading": "{column}:",
+  "@worksheetColumnHeading": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
   "cellTypeLabel": "Typ ogniwa",
@@ -2454,6 +2458,10 @@
   "@runCellAgesFromToday": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
+  "runRequiredOnceTicked": "Wymagane tylko wtedy, gdy krok jest odhaczony.",
+  "@runRequiredOnceTicked": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
   "closingQuestion": "Czy na pewno wszystko poprawnie sprawdziłeś (czy muszę przypominać, że od tego zależy twoje życie)?",
   "@closingQuestion": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). The English is TX4 of docs/content/app-texts.md."
@@ -2696,6 +2704,10 @@
   },
   "closingBlockerHint": "Otwiera ten krok na liście kontrolnej",
   "@closingBlockerHint": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingSkippedOnceUnblocked": "Kroki opcjonalne bez odpowiedzi zostaną tu wymienione, gdy nic nie będzie uniemożliwiać ukończenia.",
+  "@closingSkippedOnceUnblocked": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   }
 }

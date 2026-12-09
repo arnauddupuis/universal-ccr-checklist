@@ -788,6 +788,19 @@ List<String> _recordTexts(WidgetTester tester, Finder field, _Typed typed) {
   ];
 }
 
+/// What a read-only field says of its value: the text it draws; for a
+/// reading drawn alone at its cell of the worksheet (decision D72 (b)), what
+/// a screen reader hears, which names the cell and the column, and which
+/// must end with the value drawn.
+String? _heard(Text text) {
+  final heard = text.semanticsLabel;
+  final drawn = text.data;
+  if (heard == null) return drawn;
+  return drawn != null && drawn.isNotEmpty && heard.endsWith(drawn)
+      ? heard
+      : null;
+}
+
 /// Checks, on the record screen shown, that each value of [typed] is drawn,
 /// in the row that holds it, as typed; gives the lines read.
 Future<List<String>> _expectRecordShows(
@@ -816,7 +829,7 @@ Future<List<String>> _expectRecordShows(
                   matching: find.byType(Text),
                 )
                 .evaluate())
-          (text.widget as Text).data,
+          _heard(text.widget as Text),
       ];
       expect(
         texts.any(expected.contains),

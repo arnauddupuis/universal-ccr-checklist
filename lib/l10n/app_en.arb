@@ -1989,14 +1989,11 @@
       }
     }
   },
-  "worksheetColumnNotDecided": "Column {column}: how it is shown is not decided yet (question {question}).",
+  "worksheetColumnNotDecided": "This version of the application does not show the values of column {column} yet.",
   "@worksheetColumnNotDecided": {
-    "description": "Draft, not validated by Arnaud: new wording. Kind (a). ONE line under the table for a column whose cells wait for a question of the sheet ({column}: its label; {question}): on the Sidewinder, the second column, whose display is not decided (decisions D61 (i), D64 (a)).",
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). ONE line under the worksheet for a column whose cells wait for a question of the sheet ({column}: its heading): on the Sidewinder, the second column, whose display is not decided (decisions D61 (i), D64 (a)); each of its cells shows a dash. Also the line of the fallback of the run screen for such a column. CHANGED by decision D73 (e): it said \"Column {column}: how it is shown is not decided yet (question {question}).\", a note for the developers that a device showed to the diver (docs/step-7/trip-device-pictures.md, \"WHAT LOOKS WRONG\", point 7); it now says what the diver needs, without the identifier of the question. The question stays here, for us: on the Sidewinder it is Q3 of the cell types sheet (cell-types.Q3), asked of Arnaud with the build.",
     "placeholders": {
       "column": {
-        "type": "String"
-      },
-      "question": {
         "type": "String"
       }
     }
@@ -2060,6 +2057,15 @@
     "description": "Draft, not validated by Arnaud: new wording. Kind (a). A cell that takes no value, for a reason.",
     "placeholders": {
       "cell": {
+        "type": "String"
+      }
+    }
+  },
+  "worksheetColumnHeading": "{column}:",
+  "@worksheetColumnHeading": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The heading of a column of the worksheet before its value, on a phone where the worksheet is drawn cell by cell (decision D72 (b)): \"MV: 10.5 mV\"; the value is drawn beside it.",
+    "placeholders": {
+      "column": {
         "type": "String"
       }
     }
@@ -3149,6 +3155,10 @@
   "@runCellAgesFromToday": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (b). One line under the ages of the cells (row R10 of the Sidewinder) on a closed checklist and on a record, never on a checklist in progress: the closing stores no installation date, so the ages are computed at the date of the checklist from the cells as they are recorded today, and a later correction of a cell's dates changes that line (decision D68 (c); docs/step-7/reviews/m5/wave-2-review-r-data.md, S2; task K2 of the trip build, item 21). It states nothing about diving."
   },
+  "runRequiredOnceTicked": "Required only when the step is ticked.",
+  "@runRequiredOnceTicked": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). Said under the field of a required value of a step whose tick is known to be optional and which is not passed (not answered, failed or skipped), in place of \"Required\" (runRequired), in the field of a step and in the field of a worksheet alike (decision D73 (d); docs/step-7/trip-device-pictures.md, point 9: a failed optional step said \"Required\" under its empty field). REQUIREMENTS.md, line 84: \"A mandatory value of an optional step is needed only when the step is ticked.\""
+  },
   "closingQuestion": "Are you certain that you correctly checked everything (need I remind you that your life depends on it)?",
   "@closingQuestion": {
     "description": "Draft, not validated by Arnaud. The text TX4 of docs/content/app-texts.md, word for word as the shipped application texts file gives it (assets/checklists/app-texts.json; a test holds it). Shown (docs/content/app-texts.md, TX4): written on the big button at the end of the checklist and on the big button of the final confirmation, whose second touch completes (Q19, Q24); line 171 of REQUIREMENTS.md still says one click: asked in W8. Task C of the trip build."
@@ -3441,5 +3451,9 @@
   "closingBlockerHint": "Opens this step in the checklist",
   "@closingBlockerHint": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (a). Task K4 of the trip build, item 16 (wave-3-review-c-design.md, \"Should\" 2). What a screen reader says of a touch on one thing that stops the completion on the final confirmation (the hint of the target): the touch opens the checklist at its step. Read only, never drawn."
+  },
+  "closingSkippedOnceUnblocked": "The optional steps left unanswered will be listed here once nothing stops the completion.",
+  "@closingSkippedOnceUnblocked": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Under the heading of the skipped steps of the final confirmation WHILE something stops the completion, in place of closingSkippedNote and of \"None.\" (closingNone): the view gives the optional steps that a completion would record as skipped only when nothing stops the completion (RunView.skippedAtCompletion is empty while there are blockers), so the steps the diver marked as skipped are listed, and this line says when the others will be (decision D73 (f); docs/step-7/trip-device-pictures.md, \"WHAT LOOKS WRONG\", point 8: the list said \"None.\" with optional steps left unanswered). REQUIREMENTS.md, line 86: \"An optional step left unanswered when the checklist is completed is recorded as skipped.\""
   }
 }

@@ -1392,9 +1392,9 @@
   "@worksheetTextNotDecided": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "worksheetColumnNotDecided": "Columna {column}: aún no está decidido cómo se muestra (pregunta {question}).",
+  "worksheetColumnNotDecided": "Esta versión de la aplicación aún no muestra los valores de la columna {column}.",
   "@worksheetColumnNotDecided": {
-    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). Changed by decision D73 (e): the identifier of the question is no longer shown (see the English description)."
   },
   "worksheetZeroDivisor": "Columna {column}, {cell}: no se puede calcular: división por cero.",
   "@worksheetZeroDivisor": {
@@ -1418,6 +1418,10 @@
   },
   "worksheetCellTakesNoValue": "{cell}: no se puede introducir nada para esta célula.",
   "@worksheetCellTakesNoValue": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "worksheetColumnHeading": "{column}:",
+  "@worksheetColumnHeading": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
   "cellTypeLabel": "Tipo de célula",
@@ -2454,6 +2458,10 @@
   "@runCellAgesFromToday": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
+  "runRequiredOnceTicked": "Obligatorio solo cuando el paso está marcado.",
+  "@runRequiredOnceTicked": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
   "closingQuestion": "¿Está seguro de haberlo comprobado todo correctamente (debo recordarle que su vida depende de ello)?",
   "@closingQuestion": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). The English is TX4 of docs/content/app-texts.md."
@@ -2696,6 +2704,10 @@
   },
   "closingBlockerHint": "Abre este paso en la lista de comprobación",
   "@closingBlockerHint": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingSkippedOnceUnblocked": "Los pasos opcionales sin respuesta se mostrarán aquí cuando nada impida completarla.",
+  "@closingSkippedOnceUnblocked": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   }
 }

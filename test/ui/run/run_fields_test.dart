@@ -39,8 +39,17 @@ String _numberCall(
   RunUnit unit,
 ) => 'saveNumber(41, $step, $key, $subject, $number, $typed, $unit)';
 
-/// The field labelled [label] (its label is drawn in it).
-Finder _field(String label) => find.widgetWithText(TextField, label).first;
+/// The field labelled [label]: its label is drawn in it, or above it for
+/// a field of the worksheet (decision D72 (b)).
+Finder _field(String label) => find
+    .descendant(
+      of: find.ancestor(
+        of: find.text(label),
+        matching: find.byType(RunNumberField),
+      ),
+      matching: find.byType(TextField),
+    )
+    .first;
 
 /// The text field of the number field of the value [valueKey], at the
 /// position [cell] for a value per cell.
@@ -608,15 +617,13 @@ void main() {
       await pumpRunScreen(tester, runs);
       final dash = find.textContaining(RunWorksheetFallback.notDoneDash);
       expect(dash, findsNWidgets(2), reason: 'cells 1 and 2 at R11');
+      // The column waits for a question: the line says that this version
+      // does not show it, and names no question (decision D73 (e)).
       expect(
-        find.text(
-          _en.runWorksheetNotDone(
-            'Fixture computed one',
-            _en.runNotDecidedYet('fixture.Q3'),
-          ),
-        ),
+        find.text(_en.worksheetColumnNotDecided('Fixture computed one')),
         findsOneWidget,
       );
+      expect(find.textContaining('fixture.Q3'), findsNothing);
       expect(
         find.text(
           _en.runLabelledValue(
@@ -631,10 +638,14 @@ void main() {
         findsNothing,
       );
       expect(find.text('Fixture text of the worksheet'), findsNWidgets(2));
+      // Its label drawn above it, never inside it (decision D72 (b)).
       expect(
-        find.widgetWithText(
-          TextField,
-          _en.runCellValue('1', 'Fixture typed two'),
+        find.descendant(
+          of: find.ancestor(
+            of: find.text(_en.runCellValue('1', 'Fixture typed two')),
+            matching: find.byType(RunNumberField),
+          ),
+          matching: find.byType(TextField),
         ),
         findsOneWidget,
       );

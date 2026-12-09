@@ -5,7 +5,9 @@
 // largest text of Android on a small phone in the five languages, with no
 // overflow and no text cut from the top of the screen to its end. Each
 // area adds its cases to its own file; this file runs them all, and fails
-// when a screen of a route file is in no case (decision D51 (g)).
+// when a screen of a route file is in no case (decision D51 (g)). Whether
+// every text and field has room, at the normal text size and at 200%, is
+// test/ui/screens_room_test.dart, on the same cases (decision D72 (c)).
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -20,9 +22,8 @@ import 'package:universal_ccr_checklist/ui/home/home_screen.dart';
 
 import '../support/app_fixtures.dart';
 import '../support/home_fixtures.dart';
-import 'screen_cases/history_cases.dart';
+import 'screen_cases/all_cases.dart';
 import 'screen_cases/run_cases.dart';
-import 'screen_cases/run_closing_cases.dart';
 import 'screen_cases/run_parts_cases.dart';
 import 'screen_cases/screen_case.dart';
 import 'screen_cases/settings_cases.dart';
@@ -56,15 +57,7 @@ final List<_ThemeCase> _themes = [
 ];
 
 /// Every case of every area.
-final List<ScreenCase> _cases = [
-  ...shellCases,
-  ...settingsCases,
-  ...unitsCases,
-  ...runCases,
-  ...runPartsCases,
-  ...historyCases,
-  ...runClosingCases,
-];
+final List<ScreenCase> _cases = allScreenCases;
 
 /// Asks the phone for [theme].
 void _askFor(WidgetTester tester, _ThemeCase theme) {
@@ -79,13 +72,7 @@ void _askFor(WidgetTester tester, _ThemeCase theme) {
 /// docs/step-5/research/uiux.md: "widget tests on a small phone size (for
 /// example 360x640 dp) with textScaleFactorTestValue = 2.0 report no
 /// overflow"; default P14: "text follows the phone's size up to 200%").
-void _smallPhoneAtLargestText(WidgetTester tester) {
-  tester.view.physicalSize = const Size(360, 640);
-  tester.view.devicePixelRatio = 1;
-  tester.platformDispatcher.textScaleFactorTestValue = 2;
-  addTearDown(tester.view.reset);
-  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-}
+void _smallPhoneAtLargestText(WidgetTester tester) => smallPhoneAt(tester, 2);
 
 /// TEST FIXTURE: arguments of every class of route_arguments.dart, to open
 /// each route of the table.
@@ -105,24 +92,7 @@ Future<void> _open(
   WidgetTester tester,
   ScreenCase screenCase, {
   Locale? locale,
-}) async {
-  final phone = screenCase.phoneLanguage;
-  if (locale == null && phone != null) {
-    tester.platformDispatcher.localesTestValue = [phone];
-    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
-  }
-  await startApp(
-    tester,
-    screenCase.store(),
-    data: screenCase.data(),
-    locale: locale,
-    clock: screenCase.clock,
-    settle: screenCase.settle,
-  );
-  final open = screenCase.open;
-  if (open != null) await open(tester);
-  expect(find.byType(screenCase.screen), findsOneWidget);
-}
+}) => openScreenCase(tester, screenCase, locale: locale);
 
 Future<void> _frames(WidgetTester tester, {required bool settle}) async {
   if (settle) {

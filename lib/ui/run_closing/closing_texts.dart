@@ -312,6 +312,11 @@ class ClosingButton extends StatelessWidget {
   /// What it says while its action runs.
   final String? busyText;
 
+  /// The radius of the corners of a closing button: no larger than the
+  /// padding around its text (12 above and under it, 16 beside it), so that
+  /// no line of the text reaches past a corner.
+  static const double cornerRadius = 12;
+
   /// The action of a button whose action runs: none.
   static void _nothing() {}
 
@@ -341,6 +346,13 @@ class ClosingButton extends StatelessWidget {
           )
         : Text(text, textAlign: TextAlign.center);
     const padding = EdgeInsets.symmetric(horizontal: 16, vertical: 12);
+    // A rectangle with rounded corners, not the pill of Material: the
+    // rounded ends of a pill grow with the height of the button, and at
+    // 200% the first line of its text spilled past them (decision D72 (e)).
+    // A corner no larger than the padding keeps every line inside it.
+    const shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.all(Radius.circular(cornerRadius)),
+    );
     final textStyle = Theme.of(context).textTheme.titleMedium;
     // While its action runs, the button keeps its normal colours, so that
     // "Saving..." holds 7:1 (the disabled colours fell to 2.25, and near 1 in
@@ -354,6 +366,7 @@ class ClosingButton extends StatelessWidget {
               minimumSize: size,
               padding: padding,
               textStyle: textStyle,
+              shape: shape,
             ),
             child: label,
           )
@@ -364,6 +377,7 @@ class ClosingButton extends StatelessWidget {
               padding: padding,
               textStyle: textStyle,
               foregroundColor: Theme.of(context).colorScheme.onSurface,
+              shape: shape,
             ),
             child: label,
           );

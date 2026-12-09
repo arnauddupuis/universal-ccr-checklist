@@ -86,6 +86,8 @@ final class RunRowsContext {
         null => request.label,
       },
       readOnly: readOnly || request.readOnly,
+      bare: request.form == RunNumberFieldForm.bare,
+      step: row.step,
       save: (value) => _saveNumber(row.key, request.slot, request.spec, value),
     ),
     readOnly: readOnly,
@@ -932,6 +934,7 @@ class RunValue extends StatelessWidget {
           label: shownLabel,
           spokenName: spoken,
           readOnly: rows.readOnly,
+          step: row.step,
           save: (v) => rows._saveNumber(row.key, slot, value.spec, v),
         );
       case ValueType.text:
@@ -943,7 +946,11 @@ class RunValue extends StatelessWidget {
           label: shownLabel,
           spokenName: spoken,
           readOnly: rows.readOnly,
-          requirement: requirementText(texts, value.spec.required),
+          requirement: requirementText(
+            texts,
+            value.spec.required,
+            step: row.step,
+          ),
           missing: slot.blocksCompletion,
           judgements: slot.judgements,
           save: (text) => rows.save(
@@ -1138,6 +1145,9 @@ class RunTimerFallback extends StatelessWidget {
 /// them: a number as it is shown, nothing while a reading is missing (never
 /// 0), a dash when the computation is not done, with ONE line under the
 /// table for each reason; then the application texts of the worksheet.
+/// Every field and every line takes the whole width of the list, one under
+/// the other, each field named ABOVE it, never inside it: on a phone, no
+/// column narrows a field or a box (decision D72 (b)).
 class RunWorksheetFallback extends StatelessWidget {
   /// The worksheet [sheet] at [row].
   const RunWorksheetFallback({
@@ -1223,6 +1233,10 @@ class RunWorksheetFallback extends StatelessWidget {
                       label: label,
                       spokenName: spoken,
                       readOnly: rows.readOnly,
+                      // Named above the field, never inside it (decision
+                      // D72 (b)).
+                      labelAbove: true,
+                      step: row.step,
                       save: (v) =>
                           rows._saveNumber(row.key, slot, column.spec, v),
                     ),
@@ -1273,12 +1287,21 @@ class RunWorksheetFallback extends StatelessWidget {
         }
       }
     }
+    final notShown = <String>{};
     for (final (index, (column, why)) in notDone.indexed) {
+      // A column that waits for a question says, as the part does, that
+      // this version does not show it, once, naming no question (decision
+      // D73 (e)).
+      if (why is WaitsFor && !notShown.add(column)) continue;
       children.add((
         'notDone.$index',
-        RunMessage(
-          texts.runWorksheetNotDone(column, notJudgedText(texts, why)),
-        ),
+        RunMessage(switch (why) {
+          WaitsFor() => texts.worksheetColumnNotDecided(column),
+          Because() => texts.runWorksheetNotDone(
+            column,
+            notJudgedText(texts, why),
+          ),
+        }),
       ));
     }
     for (final (index, shown) in sheet.shows.indexed) {

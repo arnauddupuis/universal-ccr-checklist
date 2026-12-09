@@ -41,7 +41,8 @@ import 'run_write_queue.dart';
 ///   screen computes none.
 /// - It reopens at the row given by the route, else at the row the diver
 ///   changed last ([RunPlaces]), else at the first step not answered (map
-///   of M5, C.2, item 9).
+///   of M5, C.2, item 9); a run in which nothing was answered or typed yet
+///   opens at its very top, with its header in view (decision D73 (c)).
 /// - It keeps the screen of the phone on while it shows a run in progress
 ///   and is drawn: the screen on top, or under a dialog, a sheet or a date
 ///   picker that the run opens (decision D65 (g)); it sets it again when
@@ -388,11 +389,22 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
 
   /// Brings the row [key] into view, after the next frame; before the first
   /// read is shown, the screen opens at it.
+  ///
+  /// The row asked wins over the field that had the focus (decision D73
+  /// (b)): a field of this screen that had the focus when a page was put
+  /// on top takes it back when the screen is on top again, and a field that
+  /// takes the focus brings ITSELF into view after the frame, over the row
+  /// asked (on a device, the card of step 9 on the final confirmation
+  /// brought the run back at the free notes, at the end of the list:
+  /// docs/step-7/trip-device-pictures.md, "WHAT LOOKS WRONG", point 3). So
+  /// that field lets the focus go first; what it holds is already saved
+  /// (every change is saved at once).
   void _bringIntoView(String key) {
     if (!_placed) {
       _askedRow = key;
       return;
     }
+    FocusScope.of(context).focusedChild?.unfocus();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final row = _rowKeys[key]?.currentContext;
       if (row == null || !row.mounted) return;
@@ -464,12 +476,32 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
   }
 
   /// The row the screen opens at: the row of the route, else the row
-  /// changed last, else the first step not answered.
+  /// changed last, else the first step not answered; NULL, the very top of
+  /// the list, for a run in which nothing was answered or typed yet
+  /// (decision D73 (c)).
+  ///
+  /// A new run opened at its first step left the header above it (the
+  /// diver, the date and the time, the location, the planned depth...) out
+  /// of view, with nothing on the screen to say that it is there
+  /// (docs/step-7/trip-device-pictures.md, "WHAT LOOKS WRONG", point 5). A
+  /// run is new here when no step is answered and no row was changed by the
+  /// diver: every change keeps its row as the place where the run was left
+  /// ([RunPlaces]), so a value typed gives a place, and the screen opens
+  /// where it was left (REQUIREMENTS.md, line 169: "it reopens where it was
+  /// left").
   String? _openingRow(RunView view) {
     final asked = _askedRow ?? widget.focusStepKey ?? _lastChanged;
-    if (asked != null && view.rows.any((row) => row.key == asked)) {
+    // The free notes are not a row of the list, and are a place too
+    // ([runNotesKey]): before decision D73 (c) a run left at its notes
+    // reopened at its first step not answered.
+    if (asked != null &&
+        (asked == runNotesKey || view.rows.any((row) => row.key == asked))) {
       return asked;
     }
+    final answered = view.rows.any(
+      (row) => row.step != null && row.step!.state != AnswerState.notAnswered,
+    );
+    if (!answered) return null;
     for (final row in view.rows) {
       if (row.step?.state == AnswerState.notAnswered) return row.key;
     }
@@ -522,17 +554,24 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
             RunClosingMenu(runId: widget.runId, beforeClosing: _beforeClosing),
         ],
       ),
-      body: ReadingBody<RunRead>(
-        state: state,
-        loading: texts.runLoading,
-        readFailed: texts.runReadFailed,
-        gone: texts.runGone,
-        onRetry: () => unawaited(_model.retry()),
-        ready: (context, read) => switch (read) {
-          RunOpened(:final view) => _list(context, view),
-          RunUnreadable(:final head) => _unreadable(context, head),
-          RunGone() => Center(child: Text(texts.runGone)),
-        },
+      // The application is drawn edge to edge (Android 16): the list ends
+      // above the navigation bar of the system, as the home screen and the
+      // screen of a unit do, so that its last element is whole above it and
+      // a field brought into view by the focus is above it (decision D72
+      // (d)).
+      body: SafeArea(
+        child: ReadingBody<RunRead>(
+          state: state,
+          loading: texts.runLoading,
+          readFailed: texts.runReadFailed,
+          gone: texts.runGone,
+          onRetry: () => unawaited(_model.retry()),
+          ready: (context, read) => switch (read) {
+            RunOpened(:final view) => _list(context, view),
+            RunUnreadable(:final head) => _unreadable(context, head),
+            RunGone() => Center(child: Text(texts.runGone)),
+          },
+        ),
       ),
     );
   }
