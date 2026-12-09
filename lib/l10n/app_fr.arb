@@ -1998,10 +1998,6 @@
       }
     }
   },
-  "runSubStepNotSupported": "Cette version de l'application ne peut pas cocher une sous-étape : elle est affichée comme texte.",
-  "@runSubStepNotSupported": {
-    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
-  },
   "runSectionTitleNotDecided": "Le titre de cette section n'est pas encore décidé (question {question}).",
   "@runSectionTitleNotDecided": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent.",
