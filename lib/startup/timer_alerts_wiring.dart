@@ -56,18 +56,25 @@ final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
   /// The alerts over [notifications], whose timer touches come from
   /// [touches] (the dispatcher of the start-up; listened to at once).
   /// [runInProgress] gives the identifier of the run in progress, or null;
-  /// a lookup that takes longer than [runLookupLimit] counts as failed. The
-  /// names of the channel are in [language] (by default the language of the
-  /// phone: the settings of Android, where the diver reads them, are in
-  /// it). Does no I/O.
+  /// a lookup that takes longer than [runLookupLimit] counts as failed.
+  /// [dataOpened] completes once the data of the application is open: the
+  /// lookup of a touch waits for it with NO limit, and only the query of
+  /// the run in progress has the limit (decision D65 (p): a touch that
+  /// launched the application on a slow phone is not dropped while the data
+  /// opens); by default the data is taken as open. The names of the channel
+  /// are in [language] when the title of an alert is in none of the
+  /// languages of the application (see [channelFor]; by default the
+  /// language of the phone). Does no I/O.
   StartedTimerAlerts({
     required this._notifications,
     required Stream<NotificationTouch> touches,
     required this._runInProgress,
     required this._log,
+    Future<void> Function()? dataOpened,
     Locale Function()? language,
     this._runLookupLimit = defaultRunLookupLimit,
-  }) : _language = language ?? _phoneLanguage {
+  }) : _dataOpened = dataOpened ?? _alreadyOpen,
+       _language = language ?? _phoneLanguage {
     _touches = touches.listen((touch) => unawaited(_route(touch)));
   }
 
@@ -89,7 +96,11 @@ final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
 
   /// How long the lookup of the run in progress may take: an engineering
   /// limit, so that a database that does not answer never holds an alert.
+  /// For a touch it counts from the moment the data is open: the opening
+  /// itself has no limit (decision D65 (p)).
   static const Duration defaultRunLookupLimit = Duration(seconds: 2);
+
+  static Future<void> _alreadyOpen() async {}
 
   /// The fixed sentence of a failure of the phone while the reach is read.
   static const String readFailed =
@@ -114,6 +125,7 @@ final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
 
   final Notifications _notifications;
   final Future<int?> Function() _runInProgress;
+  final Future<void> Function() _dataOpened;
   final AppLog _log;
   final Locale Function() _language;
   final Duration _runLookupLimit;
@@ -161,8 +173,27 @@ final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
   /// the alarm usage, so that the sound follows the volume of the alarms and
   /// the phone vibrates (decision D61 (h): fixed before the first install on
   /// a phone, since Android keeps them once the channel exists).
-  NotificationChannel get channel {
-    final texts = lookupAppLocalizations(_language());
+  NotificationChannel get channel => _channelIn(_language());
+
+  /// The channel of [alert], named in the language the application shows,
+  /// as the channel of the cell reminders is (one rule for the two
+  /// channels: decision D65 (p); docs/step-7/reviews/m5/wave-2-review-a.md,
+  /// "Should" 3). The caller gives the title in that language, from the one
+  /// set of texts of the alert of a timer (`timerEndTitle`, decision D65
+  /// (j)): the language is the one whose `timerEndTitle` is that title. A
+  /// title that is in none of them (a caller of the tests) leaves the
+  /// channel as [channel] names it.
+  NotificationChannel channelFor(TimerAlert alert) {
+    for (final locale in AppLocalizations.supportedLocales) {
+      if (lookupAppLocalizations(locale).timerEndTitle == alert.title) {
+        return _channelIn(Locale(locale.languageCode));
+      }
+    }
+    return channel;
+  }
+
+  static NotificationChannel _channelIn(Locale language) {
+    final texts = lookupAppLocalizations(language);
     return NotificationChannel(
       id: channelId,
       name: texts.timerAlertChannelName,
@@ -272,7 +303,7 @@ final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
     title: alert.title,
     body: alert.body,
     opens: opens,
-    channel: channel,
+    channel: channelFor(alert),
   );
 
   @override
@@ -391,6 +422,10 @@ final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
     if (run == null) return;
     final int? inProgress;
     try {
+      // The opening of the data has no limit (a launch from the touch on a
+      // slow phone); the query has it.
+      await _dataOpened();
+      if (_stopped) return;
       inProgress = await _runInProgress().timeout(_runLookupLimit);
     } catch (error, stackTrace) {
       _log.log(

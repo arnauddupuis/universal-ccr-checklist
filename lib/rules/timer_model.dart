@@ -294,6 +294,17 @@ final class TimerStopped extends TimerPhase {
 /// only where "keep going" is offered. It counts also when the end is not
 /// written yet: a diver who chooses "keep going" before the write of the end
 /// lands keeps going, and a later stop records the time really held.
+///
+/// **A choice still held after a stop.** A record cannot tell a stop from
+/// the end: with [keptGoing] true, a time held EQUAL to the duration reads
+/// as [TimerKeepingGoing] (the end written, then kept going), also when the
+/// diver stopped exactly at the end while keeping going ([stopTimer] then
+/// records the duration). [stepTimersAtClosing] would then stop that timer
+/// again, at the time to the closing. So the holder of the choices must
+/// forget the choice of a step once a stop of it is kept (the timer part
+/// does: lib/ui/run/parts/timed_step_part.dart), and a new start forgets it
+/// too ([keptGoingFor]). Docs/step-7/reviews/m5/wave-2-report-p.md,
+/// "Changes needed" 2.
 TimerPhase timerPhase(
   TimedRow timed,
   TimerRecord record,

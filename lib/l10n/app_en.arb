@@ -480,29 +480,11 @@
   },
   "timerAlertChannelName": "Timer alerts",
   "@timerAlertChannelName": {
-    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The name of the channel of the alerts of the end of a timer, as the settings of Android show it (uiux R6.15: one channel per kind of notification, its name translated). Given in the language of the phone, the language of the settings of Android where the diver reads it. The anchor of task A of the trip build: its keys go directly after this one."
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The name of the channel of the alerts of the end of a timer, as the settings of Android show it (uiux R6.15: one channel per kind of notification, its name translated). Given in the language the application shows, as the name of the channel of the cell reminders (one rule for the two channels: decision D65 (p); task K3 of the trip build, item 9, where it was the language of the phone). The anchor of task A of the trip build: its keys go directly after this one."
   },
   "timerAlertChannelDescription": "An alert at the end of the timer of a checklist step, also when the phone is locked or the application is in the background.",
   "@timerAlertChannelDescription": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (b), a behaviour of the application, no diving fact. What the channel of the timer alerts is for, as the settings of Android show it. REQUIREMENTS.md, line 92, \"End of a timer\": \"the application shows it, vibrates and plays a sound; this behaviour can be modified in the settings. The phone also alerts when the application is in the background or the phone is locked.\" Decisions D61 (h), D63 (f)."
-  },
-  "timerAlertTitle": "{checklist}: a timer has ended",
-  "@timerAlertTitle": {
-    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The title of the notification at the end of the timer of a step: {checklist} is the title of the checklist as the frozen copy of the run gives it. The caller (the timer part, the join) builds it and gives it to TimerAlerts. It states nothing about diving.",
-    "placeholders": {
-      "checklist": {
-        "type": "String"
-      }
-    }
-  },
-  "timerAlertBody": "The timer of step {step} has ended.",
-  "@timerAlertBody": {
-    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The text of the notification at the end of the timer of a step: {step} is the number of its row in the view of the run (RunRowView.number, the number the run screen shows; TimerAlert.slot). It states nothing about diving: the time held is recorded by the timer of the screen, never by the alert.",
-    "placeholders": {
-      "step": {
-        "type": "int"
-      }
-    }
   },
   "cellManufactureDateMissing": "Its manufacture date is missing: the warning from the manufacture date cannot be shown.",
   "@cellManufactureDateMissing": {
@@ -2043,9 +2025,9 @@
       }
     }
   },
-  "worksheetNoCell": "{cell}: no cell is installed at this position at the date of the checklist: nothing can be entered.",
+  "worksheetNoCell": "{cell}: no cell is installed at this position at the date of the checklist, and this version cannot record a value without one.",
   "@worksheetNoCell": {
-    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A position of the unit with no cell at the date of the checklist: a neutral line, no field (decision D44 (f)).",
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A position of the unit with no cell at the date of the checklist: a neutral line, no field (decision D44 (f)). Changed in the correction round of the trip build (task K3, item 11; decisions D65 (n) and D61 (k)): REQUIREMENTS.md, line 170, says of a checklist dated in the past that \"If no cell is recorded for that date, the value is recorded and the cells are created on demand\"; this version leaves the cells created on demand out (D61 (k)), so the line says that this version cannot record a value there, where it said that nothing can be entered.",
     "placeholders": {
       "cell": {
         "type": "String"

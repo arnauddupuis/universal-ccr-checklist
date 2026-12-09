@@ -27,7 +27,7 @@ import 'dart:io';
 import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart'
-    show CircularProgressIndicator, Locale, SizedBox;
+    show CircularProgressIndicator, Locale, Navigator, SizedBox;
 import 'package:provider/provider.dart';
 import 'package:universal_ccr_checklist/core/dates/calendar_date.dart';
 import 'package:universal_ccr_checklist/core/dates/clock_time.dart';
@@ -36,12 +36,15 @@ import 'package:universal_ccr_checklist/core/log/app_log.dart';
 import 'package:universal_ccr_checklist/data/db/local_database.dart' as db;
 import 'package:universal_ccr_checklist/data/format/format_model.dart';
 import 'package:universal_ccr_checklist/data/repositories/run_starter.dart';
+import 'package:universal_ccr_checklist/data/repositories/runs_repository.dart'
+    show RunUnreadable;
 import 'package:universal_ccr_checklist/data/seeding/shipped_content.dart';
 import 'package:universal_ccr_checklist/l10n/app_localizations.dart';
 import 'package:universal_ccr_checklist/navigation/route_arguments.dart';
 import 'package:universal_ccr_checklist/platform/notifications/fake_notifications.dart';
 import 'package:universal_ccr_checklist/platform/notifications/notifications.dart';
 import 'package:universal_ccr_checklist/startup/application_data.dart';
+import 'package:universal_ccr_checklist/startup/database_location.dart';
 import 'package:universal_ccr_checklist/startup/log_directory.dart';
 import 'package:universal_ccr_checklist/startup/start_up.dart';
 import 'package:universal_ccr_checklist/startup/timer_alerts_wiring.dart';
@@ -53,6 +56,7 @@ import 'package:universal_ccr_checklist/ui/run/run_screen.dart';
 import '../data/seeding/support.dart' show GivenShippedFiles;
 import '../reminders/support.dart' show RecordingNotifications;
 import '../support/app_fixtures.dart';
+import '../support/home_fixtures.dart';
 import 'application_data_test.dart' show TemporaryDatabaseLocation;
 import 'start_up_data_test.dart' show runScreenRead, settleOnData;
 
@@ -95,6 +99,7 @@ class _Wired {
     bool permitted = true,
     bool exact = true,
     Future<int?> Function()? runInProgress,
+    Future<void> Function()? dataOpened,
     Duration? lookupLimit,
     bool stopAfterTheTest = true,
   }) : clock = _Clock(_start()) {
@@ -108,6 +113,7 @@ class _Wired {
       notifications: recorded,
       touches: touches.stream,
       runInProgress: runInProgress ?? () async => inProgress,
+      dataOpened: dataOpened,
       log: log,
       language: () => language,
       runLookupLimit: lookupLimit ?? StartedTimerAlerts.defaultRunLookupLimit,
@@ -346,6 +352,49 @@ void main() {
       expect(channel.name, _fr.timerAlertChannelName);
       expect(channel.description, _fr.timerAlertChannelDescription);
       expect(channel.id, StartedTimerAlerts.channelId);
+    });
+
+    test('one rule for the two channels: the channel of the timer alerts is '
+        'named in the language the application shows, as the channel of the '
+        'cell reminders is, also when the phone is in another language '
+        '(decision D65 (p); docs/step-7/reviews/m5/wave-2-review-a.md, '
+        '"Should" 3)', () async {
+      // The phone in English; the application shows French: the caller
+      // gives the title of the alert in French (timerEndTitle, decision D65
+      // (j)).
+      final w = _Wired()..language = const Locale('en');
+      final shown = TimerAlert(
+        slot: 3,
+        endsAt: w.clock.now.add(const Duration(seconds: 60)),
+        title: _fr.timerEndTitle,
+        body: 'Fixture body 3',
+      );
+      await w.alerts.scheduleEnd(shown);
+      final scheduled = w.phone.scheduledExact.single.content.channel;
+      expect(scheduled.name, _fr.timerAlertChannelName);
+      expect(scheduled.description, _fr.timerAlertChannelDescription);
+      expect(scheduled.id, StartedTimerAlerts.channelId);
+      await w.alerts.showNow(shown);
+      expect(w.phone.shown.single.channel.name, _fr.timerAlertChannelName);
+      // Each language of the application has its own title of the alert,
+      // so that the language shown is told by it.
+      final titles = {
+        for (final locale in AppLocalizations.supportedLocales)
+          lookupAppLocalizations(locale).timerEndTitle,
+      };
+      expect(titles, hasLength(AppLocalizations.supportedLocales.length));
+      for (final locale in AppLocalizations.supportedLocales) {
+        final texts = lookupAppLocalizations(locale);
+        final channel = w.alerts.channelFor(
+          TimerAlert(
+            slot: 3,
+            endsAt: w.clock.now,
+            title: texts.timerEndTitle,
+            body: 'Fixture body 3',
+          ),
+        );
+        expect(channel.name, texts.timerAlertChannelName, reason: '$locale');
+      }
     });
 
     test('a run in progress that cannot be read, or that takes too long to '
@@ -728,6 +777,59 @@ void main() {
       await b.cancel();
     });
 
+    test('the touch that launched the application on a slow phone: the data '
+        'opens later than the limit of the lookup, and the run is still '
+        'opened, since the limit counts from the opening of the data '
+        '(decision D65 (p); docs/step-7/reviews/m5/wave-2-review-a.md, '
+        '"Should" 2)', () async {
+      final opening = Completer<void>();
+      // TEST FIXTURE, INVENTED: a limit far below the time the data takes.
+      const limit = Duration(milliseconds: 20);
+      final w = _Wired(
+        dataOpened: () => opening.future,
+        // As the start-up does: the query opens the data first.
+        runInProgress: () async {
+          await opening.future;
+          return _run;
+        },
+        lookupLimit: limit,
+      );
+      w.touches.add(touchOn('timer/$_run'));
+      await Future<void>.delayed(limit * 5);
+      opening.complete();
+      await pumpEventQueue();
+      final routes = <RunRoute>[];
+      final subscription = w.alerts.runsTouched.listen(routes.add);
+      await pumpEventQueue();
+      expect(routes, [const RunRoute(_run)]);
+      expect(w.log.entries, isEmpty);
+      await subscription.cancel();
+    });
+
+    test(
+      'once the data is open, a query that takes longer than the limit '
+      'still counts as failed: nothing is opened, and it is logged',
+      () async {
+        // TEST FIXTURE, INVENTED: a limit far below the time the query takes.
+        const limit = Duration(milliseconds: 20);
+        final w = _Wired(
+          runInProgress: () => Completer<int?>().future,
+          lookupLimit: limit,
+        );
+        final routes = <RunRoute>[];
+        final subscription = w.alerts.runsTouched.listen(routes.add);
+        w.touches.add(touchOn('timer/$_run'));
+        await Future<void>.delayed(limit * 5);
+        await pumpEventQueue();
+        expect(routes, isEmpty);
+        expect(
+          w.log.entries.single.message,
+          StartedTimerAlerts.runLookupFailed,
+        );
+        await subscription.cancel();
+      },
+    );
+
     test('a lookup of the run in progress that fails opens nothing and is '
         'logged as a warning', () async {
       final w = _Wired(
@@ -944,8 +1046,13 @@ void main() {
         expect(started.reminders.lastReport, isNotNull);
         expect(routes, [RunRoute(ids.run)]);
         expect(units, isEmpty);
-        // The run in progress, opened at the start of the process, and the
-        // touch of its alert give ONE screen of the run (decision D65 (d)).
+        // This test listens to the touches of the timer alerts itself: one
+        // listener at a time, so the runner of the application does NOT
+        // receive this touch, and the one screen of the run here is the
+        // opening of the run in progress at the start of the process. What
+        // the runner opens is proven by the test "the runner of the
+        // application keeps the listener" below (docs/step-7/reviews/m5/
+        // wave-3-round-review-e.md, "Should" 2).
         expect(find.byType(RunScreen, skipOffstage: false), findsOneWidget);
 
         final reminder = phone.scheduled.first;
@@ -961,7 +1068,218 @@ void main() {
         await _stopAll(tester, started);
       }
     });
+
+    testWidgets('the touch that launched the application on a slow phone, as '
+        'startApplication wires the lookup: the data opens later than the '
+        'limit of the lookup, and the touch still gives the run, since the '
+        'limit counts from the opening of the data (decision D65 (p); '
+        'docs/step-7/reviews/m5/wave-2-review-a.md, "Should" 2)', (
+      tester,
+    ) async {
+      final root = _folder();
+      final ids = await tester.runAsync(() async {
+        final first = DatabaseApplicationData(
+          location: TemporaryDatabaseLocation(root),
+          shippedFiles: GivenShippedFiles(_shipped()),
+          log: RecordingLog(),
+        );
+        final created = await _runInProgress(first);
+        await first.close();
+        return created;
+      });
+      final phone = FakeNotifications(
+        permitted: true,
+        exactPermitted: true,
+        launchedBy: NotificationTouch(
+          key: StartedTimerAlerts.keyOf(2)!,
+          opens: 'timer/${ids!.run}',
+        ),
+      );
+      final location = _SlowLocation(TemporaryDatabaseLocation(root));
+      final started = startApplication(
+        logDirectory: _Logs(Directory('${root.path}/logs')),
+        settings: storeWithDisclaimerSkipped(),
+        databaseLocation: location,
+        shippedFiles: GivenShippedFiles(_shipped()),
+        notifications: phone,
+        console: (_) {},
+      );
+      try {
+        await started.ready;
+        final context = tester.element(find.byType(DisclaimerGate));
+        final routes = <RunRoute>[];
+        final a = context.read<TimerAlertTouches>().runsTouched.listen(
+          routes.add,
+        );
+        // The folders of the data are not given yet: the data cannot open.
+        // Twice the limit of the lookup passes.
+        await tester.pump(StartedTimerAlerts.defaultRunLookupLimit * 2);
+        expect(routes, isEmpty);
+        location.give();
+        await settleOnData(
+          tester,
+          until: () => routes.isNotEmpty && runScreenRead(),
+        );
+        expect(routes, [RunRoute(ids.run)]);
+        unawaited(a.cancel());
+      } finally {
+        location.give();
+        ErrorHandlers.installed?.restore();
+        await _stopAll(tester, started);
+      }
+    });
+
+    testWidgets('the runner of the application keeps the listener (no test '
+        'listens to the touches here): the touch that launched the '
+        'application and the opening of the run in progress give ONE screen '
+        'of the run; once that screen is left, a touch on the alert of the '
+        'run opens it again; a touch while it is on top keeps that SAME '
+        'screen (decision D65 (d); docs/step-7/reviews/m5/'
+        'wave-3-round-review-e.md, "Should" 2)', (tester) async {
+      final root = _folder();
+      final ids = await tester.runAsync(() async {
+        final first = DatabaseApplicationData(
+          location: TemporaryDatabaseLocation(root),
+          shippedFiles: GivenShippedFiles(_shipped()),
+          log: RecordingLog(),
+        );
+        final created = await _runInProgress(first);
+        await first.close();
+        return created;
+      });
+      final key = StartedTimerAlerts.keyOf(2)!;
+      final phone = FakeNotifications(
+        permitted: true,
+        exactPermitted: true,
+        launchedBy: NotificationTouch(key: key, opens: 'timer/${ids!.run}'),
+      );
+      final started = startApplication(
+        logDirectory: _Logs(Directory('${root.path}/logs')),
+        settings: storeWithDisclaimerSkipped(),
+        databaseLocation: TemporaryDatabaseLocation(root),
+        shippedFiles: GivenShippedFiles(_shipped()),
+        notifications: phone,
+        console: (_) {},
+      );
+      try {
+        await started.ready;
+        await settleOnData(
+          tester,
+          until: () => started.reminders.lastReport != null && runScreenRead(),
+        );
+        final screens = find.byType(RunScreen, skipOffstage: false);
+        expect(screens, findsOneWidget);
+        expect(tester.widget<RunScreen>(screens).runId, ids.run);
+
+        // The screen of the run is left: back to the home screen.
+        Navigator.of(tester.element(find.byType(RunScreen))).pop();
+        await settleOnData(tester);
+        expect(screens, findsNothing);
+
+        // The end of a timer of the run, in the shade, touched: the runner
+        // opens the run.
+        Future<void> touchTheAlert() async {
+          await _settled(
+            tester,
+            () => started.timerAlerts.showNow(
+              _alert(2, DateTime.now(), const Duration(seconds: 1)),
+            ),
+          );
+          expect(phone.shown.single.opens, 'timer/${ids.run}');
+          phone.touch(key);
+        }
+
+        await touchTheAlert();
+        await settleOnData(tester, until: runScreenRead);
+        expect(screens, findsOneWidget);
+        expect(tester.widget<RunScreen>(screens).runId, ids.run);
+        final state = tester.state(screens);
+
+        // A touch while it is on top: the same screen.
+        await touchTheAlert();
+        await settleOnData(tester, until: runScreenRead);
+        expect(screens, findsOneWidget);
+        expect(tester.state(screens), same(state));
+      } finally {
+        ErrorHandlers.installed?.restore();
+        await _stopAll(tester, started);
+      }
+    });
   });
+
+  group('the runner of the touches (lib/navigation/run_openings.dart), on '
+      'the fake runs repository', () {
+    testWidgets('two different runs touched before the application is shown '
+        'are both opened, in the order of the touches (docs/step-7/reviews/'
+        'm5/wave-3-round-review-e.md, "Should" 3)', (tester) async {
+      // TEST FIXTURES, INVENTED: two runs; a run is in progress one at a
+      // time, but the runner opens what it is given.
+      final first = fixtureRunning(runId: 41);
+      final second = fixtureRunning(runId: 42);
+      final touches = _QueuedTouches()
+        ..touch(RunRoute(first.runId))
+        ..touch(RunRoute(second.runId));
+      await startApp(
+        tester,
+        storeWithDisclaimerSkipped(),
+        data: fixtureHomeRunData(
+          runs: fixtureHomeRuns()
+            ..runs.addAll({
+              first.runId: RunUnreadable(first),
+              second.runId: RunUnreadable(second),
+            }),
+        ),
+        // TEST FIXTURE, INVENTED: the moment of the clock.
+        clock: () => DateTime(2026, 12, 7, 10),
+        timerAlertTouches: touches,
+      );
+      await tester.pumpAndSettle();
+      final screens = find.byType(RunScreen, skipOffstage: false);
+      // In the order of the navigator: the first under, the second on top.
+      expect(
+        [for (final s in tester.widgetList<RunScreen>(screens)) s.runId],
+        [first.runId, second.runId],
+      );
+      expect(
+        tester.widget<RunScreen>(find.byType(RunScreen)).runId,
+        second.runId,
+      );
+    });
+  });
+}
+
+/// TEST FIXTURE: the touches on the alerts of the timers, played by the
+/// test, as the interface says: one listener at a time, and the touches that
+/// come while nothing listens kept for the next listener.
+class _QueuedTouches implements TimerAlertTouches {
+  final List<RunRoute> _unheard = [];
+  StreamController<RunRoute>? _listener;
+
+  /// The diver touches the alert of a timer of [route].
+  void touch(RunRoute route) {
+    final listener = _listener;
+    if (listener != null) {
+      listener.add(route);
+    } else {
+      _unheard.add(route);
+    }
+  }
+
+  @override
+  Stream<RunRoute> get runsTouched {
+    late final StreamController<RunRoute> out;
+    out = StreamController<RunRoute>(
+      onListen: () {
+        _listener = out;
+        _unheard.forEach(out.add);
+        _unheard.clear();
+      },
+      onCancel: () {
+        if (identical(_listener, out)) _listener = null;
+      },
+    );
+    return out.stream;
+  }
 }
 
 /// The phone that fails to say what it permits: TEST FIXTURE.
@@ -1087,6 +1405,26 @@ Future<void> _stopAll(WidgetTester tester, StartedApplication started) async {
   );
   await settleOnData(tester, until: () => done);
   await tester.runAsync(started.data.close);
+}
+
+/// TEST FIXTURE: the folders of the data, given only when the test says so
+/// (a phone slow to open the data).
+class _SlowLocation implements DatabaseLocation {
+  _SlowLocation(this._inner);
+
+  final DatabaseLocation _inner;
+  final Completer<void> _given = Completer<void>();
+
+  /// The folders are given from now on.
+  void give() {
+    if (!_given.isCompleted) _given.complete();
+  }
+
+  @override
+  Future<DatabaseFolders> find() async {
+    await _given.future;
+    return _inner.find();
+  }
 }
 
 /// Test fixture: a log directory given by the test.

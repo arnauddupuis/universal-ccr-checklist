@@ -308,14 +308,6 @@
   "@timerAlertChannelDescription": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "timerAlertTitle": "{checklist}: ha terminado un temporizador",
-  "@timerAlertTitle": {
-    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
-  },
-  "timerAlertBody": "El temporizador del paso {step} ha terminado.",
-  "@timerAlertBody": {
-    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
-  },
   "cellManufactureDateMissing": "Falta su fecha de fabricación: no se puede mostrar el aviso basado en la fecha de fabricación.",
   "@cellManufactureDateMissing": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
@@ -1412,9 +1404,9 @@
   "@worksheetNotComputed": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "worksheetNoCell": "{cell}: no hay ninguna célula instalada en esta posición en la fecha de la lista de comprobación: no se puede introducir nada.",
+  "worksheetNoCell": "{cell}: no hay ninguna célula instalada en esta posición en la fecha de la lista de comprobación, y esta versión no puede registrar un valor sin ella.",
   "@worksheetNoCell": {
-    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). Changed with the English text in the correction round of the trip build (task K3, item 11): this version cannot record a value there."
   },
   "worksheetCellsAtPosition": "{cell}: hay varias células instaladas en esta posición en la fecha de la lista de comprobación: no se puede introducir nada.",
   "@worksheetCellsAtPosition": {

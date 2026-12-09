@@ -308,14 +308,6 @@
   "@timerAlertChannelDescription": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
-  "timerAlertTitle": "{checklist} : un minuteur est terminé",
-  "@timerAlertTitle": {
-    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
-  },
-  "timerAlertBody": "Le minuteur de l'étape {step} est terminé.",
-  "@timerAlertBody": {
-    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
-  },
   "cellManufactureDateMissing": "Sa date de fabrication manque : l'avertissement lié à la date de fabrication ne peut pas être affiché.",
   "@cellManufactureDateMissing": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
@@ -1412,9 +1404,9 @@
   "@worksheetNotComputed": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
-  "worksheetNoCell": "{cell} : aucune cellule n'est installée à cette position à la date de la liste de contrôle : rien ne peut être saisi.",
+  "worksheetNoCell": "{cell} : aucune cellule n'est installée à cette position à la date de la liste de contrôle, et cette version ne peut pas enregistrer de valeur sans cellule.",
   "@worksheetNoCell": {
-    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent. Changed with the English text in the correction round of the trip build (task K3, item 11): this version cannot record a value there."
   },
   "worksheetCellsAtPosition": "{cell} : plusieurs cellules sont installées à cette position à la date de la liste de contrôle : rien ne peut être saisi.",
   "@worksheetCellsAtPosition": {

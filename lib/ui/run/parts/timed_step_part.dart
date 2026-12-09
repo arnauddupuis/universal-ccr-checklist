@@ -48,7 +48,9 @@ import 'part_texts.dart';
 ///
 /// What it writes: the start, at the touch; the time held at a stop; the
 /// end, AT ONCE when the model reports it ([settleTimer]); never a time held
-/// for a timer that did not run, never the state of the step. Until the
+/// for a timer that did not run, never the state of the step. An end whose
+/// write failed is written again at the next view of the run, and "Run
+/// again" is offered meanwhile. Until the
 /// view carries the record it saved, it draws that record, and while a
 /// write runs its button shows it and takes no second touch.
 ///
@@ -86,8 +88,27 @@ class TimedStepPart extends StatefulWidget {
   State<TimedStepPart> createState() => _TimedStepPartState();
 }
 
-class _TimedStepPartState extends State<TimedStepPart> {
+class _TimedStepPartState extends State<TimedStepPart>
+    with WidgetsBindingObserver {
+  /// Draws the time again while the timer runs and the part is drawn.
   Timer? _ticker;
+
+  /// While nothing of the part is drawn: ONE wake, at the end of the timer
+  /// that runs, to write its end and, when no alert of the phone was set,
+  /// to ask the phone to show it, as the ticker would have.
+  Timer? _endWake;
+
+  /// The application is in the background (hidden, paused or detached):
+  /// nothing is drawn, so the ticker does not run, and the isolate wakes
+  /// only at the end of the timer (docs/step-7/reviews/m5/
+  /// wave-3-round-review-e.md, "Should" 4). The time is computed from the
+  /// start instant again at the return to the front.
+  bool _away = false;
+
+  /// A page covers the part (its tickers are off, `TickerMode`): nothing of
+  /// it is drawn, so the ticker does not run, and the part wakes only at the
+  /// end of the timer.
+  bool _covered = false;
 
   /// What this part saved and the view does not carry yet.
   TimerRecord? _pending;
@@ -100,6 +121,17 @@ class _TimedStepPartState extends State<TimedStepPart> {
 
   /// The start whose end this part has written (or is writing).
   DateTime? _endWrittenFor;
+
+  /// The start whose end could not be written (the save failed): no write
+  /// of it is asked again at a redraw, but at the next view of the run (a
+  /// new read), and "Run again" is offered meanwhile, so that the diver is
+  /// never left with no control (docs/step-7/reviews/m5/wave-2-review-p.md,
+  /// "Should" 2).
+  DateTime? _endFailedFor;
+
+  /// The start whose end the phone was asked to show now: once, also when
+  /// the write of that end is asked again.
+  DateTime? _endShownFor;
 
   /// The start this part saw running: its end is then seen with the screen
   /// in front.
@@ -121,6 +153,41 @@ class _TimedStepPartState extends State<TimedStepPart> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _away = _isAway(WidgetsBinding.instance.lifecycleState);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _follow());
+  }
+
+  static bool _isAway(AppLifecycleState? state) => switch (state) {
+    AppLifecycleState.hidden ||
+    AppLifecycleState.paused ||
+    AppLifecycleState.detached => true,
+    AppLifecycleState.resumed || AppLifecycleState.inactive || null => false,
+  };
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final away = _isAway(state);
+    if (away == _away) return;
+    _away = away;
+    _stopTicker();
+    if (away) {
+      // Nothing is drawn: one wake at the end of a timer that runs.
+      _follow();
+    } else if (mounted) {
+      // Back to the front: drawn again from the clock at once.
+      setState(() {});
+      _follow();
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final covered = !TickerMode.valuesOf(context).enabled;
+    if (covered == _covered) return;
+    _covered = covered;
+    _stopTicker();
     WidgetsBinding.instance.addPostFrameCallback((_) => _follow());
   }
 
@@ -128,12 +195,15 @@ class _TimedStepPartState extends State<TimedStepPart> {
   void didUpdateWidget(TimedStepPart oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.timed.record != oldWidget.timed.record) _pending = null;
+    // A new read of the run: an end whose write failed is written again.
+    if (!identical(widget.timed, oldWidget.timed)) _endFailedFor = null;
     WidgetsBinding.instance.addPostFrameCallback((_) => _follow());
   }
 
   @override
   void dispose() {
-    _ticker?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    _stopTicker();
     super.dispose();
   }
 
@@ -154,11 +224,11 @@ class _TimedStepPartState extends State<TimedStepPart> {
       keptGoing: _keptGoing(record),
     );
     switch (phase) {
-      case TimerRunning():
+      case TimerRunning(:final endsAt):
         _sawRunningFor = record.startedAt;
-        _startTicker();
+        _startTicker(endsAt);
       case TimerKeepingGoing():
-        _startTicker();
+        _startTicker(null);
       case TimerReached(recorded: false):
         _stopTicker();
         unawaited(_writeEnd(timer, record));
@@ -167,7 +237,25 @@ class _TimedStepPartState extends State<TimedStepPart> {
     }
   }
 
-  void _startTicker() {
+  /// Starts the ticker. While nothing of the part is drawn (the application
+  /// is in the background, or a page covers it), no ticker: one wake at
+  /// [endsAt], the end of a timer that runs (none for a timer kept going,
+  /// which has no end).
+  void _startTicker(DateTime? endsAt) {
+    if (_away || _covered) {
+      _ticker?.cancel();
+      _ticker = null;
+      if (endsAt != null && _endWake == null) {
+        final wait = endsAt.difference(widget.now());
+        _endWake = Timer(wait.isNegative ? Duration.zero : wait, () {
+          _endWake = null;
+          _follow();
+        });
+      }
+      return;
+    }
+    _endWake?.cancel();
+    _endWake = null;
     _ticker ??= Timer.periodic(TimedStepPart.redrawEvery, (_) {
       if (!mounted) return;
       setState(() {});
@@ -178,6 +266,8 @@ class _TimedStepPartState extends State<TimedStepPart> {
   void _stopTicker() {
     _ticker?.cancel();
     _ticker = null;
+    _endWake?.cancel();
+    _endWake = null;
   }
 
   /// Writes the end of the timer started at [record]'s start, once: the
@@ -186,15 +276,31 @@ class _TimedStepPartState extends State<TimedStepPart> {
   /// to show it now.
   Future<void> _writeEnd(TimedRow timer, TimerRecord record) async {
     final start = record.startedAt;
-    if (start == null || _endWrittenFor == start || _writing) return;
+    if (start == null ||
+        _endWrittenFor == start ||
+        _endFailedFor == start ||
+        _writing) {
+      return;
+    }
     final settled = settleTimer(timer, record, widget.now());
     if (settled == null) return;
     _endWrittenFor = start;
-    if (_sawRunningFor == start && !_alertWasSet(start)) {
+    if (_sawRunningFor == start &&
+        _endShownFor != start &&
+        !_alertWasSet(start)) {
+      _endShownFor = start;
       final alert = _alertOf(timer, start);
       if (alert != null) unawaited(widget.alerts.showNow(alert));
     }
-    await _save(settled);
+    final kept = await _save(settled);
+    if (!kept && _failed && mounted) {
+      // The database still holds the timer running: its end is written again
+      // at the next view, and "Run again" is offered until then.
+      setState(() {
+        _endWrittenFor = null;
+        _endFailedFor = start;
+      });
+    }
   }
 
   /// Whether an alert of the phone was set for the end of the start
@@ -237,7 +343,10 @@ class _TimedStepPartState extends State<TimedStepPart> {
   }
 
   /// Saves [record] through the run screen's queue; draws it until the view
-  /// carries it. True when it was kept.
+  /// carries it. True when it was kept, also when the part is no longer
+  /// drawn once the save ends (its row scrolled away): what follows a kept
+  /// stop (the choice of "keep going" forgotten, the alert cancelled) is
+  /// then still done.
   Future<bool> _save(TimerRecord record) async {
     setState(() {
       _pending = record;
@@ -249,11 +358,11 @@ class _TimedStepPartState extends State<TimedStepPart> {
       startedAt: record.startedAt!,
       held: record.held,
     );
-    if (!mounted) return false;
     final kept = switch (outcome) {
       WriteDone(value: Saved()) => true,
       _ => false,
     };
+    if (!mounted) return kept;
     setState(() {
       _writing = false;
       if (!kept) {
@@ -280,7 +389,7 @@ class _TimedStepPartState extends State<TimedStepPart> {
     _part.keepGoing.forget(_stepKey);
     final start = started.startedAt!;
     final alert = _alertOf(timer, start);
-    if (!await _save(started) || alert == null) return;
+    if (!await _save(started) || alert == null || !mounted) return;
     final scheduled = await widget.alerts.scheduleEnd(alert);
     if (!mounted) return;
     _scheduledFor = start;
@@ -297,11 +406,14 @@ class _TimedStepPartState extends State<TimedStepPart> {
     );
     if (stopped == null) return;
     final number = _part.row.number;
+    final keepGoing = _part.keepGoing;
+    final stepKey = _stepKey;
     if (!await _save(stopped)) return;
     // A stopped timer no longer keeps going: the choice would otherwise make
-    // a time held equal to the duration read as keeping going, and the
-    // closing would stop it again.
-    _part.keepGoing.forget(_stepKey);
+    // a time held equal to the duration (a stop exactly at the end) read as
+    // keeping going, and the closing would stop it again (the note of
+    // `timerPhase`). Forgotten also when the part is no longer drawn.
+    keepGoing.forget(stepKey);
     if (number != null) await widget.alerts.cancel(number);
   }
 
@@ -571,7 +683,13 @@ class _TimedStepPartState extends State<TimedStepPart> {
                   () => _keepGoing(timer),
                 ),
               again,
-            ]),
+            ])
+          // The write of the end failed: the end is written again at the
+          // next view; until then the diver may run the test again.
+          else if (_endFailedFor != null &&
+              _endFailedFor == _record.startedAt &&
+              !_writing)
+            buttons([again]),
         ];
       case TimerStopped(:final held):
         return [

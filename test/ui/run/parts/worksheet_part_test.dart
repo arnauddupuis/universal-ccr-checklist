@@ -58,6 +58,13 @@ final linearityCritical = quoteOf(
   'warning."',
 );
 
+// Not proven here (left out by this version, decision D61 (k)): what the
+// line of a position with no cell says instead.
+final cellsOnDemand = quoteOf(
+  'L170: "If no cell is recorded for that date, the value is recorded and '
+  'the cells are created on demand"',
+);
+
 const _w1 = 'sidewinder.W1';
 const _r11 = 'sidewinder.R11';
 const _r42 = 'sidewinder.R42';
@@ -409,6 +416,131 @@ void main() {
       field.requests.where((r) => r.slot.position?.position == 1),
       isNotEmpty,
     );
+  });
+
+  test('the line of a position with no cell says that THIS VERSION cannot '
+      'record a value there, in the five languages, never that nothing can '
+      'be entered: REQUIREMENTS.md "$cellsOnDemand", which this version '
+      'leaves out (decisions D61 (k), D65 (n); task K3, item 11)', () {
+    // TEST FIXTURE: the name of a cell.
+    const name = 'INVENTED';
+    expect(en.worksheetNoCell(name), contains('this version cannot record'));
+    expect(en.worksheetNoCell(name), isNot(contains('nothing can be entered')));
+    final english = en.worksheetNoCell(name);
+    for (final locale in AppLocalizations.supportedLocales) {
+      final texts = lookupAppLocalizations(locale);
+      expect(texts.worksheetNoCell(name), startsWith(name), reason: '$locale');
+      if (locale.languageCode != 'en') {
+        expect(texts.worksheetNoCell(name), isNot(english), reason: '$locale');
+      }
+    }
+  });
+
+  testWidgets('a position with two cells: the line under the table that '
+      'says so, neutral, and no field on that line (fault B7 of '
+      'docs/step-7/reviews/m5/wave-2-review-p.md)', (tester) async {
+    final built = shipped.sheetView(_r11, _w1);
+    // TEST FIXTURE, INVENTED: a second cell at position 2.
+    final two = RunCellsAtPosition(
+      2,
+      cellIds: [fixtureCellId(2), fixtureCellId(2) + 100],
+    );
+    final sheet = RunWorksheetView(
+      worksheetId: built.worksheetId,
+      title: built.title,
+      columns: built.columns,
+      lines: [
+        for (final line in built.lines)
+          line.position.position == 2
+              ? RunWorksheetLine(position: two, cells: line.cells)
+              : line,
+      ],
+      shows: built.shows,
+    );
+    await show(tester, _r11, sheet);
+    final line = en.worksheetCellsAtPosition(en.worksheetCellName(2));
+    expect(find.widgetWithText(NoticeBox, line), findsOneWidget);
+    expect(
+      tester.widget<NoticeBox>(find.widgetWithText(NoticeBox, line)).style,
+      isNull,
+    );
+    expect(
+      field.requests.where((r) => r.slot.position?.position == 2),
+      isEmpty,
+    );
+    expect(
+      field.requests.where((r) => r.slot.position?.position == 1),
+      isNotEmpty,
+    );
+  });
+
+  testWidgets('the title of the worksheet, as the view gives it, above the '
+      'table (fault B9 of docs/step-7/reviews/m5/wave-2-review-p.md)', (
+    tester,
+  ) async {
+    final sheet = shipped.sheetView(_r42, _w1, readings: _readings);
+    await show(tester, _r42, sheet);
+    final title = switch (sheet.title) {
+      Known(value: final LocalizedText text) =>
+        text.entries[shipped.model.defaultLanguage]!,
+      _ => fail('the shipped title of W1 is not decided'),
+    };
+    expect(
+      tester.widget<Text>(find.byKey(const Key('worksheetTitle'))).data,
+      title,
+    );
+    expect(
+      tester.getBottomLeft(find.byKey(const Key('worksheetTitle'))).dy,
+      lessThanOrEqualTo(
+        tester.getTopLeft(find.byKey(const Key('worksheetHeader'))).dy,
+      ),
+    );
+  });
+
+  testWidgets('each heading of the table stands over the values of its own '
+      'column: the label of a column is above the cell of that column on '
+      'every line, never above another (fault B4 of docs/step-7/reviews/m5/'
+      'wave-2-review-p.md)', (tester) async {
+    final sheet = shipped.sheetView(_r42, _w1, readings: _readings);
+    await show(tester, _r42, sheet);
+    String labelOf(RunWorksheetColumn column) => switch (column.label) {
+      Known(value: final LocalizedText text) =>
+        text.entries[shipped.model.defaultLanguage]!,
+      _ => fail('the shipped label of ${column.columnId} is not decided'),
+    };
+    // The cell of [column] on the line of [position], as the part draws it.
+    Finder cellOf(RunWorksheetColumn column, int position) {
+      final input = column.filledHere ? 'input' : 'readOnly';
+      for (final key in [
+        'field:${column.columnId}:$position:$input',
+        'worksheetShown:$position:${column.columnId}',
+        'worksheetDash:$position:${column.columnId}',
+        'worksheetEmpty:$position:${column.columnId}',
+      ]) {
+        final found = find.byKey(Key(key));
+        if (found.evaluate().isNotEmpty) return found;
+      }
+      return fail('no cell of ${column.columnId} at $position');
+    }
+
+    final header = find.byKey(const Key('worksheetHeader'));
+    for (var p = 1; p <= cells; p++) {
+      for (final column in sheet.columns) {
+        final label = find.descendant(
+          of: header,
+          matching: find.text(labelOf(column)),
+        );
+        expect(label, findsOneWidget, reason: column.columnId);
+        final heading = tester.getRect(label);
+        final cell = tester.getRect(cellOf(column, p));
+        // The heading lies across the width of the cell under it.
+        expect(
+          heading.left >= cell.left - 1 && heading.right <= cell.right + 1,
+          isTrue,
+          reason: '${column.columnId} on line $p: heading $heading, cell $cell',
+        );
+      }
+    }
   });
 
   for (final locale in AppLocalizations.supportedLocales) {
