@@ -692,12 +692,9 @@ void main() {
           TimerAlertReach.notificationsRefused =>
             en.timerReachNotificationsRefused,
           TimerAlertReach.exactAlarmsRefused => en.timerReachExactAlarmsRefused,
-          TimerAlertReach.alertsWhenLocked => null,
+          // Decision D76 (e): the phone that alerts also locked is said too.
+          TimerAlertReach.alertsWhenLocked => en.timerReachAlertsWhenLocked,
         };
-        if (said == null) {
-          expect(find.byKey(const Key('timerReach')), findsNothing);
-          return;
-        }
         expect(find.text(said), findsOneWidget);
         await row.tap(tester, 'timerStart');
         await row.playBack(tester);
@@ -717,9 +714,12 @@ void main() {
                 : 'openExactAlarmSettings',
           );
         }
+        if (reach == TimerAlertReach.alertsWhenLocked) return;
         row.alerts.reachNow = TimerAlertReach.alertsWhenLocked;
         await tester.pump();
         expect(find.text(said), findsNothing);
+        // Decision D76 (e): in its place, the line that says it will alert.
+        expect(find.text(en.timerReachAlertsWhenLocked), findsOneWidget);
       });
     }
   });
@@ -1199,5 +1199,98 @@ void main() {
         expect(find.byType(NoticeBox), findsOneWidget);
       });
     }
+  });
+
+  group('decision D76 (e), the line that says that the phone WILL alert '
+      '(REQUIREMENTS.md, line 92: "The phone also alerts when the '
+      'application is in the background or the phone is locked."): ', () {
+    const id = 'sidewinder.R35';
+    for (final reach in TimerAlertReach.values) {
+      final alerts = reach == TimerAlertReach.alertsWhenLocked;
+      final which = alerts
+          ? 'the one that says that the phone will alert'
+          : 'never the one that says that the phone will alert';
+      testWidgets('$reach: one line in the place of the line of the alerts, '
+          '$which; in the neutral style, heard once', (tester) async {
+        final row = _Row(shipped, id);
+        row.alerts = FakeTimerAlerts(reach: reach);
+        await row.open(tester);
+        final line = find.byKey(const Key('timerReach'));
+        expect(line, findsOneWidget);
+        if (alerts) {
+          // A plain line in the style of the text of the part, not a box.
+          expect(tester.widget(line), isA<Text>());
+          expect(
+            find.ancestor(of: line, matching: find.byType(NoticeBox)),
+            findsNothing,
+          );
+        } else {
+          expect(tester.widget<NoticeBox>(line).style, isNull);
+        }
+        expect(
+          find.text(en.timerReachAlertsWhenLocked),
+          alerts ? findsOneWidget : findsNothing,
+        );
+        if (alerts) {
+          final semantics = tester.ensureSemantics();
+          expect(
+            find.bySemanticsLabel(en.timerReachAlertsWhenLocked),
+            findsOneWidget,
+          );
+          semantics.dispose();
+        }
+      });
+    }
+
+    testWidgets('the phone that alerts also locked: no line in a record', (
+      tester,
+    ) async {
+      final row = _Row(shipped, 'sidewinder.R37')..readOnly = true;
+      row.alerts = FakeTimerAlerts();
+      await row.open(tester);
+      expect(row.alerts.reach.value, TimerAlertReach.alertsWhenLocked);
+      expect(find.text(en.timerReachAlertsWhenLocked), findsNothing);
+    });
+
+    testWidgets('the phone that alerts also locked: no line for a timer that '
+        'the application cannot run', (tester) async {
+      final row = _Row(shipped, id);
+      expect(row.alerts.reach.value, TimerAlertReach.alertsWhenLocked);
+      final view = shipped.runView([
+        shipped.rowView(
+          id,
+          timed: RunTimedView(
+            // TEST FIXTURE, INVENTED: a question of no sheet.
+            timer: const TimerNotDecided(WaitsFor('invented.Q2')),
+            record: TimerRecord.none,
+          ),
+        ),
+      ]);
+      row.repository.runs[fixtureRunId] = RunOpened(view);
+      await tester.pumpWidget(
+        inApp(
+          PartHost(
+            repository: row.repository,
+            rowKey: id,
+            build: (context, run, r) => TimedStepPart(
+              part: RunPartContext(
+                run: run,
+                row: r,
+                writes: row.writes,
+                numberField: row.field.build,
+                readOnly: false,
+                keepGoing: row.keepGoing,
+              ),
+              timed: r.timed!,
+              now: row.clock.now,
+              alerts: row.alerts,
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.text(en.timerNotDecided('invented.Q2')), findsOneWidget);
+      expect(find.text(en.timerReachAlertsWhenLocked), findsNothing);
+    });
   });
 }

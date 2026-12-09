@@ -47,8 +47,12 @@ Future<void> showAbortDialog(
 /// taken off; then the abort, with the reason when one is typed. An abort is
 /// never refused for its reason (docs/HANDOFF.md, "Kept for later from
 /// M2"): when the reason typed could not be stored, the run IS aborted and
-/// the dialog says both. Then the screen of the unit; no closing line
-/// (REQUIREMENTS.md, line 173). The steps not answered stay as they are
+/// the dialog says both. Then the screen of the unit, with one short line
+/// that says that the checklist is aborted and kept in the past checklists
+/// (decision D76 (d); REQUIREMENTS.md, line 173: "An aborted checklist is
+/// kept in the history and is immutable like a completed one."); not the
+/// two closing lines (the same line: "The two lines above are not shown
+/// after an abort."). The steps not answered stay as they are
 /// (decision D61 (g)): nothing is asked about them.
 ///
 /// The done key of the keyboard aborts nothing. A screen put on top of the
@@ -92,6 +96,9 @@ class _AbortDialogState extends State<AbortDialog> {
   /// Once the abort ended: what is said, and where the diver goes.
   (String, _Then)? _ended;
 
+  /// Whether this dialog aborted the run: the screen that follows says so.
+  bool _aborted = false;
+
   static const String _failure = 'A checklist could not be aborted';
 
   @override
@@ -108,6 +115,7 @@ class _AbortDialogState extends State<AbortDialog> {
     });
     final texts = AppLocalizations.of(context);
     final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.maybeOf(context);
     final route = ModalRoute.of(context);
     final alerts = closingAlertsOf(context);
     final before = widget.beforeClosing;
@@ -152,6 +160,10 @@ class _AbortDialogState extends State<AbortDialog> {
       _fail(texts.closingNotSaved);
       return;
     }
+    _aborted = switch (outcome) {
+      WriteDone(value: RunAborted()) => true,
+      _ => false,
+    };
     // Aborted as asked, on top: the screen of the unit at once. A reason not
     // kept, a run closed or gone meanwhile, or a screen put on top: said
     // here first, with the way on.
@@ -162,6 +174,7 @@ class _AbortDialogState extends State<AbortDialog> {
     };
     if (plain && (route?.isCurrent ?? false) && navigator.mounted) {
       unawaited(RunClosingRoutes.toUnit(navigator, widget.unitId));
+      showClosingNotice(messenger, texts.closingAbortedNotice);
       return;
     }
     if (!mounted) return;
@@ -181,12 +194,15 @@ class _AbortDialogState extends State<AbortDialog> {
 
   void _goOn(_Then then) {
     final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final texts = AppLocalizations.of(context);
     switch (then) {
       case _Then.unit:
         unawaited(RunClosingRoutes.toUnit(navigator, widget.unitId));
       case _Then.home:
         RunClosingRoutes.toHome(navigator);
     }
+    if (_aborted) showClosingNotice(messenger, texts.closingAbortedNotice);
   }
 
   @override

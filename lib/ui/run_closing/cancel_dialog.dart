@@ -34,8 +34,10 @@ Future<void> showCancelDialog(
 /// docs/step-5/research/uiux.md). A cancel records nothing, so it calls no
 /// `beforeClosing`; once cancelled, every alert of the timers is taken off
 /// (`TimerAlerts.cancelAll`: the identifier of the run may be given to the
-/// next run, decision D65 (d)), then the home screen: nothing of the run
-/// remains.
+/// next run, decision D65 (d)), then the home screen, with one short line
+/// that says that the checklist is cancelled and not recorded (decision D76
+/// (d); REQUIREMENTS.md, line 168: "a cancelled checklist is not
+/// recorded"): nothing of the run remains.
 class CancelDialog extends StatefulWidget {
   /// The dialog of the run [runId] of the unit [unitId].
   const CancelDialog({super.key, required this.runId, required this.unitId});
@@ -61,6 +63,9 @@ class _CancelDialogState extends State<CancelDialog> {
   /// whether the way on is the unit (else the home screen).
   (String, bool)? _ended;
 
+  /// Whether this dialog cancelled the run: the home screen says so.
+  bool _cancelled = false;
+
   Future<void> _cancel() async {
     if (_busy) return;
     setState(() {
@@ -69,6 +74,7 @@ class _CancelDialogState extends State<CancelDialog> {
     });
     final texts = AppLocalizations.of(context);
     final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.maybeOf(context);
     final route = ModalRoute.of(context);
     final alerts = closingAlertsOf(context);
     final outcome = await runWrite(
@@ -78,9 +84,16 @@ class _CancelDialogState extends State<CancelDialog> {
     );
     switch (outcome) {
       case WriteDone(value: RunCancelled() || RunGone()):
+        _cancelled = switch (outcome) {
+          WriteDone(value: RunCancelled()) => true,
+          _ => false,
+        };
         await cancelTimerAlerts(alerts, _log);
         if ((route?.isCurrent ?? false) && navigator.mounted) {
           RunClosingRoutes.toHome(navigator);
+          if (_cancelled) {
+            showClosingNotice(messenger, texts.closingCancelledNotice);
+          }
           return;
         }
         _end((texts.closingGone, false));
@@ -136,12 +149,19 @@ class _CancelDialogState extends State<CancelDialog> {
                   text: toUnit ? texts.closingGoToUnit : texts.closingGoHome,
                   onPressed: () {
                     final navigator = Navigator.of(context);
+                    final messenger = ScaffoldMessenger.maybeOf(context);
                     if (toUnit) {
                       unawaited(
                         RunClosingRoutes.toUnit(navigator, widget.unitId),
                       );
                     } else {
                       RunClosingRoutes.toHome(navigator);
+                      if (_cancelled) {
+                        showClosingNotice(
+                          messenger,
+                          texts.closingCancelledNotice,
+                        );
+                      }
                     }
                   },
                   prominent: true,

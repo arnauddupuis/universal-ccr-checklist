@@ -7,6 +7,7 @@ import '../../core/log/app_log.dart';
 import '../../data/repositories/runs_repository.dart';
 import '../../l10n/app_localizations.dart';
 import '../../navigation/routes/run_closing_routes.dart';
+import '../run/run_fields.dart' show releaseFieldFocus;
 import '../run/run_join.dart' show RunTimersNotSaved;
 import 'closing_texts.dart';
 import 'running_timers_dialog.dart';
@@ -84,6 +85,10 @@ class _CompleteButtonState extends State<CompleteButton> {
 
   Future<void> _touched() async {
     if (_busy) return;
+    // The field of the run screen that has the focus lets it go first: back
+    // from what the button opens, it would bring itself into view and move
+    // the list (decision D76 (a)).
+    releaseFieldFocus();
     setState(() {
       _busy = true;
       _trouble = null;

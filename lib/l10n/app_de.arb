@@ -1340,6 +1340,10 @@
   "@timerEndBody": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
+  "timerReachAlertsWhenLocked": "Das Telefon wird am Ende eines Timers alarmieren, auch wenn es gesperrt ist oder die Anwendung im Hintergrund läuft.",
+  "@timerReachAlertsWhenLocked": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
   "worksheetCellHeader": "Zelle",
   "@worksheetCellHeader": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
@@ -2708,6 +2712,14 @@
   },
   "closingSkippedOnceUnblocked": "Die optionalen Schritte ohne Antwort werden hier aufgeführt, sobald nichts mehr den Abschluss verhindert.",
   "@closingSkippedOnceUnblocked": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingAbortedNotice": "Die Checkliste ist abgebrochen und wird in den früheren Checklisten aufbewahrt.",
+  "@closingAbortedNotice": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingCancelledNotice": "Die Checkliste ist verworfen und wird nicht gespeichert.",
+  "@closingCancelledNotice": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   }
 }

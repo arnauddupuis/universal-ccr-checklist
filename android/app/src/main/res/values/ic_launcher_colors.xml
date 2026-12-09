@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The background of the icon of the application: the surface of the dark theme of the
+         application (lib/theme/app_theme.dart, AppThemes.dark: colorScheme.surface, 0xFF131313,
+         from the monochrome seed of lib/theme/palette.dart). -->
+    <color name="ic_launcher_background">#FF131313</color>
+</resources>

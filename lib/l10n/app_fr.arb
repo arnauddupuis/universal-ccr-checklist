@@ -1340,6 +1340,10 @@
   "@timerEndBody": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
+  "timerReachAlertsWhenLocked": "Le téléphone alertera à la fin d'un minuteur, même s'il est verrouillé ou si l'application est en arrière-plan.",
+  "@timerReachAlertsWhenLocked": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
   "worksheetCellHeader": "Cellule",
   "@worksheetCellHeader": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
@@ -2709,5 +2713,13 @@
   "closingSkippedOnceUnblocked": "Les étapes facultatives laissées sans réponse seront listées ici quand plus rien n'empêchera de terminer.",
   "@closingSkippedOnceUnblocked": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingAbortedNotice": "La checklist est abandonnée et est conservée dans les checklists passées.",
+  "@closingAbortedNotice": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "closingCancelledNotice": "La checklist est annulée et n'est pas enregistrée.",
+  "@closingCancelledNotice": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   }
 }

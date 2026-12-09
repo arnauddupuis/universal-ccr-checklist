@@ -1873,6 +1873,10 @@
       }
     }
   },
+  "timerReachAlertsWhenLocked": "The phone will alert at the end of a timer, also when it is locked or the application is in the background.",
+  "@timerReachAlertsWhenLocked": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). Under a timer of a checklist in progress, in the place of the lines that say when the phone will NOT alert (timerReachNotAvailable, timerReachNotificationsRefused, timerReachExactAlarmsRefused), when the phone permits the notifications and the alarms at an exact time (TimerAlertReach.alertsWhenLocked): until then nothing was said in that state (decision D76 (e); docs/step-7/trip-device-pictures.md, point 10). Not shown in a record, nor for a timer that the application cannot run. REQUIREMENTS.md, line 92: \"The phone also alerts when the application is in the background or the phone is locked.\""
+  },
   "worksheetCellHeader": "Cell",
   "@worksheetCellHeader": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (a). The heading of the first column of a worksheet: the cells, in the order of the dive computer."
@@ -3455,5 +3459,13 @@
   "closingSkippedOnceUnblocked": "The optional steps left unanswered will be listed here once nothing stops the completion.",
   "@closingSkippedOnceUnblocked": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (a). Under the heading of the skipped steps of the final confirmation WHILE something stops the completion, in place of closingSkippedNote and of \"None.\" (closingNone): the view gives the optional steps that a completion would record as skipped only when nothing stops the completion (RunView.skippedAtCompletion is empty while there are blockers), so the steps the diver marked as skipped are listed, and this line says when the others will be (decision D73 (f); docs/step-7/trip-device-pictures.md, \"WHAT LOOKS WRONG\", point 8: the list said \"None.\" with optional steps left unanswered). REQUIREMENTS.md, line 86: \"An optional step left unanswered when the checklist is completed is recorded as skipped.\""
+  },
+  "closingAbortedNotice": "The checklist is aborted and is kept in the past checklists.",
+  "@closingAbortedNotice": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The one line of a short notice on the screen of the unit, shown after an abort, which goes away by itself (decision D76 (d); docs/step-7/trip-device-pictures.md, point 11: the screen of the unit appeared with nothing that said what had happened). \"The past checklists\" is the name of the history in the application (historyTitle). REQUIREMENTS.md, line 173: \"An aborted checklist is kept in the history and is immutable like a completed one.\""
+  },
+  "closingCancelledNotice": "The checklist is cancelled and is not recorded.",
+  "@closingCancelledNotice": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The one line of a short notice on the home screen, shown after a cancel, which goes away by itself (decision D76 (d); docs/step-7/trip-device-pictures.md, point 11: the home screen appeared with nothing that said what had happened). REQUIREMENTS.md, line 168: \"a cancelled checklist is not recorded, and so it is not in the statistics.\""
   }
 }

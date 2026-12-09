@@ -242,6 +242,25 @@ class ClosingHeading extends StatelessWidget {
   }
 }
 
+/// Says [text] in ONE short line on the screen that follows a closing (the
+/// screen of the unit after an abort, the home screen after a cancel:
+/// decision D76 (d); docs/step-7/trip-device-pictures.md, point 11: that
+/// screen appeared with nothing that said what had happened). The
+/// application has no short notice of its own (the screens of M4 say
+/// nothing once a save is done), so it is a SnackBar of the messenger of
+/// the application, which every screen shares: in the neutral colours of
+/// the theme, gone by itself after a few seconds, and read once by a screen
+/// reader (a live region). Nothing is said after a completion: it has its
+/// own screen.
+void showClosingNotice(ScaffoldMessengerState? messenger, String text) {
+  if (messenger == null) return;
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(key: const Key('closingNotice'), content: Text(text)),
+    );
+}
+
 /// A line of a closing screen, in the colour of the text.
 class ClosingLine extends StatelessWidget {
   /// Says [text].

@@ -480,7 +480,14 @@ class _WorksheetPartState extends State<WorksheetPart> {
           _columnLine(
             context,
             column,
-            _tableCell(context, position, column, cell, alignEnd: false),
+            _tableCell(
+              context,
+              position,
+              column,
+              cell,
+              alignEnd: false,
+              inLine: true,
+            ),
           ),
         );
       }
@@ -574,15 +581,20 @@ class _WorksheetPartState extends State<WorksheetPart> {
   }
 
   /// A column of a cell as a line: its heading, then its value beside it.
+  ///
+  /// The line is ONE node for a screen reader (decision D76 (g)): what the
+  /// value says (the cell, the column, and the value or that nothing is
+  /// entered yet) is heard once. Its heading is not read: the value names
+  /// the column. Merged, the node of an empty value, which has no height,
+  /// is kept (a node with no size of its own is dropped from the semantics
+  /// tree unless it is merged into its parent).
   Widget _columnLine(
     BuildContext context,
     RunWorksheetColumn column,
     Widget value,
   ) {
     final theme = Theme.of(context);
-    return Semantics(
-      container: true,
-      explicitChildNodes: true,
+    return MergeSemantics(
       child: Padding(
         padding: const EdgeInsets.only(top: WorksheetPart.gap / 2),
         child: LayoutBuilder(
@@ -637,13 +649,25 @@ class _WorksheetPartState extends State<WorksheetPart> {
   bool _drawsField(RunPosition position, RunValueSlot slot) =>
       _takesValues(position) && (slot.target != null || _part.readOnly);
 
-  /// One cell of the line of [position], in [column].
+  /// Whether the heading of [column], trimmed, is exactly the symbol of the
+  /// unit of its values (the column "%" of the Sidewinder): a line
+  /// "heading: value" then draws its value without that symbol, "%: 95.55"
+  /// and not "%: 95.55%" (decision D76 (c)).
+  bool _headingIsUnit(BuildContext context, RunWorksheetColumn column) {
+    final unit = unitSymbol(AppLocalizations.of(context), column.spec.unit);
+    return unit != null &&
+        WorksheetPart.columnLabel(context, _part, column).trim() == unit;
+  }
+
+  /// One cell of the line of [position], in [column]; [inLine] when it is
+  /// drawn in a line "heading: value" of the worksheet drawn cell by cell.
   Widget _tableCell(
     BuildContext context,
     RunPosition position,
     RunWorksheetColumn column,
     RunWorksheetCell cell, {
     bool alignEnd = true,
+    bool inLine = false,
   }) {
     final texts = AppLocalizations.of(context);
     final name = texts.worksheetCellName(position.position);
@@ -705,14 +729,16 @@ class _WorksheetPartState extends State<WorksheetPart> {
       case RunWorksheetComputed(:final computation):
         return switch (computation) {
           ShownNumber(:final value) => () {
-            final shown = numberWithUnit(
-              texts,
-              value,
-              column.spec.unit,
-              phoneDecimalMark(context),
-            );
+            final mark = phoneDecimalMark(context);
+            final shown = numberWithUnit(texts, value, column.spec.unit, mark);
+            // In a line whose heading is the symbol of the unit, the value
+            // is drawn without it; a screen reader hears it with its unit,
+            // once (decision D76 (c)).
+            final drawn = inLine && _headingIsUnit(context, column)
+                ? partNumber(value, mark)
+                : shown;
             return said(
-              shown,
+              drawn,
               texts.worksheetValueLabel(label, shown),
               key: Key(
                 'worksheetShown:${position.position}:${column.columnId}',

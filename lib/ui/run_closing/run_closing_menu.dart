@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../core/log/app_log.dart';
 import '../../data/repositories/runs_repository.dart';
 import '../../l10n/app_localizations.dart';
+import '../run/run_fields.dart' show releaseFieldFocus;
 import 'abort_dialog.dart';
 import 'cancel_dialog.dart';
 import 'closing_texts.dart';
@@ -58,6 +59,10 @@ class _RunClosingMenuState extends State<RunClosingMenu> {
 
   Future<void> _open() async {
     if (_reading) return;
+    // The field of the run screen that has the focus lets it go first: back
+    // from the menu or its dialogs, it would bring itself into view and move
+    // the list (decision D76 (a)).
+    releaseFieldFocus();
     setState(() => _reading = true);
     final texts = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.maybeOf(context);

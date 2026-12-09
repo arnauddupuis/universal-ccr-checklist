@@ -705,7 +705,9 @@ class _TimedStepPartState extends State<TimedStepPart>
 
 /// The line that says when the phone will NOT alert at the end of a timer,
 /// from what the phone permits now (decision D63 (f)), with the button that
-/// asks for what is missing; nothing when the phone alerts also locked.
+/// asks for what is missing; when the phone alerts also locked, the line
+/// that says that it will (decision D76 (e)). Drawn only for a timer that
+/// the application runs, in a run in progress (never in a record).
 class _ReachLine extends StatelessWidget {
   const _ReachLine({required this.alerts});
 
@@ -728,7 +730,17 @@ class _ReachLine extends StatelessWidget {
     return ValueListenableBuilder<TimerAlertReach>(
       valueListenable: alerts.reach,
       builder: (context, reach, _) => switch (reach) {
-        TimerAlertReach.alertsWhenLocked => const SizedBox.shrink(),
+        // Said too when the phone WILL alert, in the same place, as a plain
+        // line in the style of the text of the part (decision D76 (e);
+        // REQUIREMENTS.md, line 92: "The phone also alerts when the
+        // application is in the background or the phone is locked."). Not a
+        // box: the neutral box carries the icon of what cannot be judged
+        // (`neutralIcon`), and nothing here waits for the diver.
+        TimerAlertReach.alertsWhenLocked => Text(
+          texts.timerReachAlertsWhenLocked,
+          key: const Key('timerReach'),
+          style: Theme.of(context).textTheme.bodyLarge,
+        ),
         TimerAlertReach.notAvailable => NoticeBox(
           key: const Key('timerReach'),
           text: texts.timerReachNotAvailable,
