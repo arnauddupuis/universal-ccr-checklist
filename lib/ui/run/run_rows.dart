@@ -425,6 +425,9 @@ class _StepRowState extends State<_StepRow> {
         .extension<FieldSizes>()!
         .runScreenTouchTarget;
     final style = _style(context);
+    // The field that has the focus lets it go first: back from the sheet,
+    // it would bring itself into view and move the list (decision D76 (a)).
+    releaseFieldFocus();
     final chosen = await showModalBottomSheet<AnswerState>(
       context: context,
       showDragHandle: false,
@@ -719,6 +722,20 @@ class _RunDateTimeState extends State<RunDateTime> {
   RunSaveTrouble? _trouble;
   int _asked = 0;
 
+  /// Holds the focus of the date field (it takes none itself): whether a
+  /// touch on the date is a touch on its own field.
+  final FocusNode _dateFocus = FocusNode(
+    debugLabel: 'runDate',
+    canRequestFocus: false,
+    skipTraversal: true,
+  );
+
+  @override
+  void dispose() {
+    _dateFocus.dispose();
+    super.dispose();
+  }
+
   @override
   void didUpdateWidget(RunDateTime old) {
     super.didUpdateWidget(old);
@@ -795,16 +812,30 @@ class _RunDateTimeState extends State<RunDateTime> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        CalendarDateField(
-          value: head.date,
-          onChanged: _dateChanged,
-          allowEmpty: false,
-          label: widget.label,
-          hint: widget.label,
-          errorMessage: (error) => cellDateError(texts, error),
-          calendarButtonLabel: texts.runDateCalendar,
-          latest: context.read<AppDay>().today,
-          minTouchTarget: target,
+        // The date picker opens from the button of the calendar: a field
+        // elsewhere in the list that has the focus lets it go at the touch,
+        // before the picker opens (decision D76 (a)). A touch on the date
+        // field itself moves the focus there, as before.
+        Listener(
+          onPointerDown: (_) {
+            if (!_dateFocus.hasFocus) releaseFieldFocus();
+          },
+          child: Focus(
+            focusNode: _dateFocus,
+            canRequestFocus: false,
+            skipTraversal: true,
+            child: CalendarDateField(
+              value: head.date,
+              onChanged: _dateChanged,
+              allowEmpty: false,
+              label: widget.label,
+              hint: widget.label,
+              errorMessage: (error) => cellDateError(texts, error),
+              calendarButtonLabel: texts.runDateCalendar,
+              latest: context.read<AppDay>().today,
+              minTouchTarget: target,
+            ),
+          ),
         ),
         const SizedBox(height: 8),
         TimeField(

@@ -785,6 +785,27 @@ void focusNextField(FocusNode from) {
   }
 }
 
+/// Lets the field that has the focus go, before the run screen opens a
+/// sheet, a menu or a dialog above itself (decision D76 (a)): the sheet of
+/// the other answers of a row, the menu of the bar and its dialogs, the
+/// date picker, the big button and what it opens.
+///
+/// A route put above the screen keeps the field that had the focus, and
+/// gives it the focus back when it is taken off; a text field that takes
+/// the focus brings ITSELF into view after the frame
+/// (`EditableText._handleFocusChanged`, the cause found in the round K5:
+/// docs/step-7/reviews/m5/round-k5-part-2-report.md, (b)). On a device, the
+/// list then scrolled back to that field, 400 px or more away, when the
+/// sheet of a row closed (docs/step-7/trip-release-package-2.md, "WHAT
+/// STILL LOOKS WRONG", 1). Nothing typed is lost: every field of the run
+/// screen saves what it holds at each change (the `onChanged` of
+/// [RunNumberField] and [RunTextField], of the date and of the time of
+/// `RunDateTime`). Nothing happens when no field has the focus.
+void releaseFieldFocus() {
+  final focused = FocusManager.instance.primaryFocus;
+  if (focused != null && _takesText(focused)) focused.unfocus();
+}
+
 /// Whether [node] is the focus of a field that takes text.
 bool _takesText(FocusNode node) {
   final context = node.context;
