@@ -1211,14 +1211,22 @@ void main() {
           ? 'the one that says that the phone will alert'
           : 'never the one that says that the phone will alert';
       testWidgets('$reach: one line in the place of the line of the alerts, '
-          '$which; in the neutral box, heard once', (tester) async {
+          '$which; in the neutral style, heard once', (tester) async {
         final row = _Row(shipped, id);
         row.alerts = FakeTimerAlerts(reach: reach);
         await row.open(tester);
         final line = find.byKey(const Key('timerReach'));
         expect(line, findsOneWidget);
-        final box = tester.widget<NoticeBox>(line);
-        expect(box.style, isNull, reason: 'the neutral style of NoticeBox');
+        if (alerts) {
+          // A plain line in the style of the text of the part, not a box.
+          expect(tester.widget(line), isA<Text>());
+          expect(
+            find.ancestor(of: line, matching: find.byType(NoticeBox)),
+            findsNothing,
+          );
+        } else {
+          expect(tester.widget<NoticeBox>(line).style, isNull);
+        }
         expect(
           find.text(en.timerReachAlertsWhenLocked),
           alerts ? findsOneWidget : findsNothing,

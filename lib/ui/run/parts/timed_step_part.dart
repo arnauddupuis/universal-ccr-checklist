@@ -730,14 +730,16 @@ class _ReachLine extends StatelessWidget {
     return ValueListenableBuilder<TimerAlertReach>(
       valueListenable: alerts.reach,
       builder: (context, reach, _) => switch (reach) {
-        // Said too when the phone WILL alert, in the same place and the
-        // same neutral box (decision D76 (e); REQUIREMENTS.md, line 92:
-        // "The phone also alerts when the application is in the background
-        // or the phone is locked.").
-        TimerAlertReach.alertsWhenLocked => NoticeBox(
+        // Said too when the phone WILL alert, in the same place, as a plain
+        // line in the style of the text of the part (decision D76 (e);
+        // REQUIREMENTS.md, line 92: "The phone also alerts when the
+        // application is in the background or the phone is locked."). Not a
+        // box: the neutral box carries the icon of what cannot be judged
+        // (`neutralIcon`), and nothing here waits for the diver.
+        TimerAlertReach.alertsWhenLocked => Text(
+          texts.timerReachAlertsWhenLocked,
           key: const Key('timerReach'),
-          text: texts.timerReachAlertsWhenLocked,
-          margin: EdgeInsets.zero,
+          style: Theme.of(context).textTheme.bodyLarge,
         ),
         TimerAlertReach.notAvailable => NoticeBox(
           key: const Key('timerReach'),
