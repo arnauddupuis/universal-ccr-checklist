@@ -685,6 +685,25 @@
 - Hardware: always
 - Arnaud:
 
+#### R34
+- Kind: step
+- Text: "Perform breathing hose positive and negative pressure test to ensure that loop hoses are not damaged"
+- Source: changed, KISS S2.2
+- Printed: KISS S2.2 "I have done a breathing hose positive and negative pressure test to ensure that my loop hoses are not damaged."
+- Why: Protec style: an instruction, not a statement in the first person. No final full stop. The row is right after R33, where Arnaud put it in his answer to Q47: "step 25 should actually be just after step 22".
+  - Origin: REQ "The style is that of Protec, and when both documents have the same step the Protec words are kept."
+  - Origin: ANSWER A27 a
+  - Origin: ANSWER Q47
+  - Origin: PROPOSED
+- Place: moved
+  - Origin: ANSWER Q47
+- Step: mandatory
+- Value: none
+- Limit: none
+- Duration: none
+- Hardware: always
+- Arnaud:
+
 #### R30
 - Kind: step
 - Text: "Inspect and lube loop o-rings. Install loop to towers (verify EXHALE goes to RIGHT tower, and bayonets are closed)"
@@ -715,22 +734,6 @@
   - Origin: REQ "a checklist can carry notes that are not steps."
   - Origin: ANSWER P13
   - Origin: REQ "The Protec assembly steps go between the two sheets of the KISS checklist, whose second sheet is done on the assembled unit."
-- Arnaud:
-
-#### R34
-- Kind: step
-- Text: "Perform breathing hose positive and negative pressure test to ensure that loop hoses are not damaged"
-- Source: changed, KISS S2.2
-- Printed: KISS S2.2 "I have done a breathing hose positive and negative pressure test to ensure that my loop hoses are not damaged."
-- Why: Protec style: an instruction, not a statement in the first person. No final full stop.
-  - Origin: REQ "The style is that of Protec, and when both documents have the same step the Protec words are kept."
-  - Origin: ANSWER A27 a
-  - Origin: PROPOSED
-- Step: mandatory
-- Value: none
-- Limit: none
-- Duration: none
-- Hardware: always
 - Arnaud:
 
 #### R35
