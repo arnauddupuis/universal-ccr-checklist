@@ -20,6 +20,14 @@ const pre45 =
     'L208: "The negative and the positive check of the Sidewinder are a tick '
     'only: no field is added to record their PO2."';
 
+/// Arnaud's sentence on question Q47 of the sheet (chat of 2026-12-09,
+/// docs/step-7/chat-2026-12-09-sidewinder.md). No sentence of REQUIREMENTS.md
+/// says this place yet: the test names no requirement.
+const q47 =
+    'in the sidewinder checklist, step 25 should actually be just after step '
+    '22 (mushroom valve check verify gas circulation and breathing hose '
+    'negative check verify that they are air tight)';
+
 final Map<String, Object?> _file = jsonDecode(
   File('assets/checklists/sidewinder.json').readAsStringSync(),
 ) as Map<String, Object?>;
@@ -53,6 +61,25 @@ int? _protecPlace(String code) {
     if (m != null) return int.parse(m.group(1)!);
   }
   return null;
+}
+
+/// The lines of the block of [code] on the sheet, its title excluded.
+List<String> _block(String code) {
+  final at = _sheet.indexOf('#### $code');
+  expect(at, isNonNegative, reason: 'no block $code');
+  return _sheet.skip(at + 1).takeWhile((l) => !l.startsWith('#')).toList();
+}
+
+/// Whether the block of [code] on the sheet says "- Place: moved" with an
+/// origin "ANSWER Q<n>": its place was moved by an answer of Arnaud.
+bool _movedByAnswer(String code) {
+  final lines = _block(code);
+  final at = lines.indexOf('- Place: moved');
+  if (at < 0) return false;
+  return lines
+      .skip(at + 1)
+      .takeWhile((l) => l.startsWith('  '))
+      .any((l) => RegExp(r'^  - Origin: ANSWER Q\d+$').hasMatch(l));
 }
 
 /// The id of the column of the worksheet whose part holds the millivolts in
@@ -100,8 +127,11 @@ void main() {
   });
 
   test('PRE-44 $pre44 (the mouthpiece and mushroom valve check, among the '
-      'assembly steps): its step stands between the Protec steps that come '
-      'before and after it on the Protec sheet', () {
+      'assembly steps): the step right before it is the Protec step that '
+      'comes before it on the Protec sheet, the next step with a Protec place '
+      'is the Protec step that comes after it, and every step between them '
+      'was moved there by an answer of Arnaud ("Place: moved", origin '
+      '"ANSWER Q<n>" on the sheet)', () {
     expectQuoted(pre44);
     final rows = _rows();
     final steps = [
@@ -119,7 +149,54 @@ void main() {
     expect(valve, isPositive);
     expect(valve, lessThan(steps.length - 1));
     expect(_protecPlace(_code(steps[valve - 1])), place! - 1);
-    expect(_protecPlace(_code(steps[valve + 1])), place + 1);
+    final next = steps.indexWhere(
+      (r) => _protecPlace(_code(r)) != null,
+      valve + 1,
+    );
+    expect(next, isNonNegative, reason: 'no Protec step after it');
+    expect(_protecPlace(_code(steps[next])), place + 1);
+    for (final between in steps.sublist(valve + 1, next)) {
+      expect(
+        _movedByAnswer(_code(between)),
+        isTrue,
+        reason:
+            '${_code(between)} stands between the mushroom valve step and '
+            'the next Protec step, and its place was not moved there by an '
+            'answer of Arnaud',
+      );
+    }
+  });
+
+  test('Q47 of the Sidewinder sheet, Arnaud: "$q47": the row of the '
+      'breathing hose test comes right after the row of the mouthpiece and '
+      'mushroom valve check', () {
+    final at = _sheet.indexOf('### Q47');
+    expect(at, isNonNegative, reason: 'no question Q47 on the sheet');
+    expect(
+      _sheet
+          .skip(at + 1)
+          .takeWhile((l) => !l.startsWith('#'))
+          .where((l) => l.startsWith('- Arnaud: '))
+          .single,
+      contains('"$q47"'),
+      reason: 'the sentence is not the answer of Q47 on the sheet',
+    );
+    final rows = _rows();
+    String en(Map<String, Object?> r) =>
+        ((r['text'] as Map?)?['en'] as String? ?? '').toLowerCase();
+    final valve = rows.indexWhere(
+      (r) => r['kind'] == 'step' && en(r).contains('mushroom valve'),
+    );
+    expect(valve, isNonNegative);
+    expect(valve, lessThan(rows.length - 1));
+    expect(
+      en(rows[valve + 1]),
+      contains('breathing hose positive and negative pressure test'),
+      reason:
+          'the row right after the mushroom valve check is '
+          '${rows[valve + 1]['id']}',
+    );
+    expect(rows[valve + 1]['kind'], 'step');
   });
 
   test('PRE-45 $pre45: the negative and the positive check are steps with a '
