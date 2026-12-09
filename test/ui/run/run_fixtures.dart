@@ -688,7 +688,10 @@ Future<void> showRead(
 /// What it does NOT build: the worksheets of the rows that fill one, and
 /// the application texts shown with a row (both need the cell types and
 /// the application texts mapped as the repository maps them).
-RunView shippedSidewinderView() {
+///
+/// [state] closes the run (task K2 of the trip build adds it; by default
+/// the run is in progress, as before).
+RunView shippedSidewinderView({RunState state = RunState.inProgress}) {
   final model = shippedSidewinder();
   final cellTypes = shippedCellTypes();
   final list = model.lists.firstWhere(
@@ -787,7 +790,7 @@ RunView shippedSidewinderView() {
       runId: fixtureRunId,
       unitId: 3,
       unitName: 'Fixture unit',
-      state: RunState.inProgress,
+      state: state,
       date: CalendarDate(2026, 12, 6),
       time: ClockTime(8, 15),
       listTitle: list.title,

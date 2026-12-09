@@ -2529,11 +2529,14 @@
       }
     }
   },
-  "runBoxPass": "Step {number}, {state}: touch to mark it passed",
+  "runBoxPass": "Step {number}, {text}, {state}: touch to mark it passed",
   "@runBoxPass": {
-    "description": "Draft, not validated by Arnaud: new wording. Kind (a). What a screen reader reads for the box of a step that is not passed: one touch marks it passed (REQUIREMENTS.md, line 86).",
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). What a screen reader reads for the box of a step that is not passed: one touch marks it passed (REQUIREMENTS.md, line 86). Corrected by task K2 of the trip build (item 16; docs/step-7/reviews/m5/wave-2-review-s-a11y.md, \"Should\" 3): the label now holds the text of the step ({text}, with its values), so that a screen reader hears which step before what a touch does; the state is no longer read again with the text of the row. {state} is the state as the row shows it (with \"optional step\").",
     "placeholders": {
       "number": {
+        "type": "String"
+      },
+      "text": {
         "type": "String"
       },
       "state": {
@@ -2541,11 +2544,17 @@
       }
     }
   },
-  "runBoxClear": "Step {number}, passed: touch to clear it",
+  "runBoxClear": "Step {number}, {text}, {state}: touch to clear it",
   "@runBoxClear": {
-    "description": "Draft, not validated by Arnaud: new wording. Kind (a). What a screen reader reads for the box of a passed step: a touch clears it.",
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). What a screen reader reads for the box of a passed step: a touch clears it. Corrected by task K2 of the trip build (item 16; docs/step-7/reviews/m5/wave-2-review-s-a11y.md, \"Should\" 3): the label now holds the text of the step ({text}) and the state as the row shows it ({state}: passed, with \"optional step\" on an optional step), in place of the fixed word \"passed\".",
     "placeholders": {
       "number": {
+        "type": "String"
+      },
+      "text": {
+        "type": "String"
+      },
+      "state": {
         "type": "String"
       }
     }
@@ -2903,9 +2912,9 @@
       }
     }
   },
-  "runCellNone": "Cell {position}: no cell is installed at this position on the date of the checklist, so nothing can be entered for it.",
+  "runCellNone": "Cell {position}: no cell is recorded at this position on the date of the checklist. This version of the application cannot record a value for it.",
   "@runCellNone": {
-    "description": "Draft, not validated by Arnaud: new wording. Kind (b). A position of the unit with no cell installed at the date of the checklist: no field (decision D61 (a); REQUIREMENTS.md, line 170).",
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). A position of the unit with no cell installed at the date of the checklist: no field (decision D61 (a); REQUIREMENTS.md, line 170). Corrected by task K2 of the trip build (item 18; docs/step-7/reviews/m5/wave-2-review-s-domain.md, \"Should\" 1): REQUIREMENTS.md line 170 says \"If no cell is recorded for that date, the value is recorded and the cells are created on demand\", which this version leaves out (decision D61 (k): \"cells created for a run dated in the past\" is said on the screen where it would be); the sentence now says that this version cannot record the value, not that no cell is installed is the reason. Polish: \"Ogniwo\", as in every earlier Polish key (item 19).",
     "placeholders": {
       "position": {
         "type": "String"
@@ -3132,6 +3141,31 @@
   "runNotesLabel": "Free notes",
   "@runNotesLabel": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (b). The free notes of a checklist (REQUIREMENTS.md, line 95: \"a checklist has a free notes field\")."
+  },
+  "runTooManyDecimals": "Too many decimals: this value takes at most {count} after the decimal mark. Kept as typed, and counted as missing.",
+  "@runTooManyDecimals": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A number typed in a number field with more decimals than the field takes ({count}: those of the checklist file, else the application's own rule, decision D21): it is kept as typed and counts as missing, like a text that is not a number yet (decision D61 (b)); said as such in place of runNotANumber (docs/step-7/reviews/m5/wave-2-review-s-state.md, \"Should\" 7; task K2 of the trip build, item 7). The anchor of task K2 of the trip build (wave 4): its keys go directly after this one.",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "runBoxReadOnly": "Step {number}: {state}",
+  "@runBoxReadOnly": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). What a screen reader reads for the box of a step that takes no touch: on a closed checklist and on a record (REQUIREMENTS.md, line 175: \"it can be neither modified nor deleted\"), in place of runBoxPass and runBoxClear, which name a touch (docs/step-7/reviews/m5/wave-3-review-h.md, \"Should\" 1; task K2 of the trip build, item 15). {state} is the state as the row shows it.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "runCellAgesFromToday": "These installation dates and ages are computed from the cells as they are recorded today: they are not stored with this checklist.",
+  "@runCellAgesFromToday": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). One line under the ages of the cells (row R10 of the Sidewinder) on a closed checklist and on a record, never on a checklist in progress: the closing stores no installation date, so the ages are computed at the date of the checklist from the cells as they are recorded today, and a later correction of a cell's dates changes that line (decision D68 (c); docs/step-7/reviews/m5/wave-2-review-r-data.md, S2; task K2 of the trip build, item 21). It states nothing about diving."
   },
   "closingQuestion": "Are you certain that you correctly checked everything (need I remind you that your life depends on it)?",
   "@closingQuestion": {

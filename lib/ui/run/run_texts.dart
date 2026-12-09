@@ -36,6 +36,19 @@ String listText(
   ).runNotDecidedYet(question),
 };
 
+/// [label] and [value] as one line, "`<label>: <value>`" in the words of the
+/// language: a label of the list that already ends with a colon (the
+/// header rows of the Sidewinder, "Diver:", "Date:") is written with ONE
+/// colon, never "Diver:: …" (docs/step-7/reviews/m5/wave-3-review-h.md,
+/// "Should" 2).
+String labelledValue(AppLocalizations texts, String label, String value) =>
+    texts.runLabelledValue(withoutFinalColon(label), value);
+
+/// [label] with no colon at its end (and no space before that colon).
+String withoutFinalColon(String label) => label.replaceFirst(_finalColon, '');
+
+final RegExp _finalColon = RegExp(r'\s*:\s*$');
+
 /// A number as the run screen shows it: exactly as stored, its decimals as
 /// typed, with the decimal mark of the phone's region (plan, default P4;
 /// decision D56 (j)).

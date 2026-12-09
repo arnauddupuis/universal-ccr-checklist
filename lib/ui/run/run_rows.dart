@@ -361,16 +361,37 @@ class _StepRow extends StatefulWidget {
 }
 
 class _StepRowState extends State<_StepRow> {
-  /// Whether a save of the state of this step runs: the box shows it, and
-  /// a touch meanwhile sends nothing.
-  bool _saving = false;
+  /// Whether a save of the state of this step runs, or has been kept and
+  /// the box does not show it yet: a touch meanwhile sends nothing. A box
+  /// shows what the last read gave, so a second touch before the read of
+  /// the first would send the old state's opposite: a double touch would
+  /// clear the step it passed (docs/step-7/reviews/m5/
+  /// wave-2-review-s-state.md, "Should" 4).
+  bool get _saving => _writing || _awaitingRead;
+
+  /// Whether a save of the state of this step runs: the box shows it.
+  bool _writing = false;
+
+  /// Whether a save was kept and the box waits for a read that shows the
+  /// state asked, or for the next read of the run (the runs repository
+  /// announces every save kept, and the screen reads the run again).
+  bool _awaitingRead = false;
   RunSaveTrouble? _trouble;
 
   RunStepView get _step => widget.row.step!;
 
+  @override
+  void didUpdateWidget(_StepRow old) {
+    super.didUpdateWidget(old);
+    // A new read of the run: the box shows what it gives.
+    if (_awaitingRead && !identical(old.rows.view, widget.rows.view)) {
+      _awaitingRead = false;
+    }
+  }
+
   Future<void> _answer(AnswerState state) async {
     if (_saving) return;
-    setState(() => _saving = true);
+    setState(() => _writing = true);
     final key = widget.row.key;
     final outcome = await widget.rows.save(
       key,
@@ -378,8 +399,10 @@ class _StepRowState extends State<_StepRow> {
     );
     if (!mounted) return;
     setState(() {
-      _saving = false;
+      _writing = false;
       _trouble = troubleOf(outcome);
+      // Kept, and the read that shows it has not come yet.
+      _awaitingRead = _trouble == null && _step.state != state;
     });
   }
 
@@ -465,7 +488,13 @@ class _StepRowState extends State<_StepRow> {
     final style = _style(context);
     final number = stepNumber(row);
     final stateWords = stateText(texts, step.state);
+    final text = rowText(context, rows.view, row);
     final tick = step.tick;
+    // The state as the row shows it: an optional step says so.
+    final shownState = switch (tick) {
+      Known(value: Tick.optional) => texts.runStepStateOptional(stateWords),
+      _ => stateWords,
+    };
     final trouble = _trouble;
     final readOnly = rows.readOnly;
     final icon = switch (step.state) {
@@ -477,7 +506,7 @@ class _StepRowState extends State<_StepRow> {
     final box = SizedBox.square(
       dimension: target,
       child: Center(
-        child: _saving
+        child: _writing
             ? SizedBox.square(
                 dimension: target / 2,
                 child: const CircularProgressIndicator(),
@@ -492,16 +521,23 @@ class _StepRowState extends State<_StepRow> {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // The box is read first, as it is drawn, with the text of its
+            // step and its state; the text beside it then gives the text
+            // only (docs/step-7/reviews/m5/wave-2-review-s-a11y.md,
+            // "Should" 3). A box that takes no touch (a closed run, a
+            // record) says no touch (wave-3-review-h.md, "Should" 1).
             Semantics(
               key: ValueKey('runBox.${row.key}'),
               container: true,
               button: !readOnly,
               checked: step.state == AnswerState.passed,
-              label: _saving
+              label: readOnly
+                  ? texts.runBoxReadOnly(number, shownState)
+                  : _writing
                   ? texts.runBoxSaving(number)
                   : (step.state == AnswerState.passed
-                        ? texts.runBoxClear(number)
-                        : texts.runBoxPass(number, stateWords)),
+                        ? texts.runBoxClear(number, text, shownState)
+                        : texts.runBoxPass(number, text, shownState)),
               excludeSemantics: true,
               onTap: readOnly || _saving ? null : _touchBox,
               child: readOnly
@@ -517,19 +553,17 @@ class _StepRowState extends State<_StepRow> {
                     Padding(
                       padding: const EdgeInsets.only(top: 18),
                       child: Text(
-                        texts.runNumbered(
-                          number,
-                          rowText(context, rows.view, row),
-                        ),
+                        texts.runNumbered(number, text),
                         style: style,
                       ),
                     ),
-                    Text(switch (tick) {
-                      Known(value: Tick.optional) => texts.runStepStateOptional(
-                        stateWords,
+                    // The state is read with the box, not twice.
+                    ExcludeSemantics(
+                      child: Text(
+                        shownState,
+                        style: style?.copyWith(fontWeight: FontWeight.bold),
                       ),
-                      _ => stateWords,
-                    }, style: style?.copyWith(fontWeight: FontWeight.bold)),
+                    ),
                   ],
                 ),
               ),
@@ -743,7 +777,8 @@ class _RunDateTimeState extends State<RunDateTime> {
       final time = head.time;
       return MergeSemantics(
         child: Text(
-          texts.runLabelledValue(
+          labelledValue(
+            texts,
             widget.label,
             time == null
                 ? head.date.format()
@@ -843,6 +878,13 @@ class RunValue extends StatelessWidget {
         RunMessage(texts.runValueTypeNotDecided(question)),
       for (final slot in value.slots)
         _slot(context, texts, type.valueOrNull, slot, label),
+      // A closed run, and a record: the ages are computed from the cells as
+      // they are recorded today, which the closing does not store, so the
+      // line says where they come from (decision D68 (c)). Nothing is added
+      // on a run in progress.
+      if (rows.readOnly &&
+          type == const Known(ValueType.cellAgeFromInstallation))
+        RunMessage(texts.runCellAgesFromToday),
     ];
     return Padding(
       padding: const EdgeInsets.only(top: 8),
@@ -1193,7 +1235,8 @@ class RunWorksheetFallback extends StatelessWidget {
                 children.add((
                   place,
                   Text(
-                    texts.runLabelledValue(
+                    labelledValue(
+                      texts,
                       label,
                       unit == null
                           ? shown
@@ -1205,10 +1248,7 @@ class RunWorksheetFallback extends StatelessWidget {
               case ComputationNotDone(:final why):
                 children.add((
                   place,
-                  Text(
-                    texts.runLabelledValue(label, notDoneDash),
-                    style: style,
-                  ),
+                  Text(labelledValue(texts, label, notDoneDash), style: style),
                 ));
                 final named = columnLabel(column);
                 if (!notDone.any((n) => n.$1 == named && n.$2 == why)) {
@@ -1222,7 +1262,8 @@ class RunWorksheetFallback extends StatelessWidget {
             children.add((
               place,
               Text(
-                texts.runLabelledValue(
+                labelledValue(
+                  texts,
                   label,
                   text == null ? '' : listText(context, text, language),
                 ),

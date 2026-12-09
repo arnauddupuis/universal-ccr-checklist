@@ -57,7 +57,11 @@ void main() {
       expect(
         tester.getSemantics(_box('fixture.R8')),
         matchesSemantics(
-          label: _en.runBoxClear('1'),
+          label: _en.runBoxClear(
+            '1',
+            'Fixture step with a tick only',
+            _en.runStatePassed,
+          ),
           isChecked: true,
           hasCheckedState: true,
           isButton: true,
@@ -103,6 +107,40 @@ void main() {
       expect(runs.calls, ['saveStepState(41, fixture.R8, passed)']);
     });
 
+    testWidgets('a double touch whose second touch comes after the save '
+        'ended and before the read that shows it writes ONCE: the box waits '
+        'for the next read of the run (docs/step-7/reviews/m5/'
+        'wave-2-review-s-state.md, "Should" 4, probe P7: a double touch '
+        'cleared the step it passed)', (tester) async {
+      final runs = fakeRunsWith(sidewinderShapedView());
+      await pumpRunScreen(tester, runs);
+      await _see(tester, _box('fixture.R8'));
+      await tester.tap(_box('fixture.R8'));
+      await tester.pump();
+      await tester.pump();
+      await tester.tap(_box('fixture.R8'), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(runs.calls, ['saveStepState(41, fixture.R8, passed)']);
+      // The read shows it passed: a touch now clears it.
+      await showRead(
+        tester,
+        runs,
+        sidewinderShapedView(states: {'fixture.R8': AnswerState.passed}),
+      );
+      await tester.tap(_box('fixture.R8'));
+      await tester.pumpAndSettle();
+      expect(runs.calls, [
+        'saveStepState(41, fixture.R8, passed)',
+        'saveStepState(41, fixture.R8, notAnswered)',
+      ]);
+      // A read that does not show the state asked (made before the save)
+      // frees the box too: the box then shows what that read gives.
+      await showRead(tester, runs, sidewinderShapedView());
+      await tester.tap(_box('fixture.R8'));
+      await tester.pumpAndSettle();
+      expect(runs.calls.last, 'saveStepState(41, fixture.R8, passed)');
+    });
+
     testWidgets('FIELD-38, ""failed" and "skipped / not applicable" are '
         'behind a second, separate control on the same row.": the second '
         'control is on the row of the box, at its other end, at least 24 dp '
@@ -122,7 +160,7 @@ void main() {
       expect(runs.calls, isEmpty, reason: 'opening the sheet writes nothing');
     });
 
-    testWidgets('FIELD-32, "A step that failed gets a "failed" mark, which '
+    testWidgets('FIELD-32, "a step that failed gets a "failed" mark, which '
         'is recorded.", the part of the screen: "Failed" in the second '
         'control saves the state failed of that step', (tester) async {
       final runs = fakeRunsWith(sidewinderShapedView());
@@ -159,7 +197,11 @@ void main() {
       expect(
         tester.getSemantics(_box('fixture.R15')),
         matchesSemantics(
-          label: _en.runBoxPass('7', _en.runStateSkipped),
+          label: _en.runBoxPass(
+            '7',
+            'Fixture optional step with a text',
+            _en.runStepStateOptional(_en.runStateSkipped),
+          ),
           hasCheckedState: true,
           isButton: true,
           hasTapAction: true,
@@ -545,7 +587,7 @@ void main() {
       expect(
         tester.getSemantics(_box('fixture.R8')),
         matchesSemantics(
-          label: _en.runBoxPass('1', _en.runStateNotAnswered),
+          label: _en.runBoxReadOnly('1', _en.runStateNotAnswered),
           hasCheckedState: true,
         ),
       );
@@ -614,10 +656,10 @@ void main() {
   });
 
   group('left and found again', () {
-    testWidgets('CHK-27, "it reopens where it was left": the screen opens at '
-        'the row the diver changed last, kept outside the data of the run', (
-      tester,
-    ) async {
+    testWidgets('CHK-27, "it reopens where it was left", the part of the '
+        'screen within the life of the process (places in memory): the '
+        'screen opens at the row the diver changed last, kept outside the '
+        'data of the run', (tester) async {
       final places = MemoryRunPlaces();
       final runs = fakeRunsWith(sidewinderShapedView());
       await pumpRunScreen(tester, runs, places: places);

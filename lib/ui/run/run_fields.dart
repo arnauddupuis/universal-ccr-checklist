@@ -211,9 +211,17 @@ class _RunNumberFieldState extends State<RunNumberField> {
   final FocusNode _focus = FocusNode();
   bool _shown = false;
 
-  /// What the view stored when the field last showed it, or when the diver
-  /// last typed: only a read that brings something else is shown.
+  /// What the field last showed of the view, or what the diver last typed
+  /// (the entry the save of it stores): only a read that brings something
+  /// else is shown.
   RunEntry? _seen;
+
+  /// What the field held before each change the diver typed since a read
+  /// last showed what he typed: a read that brings one of them is a read
+  /// made before the last save of the field ended (a stale read), and is not
+  /// shown (docs/step-7/reviews/m5/wave-2-review-s-state.md, "Should" 3).
+  /// Only this field writes its value, so no other read brings them back.
+  final List<RunEntry> _superseded = [];
   int _running = 0;
   int _asked = 0;
   RunSaveTrouble? _trouble;
@@ -239,6 +247,9 @@ class _RunNumberFieldState extends State<RunNumberField> {
   @override
   void didUpdateWidget(RunNumberField old) {
     super.didUpdateWidget(old);
+    // Another unit (the Metric or Imperial setting changed): what was typed
+    // before reads in another unit, and no earlier entry stands for it.
+    if (old.spec != widget.spec) _superseded.clear();
     _showStored();
   }
 
@@ -263,8 +274,15 @@ class _RunNumberFieldState extends State<RunNumberField> {
   void _showStored() {
     if (_focus.hasFocus || _running > 0) return;
     final entry = widget.slot.entry;
-    if (entry == _seen) return;
+    if (_sameEntry(entry, _seen)) {
+      // The view holds what the field shows: the reads that follow come
+      // after the saves of the field.
+      _superseded.clear();
+      return;
+    }
+    if (_superseded.any((old) => _sameEntry(old, entry))) return;
     _seen = entry;
+    _superseded.clear();
     final typed = _parse(_controller.text).value;
     if (entry is RunEntryNumber && typed != null) {
       if (typed.compareTo(entry.number) == 0) return;
@@ -273,21 +291,56 @@ class _RunNumberFieldState extends State<RunNumberField> {
     if (_controller.text != stored) _controller.text = stored;
   }
 
+  /// The decimals the field takes: those of the file, else the
+  /// application's own rule (decision D21).
+  int get _maxDecimals => widget.spec.maxDecimals ?? runFieldDefaultDecimals;
+
   TypedDecimalResult _parse(String text) => parseTypedDecimal(
     text,
     maxIntegerDigits: runFieldIntegerDigits,
-    maxDecimals: widget.spec.maxDecimals ?? runFieldDefaultDecimals,
+    maxDecimals: _maxDecimals,
     allowNegative: !widget.refusesMinus,
   );
 
+  /// Why [text], kept as typed, is not a number: more decimals than the
+  /// field takes is said as such (docs/step-7/reviews/m5/
+  /// wave-2-review-s-state.md, "Should" 7); anything else is "not a number
+  /// yet". Both are counted as missing.
+  String _notANumberText(AppLocalizations texts, String text) =>
+      switch (_parse(text).refusal) {
+        TypedDecimalRefusal.tooManyDecimals => texts.runTooManyDecimals(
+          _maxDecimals.toString(),
+        ),
+        _ => texts.runNotANumber,
+      };
+
   void _changed(String text) {
-    _seen = widget.slot.entry;
     final parsed = _parse(text);
     final (ExactDecimal?, String?) value = text.isEmpty
         ? (null, null)
         : (parsed.value, parsed.isAccepted ? null : text);
+    // What the field held before is now an older entry; what the save
+    // stores is what the field shows (the reviewer's fix, "Should" 3: the
+    // entry built from what was typed, not the view's entry of the moment).
+    final before = _seen;
+    if (before != null && !_superseded.any((e) => _sameEntry(e, before))) {
+      _superseded.add(before);
+    }
+    _seen = switch (value) {
+      (final ExactDecimal number, _) => RunEntryNumber(number),
+      (null, final String typed) => RunEntryTyping(typed),
+      (null, null) => const RunEntryEmpty(),
+    };
     unawaited(_save(value));
   }
+
+  /// Whether [a] and [b] hold the same thing: a number is the same number
+  /// with other zeros at its end.
+  static bool _sameEntry(RunEntry? a, RunEntry? b) => switch ((a, b)) {
+    (RunEntryNumber(number: final x), RunEntryNumber(number: final y)) =>
+      x.compareTo(y) == 0,
+    _ => a == b,
+  };
 
   Future<void> _save((ExactDecimal?, String?) value) async {
     final asked = ++_asked;
@@ -334,11 +387,12 @@ class _RunNumberFieldState extends State<RunNumberField> {
         children: [
           MergeSemantics(
             child: Text(
-              texts.runLabelledValue(widget.label, value),
+              labelledValue(texts, widget.label, value),
               style: style,
             ),
           ),
-          if (slot.entry is RunEntryTyping) RunMessage(texts.runNotANumber),
+          if (slot.entry case RunEntryTyping(:final text))
+            RunMessage(_notANumberText(texts, text)),
           RunJudgements(judgements: slot.judgements),
         ],
       );
@@ -351,7 +405,7 @@ class _RunNumberFieldState extends State<RunNumberField> {
     final trouble = _trouble;
     final messages = [
       if (trouble != null) troubleText(texts, trouble),
-      if (!focused && typedNotANumber) texts.runNotANumber,
+      if (!focused && typedNotANumber) _notANumberText(texts, _controller.text),
       if (!focused && slot.blocksCompletion) texts.runMissing,
     ];
     return Column(
@@ -374,14 +428,14 @@ class _RunNumberFieldState extends State<RunNumberField> {
                 decimal: true,
                 signed: !widget.refusesMinus,
               ),
-              textInputAction: TextInputAction.done,
+              textInputAction: TextInputAction.next,
               autocorrect: false,
               enableSuggestions: false,
               inputFormatters: [
                 if (widget.refusesMinus) FilteringTextInputFormatter.deny('-'),
               ],
               onChanged: _changed,
-              onSubmitted: (_) => _focus.unfocus(),
+              onSubmitted: (_) => focusNextField(_focus),
               style: style,
               decoration: runFieldDecoration(
                 context,
@@ -470,7 +524,17 @@ class _RunTextFieldState extends State<RunTextField> {
     text: widget.stored ?? '',
   );
   final FocusNode _focus = FocusNode();
-  late String? _seen = widget.stored;
+
+  /// What the field last showed of the view, or what the diver last typed:
+  /// only a read that brings something else is shown. Nothing and an empty
+  /// text are the same.
+  late String _seen = widget.stored ?? '';
+
+  /// What the field held before each change the diver typed since a read
+  /// last showed what he typed: a read that brings one of them was made
+  /// before the last save of the field ended (a stale read), and is not
+  /// shown (as in [RunNumberField]).
+  final List<String> _superseded = [];
   int _running = 0;
   int _asked = 0;
   RunSaveTrouble? _trouble;
@@ -494,14 +558,20 @@ class _RunTextFieldState extends State<RunTextField> {
 
   void _showStored() {
     if (_focus.hasFocus || _running > 0) return;
-    if (widget.stored == _seen) return;
-    _seen = widget.stored;
     final stored = widget.stored ?? '';
+    if (stored == _seen) {
+      _superseded.clear();
+      return;
+    }
+    if (_superseded.contains(stored)) return;
+    _seen = stored;
+    _superseded.clear();
     if (_controller.text != stored) _controller.text = stored;
   }
 
   Future<void> _changed(String text) async {
-    _seen = widget.stored;
+    if (!_superseded.contains(_seen)) _superseded.add(_seen);
+    _seen = text;
     final asked = ++_asked;
     setState(() => _running++);
     final outcome = await widget.save(text);
@@ -528,7 +598,8 @@ class _RunTextFieldState extends State<RunTextField> {
       final stored = widget.stored;
       return MergeSemantics(
         child: Text(
-          texts.runLabelledValue(
+          labelledValue(
+            texts,
             widget.label,
             stored == null || stored.isEmpty ? texts.runNoValue : stored,
           ),
@@ -559,6 +630,14 @@ class _RunTextFieldState extends State<RunTextField> {
                   ? TextInputType.multiline
                   : TextInputType.text,
               textCapitalization: TextCapitalization.sentences,
+              // The free notes take several lines: their key writes a new
+              // line. Every other field moves on to the next field.
+              textInputAction: widget.multiline
+                  ? TextInputAction.newline
+                  : TextInputAction.next,
+              onSubmitted: widget.multiline
+                  ? null
+                  : (_) => focusNextField(_focus),
               minLines: 1,
               maxLines: widget.multiline ? null : 1,
               onChanged: (text) => unawaited(_changed(text)),
@@ -580,6 +659,46 @@ class _RunTextFieldState extends State<RunTextField> {
       ],
     );
   }
+}
+
+/// What the action key of the keyboard does on a field of the run screen
+/// (docs/step-7/reviews/m5/wave-2-review-s-a11y.md, "Should" 4): the focus
+/// moves on to the next field that takes text, in the order a diver reads
+/// the screen (from the top, then from the start of the line), skipping the
+/// boxes and the buttons between them; on the last field it leaves the
+/// field and the keyboard closes, as "done" does. The list of the run is
+/// not lazy, so every field of the screen is there to take the focus.
+void focusNextField(FocusNode from) {
+  final here = from.rect;
+  FocusNode? next;
+  for (final node in from.nearestScope?.traversalDescendants ?? <FocusNode>[]) {
+    if (node == from || !_takesText(node)) continue;
+    final rect = node.rect;
+    if (!_before(here, rect)) continue;
+    if (next == null || _before(rect, next.rect)) next = node;
+  }
+  if (next == null) {
+    from.unfocus();
+  } else {
+    next.requestFocus();
+  }
+}
+
+/// Whether [node] is the focus of a field that takes text.
+bool _takesText(FocusNode node) {
+  final context = node.context;
+  return context != null &&
+      context.mounted &&
+      context.findAncestorStateOfType<EditableTextState>() != null;
+}
+
+/// Whether [a] comes before [b] in the order of reading: higher on the
+/// screen, or on the same line and nearer its start (the five languages of
+/// the application are written from left to right).
+bool _before(Rect a, Rect b) {
+  const sameLine = 1.0;
+  if ((a.top - b.top).abs() > sameLine) return a.top < b.top;
+  return a.left < b.left;
 }
 
 /// The way to the settings from a field whose unit waits for the Metric or

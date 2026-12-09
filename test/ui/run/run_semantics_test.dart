@@ -44,27 +44,52 @@ int _indexOf(List<String> order, String text) {
 }
 
 void main() {
-  testWidgets('a step row is read as it is drawn: its box with the step and '
-      'its state, then its text, then its second control, then the next '
-      'step', (tester) async {
+  testWidgets('a step row is read as it is drawn: its box, which names the '
+      'step by its number AND its text, then its state, then what a touch '
+      'does; then its text, then its second control, then the next step '
+      '(docs/step-7/reviews/m5/wave-2-review-s-a11y.md, "Should" 3: the box '
+      'was read before its step and without its text)', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(800, 6000);
     addTearDown(tester.view.reset);
     final semantics = tester.ensureSemantics();
     await pumpRunScreen(tester, fakeRunsWith(sidewinderShapedView()));
     final order = _readingOrder(tester);
-    final box = _indexOf(order, _en.runBoxPass('1', _en.runStateNotAnswered));
+    final box = _indexOf(
+      order,
+      _en.runBoxPass(
+        '1',
+        'Fixture step with a tick only',
+        _en.runStateNotAnswered,
+      ),
+    );
     final text = _indexOf(
       order,
       _en.runNumbered('1', 'Fixture step with a tick only'),
     );
     final more = _indexOf(order, _en.runOtherAnswers('1'));
-    final next = _indexOf(order, _en.runBoxPass('2', _en.runStateNotAnswered));
+    final next = _indexOf(
+      order,
+      _en.runBoxPass(
+        '2',
+        'Fixture step at the depth of ____',
+        _en.runStateNotAnswered,
+      ),
+    );
     expect(box, lessThan(text));
     expect(text, lessThan(more));
     expect(more, lessThan(next));
-    // The text and the state of the step are one node, read together.
-    expect(order[text], contains(_en.runStateNotAnswered));
+    // The state is read once, with the box, not again with the text.
+    expect(order[text], isNot(contains(_en.runStateNotAnswered)));
+    // An optional step says so in the label of its box.
+    _indexOf(
+      order,
+      _en.runBoxPass(
+        '7',
+        'Fixture optional step with a text',
+        _en.runStepStateOptional(_en.runStateNotAnswered),
+      ),
+    );
     semantics.dispose();
   });
 
@@ -100,7 +125,14 @@ void main() {
         'Fixture step that fills the first half of the worksheet',
       ),
     );
-    final next = _indexOf(order, _en.runBoxPass('5', _en.runStateNotAnswered));
+    final next = _indexOf(
+      order,
+      _en.runBoxPass(
+        '5',
+        'Fixture step with a percent: ____%',
+        _en.runStateNotAnswered,
+      ),
+    );
     expect(step, lessThan(cells[0]));
     expect(cells[2], lessThan(next));
     semantics.dispose();

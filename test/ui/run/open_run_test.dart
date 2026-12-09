@@ -130,6 +130,93 @@ void main() {
       await _onlyHomeUnder(tester);
     });
 
+    testWidgets('from a page over a dialog over the run screen, openRun '
+        'takes both off and keeps the same screen on top (docs/step-7/reviews/'
+        'm5/wave-3-review-g.md, "Should" 3, fault F7)', (tester) async {
+      final runs = fakeRunsWith(sidewinderShapedView());
+      await _start(tester, runs);
+      await _open(tester, _home(tester));
+      final state = tester.state(find.byType(RunScreen));
+      unawaited(
+        showDialog<void>(
+          context: tester.element(find.byType(RunScreen)),
+          builder: (_) => const AlertDialog(content: Text('INVENTED dialog')),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      unawaited(
+        navigator.push<void>(
+          MaterialPageRoute<void>(
+            builder: (_) =>
+                const Scaffold(body: Text('INVENTED page over the dialog')),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await _open(
+        tester,
+        tester.element(find.text('INVENTED page over the dialog')),
+      );
+      expect(
+        find.text('INVENTED page over the dialog', skipOffstage: false),
+        findsNothing,
+      );
+      expect(find.text('INVENTED dialog', skipOffstage: false), findsNothing);
+      expect(find.byType(RunScreen), findsOneWidget);
+      expect(tester.state(find.byType(RunScreen)), same(state));
+      await _onlyHomeUnder(tester);
+    });
+
+    testWidgets('two openings of one run in the same frame, the second asking '
+        'a row: ONE screen, and that row in view (docs/step-7/reviews/m5/'
+        'wave-3-round-review-e.md, "Should" 1)', (tester) async {
+      final runs = fakeRunsWith(sidewinderShapedView());
+      await _start(tester, runs);
+      final home = _home(tester);
+      unawaited(RunRoutes.openRun(home, fixtureRunId));
+      unawaited(
+        RunRoutes.openRun(home, fixtureRunId, focusStepKey: 'fixture.R46'),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(RunScreen, skipOffstage: false), findsOneWidget);
+      final list = tester.getRect(find.byKey(const Key('runList')));
+      expect(
+        list.contains(
+          tester.getCenter(find.byKey(const ValueKey('runBox.fixture.R46'))),
+        ),
+        isTrue,
+      );
+      await _onlyHomeUnder(tester);
+    });
+
+    testWidgets('as above, with the read of the run slow: the row asked by the '
+        'second opening is where the screen opens once the run is read', (
+      tester,
+    ) async {
+      final runs = fakeRunsWith(sidewinderShapedView());
+      await _start(tester, runs);
+      final hold = runs.holdReads = Completer<void>();
+      final home = _home(tester);
+      unawaited(RunRoutes.openRun(home, fixtureRunId));
+      unawaited(
+        RunRoutes.openRun(home, fixtureRunId, focusStepKey: 'fixture.R46'),
+      );
+      await tester.pump();
+      await tester.pump();
+      runs.holdReads = null;
+      hold.complete();
+      await tester.pumpAndSettle();
+      expect(find.byType(RunScreen, skipOffstage: false), findsOneWidget);
+      final list = tester.getRect(find.byKey(const Key('runList')));
+      expect(
+        list.contains(
+          tester.getCenter(find.byKey(const ValueKey('runBox.fixture.R46'))),
+        ),
+        isTrue,
+      );
+    });
+
     testWidgets('a touch that asks for the run while its screen is on top '
         'changes nothing', (tester) async {
       final runs = fakeRunsWith(sidewinderShapedView());

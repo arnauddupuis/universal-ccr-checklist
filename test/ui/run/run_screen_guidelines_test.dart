@@ -203,4 +203,130 @@ void main() {
     }
     semantics.dispose();
   });
+
+  testWidgets('PLAT-09, "usable with wet hands (large touch targets)": at '
+      '200% text size on a small phone, in the five languages of the '
+      'application, each row kind scrolled into view has its targets of 64 '
+      'dp at least (docs/step-7/reviews/m5/wave-2-review-s-a11y.md, "Should" '
+      '5: the check above runs in English at 100% only)', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 640);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final semantics = tester.ensureSemantics();
+    final target = AppThemes.light
+        .extension<FieldSizes>()!
+        .runScreenTouchTarget;
+    for (final language in ['en', 'fr', 'es', 'de', 'pl']) {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await pumpRunScreen(
+        tester,
+        fakeRunsWith(_judgedView()),
+        locale: Locale(language),
+      );
+      var checked = 0;
+      for (final MapEntry(key: kind, value: key) in _kinds.entries) {
+        final row = find.byWidgetPredicate(
+          (w) => w is RunRow && w.row.key == key,
+        );
+        await tester.ensureVisible(row);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: '$language, $kind');
+        for (final (label, rect) in _targetsOnScreen(tester)) {
+          checked++;
+          expect(
+            math.min(rect.width, rect.height),
+            greaterThanOrEqualTo(target),
+            reason: '$language, $kind: "$label" is ${rect.size}',
+          );
+        }
+      }
+      expect(checked, greaterThan(_kinds.length), reason: language);
+    }
+    semantics.dispose();
+  });
+
+  for (final MapEntry(key: name, value: theme) in _themes.entries) {
+    testWidgets('PLAT-08, "It must be readable in sunlight": in the $name '
+        'theme, what is TYPED in the fields (drawn by EditableText, not Text) '
+        'holds 7:1 (docs/step-7/reviews/m5/wave-2-review-s-a11y.md, "Should" '
+        '5)', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(800, 600);
+      addTearDown(tester.view.reset);
+      // INVENTED: a value typed in each kind of field.
+      final view = sidewinderShapedView(
+        entries: {
+          'fixture.V1': RunEntryNumber(ExactDecimal.parse('12')),
+          'fixture.V8': RunEntryNumber(ExactDecimal.parse('95')),
+          'fixture.V9': const RunEntryText('Fixture'),
+          'fixture.C1.1': RunEntryNumber(ExactDecimal.parse('10')),
+        },
+        notes: 'Fixture notes',
+      );
+      await pumpRunScreen(tester, fakeRunsWith(view), theme: theme);
+      final scrollable = tester.state<ScrollableState>(
+        find
+            .descendant(
+              of: find.byKey(const Key('runList')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      final hidden = scrollable.position.maxScrollExtent;
+      tester.view.physicalSize = Size(800, 600 + hidden + 8);
+      await tester.pumpAndSettle();
+      final typed = find.byWidgetPredicate(
+        (w) => w is EditableText && w.controller.text.isNotEmpty,
+      );
+      expect(typed, findsAtLeastNWidgets(5));
+      await expectLater(
+        tester,
+        meetsGuideline(
+          CustomMinimumContrastGuideline(finder: typed, minimumRatio: 7),
+        ),
+      );
+    });
+
+    testWidgets('PLAT-08 and PLAT-09, as above, on the sheet of the other '
+        'answers of a step, opened: in the $name theme its texts hold 7:1 and '
+        'its choices are 64 dp high at least (docs/step-7/reviews/m5/'
+        'wave-2-review-s-a11y.md, "Should" 5)', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(360, 640);
+      addTearDown(tester.view.reset);
+      await pumpRunScreen(
+        tester,
+        // The optional step R15, passed: the sheet offers its three choices.
+        fakeRunsWith(
+          sidewinderShapedView(states: {'fixture.R15': AnswerState.passed}),
+        ),
+        theme: theme,
+      );
+      final more = find.byKey(const ValueKey('runMore.fixture.R15'));
+      await tester.ensureVisible(more);
+      await tester.pumpAndSettle();
+      await tester.tap(more);
+      await tester.pumpAndSettle();
+      final sheet = find.byType(BottomSheet);
+      expect(sheet, findsOneWidget);
+      final tiles = find.descendant(of: sheet, matching: find.byType(ListTile));
+      expect(tiles, findsNWidgets(3));
+      final target = theme.extension<FieldSizes>()!.runScreenTouchTarget;
+      for (final tile in tiles.evaluate()) {
+        final size = (tile.renderObject! as RenderBox).size;
+        expect(size.height, greaterThanOrEqualTo(target));
+      }
+      await expectLater(
+        tester,
+        meetsGuideline(
+          CustomMinimumContrastGuideline(
+            finder: find.descendant(of: sheet, matching: find.byType(Text)),
+            minimumRatio: 7,
+          ),
+        ),
+      );
+    });
+  }
 }
