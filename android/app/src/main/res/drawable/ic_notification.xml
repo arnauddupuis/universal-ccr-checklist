@@ -4,17 +4,17 @@
      colour on a transparent ground, 24 dp. Android draws the small icon of a notification
      from its shape alone: the icon of the application, with its full background, gave a
      plain disc (decision D77 (c)). The drawing is the same paths, moved by the group so that
-     the box (34 to 74 of the 108 of the launcher layer, with its stroke) fills this 48 by 48
-     viewport with a margin. PluginNotifications.icon names it; res/raw/keep.xml keeps it in
-     a release build. -->
+     the box (34 to 74 of the 108 of the launcher layer, 31.5 to 76.5 with its stroke) is
+     centred in this 54 by 54 viewport: 20 of the 24 dp, with 2 dp around it.
+     PluginNotifications.icon names it; res/raw/keep.xml keeps it in a release build. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="48"
-    android:viewportHeight="48">
+    android:viewportWidth="54"
+    android:viewportHeight="54">
     <group
-        android:translateX="-30"
-        android:translateY="-30">
+        android:translateX="-27"
+        android:translateY="-27">
         <path
             android:pathData="M40,34 H68 A6,6 0 0 1 74,40 V68 A6,6 0 0 1 68,74 H40 A6,6 0 0 1 34,68 V40 A6,6 0 0 1 40,34 Z"
             android:strokeColor="#FFFFFFFF"

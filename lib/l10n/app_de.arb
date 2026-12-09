@@ -612,11 +612,11 @@
   "@settingsRemindersAsking": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "settingsRemindersRefused": "Android hat die Benachrichtigungen nicht erlaubt; sie werden in den Benachrichtigungseinstellungen von Android eingeschaltet.",
+  "settingsRemindersRefused": "Android hat die Benachrichtigungen nicht erlaubt; sie werden in den Einstellungen der Benachrichtigungen von Android eingeschaltet.",
   "@settingsRemindersRefused": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "settingsRemindersOpenSettings": "Benachrichtigungseinstellungen von Android",
+  "settingsRemindersOpenSettings": "Einstellungen der Benachrichtigungen von Android",
   "@settingsRemindersOpenSettings": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
