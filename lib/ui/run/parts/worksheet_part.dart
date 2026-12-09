@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../data/format/format_model.dart' show WarningLevel;
 import '../../../data/repositories/runs_repository.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../theme/warning_level_colours.dart';
@@ -34,11 +35,13 @@ import 'part_texts.dart';
 ///   column, never by a label inside it;
 /// - every judgement that the view places on the slot of a typed cell,
 ///   once per row, at the full width of the worksheet under the line of its
-///   cell, what is said about the cell first ([aboutTheCell]: drawn whether
-///   or not a field has the focus, decision D80 (a)); what is said about
-///   the value of a field that takes input, once it loses the focus, so
-///   that no warning shows for a number half typed (rule R3.18 of
-///   docs/step-5/research/uiux.md, as the field itself does);
+///   cell, the most serious first and, within a level, in the order the
+///   view gives them (decision D84, which replaces D83 (a)); what is
+///   said about the cell ([aboutTheCell]) drawn whether or not a field has
+///   the focus (decision D80 (a)); what is said about the value of a field
+///   that takes input, once it loses the focus, so that no warning shows
+///   for a number half typed (rule R3.18 of docs/step-5/research/uiux.md,
+///   as the field itself does);
 /// - a computed cell as the view gives it: a [ShownNumber] as it is, with
 ///   the decimal mark of the phone's region and its unit; a
 ///   [ComputationMissing] as an EMPTY cell, never 0; a [ComputationNotDone]
@@ -250,9 +253,8 @@ class WorksheetPart extends StatefulWidget {
 ///   [WarningCause.cellManufactureDateMissing]);
 /// - what could not be judged for a reason that only a cell gives: a cell
 ///   that the input does not hold, two cell types frozen for one cell, a
-///   cell type that the frozen file does not have, a manufacture date that
-///   is not a date of the calendar ([NotJudgedReason.cellNotInInput],
-///   [NotJudgedReason.cellTypesDiffer], [NotJudgedReason.cellTypeUnknown],
+///   manufacture date that is not a date of the calendar
+///   ([NotJudgedReason.cellNotInInput], [NotJudgedReason.cellTypesDiffer],
 ///   [NotJudgedReason.manufactureDateNotADate]).
 ///
 /// Everything else waits with the value: a warning of a limit, a level, a
@@ -260,7 +262,13 @@ class WorksheetPart extends StatefulWidget {
 /// a sheet or for any other reason. Some of those may come from the age of
 /// a cell too (a level of an age left open by its sheet, a unit that
 /// differs: lib/rules/cell_age.dart), but the view does not tell them from
-/// those of a limit of the value, so they keep waiting, as before.
+/// those of a limit of the value, so they keep waiting, as before. So does
+/// a cell type that the frozen file does not have
+/// ([NotJudgedReason.cellTypeUnknown], decision D83 (b)): the rules give it
+/// about the cell, but also on the slot of a value, where it can depend on
+/// the number typed (a zero in air when no level exists for that quantity:
+/// lib/rules/judge_run.dart, `_levelChecks`), and the view does not tell
+/// the two apart.
 bool aboutTheCell(RunJudgementView judgement) => switch (judgement) {
   RunWarningAt(:final warning) ||
   RunWarningAtLeast(:final warning) => _causeIsTheCell(warning.cause),
@@ -287,8 +295,8 @@ bool _causeIsTheCell(WarningCause cause) => switch (cause) {
 bool _reasonIsTheCell(NotJudgedReason reason) => switch (reason) {
   NotJudgedReason.cellNotInInput ||
   NotJudgedReason.cellTypesDiffer ||
-  NotJudgedReason.cellTypeUnknown ||
   NotJudgedReason.manufactureDateNotADate => true,
+  NotJudgedReason.cellTypeUnknown ||
   NotJudgedReason.noCell ||
   NotJudgedReason.notWholeCalendarCount ||
   NotJudgedReason.ageNotABound ||
@@ -698,24 +706,40 @@ class _WorksheetPartState extends State<WorksheetPart> {
   }
 
   /// The judgements that the view places on the slots of the typed cells
-  /// of [line], at the full width: first what is said about the CELL
-  /// ([aboutTheCell]), then what is said about the values, each in the
-  /// order of its columns.
+  /// of [line], at the full width, THE MOST SERIOUS FIRST (decision D84,
+  /// which replaces D83 (a)): the boxes of ALL the slots of the line are
+  /// drawn by level, the critical warnings first, then the warnings, then
+  /// the infos, then the neutral boxes (what is not judged, what waits for
+  /// something); a warning "at least" its level counts at that level. The
+  /// order of the levels is the order of [WarningLevel] (docs/step-7/
+  /// rules.md: "the order of the levels is the order of `WarningLevel`
+  /// (`index`), never a number", and "The lowest is the first in the order
+  /// of the levels"): its LAST value is the most serious
+  /// (lib/data/format/format_model.dart: info, warning, critical).
+  /// Within a level the boxes keep the order the view gives them: the slots
+  /// in the order of the columns, then the judgements of a slot in their
+  /// order. So in the line of a reading in oxygen the critical warnings of
+  /// the reading and of its linearity (slot of the oxygen column) are drawn
+  /// above the info of a missing manufacture date (slot of the air column):
+  /// REQUIREMENTS.md, "I wouldn't dive with a number below 75%: it is a
+  /// critical warning."; a diver meets the most serious box first. The same
+  /// in a run and in a record.
   ///
-  /// What is said about the cell does not depend on the value being typed:
-  /// it is drawn whether or not a field has the focus, at the same place,
-  /// so that the list under it does not move when a field takes or loses
-  /// the focus (decision D80 (a); on a device the info of a missing
+  /// WHICH boxes are drawn follows the focus: what is said about the value
+  /// of a field that takes input waits until that field loses the focus, so
+  /// that no warning shows for a number half typed (rule R3.18 of
+  /// docs/step-5/research/uiux.md: "A range check runs when the field loses
+  /// focus or the keyboard's "done" key is pressed, not at each
+  /// keystroke."); what is said about the cell ([aboutTheCell]) does not
+  /// depend on the value being typed and is drawn whether or not the field
+  /// has the focus (decision D80 (a); on a device the info of a missing
   /// manufacture date went and came back at each touch, and the list moved
   /// by 333 px at 200%: docs/step-7/trip-release-package-4.md, "WHAT STILL
-  /// LOOKS WRONG", 2). What is said about the value of a field that takes
-  /// input waits until that field loses the focus, so that no warning shows
-  /// for a number half typed (rule R3.18 of docs/step-5/research/uiux.md:
-  /// "A range check runs when the field loses focus or the keyboard's
-  /// "done" key is pressed, not at each keystroke.").
+  /// LOOKS WRONG", 2). When the focus leaves a field whose value raises a
+  /// critical warning, that warning appears at the top of the boxes of the
+  /// line and what is under it moves down (decision D84: wanted).
   Widget _judgements(RunWorksheetLine line) {
-    final cell = <RunJudgementView>[];
-    final values = <RunJudgementView>[];
+    final inViewOrder = <RunJudgementView>[];
     for (final (i, typed) in line.cells.indexed) {
       if (i >= _sheet.columns.length) continue;
       if (typed case RunWorksheetTyped(:final slot)) {
@@ -724,16 +748,31 @@ class _WorksheetPartState extends State<WorksheetPart> {
         final waits =
             _takesInputHere(line.position, typed) && _focused.contains(place);
         for (final judgement in slot.judgements) {
-          if (aboutTheCell(judgement)) {
-            cell.add(judgement);
-          } else if (!waits) {
-            values.add(judgement);
-          }
+          if (!waits || aboutTheCell(judgement)) inViewOrder.add(judgement);
         }
       }
     }
-    return RunJudgements(judgements: [...cell, ...values]);
+    // By level, the most serious first: one pass per level over the order
+    // of the view, so the order within a level is the view's (stable).
+    final shown = <RunJudgementView>[
+      for (final level in WarningLevel.values.reversed)
+        for (final judgement in inViewOrder)
+          if (_levelOf(judgement) == level) judgement,
+      for (final judgement in inViewOrder)
+        if (_levelOf(judgement) == null) judgement,
+    ];
+    return RunJudgements(judgements: shown);
   }
+
+  /// The level at which [judgement] is drawn: a warning at its level, a
+  /// warning "at least" its level at that level, and null for a neutral box
+  /// (not judged, or waiting for a question).
+  static WarningLevel? _levelOf(RunJudgementView judgement) =>
+      switch (judgement) {
+        RunWarningAt(:final warning) => warning.level,
+        RunWarningAtLeast(:final warning) => warning.level,
+        RunNotJudged() => null,
+      };
 
   /// Whether the slot [slot] at [position] is drawn through the number
   /// field: a position that holds one cell that takes values, and a slot

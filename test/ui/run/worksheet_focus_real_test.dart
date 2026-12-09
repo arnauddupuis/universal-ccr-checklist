@@ -192,11 +192,11 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('decision D80 (a), $at: rule R3.18, what is said about the '
-        'VALUE of a field still waits while it has the focus: the reading in '
-        'oxygen of cell 3, judged by the rules, shows its warnings only once '
-        'the focus leaves, under the info of the cell, which never '
-        'moves', (tester) async {
+    testWidgets('decisions D80 (a) and D84, $at: rule R3.18, what is said '
+        'about the VALUE of a field still waits while it has the focus: the '
+        'reading in oxygen of cell 3, judged by the rules, shows its warnings '
+        'only once the focus leaves, ABOVE the info of the cell, which stays '
+        'drawn and comes back to its place', (tester) async {
       final view = await open(
         tester,
         RealRunState.stoppedShort,
@@ -216,17 +216,20 @@ void main() {
       final info = _box(r42, 3, en.cellManufactureDateMissing);
       expect(info, findsOneWidget);
       final infoBefore = tester.getRect(info);
-      // The info of the cell is drawn above what is said about the values.
+      // What is said about the values is drawn above the info of the cell:
+      // the boxes are drawn the most serious first (decision D84), although
+      // the view places the info on the slot of the reading in air, whose
+      // column comes before the column in oxygen.
+      var firstTop = infoBefore.top;
       for (final box in boxes.evaluate()) {
+        final rect = tester.getRect(find.byWidget(box.widget));
+        if (rect.top < firstTop) firstTop = rect.top;
         if ((box.widget as NoticeBox).text.contains(
           en.cellManufactureDateMissing,
         )) {
           continue;
         }
-        expect(
-          tester.getRect(find.byWidget(box.widget)).top,
-          greaterThanOrEqualTo(infoBefore.bottom),
-        );
+        expect(rect.bottom, lessThanOrEqualTo(infoBefore.top));
       }
       final field = _inLine(r42, 3, find.byType(TextField));
       await tester.tap(field);
@@ -234,7 +237,8 @@ void main() {
       expect(_aFieldHasTheFocus(), isTrue);
       expect(boxes, findsNWidgets(all - onValue.length));
       expect(info, findsOneWidget);
-      expect(tester.getRect(info), infoBefore);
+      // The warnings of the value wait: the info is the first box.
+      expect(tester.getRect(info).top, firstTop);
 
       // A reading typed: still nothing said about it while the focus stays.
       await tester.enterText(field, _typed);
@@ -249,7 +253,8 @@ void main() {
     });
   }
 
-  test('decision D80 (a): which judgements are about the cell', () {
+  test('decisions D80 (a) and D83 (b): which judgements are about the cell; '
+      'a cell type unknown waits like a value', () {
     JudgedWarning warning(WarningCause cause) =>
         fixtureWarning(WarningLevel.info, cause: cause);
     const cellCauses = {
@@ -275,10 +280,12 @@ void main() {
         reason: 'at least, $cause',
       );
     }
+    // Decision D83 (b): NotJudgedReason.cellTypeUnknown is no longer about
+    // the cell: the rules also give it on the slot of a value, where it can
+    // depend on the number typed (lib/rules/judge_run.dart, `_levelChecks`).
     const cellReasons = {
       NotJudgedReason.cellNotInInput,
       NotJudgedReason.cellTypesDiffer,
-      NotJudgedReason.cellTypeUnknown,
       NotJudgedReason.manufactureDateNotADate,
     };
     for (final reason in NotJudgedReason.values) {
