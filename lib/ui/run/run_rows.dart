@@ -722,20 +722,6 @@ class _RunDateTimeState extends State<RunDateTime> {
   RunSaveTrouble? _trouble;
   int _asked = 0;
 
-  /// Holds the focus of the date field (it takes none itself): whether a
-  /// touch on the date is a touch on its own field.
-  final FocusNode _dateFocus = FocusNode(
-    debugLabel: 'runDate',
-    canRequestFocus: false,
-    skipTraversal: true,
-  );
-
-  @override
-  void dispose() {
-    _dateFocus.dispose();
-    super.dispose();
-  }
-
   @override
   void didUpdateWidget(RunDateTime old) {
     super.didUpdateWidget(old);
@@ -812,30 +798,24 @@ class _RunDateTimeState extends State<RunDateTime> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        // The date picker opens from the button of the calendar: a field
-        // elsewhere in the list that has the focus lets it go at the touch,
-        // before the picker opens (decision D76 (a)). A touch on the date
-        // field itself moves the focus there, as before.
-        Listener(
-          onPointerDown: (_) {
-            if (!_dateFocus.hasFocus) releaseFieldFocus();
-          },
-          child: Focus(
-            focusNode: _dateFocus,
-            canRequestFocus: false,
-            skipTraversal: true,
-            child: CalendarDateField(
-              value: head.date,
-              onChanged: _dateChanged,
-              allowEmpty: false,
-              label: widget.label,
-              hint: widget.label,
-              errorMessage: (error) => cellDateError(texts, error),
-              calendarButtonLabel: texts.runDateCalendar,
-              latest: context.read<AppDay>().today,
-              minTouchTarget: target,
-            ),
-          ),
+        // The date picker opens from the button of the calendar: a field of
+        // the list that has the focus lets it go when the calendar opens,
+        // before the picker is put above the screen (decision D76 (a)). Only
+        // then: a drag that starts on the date field scrolls the list and
+        // keeps the keyboard of the field the diver was in (decision D80
+        // (c); docs/step-7/reviews/m5/round-k6-review.md, "Should" 3). A
+        // touch on the date field itself moves the focus there, as before.
+        CalendarDateField(
+          value: head.date,
+          onChanged: _dateChanged,
+          allowEmpty: false,
+          label: widget.label,
+          hint: widget.label,
+          errorMessage: (error) => cellDateError(texts, error),
+          calendarButtonLabel: texts.runDateCalendar,
+          latest: context.read<AppDay>().today,
+          minTouchTarget: target,
+          onCalendarOpening: releaseFieldFocus,
         ),
         const SizedBox(height: 8),
         TimeField(

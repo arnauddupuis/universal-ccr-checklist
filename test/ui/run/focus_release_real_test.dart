@@ -223,6 +223,64 @@ void main() {
     expect(_aFieldHasTheFocus(), isFalse);
   });
 
+  testWidgets('decision D80 (c): the free notes have the focus, the list is '
+      'scrolled to its top, and a drag that starts on the date field scrolls '
+      'the list: the notes keep the focus (their keyboard stays); only the '
+      'button of the calendar releases it', (tester) async {
+    _phoneWithABar(tester);
+    final reads = await realSidewinderReads(tester);
+    view = (reads[RealRunState.ready]! as RunOpened).view;
+    await startOnRun(tester, fakeRunsWith(view));
+    final notes = find.descendant(
+      of: find.byKey(const Key('runList')),
+      matching: find.byWidgetPredicate(
+        (w) => w is TextField && w.maxLines == null,
+      ),
+    );
+    await tester.ensureVisible(notes);
+    await tester.pumpAndSettle();
+    await tester.tap(notes);
+    await tester.pumpAndSettle();
+    final focused = FocusManager.instance.primaryFocus;
+    expect(_aFieldHasTheFocus(), isTrue);
+    _list(tester).jumpTo(0);
+    await tester.pumpAndSettle();
+    // The text of the date field, beside the button of its calendar.
+    final date = find
+        .ancestor(
+          of: find.byTooltip(en.runDateCalendar),
+          matching: find.byType(Row),
+        )
+        .first;
+    final dateText = find.descendant(
+      of: date,
+      matching: find.byType(TextField),
+    );
+    expect(dateText, findsOneWidget);
+    await tester.drag(dateText, const Offset(0, -300));
+    await tester.pumpAndSettle();
+    expect(_list(tester).pixels, greaterThan(0), reason: 'the list scrolled');
+    expect(FocusManager.instance.primaryFocus, same(focused));
+    expect(_aFieldHasTheFocus(), isTrue);
+    // A drag that starts on the button of the calendar: the same.
+    _list(tester).jumpTo(0);
+    await tester.pumpAndSettle();
+    await tester.drag(
+      find.byTooltip(en.runDateCalendar),
+      const Offset(0, -300),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(DatePickerDialog), findsNothing);
+    expect(FocusManager.instance.primaryFocus, same(focused));
+    // The touch of the button: the calendar opens, the focus is released.
+    _list(tester).jumpTo(0);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(en.runDateCalendar));
+    await tester.pumpAndSettle();
+    expect(find.byType(DatePickerDialog), findsOneWidget);
+    expect(_aFieldHasTheFocus(), isFalse);
+  });
+
   testWidgets('decision D76 (a): a field far up has the focus, the big button '
       'opens the final confirmation, which is left by back: the list has not '
       'moved', (tester) async {
