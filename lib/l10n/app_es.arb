@@ -592,9 +592,9 @@
   "@settingsRemindersHeader": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "settingsRemindersText": "La aplicación envía una notificación cuando una célula se acerca a uno de sus límites de edad. Las notificaciones se activan o desactivan en los ajustes de Android; sin ellas, los avisos siguen en la pantalla de inicio.",
+  "settingsRemindersText": "La aplicación puede avisarle con una notificación cuando una célula se acerca a uno de sus límites de edad, si el teléfono permite sus notificaciones. Las notificaciones se activan o desactivan en los ajustes de Android; sin ellas, los avisos siguen en la pantalla de inicio y en la lista de comprobación.",
   "@settingsRemindersText": {
-    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). Corrected by the round K8 of the trip build (decision D80 (d)), as the English: its first part takes the words of reminderPermissionText, and the warnings stay on the home screen and in the checklist."
   },
   "settingsRemindersAllowed": "Las notificaciones están permitidas.",
   "@settingsRemindersAllowed": {
@@ -612,9 +612,9 @@
   "@settingsRemindersAsking": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "settingsRemindersRefused": "Android no permitió las notificaciones; se activan en los ajustes de notificaciones de Android.",
+  "settingsRemindersRefused": "Las notificaciones siguen sin estar permitidas; se activan en los ajustes de notificaciones de Android.",
   "@settingsRemindersRefused": {
-    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). Changed by the round K8 of the trip build (decision D81, which changes D80 (e)), as the English: it said that Android did not allow the notifications; it is now shown after any ask that left them not allowed, also after a request that failed, so it says only that they are still not allowed and where they are turned on."
   },
   "settingsRemindersOpenSettings": "Ajustes de notificaciones de Android",
   "@settingsRemindersOpenSettings": {

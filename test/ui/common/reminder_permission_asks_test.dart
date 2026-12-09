@@ -16,6 +16,14 @@ const ReminderStatus _waiting = ReminderStatus(
   permission: ReminderPermission.notPermitted,
   waiting: 1,
 );
+
+/// TEST FIXTURE: the status that a pass gives after a refusal, when it
+/// differs from the one before (here, one more reminder waits): the rare
+/// case where a refusal is told.
+const ReminderStatus _afterARefusal = ReminderStatus(
+  permission: ReminderPermission.notPermitted,
+  waiting: 2,
+);
 const ReminderStatus _permitted = ReminderStatus(
   permission: ReminderPermission.permitted,
   waiting: 0,
@@ -72,5 +80,73 @@ void main() {
     expect(asks.askedNotPermitted, isTrue);
     expect(asks.noticeHidden, isTrue);
     expect(asks.notNow, isFalse);
+  });
+
+  test('decision D81 (which changes D80 (e)): after ANY ask that left the '
+      'status not permitted, "not permitted" is said, the same flag that '
+      'hides the notice: a refusal that tells no status, a request that '
+      'failed, a refusal that tells one; "permitted" clears it', () async {
+    final asks = ReminderPermissionAsks();
+    final reminders = FakeCellReminders(initial: _waiting);
+    // A refusal: the pass ends with the same status as before, which tells
+    // no one (the usual case on a phone).
+    var told = 0;
+    reminders.statusNotifier.addListener(() => told++);
+    reminders.onAskPermission = () async {
+      reminders.statusNotifier.value = const ReminderStatus(
+        permission: ReminderPermission.notPermitted,
+        waiting: 1,
+      );
+    };
+    await asks.ask(reminders);
+    expect(told, 0, reason: 'no status told during the call');
+    expect(asks.askedNotPermitted, isTrue);
+    expect(asks.noticeHidden, isTrue, reason: 'decision D59 (f)');
+
+    // A request that fails: the wiring logs it and runs no pass.
+    final second = ReminderPermissionAsks();
+    reminders.onAskPermission = null;
+    await second.ask(reminders);
+    expect(second.askedNotPermitted, isTrue);
+    expect(second.noticeHidden, isTrue);
+
+    // A pass that ends during the call with a status that differs, and
+    // says "not permitted".
+    reminders.onAskPermission = () async {
+      reminders.statusNotifier.value = _afterARefusal;
+    };
+    await asks.ask(reminders);
+    expect(asks.askedNotPermitted, isTrue);
+
+    // A pass that ends with "permitted": nothing to say any more.
+    reminders.onAskPermission = () async {
+      reminders.statusNotifier.value = _permitted;
+    };
+    await asks.ask(reminders);
+    expect(asks.askedNotPermitted, isFalse);
+    expect(asks.noticeHidden, isFalse);
+
+    // A new start: a new object says nothing.
+    final third = ReminderPermissionAsks();
+    expect(third.askedNotPermitted, isFalse);
+    expect(third.noticeHidden, isFalse);
+  });
+
+  test('decision D81: while a call runs, what was said before stays, also '
+      'when the earlier call told no status', () async {
+    final asks = ReminderPermissionAsks();
+    final reminders = FakeCellReminders(initial: _waiting);
+    await asks.ask(reminders);
+    expect(asks.askedNotPermitted, isTrue);
+    final answer = Completer<void>();
+    reminders.onAskPermission = () => answer.future;
+    final second = asks.ask(reminders);
+    expect(asks.asking, isTrue);
+    expect(asks.askedNotPermitted, isTrue);
+    expect(asks.noticeHidden, isTrue);
+    answer.complete();
+    await second;
+    expect(asks.asking, isFalse);
+    expect(asks.askedNotPermitted, isTrue);
   });
 }

@@ -13,9 +13,13 @@ import 'package:universal_ccr_checklist/l10n/app_localizations.dart';
 import 'package:universal_ccr_checklist/ui/common/cell_reminders.dart';
 import 'package:universal_ccr_checklist/ui/common/notice_box.dart';
 import 'package:universal_ccr_checklist/ui/settings/settings_screen.dart';
+import 'package:universal_ccr_checklist/ui/units/units_parts.dart'
+    show WideButton;
 
 import '../../support/app_fixtures.dart';
 import '../../support/units_fixtures.dart' show readLabels;
+import '../../timers/support/timer_fixtures.dart' show quoteOf;
+import '../run/parts/support/parts_fixtures.dart' show inApp;
 
 final AppLocalizations _en = lookupAppLocalizations(const Locale('en'));
 
@@ -58,6 +62,23 @@ String? _stateText(WidgetTester tester) => _state.evaluate().isEmpty
             find.descendant(of: _state, matching: find.byType(Text)),
           )
           .data;
+
+/// Inside an ask: Android shows its dialog, the diver refuses, and the pass
+/// of the reminders that follows ends with the SAME status as before (not
+/// permitted, the same reminders waiting), so it tells no one: the usual
+/// case on a phone (decision D81). A request that failed is the same call
+/// with nothing done ([FakeCellReminders.onAskPermission] left null).
+Future<void> _aRefusalTellsNothing(FakeCellReminders reminders) async {
+  var told = false;
+  void listen() => told = true;
+  reminders.statusNotifier.addListener(listen);
+  reminders.statusNotifier.value = ReminderStatus(
+    permission: reminders.statusNotifier.value.permission,
+    waiting: reminders.statusNotifier.value.waiting,
+  );
+  reminders.statusNotifier.removeListener(listen);
+  expect(told, isFalse, reason: 'the same status tells no one');
+}
 
 int _asks(FakeCellReminders reminders) =>
     reminders.calls.where((c) => c == 'askPermission').length;
@@ -144,7 +165,7 @@ void main() {
     });
 
     testWidgets('after an ask that left the notifications not allowed: the '
-        'line that says that Android did not allow them and that they are '
+        'line that says that they are still not allowed and that they are '
         'turned on in its settings, under the button, which stays', (
       tester,
     ) async {
@@ -247,4 +268,266 @@ void main() {
     ]);
     handle.dispose();
   });
+
+  group('decision D81 (which changes D80 (e)): the line after any ask that '
+      'left the notifications not allowed, in words true in every case', () {
+    testWidgets('a refusal that tells no status (the usual case on a phone): '
+        'the line is shown, under the button, with the words of D81', (
+      tester,
+    ) async {
+      final reminders = FakeCellReminders(initial: _waiting);
+      reminders.onAskPermission = () => _aRefusalTellsNothing(reminders);
+      await _open(tester, reminders);
+      expect(_refused, findsNothing);
+      await tester.tap(_allow);
+      await tester.pumpAndSettle();
+      expect(_asks(reminders), 1);
+      expect(_refused, findsOneWidget);
+      expect(
+        tester
+            .widget<Text>(
+              find.descendant(of: _refused, matching: find.byType(Text)),
+            )
+            .data,
+        _en.settingsRemindersRefused,
+      );
+      expect(_stateText(tester), _en.settingsRemindersNotAllowed);
+      expect(_allow, findsOneWidget);
+      expect(
+        tester.getTopLeft(_refused).dy,
+        greaterThan(tester.getTopLeft(_allow).dy),
+      );
+    });
+
+    testWidgets('a request that failed (no pass ran, nothing told): the line '
+        'is shown too, and its words, in the five languages, do not say that '
+        'Android refused', (tester) async {
+      final reminders = FakeCellReminders(initial: _waiting);
+      // The request fails before Android: the wiring logs it and runs no
+      // pass, so the status tells no one.
+      await _open(tester, reminders);
+      await tester.tap(_allow);
+      await tester.pumpAndSettle();
+      expect(_asks(reminders), 1);
+      expect(_refused, findsOneWidget);
+      expect(find.text(_en.settingsRemindersRefused), findsOneWidget);
+      expect(_stateText(tester), _en.settingsRemindersNotAllowed);
+      expect(_allow, findsOneWidget);
+      // The words of decision D81.
+      expect(
+        _en.settingsRemindersRefused,
+        'Notifications are still not allowed; they are turned on in the '
+        'notification settings of Android.',
+      );
+      // The old words, one per language, that said that Android refused.
+      const refusedWords = {
+        'en': 'did not allow',
+        'fr': "n'a pas autorisé",
+        'de': 'hat die Benachrichtigungen nicht erlaubt',
+        'es': 'no permitió',
+        'pl': 'nie zezwolił',
+      };
+      for (final locale in AppLocalizations.supportedLocales) {
+        final text = lookupAppLocalizations(locale).settingsRemindersRefused;
+        expect(
+          text,
+          isNot(contains(refusedWords[locale.languageCode]!)),
+          reason: '$locale',
+        );
+        expect(text, contains('Android'), reason: '$locale');
+      }
+    });
+
+    testWidgets('once the status says "permitted", the line goes; an ask '
+        'that ends permitted takes it away too', (tester) async {
+      final reminders = FakeCellReminders(initial: _waiting);
+      await _open(tester, reminders);
+      await tester.tap(_allow);
+      await tester.pumpAndSettle();
+      expect(_refused, findsOneWidget);
+      // Allowed in the settings of Android: the line goes with the button.
+      reminders.statusNotifier.value = _permitted;
+      await tester.pumpAndSettle();
+      expect(_refused, findsNothing);
+      // Taken away again in Android, then asked and allowed.
+      reminders.statusNotifier.value = _waiting;
+      await tester.pumpAndSettle();
+      reminders.onAskPermission = () async {
+        reminders.statusNotifier.value = _permitted;
+      };
+      await tester.tap(_allow);
+      await tester.pumpAndSettle();
+      expect(_refused, findsNothing);
+      expect(_stateText(tester), _en.settingsRemindersAllowed);
+    });
+
+    testWidgets('while Android\'s dialog is up for a second ask, the line '
+        'stays at the same place, and nothing under it moves', (tester) async {
+      final reminders = FakeCellReminders(initial: _waiting);
+      reminders.onAskPermission = () => _aRefusalTellsNothing(reminders);
+      await _open(tester, reminders);
+      await tester.tap(_allow);
+      await tester.pumpAndSettle();
+      expect(_refused, findsOneWidget);
+      final line = tester.getRect(_refused);
+      final row = tester.getRect(_row);
+      final answer = Completer<void>();
+      reminders.onAskPermission = () async {
+        await answer.future;
+        await _aRefusalTellsNothing(reminders);
+      };
+      await tester.tap(_allow);
+      await tester.pump();
+      expect(
+        find.descendant(
+          of: _allow,
+          matching: find.text(_en.settingsRemindersAsking),
+        ),
+        findsOneWidget,
+      );
+      expect(_refused, findsOneWidget);
+      expect(tester.getRect(_refused), line);
+      expect(tester.getRect(_row), row);
+      answer.complete();
+      await tester.pumpAndSettle();
+      expect(_asks(reminders), 2);
+      expect(_refused, findsOneWidget);
+      expect(tester.getRect(_refused), line);
+      expect(tester.getRect(_row), row);
+    });
+
+    testWidgets('a new start (a new application, so a new record of the '
+        'asks) shows no line until it asks', (tester) async {
+      final reminders = FakeCellReminders(initial: _waiting);
+      await _open(tester, reminders);
+      await tester.tap(_allow);
+      await tester.pumpAndSettle();
+      expect(_refused, findsOneWidget);
+      await _open(tester, reminders);
+      expect(_stateText(tester), _en.settingsRemindersNotAllowed);
+      expect(_allow, findsOneWidget);
+      expect(_refused, findsNothing);
+    });
+  });
+
+  // CHK-19, REQUIREMENTS.md line 179.
+  final chk19 = quoteOf(
+    'L179: "The warning is shown on the home screen, during the checklist and '
+    'as a notification."',
+  );
+  test('decision D80 (d), CHK-19, "$chk19": in the five languages, the '
+      'paragraph of the settings takes the words of the notice of a unit, '
+      '"can notify ... if the phone allows its notifications", and that '
+      'without them the warnings stay on the home screen and in the '
+      'checklist; it keeps that they are turned on or off in the settings of '
+      'Android', () {
+    for (final locale in AppLocalizations.supportedLocales) {
+      final texts = lookupAppLocalizations(locale);
+      final notice = texts.reminderPermissionText;
+      final paragraph = texts.settingsRemindersText;
+      final first = notice.substring(0, notice.indexOf(';')).trim();
+      final last = notice.substring(notice.lastIndexOf(';') + 1).trim();
+      expect(paragraph, startsWith(first), reason: '$locale');
+      expect(paragraph, endsWith(last), reason: '$locale');
+      expect(paragraph, contains('Android'), reason: '$locale');
+    }
+    expect(_en.settingsRemindersText, contains('can notify you'));
+    expect(
+      _en.settingsRemindersText,
+      contains('on the home screen and in the checklist'),
+    );
+    expect(_en.settingsRemindersText, isNot(contains('sends')));
+  });
+
+  testWidgets('decision D80 (d): the settings show that paragraph', (
+    tester,
+  ) async {
+    await _open(tester, FakeCellReminders(initial: _waiting));
+    expect(
+      tester
+          .widget<Text>(
+            find.descendant(
+              of: find.byKey(const Key('remindersText')),
+              matching: find.byType(Text),
+            ),
+          )
+          .data,
+      _en.settingsRemindersText,
+    );
+  });
+
+  for (final scale in const [1.0, 2.0]) {
+    testWidgets('decision D80 (f), text at ${(scale * 100).round()}%: the '
+        'outline of "Allow notifications" grows with its text, as the wide '
+        'buttons of the other screens (WideButton): the same height, the '
+        'whole width of the content, and room above and under its '
+        'text', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await _open(tester, FakeCellReminders(initial: _waiting));
+      // The drawn outline: the Material of the button, inside the margin
+      // that Material adds around a small button to make a touch target.
+      Rect outline(Finder button) => tester.getRect(
+        find.descendant(of: button, matching: find.byType(Material)).first,
+      );
+      final button = outline(_allow);
+      final text = tester.getRect(
+        find.descendant(of: _allow, matching: find.byType(Text)),
+      );
+      expect(button.height, greaterThanOrEqualTo(48));
+      expect(button.height - text.height, greaterThanOrEqualTo(8));
+      expect(button.left, 16);
+      expect(button.right, tester.view.physicalSize.width - 16);
+      // A wide button of the other screens, with the same words, in the
+      // same theme and at the same size of text.
+      await tester.pumpWidget(
+        inApp(
+          WideButton(
+            key: const Key('wide'),
+            label: _en.settingsRemindersAllow,
+            onPressed: () {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final wide = outline(
+        find.descendant(
+          of: find.byKey(const Key('wide')),
+          matching: find.byType(OutlinedButton),
+        ),
+      );
+      expect(button.height, wide.height);
+    });
+  }
+
+  testWidgets('decision D80 (g), round-k7-review.md "Should" 1: the diver '
+      'leaves the settings while the notification settings of Android open: '
+      'nothing is raised when they answer', (tester) async {
+    final reminders = _HeldSettings(initial: _waiting);
+    await _open(tester, reminders);
+    await tester.tap(_row);
+    await tester.pump();
+    expect(reminders.calls.last, 'openSystemSettings');
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsScreen), findsNothing);
+    reminders.answer.complete(false);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+}
+
+/// Reminders whose opening of the settings of Android answers only when the
+/// test says so ([answer]).
+class _HeldSettings extends FakeCellReminders {
+  _HeldSettings({super.initial});
+
+  /// What [openSystemSettings] answers, completed by the test.
+  final Completer<bool> answer = Completer<bool>();
+
+  @override
+  Future<bool> openSystemSettings() {
+    calls.add('openSystemSettings');
+    return answer.future;
+  }
 }

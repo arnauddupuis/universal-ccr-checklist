@@ -19,6 +19,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:universal_ccr_checklist/data/repositories/runs_repository.dart';
 import 'package:universal_ccr_checklist/ui/home/home_screen.dart';
+import 'package:universal_ccr_checklist/ui/run_closing/closing_texts.dart';
 import 'package:universal_ccr_checklist/ui/run_closing/completed_screen.dart';
 import 'package:universal_ccr_checklist/ui/units/unit_screen.dart';
 
@@ -119,6 +120,87 @@ void main() {
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(find.byKey(_notice), findsNothing);
   });
+
+  for (final (String name, AbortOutcome outcome) in [
+    ('already completed', const RunAlreadyClosed(RunState.completed)),
+    ('already aborted', const RunAlreadyClosed(RunState.aborted)),
+    ('gone', const RunGone()),
+  ]) {
+    _withSemantics('decision D80 (g), round-k6-review.md "Should" 1: a run '
+        '$name meanwhile was not aborted by this dialog: after "go on" the '
+        'screen that follows says nothing', (tester) async {
+      final runs = fakeRunsWith(completableView())..abortOutcome = outcome;
+      await startOnRun(tester, runs);
+      await touchMenu(tester, const Key('closingMenuAbort'));
+      await touch(tester, const Key('closingAbortConfirm'));
+      expect(find.byKey(_notice), findsNothing, reason: 'the dialog says it');
+      await touch(tester, const Key('closingAbortGoOn'));
+      expect(
+        find.byType(outcome is RunGone ? HomeScreen : UnitScreen),
+        findsOneWidget,
+      );
+      expect(find.byKey(_notice), findsNothing);
+      expect(find.text(en.closingAbortedNotice), findsNothing);
+    });
+  }
+
+  for (final (name, menu, confirm, screen, text) in [
+    (
+      'an abort',
+      const Key('closingMenuAbort'),
+      const Key('closingAbortConfirm'),
+      UnitScreen,
+      en.closingAbortedNotice,
+    ),
+    (
+      'a cancel',
+      const Key('closingMenuCancel'),
+      const Key('closingCancelConfirm'),
+      HomeScreen,
+      en.closingCancelledNotice,
+    ),
+  ]) {
+    _withSemantics('decision D80 (b), after $name, on a phone of 412 x 915 '
+        'with a navigation bar of 48: the line floats above the bar with a '
+        'margin, at the width of the content, is heard once, and a touch on '
+        'it sends it away', (tester) async {
+      // TEST FIXTURE: Arnaud's phone, 412 x 915 dp, a navigation bar of 48.
+      const phone = Size(412, 915);
+      const bar = 48.0;
+      tester.view.physicalSize = phone;
+      tester.view.devicePixelRatio = 1;
+      tester.view.padding = const FakeViewPadding(bottom: bar);
+      tester.view.viewPadding = const FakeViewPadding(bottom: bar);
+      addTearDown(tester.view.reset);
+      final runs = fakeRunsWith(completableView());
+      await startOnRun(tester, runs);
+      await touchMenu(tester, menu);
+      await touch(tester, confirm);
+      expect(find.byType(screen), findsOneWidget);
+      final notice = find.byKey(_notice);
+      expect(notice, findsOneWidget);
+      expect(
+        tester.widget<SnackBar>(notice).behavior,
+        SnackBarBehavior.floating,
+      );
+      // The drawn line: the Material of the SnackBar.
+      final drawn = tester.getRect(
+        find.descendant(of: notice, matching: find.byType(Material)).first,
+      );
+      expect(drawn.left, closingNoticeMargin.left);
+      expect(drawn.right, phone.width - closingNoticeMargin.right);
+      expect(
+        drawn.bottom,
+        lessThanOrEqualTo(phone.height - bar - closingNoticeMargin.bottom),
+      );
+      _heardOnce(text);
+      // A touch near the edge of the line, not only on its words.
+      await tester.tapAt(drawn.topLeft + const Offset(4, 4));
+      await tester.pumpAndSettle();
+      expect(notice, findsNothing);
+      expect(find.byType(screen), findsOneWidget);
+    });
+  }
 
   _withSemantics('decision D76 (d): after a completion, no line: the screen of '
       'the two closing lines says it', (tester) async {

@@ -252,14 +252,48 @@ class ClosingHeading extends StatelessWidget {
 /// the theme, gone by itself after a few seconds, and read once by a screen
 /// reader (a live region). Nothing is said after a completion: it has its
 /// own screen.
+///
+/// It FLOATS above the navigation bar, with a margin, at the width of the
+/// content of the screens ([closingNoticeMargin]), and a touch on it sends it
+/// away (decision D80 (b)): drawn at the bottom of the screen, on a device it
+/// covered the last button of the screen of the unit for about four seconds
+/// and took its touches (docs/step-7/trip-release-package-4.md, "WHAT STILL
+/// LOOKS WRONG", 3; pictures 34 and 37 of
+/// docs/step-7/trip-device-run/pictures-d16346a/). The touch is not a second
+/// thing for a screen reader to hear: it reads the line once, and dismisses
+/// it by its own gesture.
 void showClosingNotice(ScaffoldMessengerState? messenger, String text) {
   if (messenger == null) return;
   messenger
     ..hideCurrentSnackBar()
     ..showSnackBar(
-      SnackBar(key: const Key('closingNotice'), content: Text(text)),
+      SnackBar(
+        key: const Key('closingNotice'),
+        behavior: SnackBarBehavior.floating,
+        margin: closingNoticeMargin,
+        // The padding is drawn inside the area that takes the touch, so
+        // that a touch anywhere on the line sends it away.
+        padding: EdgeInsets.zero,
+        content: Builder(
+          builder: (context) => GestureDetector(
+            key: const Key('closingNoticeTouch'),
+            behavior: HitTestBehavior.opaque,
+            excludeFromSemantics: true,
+            onTap: () => ScaffoldMessenger.of(context).hideCurrentSnackBar(),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              child: Text(text),
+            ),
+          ),
+        ),
+      ),
     );
 }
+
+/// Around the line of [showClosingNotice]: the 16 on each side of the
+/// content of the screens (the margin of their buttons and of their boxes,
+/// `WideButton`, `NoticeBox`), and 16 above the navigation bar.
+const EdgeInsets closingNoticeMargin = EdgeInsets.fromLTRB(16, 8, 16, 16);
 
 /// A line of a closing screen, in the colour of the text.
 class ClosingLine extends StatelessWidget {
@@ -342,28 +376,45 @@ class ClosingButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final size = Size.fromHeight(height);
-    final label = busy
-        ? Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox.square(
-                dimension: 24,
-                // In the colour of the text of the button: the button keeps
-                // its normal colours while its action runs.
-                child: Builder(
-                  builder: (context) => CircularProgressIndicator(
-                    strokeWidth: 3,
-                    color: DefaultTextStyle.of(context).style.color,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Flexible(
-                child: Text(busyText ?? text, textAlign: TextAlign.center),
-              ),
-            ],
-          )
-        : Text(text, textAlign: TextAlign.center);
+    // The words and what is shown while the action runs take the same
+    // place, the larger of the two, whichever is shown (only the one shown
+    // is drawn, found and read). Back from the final confirmation, the end
+    // of the list of the run had moved by 24 px: the big button showed
+    // "Working…" while the confirmation was on top, shorter than its
+    // question, so the list got shorter and its place at the end was cut
+    // to the new end; it did not move back when the question came back
+    // (decision D80 (h); docs/step-7/reviews/m5/round-k6-report.md, letter
+    // (a), "Observed").
+    final label = IndexedStack(
+      index: busy ? 1 : 0,
+      alignment: Alignment.center,
+      children: [
+        Text(text, textAlign: TextAlign.center),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox.square(
+              dimension: 24,
+              // In the colour of the text of the button: the button keeps
+              // its normal colours while its action runs. Not built while
+              // it is hidden: it would turn for nothing.
+              child: busy
+                  ? Builder(
+                      builder: (context) => CircularProgressIndicator(
+                        strokeWidth: 3,
+                        color: DefaultTextStyle.of(context).style.color,
+                      ),
+                    )
+                  : null,
+            ),
+            const SizedBox(width: 12),
+            Flexible(
+              child: Text(busyText ?? text, textAlign: TextAlign.center),
+            ),
+          ],
+        ),
+      ],
+    );
     const padding = EdgeInsets.symmetric(horizontal: 16, vertical: 12);
     // A rectangle with rounded corners, not the pill of Material: the
     // rounded ends of a pill grow with the height of the button, and at

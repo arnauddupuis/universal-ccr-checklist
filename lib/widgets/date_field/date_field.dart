@@ -120,6 +120,7 @@ class CalendarDateField extends StatefulWidget {
     this.calendarHelpText,
     this.calendarCancelText,
     this.calendarConfirmText,
+    this.onCalendarOpening,
   }) : assert(minTouchTarget >= kMinInteractiveDimension),
        assert(gap >= 0);
 
@@ -184,6 +185,12 @@ class CalendarDateField extends StatefulWidget {
 
   /// The confirm button of the calendar, or null for the Material one.
   final String? calendarConfirmText;
+
+  /// Called at the touch of the button of the calendar, before the calendar
+  /// opens, or null. Nothing else calls it: a touch or a drag elsewhere on
+  /// the field does not (the run screen lets the focus of another field go
+  /// there: decision D80 (c)).
+  final VoidCallback? onCalendarOpening;
 
   @override
   State<CalendarDateField> createState() => _CalendarDateFieldState();
@@ -345,6 +352,7 @@ class _CalendarDateFieldState extends State<CalendarDateField> {
       date.isBefore(_first) ? _first : (date.isAfter(_last) ? _last : date);
 
   Future<void> _openCalendar() async {
+    widget.onCalendarOpening?.call();
     final typed = _evaluate(_controller.text);
     final start = typed is Parsed<CalendarDate?, DateFieldError>
         ? typed.value

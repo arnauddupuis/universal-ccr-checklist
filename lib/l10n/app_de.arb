@@ -592,9 +592,9 @@
   "@settingsRemindersHeader": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "settingsRemindersText": "Die Anwendung sendet eine Benachrichtigung, wenn sich eine Zelle einer ihrer Altersgrenzen nähert. Benachrichtigungen werden in den Einstellungen von Android ein- oder ausgeschaltet; ohne sie bleiben die Warnungen auf dem Startbildschirm.",
+  "settingsRemindersText": "Die Anwendung kann Sie mit einer Benachrichtigung warnen, wenn sich eine Zelle einer ihrer Altersgrenzen nähert, sofern das Telefon ihre Benachrichtigungen erlaubt. Benachrichtigungen werden in den Einstellungen von Android ein- oder ausgeschaltet; ohne sie bleiben die Warnungen auf dem Startbildschirm und in der Checkliste.",
   "@settingsRemindersText": {
-    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). Corrected by the round K8 of the trip build (decision D80 (d)), as the English: its first part takes the words of reminderPermissionText, and the warnings stay on the home screen and in the checklist."
   },
   "settingsRemindersAllowed": "Benachrichtigungen sind erlaubt.",
   "@settingsRemindersAllowed": {
@@ -612,9 +612,9 @@
   "@settingsRemindersAsking": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "settingsRemindersRefused": "Android hat die Benachrichtigungen nicht erlaubt; sie werden in den Einstellungen der Benachrichtigungen von Android eingeschaltet.",
+  "settingsRemindersRefused": "Benachrichtigungen sind weiterhin nicht erlaubt; sie werden in den Einstellungen der Benachrichtigungen von Android eingeschaltet.",
   "@settingsRemindersRefused": {
-    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). Changed by the round K8 of the trip build (decision D81, which changes D80 (e)), as the English: it said that Android did not allow the notifications; it is now shown after any ask that left them not allowed, also after a request that failed, so it says only that they are still not allowed and where they are turned on."
   },
   "settingsRemindersOpenSettings": "Einstellungen der Benachrichtigungen von Android",
   "@settingsRemindersOpenSettings": {
