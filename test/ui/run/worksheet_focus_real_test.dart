@@ -216,7 +216,11 @@ void main() {
       final info = _box(r42, 3, en.cellManufactureDateMissing);
       expect(info, findsOneWidget);
       final infoBefore = tester.getRect(info);
-      // The info of the cell is drawn above what is said about the values.
+      // The info of the cell is drawn above what is said about the values:
+      // the view places it on the slot of the reading in air (the first
+      // value about the cell), whose column comes before the column in
+      // oxygen, and the boxes are drawn in the order of the view (decision
+      // D83 (a)).
       for (final box in boxes.evaluate()) {
         if ((box.widget as NoticeBox).text.contains(
           en.cellManufactureDateMissing,
@@ -249,7 +253,8 @@ void main() {
     });
   }
 
-  test('decision D80 (a): which judgements are about the cell', () {
+  test('decisions D80 (a) and D83 (b): which judgements are about the cell; '
+      'a cell type unknown waits like a value', () {
     JudgedWarning warning(WarningCause cause) =>
         fixtureWarning(WarningLevel.info, cause: cause);
     const cellCauses = {
@@ -275,10 +280,12 @@ void main() {
         reason: 'at least, $cause',
       );
     }
+    // Decision D83 (b): NotJudgedReason.cellTypeUnknown is no longer about
+    // the cell: the rules also give it on the slot of a value, where it can
+    // depend on the number typed (lib/rules/judge_run.dart, `_levelChecks`).
     const cellReasons = {
       NotJudgedReason.cellNotInInput,
       NotJudgedReason.cellTypesDiffer,
-      NotJudgedReason.cellTypeUnknown,
       NotJudgedReason.manufactureDateNotADate,
     };
     for (final reason in NotJudgedReason.values) {

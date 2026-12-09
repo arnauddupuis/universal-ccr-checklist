@@ -34,11 +34,12 @@ import 'part_texts.dart';
 ///   column, never by a label inside it;
 /// - every judgement that the view places on the slot of a typed cell,
 ///   once per row, at the full width of the worksheet under the line of its
-///   cell, what is said about the cell first ([aboutTheCell]: drawn whether
-///   or not a field has the focus, decision D80 (a)); what is said about
-///   the value of a field that takes input, once it loses the focus, so
-///   that no warning shows for a number half typed (rule R3.18 of
-///   docs/step-5/research/uiux.md, as the field itself does);
+///   cell, in the order the view gives them (decision D83 (a)); what is
+///   said about the cell ([aboutTheCell]) drawn whether or not a field has
+///   the focus (decision D80 (a)); what is said about the value of a field
+///   that takes input, once it loses the focus, so that no warning shows
+///   for a number half typed (rule R3.18 of docs/step-5/research/uiux.md,
+///   as the field itself does);
 /// - a computed cell as the view gives it: a [ShownNumber] as it is, with
 ///   the decimal mark of the phone's region and its unit; a
 ///   [ComputationMissing] as an EMPTY cell, never 0; a [ComputationNotDone]
@@ -250,9 +251,8 @@ class WorksheetPart extends StatefulWidget {
 ///   [WarningCause.cellManufactureDateMissing]);
 /// - what could not be judged for a reason that only a cell gives: a cell
 ///   that the input does not hold, two cell types frozen for one cell, a
-///   cell type that the frozen file does not have, a manufacture date that
-///   is not a date of the calendar ([NotJudgedReason.cellNotInInput],
-///   [NotJudgedReason.cellTypesDiffer], [NotJudgedReason.cellTypeUnknown],
+///   manufacture date that is not a date of the calendar
+///   ([NotJudgedReason.cellNotInInput], [NotJudgedReason.cellTypesDiffer],
 ///   [NotJudgedReason.manufactureDateNotADate]).
 ///
 /// Everything else waits with the value: a warning of a limit, a level, a
@@ -260,7 +260,13 @@ class WorksheetPart extends StatefulWidget {
 /// a sheet or for any other reason. Some of those may come from the age of
 /// a cell too (a level of an age left open by its sheet, a unit that
 /// differs: lib/rules/cell_age.dart), but the view does not tell them from
-/// those of a limit of the value, so they keep waiting, as before.
+/// those of a limit of the value, so they keep waiting, as before. So does
+/// a cell type that the frozen file does not have
+/// ([NotJudgedReason.cellTypeUnknown], decision D83 (b)): the rules give it
+/// about the cell, but also on the slot of a value, where it can depend on
+/// the number typed (a zero in air when no level exists for that quantity:
+/// lib/rules/judge_run.dart, `_levelChecks`), and the view does not tell
+/// the two apart.
 bool aboutTheCell(RunJudgementView judgement) => switch (judgement) {
   RunWarningAt(:final warning) ||
   RunWarningAtLeast(:final warning) => _causeIsTheCell(warning.cause),
@@ -287,8 +293,8 @@ bool _causeIsTheCell(WarningCause cause) => switch (cause) {
 bool _reasonIsTheCell(NotJudgedReason reason) => switch (reason) {
   NotJudgedReason.cellNotInInput ||
   NotJudgedReason.cellTypesDiffer ||
-  NotJudgedReason.cellTypeUnknown ||
   NotJudgedReason.manufactureDateNotADate => true,
+  NotJudgedReason.cellTypeUnknown ||
   NotJudgedReason.noCell ||
   NotJudgedReason.notWholeCalendarCount ||
   NotJudgedReason.ageNotABound ||
@@ -698,24 +704,26 @@ class _WorksheetPartState extends State<WorksheetPart> {
   }
 
   /// The judgements that the view places on the slots of the typed cells
-  /// of [line], at the full width: first what is said about the CELL
-  /// ([aboutTheCell]), then what is said about the values, each in the
-  /// order of its columns.
+  /// of [line], at the full width, IN THE ORDER THE VIEW GIVES THEM: the
+  /// order of the slots of the line (its columns), and within a slot the
+  /// order of its judgements, which is the order of the rules (the causes
+  /// of a value before the causes of the cell), in a run and in a record
+  /// (decision D83 (a): a critical warning of a value is drawn above the
+  /// info of a missing manufacture date, as before the round K8).
   ///
-  /// What is said about the cell does not depend on the value being typed:
-  /// it is drawn whether or not a field has the focus, at the same place,
-  /// so that the list under it does not move when a field takes or loses
-  /// the focus (decision D80 (a); on a device the info of a missing
-  /// manufacture date went and came back at each touch, and the list moved
-  /// by 333 px at 200%: docs/step-7/trip-release-package-4.md, "WHAT STILL
-  /// LOOKS WRONG", 2). What is said about the value of a field that takes
-  /// input waits until that field loses the focus, so that no warning shows
-  /// for a number half typed (rule R3.18 of docs/step-5/research/uiux.md:
-  /// "A range check runs when the field loses focus or the keyboard's
-  /// "done" key is pressed, not at each keystroke.").
+  /// Only WHICH boxes are drawn follows the focus, nothing is moved: what
+  /// is said about the value of a field that takes input waits until that
+  /// field loses the focus, so that no warning shows for a number half
+  /// typed (rule R3.18 of docs/step-5/research/uiux.md: "A range check runs
+  /// when the field loses focus or the keyboard's "done" key is pressed,
+  /// not at each keystroke."); what is said about the cell ([aboutTheCell])
+  /// does not depend on the value being typed and is drawn whether or not
+  /// the field has the focus (decision D80 (a); on a device the info of a
+  /// missing manufacture date went and came back at each touch, and the
+  /// list moved by 333 px at 200%: docs/step-7/trip-release-package-4.md,
+  /// "WHAT STILL LOOKS WRONG", 2).
   Widget _judgements(RunWorksheetLine line) {
-    final cell = <RunJudgementView>[];
-    final values = <RunJudgementView>[];
+    final shown = <RunJudgementView>[];
     for (final (i, typed) in line.cells.indexed) {
       if (i >= _sheet.columns.length) continue;
       if (typed case RunWorksheetTyped(:final slot)) {
@@ -724,15 +732,11 @@ class _WorksheetPartState extends State<WorksheetPart> {
         final waits =
             _takesInputHere(line.position, typed) && _focused.contains(place);
         for (final judgement in slot.judgements) {
-          if (aboutTheCell(judgement)) {
-            cell.add(judgement);
-          } else if (!waits) {
-            values.add(judgement);
-          }
+          if (!waits || aboutTheCell(judgement)) shown.add(judgement);
         }
       }
     }
-    return RunJudgements(judgements: [...cell, ...values]);
+    return RunJudgements(judgements: shown);
   }
 
   /// Whether the slot [slot] at [position] is drawn through the number
