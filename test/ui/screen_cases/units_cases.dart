@@ -24,6 +24,7 @@ import 'package:universal_ccr_checklist/ui/cells/cell_form_screen.dart';
 import 'package:universal_ccr_checklist/ui/cells/cell_screen.dart';
 import 'package:universal_ccr_checklist/ui/cells/change_cell_screen.dart';
 import 'package:universal_ccr_checklist/ui/cells/remove_cell_screen.dart';
+import 'package:universal_ccr_checklist/ui/common/cell_reminders.dart';
 import 'package:universal_ccr_checklist/ui/home/home_screen.dart';
 import 'package:universal_ccr_checklist/ui/units/archived_units_screen.dart';
 import 'package:universal_ccr_checklist/ui/units/new_unit_screen.dart';
@@ -112,6 +113,21 @@ final List<ScreenCase> unitsCases = [
     screen: UnitScreen,
     data: () => fixtureUnitsData(units: _units([fixtureFullUnitDetail()])),
     open: _from((c) => AppNavigation.openUnit(c, 7)),
+  ),
+  ScreenCase(
+    name:
+        'a unit with the notice of the permission of the notifications '
+        '(decision D78 (a))',
+    screen: UnitScreen,
+    data: () => fixtureUnitsData(units: _units([fixtureFullUnitDetail()])),
+    open: _from((c) => AppNavigation.openUnit(c, 7)),
+    // TEST FIXTURE: an invented number of reminders waiting.
+    reminders: () => FakeCellReminders(
+      initial: const ReminderStatus(
+        permission: ReminderPermission.notPermitted,
+        waiting: 2,
+      ),
+    ),
   ),
   ScreenCase(
     name: 'an archived unit, which can be deleted',
