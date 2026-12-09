@@ -204,6 +204,54 @@
   "@homeReadFailed": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
+  "aboutTitle": "Acerca de",
+  "@aboutTitle": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "aboutLoading": "Abriendo la lista…",
+  "@aboutLoading": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "aboutReadFailed": "No se ha podido leer esta lista.",
+  "@aboutReadFailed": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "aboutGone": "Esta lista ya no está en la aplicación.",
+  "@aboutGone": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "aboutVersion": "Versión {version}",
+  "@aboutVersion": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "aboutMadeFromHeader": "Elaborada a partir de estos documentos",
+  "@aboutMadeFromHeader": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "aboutRevision": "Revisión: {revision}",
+  "@aboutRevision": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "aboutNoRevision": "Este documento no tiene ninguna revisión impresa.",
+  "@aboutNoRevision": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "aboutRevisionNotDecided": "Revisión aún no decidida",
+  "@aboutRevisionNotDecided": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "aboutDocumentNotDecided": "Documento aún no decidido",
+  "@aboutDocumentNotDecided": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "aboutNoDocument": "Esta lista no nombra ningún documento a partir del cual se haya elaborado.",
+  "@aboutNoDocument": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "aboutOpenHint": "Mostrar su versión y los documentos de los que se ha elaborado",
+  "@aboutOpenHint": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
   "commonTryAgain": "Reintentar",
   "@commonTryAgain": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
