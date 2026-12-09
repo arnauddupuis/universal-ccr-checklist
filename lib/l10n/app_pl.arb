@@ -1340,6 +1340,10 @@
   "@timerEndBody": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
+  "timerReachAlertsWhenLocked": "Telefon zaalarmuje na końcu minutnika, także gdy jest zablokowany lub aplikacja działa w tle.",
+  "@timerReachAlertsWhenLocked": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
   "worksheetCellHeader": "Ogniwo",
   "@worksheetCellHeader": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
@@ -2708,6 +2712,14 @@
   },
   "closingSkippedOnceUnblocked": "Kroki opcjonalne bez odpowiedzi zostaną tu wymienione, gdy nic nie będzie uniemożliwiać ukończenia.",
   "@closingSkippedOnceUnblocked": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingAbortedNotice": "Lista kontrolna została przerwana i jest przechowywana w poprzednich listach.",
+  "@closingAbortedNotice": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingCancelledNotice": "Lista kontrolna została anulowana i nie jest zapisywana.",
+  "@closingCancelledNotice": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   }
 }
