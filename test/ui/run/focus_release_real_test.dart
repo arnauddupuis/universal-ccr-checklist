@@ -297,8 +297,8 @@ void main() {
     expect(find.byType(RunConfirmationScreen), findsNothing);
     // The big button, at the end of the list, is still whole on the screen,
     // and the list did not go back to the field, two screens or more above.
-    // (Back from the confirmation, the end of the list moves by 24 px also
-    // when no field ever had the focus: not the jump of this decision.)
+    // (That the end of the list does not move at all is the test of
+    // decision D80 (h), below.)
     final list = tester.getRect(find.byKey(const Key('runList')));
     final button = tester.getRect(big);
     expect(button.top, greaterThanOrEqualTo(list.top));
@@ -306,4 +306,45 @@ void main() {
     expect((_list(tester).pixels - before).abs(), lessThan(_phone.height));
     expect(_aFieldHasTheFocus(), isFalse);
   });
+
+  for (final scale in const [1.0, 2.0]) {
+    testWidgets('decision D80 (h), text at ${(scale * 100).round()}%: back '
+        'from the final confirmation, the end of the list has not moved at '
+        'all (it moved by 24 px: the big button showed "Working…", shorter '
+        'than its question, while the confirmation was on top)', (
+      tester,
+    ) async {
+      _phoneWithABar(tester);
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final reads = await realSidewinderReads(tester);
+      view = (reads[RealRunState.ready]! as RunOpened).view;
+      await startOnRun(tester, fakeRunsWith(view));
+      final big = find.byKey(const Key('closingComplete'));
+      await tester.ensureVisible(big);
+      await tester.pumpAndSettle();
+      // At the very end of the list.
+      _list(tester).jumpTo(_list(tester).maxScrollExtent);
+      await tester.pumpAndSettle();
+      final before = _list(tester).pixels;
+      final button = tester.getRect(big);
+      await tester.tap(big);
+      await tester.pumpAndSettle();
+      expect(find.byType(RunConfirmationScreen), findsOneWidget);
+      // While the confirmation is on top, the button keeps its height.
+      expect(
+        tester
+            .getRect(
+              find.byKey(const Key('closingComplete'), skipOffstage: false),
+            )
+            .height,
+        button.height,
+      );
+      tester.state<NavigatorState>(find.byType(Navigator)).pop();
+      await tester.pumpAndSettle();
+      expect(find.byType(RunConfirmationScreen), findsNothing);
+      expect(_list(tester).pixels, before);
+      expect(tester.getRect(big), button);
+    });
+  }
 }
