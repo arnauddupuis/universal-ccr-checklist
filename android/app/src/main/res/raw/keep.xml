@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The icon of the notifications is the icon of the application. The plugin
-     flutter_local_notifications finds it by its name, so the shrinking of a release
-     build must keep it (README of the plugin 23.0.4, "Release build configuration"). -->
+<!-- The small icon of the notifications (drawable/ic_notification.xml, decision D78 (g)).
+     The plugin flutter_local_notifications finds it by its name, so the shrinking of a
+     release build must keep it (README of the plugin 23.0.4, "Release build
+     configuration"). The icon of the application, which the notifications named before, is
+     no longer kept here: the manifest names it (android:icon), which keeps it. -->
 <resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@mipmap/ic_launcher" />
+    tools:keep="@drawable/ic_notification" />

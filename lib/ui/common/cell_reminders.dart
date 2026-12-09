@@ -115,9 +115,12 @@ abstract interface class CellReminders {
 
   /// Opens the settings of the notifications of this application in the
   /// settings of the phone (uiux R6.14; decision D44 (r)). Completes once
-  /// the phone has been asked. What the diver changes there is read by the
-  /// pass of the next return to the foreground.
-  Future<void> openSystemSettings();
+  /// the phone has been asked, with true when it was asked without a
+  /// failure, and false when it failed (logged) or when nothing can open
+  /// them: the screen then says that nothing opened (decisions D62 (d),
+  /// D78 (d)). What the diver changes there is read by the pass of the next
+  /// return to the foreground.
+  Future<bool> openSystemSettings();
 
   /// The units whose notification the diver touched (decision D40 (l): "A
   /// touch on a notification opens the unit of the cell"), each by its
@@ -129,7 +132,8 @@ abstract interface class CellReminders {
 }
 
 /// [CellReminders] that does nothing: no pass, no permission asked, no
-/// touch, and a [status] that stays [ReminderStatus.unknown]. What
+/// settings opened (false), no touch, and a [status] that stays
+/// [ReminderStatus.unknown]. What
 /// `UniversalCcrChecklistApp` provides when it is given none: the widget
 /// tests that do not test the reminders (decision D59 (b)). The application
 /// started by `startApplication` always gets the start-up's.
@@ -147,7 +151,7 @@ final class NoCellReminders implements CellReminders {
   Future<void> askPermission() async {}
 
   @override
-  Future<void> openSystemSettings() async {}
+  Future<bool> openSystemSettings() async => false;
 
   @override
   Stream<int> get unitsTouched => const Stream<int>.empty();

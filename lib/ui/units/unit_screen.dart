@@ -12,14 +12,17 @@ import '../../navigation/routes/run_routes.dart';
 import '../../navigation/routes/units_routes.dart';
 import '../../navigation/run_openings.dart';
 import '../../startup/application_data.dart';
+import '../../theme/warning_level_colours.dart';
 import '../../widgets/cell_age/cell_age_warnings.dart';
 import '../../widgets/cell_age/unit_positions.dart';
+import '../common/cell_reminders.dart';
 import '../common/diver_deletions.dart';
 import '../common/draft_notice.dart';
 import '../common/notice_box.dart';
 import '../common/reading_body.dart';
 import '../common/reading_view_model.dart';
 import '../common/refusal_texts.dart';
+import '../common/reminder_permission_asks.dart';
 import '../common/screen_bar.dart';
 import '../home/home_screen.dart'
     show RunEntryButton, RunStartRows, runListTitle;
@@ -35,7 +38,9 @@ import 'units_parts.dart';
 ///    a neutral line when its model is no longer shipped, when it is
 ///    archived (with the day), and when a checklist is in progress on it;
 ///    then its checklists ([UnitChecklists]): start, continue, the past
-///    ones;
+///    ones; on a unit that is not archived, the notice of the permission
+///    of the notifications while reminders wait for it
+///    ([ReminderPermissionNotice]; decision D78 (a));
 /// 3. its cells by position, as the home screen shows them (decision D44
 ///    (x)): a position with no cell is the neutral line of the home screen
 ///    ([UnitPositions]), with "Enter the cell"; a cell is a row that opens
@@ -192,6 +197,9 @@ class _UnitBody extends StatelessWidget {
           ),
         // Its checklists: start, continue, the past ones (task E).
         UnitChecklists(unitId: unit.id, unitName: unit.name, busy: busy),
+        // Above the heading of the cells, never on an archived unit
+        // (decision D78 (a)).
+        if (!unit.archived) const ReminderPermissionNotice(),
         UnitsHeader(text: texts.unitCellsHeader),
         for (final position in detail.today.positions)
           _Position(
@@ -281,6 +289,71 @@ class _UnitBody extends StatelessWidget {
     if (model.running != null) return;
     if (!await confirmUnitDeletion(context, name)) return;
     if (await model.delete() && navigator.mounted) navigator.pop();
+  }
+}
+
+/// The notice of the permission of the notifications for the reminders of
+/// the age of the cells (decisions D40 (l), D59 (f), D78 (a)): while the
+/// reminders say that some of them wait for the permission
+/// ([ReminderStatus.wantsPermission]), and the diver has neither said "Not
+/// now" nor been asked during this run with no permission given
+/// ([ReminderPermissionAsks.noticeHidden]), one box in the information
+/// style, with its one sentence and two buttons:
+///
+/// - "Allow notifications" asks the phone through its own dialog, from that
+///   touch only (uiux R6.12), once: the buttons are disabled, and the first
+///   says that it runs, from the touch until the call completes;
+/// - "Not now" hides the notice of every unit until the next start, and
+///   never opens the dialog of the phone.
+///
+/// It goes by itself once the status says "permitted" (allowed from a timed
+/// step, or in the settings of Android). Nothing while the status is not
+/// known. The screen of a unit puts it above the heading of the cells, on a
+/// unit that is not archived.
+class ReminderPermissionNotice extends StatelessWidget {
+  /// The notice.
+  const ReminderPermissionNotice({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final reminders = context.read<CellReminders>();
+    final asks = context.watch<ReminderPermissionAsks>();
+    return ValueListenableBuilder<ReminderStatus>(
+      valueListenable: reminders.status,
+      builder: (context, status, _) {
+        if (!status.wantsPermission || asks.noticeHidden) {
+          return const SizedBox.shrink();
+        }
+        final texts = AppLocalizations.of(context);
+        final asking = asks.asking;
+        return NoticeBox(
+          key: const Key('reminderPermissionNotice'),
+          text: texts.reminderPermissionText,
+          style: Theme.of(context).extension<WarningLevelColours>()!.info,
+          action: Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              TextButton(
+                key: const Key('reminderPermissionAllow'),
+                onPressed: asking ? null : () => unawaited(asks.ask(reminders)),
+                child: Text(
+                  asking
+                      ? texts.reminderPermissionAsking
+                      : texts.reminderPermissionAllow,
+                ),
+              ),
+              TextButton(
+                key: const Key('reminderPermissionNotNow'),
+                onPressed: asking ? null : asks.sayNotNow,
+                child: Text(texts.reminderPermissionNotNow),
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
 }
 

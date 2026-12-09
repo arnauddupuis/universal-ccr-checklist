@@ -22,7 +22,8 @@ Notifications notificationsOfThisPlatform() =>
 /// timezone and flutter_timezone, on Android. The only code of the
 /// application that imports them.
 ///
-/// The notification icon is the icon of the application,
+/// The small icon of the notifications is a drawing of its own, one colour
+/// on a transparent ground ([icon]; decision D78 (g)), and
 /// `android/app/src/main/res/raw/keep.xml` keeps it in a release build
 /// (README of flutter_local_notifications 23.0.4, "Release build
 /// configuration"). A [NotificationKey] is the identifier the plugin gives
@@ -31,8 +32,13 @@ final class PluginNotifications implements Notifications {
   /// The adapter; [now] is the clock it judges the future on.
   PluginNotifications({DateTime Function()? now}) : _now = now ?? DateTime.now;
 
-  /// The icon of the application, by its Android name.
-  static const String icon = '@mipmap/ic_launcher';
+  /// The small icon of the notifications, by its Android name: the box with
+  /// a tick of the monochrome layer of the icon of the application, in one
+  /// colour on a transparent ground (`res/drawable/ic_notification.xml`).
+  /// Android draws a small icon from its shape alone: the icon of the
+  /// application, which has a full background, gave a plain disc (decisions
+  /// D77 (c), D78 (g)).
+  static const String icon = '@drawable/ic_notification';
 
   final DateTime Function() _now;
   final FlutterLocalNotificationsPlugin _plugin =

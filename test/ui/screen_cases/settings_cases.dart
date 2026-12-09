@@ -12,6 +12,7 @@ import 'package:universal_ccr_checklist/data/repositories/units_repository.dart'
     show CalendarDate;
 import 'package:universal_ccr_checklist/navigation/routes/settings_routes.dart';
 import 'package:universal_ccr_checklist/startup/application_data.dart';
+import 'package:universal_ccr_checklist/ui/common/cell_reminders.dart';
 import 'package:universal_ccr_checklist/ui/home/home_screen.dart';
 import 'package:universal_ccr_checklist/ui/levels/levels_screen.dart';
 import 'package:universal_ccr_checklist/ui/settings/settings_screen.dart';
@@ -151,6 +152,45 @@ final List<ScreenCase> settingsCases = [
         await tester.pumpAndSettle();
       }
     },
+  ),
+  ScreenCase(
+    name:
+        'settings, notifications not allowed, after an ask that changed '
+        'nothing, and the settings of Android that could not be opened '
+        '(decision D78 (c), (d))',
+    screen: SettingsScreen,
+    data: _twoUnits,
+    open: (tester) async {
+      await _openSettings(tester);
+      for (final key in [
+        const Key('remindersAllow'),
+        const Key('remindersOpenSettings'),
+      ]) {
+        // The section is the last of the screen: far down at 200%.
+        await tester.scrollUntilVisible(
+          find.byKey(key),
+          300,
+          maxScrolls: 200,
+          scrollable: find
+              .descendant(
+                of: find.byType(SettingsScreen),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(key));
+        await tester.pumpAndSettle();
+      }
+    },
+    // TEST FIXTURE: an invented number of reminders waiting; the phone
+    // answers nothing and opens nothing.
+    reminders: () => FakeCellReminders(
+      initial: const ReminderStatus(
+        permission: ReminderPermission.notPermitted,
+        waiting: 2,
+      ),
+    )..settingsOpen = false,
   ),
   ScreenCase(
     name: 'settings, opening',

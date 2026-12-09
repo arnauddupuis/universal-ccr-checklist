@@ -478,6 +478,22 @@
       }
     }
   },
+  "reminderPermissionText": "The application can notify you when a cell nears one of its age limits, if the phone allows its notifications; without them, the warnings stay on the home screen and in the checklist.",
+  "@reminderPermissionText": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The one sentence of explanation of the notice on the screen of a unit, shown while reminders of the age of the cells wait for the permission of the notifications (ReminderStatus.wantsPermission; decision D78 (a)). REQUIREMENTS.md, line 179: \"We need to display a warning when the galvanic cells are nearing their end of life. The warning is shown on the home screen, during the checklist and as a notification.\" Decision D40 (l): \"The permission is asked when the first notification would be scheduled, after one sentence of explanation, and the application is whole without it.\" It names no duration and no limit on purpose (decision D78 (a))."
+  },
+  "reminderPermissionAllow": "Allow notifications",
+  "@reminderPermissionAllow": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The button of the notice on the screen of a unit (reminderPermissionText) that asks the phone, through its own dialog, to allow the notifications (decision D78 (a); decision D59 (f): \"Android's dialog opens only from the diver's touch on 'Allow notifications'\"). The same words as timerAllowNotifications, under a key of its own: that one is about the alert of a timer."
+  },
+  "reminderPermissionNotNow": "Not now",
+  "@reminderPermissionNotNow": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The second button of the notice on the screen of a unit (reminderPermissionText): hides the notice until the next start of the application and never opens the dialog of the phone (decision D59 (f): \"'Not now' hides the sentence until the next start (kept in memory, no setting)\"; decision D78 (a))."
+  },
+  "reminderPermissionAsking": "Asking the phone…",
+  "@reminderPermissionAsking": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). In the place of reminderPermissionAllow, on the disabled button, from the touch until the phone has answered: two touches ask once (decisions D62 (d), D78 (a))."
+  },
   "timerAlertChannelName": "Timer alerts",
   "@timerAlertChannelName": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (a). The name of the channel of the alerts of the end of a timer, as the settings of Android show it (uiux R6.15: one channel per kind of notification, its name translated). Given in the language the application shows, as the name of the channel of the cell reminders (one rule for the two channels: decision D65 (p); task K3 of the trip build, item 9, where it was the language of the phone). The anchor of task A of the trip build: its keys go directly after this one."
@@ -782,6 +798,34 @@
   "settingsRemindersText": "The application sends a notification when a cell nears one of its age limits. Notifications are turned on or off in the settings of Android; without them, the warnings stay on the home screen.",
   "@settingsRemindersText": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (b). The one sentence of the section on the reminders in wave 3 (decision D44 (r)); the link to the settings of Android and the permission come with wave 4, which wires the notifications. REQUIREMENTS.md, line 179: \"We need to display a warning when the galvanic cells are nearing their end of life. The warning is shown on the home screen, during the checklist and as a notification.\" No switch of its own: the switch of Android serves (decision D43 (ad)); the application is whole without the permission (decision D40 (l)). It names no duration on purpose."
+  },
+  "settingsRemindersAllowed": "Notifications are allowed.",
+  "@settingsRemindersAllowed": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The line of state of the section on the reminders of the age of the cells in the settings, when the phone allows the notifications of the application (decision D78 (c); decision D59 (f): \"the settings keep the state, the button and a link to the notification settings of Android\"). Nothing is shown while it is not known yet."
+  },
+  "settingsRemindersNotAllowed": "Notifications are not allowed.",
+  "@settingsRemindersNotAllowed": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The line of state of the section on the reminders of the age of the cells in the settings, when the phone does not allow the notifications of the application (decision D78 (c)). Said in words, never by a colour alone."
+  },
+  "settingsRemindersAllow": "Allow notifications",
+  "@settingsRemindersAllow": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The button of the section on the reminders in the settings, while the notifications are not allowed: asks the phone through its own dialog, whatever the diver answered to the notice of a unit (decision D78 (c)). The same words as reminderPermissionAllow."
+  },
+  "settingsRemindersAsking": "Asking the phone…",
+  "@settingsRemindersAsking": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). In the place of settingsRemindersAllow, on the disabled button, from the touch until the phone has answered (decisions D62 (d), D78 (c)). The same words as reminderPermissionAsking."
+  },
+  "settingsRemindersRefused": "Android did not allow the notifications; they are turned on in the notification settings of Android.",
+  "@settingsRemindersRefused": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). Under the button of the section on the reminders, once the application asked the phone during this run and the notifications are still not allowed: a refusal, or Android did not show its dialog again (decision D62 (d): \"a refusal of the permission looks like 'never asked' in the status, and Android may not show its dialog a second time\"; decision D78 (c))."
+  },
+  "settingsRemindersOpenSettings": "Notification settings of Android",
+  "@settingsRemindersOpenSettings": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The row of the section on the reminders that opens the settings of the notifications of the application in the settings of the phone, always shown (uiux R6.14; decisions D44 (r), D59 (f), D78 (c))."
+  },
+  "settingsRemindersSettingsFailed": "The settings of Android could not be opened; they are found in the settings of the phone, under Apps, then CCR Checklist, then Notifications.",
+  "@settingsRemindersSettingsFailed": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). Under the row settingsRemindersOpenSettings when the phone could not be asked to open them (decisions D62 (d): \"opening the settings of Android says when nothing opened\", D78 (d)). The path names the words that Android shows: \"CCR Checklist\" (the name under the icon) and \"Notifications\" were seen on a picture of the settings of Android of the cloud device (docs/step-7/trip-device-run/pictures-d16346a/03-app-info.png, an English phone); \"Apps\" was not: the device-tester confirms it. In the other languages the words of Android are to be checked on a phone in that language."
   },
   "levelsTitle": "Cell levels",
   "@levelsTitle": {

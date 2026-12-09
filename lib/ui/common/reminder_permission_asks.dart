@@ -1,0 +1,72 @@
+import 'package:flutter/foundation.dart';
+
+import 'cell_reminders.dart';
+
+/// What the diver said, during this run of the application, about the
+/// permission of the notifications for the reminders of the age of the
+/// cells: in the frame, not in a screen (decision D62 (d): "where 'Not now'
+/// lives for the life of the process (in the frame, not in a screen)"),
+/// kept in memory only, with no setting and no storage (decision D59 (f):
+/// "'Not now' hides the sentence until the next start (kept in memory, no
+/// setting)"). `lib/app.dart` provides one, beside the [CellReminders]; it
+/// lives as long as the application.
+///
+/// It holds:
+///
+/// - [notNow]: the diver touched "Not now" on the notice of a unit;
+/// - [askedNotPermitted]: the application asked the phone during this run
+///   ([ask]) and the status after the call still did not say "permitted":
+///   a refusal, or Android showed nothing (decision D62 (d): "a refusal of
+///   the permission looks like 'never asked' in the status, and Android may
+///   not show its dialog a second time");
+/// - [asking]: a call of [ask] runs; a second one asks nothing.
+///
+/// After either of the first two, the notice of every unit is hidden until
+/// the next start ([noticeHidden]; decision D59 (f): "after a refusal the
+/// application asks nothing more by itself"). The settings keep their
+/// button whatever [notNow] is: the diver came to ask (decision D78 (c)).
+class ReminderPermissionAsks extends ChangeNotifier {
+  bool _notNow = false;
+  bool _askedNotPermitted = false;
+  bool _asking = false;
+
+  /// Whether the diver touched "Not now" during this run.
+  bool get notNow => _notNow;
+
+  /// Whether the application asked the phone during this run and the status
+  /// after the call was not "permitted".
+  bool get askedNotPermitted => _askedNotPermitted;
+
+  /// Whether a call of [ask] runs.
+  bool get asking => _asking;
+
+  /// Whether the notice of a unit stays hidden until the next start.
+  bool get noticeHidden => _notNow || _askedNotPermitted;
+
+  /// The diver touched "Not now": the notice of every unit is hidden until
+  /// the next start. Asks nothing of the phone.
+  void sayNotNow() {
+    if (_notNow) return;
+    _notNow = true;
+    notifyListeners();
+  }
+
+  /// Asks the phone through [reminders] ([CellReminders.askPermission]), on
+  /// a touch of the diver on "Allow notifications": once, while no other
+  /// call runs (two touches ask once). Completes once the call completes;
+  /// [askedNotPermitted] then says whether the status still does not say
+  /// "permitted".
+  Future<void> ask(CellReminders reminders) async {
+    if (_asking) return;
+    _asking = true;
+    notifyListeners();
+    try {
+      await reminders.askPermission();
+    } finally {
+      _asking = false;
+      _askedNotPermitted =
+          reminders.status.value.permission != ReminderPermission.permitted;
+      notifyListeners();
+    }
+  }
+}

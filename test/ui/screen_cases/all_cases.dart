@@ -55,6 +55,7 @@ Future<void> openScreenCase(
     locale: locale,
     clock: screenCase.clock,
     settle: screenCase.settle,
+    reminders: screenCase.reminders?.call(),
   );
   final open = screenCase.open;
   if (open != null) await open(tester);

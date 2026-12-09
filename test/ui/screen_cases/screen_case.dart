@@ -5,6 +5,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show Locale;
 import 'package:universal_ccr_checklist/startup/application_data.dart';
+import 'package:universal_ccr_checklist/ui/common/cell_reminders.dart';
 
 import '../../support/app_fixtures.dart';
 
@@ -26,6 +27,7 @@ class ScreenCase {
     this.settle = true,
     this.clock = screenCaseNow,
     this.phoneLanguage,
+    this.reminders,
   });
 
   /// What the case is, in the names of the tests.
@@ -59,4 +61,9 @@ class ScreenCase {
   /// Polish); null for English. The tests of the largest text set the
   /// language of the application in each of the five.
   final Locale? phoneLanguage;
+
+  /// The reminders of the age of the cells that the screens get, made again
+  /// for each test (a `FakeCellReminders` in the state worth trying); null
+  /// for `NoCellReminders`, whose status is not known.
+  final CellReminders Function()? reminders;
 }

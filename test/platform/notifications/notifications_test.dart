@@ -1316,18 +1316,16 @@ void _pluginTests() {
         '${day.month.toString().padLeft(2, '0')}-'
         '${day.day.toString().padLeft(2, '0')}';
 
-    test(
-      'start() initialises the plugin with the icon of the application',
-      () async {
-        final side = _AndroidSide();
-        final n = side.build(now: DateTime.now);
-        await n.start();
-        expect(side.lastCall('initialize'), {
-          'defaultIcon': '@mipmap/ic_launcher',
-        });
-        expect(await (n as PluginNotifications).timeZoneName(), 'Europe/Paris');
-      },
-    );
+    test('start() initialises the plugin with the small icon of the '
+        'notifications (decision D78 (g))', () async {
+      final side = _AndroidSide();
+      final n = side.build(now: DateTime.now);
+      await n.start();
+      expect(side.lastCall('initialize'), {
+        'defaultIcon': '@drawable/ic_notification',
+      });
+      expect(await (n as PluginNotifications).timeZoneName(), 'Europe/Paris');
+    });
 
     test(
       'a schedule is inexact but shown while the phone is idle, on the day '

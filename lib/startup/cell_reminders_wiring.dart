@@ -161,6 +161,15 @@ final class StartedCellReminders implements CellReminders, DiverDeletions {
     return _track(_pass());
   }
 
+  /// Runs one pass in the language of the last [run], so that [status] reads
+  /// again what the phone permits; nothing before the first [run] (the
+  /// runner of the frame gives the language once the settings are loaded).
+  /// For the start-up, when the permission to post notifications was
+  /// changed by another way than [askPermission]: from a timed step of a
+  /// checklist (decision D78 (e)). Never throws.
+  Future<void> readThePermissionAgain() =>
+      _shown == null ? Future<void>.value() : _track(_pass());
+
   @override
   Future<void> askPermission() => _track(() async {
     try {
@@ -179,10 +188,11 @@ final class StartedCellReminders implements CellReminders, DiverDeletions {
   }());
 
   @override
-  Future<void> openSystemSettings() async {
+  Future<bool> openSystemSettings() async {
     try {
       await _notifications.start();
       await _notifications.openSettings();
+      return true;
     } catch (error, stackTrace) {
       _log.log(
         LogLevel.error,
@@ -190,6 +200,7 @@ final class StartedCellReminders implements CellReminders, DiverDeletions {
         error: error,
         stackTrace: stackTrace,
       );
+      return false;
     }
   }
 
