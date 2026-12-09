@@ -300,6 +300,22 @@
   "@reminderEditedLine": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
+  "reminderPermissionText": "Aplikacja może powiadomić Cię, gdy ogniwo zbliża się do jednego ze swoich limitów wieku, jeśli telefon zezwala na jej powiadomienia; bez nich ostrzeżenia pozostają na ekranie głównym i na liście kontrolnej.",
+  "@reminderPermissionText": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderPermissionAllow": "Zezwól na powiadomienia",
+  "@reminderPermissionAllow": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderPermissionNotNow": "Nie teraz",
+  "@reminderPermissionNotNow": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderPermissionAsking": "Trwa pytanie telefonu…",
+  "@reminderPermissionAsking": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
   "timerAlertChannelName": "Alerty minutników",
   "@timerAlertChannelName": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
@@ -578,6 +594,34 @@
   },
   "settingsRemindersText": "Aplikacja wysyła powiadomienie, gdy ogniwo zbliża się do jednego ze swoich limitów wieku. Powiadomienia włącza się i wyłącza w ustawieniach Androida; bez nich ostrzeżenia pozostają na ekranie głównym.",
   "@settingsRemindersText": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsRemindersAllowed": "Powiadomienia są dozwolone.",
+  "@settingsRemindersAllowed": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsRemindersNotAllowed": "Powiadomienia nie są dozwolone.",
+  "@settingsRemindersNotAllowed": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsRemindersAllow": "Zezwól na powiadomienia",
+  "@settingsRemindersAllow": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsRemindersAsking": "Trwa pytanie telefonu…",
+  "@settingsRemindersAsking": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsRemindersRefused": "Android nie zezwolił na powiadomienia; włącza się je w ustawieniach powiadomień Androida.",
+  "@settingsRemindersRefused": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsRemindersOpenSettings": "Ustawienia powiadomień Androida",
+  "@settingsRemindersOpenSettings": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsRemindersSettingsFailed": "Nie udało się otworzyć ustawień Androida; znajdują się w ustawieniach telefonu, w sekcji Aplikacje, następnie CCR Checklist, następnie Powiadomienia.",
+  "@settingsRemindersSettingsFailed": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
   "levelsTitle": "Poziomy ogniw",

@@ -15,10 +15,12 @@ import '../../navigation/routes/settings_routes.dart';
 import '../../navigation/routes/units_routes.dart';
 import '../../startup/application_data.dart';
 import '../../theme/warning_level_colours.dart';
+import '../common/cell_reminders.dart';
 import '../common/localized_text.dart';
 import '../common/notice_box.dart';
 import '../common/reading_view_model.dart';
 import '../common/refusal_texts.dart';
+import '../common/reminder_permission_asks.dart';
 import '../common/screen_bar.dart';
 import '../common/translation_notice.dart';
 import '../common/write_outcome.dart';
@@ -49,8 +51,10 @@ Widget settingsRoute() => ChangeNotifierProvider<SettingsViewModel>(
 /// ([SettingsViewModel]); the theme and the language are the shell's
 /// ([ShellSettings]), drawn at once and always usable, also while the
 /// database is read or when it cannot be opened (decision D45 (b)). Every
-/// change is saved at once (rule R3.24), with no dialog; the screen asks no
-/// permission (wave 4) and writes nothing when it opens.
+/// change is saved at once (rule R3.24), with no dialog; the screen writes
+/// nothing when it opens, and asks the phone for the permission of the
+/// notifications only from a touch of the diver on its button (decision
+/// D78 (c)).
 class SettingsScreen extends StatelessWidget {
   /// Creates it.
   const SettingsScreen({super.key});
@@ -99,11 +103,7 @@ class SettingsScreen extends StatelessWidget {
               ),
               onTap: () => unawaited(SettingsRoutes.openLevels(context)),
             ),
-            _Header(text: texts.settingsRemindersHeader),
-            _Paragraph(
-              key: const Key('remindersText'),
-              text: texts.settingsRemindersText,
-            ),
+            const _RemindersSection(),
           ],
         ),
       ),
@@ -647,6 +647,112 @@ class _LanguageSectionState extends State<_LanguageSection>
             text: texts.settingsNotKept,
           ),
       ],
+    );
+  }
+}
+
+/// The reminders of the age of the cells (decisions D44 (r), D59 (f),
+/// D78 (c)), each line a node of its own, read after the heading (decision
+/// D58 (a)), in this order:
+///
+/// 1. the paragraph;
+/// 2. one line of state: the notifications are allowed, or are not allowed
+///    (in words, never by a colour alone); nothing while not known;
+/// 3. while they are not allowed, the button "Allow notifications"
+///    ([ReminderPermissionAsks.ask]: once, disabled while it runs),
+///    whatever the diver answered to the notice of a unit: the diver came
+///    to ask;
+/// 4. once the application asked during this run and they are still not
+///    allowed, the line that says that Android did not allow them and that
+///    they are turned on in its settings (decision D62 (d));
+/// 5. always, the row that opens the notification settings of Android
+///    ([CellReminders.openSystemSettings]; uiux R6.14), and under it, when
+///    the phone could not be asked, the line that says so and where they are
+///    found by hand (decision D78 (d)).
+class _RemindersSection extends StatefulWidget {
+  const _RemindersSection();
+
+  @override
+  State<_RemindersSection> createState() => _RemindersSectionState();
+}
+
+class _RemindersSectionState extends State<_RemindersSection> {
+  /// Whether the last touch on the row of the settings of Android opened
+  /// nothing.
+  bool _settingsFailed = false;
+
+  Future<void> _openSettings(CellReminders reminders) async {
+    final opened = await reminders.openSystemSettings();
+    if (mounted) setState(() => _settingsFailed = !opened);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppLocalizations.of(context);
+    final reminders = context.read<CellReminders>();
+    final asks = context.watch<ReminderPermissionAsks>();
+    return ValueListenableBuilder<ReminderStatus>(
+      valueListenable: reminders.status,
+      builder: (context, status, _) {
+        final permission = status.permission;
+        final notAllowed = permission == ReminderPermission.notPermitted;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _Header(text: texts.settingsRemindersHeader),
+            _Paragraph(
+              key: const Key('remindersText'),
+              text: texts.settingsRemindersText,
+            ),
+            if (permission != ReminderPermission.unknown)
+              _Paragraph(
+                key: const Key('remindersState'),
+                text: notAllowed
+                    ? texts.settingsRemindersNotAllowed
+                    : texts.settingsRemindersAllowed,
+              ),
+            if (notAllowed)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: _OwnNode(
+                  child: OutlinedButton(
+                    key: const Key('remindersAllow'),
+                    onPressed: asks.asking
+                        ? null
+                        : () => unawaited(asks.ask(reminders)),
+                    child: Text(
+                      asks.asking
+                          ? texts.settingsRemindersAsking
+                          : texts.settingsRemindersAllow,
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ),
+              ),
+            if (notAllowed && asks.askedNotPermitted && !asks.asking)
+              _Paragraph(
+                key: const Key('remindersRefused'),
+                text: texts.settingsRemindersRefused,
+              ),
+            _OwnNode(
+              child: ListTile(
+                key: const Key('remindersOpenSettings'),
+                title: Text(texts.settingsRemindersOpenSettings),
+                trailing: const ExcludeSemantics(
+                  child: Icon(Icons.open_in_new),
+                ),
+                onTap: () => unawaited(_openSettings(reminders)),
+              ),
+            ),
+            if (_settingsFailed)
+              NoticeBox(
+                key: const Key('remindersSettingsFailed'),
+                text: texts.settingsRemindersSettingsFailed,
+                margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+              ),
+          ],
+        );
+      },
     );
   }
 }

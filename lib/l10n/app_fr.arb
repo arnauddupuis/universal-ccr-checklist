@@ -300,6 +300,22 @@
   "@reminderEditedLine": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
+  "reminderPermissionText": "L'application peut vous avertir par une notification quand une cellule approche d'une de ses limites d'âge, si le téléphone autorise ses notifications ; sans elles, les avertissements restent sur l'écran d'accueil et dans la check-list.",
+  "@reminderPermissionText": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "reminderPermissionAllow": "Autoriser les notifications",
+  "@reminderPermissionAllow": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "reminderPermissionNotNow": "Pas maintenant",
+  "@reminderPermissionNotNow": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "reminderPermissionAsking": "Demande au téléphone…",
+  "@reminderPermissionAsking": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
   "timerAlertChannelName": "Alertes des minuteurs",
   "@timerAlertChannelName": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
@@ -578,6 +594,34 @@
   },
   "settingsRemindersText": "L'application envoie une notification quand une cellule approche d'une de ses limites d'âge. Les notifications s'activent ou se désactivent dans les réglages d'Android ; sans elles, les avertissements restent sur l'écran d'accueil.",
   "@settingsRemindersText": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "settingsRemindersAllowed": "Les notifications sont autorisées.",
+  "@settingsRemindersAllowed": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "settingsRemindersNotAllowed": "Les notifications ne sont pas autorisées.",
+  "@settingsRemindersNotAllowed": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "settingsRemindersAllow": "Autoriser les notifications",
+  "@settingsRemindersAllow": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "settingsRemindersAsking": "Demande au téléphone…",
+  "@settingsRemindersAsking": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "settingsRemindersRefused": "Android n'a pas autorisé les notifications ; elles s'activent dans les réglages des notifications d'Android.",
+  "@settingsRemindersRefused": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "settingsRemindersOpenSettings": "Réglages des notifications d'Android",
+  "@settingsRemindersOpenSettings": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "settingsRemindersSettingsFailed": "Les réglages d'Android n'ont pas pu être ouverts ; ils se trouvent dans les paramètres du téléphone, sous Applications, puis CCR Checklist, puis Notifications.",
+  "@settingsRemindersSettingsFailed": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
   "levelsTitle": "Niveaux des cellules",

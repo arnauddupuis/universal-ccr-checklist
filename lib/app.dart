@@ -16,6 +16,7 @@ import 'theme/app_theme.dart';
 import 'ui/common/cell_reminders.dart';
 import 'ui/common/cell_reminders_runner.dart';
 import 'ui/common/diver_deletions.dart';
+import 'ui/common/reminder_permission_asks.dart';
 import 'ui/common/timer_alerts.dart';
 import 'ui/disclaimer/disclaimer_gate.dart';
 import 'ui/disclaimer/disclaimer_view_model.dart';
@@ -66,6 +67,9 @@ const List<LocalizationsDelegate<dynamic>> applicationLocalizationsDelegates =
 ///   screens reach them (decision D55 (a)): the [reminders] given here,
 ///   which the start-up always gives; without them, as in the widget
 ///   tests, [NoCellReminders];
+/// - the [ReminderPermissionAsks], what the diver said about that
+///   permission during this run ("Not now", an ask that left it not
+///   permitted), in memory only (decisions D62 (d), D78 (b));
 /// - the [TimerAlerts], the alerts of the phone at the end of a timer, and
 ///   the [TimerAlertTouches], the touches on them (decision D62 (e)): the
 ///   [timerAlerts] and [timerAlertTouches] given here, which the start-up
@@ -202,6 +206,9 @@ class UniversalCcrChecklistApp extends StatelessWidget {
         ),
         Provider<CellReminders>.value(
           value: reminders ?? const NoCellReminders(),
+        ),
+        ChangeNotifierProvider<ReminderPermissionAsks>(
+          create: (_) => ReminderPermissionAsks(),
         ),
         Provider<TimerAlerts>(create: (_) => timerAlerts ?? NoTimerAlerts()),
         Provider<TimerAlertTouches>.value(

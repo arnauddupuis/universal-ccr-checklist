@@ -206,6 +206,10 @@ List<String> _readFromTheTheme() {
     _en.settingsLevelsLink,
     '# ${_en.settingsRemindersHeader}',
     _en.settingsRemindersText,
+    // The status of the reminders is not known (NoCellReminders): no line
+    // of state and no button; the row of the settings of Android is always
+    // there (decision D78 (c)).
+    _en.settingsRemindersOpenSettings,
   ];
 }
 

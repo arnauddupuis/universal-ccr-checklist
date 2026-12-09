@@ -300,6 +300,22 @@
   "@reminderEditedLine": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
+  "reminderPermissionText": "Die Anwendung kann Sie mit einer Benachrichtigung warnen, wenn sich eine Zelle einer ihrer Altersgrenzen nähert, sofern das Telefon ihre Benachrichtigungen erlaubt; ohne sie bleiben die Warnungen auf dem Startbildschirm und in der Checkliste.",
+  "@reminderPermissionText": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderPermissionAllow": "Benachrichtigungen erlauben",
+  "@reminderPermissionAllow": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderPermissionNotNow": "Nicht jetzt",
+  "@reminderPermissionNotNow": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderPermissionAsking": "Telefon wird gefragt…",
+  "@reminderPermissionAsking": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
   "timerAlertChannelName": "Timer-Alarme",
   "@timerAlertChannelName": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
@@ -578,6 +594,34 @@
   },
   "settingsRemindersText": "Die Anwendung sendet eine Benachrichtigung, wenn sich eine Zelle einer ihrer Altersgrenzen nähert. Benachrichtigungen werden in den Einstellungen von Android ein- oder ausgeschaltet; ohne sie bleiben die Warnungen auf dem Startbildschirm.",
   "@settingsRemindersText": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsRemindersAllowed": "Benachrichtigungen sind erlaubt.",
+  "@settingsRemindersAllowed": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsRemindersNotAllowed": "Benachrichtigungen sind nicht erlaubt.",
+  "@settingsRemindersNotAllowed": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsRemindersAllow": "Benachrichtigungen erlauben",
+  "@settingsRemindersAllow": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsRemindersAsking": "Telefon wird gefragt…",
+  "@settingsRemindersAsking": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsRemindersRefused": "Android hat die Benachrichtigungen nicht erlaubt; sie werden in den Benachrichtigungseinstellungen von Android eingeschaltet.",
+  "@settingsRemindersRefused": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsRemindersOpenSettings": "Benachrichtigungseinstellungen von Android",
+  "@settingsRemindersOpenSettings": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsRemindersSettingsFailed": "Die Einstellungen von Android konnten nicht geöffnet werden; sie befinden sich in den Einstellungen des Telefons unter Apps, dann CCR Checklist, dann Benachrichtigungen.",
+  "@settingsRemindersSettingsFailed": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
   "levelsTitle": "Zellstufen",
