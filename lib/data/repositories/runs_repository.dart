@@ -352,9 +352,10 @@ final class StartRefusedListRetired extends FormatValue
 /// opens the unit.
 final class RefusedCellsAtDate extends FormatValue
     implements StartOutcome, SaveOutcome {
-  /// Refused for [positions].
+  /// Refused for [positions], never empty.
   RefusedCellsAtDate(List<RunPosition> positions)
-    : positions = List.unmodifiable(positions);
+    : assert(positions.isNotEmpty, 'a refusal names its positions'),
+      positions = List.unmodifiable(positions);
 
   /// The positions, in order; never empty.
   final List<RunPosition> positions;
@@ -395,9 +396,10 @@ final class RunCompleted extends FormatValue implements CompleteOutcome {
 /// Not completed: [blockers] stop it, each with its place. Nothing was
 /// written; the run is still in progress.
 final class CompletionRefused extends FormatValue implements CompleteOutcome {
-  /// Refused for [blockers].
+  /// Refused for [blockers], never empty.
   CompletionRefused(List<RunBlocker> blockers)
-    : blockers = List.unmodifiable(blockers);
+    : assert(blockers.isNotEmpty, 'a refusal names what stops it'),
+      blockers = List.unmodifiable(blockers);
 
   /// What stops it, in the order of the list; never empty.
   final List<RunBlocker> blockers;
@@ -488,9 +490,10 @@ final class RunOpened extends FormatValue implements RunRead {
 /// judge it (they throw on it: [RunsRepository.run], "Never a view without
 /// its judgement"). [head] is what can be shown. Nothing of its rows is
 /// guessed. **An abort is offered only when [RunHead.state] of [head] is
-/// [RunState.inProgress]**, and nothing else is (a completion of it gives
-/// [CompletionNotJudged]); a closed run that reads as unreadable offers no
-/// control at all (an abort of it gives [RunAlreadyClosed]).
+/// [RunState.inProgress]**, with the cancel and never a completion (decision
+/// D65 (b); a completion of it gives [CompletionNotJudged]); a closed run
+/// that reads as unreadable offers no control at all (an abort of it gives
+/// [RunAlreadyClosed]).
 final class RunUnreadable extends FormatValue implements RunRead {
   /// [head].
   const RunUnreadable(this.head);

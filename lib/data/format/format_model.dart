@@ -238,11 +238,16 @@ enum ValueType implements WireEnum {
 /// [FormatUnit] (decision D47): the value then has no unit of its
 /// own. Which unit each setting shows is the application's, not the file's.
 enum UnitBySetting implements WireEnum {
-  /// A depth (REQUIREMENTS.md, "Units": "the Imperial setting only changes
-  /// depths to feet").
+  /// A depth (REQUIREMENTS.md, line 37, "Units": "In the first version
+  /// every pressure is typed and shown in bar, also in Imperial: the
+  /// Imperial setting only changes depths to feet and weights to pounds
+  /// (lb).").
   depth('depth'),
 
-  /// A weight.
+  /// A weight (REQUIREMENTS.md, line 37, "Units": "In the first version
+  /// every pressure is typed and shown in bar, also in Imperial: the
+  /// Imperial setting only changes depths to feet and weights to pounds
+  /// (lb).").
   weight('weight');
 
   const UnitBySetting(this.wire);

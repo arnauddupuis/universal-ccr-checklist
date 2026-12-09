@@ -52,10 +52,21 @@ void main() {
           'the unit today',
     ),
     (
-      'M3: in a record, the age of a cell shows only what was recorded',
+      'M3: in a record, the judgement of the age of a cell is only what was '
+          'recorded',
       view,
-      'In a record ([RunRecord]): ALWAYS null. A record shows only what was '
-          'RECORDED at the closing',
+      'In a record ([RunRecord]): ALWAYS null. A record shows as the '
+          'judgement of the age only what was RECORDED at the closing',
+    ),
+    (
+      'D68 (c): in a record, what the run stored and what is read today',
+      view,
+      'Every typed value and every recorded warning of a record is what the '
+          'run stored. What the closing does not store is computed from the '
+          'cells of the unit AS THEY ARE RECORDED TODAY, and is not part of '
+          'the fingerprint: the installation date, the age and the dates of '
+          'the limits of a cell at row R10 ([RunEntryCellAge]), and the name '
+          'of a position that no value of the run is about.',
     ),
     (
       'M4: the second column of the worksheet, once its reading is typed',
@@ -155,6 +166,53 @@ void main() {
       expect(_docOf(path), contains(sentence));
     });
   }
+
+  test('no file of the seam exports the timer model but run_view.dart: '
+      'runs_repository.dart exports it only through run_view.dart and its '
+      'hide list (review of the seams, fault R4)', () {
+    final timerModel = RegExp(r"export\s+'[^']*timer_model\.dart'");
+    expect(timerModel.allMatches(File(repository).readAsStringSync()), isEmpty);
+    expect(timerModel.allMatches(File(view).readAsStringSync()), hasLength(1));
+    // Every export of the repository names a file that is not the model.
+    final exports = RegExp(
+      r"^export\s+'([^']+)'",
+      multiLine: true,
+    ).allMatches(File(repository).readAsStringSync()).map((m) => m.group(1));
+    expect(exports, isNotEmpty);
+    for (final target in exports) {
+      expect(target, isNot(contains('timer_model')), reason: target);
+      expect(target, isNot(contains('rules/')), reason: target);
+    }
+  });
+
+  test('an abort is offered for an unreadable run only while it is in '
+      'progress: the doc of RunUnreadable says no other sentence about an '
+      'abort (review of the seams, fault R5)', () {
+    final lines = File(repository).readAsLinesSync();
+    final at = lines.indexWhere(
+      (l) => l.startsWith('final class RunUnreadable'),
+    );
+    expect(at, isNonNegative);
+    var first = at;
+    while (first > 0 && lines[first - 1].trim().startsWith('///')) {
+      first--;
+    }
+    final doc = lines
+        .sublist(first, at)
+        .map((l) => l.trim().substring(3).trim())
+        .join(' ');
+    final aboutAbort = [
+      for (final sentence in doc.split(RegExp(r'(?<=[.!?])\s+')))
+        if (sentence.toLowerCase().contains('abort')) sentence,
+    ];
+    expect(aboutAbort, [
+      '**An abort is offered only when [RunHead.state] of [head] is '
+          '[RunState.inProgress]**, with the cancel and never a completion '
+          '(decision D65 (b); a completion of it gives [CompletionNotJudged]); '
+          'a closed run that reads as unreadable offers no control at all (an '
+          'abort of it gives [RunAlreadyClosed]).',
+    ]);
+  });
 
   test('the view types export the timer model WITHOUT the functions that '
       'build or settle a timer from a row of the file: a screen cannot derive '

@@ -29,8 +29,12 @@ enum TypedDecimalRefusal {
   /// ".5", "5," or ".". A sign with no digit, "-", is refused this way too.
   ///
   /// A diver passes through "5," on the way to "5,2", and "-" on the way to
-  /// "-1". The field treats this reason as "incomplete", not as an error: it
-  /// shows no error, saves nothing, and keeps the last stored value.
+  /// "-1". The number field of a run treats this reason as "incomplete", not
+  /// as an error: it shows no error and saves the text as typed, with no
+  /// number, which is judged as missing (decision D61 (b): "A number being
+  /// typed that is not yet a number is stored as its text with no number,
+  /// and judged as missing"). What another field does with it is that
+  /// field's.
   digitMissing,
 
   /// More digits before the decimal mark than the caller allows

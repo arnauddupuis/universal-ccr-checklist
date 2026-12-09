@@ -389,6 +389,67 @@ void main() {
       expect(await runs.abort(404), const RunGone());
     });
 
+    test('a closed run keeps neither the blockers nor the steps to skip that '
+        'its view held in progress, as a record of the repository (review '
+        'of the seams, fault F5)', () async {
+      const blocker = RunBlocker(
+        kind: RunBlockerKind.stepNotAnswered,
+        stepKey: 'fixture.R1',
+      );
+      final open = fixtureRunView(skippedAtCompletion: const ['fixture.R2']);
+      final runs = inProgress()
+        ..running = fixtureRunHead()
+        ..runs[7] = RunOpened(
+          RunView(
+            head: open.head,
+            diverName: open.diverName,
+            location: null,
+            buddy: null,
+            notes: null,
+            unitCellCount: open.unitCellCount,
+            appTextsLanguage: open.appTextsLanguage,
+            headers: open.headers,
+            sections: open.sections,
+            blockers: const [blocker],
+            skippedAtCompletion: const ['fixture.R2'],
+          ),
+        )
+        ..runs[8] = RunOpened(
+          fixtureRunView(
+            head: fixtureRunHead(runId: 8),
+            skippedAtCompletion: const ['fixture.R2'],
+          ),
+        );
+      expect(await runs.abort(7), const RunAborted(reasonKept: true));
+      final aborted = (await runs.run(7) as RunOpened).view;
+      expect(aborted.head.state, RunState.aborted);
+      expect(aborted.blockers, isEmpty);
+      expect(aborted.skippedAtCompletion, isEmpty);
+      expect(await runs.complete(8), const RunCompleted());
+      final completed = (await runs.run(8) as RunOpened).view;
+      expect(completed.head.state, RunState.completed);
+      expect(completed.blockers, isEmpty);
+      expect(completed.skippedAtCompletion, isEmpty);
+    });
+
+    test(
+      'a run in progress wins over a list not offered: a start is refused '
+      'for the run in progress first (review of the seams, fault F8)',
+      () async {
+        final head = fixtureRunHead();
+        final runs = inProgress()..running = head;
+        expect(
+          await runs.start(unitId: 3, definitionId: 5, date: date, time: time),
+          StartRefusedRunInProgress(head),
+        );
+        expect(
+          await runs.start(unitId: 2, definitionId: 6, date: date, time: time),
+          StartRefusedRunInProgress(head),
+        );
+        expect(runs.nextId, 1000, reason: 'nothing started');
+      },
+    );
+
     test('a negative time held throws, and nothing is recorded', () async {
       final runs = inProgress();
       await expectLater(

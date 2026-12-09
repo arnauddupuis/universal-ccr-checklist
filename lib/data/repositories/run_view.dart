@@ -728,9 +728,11 @@ final class RunValueSlot extends FormatValue {
   final RunPosition? position;
 
   /// What the save of this slot names; null when nothing can be saved here:
-  /// a position with no cell or two cells at the date of the run, or a cell
-  /// that takes no value ([RunCellAtPosition.takesNoValue]). The screen then
-  /// draws no field and says why from [position].
+  /// a position with no cell or two cells at the date of the run, a cell
+  /// that takes no value ([RunCellAtPosition.takesNoValue]), the age of a
+  /// cell ([RunEntryCellAge], row R10: filled by the application, never
+  /// typed), and every slot of a closed run. The screen then draws no field
+  /// and says why from [position] or [entry].
   final RunValueTarget? target;
 
   /// What is stored, as the screen shows it.
@@ -773,7 +775,8 @@ final class RunEntryEmpty extends RunEntry {
   List<Object?> get props => const [];
 }
 
-/// A whole number typed: [number], in the unit of the slot's
+/// A number typed, whole or with decimals, and complete (not half typed:
+/// that is a [RunEntryTyping]): [number], in the unit of the slot's
 /// [RunNumberSpec.unit] (a depth stored in metres reads in feet under the
 /// Imperial setting: the conversion is the repository's).
 final class RunEntryNumber extends RunEntry {
@@ -827,7 +830,12 @@ final class RunEntryChoice extends RunEntry {
 
 /// The age of the cell at the date of the run, filled by the application
 /// and never typed (a value of type `cellAgeFromInstallation`, Sidewinder
-/// row R10): nothing is stored for it.
+/// row R10): nothing is stored for it. Its [installationDate], [age] and
+/// [dates] are computed at the date of the run from the cell as it is
+/// recorded TODAY, in a run in progress and in a record alike: the closing
+/// stores no installation date, so in a record they are not what the run
+/// stored and not part of its fingerprint (see [RunRecord]; decision D68
+/// (c)).
 final class RunEntryCellAge extends RunEntry {
   /// The age of a cell.
   const RunEntryCellAge({
@@ -850,9 +858,10 @@ final class RunEntryCellAge extends RunEntry {
   /// (REQUIREMENTS.md, "Utility": "The warning is shown on the home screen,
   /// during the checklist and as a notification"); never null.
   ///
-  /// In a record ([RunRecord]): ALWAYS null. A record shows only what was
-  /// RECORDED at the closing: the warnings about the age of this cell that
-  /// the closing recorded are in the [RunValueSlot.judgements] of the slot,
+  /// In a record ([RunRecord]): ALWAYS null. A record shows as the judgement
+  /// of the age only what was RECORDED at the closing: the warnings about
+  /// the age of this cell that the closing recorded are in the
+  /// [RunValueSlot.judgements] of the slot,
   /// like every recorded warning, and nothing is judged again (the rules
   /// judge the age of a cell only through a value stored about it, so a
   /// fresh judgement could show a warning the closing never recorded).
@@ -873,12 +882,14 @@ final class RunEntryCellAge extends RunEntry {
 /// guessed: one cell, none, or two.
 ///
 /// In a run in progress the repository reads it from the cells of the unit
-/// at the date of the run. In a RECORD it is never read from the cells of
-/// the unit as they are today: a value per cell is placed by the cell and
-/// the position STORED WITH THE VALUE when it was written
+/// at the date of the run. In a RECORD, a value per cell is placed by the
+/// cell and the position STORED WITH THE VALUE when it was written
 /// (`answer_values.cell_position`, which the past record keeps whatever a
-/// later correction of the cells), so a cell corrected later never moves
-/// or hides a value of the history.
+/// later correction of the cells), never by the cells of the unit as they
+/// are today, so a cell corrected later never moves or hides a value of the
+/// history; only a position that no value of the run is about is named from
+/// the cells at the date of the run as they are recorded today
+/// ([RunRecord]).
 sealed class RunPosition extends FormatValue {
   const RunPosition(this.position);
 
@@ -1157,8 +1168,10 @@ final class RunWorksheetTyped extends RunWorksheetCell {
   /// The value, its target and its judgement.
   final RunValueSlot slot;
 
-  /// Whether it takes input at the row of this view (the column is
-  /// [RunWorksheetColumn.filledHere]); read-only otherwise.
+  /// Whether it takes input at the row of this view; read-only otherwise.
+  /// Not a second source: it is always the [RunWorksheetColumn.filledHere]
+  /// of its column, given again in the cell for the widget that draws one
+  /// cell.
   final bool atThisRow;
 
   @override
@@ -1287,7 +1300,9 @@ enum RunHashCheck {
   /// It matches.
   matches,
 
-  /// It does not match: it was changed outside the application.
+  /// It does not match: the record no longer matches the fingerprint stored
+  /// when it was closed. The check finds only that; it does not say how or
+  /// by whom the record was changed.
   differs,
 
   /// It cannot be checked: a form of fingerprint this version does not
@@ -1336,17 +1351,32 @@ final class RunRecord extends FormatValue {
   /// that was not recorded is never shown. [RunView.blockers] and
   /// [RunView.skippedAtCompletion] are empty.
   ///
+  /// **What the run stored, and what is read today.** Every typed value and
+  /// every recorded warning of a record is what the run stored. What the
+  /// closing does not store is computed from the cells of the unit AS THEY
+  /// ARE RECORDED TODAY, and is not part of the fingerprint: the
+  /// installation date, the age and the dates of the limits of a cell at
+  /// row R10 ([RunEntryCellAge]), and the name of a position that no value
+  /// of the run is about. A correction of the dates of a cell after the
+  /// closing changes them, while the typed values, the recorded warnings
+  /// and the fingerprint of the record do not move (decision D68 (c);
+  /// storing those dates at the closing is a schema version 3, after the
+  /// trip).
+  ///
   /// **Values per cell.** In a record, a value per cell is placed by the
   /// cell and the position STORED WITH THE VALUE when it was written, never
-  /// by the cells of the unit today, nor by the cells at the date of the run
-  /// read again: [RunValueSlot.position] and the lines of a worksheet come
-  /// from what was stored with each value, so a cell corrected later (a
-  /// correction of milestone M4) never moves or hides a value of the
-  /// history.
+  /// by the cells of the unit today: [RunValueSlot.position] and the lines
+  /// of a worksheet come from what was stored with each value, so a cell
+  /// corrected later (a correction of milestone M4) never moves or hides a
+  /// value of the history. A position that no value of the run is about is
+  /// named from the cells installed at the date of the run, read again from
+  /// the cells as they are recorded today.
   ///
   /// **The age of a cell.** In a record, [RunEntryCellAge.judged] is null:
-  /// the age of a cell shows only what was RECORDED at the closing (its
-  /// warnings, in the judgements of the slot), never a fresh judgement.
+  /// the warnings about the age of a cell are only those RECORDED at the
+  /// closing (in the judgements of the slot), never a fresh judgement; its
+  /// installation date, its age and its dates are computed at the date of
+  /// the run from the cell as it is recorded today (above).
   final RunView view;
 
   /// The check of the fingerprint.

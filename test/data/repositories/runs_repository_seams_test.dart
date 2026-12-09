@@ -427,6 +427,105 @@ void main() {
     );
   });
 
+  test('two values that differ in one field only are not equal: a slot, a '
+      'blocker, an "at least" (review of the seams, faults Z5, Z6, Z7)', () {
+    void differ(Object a, Object b, String field) {
+      expect(a, isNot(b), reason: field);
+      expect(a.hashCode == b.hashCode && a == b, isFalse, reason: field);
+    }
+
+    RunValueSlot slot({
+      RunPosition? position = const RunCellAtPosition(1, cellId: 101),
+      RunEntry entry = const RunEntryEmpty(),
+      RunValueTarget? target = const RunValueTarget(
+        stepKey: 'fixture.R2',
+        valueKey: 'fixture.V1',
+        subject: AboutCell(101),
+      ),
+      bool blocksCompletion = false,
+      List<RunJudgementView> judgements = const [],
+    }) => RunValueSlot(
+      position: position,
+      entry: entry,
+      target: target,
+      blocksCompletion: blocksCompletion,
+      judgements: judgements,
+    );
+    expect(slot(), slot());
+    differ(slot(), slot(blocksCompletion: true), 'blocksCompletion');
+    differ(slot(), slot(position: const RunNoCellAtPosition(1)), 'position');
+    differ(slot(), slot(entry: const RunEntryText('fixture')), 'entry');
+    differ(slot(), slot(target: null), 'target');
+    differ(
+      slot(),
+      slot(judgements: [RunWarningAt(fixtureRunWarning(WarningLevel.info))]),
+      'judgements',
+    );
+
+    RunBlocker blockerWith({
+      RunBlockerKind kind = RunBlockerKind.valueMissing,
+      String stepKey = 'fixture.R2',
+      String? valueKey = 'fixture.V1',
+      int? position = 1,
+      Why? notDecided,
+    }) => RunBlocker(
+      kind: kind,
+      stepKey: stepKey,
+      valueKey: valueKey,
+      position: position,
+      notDecided: notDecided,
+    );
+    expect(blockerWith(), blockerWith());
+    differ(blockerWith(), blockerWith(position: 2), 'position');
+    differ(blockerWith(), blockerWith(position: null), 'no position');
+    differ(blockerWith(), blockerWith(valueKey: 'fixture.V2'), 'valueKey');
+    differ(blockerWith(), blockerWith(stepKey: 'fixture.R3'), 'stepKey');
+    differ(
+      blockerWith(),
+      blockerWith(kind: RunBlockerKind.stepNotAnswered),
+      'kind',
+    );
+    differ(
+      blockerWith(),
+      blockerWith(notDecided: const WaitsFor('fixture.Q1')),
+      'notDecided',
+    );
+
+    final warning = fixtureRunWarning(WarningLevel.warning);
+    expect(
+      RunWarningAtLeast(warning, mayBeHigher: const [WaitsFor('fixture.Q1')]),
+      RunWarningAtLeast(warning, mayBeHigher: const [WaitsFor('fixture.Q1')]),
+    );
+    differ(
+      RunWarningAtLeast(warning, mayBeHigher: const [WaitsFor('fixture.Q1')]),
+      RunWarningAtLeast(warning, mayBeHigher: const [WaitsFor('fixture.Q2')]),
+      'mayBeHigher',
+    );
+    differ(
+      RunWarningAtLeast(warning, mayBeHigher: const [WaitsFor('fixture.Q1')]),
+      RunWarningAtLeast(
+        fixtureRunWarning(WarningLevel.critical),
+        mayBeHigher: const [WaitsFor('fixture.Q1')],
+      ),
+      'warning',
+    );
+  });
+
+  test('a completion refused copies its list, which cannot be changed, and '
+      'is never empty; nor is a refusal for the cells at a date (review of '
+      'the seams, fault Z8, and "never empty")', () {
+    final blockers = <RunBlocker>[blocker];
+    final refused = CompletionRefused(blockers);
+    blockers.add(
+      const RunBlocker(kind: RunBlockerKind.stepSkipped, stepKey: 'fixture.R9'),
+    );
+    expect(refused.blockers, [blocker]);
+    expect(() => refused.blockers.clear(), throwsUnsupportedError);
+    expect(refused, isNot(CompletionRefused(blockers)));
+    expect(() => CompletionRefused(const []), throwsA(isA<AssertionError>()));
+    expect(() => RefusedCellsAtDate(const []), throwsA(isA<AssertionError>()));
+  });
+
   test('every view type and outcome is compared by what it holds', () {
     final warning = fixtureRunWarning(WarningLevel.info);
     final spec = const RunNumberSpec(

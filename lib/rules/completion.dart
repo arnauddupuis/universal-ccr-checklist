@@ -44,6 +44,7 @@ enum CompletionBlockerKind {
   /// The sheet has not decided a part that would refuse the completion
   /// under one of its answers: the tick of a step left unanswered or
   /// skipped, the kind of a row with a tick left unanswered or skipped, the
+  /// kind of a row with no tick or the tick `none` (always), the
   /// `required` of a value or of a worksheet part that is missing, whether
   /// a step has values, what a column holds (decisions D61 (g), D63 (b)).
   /// [CompletionBlocker.question] names it.
@@ -378,8 +379,19 @@ final class _Completion {
       return;
     }
     final hasTick = _hasTick(row);
-    // A row whose kind is not decided asks something only when it has a
-    // tick (decision D63 (b)).
+    // A row whose kind is not decided stops a completion and names its
+    // question (decision D63 (b)): with no tick, or the tick `none`, it
+    // has nothing to answer and is never passed in silence.
+    if (row.kind case Undecided<RowKind>(:final question) when !hasTick) {
+      _blockers.add(
+        CompletionBlocker(
+          kind: CompletionBlockerKind.notDecided,
+          stepKey: row.id,
+          question: question,
+        ),
+      );
+      return;
+    }
     if (kind != RowKind.step && kind != RowKind.subStep && !hasTick) return;
     if (hasTick) _tick(row);
     final holder = _tickHolder(row);
