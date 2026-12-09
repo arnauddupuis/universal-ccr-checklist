@@ -273,17 +273,27 @@ void main() {
           switch (cell) {
             case RunWorksheetTyped():
               final reading = _readings[column.columnId]![p]!;
+              final shown = en.runNumberWithUnit(
+                reading.toString(),
+                unitText(en, column.spec.unit)!,
+              );
+              // The value is drawn alone at its cell; a screen reader hears
+              // it with its cell and its column (decision D72 (b)).
               expect(
                 find.descendant(
                   of: inLine,
-                  matching: find.text(
-                    en.runLabelledValue(
-                      en.worksheetFieldLabel(en.worksheetCellName(p), label),
-                      en.runNumberWithUnit(
-                        reading.toString(),
-                        unitText(en, column.spec.unit)!,
-                      ),
-                    ),
+                  matching: find.byWidgetPredicate(
+                    (w) =>
+                        w is Text &&
+                        w.data == shown &&
+                        w.semanticsLabel ==
+                            en.runLabelledValue(
+                              en.worksheetFieldLabel(
+                                en.worksheetCellName(p),
+                                label,
+                              ),
+                              shown,
+                            ),
                   ),
                 ),
                 findsOneWidget,

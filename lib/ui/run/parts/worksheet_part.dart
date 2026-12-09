@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../data/repositories/runs_repository.dart';
@@ -6,13 +8,14 @@ import '../../../theme/warning_level_colours.dart';
 import '../../common/decimal_mark.dart';
 import '../../common/localized_text.dart';
 import '../../common/notice_box.dart';
+import '../run_fields.dart' show RunJudgements;
+import '../run_texts.dart' show unitText;
 import '../run_row_parts.dart';
-import 'linked_scrolls.dart';
 import 'part_texts.dart';
 
-/// The table of a worksheet at a row that fills some of its columns
-/// (REQUIREMENTS.md, "Linearity worksheet": "The worksheet needs to be shown
-/// at the relevant steps of the checklist: it cannot be filled in one go").
+/// A worksheet at a row that fills some of its columns (REQUIREMENTS.md,
+/// "Linearity worksheet": "The worksheet needs to be shown at the relevant
+/// steps of the checklist: it cannot be filled in one go").
 ///
 /// What it is given: the row and its run ([part]) and the worksheet as it
 /// stands ([sheet]): one line per position in the order of the dive
@@ -21,33 +24,40 @@ import 'part_texts.dart';
 /// take input, through [RunPartContext.numberField].
 ///
 /// What it draws, and nothing else:
-/// - one line per position, in the order of the view (the order of the
-///   dive computer), headed by the name of its cell, and the columns with
-///   their labels and units from the view;
-/// - a typed cell through the ONE number field of the application: with
-///   input only when the row of this view fills its column
-///   ([RunWorksheetTyped.atThisRow]) and the run takes input, read-only
-///   otherwise; the field draws the stored value and every judgement of its
-///   slot (decision D61 (f)): the warnings of the line are drawn where the
-///   view places them;
+/// - for each position, in the order of the view (the order of the dive
+///   computer), the name of its cell and its columns, with their labels and
+///   units from the view;
+/// - a typed cell through the ONE number field of the application, in its
+///   bare form (decision D72 (b)): with input only when the row of this view
+///   fills its column ([RunWorksheetTyped.atThisRow]) and the run takes
+///   input, read-only otherwise; the field is named by the heading of its
+///   column, never by a label inside it;
+/// - every judgement that the view places on the slot of a typed cell,
+///   once per row, at the full width of the worksheet under the line of its
+///   cell; for a field that takes input, once it loses the focus, so that no
+///   warning shows for a number half typed (rule R3.18 of
+///   docs/step-5/research/uiux.md, as the field itself does);
 /// - a computed cell as the view gives it: a [ShownNumber] as it is, with
 ///   the decimal mark of the phone's region and its unit; a
 ///   [ComputationMissing] as an EMPTY cell, never 0; a [ComputationNotDone]
-///   as a dash, and ONE line under the table per column and question, or
+///   as a dash, and ONE line under the worksheet per column and question, or
 ///   per column, cell and reason;
 /// - a position that does not hold exactly one cell, or whose cell takes no
 ///   value, as a neutral line, with no field;
 /// - the application texts of the worksheet ([RunWorksheetView.shows]: TX10
-///   and TX11 on the Sidewinder), from the run's frozen copy, under the
-///   table, in the colours of an info (text TX10 of
-///   docs/content/app-texts.md, "Shown": "a small line below the table, in
-///   blue").
+///   and TX11 on the Sidewinder), from the run's frozen copy, under it, in
+///   the colours of an info (text TX10 of docs/content/app-texts.md,
+///   "Shown": "a small line below the table, in blue").
 ///
-/// The first column stays in view when the table is wider than the screen
-/// (rule R7.3 of docs/step-5/research/uiux.md): the other columns scroll
-/// sideways together, and no text is shrunk.
+/// How it is laid out (decision D72 (b)): as a TABLE, its columns side by
+/// side under their headings, only where the width holds every column with
+/// its content ([tableWidth]); otherwise (a phone) CELL BY CELL: the name of
+/// the cell, beside it the field that this row fills at the width left (or
+/// under the name when that width is less than [fieldMinWidth]), its
+/// heading above it, what it says under it; then each other column as a
+/// line "heading: value"; then the boxes of the judgements.
 class WorksheetPart extends StatefulWidget {
-  /// The table of [sheet], in the row of [part].
+  /// The worksheet [sheet], in the row of [part].
   const WorksheetPart({super.key, required this.part, required this.sheet});
 
   /// The row, its run, the saves and the number field.
@@ -56,26 +66,174 @@ class WorksheetPart extends StatefulWidget {
   /// The worksheet.
   final RunWorksheetView sheet;
 
-  /// The width of the column of the cells, at the default text size; it
-  /// grows with the size of the text.
-  static const double cellColumnWidth = 56;
+  /// The least width of a number field, at the normal text size; it grows
+  /// with the size of the text. It holds a reading such as "10.35" (about
+  /// three ems of Roboto), its unit beside it ("mV", about one and a half),
+  /// and the paddings of the field (32 px), with room for a few more
+  /// digits: eight ems of the text of the field (16 px). In a font with
+  /// wider letters the field takes the width that [fieldWidth] measures.
+  static const double fieldMinWidth = 128;
 
-  /// The width of a column of values, at the default text size; it grows
-  /// with the size of the text.
-  static const double valueColumnWidth = 72;
+  /// The shape of a reading that a number field shows whole, used for its
+  /// width only (decision D72 (b): "a value such as 10.35 with its unit").
+  static const String widthSample = '10.35';
+
+  /// What a number field draws around its text (lib/ui/run/run_fields.dart,
+  /// `runFieldDecoration`): the padding before the text and after it (12
+  /// each), the borders, the cursor, and a margin.
+  static const double fieldPaddings = 40;
+
+  /// The least width that a unit beside the text of a field takes: the
+  /// least width of an icon of a field (48).
+  static const double fieldUnitMinWidth = 48;
+
+  /// The padding around the unit of a field (8 before it, 12 after it).
+  static const double fieldUnitPaddings = 20;
+
+  /// The width of the number field of a column of [unit] at the text size
+  /// of [context]: the widest of [fieldMinWidth] grown with the text, and
+  /// what [widthSample] needs with its unit and the paddings of the field,
+  /// measured in the font of the field.
+  static double fieldWidth(BuildContext context, RunUnit unit) {
+    final texts = AppLocalizations.of(context);
+    final scaler = MediaQuery.textScalerOf(context);
+    final style = Theme.of(context).textTheme.bodyLarge;
+    final direction = Directionality.of(context);
+    double width(String text) {
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: style),
+        textDirection: direction,
+        textScaler: scaler,
+      )..layout();
+      final out = painter.width;
+      painter.dispose();
+      return out;
+    }
+
+    final shown = unitText(texts, unit);
+    final unitWidth = shown == null
+        ? 0.0
+        : math.max(fieldUnitMinWidth, width(shown) + fieldUnitPaddings);
+    return math.max(
+      scaler.scale(fieldMinWidth),
+      width(widthSample) + unitWidth + fieldPaddings,
+    );
+  }
+
+  /// The space between the cells of the table, and between the name of a
+  /// cell and its field.
+  static const double gap = 8;
+
+  /// The width that the table of [sheet] needs to hold every column with its
+  /// content, in the row of [part], at the text size of [context]: the
+  /// widest of the name of each cell; for each column, the widest of its
+  /// heading, its unit and its values (a number with its unit, the dash),
+  /// and the [fieldWidth] of a column of typed readings; and the [gap]s.
+  /// Narrower than that, the worksheet is drawn cell by cell.
+  static double tableWidth(
+    BuildContext context,
+    RunPartContext part,
+    RunWorksheetView sheet,
+  ) => columnWidths(context, part, sheet).fold(0.0, (a, b) => a + b);
+
+  /// The width that each column of the table of [sheet] needs, the column
+  /// of the cells first, each with its [gap] ([tableWidth] says what).
+  static List<double> columnWidths(
+    BuildContext context,
+    RunPartContext part,
+    RunWorksheetView sheet,
+  ) {
+    final texts = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final scaler = MediaQuery.textScalerOf(context);
+    final direction = Directionality.of(context);
+    final heading = theme.textTheme.labelLarge;
+    final body = theme.textTheme.bodyLarge;
+    final mark = phoneDecimalMark(context);
+    double width(String text, TextStyle? style) {
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: style),
+        textDirection: direction,
+        textScaler: scaler,
+      )..layout();
+      final out = painter.width;
+      painter.dispose();
+      return out;
+    }
+
+    var first = width(texts.worksheetCellHeader, heading);
+    for (final line in sheet.lines) {
+      first = math.max(
+        first,
+        width(texts.worksheetCellName(line.position.position), body),
+      );
+    }
+    return [
+      first + gap,
+      for (final (i, column) in sheet.columns.indexed)
+        gap +
+            [
+              width(columnLabel(context, part, column), heading),
+              width(unitSymbol(texts, column.spec.unit) ?? '', heading),
+              for (final line in sheet.lines)
+                if (i < line.cells.length)
+                  switch (line.cells[i]) {
+                    RunWorksheetTyped() => fieldWidth(
+                      context,
+                      column.spec.unit,
+                    ),
+                    RunWorksheetComputed(
+                      computation: ShownNumber(:final value),
+                    ) =>
+                      width(
+                        numberWithUnit(texts, value, column.spec.unit, mark),
+                        body,
+                      ),
+                    RunWorksheetComputed(computation: ComputationNotDone()) =>
+                      width(texts.worksheetDash, body),
+                    RunWorksheetComputed() => 0.0,
+                    RunWorksheetPrinted(:final text) =>
+                      text == null
+                          ? 0.0
+                          : width(
+                              decidedText(
+                                context,
+                                text,
+                                part.run.head.listLanguage,
+                              ),
+                              body,
+                            ),
+                  },
+            ].fold(0.0, math.max),
+    ];
+  }
+
+  /// The label of [column], as the view gives it.
+  static String columnLabel(
+    BuildContext context,
+    RunPartContext part,
+    RunWorksheetColumn column,
+  ) {
+    final texts = AppLocalizations.of(context);
+    return switch (column.label) {
+      Known(value: final LocalizedText text) => inLanguage(
+        context,
+        text,
+        part.run.head.listLanguage,
+      ),
+      Known() => '',
+      Undecided(:final question) => texts.worksheetTextNotDecided(question),
+    };
+  }
 
   @override
   State<WorksheetPart> createState() => _WorksheetPartState();
 }
 
 class _WorksheetPartState extends State<WorksheetPart> {
-  final LinkedScrolls _scrolls = LinkedScrolls();
-
-  @override
-  void dispose() {
-    _scrolls.dispose();
-    super.dispose();
-  }
+  /// The fields that take input and have the focus, by position and
+  /// column: the judgements of their slot wait until the focus leaves.
+  final Set<String> _focused = {};
 
   RunWorksheetView get _sheet => widget.sheet;
   RunPartContext get _part => widget.part;
@@ -110,7 +268,14 @@ class _WorksheetPartState extends State<WorksheetPart> {
                 style: theme.textTheme.titleMedium,
               ),
             ),
-          LayoutBuilder(builder: _table),
+          LayoutBuilder(
+            builder: (context, constraints) =>
+                !constraints.hasBoundedWidth ||
+                    WorksheetPart.tableWidth(context, _part, _sheet) <=
+                        constraints.maxWidth
+                ? _table(context, constraints)
+                : _cells(context, constraints),
+          ),
           for (final line in lines)
             Padding(
               padding: const EdgeInsets.only(top: 8),
@@ -135,63 +300,70 @@ class _WorksheetPartState extends State<WorksheetPart> {
     );
   }
 
-  /// The table: the header, then one line per position.
+  /// The table: the header, then one line per position, each with the
+  /// judgements of its cell under it; every column holds its content
+  /// ([WorksheetPart.tableWidth]), and takes a share of the width left.
   Widget _table(BuildContext context, BoxConstraints constraints) {
-    final scaler = MediaQuery.textScalerOf(context);
     final columns = _sheet.columns;
-    var first = scaler.scale(WorksheetPart.cellColumnWidth);
-    var other = scaler.scale(WorksheetPart.valueColumnWidth);
-    final natural = first + other * columns.length;
-    if (constraints.hasBoundedWidth && natural < constraints.maxWidth) {
-      final grow = constraints.maxWidth / natural;
-      first *= grow;
-      other *= grow;
-    }
     final texts = AppLocalizations.of(context);
+    // Each column's share: what its content needs, grown alike.
+    final widths = WorksheetPart.columnWidths(context, _part, _sheet);
+    final natural = widths.fold(0.0, (a, b) => a + b);
+    final grow = constraints.hasBoundedWidth && natural > 0
+        ? constraints.maxWidth / natural
+        : 1.0;
     return Column(
+      key: const Key('worksheetTable'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _line(
+        _tableLine(
           key: const Key('worksheetHeader'),
-          first: first,
-          other: other,
-          head: Text(
-            texts.worksheetCellHeader,
-            style: Theme.of(context).textTheme.labelLarge,
-          ),
-          cells: [for (final c in columns) _heading(context, c)],
+          widths: [for (final w in widths) (w * grow).floorToDouble()],
+          cells: [
+            Text(
+              texts.worksheetCellHeader,
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
+            for (final c in columns) _heading(context, c),
+          ],
         ),
         for (final line in _sheet.lines)
-          _line(
-            key: Key('worksheetLine:${line.position.position}'),
-            first: first,
-            other: other,
-            head: Text(
-              texts.worksheetCellName(line.position.position),
-              style: Theme.of(context).textTheme.bodyLarge,
+          KeyedSubtree(
+            key: ValueKey('worksheetPosition:${line.position.position}'),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _tableLine(
+                  key: Key('worksheetLine:${line.position.position}'),
+                  widths: [for (final w in widths) (w * grow).floorToDouble()],
+                  cells: [
+                    Text(
+                      texts.worksheetCellName(line.position.position),
+                      style: Theme.of(context).textTheme.bodyLarge,
+                    ),
+                    for (final (i, cell) in line.cells.indexed)
+                      if (i < columns.length)
+                        _tableCell(context, line.position, columns[i], cell),
+                  ],
+                ),
+                _judgements(line),
+              ],
             ),
-            cells: [
-              for (final (i, cell) in line.cells.indexed)
-                if (i < columns.length)
-                  _cell(context, line.position, columns[i], cell),
-            ],
           ),
       ],
     );
   }
 
-  /// One line: [head] stays in view, [cells] scroll sideways with the cells
-  /// of every other line.
-  Widget _line({
+  /// One line of the table: its [cells], each [widths] wide.
+  Widget _tableLine({
     required Key key,
-    required double first,
-    required double other,
-    required Widget head,
+    required List<double> widths,
     required List<Widget> cells,
   }) {
     final border = BorderSide(color: Theme.of(context).colorScheme.outline);
-    // Each line, its head and each of its cells is a node of its own, read
-    // in the order drawn: the cell first, then its columns (rule R7.4 of
+    // Each line and each of its cells is a node of its own, read in the
+    // order drawn: the cell first, then its columns (rule R7.4 of
     // docs/step-5/research/uiux.md).
     return Semantics(
       container: true,
@@ -202,35 +374,22 @@ class _WorksheetPartState extends State<WorksheetPart> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox(
-              width: first,
-              child: Semantics(
+            for (final (i, cell) in cells.indexed)
+              Semantics(
                 container: true,
-                child: Padding(padding: const EdgeInsets.all(4), child: head),
-              ),
-            ),
-            Expanded(
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                controller: _scrolls.add(key),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    for (final cell in cells)
-                      Semantics(
-                        container: true,
-                        child: SizedBox(
-                          width: other,
-                          child: Padding(
-                            padding: const EdgeInsets.all(4),
-                            child: cell,
-                          ),
-                        ),
-                      ),
-                  ],
+                child: SizedBox(
+                  width: i < widths.length ? widths[i] : 0,
+                  child: Padding(
+                    // A whole gap above and under each cell: no text
+                    // touches the rule between two lines.
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: WorksheetPart.gap / 2,
+                      vertical: WorksheetPart.gap,
+                    ),
+                    child: cell,
+                  ),
                 ),
               ),
-            ),
           ],
         ),
       ),
@@ -242,7 +401,7 @@ class _WorksheetPartState extends State<WorksheetPart> {
   Widget _heading(BuildContext context, RunWorksheetColumn column) {
     final texts = AppLocalizations.of(context);
     final style = Theme.of(context).textTheme.labelLarge;
-    final label = _label(context, column);
+    final label = WorksheetPart.columnLabel(context, _part, column);
     final unit = unitSymbol(texts, column.spec.unit);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.end,
@@ -254,30 +413,243 @@ class _WorksheetPartState extends State<WorksheetPart> {
     );
   }
 
-  /// The label of [column], as the view gives it.
-  String _label(BuildContext context, RunWorksheetColumn column) {
-    final texts = AppLocalizations.of(context);
-    return switch (column.label) {
-      Known(value: final LocalizedText text) => inLanguage(
-        context,
-        text,
-        _part.run.head.listLanguage,
-      ),
-      Known() => '',
-      Undecided(:final question) => texts.worksheetTextNotDecided(question),
-    };
+  /// The worksheet cell by cell: for each position, a block of its own.
+  Widget _cells(BuildContext context, BoxConstraints constraints) {
+    final border = BorderSide(color: Theme.of(context).colorScheme.outline);
+    return Column(
+      key: const Key('worksheetCells'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final line in _sheet.lines)
+          KeyedSubtree(
+            key: ValueKey('worksheetPosition:${line.position.position}'),
+            child: Semantics(
+              container: true,
+              explicitChildNodes: true,
+              child: DecoratedBox(
+                key: Key('worksheetLine:${line.position.position}'),
+                decoration: BoxDecoration(border: Border(bottom: border)),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: WorksheetPart.gap,
+                  ),
+                  child: _cellBlock(context, line, constraints.maxWidth),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
   }
 
-  /// One cell of the line of [position], in [column].
-  Widget _cell(
+  /// The block of one position on a phone: the name of its cell; beside it
+  /// (or under it, when the width left is less than the
+  /// [WorksheetPart.fieldWidth] of one of them) the fields that this row
+  /// fills, each
+  /// under the heading of its column; then each other column as a line
+  /// "heading: value"; then the judgements of its cell.
+  Widget _cellBlock(BuildContext context, RunWorksheetLine line, double width) {
+    final texts = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final scaler = MediaQuery.textScalerOf(context);
+    final position = line.position;
+    final columns = _sheet.columns;
+    final nameText = texts.worksheetCellName(position.position);
+    final nameStyle = theme.textTheme.titleMedium?.copyWith(
+      color: theme.colorScheme.onSurface,
+    );
+    final name = Semantics(
+      container: true,
+      child: Text(nameText, style: nameStyle),
+    );
+    final fields = <Widget>[];
+    final others = <Widget>[];
+    var fieldWidth = 0.0;
+    for (final (i, cell) in line.cells.indexed) {
+      if (i >= columns.length) continue;
+      final column = columns[i];
+      if (_takesInputHere(position, cell)) {
+        fields.add(_inputField(context, position, column, cell));
+        fieldWidth = math.max(
+          fieldWidth,
+          WorksheetPart.fieldWidth(context, column.spec.unit),
+        );
+      } else {
+        others.add(
+          _columnLine(
+            context,
+            column,
+            _tableCell(context, position, column, cell, alignEnd: false),
+          ),
+        );
+      }
+    }
+    final painter = TextPainter(
+      text: TextSpan(text: nameText, style: nameStyle),
+      textDirection: Directionality.of(context),
+      textScaler: scaler,
+    )..layout();
+    final nameWidth = painter.width;
+    painter.dispose();
+    final besideName = width - nameWidth - WorksheetPart.gap * 2 >= fieldWidth;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (fields.isEmpty)
+          name
+        else if (besideName)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              name,
+              const SizedBox(width: WorksheetPart.gap * 2),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: fields,
+                ),
+              ),
+            ],
+          )
+        else ...[
+          name,
+          ...fields,
+        ],
+        ...others,
+        _judgements(line),
+      ],
+    );
+  }
+
+  /// Whether [cell] of [position] is a field that this row fills, with
+  /// input: a reading of this row, in a run that takes input, at a position
+  /// that holds one cell that takes values, with a place to save it.
+  bool _takesInputHere(RunPosition position, RunWorksheetCell cell) =>
+      switch (cell) {
+        RunWorksheetTyped(:final slot, :final atThisRow) =>
+          atThisRow &&
+              !_part.readOnly &&
+              _takesValues(position) &&
+              slot.target != null,
+        _ => false,
+      };
+
+  /// The field of [cell] that this row fills, under the heading of its
+  /// column, which names it; the focus of the field is followed, so that
+  /// the judgements of its slot wait until it leaves.
+  Widget _inputField(
     BuildContext context,
     RunPosition position,
     RunWorksheetColumn column,
     RunWorksheetCell cell,
   ) {
+    final theme = Theme.of(context);
+    final place = '${position.position}:${column.columnId}';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: WorksheetPart.gap / 2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // The heading names the field on the screen; a screen reader
+          // hears the name of the field itself (the step, the cell and the
+          // column).
+          ExcludeSemantics(
+            child: Text(
+              WorksheetPart.columnLabel(context, _part, column),
+              key: Key('worksheetFieldHeading:$place'),
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: theme.colorScheme.onSurface,
+              ),
+            ),
+          ),
+          const SizedBox(height: WorksheetPart.gap / 2),
+          _tableCell(context, position, column, cell),
+        ],
+      ),
+    );
+  }
+
+  /// A column of a cell as a line: its heading, then its value beside it.
+  Widget _columnLine(
+    BuildContext context,
+    RunWorksheetColumn column,
+    Widget value,
+  ) {
+    final theme = Theme.of(context);
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      child: Padding(
+        padding: const EdgeInsets.only(top: WorksheetPart.gap / 2),
+        child: LayoutBuilder(
+          builder: (context, constraints) => Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: constraints.maxWidth / 2),
+                child: ExcludeSemantics(
+                  child: Text(
+                    AppLocalizations.of(context).worksheetColumnHeading(
+                      WorksheetPart.columnLabel(context, _part, column),
+                    ),
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: theme.colorScheme.onSurface,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: WorksheetPart.gap),
+              Expanded(child: value),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The judgements that the view places on the slots of the typed cells
+  /// of [line], at the full width, in the order of its columns; a field
+  /// that takes input shows those of its slot once it loses the focus.
+  Widget _judgements(RunWorksheetLine line) {
+    final judgements = <RunJudgementView>[];
+    for (final (i, cell) in line.cells.indexed) {
+      if (i >= _sheet.columns.length) continue;
+      if (cell case RunWorksheetTyped(:final slot)) {
+        if (!_drawsField(line.position, slot)) continue;
+        final place = '${line.position.position}:${_sheet.columns[i].columnId}';
+        if (_takesInputHere(line.position, cell) && _focused.contains(place)) {
+          continue;
+        }
+        judgements.addAll(slot.judgements);
+      }
+    }
+    return RunJudgements(judgements: judgements);
+  }
+
+  /// Whether the slot [slot] at [position] is drawn through the number
+  /// field: a position that holds one cell that takes values, and a slot
+  /// with a place to save it, or a part that only shows what is stored (a
+  /// closed run, a record: decision D65 (h)).
+  bool _drawsField(RunPosition position, RunValueSlot slot) =>
+      _takesValues(position) && (slot.target != null || _part.readOnly);
+
+  /// One cell of the line of [position], in [column].
+  Widget _tableCell(
+    BuildContext context,
+    RunPosition position,
+    RunWorksheetColumn column,
+    RunWorksheetCell cell, {
+    bool alignEnd = true,
+  }) {
     final texts = AppLocalizations.of(context);
     final name = texts.worksheetCellName(position.position);
-    final label = texts.worksheetFieldLabel(name, _label(context, column));
+    final label = texts.worksheetFieldLabel(
+      name,
+      WorksheetPart.columnLabel(context, _part, column),
+    );
     final style = Theme.of(context).textTheme.bodyLarge;
     // An empty cell draws no text at all (nothing that could read as a 0),
     // and says to a screen reader that it is empty.
@@ -290,7 +662,7 @@ class _WorksheetPartState extends State<WorksheetPart> {
         : Text(
             text,
             key: key,
-            textAlign: TextAlign.end,
+            textAlign: alignEnd ? TextAlign.end : TextAlign.start,
             style: style,
             semanticsLabel: semantics,
           );
@@ -301,18 +673,33 @@ class _WorksheetPartState extends State<WorksheetPart> {
         // record has none, and its typed readings are shown (decision D65
         // (h)). A run that takes input draws no field where nothing can be
         // saved.
-        if (!_takesValues(position) ||
-            (slot.target == null && !_part.readOnly)) {
+        if (!_drawsField(position, slot)) {
           return said('', texts.worksheetNoField(label));
         }
-        return _part.numberField(
+        final input = !(_part.readOnly || !atThisRow);
+        final field = _part.numberField(
           context,
           RunNumberFieldRequest(
             slot: slot,
             spec: column.spec,
             label: label,
-            readOnly: _part.readOnly || !atThisRow,
+            readOnly: !input,
+            form: RunNumberFieldForm.bare,
           ),
+        );
+        if (!input) return field;
+        final place = '${position.position}:${column.columnId}';
+        return Focus(
+          canRequestFocus: false,
+          skipTraversal: true,
+          onFocusChange: (focused) => setState(() {
+            if (focused) {
+              _focused.add(place);
+            } else {
+              _focused.remove(place);
+            }
+          }),
+          child: field,
         );
       case RunWorksheetComputed(:final computation):
         return switch (computation) {
@@ -360,7 +747,7 @@ class _WorksheetPartState extends State<WorksheetPart> {
     RunNoCellAtPosition() || RunCellsAtPosition() => false,
   };
 
-  /// The lines under the table, in order: each position that takes no
+  /// The lines under the worksheet, in order: each position that takes no
   /// value, then each computation not done (ONE line per column and
   /// question; one per column, cell and reason).
   List<String> _linesUnder(AppLocalizations texts) {
@@ -382,7 +769,7 @@ class _WorksheetPartState extends State<WorksheetPart> {
     }
     final questions = <(String, String)>{};
     for (final (i, column) in _sheet.columns.indexed) {
-      final label = _label(context, column);
+      final label = WorksheetPart.columnLabel(context, _part, column);
       for (final line in _sheet.lines) {
         if (i >= line.cells.length) continue;
         final cell = line.cells[i];

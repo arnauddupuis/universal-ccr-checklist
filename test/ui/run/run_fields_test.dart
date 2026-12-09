@@ -39,8 +39,17 @@ String _numberCall(
   RunUnit unit,
 ) => 'saveNumber(41, $step, $key, $subject, $number, $typed, $unit)';
 
-/// The field labelled [label] (its label is drawn in it).
-Finder _field(String label) => find.widgetWithText(TextField, label).first;
+/// The field labelled [label]: its label is drawn in it, or above it for
+/// a field of the worksheet (decision D72 (b)).
+Finder _field(String label) => find
+    .descendant(
+      of: find.ancestor(
+        of: find.text(label),
+        matching: find.byType(RunNumberField),
+      ),
+      matching: find.byType(TextField),
+    )
+    .first;
 
 /// The text field of the number field of the value [valueKey], at the
 /// position [cell] for a value per cell.
@@ -631,10 +640,14 @@ void main() {
         findsNothing,
       );
       expect(find.text('Fixture text of the worksheet'), findsNWidgets(2));
+      // Its label drawn above it, never inside it (decision D72 (b)).
       expect(
-        find.widgetWithText(
-          TextField,
-          _en.runCellValue('1', 'Fixture typed two'),
+        find.descendant(
+          of: find.ancestor(
+            of: find.text(_en.runCellValue('1', 'Fixture typed two')),
+            matching: find.byType(RunNumberField),
+          ),
+          matching: find.byType(TextField),
         ),
         findsOneWidget,
       );

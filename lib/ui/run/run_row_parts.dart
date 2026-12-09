@@ -165,11 +165,29 @@ abstract interface class RunRowWrites {
 /// change through the run screen's queue (`RunsRepository.saveNumber`: a
 /// number, or the text while it is not one, decision D61 (b)), keeps what
 /// is typed when a save fails and says so, and draws every judgement of the
-/// slot under it (decision D61 (f)).
+/// slot under it (decision D61 (f)); in the bare form that a part may ask
+/// for ([RunNumberFieldForm.bare], decision D72 (b)), the part draws those
+/// judgements itself, from the same slot.
 typedef RunNumberFieldBuilder = Widget Function(
   BuildContext context,
   RunNumberFieldRequest request,
 );
+
+/// How the number field is drawn for a part (decision D72 (b)).
+enum RunNumberFieldForm {
+  /// As every field of the run screen: its label inside it; under it, what
+  /// it says and every judgement of its slot; read only, "label: value",
+  /// with "nothing entered" when nothing is stored.
+  labelled,
+
+  /// For a part that names the field itself and draws the judgements of its
+  /// slot itself (the worksheet drawn cell by cell on a phone): NO label
+  /// inside the field and NO judgement under it; read only, the value with
+  /// its unit alone, and nothing drawn when nothing is stored. A screen
+  /// reader hears exactly what it hears for [labelled]: the step, the cell
+  /// and the column, the value or "nothing entered".
+  bare,
+}
 
 /// What a part asks of the number field.
 @immutable
@@ -180,6 +198,7 @@ final class RunNumberFieldRequest {
     required this.spec,
     required this.label,
     required this.readOnly,
+    this.form = RunNumberFieldForm.labelled,
   });
 
   /// The slot: what it saves to ([RunValueSlot.target]; no field when it is
@@ -195,4 +214,8 @@ final class RunNumberFieldRequest {
 
   /// Shows what is stored, with no input.
   final bool readOnly;
+
+  /// How it is drawn: [RunNumberFieldForm.labelled] unless the part asks
+  /// for [RunNumberFieldForm.bare].
+  final RunNumberFieldForm form;
 }

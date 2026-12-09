@@ -111,11 +111,13 @@ TextStyle? runTextStyle(BuildContext context) {
 }
 
 /// The decoration of a field of the run screen: its label drawn as a
-/// widget, so that it wraps (decision D56 (g)), in the colour of the text;
-/// its unit after it; at least the height of a target of the run screen.
+/// widget, so that it wraps (decision D56 (g)), in the colour of the text,
+/// or no label at all for a field that its part names beside it (decision
+/// D72 (b)); its unit after it; at least the height of a target of the run
+/// screen.
 InputDecoration runFieldDecoration(
   BuildContext context, {
-  required String label,
+  required String? label,
   String? unit,
   Widget? error,
 }) {
@@ -124,7 +126,9 @@ InputDecoration runFieldDecoration(
       .extension<FieldSizes>()!
       .runScreenTouchTarget;
   return InputDecoration(
-    label: ExcludeSemantics(child: Text(label, style: style)),
+    label: label == null
+        ? null
+        : ExcludeSemantics(child: Text(label, style: style)),
     // An icon at the end, not `suffix`: a suffix is drawn only once the
     // field has the focus or a text, and the unit must be read before
     // anything is typed (map of M5, C.2, item 2).
@@ -162,7 +166,13 @@ InputDecoration runFieldDecoration(
 ///   "missing" only where the view says that it stops a completion
 ///   ([RunValueSlot.blocksCompletion]); and every judgement placed on its
 ///   slot ([RunValueSlot.judgements]), shown once the field loses the
-///   focus, so that no warning shows for a number half typed (rule R3.18).
+///   focus, so that no warning shows for a number half typed (rule R3.18);
+/// - [bare] (a part that names the field and draws the judgements of its
+///   slot itself, decision D72 (b)): no label inside the field and no
+///   judgement under it; read only, the value with its unit alone, nothing
+///   drawn when nothing is stored. What a screen reader hears is the same;
+/// - [labelAbove] (the worksheet of the run screen when no part draws it):
+///   its label drawn above the field, never inside it (decision D72 (b)).
 class RunNumberField extends StatefulWidget {
   /// The field of [slot], typed as [spec].
   const RunNumberField({
@@ -173,6 +183,8 @@ class RunNumberField extends StatefulWidget {
     required this.spokenName,
     required this.readOnly,
     required this.save,
+    this.bare = false,
+    this.labelAbove = false,
   });
 
   /// What is stored, what is judged.
@@ -194,6 +206,13 @@ class RunNumberField extends StatefulWidget {
   /// Saves a number (with no text), a text that is not a number yet (with
   /// no number), or nothing.
   final RunFieldSave<(ExactDecimal?, String?)> save;
+
+  /// Drawn with no label inside it and no judgement under it, for a part
+  /// that draws them (`RunNumberFieldForm.bare`).
+  final bool bare;
+
+  /// Its label drawn above the field, not inside it.
+  final bool labelAbove;
 
   /// Whether the field refuses a minus sign: a millivolt field (decision
   /// D61 (c)).
@@ -378,22 +397,42 @@ class _RunNumberFieldState extends State<RunNumberField> {
       // Kept as typed, with no unit: no unit was chosen when it was typed.
       final unit = settingNotChosen ? null : unitText(texts, widget.spec.unit);
       final stored = _stored();
-      final value = stored.isEmpty
-          ? texts.runNoValue
+      final shown = stored.isEmpty
+          ? ''
           : (unit == null ? stored : texts.runNumberWithUnit(stored, unit));
+      final value = stored.isEmpty ? texts.runNoValue : shown;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          MergeSemantics(
-            child: Text(
-              labelledValue(texts, widget.label, value),
+          if (widget.bare && shown.isEmpty)
+            // Nothing drawn when nothing is stored (decision D72 (b)): no
+            // text that could read as a value; a screen reader hears the
+            // label and "nothing entered", as in the labelled form.
+            Semantics(
+              key: const Key('runNumberFieldEmpty'),
+              label: labelledValue(texts, widget.label, value),
+              child: const SizedBox(width: double.infinity),
+            )
+          else if (widget.bare)
+            // The value alone, with its unit; a screen reader hears the
+            // label and the value, as in the labelled form.
+            Text(
+              shown,
+              key: const Key('runNumberFieldValue'),
               style: style,
+              semanticsLabel: labelledValue(texts, widget.label, value),
+            )
+          else
+            MergeSemantics(
+              child: Text(
+                labelledValue(texts, widget.label, value),
+                style: style,
+              ),
             ),
-          ),
           if (slot.entry case RunEntryTyping(:final text))
             RunMessage(_notANumberText(texts, text)),
-          RunJudgements(judgements: slot.judgements),
+          if (!widget.bare) RunJudgements(judgements: slot.judgements),
         ],
       );
     }
@@ -412,6 +451,13 @@ class _RunNumberFieldState extends State<RunNumberField> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
+        if (widget.labelAbove && !widget.bare)
+          ExcludeSemantics(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Text(widget.label, style: style),
+            ),
+          ),
         DateFieldMessage.neutralTheme(
           context,
           child: DateFieldMessage.readWithField(
@@ -439,7 +485,7 @@ class _RunNumberFieldState extends State<RunNumberField> {
               style: style,
               decoration: runFieldDecoration(
                 context,
-                label: widget.label,
+                label: widget.bare || widget.labelAbove ? null : widget.label,
                 // A unit not decided is a sentence: under the field, where
                 // it wraps, not beside it, where it would leave no room to
                 // type.
@@ -462,7 +508,8 @@ class _RunNumberFieldState extends State<RunNumberField> {
         ),
         for (final message in messages)
           ExcludeSemantics(child: RunMessage(message)),
-        if (!focused) RunJudgements(judgements: slot.judgements),
+        if (!focused && !widget.bare)
+          RunJudgements(judgements: slot.judgements),
       ],
     );
   }

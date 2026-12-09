@@ -86,6 +86,7 @@ final class RunRowsContext {
         null => request.label,
       },
       readOnly: readOnly || request.readOnly,
+      bare: request.form == RunNumberFieldForm.bare,
       save: (value) => _saveNumber(row.key, request.slot, request.spec, value),
     ),
     readOnly: readOnly,
@@ -1138,6 +1139,9 @@ class RunTimerFallback extends StatelessWidget {
 /// them: a number as it is shown, nothing while a reading is missing (never
 /// 0), a dash when the computation is not done, with ONE line under the
 /// table for each reason; then the application texts of the worksheet.
+/// Every field and every line takes the whole width of the list, one under
+/// the other, each field named ABOVE it, never inside it: on a phone, no
+/// column narrows a field or a box (decision D72 (b)).
 class RunWorksheetFallback extends StatelessWidget {
   /// The worksheet [sheet] at [row].
   const RunWorksheetFallback({
@@ -1223,6 +1227,9 @@ class RunWorksheetFallback extends StatelessWidget {
                       label: label,
                       spokenName: spoken,
                       readOnly: rows.readOnly,
+                      // Named above the field, never inside it (decision
+                      // D72 (b)).
+                      labelAbove: true,
                       save: (v) =>
                           rows._saveNumber(row.key, slot, column.spec, v),
                     ),

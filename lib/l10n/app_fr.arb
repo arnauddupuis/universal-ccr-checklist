@@ -1420,6 +1420,10 @@
   "@worksheetCellTakesNoValue": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
+  "worksheetColumnHeading": "{column} :",
+  "@worksheetColumnHeading": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
   "cellTypeLabel": "Type de cellule",
   "@cellTypeLabel": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."

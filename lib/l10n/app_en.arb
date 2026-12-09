@@ -2064,6 +2064,15 @@
       }
     }
   },
+  "worksheetColumnHeading": "{column}:",
+  "@worksheetColumnHeading": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The heading of a column of the worksheet before its value, on a phone where the worksheet is drawn cell by cell (decision D72 (b)): \"MV: 10.5 mV\"; the value is drawn beside it.",
+    "placeholders": {
+      "column": {
+        "type": "String"
+      }
+    }
+  },
   "cellTypeLabel": "Cell type",
   "@cellTypeLabel": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (a). The heading of the choice of the cell type (REQUIREMENTS.md, line 139: \"The rules live in the cell type.\")."
