@@ -30,3 +30,9 @@ You can fix and continue
 - His sentence of point 1 is copied onto the `Arnaud:` line of question Q47 of `docs/content/sidewinder.md`, a question written after the fact to hold it (he said it unasked).
 - Our reading, not his words: "step 25" is row R34 and "step 22" is row R33 (the table above); row R34 moves to right after row R33, before R30.
 - A sentence for REQUIREMENTS.md is proposed to him as W12 of `docs/step-7/questions-for-arnaud.md`; REQUIREMENTS.md does not change before his yes.
+
+## What he was told in the chat, 2026-12-09
+
+- The reading above (step 25 is the breathing hose positive and negative pressure test, step 22 is the mouthpiece and mushroom valve check; the first moves to right after the second, before "Inspect and lube loop o-rings. Install loop to towers"), with "Tell me if I have the wrong two steps."
+- W12, in its first wording (see `docs/step-7/questions-for-arnaud.md`, which now holds a shorter one).
+- That the note R32 of the sheet (the sentence of the KISS checklist "This pre-dive check should be done after your unit has been assembled…") keeps its place and so now comes after the breathing hose test, with "Tell me if you want it moved too." He has not answered these yet.

@@ -213,7 +213,9 @@ Yes to the two, or your words?
 
 **W12. The place of the breathing hose test on the Sidewinder, in REQUIREMENTS.md.** On 2026-12-09, testing the first build, you wrote: "in the sidewinder checklist, step 25 should actually be just after step 22 (mushroom valve check verify gas circulation and breathing hose negative check verify that they are air tight)". The sheet follows (row R34 right after row R33). REQUIREMENTS.md, line 207, says that the KISS order leads and names the steps that are at another place. Proposed, added right after "and the mouthpiece and mushroom valve check, among the assembly steps.":
 
-`The breathing hose positive and negative pressure test comes right after the mouthpiece and mushroom valve check: the first verifies the gas circulation, the second that the hoses are air tight.`
+`On the Sidewinder, the breathing hose positive and negative pressure test comes right after the mouthpiece and mushroom valve check.`
+
+(Reworded on 2026-12-09 after the domain check of the change: the first wording, sent to you in the chat, added ": the first verifies the gas circulation, the second that the hoses are air tight", which made your remark on what each check verifies read as the reason for the order. If you want that remark in REQUIREMENTS.md, say it in your words.)
 
 Yes, or your words?
 
