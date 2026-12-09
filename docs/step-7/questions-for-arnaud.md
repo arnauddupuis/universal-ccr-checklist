@@ -211,6 +211,14 @@ Yes to the two, or your words?
 
 - Arnaud: "No (only galvanic cells)." (chat, 2026-12-07)
 
+**W12. The place of the breathing hose test on the Sidewinder, in REQUIREMENTS.md.** On 2026-12-09, testing the first build, you wrote: "in the sidewinder checklist, step 25 should actually be just after step 22 (mushroom valve check verify gas circulation and breathing hose negative check verify that they are air tight)". The sheet follows (row R34 right after row R33). REQUIREMENTS.md, line 207, says that the KISS order leads and names the steps that are at another place. Proposed, added right after "and the mouthpiece and mushroom valve check, among the assembly steps.":
+
+`The breathing hose positive and negative pressure test comes right after the mouthpiece and mushroom valve check: the first verifies the gas circulation, the second that the hoses are air tight.`
+
+Yes, or your words?
+
+- Arnaud:
+
 ## Part 2: needed soon (milestones M2 and M3)
 
 **R2. Cells created for a past checklist.** Your Sidewinder has cells installed on 2026-10-01 in the application. You type a paper checklist dated 2026-03-15. The application creates cells for that date. Which installation date do they get: the date of the checklist, no date, or a date you type?

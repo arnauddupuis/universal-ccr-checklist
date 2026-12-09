@@ -2,7 +2,7 @@
 
 - Sheet: unit
 - Format: 3
-- Last numbers: L1 S1 R51 V20 Q46 O0 B1 W1 C4 M10 N8
+- Last numbers: L1 S1 R51 V20 Q47 O0 B1 W1 C4 M10 N8
 - Removed: Q33, Q35, V13, N1, N2, V4, R39, R43, R12, V6, V7
 
 ## Sources
@@ -1381,3 +1381,8 @@
   - Quote: MANUAL M7
 - Waits for: F2
 - Arnaud: No (greater than these values)
+
+### Q47
+- About: R34
+- Question: Where does R34 (the breathing hose positive and negative pressure test) go? Written after the fact: Arnaud said it unasked on 2026-12-09, while he tested the first build, whose step 22 is R33 and whose step 25 is R34 (docs/step-7/chat-2026-12-09-sidewinder.md).
+- Arnaud: "in the sidewinder checklist, step 25 should actually be just after step 22 (mushroom valve check verify gas circulation and breathing hose negative check verify that they are air tight)" (chat, 2026-12-09)

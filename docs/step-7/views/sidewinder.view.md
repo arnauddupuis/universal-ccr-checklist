@@ -116,7 +116,7 @@ Questions: Q30, Q40. Arnaud:
 
 None.
 
-## Questions for Arnaud: answered (44)
+## Questions for Arnaud: answered (45)
 
 | Question | About | His answer |
 |---|---|---|
@@ -164,3 +164,4 @@ None.
 | Q44 | R22, R23 | Yes |
 | Q45 | C1 | b (I understand why they say that, it's the safe way of doing it). |
 | Q46 | C1, C3 | No (greater than these values) |
+| Q47 | R34 | "in the sidewinder checklist, step 25 should actually be just after step 22 (mushroom valve check verify gas circulation and breathing hose negative check verify that they are air tight)" (chat, 2026-12-09) |
