@@ -219,6 +219,9 @@ Future<(RunsFixture, _Counting, int, FakeTimerAlerts)> _run(
   if (answer != null) await tester.runAsync(() => answer(fx, id));
   addTearDown(() async {
     await tester.pumpWidget(const SizedBox.shrink());
+    // The reads that the screens taken off had asked end before the
+    // database closes ("This database has already been closed" otherwise).
+    await _settle(tester);
     await tester.runAsync(fx.store.close);
   });
   final runs = _Counting(fx);
