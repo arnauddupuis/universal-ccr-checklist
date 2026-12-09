@@ -19,7 +19,6 @@ import 'package:universal_ccr_checklist/data/format/format_model.dart';
 import 'package:universal_ccr_checklist/data/repositories/runs_repository.dart';
 import 'package:universal_ccr_checklist/ui/run_closing/confirmation_screen.dart';
 
-import '../../support/fake_runs_repository.dart';
 import 'closing_fixtures.dart';
 
 /// FIELD-36, the sentence that the section is about.
