@@ -126,9 +126,12 @@ class _AboutList extends StatelessWidget {
             style: theme.textTheme.titleLarge,
           ),
         ),
-        const SizedBox(height: 4),
+        // The space between two lines is the padding of a line, never a
+        // child of its own: a child of the list is a node that a screen
+        // reader stops on, and a spacer would be one with nothing to say.
         _Line(
           key: const Key('aboutKind'),
+          top: 4,
           text: switch (about.kind.valueOrNull) {
             ListKind.checklist => texts.homeKindChecklist,
             ListKind.reminder => texts.homeKindReminder,
@@ -140,9 +143,9 @@ class _AboutList extends StatelessWidget {
             key: Key('aboutDraftNotice'),
             margin: EdgeInsets.only(top: 8, bottom: 8),
           ),
-        const SizedBox(height: 8),
         _Line(
           key: const Key('aboutVersion'),
+          top: 8,
           // Our own version, written as a plain number: never grouped by
           // the language of the phone.
           text: texts.aboutVersion('${about.version}'),
@@ -172,16 +175,21 @@ class _AboutList extends StatelessWidget {
   }
 }
 
-/// One line of the tab: a node of its own, read once.
+/// One line of the tab: a node of its own, read once, [top] under the line
+/// before it.
 class _Line extends StatelessWidget {
-  const _Line({super.key, required this.text});
+  const _Line({super.key, required this.text, this.top = 0});
 
   final String text;
+  final double top;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    container: true,
-    child: Text(text, style: Theme.of(context).textTheme.bodyLarge),
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.only(top: top),
+    child: Semantics(
+      container: true,
+      child: Text(text, style: Theme.of(context).textTheme.bodyLarge),
+    ),
   );
 }
 

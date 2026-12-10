@@ -107,6 +107,26 @@ List<SemanticsNode> _nodes(WidgetTester tester) {
   return all;
 }
 
+/// Whether [node], or a node under it, gives a screen reader something to
+/// say.
+bool _saysSomething(SemanticsNode node) {
+  final data = node.getSemanticsData();
+  if ([
+    data.label,
+    data.value,
+    data.hint,
+    data.tooltip,
+  ].any((t) => t.isNotEmpty)) {
+    return true;
+  }
+  var found = false;
+  node.visitChildren((child) {
+    found = _saysSomething(child);
+    return !found;
+  });
+  return found;
+}
+
 /// The tab of the list [definitionId] of [inventedCatalogue], with the
 /// version [version] (INVENTED), to tell the lists apart.
 ListAbout _numbered(int definitionId, int version) {
@@ -327,8 +347,10 @@ void main() {
   testWidgets('$_pre22b $_pre23 What a screen reader hears: the title of the '
       'screen and the title of the list as headings, the kind, the draft '
       'notice, the version, the heading of the documents, then each '
-      'document with its revision as ONE line; each line once; nothing on '
-      'the tab can be touched but the way back', (tester) async {
+      'document with its revision as ONE line; each line once; no empty '
+      'node; nothing on the tab can be touched but the way back', (
+    tester,
+  ) async {
     final semantics = tester.ensureSemantics();
     await _start(tester, inventedAboutCatalogue());
     await openAboutOf(tester, 1);
@@ -376,6 +398,21 @@ void main() {
       '${_en.aboutDocumentNotDecided}\n${_en.aboutRevisionNotDecided}',
     ];
     final nodes = _nodes(tester);
+    // No empty node: every node of the screen, in the order of the
+    // traversal, says something (a label, a value, a hint or a tooltip) or
+    // holds a node that does; a space between two lines is never a node of
+    // its own that a screen reader stops on with nothing to say.
+    expect(
+      [
+        for (final n in nodes)
+          if (!_saysSomething(n)) '#${n.id} at ${n.rect} in ${n.parent?.id}',
+      ],
+      isEmpty,
+      reason: [
+        for (final n in nodes)
+          '#${n.id} "${n.label}" ${n.rect} (in ${n.parent?.id})',
+      ].join('; '),
+    );
     final labels = [for (final n in nodes) n.label];
     // Each line is the label of one node, once, and the lines come in the
     // order of the screen.
