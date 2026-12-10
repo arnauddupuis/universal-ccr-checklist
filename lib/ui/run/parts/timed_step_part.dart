@@ -37,9 +37,11 @@ import 'part_texts.dart';
 /// - always, the duration and its kind, in words, from the timer of the
 ///   view; a timer whose duration is not decided or that the model does not
 ///   support says so, with its question, and offers no button;
-/// - before a start, "Start timer"; while it runs, the time left (rounded up
-///   by the model: never 0 while time remains) and a bar that fills, with no
-///   flashing, and "Stop"; at its end, what the model says: a maximum stops
+/// - before a start, "Start timer"; while it runs, "Stop", then the time
+///   left (rounded up by the model: never 0 while time remains) and a bar
+///   that fills, with no flashing; the buttons always come first, under the
+///   duration, so that they keep their place when the timer starts, stops or
+///   ends (decision D93 (4)); at its end, what the model says: a maximum stops
 ///   by itself, a duration with "keep going" offers it ONLY once its end is
 ///   recorded; "Run again" after an end or a stop (it overwrites, and resets
 ///   "keep going"); the time held as recorded;
@@ -631,6 +633,14 @@ class _TimedStepPartState extends State<TimedStepPart>
       child: Text(text, key: const Key('timerStatus'), style: body),
     );
 
+    // The buttons come FIRST, right under the lines that do not change with
+    // the timer (its duration, its default, the question of "keep going"),
+    // and the lines that change (the time left and its bar, the end, the
+    // time held) come under them: the button of the timer keeps its place
+    // when the timer starts, stops or ends, so that a second touch at the
+    // same place lands on the button that took the place of the first
+    // (decision D93 (4); D88 (d): "Run again" had become "Stop" 39 px lower,
+    // the time left being taller than the line it replaces).
     switch (phase) {
       case TimerReady():
         return [
@@ -640,6 +650,7 @@ class _TimedStepPartState extends State<TimedStepPart>
         final left = phase.shownRemaining;
         final fraction = elapsed.inMicroseconds / timer.length.inMicroseconds;
         return [
+          buttons([stop]),
           Text(
             texts.timerLeft(clockText(left)),
             key: const Key('timerStatus'),
@@ -654,16 +665,15 @@ class _TimedStepPartState extends State<TimedStepPart>
           ),
           if (clockMovedBack)
             NoticeBox(text: texts.timerClockMovedBack, margin: EdgeInsets.zero),
-          buttons([stop]),
         ];
       case TimerKeepingGoing():
         return [
+          buttons([stop]),
           Text(
             texts.timerKeepingGoing(clockText(phase.shownElapsed)),
             key: const Key('timerStatus'),
             style: big,
           ),
-          buttons([stop]),
         ];
       case TimerReached(:final recorded):
         // "Keep going" only once the end is recorded: never while the write
@@ -672,7 +682,6 @@ class _TimedStepPartState extends State<TimedStepPart>
             ? chooseKeepGoing(timer, _record, widget.now())
             : null;
         return [
-          status(texts.timerReached(clockText(timer.length)), live: true),
           if (recorded)
             buttons([
               if (choice != null)
@@ -689,15 +698,21 @@ class _TimedStepPartState extends State<TimedStepPart>
           else if (_endFailedFor != null &&
               _endFailedFor == _record.startedAt &&
               !_writing)
+            buttons([again])
+          // The end is being written: the button shows it and takes no
+          // touch, in its place, so that the line of the end does not move
+          // up for that moment and back down when it is written.
+          else if (_writing)
             buttons([again]),
+          status(texts.timerReached(clockText(timer.length)), live: true),
         ];
       case TimerStopped(:final held):
         return [
+          buttons([again]),
           status(
             texts.timerHeldOf(clockText(wholeSecondsDown(held)), durationText),
             live: true,
           ),
-          buttons([again]),
         ];
     }
   }
