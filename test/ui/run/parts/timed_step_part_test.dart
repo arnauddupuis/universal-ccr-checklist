@@ -590,10 +590,18 @@ void main() {
         await row.playBack(tester);
         await row.advance(tester, row.timer.length);
         await row.playBack(tester);
-        // Past the wait after "Keep going" replaced "Stop" (decision D95
-        // (a)); then the clock set back to the very end, which ends the
-        // wait after "Stop" replaced "Keep going": the stop is exactly at
-        // the end.
+        // Since decision D95 (a) this state is reached ONLY by a clock that
+        // moves back, never by touches alone: "Keep going" is drawn at the
+        // end or later, and the "Stop" that replaces it takes a press only
+        // one second after it is drawn, so a stop by touches on a clock
+        // that only moves on is always a second or more past the end.
+        // Here: past the wait after "Keep going" replaced "Stop"; then the
+        // clock set back to the very end, which ends the wait after "Stop"
+        // replaced "Keep going" (a clock moved back ends the wait): the
+        // stop is exactly at the end. The test still proves what such a
+        // stop saves (the duration) and forgets (the choice of keeping
+        // going), whatever brings it (review of round K11, "Should be
+        // corrected" 3).
         await row.advance(tester, TimedStepPart.noPressAfterChange);
         await row.tap(tester, 'timerKeepGoing');
         expect(row.keepGoing.of(id), isNotNull);
