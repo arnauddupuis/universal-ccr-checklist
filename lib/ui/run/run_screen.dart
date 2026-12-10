@@ -390,7 +390,8 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
   /// scroll back; what it cannot give back is NOT kept as a band: the list
   /// is then at its top, its first row right under the progress, as when
   /// no offer was made (decision D88 (b), round K10 (a): an empty band
-  /// there reads as a broken screen, and the diver's finger was on the box, not on a row).
+  /// there reads as a broken screen, and the diver's finger was on the box,
+  /// not on a row).
   void _giveBackTheRoomOfTheOffer() {
     final height = _redoBox.currentContext?.size?.height;
     if (height == null || !_scroll.hasClients) return;
