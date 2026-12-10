@@ -24,8 +24,8 @@
 //
 // TEST FIXTURES, INVENTED: the instants of the clock, the times past a start
 // or an end (a third of the duration, three seconds of a slow write, five
-// seconds in the background), and what real_sidewinder_reads.dart names as
-// invented.
+// seconds in the background), the failure of the write of an end, and what
+// real_sidewinder_reads.dart names as invented.
 import 'dart:async';
 
 import 'package:flutter/semantics.dart';
@@ -158,13 +158,48 @@ final class _Screen {
   }
 }
 
+/// TEST FIXTURE: [base] with its row [key] as [from] reads it; every other
+/// field and row is [base]'s.
+RunView _withRowOf(RunView base, RunView from, String key) {
+  final row = rowOf(from, key);
+  final mixed = RunView(
+    head: base.head,
+    diverName: base.diverName,
+    location: base.location,
+    buddy: base.buddy,
+    notes: base.notes,
+    unitCellCount: base.unitCellCount,
+    appTextsLanguage: base.appTextsLanguage,
+    headers: base.headers,
+    sections: [
+      for (final s in base.sections)
+        RunSectionView(
+          id: s.id,
+          title: s.title,
+          rows: [for (final r in s.rows) r.key == key ? row : r],
+        ),
+    ],
+    unplaced: base.unplaced,
+    blockers: base.blockers,
+    skippedAtCompletion: base.skippedAtCompletion,
+    positiveChecks: base.positiveChecks,
+  );
+  expect(rowOf(mixed, key), same(row), reason: 'the row $key is replaced');
+  return mixed;
+}
+
 /// Opens the run screen on [state] of the shipped list, the timer of [key]
-/// in view, text at [scale].
+/// in view, text at [scale]. With [onlyThisRunning], the run is the one of
+/// [RealRunState.ready] with the row [key] of [RealRunState.running]: its
+/// timer started a second before the clock of the screen, the others never
+/// run (the fake keeps no write, so a start pressed on it is drawn only
+/// until a write fails).
 Future<_Screen> _open(
   WidgetTester tester,
   String key, {
   double scale = 1,
   RealRunState state = RealRunState.ready,
+  bool onlyThisRunning = false,
 }) async {
   tester.view.physicalSize = _phone;
   tester.view.devicePixelRatio = 1;
@@ -174,7 +209,16 @@ Future<_Screen> _open(
   tester.platformDispatcher.textScaleFactorTestValue = scale;
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   final reads = await realSidewinderReads(tester);
-  final view = changedAt(reads[state]!, screenCaseNow());
+  final read = onlyThisRunning
+      ? RunOpened(
+          _withRowOf(
+            (reads[RealRunState.ready]! as RunOpened).view,
+            (reads[RealRunState.running]! as RunOpened).view,
+            key,
+          ),
+        )
+      : reads[state]!;
+  final view = changedAt(read, screenCaseNow());
   final timer = rowOf(view, key).timed!.timer as TimedRow;
   final runs = FakeRunsRepository()..runs[fixtureRunId] = RunOpened(view);
   final alerts = await startClosing(tester, runs);
@@ -521,6 +565,49 @@ void main() {
       s.runs.holdWrites!.complete();
       s.runs.holdWrites = null;
       await s.frames();
+    });
+
+    testWidgets('$_field45 Decision D97 (b) (review of round K11, "Should be '
+        'corrected" 2), the timer of $key: the write of its END fails; "Run '
+        'again" takes the place of "Stop", drawn as usual; a press at that '
+        'place within the second writes nothing, asks no alert and changes '
+        'nothing drawn; the same press after the second starts the test '
+        'again', (tester) async {
+      // The timer of the row running as the real repository reads it: the
+      // fake keeps no write, so a start pressed here would be drawn only
+      // until the write of the end fails, then as the view's "not run".
+      final s = await _open(tester, key, onlyThisRunning: true);
+      expect(s.firstKey, const Key('timerStop'));
+      await s.advance(_wait);
+      // INVENTED: the save of the end fails.
+      s.runs.failures[FakeRunWrite.saveTimer] = StateError(
+        'INVENTED: the write of the end fails',
+      );
+      await s.advance(s.timer.length);
+      expect(s.saves, hasLength(1), reason: 'the end, asked once');
+      expect(s.saves.last, contains(key));
+      expect(s.saves.last, isNot(endsWith(', null)')), reason: 'the end');
+      final endSave = s.saves.last;
+      expect(_inPart(key, 'timerWriteFailed'), findsOneWidget);
+      expect(s.firstKey, const Key('timerRunAgain'));
+      s.atPlace('Run again, after a failed end');
+      expect(
+        tester.widget<ButtonStyleButton>(s.first).onPressed,
+        isNotNull,
+        reason: 'drawn as usual during the wait (decision D95 (a))',
+      );
+      // The failure clears: what a press does is then kept.
+      s.runs.failures.remove(FakeRunWrite.saveTimer);
+      final before = s.state;
+      await s.pressFirst();
+      s.unchanged(before, 'Stop to Run again after a failed end');
+      expect(s.saves.last, endSave);
+      await s.advance(_wait);
+      await s.pressFirst();
+      expect(s.saves, hasLength(2));
+      expect(s.saves.last, contains(key));
+      expect(s.saves.last, endsWith(', null)'), reason: 'a new run');
+      expect(s.firstKey, const Key('timerStop'));
     });
   }
 }
