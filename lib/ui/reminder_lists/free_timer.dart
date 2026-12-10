@@ -23,6 +23,14 @@ import '../../theme/field_sizes.dart';
 /// shows back to zero (decision D93, G2 (2); review of wave 2, task E,
 /// "Should" 5). The empty space keeps what is under the timer where it was.
 ///
+/// From the first "Stop" on, the line of "Reset" keeps its height, empty
+/// (nothing drawn, no touch taken, nothing heard) when there is nothing to
+/// reset, the same way the place of "Stop" is kept: nothing under the timer
+/// moves at a "Reset", nor at the next "Start" and "Stop", so that a double
+/// touch on "Reset" never lands on what was under it ("Done" on the screen
+/// after a completion; decision D95 (b); review of task G2, S1). Before the
+/// first "Stop" the line takes no room.
+///
 /// It lives in this widget only: it is gone when the screen is left, and it
 /// writes nothing. The time shown is always the clock ([now], the clock the
 /// screens use) minus the instant of "Start", never a count of ticks (rule
@@ -59,6 +67,10 @@ class _FreeTimerState extends State<FreeTimer> with WidgetsBindingObserver {
 
   /// The time at "Stop"; null while it runs or before a start.
   Duration? _stopped;
+
+  /// "Reset" was shown once: its line keeps its room from then on
+  /// (decision D95 (b)).
+  bool _resetShown = false;
 
   /// Draws the time again while it runs and is drawn.
   Timer? _ticker;
@@ -140,7 +152,10 @@ class _FreeTimerState extends State<FreeTimer> with WidgetsBindingObserver {
   void _stop() {
     final start = _startedAt;
     if (start == null) return;
-    setState(() => _stopped = _since(start));
+    setState(() {
+      _stopped = _since(start);
+      _resetShown = true;
+    });
     _follow();
   }
 
@@ -194,6 +209,12 @@ class _FreeTimerState extends State<FreeTimer> with WidgetsBindingObserver {
       ),
     };
     final stopped = start != null && _stopped != null;
+    OutlinedButton reset({required bool hidden}) => OutlinedButton(
+      key: hidden ? null : const Key('freeTimerReset'),
+      style: style,
+      onPressed: hidden ? null : _reset,
+      child: Text(texts.reminderListTimerReset),
+    );
     return Padding(
       key: const Key('freeTimer'),
       padding: EdgeInsets.fromLTRB(widget.inset, 16, widget.inset, 8),
@@ -229,16 +250,20 @@ class _FreeTimerState extends State<FreeTimer> with WidgetsBindingObserver {
           ),
           SizedBox(height: sizes.touchTargetSpacing),
           Align(alignment: AlignmentDirectional.centerStart, child: place),
-          if (stopped) ...[
+          if (stopped || _resetShown) ...[
             SizedBox(height: sizes.touchTargetSpacing),
             Align(
               alignment: AlignmentDirectional.centerEnd,
-              child: OutlinedButton(
-                key: const Key('freeTimerReset'),
-                style: style,
-                onPressed: _reset,
-                child: Text(texts.reminderListTimerReset),
-              ),
+              child: stopped
+                  ? reset(hidden: false)
+                  // Nothing to reset since "Reset" was shown: its line keeps
+                  // its room, empty, as the place of "Stop" does (decision
+                  // D95 (b)); the button in the stack only gives the size.
+                  : IndexedStack(
+                      key: const Key('freeTimerResetPlace'),
+                      index: 1,
+                      children: [reset(hidden: true), const SizedBox.shrink()],
+                    ),
             ),
           ],
         ],

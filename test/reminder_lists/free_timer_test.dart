@@ -7,14 +7,22 @@ import 'dart:async';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:universal_ccr_checklist/data/repositories/runs_repository.dart';
 import 'package:universal_ccr_checklist/l10n/app_localizations.dart';
 import 'package:universal_ccr_checklist/theme/field_sizes.dart';
 import 'package:universal_ccr_checklist/ui/home/home_screen.dart';
 import 'package:universal_ccr_checklist/ui/reminder_lists/free_timer.dart';
 import 'package:universal_ccr_checklist/ui/reminder_lists/reminder_list_screen.dart';
+import 'package:universal_ccr_checklist/ui/run_closing/closing_texts.dart'
+    show closingRunsOf;
+import 'package:universal_ccr_checklist/ui/run_closing/completed_screen.dart';
+import 'package:universal_ccr_checklist/ui/units/unit_screen.dart';
 
 import '../support/app_fixtures.dart';
-import '../support/units_fixtures.dart' show RecordingUnits;
+import '../support/fake_runs_repository.dart';
+import '../support/units_fixtures.dart'
+    show RecordingUnits, fixtureFullUnitDetail, fixtureUnitModels;
+import '../ui/run/run_fixtures.dart' show fixtureRunId, sidewinderShapedView;
 import 'reminder_list_views.dart';
 
 /// FIELD-54, REQUIREMENTS.md line 100.
@@ -78,6 +86,54 @@ Future<void> _open(
   await tester.pumpAndSettle();
 }
 
+/// Starts the application and opens the screen after the completion of the
+/// INVENTED completed run of run_fixtures.dart, which [inventedReminderList]
+/// follows, on a surface of [size], its timer on [clock].
+Future<void> _openCompleted(
+  WidgetTester tester,
+  _Clock clock, {
+  required Size size,
+  double textScale = 1,
+}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  tester.platformDispatcher.textScaleFactorTestValue = textScale;
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  await startApp(
+    tester,
+    storeWithDisclaimerSkipped(),
+    clock: clock.call,
+    data: FixedApplicationData(
+      catalogue: FixedCatalogue(
+        fixtureUnitModels(),
+        remindersAfter: {
+          fixtureRunId: [inventedReminderList()],
+        },
+      ),
+      units: RecordingUnits()..units = {_unit: fixtureFullUnitDetail()},
+      runs: FakeRunsRepository()
+        ..runs[fixtureRunId] = RunOpened(
+          sidewinderShapedView(state: RunState.completed),
+        ),
+    ),
+  );
+  // The screen of the route, with the clock of the test for its timer.
+  unawaited(
+    Navigator.of(tester.element(find.byType(HomeScreen))).push<void>(
+      MaterialPageRoute<void>(
+        builder: (context) => RunCompletedScreen(
+          runId: fixtureRunId,
+          runs: closingRunsOf(context),
+          now: clock.call,
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  expect(find.byType(FreeTimer), findsOneWidget);
+}
+
 /// What the timer shows.
 String _shown(WidgetTester tester) =>
     tester.widget<Text>(find.byKey(const Key('freeTimerElapsed'))).data!;
@@ -87,6 +143,13 @@ Future<void> _touch(WidgetTester tester, Key key) async {
   // (2)): brought into view first.
   await tester.ensureVisible(find.byKey(key));
   await tester.pump();
+  await tester.tap(find.byKey(key));
+  await tester.pump();
+}
+
+/// Touches [key] where it is, with no scroll (decision D95 (b): what is
+/// measured is that nothing moves).
+Future<void> _press(WidgetTester tester, Key key) async {
   await tester.tap(find.byKey(key));
   await tester.pump();
 }
@@ -364,4 +427,147 @@ void main() {
       expect(_running(created), 0, reason: 'stopped');
     });
   });
+
+  // Decision D95 (b) (review of task G2, S1): after "Reset" everything under
+  // the timer moved up 72 px, and on the screen after a completion that
+  // does not scroll "Done" then covered the lowest 16 px of where "Reset"
+  // was: a double touch on "Reset" could press "Done". From the first
+  // "Stop" on, the line of "Reset" keeps its room.
+  for (final (size, scale) in const [
+    (Size(412, 2400), 1.0),
+    (Size(412, 2400), 2.0),
+    (Size(412, 915), 1.0),
+    (Size(412, 915), 2.0),
+  ]) {
+    final what =
+        '${size.width.round()} x ${size.height.round()}, text at '
+        '${(scale * 100).round()}%';
+    testWidgets('$field54 $what, the screen after a completion (decision D95 '
+        '(b)): "Done", under the timer, stays where it was after the first '
+        '"Stop", after "Reset", after the next "Start" and after the next '
+        '"Stop"; the line of "Reset" keeps its room, empty, nothing in it '
+        'taken or heard', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final clock = _Clock();
+      await _openCompleted(tester, clock, size: size, textScale: scale);
+      final done = find.byKey(const Key('closingDone'));
+      final timer = find.byType(FreeTimer);
+      await _touch(tester, const Key('freeTimerStart'));
+      clock.advance(const Duration(seconds: 37));
+      await _frame(tester);
+      await _touch(tester, const Key('freeTimerStop'));
+      await tester.pumpAndSettle();
+      // "Reset" in view, once: from here on nothing is scrolled.
+      await tester.ensureVisible(find.byKey(const Key('freeTimerReset')));
+      await tester.pumpAndSettle();
+      final doneAt = tester.getRect(done);
+      final timerAt = tester.getRect(timer);
+      final resetAt = tester.getRect(find.byKey(const Key('freeTimerReset')));
+      expect(doneAt.top, greaterThan(resetAt.bottom));
+      void same(String when) {
+        expect(tester.getRect(done), doneAt, reason: 'Done, $when');
+        expect(tester.getRect(timer), timerAt, reason: 'the timer, $when');
+      }
+
+      await _press(tester, const Key('freeTimerReset'));
+      await tester.pumpAndSettle();
+      expect(_shown(tester), en.reminderListTimerElapsed('0:00'));
+      same('after Reset');
+      final room = find.byKey(const Key('freeTimerResetPlace'));
+      expect(tester.getRect(room), resetAt);
+      for (final button in tester.widgetList<ButtonStyleButton>(
+        find.descendant(of: room, matching: find.byType(ButtonStyleButton)),
+      )) {
+        expect(button.onPressed, isNull);
+      }
+      expect(find.text(en.reminderListTimerReset), findsNothing);
+      expect(find.bySemanticsLabel(en.reminderListTimerReset), findsNothing);
+      await _press(tester, const Key('freeTimerStart'));
+      clock.advance(const Duration(seconds: 12));
+      await _frame(tester);
+      same('after the next Start');
+      expect(find.byKey(const Key('freeTimerResetPlace')), findsOneWidget);
+      await _press(tester, const Key('freeTimerStop'));
+      await tester.pumpAndSettle();
+      same('after the next Stop');
+      expect(tester.getRect(find.byKey(const Key('freeTimerReset'))), resetAt);
+      semantics.dispose();
+    });
+
+    testWidgets('$field54 $what, the screen after a completion (decision D95 '
+        '(b)): a double touch on "Reset", at its centre and at the edges of '
+        'its lowest pixels, sets the time to zero and leaves the screen in '
+        'place ("Done" is not pressed)', (tester) async {
+      final clock = _Clock();
+      await _openCompleted(tester, clock, size: size, textScale: scale);
+      await _touch(tester, const Key('freeTimerStart'));
+      clock.advance(const Duration(minutes: 1, seconds: 4));
+      await _frame(tester);
+      await _touch(tester, const Key('freeTimerStop'));
+      await tester.pumpAndSettle();
+      final reset = find.byKey(const Key('freeTimerReset'));
+      await tester.ensureVisible(reset);
+      await tester.pumpAndSettle();
+      final place = tester.getRect(reset);
+      await tester.tapAt(place.center);
+      await tester.pump(const Duration(milliseconds: 80));
+      expect(_shown(tester), en.reminderListTimerElapsed('0:00'));
+      for (final at in [
+        place.center,
+        place.bottomCenter + const Offset(0, -2),
+        place.bottomLeft + const Offset(2, -2),
+        place.bottomRight + const Offset(-2, -2),
+      ]) {
+        await tester.tapAt(at);
+        await tester.pump(const Duration(milliseconds: 80));
+      }
+      await tester.pumpAndSettle();
+      expect(find.byType(RunCompletedScreen), findsOneWidget);
+      expect(find.byType(UnitScreen), findsNothing);
+      expect(_shown(tester), en.reminderListTimerElapsed('0:00'));
+      expect(find.byKey(const Key('freeTimerStart')), findsOneWidget);
+    });
+  }
+
+  for (final scale in const [1.0, 2.0]) {
+    testWidgets('$field54 text at ${(scale * 100).round()}%, the screen of a '
+        'reminder list (decision D95 (b)): the timer keeps its box (nothing '
+        'is under it but its room) after the first "Stop", after "Reset", '
+        'after the next "Start" and the next "Stop"; before the first '
+        '"Stop" the line of "Reset" takes no room', (tester) async {
+      final clock = _Clock();
+      await _open(tester, clock, textScale: scale);
+      final timer = find.byType(FreeTimer);
+      final before = tester.getSize(timer).height;
+      await _touch(tester, const Key('freeTimerStart'));
+      expect(tester.getSize(timer).height, before);
+      expect(find.byKey(const Key('freeTimerResetPlace')), findsNothing);
+      clock.advance(const Duration(seconds: 9));
+      await _frame(tester);
+      await _touch(tester, const Key('freeTimerStop'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('freeTimerReset')));
+      await tester.pumpAndSettle();
+      final stopped = tester.getSize(timer);
+      expect(stopped.height, greaterThan(before));
+      // The scroll view keeps its length: what is above the timer does not
+      // move either when the list is scrolled to its end.
+      final title = find.byKey(const Key('reminderListTitle'));
+      final titleAt = tester.getRect(title);
+      final timerAt = tester.getRect(timer);
+      for (final (key, moment) in const [
+        ('freeTimerReset', 'after Reset'),
+        ('freeTimerStart', 'after the next Start'),
+        ('freeTimerStop', 'after the next Stop'),
+      ]) {
+        await _press(tester, Key(key));
+        clock.advance(const Duration(seconds: 3));
+        await _frame(tester);
+        await tester.pumpAndSettle();
+        expect(tester.getSize(timer), stopped, reason: moment);
+        expect(tester.getRect(timer), timerAt, reason: moment);
+        expect(tester.getRect(title), titleAt, reason: moment);
+      }
+    });
+  }
 }
