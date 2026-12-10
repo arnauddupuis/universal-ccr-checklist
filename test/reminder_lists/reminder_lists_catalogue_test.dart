@@ -11,7 +11,8 @@ import 'package:universal_ccr_checklist/data/format/format_model.dart';
 import 'package:universal_ccr_checklist/data/repositories/catalogue_repository.dart';
 import 'package:universal_ccr_checklist/data/repositories/runs_repository.dart';
 
-import '../data/seeding/support.dart' show dumpOf, rawDatabase;
+import '../data/seeding/support.dart'
+    show dumpOf, mutate, rawDatabase, sealedModelJson, txt;
 import 'reminder_lists_fixtures.dart';
 
 /// REQUIREMENTS.md, line 100, the sentences these tests prove.
@@ -268,6 +269,91 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 50));
     expect(changes, isEmpty);
     expect(dumpOf(rawDatabase(data.dir)), before);
+  });
+
+  test('$field53 $field52 A RETIRED reminder list is kept out (decision D93, '
+      'G2 (1); docs/step-7/seeding.md: "What the application no longer ships '
+      'is kept, and marked retired"): after a newer version of a reminder '
+      'list is seeded, the two reads of the catalogue that the screens use '
+      '(the lists of a unit, the lists after a completion) give the current '
+      'one only, with its new text; after the list is no longer '
+      'shipped, neither gets it; after its model is no longer shipped, '
+      'neither gets any', () async {
+    final data = await ReminderData.open();
+    final unit = await data.addUnit();
+    final older = await data.definitionOf(remAfter);
+
+    // INVENTED: the second version of the list, with a new title, seeded
+    // through the real seeding.
+    final second = mutate(
+      mutate(reminderModelJson(), r'$.lists[1].version', 2),
+      r'$.lists[1].title',
+      txt('Invented reminders after, second version'),
+    );
+    await data.reseed({'rem.json': second});
+    final newer = await data.definitionOf(remAfter);
+    expect(newer, isNot(older));
+    expect(
+      [
+        for (final d in await data.store.definitionsOf(data.modelId))
+          if (d.definitionKey == remAfter) (d.id, d.retired),
+      ],
+      unorderedEquals([(older, true), (newer, false)]),
+      reason: 'the seeding keeps the older version, retired',
+    );
+
+    final lists = (await data.catalogue.reminderListsOfUnit(unit))!;
+    expect(keysOf(lists), [remAfter, remFollowsNothing, remAfterSecond]);
+    expect(lists.first.definitionId, newer);
+    expect(
+      lists.first.title,
+      Known(LocalizedText({'en': 'Invented reminders after, second version'})),
+    );
+    expect(await data.catalogue.reminderListOfUnit(older, unit), isNull);
+    final completed = await data.complete(unit, remChecklist, 'rem.R1');
+    final after = await data.catalogue.remindersAfterCompletion(completed);
+    expect([for (final l in after) l.definitionId], [newer]);
+
+    // The list no longer shipped: retired, and given to nobody.
+    final without = {
+      ...second,
+      'lists': [
+        for (final l in second['lists']! as List<Object?>)
+          if ((l! as Map<String, Object?>)['id'] != remAfter) l,
+      ],
+    };
+    await data.reseed({'rem.json': without});
+    expect(
+      (await data.store.definition(newer))!.retired,
+      isTrue,
+      reason: 'the seeding retires a list no longer shipped',
+    );
+    expect(keysOf((await data.catalogue.reminderListsOfUnit(unit))!), [
+      remFollowsNothing,
+      remAfterSecond,
+    ]);
+    expect(await data.catalogue.reminderListOfUnit(newer, unit), isNull);
+    final again = await data.complete(unit, remChecklist, 'rem.R1');
+    expect(await data.catalogue.remindersAfterCompletion(again), isEmpty);
+    expect(await data.catalogue.remindersAfterCompletion(completed), isEmpty);
+
+    // The model no longer shipped: retired, and no reminder list at all.
+    final running = await data.start(unit, remSecondChecklist);
+    await data.reseed({'mini.json': sealedModelJson()});
+    expect(
+      (await data.store.model(data.modelId))!.retired,
+      isTrue,
+      reason: 'the seeding retires a model no longer shipped',
+    );
+    expect(await data.catalogue.reminderListsOfUnit(unit), isEmpty);
+    // A run in progress on a list no longer shipped is completed as usual
+    // (docs/step-7/seeding.md): no reminder list follows it.
+    expect(
+      await data.runs.saveStepState(running, 'rem.R10', AnswerState.passed),
+      isA<Saved>(),
+    );
+    expect(await data.runs.complete(running), isA<RunCompleted>());
+    expect(await data.catalogue.remindersAfterCompletion(running), isEmpty);
   });
 
   test('the check of the change signal can fail: a write is seen', () async {

@@ -16,6 +16,13 @@ import '../../theme/field_sizes.dart';
 /// the time at the stop with "Reset". It has no end, so no alert and no
 /// notification.
 ///
+/// "Start" and "Stop" take one place; after "Stop" that place holds
+/// NOTHING (an empty space of the size of "Stop": nothing drawn, no touch
+/// taken, nothing heard), and "Reset" is drawn on the line under it, at the other
+/// side: a double touch on "Stop", with gloves, never sets the time it
+/// shows back to zero (decision D93, G2 (2); review of wave 2, task E,
+/// "Should" 5). The empty space keeps what is under the timer where it was.
+///
 /// It lives in this widget only: it is gone when the screen is left, and it
 /// writes nothing. The time shown is always the clock ([now], the clock the
 /// screens use) minus the instant of "Start", never a count of ticks (rule
@@ -161,26 +168,32 @@ class _FreeTimerState extends State<FreeTimer> with WidgetsBindingObserver {
         Size(sizes.runScreenTouchTarget, sizes.runScreenTouchTarget),
       ),
     );
-    final Widget button = switch ((start, _stopped)) {
+    FilledButton stop({required bool hidden}) => FilledButton(
+      key: hidden ? null : const Key('freeTimerStop'),
+      style: style,
+      onPressed: hidden ? null : _stop,
+      child: Text(texts.reminderListTimerStop),
+    );
+    // The place of "Start" and "Stop".
+    final Widget place = switch ((start, _stopped)) {
       (null, _) => FilledButton(
         key: const Key('freeTimerStart'),
         style: style,
         onPressed: _start,
         child: Text(texts.reminderListTimerStart),
       ),
-      (_, null) => FilledButton(
-        key: const Key('freeTimerStop'),
-        style: style,
-        onPressed: _stop,
-        child: Text(texts.reminderListTimerStop),
-      ),
-      _ => OutlinedButton(
-        key: const Key('freeTimerReset'),
-        style: style,
-        onPressed: _reset,
-        child: Text(texts.reminderListTimerReset),
+      (_, null) => stop(hidden: false),
+      // Stopped: nothing at the place of "Stop", of its size. An indexed
+      // stack takes the size of its largest child and paints, hit-tests and
+      // gives to a screen reader only the one it shows, here an empty box:
+      // the button of "Stop" in it (with no action) only gives the size.
+      _ => IndexedStack(
+        key: const Key('freeTimerStopPlace'),
+        index: 1,
+        children: [stop(hidden: true), const SizedBox.shrink()],
       ),
     };
+    final stopped = start != null && _stopped != null;
     return Padding(
       key: const Key('freeTimer'),
       padding: EdgeInsets.fromLTRB(widget.inset, 16, widget.inset, 8),
@@ -215,7 +228,19 @@ class _FreeTimerState extends State<FreeTimer> with WidgetsBindingObserver {
             ),
           ),
           SizedBox(height: sizes.touchTargetSpacing),
-          Align(alignment: AlignmentDirectional.centerStart, child: button),
+          Align(alignment: AlignmentDirectional.centerStart, child: place),
+          if (stopped) ...[
+            SizedBox(height: sizes.touchTargetSpacing),
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: OutlinedButton(
+                key: const Key('freeTimerReset'),
+                style: style,
+                onPressed: _reset,
+                child: Text(texts.reminderListTimerReset),
+              ),
+            ),
+          ],
         ],
       ),
     );

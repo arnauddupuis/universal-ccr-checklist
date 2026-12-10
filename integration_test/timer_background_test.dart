@@ -15,9 +15,10 @@
 //
 // A DEVICE PHASE OF FIELD-44 IS GREEN ONLY WHEN THE PHONE ALERTS LOCKED
 // (decision D65 (p); docs/step-7/reviews/m5/wave-2-review-a.md, "Should"
-// 1): "background" and "schedule" FAIL unless the phone permits both the
-// notifications and the alarms at an exact time (the reach
-// alertsWhenLocked), and "observe" FAILS unless the alert is in the shade.
+// 1): "background" and the first start of "schedule-then-observe" FAIL
+// unless the phone permits both the notifications and the alarms at an
+// exact time (the reach alertsWhenLocked), and its second start FAILS unless
+// the alert is in the shade.
 // A phone that refuses the exact alarms (the state of a fresh install on
 // Android 14 and later: decision D63 (f)), or an install that did not keep
 // the grants, makes them fail: the case of the refusal has its own phase,
@@ -31,8 +32,12 @@
 //   time ahead through the start-up is pending under its key, exact, and
 //   rings into the shade once its moment has come; with exact alarms
 //   refused nothing is scheduled and the phone is said not to alert; with
-//   notifications refused, the same; and the checks of the device phases
-//   fail on a phone that cannot alert.
+//   notifications refused, the same; the checks of the device phases fail
+//   on a phone that cannot alert; and "schedule-then-observe" as two starts
+//   of the application on one phone, with its mark in the temporary
+//   folders: the first schedules and writes the mark, a start before the
+//   moment fails and keeps the mark, a start after it finds the alert in
+//   the shade and removes the mark.
 // - On a device, through the plugin, in the folders of the installed
 //   application. HOW THE DEVICE TESTER RUNS EACH (package P =
 //   io.github.arnauddupuis.universalccrchecklist; the commands of the
@@ -48,23 +53,55 @@
 //     the background and locks the phone (`adb shell input keyevent
 //     KEYCODE_HOME`, then `KEYCODE_SLEEP`). The alert must be found in the
 //     shade, never before the end asked.
-//   - schedule: built with `flutter build apk --debug -t
-//     integration_test/timer_background_test.dart
-//     --dart-define=TIMER_ALERT_PHASE=schedule`, installed with `adb
-//     install`, the two grants above, then started with `adb shell am start
-//     -n $P/.MainActivity` (as the probe of wave 1: `flutter test`
-//     force-stops the application when it ends, and a force-stop removes its
-//     alarms). It schedules the alert 90 s ahead and prints the line with the
-//     moment; nothing waits. It FAILS unless the alert is pending, exact.
-//   - observe: the same way, a package replace (`adb install -r`) of the
-//     build with TIMER_ALERT_PHASE=observe, started AFTER the moment that
-//     "schedule" printed: prints what is pending and what is in the shade,
-//     read before the application starts, and FAILS unless the alert of the
-//     gate is in the shade (an alert still pending fails: run it later).
-//   - refused: the same way as "schedule", with `adb shell appops set $P
-//     SCHEDULE_EXACT_ALARM deny` (or a fresh install, never granted): it
-//     FAILS unless the phone refuses the exact alarms, nothing is scheduled,
-//     and the line says that the phone will NOT alert.
+//   - schedule-then-observe (decision D71 (b), corrected by D93, G2 (5)):
+//     ONE build, installed ONCE, started TWICE. Installing a second build
+//     over the application (`adb install -r`, as this phase was first run
+//     in two builds, "schedule" then "observe") makes Android 16 stop the
+//     application and remove its notifications: the alert that had rung
+//     was gone from the shade 36 s before "observe" looked
+//     (docs/step-7/trip-device-run.md, "What failed", 6). Nothing is
+//     installed between the two starts here, and the application is never
+//     force-stopped (`flutter test` and `am start -S` force-stop it, and a
+//     force-stop removes its alarms). Which start it is, the test reads in
+//     a mark that the first start writes in the folder of the data of the
+//     installed application (timer_alert_gate_moment, the moment asked, in
+//     milliseconds since the epoch); the second start removes it.
+//     1. `flutter build apk --debug -t
+//        integration_test/timer_background_test.dart
+//        --dart-define=TIMER_ALERT_PHASE=schedule-then-observe`.
+//     2. `adb uninstall $P` (no mark left by an earlier run), then `adb
+//        install build/app/outputs/flutter-apk/app-debug.apk`, then the two
+//        grants above.
+//     3. First start: `adb shell am start -n $P/.MainActivity`. It
+//        schedules the alert 90 s ahead, writes the mark, and prints "first
+//        start" with the moment. It FAILS unless the alert is pending,
+//        exact.
+//     4. End the process without a force-stop: `adb shell input keyevent
+//        KEYCODE_HOME`, then `adb shell am kill $P` (it ends a process in
+//        the background only, and does not stop the package); `adb shell
+//        pidof $P` must print nothing (else HOME and `am kill` again). Lock
+//        the phone: `adb shell input keyevent KEYCODE_SLEEP`.
+//     5. Wait until after the moment printed (and, as a cross-check, `adb
+//        shell dumpsys notification --noredact` lists the key 2000100001).
+//     6. Second start: `adb shell input keyevent KEYCODE_WAKEUP`, `adb
+//        shell wm dismiss-keyguard`, then `adb shell am start -n
+//        $P/.MainActivity` again, with NO install before it. It prints what
+//        is pending and what is in the shade, read before the application
+//        starts, and FAILS unless the alert of the gate is in the shade. A
+//        start before the moment (the alert still pending) fails and KEEPS
+//        the mark: start it again later, from step 4. Otherwise the mark is
+//        removed, and the next start is a first start again.
+//     That `am kill` keeps the shade and the alarms is what this procedure
+//     needs of Android; it was not tried on a device when the procedure was
+//     written: if the shade is empty after it while `dumpsys` showed the
+//     alert at step 5, say so and do not pass the phase.
+//   - refused: built as "schedule-then-observe" with
+//     TIMER_ALERT_PHASE=refused, installed with `adb install -r`, with
+//     `adb shell appops set $P SCHEDULE_EXACT_ALARM deny` (or a fresh
+//     install, never granted), started with `adb shell am start -n
+//     $P/.MainActivity`: it FAILS unless the phone refuses the exact
+//     alarms, nothing is scheduled, and the line says that the phone will
+//     NOT alert.
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -90,8 +127,7 @@ const String _phase = String.fromEnvironment('TIMER_ALERT_PHASE');
 /// The phases of a device run.
 const List<String> _devicePhases = [
   'background',
-  'schedule',
-  'observe',
+  'schedule-then-observe',
   'refused',
 ];
 
@@ -128,19 +164,131 @@ const String _cannotAlert =
     'permit the notifications and the alarms at an exact time (see the '
     'header of this file), or run the phase "refused"';
 
-/// The check of the phase "observe": the alert of the gate in the shade.
-/// [shade] and [pending] are what the phone listed before the start.
+/// The check of the second start of "schedule-then-observe": the alert of
+/// the gate in the shade. [shade] and [pending] are what the phone listed
+/// before the start.
 void _expectObserved(List<String> shade, List<int> pending) {
   final inShade = shade.any((s) => s.startsWith('${_key.value} '));
   expect(
     inShade,
     isTrue,
     reason: pending.contains(_key.value)
-        ? 'the alert of the gate is still pending: run "observe" after the '
-              'moment that "schedule" printed'
+        ? 'the alert of the gate is still pending: start the application '
+              'again after the moment that the first start printed'
         : 'the alert of the gate is not in the shade',
   );
 }
+
+/// The mark of "schedule-then-observe" in the folder of the data of
+/// [location] (the installed application on a device; a temporary folder on
+/// the fake): written by the first start with the moment asked, removed by
+/// the second.
+Future<File> _markIn(DatabaseLocation location) async {
+  final data = (await location.find()).data;
+  await data.create(recursive: true);
+  return File('${data.path}/timer_alert_gate_moment');
+}
+
+/// What one start of "schedule-then-observe" did.
+enum _Start { scheduled, observed }
+
+/// One start of "schedule-then-observe" (see the header): with no [mark],
+/// schedules the alert of the gate [ahead] of now, checks that the phone
+/// alerts when locked, and writes the moment in [mark]; with the mark,
+/// checks that the alert is in the shade ([shade] and [pending]: what the
+/// phone listed before this start), and removes the mark unless the alert
+/// is still pending (a start before the moment: start again later).
+Future<_Start> _scheduleThenObserve(
+  _Run run,
+  File mark, {
+  required Duration ahead,
+  required List<String> shade,
+  required List<int> pending,
+}) async {
+  const phase = 'schedule-then-observe';
+  if (!mark.existsSync()) {
+    final (alert, outcome) = await run.schedule('$phase, first start', ahead);
+    await run.expectAlertsWhenLocked(outcome);
+    final moment = exactMomentOf(alert.endsAt);
+    mark.writeAsStringSync('${moment.millisecondsSinceEpoch}');
+    debugPrint(
+      'TIMER ALERT GATE: phase $phase, first start: the alert is pending for '
+      'epoch ms ${moment.millisecondsSinceEpoch} '
+      '(${moment.toUtc().toIso8601String()}); end the process with HOME and '
+      '`am kill`, lock the phone, and start the application again after that '
+      'moment, with nothing installed before it',
+    );
+    return _Start.scheduled;
+  }
+  final asked = mark.readAsStringSync().trim();
+  final stillPending = pending.contains(_key.value);
+  if (!stillPending) mark.deleteSync();
+  debugPrint(
+    'TIMER ALERT GATE: phase $phase, second start: asked epoch ms $asked, now '
+    'epoch ms ${DateTime.now().millisecondsSinceEpoch}, key ${_key.value} in '
+    'the shade ${shade.any((s) => s.startsWith('${_key.value} '))}, pending '
+    '$stillPending, mark ${stillPending ? 'kept' : 'removed'}, reach '
+    '${run.alerts.reach.value.name}',
+  );
+  _expectObserved(shade, pending);
+  return _Start.observed;
+}
+
+/// The same phone in the next process: every call goes to [inner], and the
+/// touches are those of a new process (`Notifications.touches` takes one
+/// listener per process). The run on the fake only.
+final class _NextProcess implements Notifications {
+  _NextProcess(this.inner);
+
+  final Notifications inner;
+
+  @override
+  Future<void> start() => inner.start();
+  @override
+  Future<bool> isPermitted() => inner.isPermitted();
+  @override
+  Future<bool> askPermission() => inner.askPermission();
+  @override
+  Future<ScheduleOutcome> schedule(ScheduledNotification notification) =>
+      inner.schedule(notification);
+  @override
+  Future<ShowOutcome> show(NotificationContent content) => inner.show(content);
+  @override
+  Future<void> cancel(NotificationKey key) => inner.cancel(key);
+  @override
+  Future<void> cancelAll() => inner.cancelAll();
+  @override
+  Future<ExactScheduleOutcome> scheduleExact(
+    NotificationContent content,
+    DateTime instant,
+  ) => inner.scheduleExact(content, instant);
+  @override
+  Future<bool> canScheduleExact() => inner.canScheduleExact();
+  @override
+  Future<void> openExactAlarmSettings() => inner.openExactAlarmSettings();
+  @override
+  Future<List<PendingNotification>> pending() => inner.pending();
+  @override
+  Future<List<ShadeNotification>> active() => inner.active();
+  @override
+  Future<void> openSettings() => inner.openSettings();
+  @override
+  Stream<NotificationTouch> get touches =>
+      const Stream<NotificationTouch>.empty();
+}
+
+/// What [phone] lists before a start: the keys of the timer alerts pending,
+/// and those in the shade with their channel.
+Future<(List<int>, List<String>)> _before(Notifications phone) async => (
+  [
+    for (final p in await phone.pending())
+      if (StartedTimerAlerts.isTimerKey(p.key)) p.key.value,
+  ],
+  [
+    for (final a in await phone.active())
+      if (StartedTimerAlerts.isTimerKey(a.key)) '${a.key.value} ${a.channelId}',
+  ],
+);
 
 /// TEST FIXTURE: folders given by the test (the run on the fake).
 final class _Folders implements DatabaseLocation {
@@ -225,9 +373,10 @@ final class _Run {
     return (alert, outcome);
   }
 
-  /// The check of the phases "background" and "schedule": the phone alerts
-  /// when locked, and the alert of the gate is pending, exact. FAILS on a
-  /// phone that cannot alert (decision D65 (p)).
+  /// The check of the phase "background" and of the first start of
+  /// "schedule-then-observe": the phone alerts when locked, and the alert of
+  /// the gate is pending, exact. FAILS on a phone that cannot alert
+  /// (decision D65 (p)).
   Future<void> expectAlertsWhenLocked(TimerAlertScheduled outcome) async {
     final reach = alerts.reach.value;
     if (reach != TimerAlertReach.alertsWhenLocked) {
@@ -318,7 +467,8 @@ void main() {
         expect(scheduled.content.body, _bodyOf(ahead));
         final moment = exactMomentOf(alert.endsAt);
         expect(scheduled.moment, moment);
-        // Before its moment, the check of "observe" fails: still pending.
+        // Before its moment, the check of the second start of
+        // "schedule-then-observe" fails: still pending.
         final pendingNow = [for (final p in await phone.pending()) p.key.value];
         expect(
           () => _expectObserved(const [], pendingNow),
@@ -338,7 +488,7 @@ void main() {
           'TIMER ALERT GATE: phase fake, key ${_key.value} in the shade at '
           'epoch ms $seen',
         );
-        // Once in the shade, the check of "observe" holds.
+        // Once in the shade, the check of the second start holds.
         _expectObserved([
           for (final a in await phone.active()) '${a.key.value} ${a.channelId}',
         ], const []);
@@ -354,7 +504,8 @@ void main() {
         );
         await run.expectRefused(refused);
         expect(await phone.pending(), isEmpty);
-        // The checks of "background" and "schedule" FAIL on this phone.
+        // The checks of "background" and of the first start of
+        // "schedule-then-observe" FAIL on this phone.
         await expectLater(
           run.expectAlertsWhenLocked(refused),
           throwsA(isA<TestFailure>()),
@@ -381,8 +532,66 @@ void main() {
           run.expectRefused(noNotifications),
           throwsA(isA<TestFailure>()),
         );
+
+        // "schedule-then-observe" (decision D93, G2 (5)): two starts of the
+        // application on one phone, nothing installed between them, its
+        // mark in the temporary folders; each start a new process
+        // (_NextProcess), the phone read before it.
+        phone
+          ..permitted = true
+          ..exactPermitted = true;
         await run.stop();
         run = null;
+        final mark = await _markIn(_Folders(root));
+        expect(mark.existsSync(), isFalse);
+        Future<_Start> start() async {
+          final (pending, shade) = await _before(phone);
+          final next = await _Run.launch(
+            tester,
+            _NextProcess(phone),
+            root: root,
+          );
+          try {
+            return await _scheduleThenObserve(
+              next,
+              mark,
+              ahead: ahead,
+              shade: shade,
+              pending: pending,
+            );
+          } finally {
+            await next.stop();
+          }
+        }
+
+        // The first start schedules and writes the mark.
+        expect(await start(), _Start.scheduled);
+        expect(mark.existsSync(), isTrue);
+        final asked = DateTime.fromMillisecondsSinceEpoch(
+          int.parse(mark.readAsStringSync()),
+        );
+        expect(
+          asked.millisecondsSinceEpoch,
+          phone.scheduledExact.last.moment.millisecondsSinceEpoch,
+        );
+        // A start while the alert is still pending fails and keeps the mark.
+        await expectLater(start(), throwsA(isA<TestFailure>()));
+        expect(mark.existsSync(), isTrue);
+        // The moment passes with no process of the application: the alert
+        // rings into the shade.
+        while (DateTime.now().isBefore(asked)) {
+          phone.fire();
+          expect(phone.shown, isEmpty, reason: 'never before its moment');
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 100)),
+          );
+        }
+        phone.fire();
+        expect([for (final a in await phone.active()) a.key], contains(_key));
+        // The next start finds it in the shade and removes the mark: the
+        // start after it is a first start again.
+        expect(await start(), _Start.observed);
+        expect(mark.existsSync(), isFalse);
       } finally {
         await run?.stop();
         root.deleteSync(recursive: true);
@@ -398,15 +607,7 @@ void main() {
     final phone = notificationsOfThisPlatform();
     expect(phone, isA<PluginNotifications>());
     await phone.start();
-    final pendingBefore = [
-      for (final p in await phone.pending())
-        if (StartedTimerAlerts.isTimerKey(p.key)) p.key.value,
-    ];
-    final shadeBefore = [
-      for (final a in await phone.active())
-        if (StartedTimerAlerts.isTimerKey(a.key))
-          '${a.key.value} ${a.channelId}',
-    ];
+    final (pendingBefore, shadeBefore) = await _before(phone);
     debugPrint(
       'TIMER ALERT GATE: phase $_phase, before the start: now epoch ms '
       '${DateTime.now().millisecondsSinceEpoch}, pending timer alerts '
@@ -437,23 +638,17 @@ void main() {
             isTrue,
             reason: 'never before the end of the timer',
           );
-        case 'schedule':
+        case 'schedule-then-observe':
           // TEST FIXTURE: 90 s ahead, as the probe of wave 1.
-          final (_, outcome) = await run.schedule(
-            _phase,
-            const Duration(seconds: 90),
+          await _scheduleThenObserve(
+            run,
+            await _markIn(const ApplicationSupportDatabaseLocation()),
+            ahead: const Duration(seconds: 90),
+            shade: shadeBefore,
+            pending: pendingBefore,
           );
-          await run.expectAlertsWhenLocked(outcome);
-        case 'observe':
-          debugPrint(
-            'TIMER ALERT GATE: phase observe, key ${_key.value} in the shade '
-            '${shadeBefore.any((s) => s.startsWith('${_key.value} '))}, '
-            'pending ${pendingBefore.contains(_key.value)}, reach '
-            '${run.alerts.reach.value.name}',
-          );
-          _expectObserved(shadeBefore, pendingBefore);
         case 'refused':
-          // TEST FIXTURE: 90 s ahead, as "schedule".
+          // TEST FIXTURE: 90 s ahead, as "schedule-then-observe".
           final (_, outcome) = await run.schedule(
             _phase,
             const Duration(seconds: 90),
