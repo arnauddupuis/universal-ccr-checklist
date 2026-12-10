@@ -34,6 +34,7 @@ import '../startup/start_up_data_test.dart'
     show settleOnData, startOnData, temporaryFolder;
 import 'reminder_lists_catalogue_test.dart'
     show field21, field51, field52, field53;
+import 'free_timer_test.dart' show field54;
 import '../support/units_fixtures.dart' show scrollTo;
 import 'reminder_lists_fixtures.dart';
 
@@ -372,6 +373,36 @@ void main() {
       await settleOnData(tester, until: _noSpinner);
       expect(await _on(tester, () async => on.dump()), before, reason: '$unit');
     }
+  });
+
+  testWidgets('$field54 The timer of the reminder screen writes nothing: '
+      'started, stopped and reset, the database file holds the same rows and '
+      'no change is announced', (tester) async {
+    final on = await _start(tester);
+    final rem = on.rem!;
+    final unit = await _on(tester, rem.addUnit);
+    await _openUnit(tester, unit);
+    await _openList(
+      tester,
+      await _on(tester, () => rem.definitionOf(remAfter)),
+    );
+    final before = await _on(tester, () async => on.dump());
+    final changes = <db.DataChange>[];
+    final subscription = rem.store.changes().listen(changes.add);
+    addTearDown(subscription.cancel);
+    for (final key in const [
+      Key('freeTimerStart'),
+      Key('freeTimerStop'),
+      Key('freeTimerReset'),
+    ]) {
+      await tester.ensureVisible(find.byKey(key));
+      await tester.pump();
+      await tester.tap(find.byKey(key));
+      await settleOnData(tester, until: () => true);
+    }
+    expect(find.byKey(const Key('freeTimerStart')), findsOneWidget);
+    expect(changes, isEmpty);
+    expect(await _on(tester, () async => on.dump()), before);
   });
 
   testWidgets('$field52 After the completion of a checklist, on the screen '
