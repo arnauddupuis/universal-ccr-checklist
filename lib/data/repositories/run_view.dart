@@ -30,6 +30,7 @@ import '../../rules/timer_model.dart'
     show NoTimer, RowTimer, StepTimer, TimerRecord;
 import '../format/format_model.dart'
     show
+        CellKind,
         ChoiceOption,
         FormatUnit,
         HeaderField,
@@ -932,6 +933,7 @@ final class RunEntryCellAge extends RunEntry {
     required this.age,
     required this.dates,
     this.judged,
+    this.kind,
   });
 
   /// The installation date of the cell; null when it has none.
@@ -959,8 +961,23 @@ final class RunEntryCellAge extends RunEntry {
   /// The dates of the age limits of the cell, with the same frozen types.
   final CellDatesToday dates;
 
+  /// In a run in progress: the kind of the cell type of the cell that the
+  /// run gives this position at its date, read where [judged] is read, from
+  /// the run's FROZEN cell types, never from the cell types or the cells of
+  /// today: [Known] galvanic or solid state, [Undecided] when the sheet
+  /// leaves it open, null when the frozen cell types do not hold the type.
+  /// The same type and meaning as the kind that the home screen hands to
+  /// the widget of the cell ages (`CellView.kind`), so that a checklist in
+  /// progress says the same words as the home screen for the same cell
+  /// (REQUIREMENTS.md, "Utility": "The warning is shown on the home screen,
+  /// during the checklist and as a notification"; decision D101 (a)).
+  ///
+  /// In a record ([RunRecord]): null, like [judged]: a record draws no
+  /// fresh judgement of the age, so nothing reads a kind there.
+  final Decided<CellKind>? kind;
+
   @override
-  List<Object?> get props => [installationDate, age, judged, dates];
+  List<Object?> get props => [installationDate, age, judged, dates, kind];
 }
 
 // ------------------------------------------------------------- the cells

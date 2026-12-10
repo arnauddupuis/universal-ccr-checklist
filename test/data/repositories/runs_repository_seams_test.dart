@@ -633,6 +633,14 @@ void main() {
         age: CalendarCount(BigInt.one, years: false),
         dates: const CellDatesNotRead(),
       ),
+      // Decision D101 (a): the kind of the cell, an added field.
+      () => RunEntryCellAge(
+        installationDate: CalendarDate(2026, 1, 1),
+        age: CalendarCount(BigInt.one, years: false),
+        judged: const CellAgeNotJudged(),
+        dates: const CellDatesNotRead(),
+        kind: const Undecided('fixture.Q4'),
+      ),
       () => RunWorksheetTyped(fixtureCellSlot(1), atThisRow: true),
       () => RunWorksheetComputed(const ComputationMissing()),
       () => RunWorksheetPrinted(Known(LocalizedText.english('Fixture'))),
@@ -671,6 +679,26 @@ void main() {
     expect(
       const RunAlreadyClosed(RunState.completed),
       isNot(const RunAlreadyClosed(RunState.aborted)),
+    );
+    // Decision D101 (a): two lines of age that differ only by the kind of
+    // the cell differ.
+    expect(
+      RunEntryCellAge(
+        installationDate: CalendarDate(2026, 1, 1),
+        age: CalendarCount(BigInt.one, years: false),
+        judged: const CellAgeNotJudged(),
+        dates: const CellDatesNotRead(),
+        kind: const Known(CellKind.galvanic),
+      ),
+      isNot(
+        RunEntryCellAge(
+          installationDate: CalendarDate(2026, 1, 1),
+          age: CalendarCount(BigInt.one, years: false),
+          judged: const CellAgeNotJudged(),
+          dates: const CellDatesNotRead(),
+          kind: const Known(CellKind.solidState),
+        ),
+      ),
     );
     expect(
       const RunValueTarget(stepKey: 'fixture.R1', valueKey: 'fixture.V1'),

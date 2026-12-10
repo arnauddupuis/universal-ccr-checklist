@@ -1673,7 +1673,9 @@ final class _ViewBuilder {
 
   /// The age of the cell at [at], at the date of the run (row R10), and in
   /// a run in progress its age judged with the FROZEN cell types at the
-  /// DATE OF THE RUN; in a record, no fresh judgement (RunEntryCellAge).
+  /// DATE OF THE RUN, with the kind of its type read from the same frozen
+  /// cell types; in a record, no fresh judgement and no kind
+  /// (RunEntryCellAge).
   RunEntry _cellAgeEntry(RowValue v, RunPosition at) {
     if (at is! RunCellAtPosition) return const RunEntryEmpty();
     final cell = _cellsById[at.cellId];
@@ -1700,6 +1702,12 @@ final class _ViewBuilder {
                 hardwareOptions: row.unitHardwareOptions,
               ),
             ),
+      kind: _closed
+          ? null
+          : frozen.cellTypes.cellTypes
+                .where((t) => t.id == typeKey)
+                .firstOrNull
+                ?.kind,
       dates: CellDatesRead(
         ageLimitDates(
           runCell,

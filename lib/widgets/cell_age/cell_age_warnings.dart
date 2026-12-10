@@ -56,8 +56,9 @@ class CellAgeWarnings extends StatelessWidget {
   });
 
   /// The kind of the cell type of the cell, as its file gives it
-  /// (`CellView.kind`); null when the line is not given it (the run screen:
-  /// its view carries no kind). Only a [Known] galvanic kind lets a limit
+  /// (`CellView.kind`; on the run screen `RunEntryCellAge.kind`, from the
+  /// run's frozen cell types, decision D101 (a)); null when the line is not
+  /// given it. Only a [Known] galvanic kind lets a limit
   /// neared from the installation date say "end of life" (decision D100
   /// (c)); anything else says "an age limit".
   final Decided<CellKind>? kind;

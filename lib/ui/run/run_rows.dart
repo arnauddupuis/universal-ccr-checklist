@@ -1223,6 +1223,7 @@ class RunCellAge extends StatelessWidget {
             age: judged,
             dates: entry.dates,
             mode: CellAgeMode.cell,
+            kind: entry.kind,
           ),
         RunJudgements(judgements: slot.judgements),
       ],

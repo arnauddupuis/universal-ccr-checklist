@@ -3,7 +3,8 @@
 // from the SHIPPED files of assets/checklists/ (generated from the content
 // sheets by tools/check.sh), in the five languages of the application: the
 // home screen, the screen of the unit, the screen of the cell, and the run
-// screen of a checklist started on the unit.
+// screen of a checklist started on the unit (decision D101 (a), round K13b:
+// the same lines as the home screen).
 //
 // "Nearing its end of life" is said ONLY of a galvanic cell and its limit
 // from the installation date; the limit from the manufacture date and the
@@ -13,9 +14,13 @@
 // warning when the galvanic cells are nearing their end of life."; line 147
 // calls the limit from the manufacture date "purely argumentative"; line 151
 // gives a solid state sensor "a 5 year limit" and says nothing of an end of
-// life. The run screen is given no kind of cell by its view (the seam
-// lib/data/repositories/run_view.dart, RunEntryCellAge, which this round
-// does not change): there every limit neared takes the neutral words.
+// life. The run screen is given the kind of each cell by its view
+// (`RunEntryCellAge.kind`, from the run's frozen cell types, decision D101
+// (a)), so a checklist in progress says, for each cell, the line that the
+// home screen says (line 179: "The warning is shown on the home screen,
+// during the checklist and as a notification."). The screen of the unit is
+// read by the position of each cell (round-k13-review.md, "Should be
+// corrected" 3), so a kind not handed to its widget fails on the words.
 //
 // No limit, level, cell type or number of cells of a shipped file is typed
 // here: the levels are read from the shipped cell types file, the days from
@@ -135,6 +140,7 @@ typedef _Cell = ({
   Quantity quantity,
   ({int number, FormatUnit unit}) level,
   int id,
+  int position,
   CalendarDate reached,
 });
 
@@ -160,8 +166,8 @@ void main() {
         'manufacture and a solid state sensor inside the month before its '
         'limit from installation ("Nearing an age limit"): the home screen, '
         'the screen of the unit and the screen of each cell say so; the run '
-        'screen, which is given no kind, says "Nearing an age limit" for '
-        'each', (tester) async {
+        'screen of a checklist in progress says, for each cell, the line of '
+        'the home screen (decision D101 (a))', (tester) async {
       tester.platformDispatcher.localesTestValue = [locale];
       addTearDown(tester.platformDispatcher.clearLocalesTestValue);
       // TEST FIXTURE: a phone 412 dp wide, tall enough that every line of
@@ -275,6 +281,7 @@ void main() {
             quantity: quantity,
             level: level,
             id: id,
+            position: i + 1,
             reached: reached,
           ));
         }
@@ -336,6 +343,12 @@ void main() {
           reason: '$code, home, ${cell.name}: $onHome',
         );
       }
+      // The lines of the cell ages of the home screen, in the order of the
+      // positions, for the run screen below.
+      final homeLines = _boxesUnder(
+        find.descendant(of: home, matching: find.byType(CellAgeWarnings)),
+      );
+      expect(homeLines, [for (final cell in cells) expected[cell.id]]);
 
       // The screen of the unit.
       unawaited(AppNavigation.openUnit(tester.element(home), unitId));
@@ -345,19 +358,15 @@ void main() {
             find.byKey(const Key('unitName')).evaluate().isNotEmpty &&
             find.byType(CircularProgressIndicator).evaluate().isEmpty,
       );
+      // Each cell by its position on the screen (round-k13-review.md,
+      // "Should be corrected" 3): never through the kind its widget is given.
       for (final cell in cells) {
-        final under = find.byWidgetPredicate(
-          (w) => w is CellAgeWarnings && w.kind?.valueOrNull == cell.kind,
+        final onUnit = _boxesUnder(
+          find.byKey(ValueKey('position:${cell.position}')),
         );
-        final onUnit = [
-          for (final e in under.evaluate())
-            ..._boxesUnder(find.byWidget(e.widget)),
-        ];
-        expect(
-          onUnit.where((t) => t == expected[cell.id]),
-          hasLength(1),
-          reason: '$code, unit, ${cell.name}: $onUnit',
-        );
+        expect(onUnit, [
+          expected[cell.id],
+        ], reason: '$code, unit, ${cell.name}: $onUnit');
       }
 
       // The screen of each cell.
@@ -393,8 +402,9 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      // A checklist started on the unit: the row of the age of the cells
-      // (its run screen is given no kind: the neutral words for each).
+      // A checklist started on the unit, on the day of the home screen: the
+      // row of the age of the cells says, for each cell, the line of the
+      // home screen (decision D101 (a)).
       final runId = (await tester.runAsync(() async {
         final runs = await data.runs();
         final startable = (await runs.startableLists(unitId)).first;
@@ -424,34 +434,46 @@ void main() {
             .first,
       );
       await tester.pumpAndSettle();
-      final inRun = [
+      // The boxes of each position of the row, by the position of its slot.
+      final byPosition = <int, List<String>>{
         for (final e in find.byType(RunCellAge).evaluate())
-          ..._boxesUnder(find.byWidget(e.widget)),
-      ];
-      final neutral = {
-        galvanicInstalled.id: line(
-          texts.cellAgeNearingLimitInstallation(
-            _count(texts, galvanicInstalled.level),
-            galvanicInstalled.reached.format(),
+          (e.widget as RunCellAge).slot.position!.position: _boxesUnder(
+            find.descendant(
+              of: find.byWidget(e.widget),
+              matching: find.byType(CellAgeWarnings),
+            ),
           ),
-        ),
-        galvanicMade.id: expected[galvanicMade.id],
-        solidInstalled.id: expected[solidInstalled.id],
       };
+      // A warning line starts with the word of its level; the run screen
+      // draws the widget as the screen of a cell does, which may add the
+      // note of a question under the line (not a warning, not on the home
+      // screen).
+      final levelWords = [
+        texts.warningLevelInfo,
+        texts.warningLevelWarning,
+        texts.warningLevelCritical,
+      ];
+      bool isWarningLine(String t) =>
+          levelWords.any((w) => t.startsWith(texts.warningLine(w, '')));
       for (final cell in cells) {
-        expect(
-          inRun.where((t) => t == neutral[cell.id]),
-          hasLength(1),
-          reason: '$code, run, ${cell.name}: $inRun',
-        );
+        expect(byPosition[cell.position]?.where(isWarningLine), [
+          expected[cell.id],
+        ], reason: '$code, run, ${cell.name}: $byPosition');
       }
+      // Line by line, the run screen and the home screen say the same.
+      final runLines = [
+        for (final cell in cells)
+          ...?byPosition[cell.position]?.where(isWarningLine),
+      ];
+      expect(homeLines.every(isWarningLine), isTrue, reason: '$homeLines');
+      expect(runLines, homeLines, reason: '$code, run against home');
       expect(
         [
-          for (final t in inRun)
+          for (final t in runLines)
             if (t.contains(endOfLife)) t,
         ],
-        isEmpty,
-        reason: '$code, run: $inRun',
+        [expected[galvanicInstalled.id]],
+        reason: '$code, run: $runLines',
       );
     });
   }
