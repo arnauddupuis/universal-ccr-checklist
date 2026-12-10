@@ -1,0 +1,64 @@
+// The bare sentence of a warning of a run whose cause is a cell that nears
+// an age limit (decision D101 (b), round K13b; round-k13-review.md, "Should
+// be corrected" 2): a warning of a run, in progress or recorded, carries
+// neither the kind of the cell nor the origin of its limit, so its sentence
+// stays the neutral one, "Nearing an age limit.", in the five languages,
+// and never the "end of life" words, which are said only of a galvanic cell
+// and its limit from installation (decision D100 (c): REQUIREMENTS.md line
+// 145, "The date of installation drives the end of life"; line 179, "It
+// applies to the three age limits (installation, manufacture, solid
+// state).").
+//
+// Both texts are read from the translation files: none is typed here.
+// TEST FIXTURE, INVENTED: the warning (its level, its place, its limit).
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:universal_ccr_checklist/data/format/format_model.dart'
+    show WarningLevel;
+import 'package:universal_ccr_checklist/data/repositories/run_view.dart';
+import 'package:universal_ccr_checklist/l10n/app_localizations.dart';
+import 'package:universal_ccr_checklist/ui/run/run_texts.dart'
+    show warningSentence;
+
+import 'run_fixtures.dart' show fixtureWarning;
+
+/// CHK-45, REQUIREMENTS.md line 179.
+const String _chk45 =
+    'CHK-45, REQUIREMENTS.md line 179: "It applies to the three age limits '
+    '(installation, manufacture, solid state)."';
+
+void main() {
+  for (final locale in AppLocalizations.supportedLocales) {
+    final code = locale.languageCode;
+    testWidgets('$code: $_chk45 The sentence of a warning of a run about a '
+        'cell that nears an age limit is the neutral one '
+        '(cellAgeNearingLimitNoLimit), never the "end of life" words '
+        '(cellAgeNearingNoLimit), decision D101 (b)', (tester) async {
+      late BuildContext context;
+      await tester.pumpWidget(
+        Localizations(
+          locale: locale,
+          delegates: AppLocalizations.localizationsDelegates,
+          child: Builder(
+            builder: (c) {
+              context = c;
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      );
+      final texts = AppLocalizations.of(context);
+      expect(texts.localeName, startsWith(code));
+      final endOfLife = texts.cellAgeNearingNoLimit.replaceAll('.', '');
+      expect(endOfLife.trim(), isNotEmpty);
+      for (final level in WarningLevel.values) {
+        final sentence = warningSentence(
+          context,
+          fixtureWarning(level, cause: WarningCause.cellAgeNearing),
+        );
+        expect(sentence, texts.cellAgeNearingLimitNoLimit, reason: '$level');
+        expect(sentence, isNot(contains(endOfLife)), reason: '$level');
+      }
+    });
+  }
+}
