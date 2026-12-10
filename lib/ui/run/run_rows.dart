@@ -94,6 +94,26 @@ final class RunRowsContext {
     return null;
   }
 
+  /// What a screen reader reads as the name of a field labelled [label] in
+  /// [row]: the step and the label ("Step 14, Value"); for a sub-step,
+  /// which has no number of its own, the number of its step AND its own
+  /// text, then the label ("Step 1, Check the hose, Value", for an INVENTED
+  /// sub-step "Check the hose"), the way its box is read (`runBoxPass`), so
+  /// that it is never heard as a field of its step (decision D93 (5); docs/step-7/reviews/m5/wave-1b-review-a.md,
+  /// "Should" 3); the label alone when no step number is found.
+  String spokenValueName(BuildContext context, RunRowView row, String label) {
+    final texts = AppLocalizations.of(context);
+    final number = spokenNumberOf(row);
+    if (number == null) return label;
+    if (row.number != null) {
+      return texts.runStepValueSpoken(number.toString(), label);
+    }
+    return [
+      texts.runStepValueSpoken(number.toString(), rowText(context, view, row)),
+      label,
+    ].join(', ');
+  }
+
   /// Saves through the queue, for the row [rowKey].
   Future<WriteOutcome<SaveOutcome>> save(
     String rowKey,
@@ -116,12 +136,7 @@ final class RunRowsContext {
       slot: request.slot,
       spec: request.spec,
       label: request.label,
-      spokenName: switch (spokenNumberOf(row)) {
-        final number? => AppLocalizations.of(
-          context,
-        ).runStepValueSpoken(number.toString(), request.label),
-        null => request.label,
-      },
+      spokenName: spokenValueName(context, row, request.label),
       readOnly: readOnly || request.readOnly,
       bare: request.form == RunNumberFieldForm.bare,
       step: row.step,
@@ -494,6 +509,9 @@ class _StepRowState extends State<_StepRow> {
     if (_saving) return;
     final texts = AppLocalizations.of(context);
     final number = _number;
+    final subStepText = widget.row.number == null
+        ? rowText(context, widget.rows.view, widget.row)
+        : null;
     final state = _step.state;
     final target = Theme.of(context)
         .extension<FieldSizes>()!
@@ -513,12 +531,34 @@ class _StepRowState extends State<_StepRow> {
             children: [
               Padding(
                 padding: const EdgeInsets.all(16),
-                child: Semantics(
-                  header: true,
-                  child: Text(
-                    texts.runOtherAnswersTitle(number),
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurface,
+                child: MergeSemantics(
+                  child: Semantics(
+                    header: true,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          texts.runOtherAnswersTitle(number),
+                          style: Theme.of(context).textTheme.titleLarge
+                              ?.copyWith(
+                                color: Theme.of(context).colorScheme.onSurface,
+                              ),
+                        ),
+                        // A sub-step has no number of its own: its text
+                        // under the number of its step, as the row shows
+                        // it, so that the sheet names the sub-step and not
+                        // its step (decision D93 (5)).
+                        if (subStepText != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Text(
+                              subStepText,
+                              key: const Key('runOtherAnswersSubStep'),
+                              style: style,
+                            ),
+                          ),
+                      ],
                     ),
                   ),
                 ),
@@ -656,7 +696,11 @@ class _StepRowState extends State<_StepRow> {
               IconButton(
                 key: ValueKey('runMore.${row.key}'),
                 onPressed: _saving ? null : () => unawaited(_otherAnswers()),
-                tooltip: texts.runOtherAnswers(number),
+                // A sub-step is named by its step AND its text (decision
+                // D93 (5)): the control is repeated on its step's row.
+                tooltip: row.number == null
+                    ? texts.runSubStepOtherAnswers(number, text)
+                    : texts.runOtherAnswers(number),
                 icon: const Icon(Icons.more_vert),
                 style: IconButton.styleFrom(
                   minimumSize: Size.square(target),
@@ -1000,10 +1044,7 @@ class RunValue extends StatelessWidget {
     final shownLabel = position == null
         ? label
         : texts.runCellValue(position.position.toString(), label);
-    final number = rows.spokenNumberOf(row);
-    final spoken = number == null
-        ? shownLabel
-        : texts.runStepValueSpoken(number.toString(), shownLabel);
+    final spoken = rows.spokenValueName(context, row, shownLabel);
     if (type == ValueType.cellAgeFromInstallation) {
       return RunCellAge(slot: slot);
     }
@@ -1318,10 +1359,7 @@ class RunWorksheetFallback extends StatelessWidget {
         final column = sheet.columns[i];
         if (!column.filledHere) continue;
         final label = texts.runCellValue(cell, columnLabel(column));
-        final number = rows.spokenNumberOf(row);
-        final spoken = number == null
-            ? label
-            : texts.runStepValueSpoken(number.toString(), label);
+        final spoken = rows.spokenValueName(context, row, label);
         final place = 'cell.$cell.${column.columnId}';
         switch (line.cells[i]) {
           case RunWorksheetTyped(:final slot):

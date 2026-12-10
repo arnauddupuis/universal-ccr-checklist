@@ -15,7 +15,7 @@
 // 915 dp (docs/step-7/decisions.md, D86: a Pixel 8a, about 412 dp wide).
 import 'dart:async';
 
-import 'package:flutter/rendering.dart' show SemanticsAction;
+import 'package:flutter/rendering.dart' show SemanticsAction, SemanticsFlag;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:universal_ccr_checklist/data/repositories/runs_repository.dart';
@@ -345,6 +345,71 @@ void main() {
     await tester.tap(find.text(_en.runAnswerSkipped));
     await shows(tester, nestSubOfSub, AnswerState.skipped);
     expect(await run.stateOf(tester, nestSubOfSub), AnswerState.skipped);
+  });
+
+  testWidgets('FIELD-16, "$field16", decision D93 (5): a sub-step is named '
+      'by the number of its step AND its own text, the way its box is read: '
+      'the control of its other answers, the sheet it opens, and the name a '
+      'screen reader hears for its value; a step keeps its own words', (
+    tester,
+  ) async {
+    expectQuoted(field16);
+    phoneAt(tester, 1);
+    await openNest(tester, cells: 3, list: nestSubSteps);
+    final handle = tester.ensureSemantics();
+    // The control of the other answers.
+    await see(tester, more(nestTickedSub));
+    expect(
+      tester.widget<IconButton>(more(nestTickedSub)).tooltip,
+      _en.runSubStepOtherAnswers('1', nestTickedSubText),
+    );
+    expect(
+      tester.widget<IconButton>(more(nestSubOfSub)).tooltip,
+      _en.runSubStepOtherAnswers('1', nestSubOfSubText),
+    );
+    expect(
+      tester.widget<IconButton>(more(nestStep)).tooltip,
+      _en.runOtherAnswers('1'),
+    );
+    // The value of the sub-step: its step, its text, then its label.
+    final field = find.descendant(
+      of: find.ancestor(
+        of: find.text(nestTickedSubText),
+        matching: find.byType(RunRow),
+      ),
+      matching: find.byType(TextField),
+    );
+    expect(field, findsOneWidget);
+    final heard = tester.getSemantics(field).label;
+    expect(
+      heard,
+      startsWith('${_en.runStepValueSpoken('1', nestTickedSubText)}, '),
+      reason: heard,
+    );
+    // The sheet of the other answers: the number of its step, then the text
+    // of the sub-step, read together as its title.
+    await tester.tap(more(nestTickedSub));
+    await tester.pumpAndSettle();
+    expect(find.text(_en.runOtherAnswersTitle('1')), findsOneWidget);
+    final named = find.byKey(const Key('runOtherAnswersSubStep'));
+    expect(named, findsOneWidget);
+    expect(tester.widget<Text>(named).data, nestTickedSubText);
+    final title = tester.getSemantics(named);
+    expect(title.label, contains(_en.runOtherAnswersTitle('1')));
+    expect(title.label, contains(nestTickedSubText));
+    expect(title.hasFlag(SemanticsFlag.isHeader), isTrue);
+    Navigator.of(tester.element(named)).pop();
+    await tester.pumpAndSettle();
+    // The sheet of a step: its number only, as before.
+    await see(tester, more(nestStep));
+    await tester.tap(more(nestStep));
+    await tester.pumpAndSettle();
+    expect(find.text(_en.runOtherAnswersTitle('1')), findsOneWidget);
+    expect(named, findsNothing);
+    Navigator.of(tester.element(find.text(_en.runOtherAnswersTitle('1'))))
+        .pop();
+    await tester.pumpAndSettle();
+    handle.dispose();
   });
 
   testWidgets('FIELD-16, "$field16": the completion is stopped while the '
