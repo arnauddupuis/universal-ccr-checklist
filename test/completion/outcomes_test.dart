@@ -27,6 +27,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:universal_ccr_checklist/core/time/clock.dart' show systemNow;
 import 'package:universal_ccr_checklist/data/db/local_database.dart' as db;
 import 'package:universal_ccr_checklist/data/format/format_model.dart';
 import 'package:universal_ccr_checklist/data/repositories/database_runs_repository.dart';
@@ -46,6 +47,7 @@ import 'package:universal_ccr_checklist/ui/units/unit_screen.dart';
 
 import '../data/repositories/runs_repository_support.dart';
 import '../support/app_fixtures.dart';
+import '../ui/run/real_sidewinder_reads.dart' show changedAt;
 import '../ui/run_closing/closing_fixtures.dart'
     show
         FakeTimerAlerts,
@@ -151,10 +153,28 @@ final class _RealData extends FixedApplicationData {
 }
 
 /// The real repository of [fx], counting its completions.
+///
+/// The screens are opened by the routes of the application, which give the
+/// run screen the clock of the phone (`RunRoutes.runScreenOf`, `systemNow`),
+/// not the clock of [startApp]; the database of [RunsFixture] dates its
+/// changes on its own INVENTED clock. So each run it gives the screens is
+/// last changed at the instant of the clock of the phone ([changedAt]): no
+/// time has passed since, and no box of the offer to redo the positive check
+/// shows, whatever the date of the machine
+/// (docs/step-7/reviews/m5/wave-1b-correction-review-b.md, "Should be
+/// corrected" 3). Every other field of the view is the repository's, and
+/// the checks of this file read the run through [RunsFixture.runs], not
+/// through this repository.
 final class _Counting extends DatabaseRunsRepository {
   _Counting(RunsFixture fx) : super(database: fx.store, content: fx.content);
 
   int completions = 0;
+
+  @override
+  Future<RunRead> run(int runId) async {
+    final read = await super.run(runId);
+    return read is RunOpened ? RunOpened(changedAt(read, systemNow())) : read;
+  }
 
   @override
   Future<CompleteOutcome> complete(int runId) {
@@ -244,6 +264,7 @@ Future<(RunsFixture, _Counting, int, FakeTimerAlerts)> _run(
     tester,
     until: () => find.byKey(const Key('closingComplete')).evaluate().isNotEmpty,
   );
+  expect(find.byKey(const Key('redoOffer')), findsNothing);
   return (fx, runs, id, alerts);
 }
 

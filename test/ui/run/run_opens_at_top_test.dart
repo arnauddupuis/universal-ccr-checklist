@@ -10,15 +10,19 @@
 // (a database file seeded from assets/checklists/), handed to the screen
 // through the fake runs repository, with the real routes of the
 // application, on a phone of 412 x 915 dp. TEST FIXTURES, INVENTED: the
-// note typed, and what runs_repository_support.dart names as invented (the
-// unit, its cells, the day).
+// note typed, the last change of the views (the instant of the clock of the
+// phone, given by changedAt of real_sidewinder_reads.dart), and what
+// runs_repository_support.dart names as invented (the unit, its cells, the
+// day).
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:universal_ccr_checklist/core/time/clock.dart' show systemNow;
 import 'package:universal_ccr_checklist/data/repositories/runs_repository.dart';
 import 'package:universal_ccr_checklist/ui/run/run_screen.dart';
 
 import '../../data/repositories/runs_repository_support.dart';
 import '../run_closing/closing_fixtures.dart';
+import 'real_sidewinder_reads.dart' show changedAt;
 
 /// TEST FIXTURE: Arnaud's phone, 412 x 915 dp.
 void _phone(WidgetTester tester) {
@@ -28,9 +32,14 @@ void _phone(WidgetTester tester) {
 }
 
 /// The new run, and the same run with its first step passed, as the real
-/// repository reads them.
+/// repository reads them, each last changed at the instant of the clock of
+/// the phone ([changedAt]): the screen is opened by the routes of the
+/// application, which give it the clock of the phone, so no time has passed
+/// since and no box of the offer to redo the positive check shows, whatever
+/// the date of the machine (docs/step-7/reviews/m5/
+/// wave-1b-correction-review-b.md, "Should be corrected" 3).
 Future<(RunView, RunView, String, String)> _views(WidgetTester tester) async {
-  return (await tester.runAsync(() async {
+  final (fresh, answered, first, second) = (await tester.runAsync(() async {
     final fx = await RunsFixture.open();
     final id = await fx.start();
     final fresh = await fx.view(id);
@@ -46,7 +55,16 @@ Future<(RunView, RunView, String, String)> _views(WidgetTester tester) async {
     final answered = await fx.view(id);
     return (fresh, answered, first, steps[1]);
   }))!;
+  return (
+    changedAt(RunOpened(fresh), systemNow()),
+    changedAt(RunOpened(answered), systemNow()),
+    first,
+    second,
+  );
 }
+
+/// The box of the offer to redo the positive check.
+final Finder _redoOffer = find.byKey(const Key('redoOffer'));
 
 /// The first field of the list: the first field of the header.
 final Finder _firstField = find
@@ -91,6 +109,7 @@ void main() {
     );
     await startOnRun(tester, fakeRunsWith(fresh));
     expect(find.byType(RunScreen), findsOneWidget);
+    expect(_redoOffer, findsNothing);
     expect(_offset(tester), 0);
     final field = tester.getRect(_firstField);
     expect(_list(tester).contains(field.topLeft), isTrue, reason: '$field');
@@ -105,6 +124,7 @@ void main() {
     final (_, answered, first, second) = await _views(tester);
     expect(rowOf(answered, first).step!.state, AnswerState.passed);
     await startOnRun(tester, fakeRunsWith(answered));
+    expect(_redoOffer, findsNothing);
     expect(_offset(tester), greaterThan(0));
     final list = _list(tester);
     expect(
@@ -122,6 +142,7 @@ void main() {
     _phone(tester);
     final (fresh, _, _, _) = await _views(tester);
     await startOnRun(tester, fakeRunsWith(fresh));
+    expect(_redoOffer, findsNothing);
     await tester.ensureVisible(_notes);
     await tester.pumpAndSettle();
     await tester.enterText(_notes, 'Invented note');
@@ -132,6 +153,7 @@ void main() {
     expect(find.byType(RunScreen), findsNothing);
     await openTheRun(tester);
     expect(find.byType(RunScreen), findsOneWidget);
+    expect(_redoOffer, findsNothing);
     final list = _list(tester);
     expect(list.contains(tester.getCenter(_notes)), isTrue);
     expect(tester.getRect(_firstField).bottom, lessThanOrEqualTo(list.top));
