@@ -85,6 +85,7 @@ const List<Object?> _sampleArguments = [
   RunRoute(41),
   RunRecordRoute(41),
   AboutRoute(1),
+  ReminderListRoute(2, 2),
 ];
 
 /// Starts the application in [screenCase] and brings its screen up. With

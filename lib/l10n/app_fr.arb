@@ -2825,5 +2825,69 @@
   "redoHours": "{number} h",
   "@redoHours": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "reminderListScreenTitle": "Liste de rappel",
+  "@reminderListScreenTitle": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "reminderListLoading": "Ouverture de la liste de rappel…",
+  "@reminderListLoading": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "reminderListReadFailed": "Cette liste de rappel n'a pas pu être lue.",
+  "@reminderListReadFailed": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "reminderListGone": "Cette liste de rappel ne peut plus être affichée : l'application ne l'a plus, ou son recycleur a été supprimé.",
+  "@reminderListGone": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "reminderListSectionNotDecided": "Titre de section pas encore décidé",
+  "@reminderListSectionNotDecided": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "reminderListTextNotDecided": "Texte pas encore décidé",
+  "@reminderListTextNotDecided": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "reminderListNumbered": "{number}. {text}",
+  "@reminderListNumbered": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "reminderListAppliesNotDecided": "Il n'est pas encore décidé si cette ligne s'applique à ce recycleur.",
+  "@reminderListAppliesNotDecided": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "reminderListsHeader": "Listes de rappel",
+  "@reminderListsHeader": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "reminderListsReadFailed": "Les listes de rappel n'ont pas pu être lues.",
+  "@reminderListsReadFailed": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "reminderListTimerHeader": "Minuteur",
+  "@reminderListTimerHeader": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "reminderListTimerNote": "Ce minuteur n'est lié à aucune étape, et rien n'en est enregistré.",
+  "@reminderListTimerNote": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "reminderListTimerStart": "Démarrer",
+  "@reminderListTimerStart": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "reminderListTimerStop": "Arrêter",
+  "@reminderListTimerStop": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "reminderListTimerReset": "Remettre à zéro",
+  "@reminderListTimerReset": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "reminderListTimerElapsed": "Temps écoulé : {time}",
+  "@reminderListTimerElapsed": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   }
 }

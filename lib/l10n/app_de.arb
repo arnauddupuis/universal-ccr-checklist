@@ -2825,5 +2825,69 @@
   "redoHours": "{number} Std.",
   "@redoHours": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderListScreenTitle": "Erinnerungsliste",
+  "@reminderListScreenTitle": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderListLoading": "Die Erinnerungsliste wird geöffnet…",
+  "@reminderListLoading": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderListReadFailed": "Diese Erinnerungsliste konnte nicht gelesen werden.",
+  "@reminderListReadFailed": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderListGone": "Diese Erinnerungsliste kann nicht mehr angezeigt werden: Die Anwendung hat sie nicht mehr, oder ihr Gerät wurde gelöscht.",
+  "@reminderListGone": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderListSectionNotDecided": "Abschnittstitel noch nicht festgelegt",
+  "@reminderListSectionNotDecided": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderListTextNotDecided": "Text noch nicht festgelegt",
+  "@reminderListTextNotDecided": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderListNumbered": "{number}. {text}",
+  "@reminderListNumbered": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderListAppliesNotDecided": "Ob diese Zeile für dieses Gerät gilt, ist noch nicht festgelegt.",
+  "@reminderListAppliesNotDecided": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderListsHeader": "Erinnerungslisten",
+  "@reminderListsHeader": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderListsReadFailed": "Die Erinnerungslisten konnten nicht gelesen werden.",
+  "@reminderListsReadFailed": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderListTimerHeader": "Timer",
+  "@reminderListTimerHeader": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderListTimerNote": "Dieser Timer ist an keinen Schritt gebunden, und nichts davon wird gespeichert.",
+  "@reminderListTimerNote": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderListTimerStart": "Starten",
+  "@reminderListTimerStart": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderListTimerStop": "Stoppen",
+  "@reminderListTimerStop": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderListTimerReset": "Zurücksetzen",
+  "@reminderListTimerReset": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderListTimerElapsed": "Vergangen: {time}",
+  "@reminderListTimerElapsed": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   }
 }

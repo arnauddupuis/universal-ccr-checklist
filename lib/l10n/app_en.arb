@@ -3591,5 +3591,82 @@
         "type": "String"
       }
     }
+  },
+  "reminderListScreenTitle": "Reminder list",
+  "@reminderListScreenTitle": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The title of the bar of the screen of one reminder list, opened from the screen of a unit (decision D90 (a)). REQUIREMENTS.md, line 100: \"A reminder list is text only in the first version: it has no ticks and nothing is recorded for it. It is shown after the checklist is completed, and it can be shown at any time from the unit. A timer is offered with the reminders, as a general tool: the diver can start it from the reminder screen, it is not tied to a step and nothing is recorded.\""
+  },
+  "reminderListLoading": "Opening the reminder list…",
+  "@reminderListLoading": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). While the screen of a reminder list reads it."
+  },
+  "reminderListReadFailed": "This reminder list could not be read.",
+  "@reminderListReadFailed": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The screen of a reminder list could not read it; under it, the button commonTryAgain."
+  },
+  "reminderListGone": "This reminder list can no longer be shown: the application no longer has it, or its unit was deleted.",
+  "@reminderListGone": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). On the screen of a reminder list that the installed application no longer ships, or whose unit was deleted: nothing else is shown (decision D48 (d))."
+  },
+  "reminderListSectionNotDecided": "Section title not decided yet",
+  "@reminderListSectionNotDecided": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). In place of the title of a section of a reminder list that its content sheet leaves undecided (never guessed)."
+  },
+  "reminderListTextNotDecided": "Text not decided yet",
+  "@reminderListTextNotDecided": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). In place of a text of a row of a reminder list that its content sheet leaves undecided (never guessed)."
+  },
+  "reminderListNumbered": "{number}. {text}",
+  "@reminderListNumbered": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A row of kind reminder of a reminder list, with its number, as the run screen numbers the rows of a list. Text only: no tick (REQUIREMENTS.md, line 100: \"A reminder list is text only in the first version: it has no ticks and nothing is recorded for it. It is shown after the checklist is completed, and it can be shown at any time from the unit. A timer is offered with the reminders, as a general tool: the diver can start it from the reminder screen, it is not tied to a step and nothing is recorded.\").",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderListAppliesNotDecided": "Whether this line applies to this unit is not decided yet.",
+  "@reminderListAppliesNotDecided": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Under a row of a reminder list whose hardware its content sheet leaves undecided: the row is shown, as the run screen shows such a row (lib/rules/completion.dart, rowApplies: \"a row whose hardware is not decided is shown\")."
+  },
+  "reminderListsHeader": "Reminder lists",
+  "@reminderListsHeader": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). On the screen of a unit, under its checklists: the heading of the rows that open the reminder lists of its model, one per list, by its title; absent when the model has none. REQUIREMENTS.md, line 100: \"A reminder list is text only in the first version: it has no ticks and nothing is recorded for it. It is shown after the checklist is completed, and it can be shown at any time from the unit. A timer is offered with the reminders, as a general tool: the diver can start it from the reminder screen, it is not tied to a step and nothing is recorded.\""
+  },
+  "reminderListsReadFailed": "The reminder lists could not be read.",
+  "@reminderListsReadFailed": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). On the screen of a unit, or after a completion: the reminder lists could not be read; under it, the button commonTryAgain."
+  },
+  "reminderListTimerHeader": "Timer",
+  "@reminderListTimerHeader": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The heading of the timer offered with the reminders, a stopwatch that counts up from zero (decision D90 (a)). REQUIREMENTS.md, line 100: \"A reminder list is text only in the first version: it has no ticks and nothing is recorded for it. It is shown after the checklist is completed, and it can be shown at any time from the unit. A timer is offered with the reminders, as a general tool: the diver can start it from the reminder screen, it is not tied to a step and nothing is recorded.\""
+  },
+  "reminderListTimerNote": "This timer is not tied to a step, and nothing of it is recorded.",
+  "@reminderListTimerNote": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Under the heading of the timer of the reminders: what REQUIREMENTS.md, line 100 says of it, and nothing more: \"A timer is offered with the reminders, as a general tool: the diver can start it from the reminder screen, it is not tied to a step and nothing is recorded.\""
+  },
+  "reminderListTimerStart": "Start",
+  "@reminderListTimerStart": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The button that starts the timer of the reminders (decision D90 (a): a stopwatch, Start, Stop, Reset)."
+  },
+  "reminderListTimerStop": "Stop",
+  "@reminderListTimerStop": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The button that stops the timer of the reminders while it runs."
+  },
+  "reminderListTimerReset": "Reset",
+  "@reminderListTimerReset": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). After a stop: the button that puts the timer of the reminders back to zero."
+  },
+  "reminderListTimerElapsed": "{time} elapsed",
+  "@reminderListTimerElapsed": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The time elapsed since Start ({time}, m:ss, or h:mm:ss from one hour), from the clock, never a count of ticks; at a stop, the time at the stop; 0:00 before a start.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
   }
 }
