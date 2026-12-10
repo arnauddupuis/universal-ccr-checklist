@@ -32,9 +32,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:universal_ccr_checklist/core/time/clock.dart' show systemNow;
 import 'package:universal_ccr_checklist/data/format/format_model.dart'
-    show WarningLevel;
+    show LimitSide, WarningLevel;
 import 'package:universal_ccr_checklist/data/repositories/runs_repository.dart';
+import 'package:universal_ccr_checklist/rules/judgement.dart' show LimitForm;
 import 'package:universal_ccr_checklist/ui/common/notice_box.dart';
+import 'package:universal_ccr_checklist/ui/run/run_texts.dart' show unitSymbol;
 
 import '../../data/repositories/runs_repository_support.dart';
 import '../../history/history_fixtures.dart' show historyData, openRecord;
@@ -232,6 +234,49 @@ void main() {
     expect(_isCritical(drawn[1]), isTrue, reason: drawn[1]);
     expect(drawn[0], isNot(drawn[1]));
     expect(drawn[2], _infoText);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('decision D84, the WHOLE texts in their order: in the line of '
+      'cell 3 in oxygen at R42, the two critical boxes are drawn in the '
+      'order of the view within their level, each with its whole text (the '
+      'level word, the side, the number and the unit of the limit that '
+      'raised it, from the view), then the info (LIN-10, "$lin10"; '
+      'docs/step-7/reviews/m5/round-k9-review.md, "Should" 1 and 3)', (
+    tester,
+  ) async {
+    _phoneWithABar(tester);
+    final reads = await realSidewinderReads(tester);
+    final view = changedAt(reads[RealRunState.stoppedShort]!, systemNow());
+    final onOxygen = typedSlot(sheetOf(view, r42, w1), c3, 3).judgements;
+    // Each critical box written out from the limit the view gives it: a
+    // lower bound that its number does not raise, with its number and unit.
+    final expected = [
+      for (final j in onOxygen)
+        switch (j) {
+          RunWarningAt(:final warning) => () {
+            final limit = warning.limit;
+            expect(warning.level, WarningLevel.critical);
+            expect(limit.form, LimitForm.bound, reason: limit.key);
+            expect(limit.side, LimitSide.low, reason: limit.key);
+            expect(limit.numberRaises, isFalse, reason: limit.key);
+            final number = limit.number!.toString();
+            final shown = limit.unit == null
+                ? number
+                : en.runNumberWithUnit(number, unitSymbol(en, limit.unit!));
+            return en.warningLine(
+              en.warningLevelCritical,
+              en.runWarningBelow(shown),
+            );
+          }(),
+          _ => fail('$j is not a warning of the view'),
+        },
+    ];
+    expect(expected, hasLength(2));
+    expect(expected[0], isNot(expected[1]));
+    await startOnRun(tester, fakeRunsWith(view));
+    await _inView(tester, r42, 3);
+    expect(_boxes(tester, r42, 3), [...expected, _infoText]);
     expect(tester.takeException(), isNull);
   });
 
