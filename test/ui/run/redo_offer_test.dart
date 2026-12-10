@@ -18,10 +18,18 @@
 // cells maintain above 1.00"", "Role: positive check"). The delay is read
 // from the shipped cell types file (general rule GR3), never written here.
 //
+// Decision D87 (1): whatever makes the box go, what is on the screen stays
+// where it is (a row touched, a field typed in), to the pixel; while a field
+// of the run has the focus, a change typed there leaves the box until the
+// field loses the focus. D87 (2): "Go to the positive check" brings the
+// WHOLE row into view (its text, its box, its timer and its button), or, for
+// a row taller than the list, its top at the top of the list.
+//
 // TEST FIXTURES, INVENTED: the instants of the clock (the last change of
 // the run plus or minus a second), the name and the reading typed, the
-// INVENTED list with no positive check (test/ui/run/run_fixtures.dart), and what
-// real_sidewinder_reads.dart names as invented.
+// INVENTED list with no positive check (test/ui/run/run_fixtures.dart), the
+// distance of the scroll, and what real_sidewinder_reads.dart names as
+// invented.
 import 'dart:async';
 
 import 'package:flutter/rendering.dart'
@@ -35,10 +43,11 @@ import 'package:universal_ccr_checklist/navigation/routes/run_routes.dart';
 import 'package:universal_ccr_checklist/rules/general_rules.dart';
 import 'package:universal_ccr_checklist/rules/redo_offer.dart';
 import 'package:universal_ccr_checklist/ui/run/parts/timed_step_part.dart';
+import 'package:universal_ccr_checklist/ui/run/run_rows.dart' show RunRow;
 import 'package:universal_ccr_checklist/ui/run/run_screen.dart';
 
 import '../../data/repositories/runs_repository_support.dart'
-    show RunsFixture, rowOf;
+    show RunsFixture, r35, rowOf;
 import '../../rules/support/shipped.dart';
 import '../../support/fake_runs_repository.dart';
 import '../run_closing/closing_fixtures.dart';
@@ -64,14 +73,111 @@ RedoDelay _shippedDelay() =>
 String _sentence(AppLocalizations texts) =>
     texts.redoOffer(texts.redoHours(_shippedDelay().number.toString()));
 
-/// The box of the step [key] is whole on the screen, inside the list and
-/// above the navigation bar.
-void _whollyInView(WidgetTester tester, String key) {
-  final box = tester.getRect(find.byKey(ValueKey('runBox.$key')));
-  final list = tester.getRect(find.byKey(const Key('runList')));
-  expect(box.top, greaterThanOrEqualTo(list.top), reason: '$key: $box');
-  expect(box.bottom, lessThanOrEqualTo(list.bottom), reason: '$key: $box');
-  expect(box.bottom, lessThanOrEqualTo(_phone.height - _bar), reason: key);
+final Finder _list = find.byKey(const Key('runList'));
+
+/// The whole row [key] of the list: its text, its box, its parts.
+Finder _row(String key) =>
+    find.byWidgetPredicate((w) => w is RunRow && w.row.key == key);
+
+/// The widget [widgetKey] in the row [key].
+Finder _inRow(String key, Key widgetKey) =>
+    find.descendant(of: _row(key), matching: find.byKey(widgetKey));
+
+/// The band that a box gone left at the top of the list (decision D87 (1)
+/// (iii)).
+final Finder _band = find.byKey(const Key('runOfferBand'));
+
+/// [actual] is where [expected] was, to the pixel.
+void _samePlace(Rect actual, Rect expected, String what) {
+  expect(
+    actual.top,
+    moreOrLessEquals(expected.top, epsilon: 0.01),
+    reason: '$what: $actual, was $expected',
+  );
+  expect(
+    actual.left,
+    moreOrLessEquals(expected.left, epsilon: 0.01),
+    reason: '$what: $actual, was $expected',
+  );
+}
+
+/// What the list shows: the list, above the navigation bar.
+Rect _shown(WidgetTester tester) {
+  final list = tester.getRect(_list);
+  final end = _phone.height - _bar;
+  return list.bottom <= end
+      ? list
+      : Rect.fromLTRB(list.left, list.top, list.right, end);
+}
+
+/// [inner] is whole inside [outer].
+void _inside(Rect inner, Rect outer, String what) {
+  expect(inner.top, greaterThanOrEqualTo(outer.top - 0.01), reason: what);
+  expect(inner.bottom, lessThanOrEqualTo(outer.bottom + 0.01), reason: what);
+}
+
+/// After "Go to the positive check": the WHOLE row [key] is in what the
+/// list shows (its text, its box, and its timer part with its [button]),
+/// or, when the row is taller than what the list shows, its top is at the
+/// top of the list (decision D87 (2)). Returns whether it was whole.
+bool _rowBroughtIntoView(WidgetTester tester, String key, Key button) {
+  final row = tester.getRect(_row(key));
+  final shown = _shown(tester);
+  if (row.height <= shown.height) {
+    _inside(row, shown, 'the row $key: $row in $shown');
+    _inside(
+      tester.getRect(find.byKey(ValueKey('runBox.$key'))),
+      shown,
+      'the box of $key',
+    );
+    final part = find.descendant(
+      of: _row(key),
+      matching: find.byType(TimedStepPart),
+    );
+    expect(part, findsOneWidget);
+    _inside(tester.getRect(part), shown, 'the timer part of $key');
+    _inside(
+      tester.getRect(_inRow(key, button)),
+      shown,
+      'the button $button of $key',
+    );
+    return true;
+  }
+  expect(
+    row.top,
+    moreOrLessEquals(shown.top, epsilon: 0.01),
+    reason: 'the row $key, taller than the list: its top at the top: $row',
+  );
+  return false;
+}
+
+/// Frames a tenth of a second apart: a running timer redraws for ever.
+Future<void> _frames(WidgetTester tester) async {
+  for (var i = 0; i < 5; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+/// The frames until a change of the focus is applied (in a microtask) and
+/// what the screen does on it is drawn.
+Future<void> _focusApplied(WidgetTester tester) async {
+  await tester.pump();
+  await tester.pump();
+}
+
+/// The frames until the screen has read the run again after a change of
+/// the data (the read is asynchronous), with no frame of time in between:
+/// a running timer redraws for ever.
+Future<void> _readAgain(WidgetTester tester) async {
+  for (var i = 0; i < 3; i++) {
+    await tester.pump();
+  }
+}
+
+/// The text at [scale] for the rest of the test.
+void _textAt(WidgetTester tester, double scale) {
+  tester.platformDispatcher.textScaleFactorTestValue = scale;
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 }
 
 /// The run screen of the run [fixtureRunId] on the clock [now], as the
@@ -189,21 +295,28 @@ void main() {
     expect(runs.calls, isEmpty);
   });
 
-  testWidgets('"Go to the positive check": the row R37 is in view, the box '
-      'goes, and nothing was saved: no tick, no state, no value, no time '
-      'held (line 169: "the earlier ticks stay as they are")', (tester) async {
-    final h = await start(tester);
-    clock = view.head.lastChangedAt.add(delay * 2);
-    await h.open();
-    expect(_box, findsOneWidget);
-    await tester.tap(_go);
-    await tester.pumpAndSettle();
-    _whollyInView(tester, _r37);
-    expect(_box, findsNothing);
-    expect(runs.calls, isEmpty);
-    // The row offers what it offered: its box and its timer, to run again.
-    expect(find.byKey(ValueKey('runBox.$_r37')), findsOneWidget);
-  });
+  for (final scale in const [1.0, 2.0]) {
+    testWidgets('decision D87 (2), text at ${(scale * 100).round()}%: "Go '
+        'to the positive check" brings the WHOLE row R37 into view (its '
+        'text, its box, its timer part and its "Start timer"), or its top at '
+        'the top of the list when it is taller than the list; the box goes, '
+        'and nothing was saved: no tick, no state, no value, no time held '
+        '(line 169: "the earlier ticks stay as they are")', (tester) async {
+      _textAt(tester, scale);
+      final h = await start(tester);
+      clock = view.head.lastChangedAt.add(delay * 2);
+      await h.open();
+      expect(_box, findsOneWidget);
+      await tester.tap(_go);
+      await tester.pumpAndSettle();
+      final whole = _rowBroughtIntoView(tester, _r37, const Key('timerStart'));
+      // At 100% the row fits in the list, so the whole row is what is
+      // proven; at 200% on this phone it is taller than the list.
+      expect(whole, scale == 1.0, reason: 'the branch this scale proves');
+      expect(_box, findsNothing);
+      expect(runs.calls, isEmpty);
+    });
+  }
 
   testWidgets('decision D61 (h), "running a timer again overwrites its time '
       'held": the row of the positive check, already PASSED and its timer run '
@@ -244,7 +357,7 @@ void main() {
     await h.open();
     await tester.tap(_go);
     await tester.pumpAndSettle();
-    _whollyInView(tester, _r37);
+    expect(_rowBroughtIntoView(tester, _r37, const Key('timerRunAgain')), true);
     final part = find.byWidgetPredicate(
       (w) => w is TimedStepPart && w.part.row.key == _r37,
     );
@@ -278,31 +391,183 @@ void main() {
     expect(_box, findsOneWidget);
   });
 
-  testWidgets('a change of a row: the box goes (the last change is now)', (
-    tester,
-  ) async {
-    final h = await start(tester);
-    clock = view.head.lastChangedAt.add(delay);
-    await h.open();
-    expect(_box, findsOneWidget);
-    // The first step of the list: its box passes it.
-    final first = view.rows.firstWhere((r) => r.step != null).key;
-    final tick = find.byKey(ValueKey('runBox.$first'));
-    await tester.ensureVisible(tick);
-    await tester.pumpAndSettle();
-    await tester.tap(tick);
-    await tester.pumpAndSettle();
-    expect(runs.calls, isNotEmpty);
-    expect(_box, findsNothing);
-  });
-
   for (final scale in const [1.0, 2.0]) {
+    testWidgets('decision D87 (1), text at ${(scale * 100).round()}%: a '
+        'tick of the first step with the box shown: the box goes at once '
+        '(a change of the checklist) and the row of the tick stays at the '
+        'same place, to the pixel', (tester) async {
+      _textAt(tester, scale);
+      final h = await start(tester);
+      clock = view.head.lastChangedAt.add(delay);
+      await h.open();
+      expect(_box, findsOneWidget);
+      // The first step of the list: its box passes it.
+      final first = view.rows.firstWhere((r) => r.step != null).key;
+      final tick = find.byKey(ValueKey('runBox.$first'));
+      await tester.ensureVisible(tick);
+      await tester.pumpAndSettle();
+      expect(_box, findsOneWidget);
+      final before = tester.getRect(_row(first));
+      await tester.tap(tick);
+      await tester.pump();
+      expect(runs.calls, isNotEmpty);
+      expect(_box, findsNothing);
+      _samePlace(tester.getRect(_row(first)), before, 'the row ticked');
+      await tester.pumpAndSettle();
+      _samePlace(tester.getRect(_row(first)), before, 'the row ticked');
+    });
+
+    testWidgets('decision D87 (1), text at ${(scale * 100).round()}%: the '
+        'timer of R35 started with the box shown: the box goes at once, and '
+        'the row of the timer and its "Stop" stay at the same place, to the '
+        'pixel', (tester) async {
+      _textAt(tester, scale);
+      // The run as the REAL repository reads it, before and after its
+      // timer is started at the instant of the screen.
+      late RunsFixture fx;
+      late int id;
+      final ready = (await tester.runAsync(() async {
+        fx = await RunsFixture.open();
+        id = await fx.start();
+        return fx.view(id);
+      }))!;
+      final h = await start(tester, given: ready);
+      clock = ready.head.lastChangedAt.add(delay);
+      await h.open();
+      expect(_box, findsOneWidget);
+      final startButton = _inRow(r35, const Key('timerStart'));
+      await tester.ensureVisible(startButton);
+      await tester.pumpAndSettle();
+      expect(_box, findsOneWidget);
+      final row = tester.getRect(_row(r35));
+      await tester.tap(startButton);
+      await _frames(tester);
+      expect(runs.calls.where((c) => c.startsWith('saveTimer(')), hasLength(1));
+      final stop = _inRow(r35, const Key('timerStop'));
+      expect(stop, findsOneWidget);
+      final stopAt = tester.getRect(stop);
+      // The save comes back as a read of the run with the timer started.
+      final started = (await tester.runAsync(() async {
+        final timer = rowOf(ready, r35).timed!.timer as TimedRow;
+        final record = startTimer(timer, TimerRecord.none, clock)!;
+        expect(
+          await fx.runs.saveTimer(
+            id,
+            r35,
+            startedAt: record.startedAt!,
+            held: record.held,
+          ),
+          const Saved(),
+        );
+        return fx.view(id);
+      }))!;
+      runs.runs[fixtureRunId] = RunOpened(started);
+      runs.emit(DataChange(const {DataArea.runs}));
+      await _readAgain(tester);
+      expect(_box, findsNothing);
+      _samePlace(tester.getRect(_row(r35)), row, 'the row of the timer');
+      _samePlace(tester.getRect(stop), stopAt, 'its "Stop"');
+      await _frames(tester);
+      _samePlace(tester.getRect(_row(r35)), row, 'the row of the timer');
+      _samePlace(tester.getRect(stop), stopAt, 'its "Stop"');
+    });
+
+    testWidgets('decision D87 (1) (ii) and (iii), text at '
+        '${(scale * 100).round()}%: typed in the first field of the header, '
+        'at the top of the list, with the box shown: while the field has '
+        'the focus, the box stays and the field does not move; when the '
+        'focus leaves, the box goes and the field is at the same place (a '
+        'band holds the place the list cannot scroll back); a scroll of the '
+        'diver then takes the band back without moving anything', (
+      tester,
+    ) async {
+      _textAt(tester, scale);
+      final h = await start(tester);
+      clock = view.head.lastChangedAt.add(delay);
+      await h.open();
+      expect(_box, findsOneWidget);
+      final field = find
+          .descendant(of: _list, matching: find.byType(TextField))
+          .first;
+      await tester.tap(field);
+      await tester.pumpAndSettle();
+      final at = tester.getRect(field);
+      expect(at.top, lessThan(_shown(tester).bottom), reason: 'in view');
+      await tester.enterText(field, 'Invented A');
+      await tester.pump();
+      expect(_box, findsOneWidget);
+      _samePlace(tester.getRect(field), at, 'the field typed in');
+      await tester.enterText(field, 'Invented AB');
+      await tester.pumpAndSettle();
+      expect(runs.calls, isNotEmpty, reason: 'every change is saved');
+      expect(_box, findsOneWidget);
+      _samePlace(tester.getRect(field), at, 'the field typed in');
+      // The focus leaves the field.
+      FocusManager.instance.primaryFocus!.unfocus();
+      await _focusApplied(tester);
+      expect(_box, findsNothing);
+      _samePlace(tester.getRect(field), at, 'the field left');
+      expect(_band, findsOneWidget, reason: 'the list was at its top');
+      await tester.pumpAndSettle();
+      _samePlace(tester.getRect(field), at, 'the field left');
+      // A slow scroll of the diver, with no fling: when it ends, the band
+      // is taken back by what it scrolled, and nothing moves then.
+      final band = tester.getSize(_band).height;
+      final gesture = await tester.startGesture(tester.getCenter(_list));
+      await gesture.moveBy(const Offset(0, -30));
+      await tester.pump(const Duration(milliseconds: 50));
+      await gesture.moveBy(const Offset(0, -40));
+      await tester.pump(const Duration(milliseconds: 500));
+      final scrolled = tester.getRect(field);
+      expect(scrolled.top, lessThan(at.top), reason: 'the list scrolled');
+      await gesture.up();
+      await tester.pumpAndSettle();
+      _samePlace(tester.getRect(field), scrolled, 'the field after the scroll');
+      final left = _band.evaluate().isEmpty
+          ? 0.0
+          : tester.getSize(_band).height;
+      expect(left, lessThan(band), reason: 'the band was taken back');
+    });
+
+    testWidgets('decision D87 (1), text at ${(scale * 100).round()}%: a '
+        'value typed in the header, then a tick while that field still has '
+        'the focus: the tick is a touch, and the box goes at once, the row '
+        'ticked at the same place', (tester) async {
+      _textAt(tester, scale);
+      final h = await start(tester);
+      clock = view.head.lastChangedAt.add(delay);
+      await h.open();
+      final field = find
+          .descendant(of: _list, matching: find.byType(TextField))
+          .first;
+      await tester.tap(field);
+      await tester.pumpAndSettle();
+      await tester.enterText(field, 'Invented name');
+      await tester.pumpAndSettle();
+      expect(_box, findsOneWidget);
+      final first = view.rows.firstWhere((r) => r.step != null).key;
+      final tick = find.byKey(ValueKey('runBox.$first'));
+      await tester.ensureVisible(tick);
+      await tester.pumpAndSettle();
+      expect(_box, findsOneWidget);
+      final before = tester.getRect(_row(first));
+      await tester.tap(tick);
+      await tester.pump();
+      expect(
+        runs.calls.where((c) => c.startsWith('saveStepState(')),
+        hasLength(1),
+      );
+      expect(_box, findsNothing);
+      _samePlace(tester.getRect(_row(first)), before, 'the row ticked');
+    });
+
     testWidgets('text at ${(scale * 100).round()}%: a reading typed in the '
-        'worksheet far down the list: the box goes, and the field the diver '
-        'types in does not move on the screen (nothing jumps under his '
-        'finger)', (tester) async {
-      tester.platformDispatcher.textScaleFactorTestValue = scale;
-      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        'worksheet far down the list: the box stays while the field has the '
+        'focus, then goes when the focus leaves, and the field the diver '
+        'typed in does not move on the screen (decision D87 (1) (ii))', (
+      tester,
+    ) async {
+      _textAt(tester, scale);
       final h = await start(tester);
       clock = view.head.lastChangedAt.add(delay);
       await h.open();
@@ -329,31 +594,18 @@ void main() {
       final before = tester.getRect(field);
       expect(_box, findsOneWidget);
       await tester.enterText(field, '47');
-      await tester.pump();
-      expect(_box, findsNothing);
-      expect(tester.getRect(field), before);
       await tester.pumpAndSettle();
-      expect(tester.getRect(field), before);
+      expect(runs.calls, isNotEmpty);
+      expect(_box, findsOneWidget);
+      _samePlace(tester.getRect(field), before, 'the field typed in');
+      FocusManager.instance.primaryFocus!.unfocus();
+      await _focusApplied(tester);
+      expect(_box, findsNothing);
+      _samePlace(tester.getRect(field), before, 'the field left');
+      await tester.pumpAndSettle();
+      _samePlace(tester.getRect(field), before, 'the field left');
     });
   }
-
-  testWidgets('a value typed in the header: the box goes', (tester) async {
-    final h = await start(tester);
-    clock = view.head.lastChangedAt.add(delay);
-    await h.open();
-    final field = find
-        .descendant(
-          of: find.byKey(const Key('runList')),
-          matching: find.byType(TextField),
-        )
-        .first;
-    await tester.ensureVisible(field);
-    await tester.pumpAndSettle();
-    await tester.enterText(field, 'Invented name');
-    await tester.pumpAndSettle();
-    expect(runs.calls, isNotEmpty);
-    expect(_box, findsNothing);
-  });
 
   testWidgets('a timer started (the run read again with the timers '
       'running): the box goes', (tester) async {
