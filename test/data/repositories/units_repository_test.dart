@@ -686,40 +686,50 @@ void main() {
       expect(detail.today.unit.modelKey, 'trial');
     });
 
-    test('present behaviour, not decided (R9): every cell type that the '
-        'installed application ships is offered for a cell, on every unit, '
-        'with its name and its kind as the file gives them, and a cell of '
-        'any of them is added to a unit of any model', () async {
-      final fx = await _open(trialFiles());
-      final offered = await fx.units.cellTypesOffered();
-      expect(offered.map((c) => c.typeKey), [
-        for (final t in fx.content.cellTypes.cellTypes) t.id,
-      ]);
-      expect(offered.map((c) => c.typeKey), [
-        'cell-types.CT21',
-        'cell-types.CT22',
-      ]);
-      expect(offered.map((c) => c.kind), [
-        const Known(CellKind.galvanic),
-        const Known(CellKind.solidState),
-      ]);
-      for (final c in offered) {
-        expect(c.id, await fx.type(c.typeKey));
-        expect(
-          c.name,
-          fx.content.cellTypes.cellTypes
-              .singleWhere((t) => t.id == c.typeKey)
-              .name,
-        );
-      }
-      final unit = await fx.unit();
-      for (final (position, c) in offered.indexed) {
-        final added = await fx.units.addCell(
-          db.NewCell(unitId: unit, cellTypeId: c.id, position: position + 1),
-        );
-        expect((await fx.database.cell(added))!.cellTypeId, c.id);
-      }
-    });
+    test(
+      'CELL-06, present behaviour, not decided (R9): every cell type '
+      'that the installed application ships is offered for a cell, on '
+      'every unit, with its name and its kind as the file gives them, and '
+      'a cell of any of them is added to a unit of any model. This holds '
+      'what the application does today about REQUIREMENTS.md, line 138: '
+      '"Some cells are galvanic, others are solid state sensors. The only '
+      'CCR model on our list that officially supports solid state sensors '
+      'is the Halcyon Symbios. Mixing them on a rEvo (2 solid state '
+      'sensors and 3 galvanic) is an unsupported modification of the '
+      'rEvo." It proves the kinds as the file gives them, not the rest of '
+      'the sentence, whose meaning for the application waits for R9',
+      () async {
+        final fx = await _open(trialFiles());
+        final offered = await fx.units.cellTypesOffered();
+        expect(offered.map((c) => c.typeKey), [
+          for (final t in fx.content.cellTypes.cellTypes) t.id,
+        ]);
+        expect(offered.map((c) => c.typeKey), [
+          'cell-types.CT21',
+          'cell-types.CT22',
+        ]);
+        expect(offered.map((c) => c.kind), [
+          const Known(CellKind.galvanic),
+          const Known(CellKind.solidState),
+        ]);
+        for (final c in offered) {
+          expect(c.id, await fx.type(c.typeKey));
+          expect(
+            c.name,
+            fx.content.cellTypes.cellTypes
+                .singleWhere((t) => t.id == c.typeKey)
+                .name,
+          );
+        }
+        final unit = await fx.unit();
+        for (final (position, c) in offered.indexed) {
+          final added = await fx.units.addCell(
+            db.NewCell(unitId: unit, cellTypeId: c.id, position: position + 1),
+          );
+          expect((await fx.database.cell(added))!.cellTypeId, c.id);
+        }
+      },
+    );
   });
 
   group('the model of a unit and the notice of a draft', () {

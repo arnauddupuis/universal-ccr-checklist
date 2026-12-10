@@ -47,6 +47,15 @@ const String _draft =
     'the application shows a visible notice, for example "Draft, not '
     'validated: do not use it for a dive"."';
 
+/// CELL-06, the rest of its sentence, held as present behaviour only
+/// (question R9 of docs/step-7/questions-for-arnaud.md). REQUIREMENTS.md,
+/// line 138.
+const String _cell06Rest =
+    'REQUIREMENTS.md, line 138: "The only CCR model on our list that '
+    'officially supports solid state sensors is the Halcyon Symbios. Mixing '
+    'them on a rEvo (2 solid state sensors and 3 galvanic) is an unsupported '
+    'modification of the rEvo."';
+
 /// CELL-06, its first sentence only. REQUIREMENTS.md, line 138.
 const String _kinds =
     'REQUIREMENTS.md, line 138: "Some cells are galvanic, others are solid '
@@ -246,9 +255,13 @@ void main() {
       );
     });
 
-    testWidgets('present behaviour, not decided (question R9): every cell '
-        'type that the repository offers is offered on a unit, whatever its '
-        'model', (tester) async {
+    testWidgets('CELL-06, present behaviour, not decided (question R9): '
+        'every cell type that the repository offers is offered on a unit, '
+        'whatever its model. This holds what the application does today '
+        'about the rest of line 138; it does not prove that sentence, whose '
+        'meaning for the application waits for R9. $_cell06Rest', (
+      tester,
+    ) async {
       await _openNew(tester, fixtureCellUnits(units: [_unit5()]));
       final shown = [
         for (final tile in tester.widgetList<RadioListTile<int>>(
