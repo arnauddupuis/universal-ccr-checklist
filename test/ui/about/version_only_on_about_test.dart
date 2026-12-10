@@ -20,8 +20,10 @@
 //   planted faults are found. "Holds the word" is [namesAVersion]: the
 //   name still holds "version", in any case, once the words of a short
 //   written list of OTHER words ("conversion", "aversion", with their
-//   plurals, in any case) are taken out of it (decision D95 (c); review of
-//   task G2, S4; before it, decision D93, G2 (4)).
+//   plurals) are taken out of it, each only where it is a word of the name
+//   (decision D97 (a), which replaces D95 (c); review of round K11,
+//   "Should be corrected" 1; before it, review of task G2, S4, and decision
+//   D93, G2 (4)).
 // - A structural test: CatalogueList and CatalogueModel, what the home
 //   screen reads of the catalogue, have no member whose name holds the word
 //   "version".
@@ -185,25 +187,43 @@ const Set<String> _notAListVersion = {
   'setDisclaimerDoNotShowForVersion',
 };
 
-/// Whether [name] holds the word "version" (decision D95 (c); review of
-/// task G2, S4). THE CONTRACT: [name] is flagged when it still holds
-/// "version", in any case, once the words of [_otherWords] (each in any
-/// case) are taken out of it, in one pass from its start. So "version",
-/// "listVersion", "versionOf", "ListVersions", "LIST_VERSION", "versioned",
-/// "versionedAt", "listversion", "docVersioning" and "conversionVersion"
-/// are flagged; "conversion", "Conversion", "unitConversionOf",
-/// "CONVERSION", "UNIT_CONVERSION", "conversions" and "aversion" are not.
-/// Flagging too much is the safe side of a guard: a name of lib/data
-/// flagged for nothing goes into [_notAListVersion], with its reason.
-bool namesAVersion(String name) =>
-    name.replaceAll(_otherWords, '').toLowerCase().contains('version');
+/// Whether [name] holds the word "version" (decision D97 (a), which
+/// replaces D95 (c); review of round K11, "Should be corrected" 1; before
+/// it, review of task G2, S4, and decision D93, G2 (4)). THE CONTRACT:
+/// [name] is flagged when it still holds "version", in any case, once the
+/// OTHER WORDS of [_otherWords] are taken out of it, in one pass from its
+/// start; and an other word ("conversion", "aversion", with its plural) is
+/// taken out ONLY WHERE IT IS A WORD OF THE NAME:
+/// - all in small letters and not right after a letter ("conversion",
+///   "unit_conversion", the "aversion" of "aversionVersions");
+/// - with its capital letter, wherever it is ("Conversion",
+///   "unitConversionOf", "toConversions", "Aversions");
+/// - all in capitals and not right after a letter ("CONVERSION",
+///   "UNIT_CONVERSION").
+/// So the "aVersion" of "dataVersion", "schemaVersion", "metaVersion" and
+/// "formulaVersion", and the "conVersion" of "iconVersion", are not other
+/// words (their "V" is the capital of the word "Version"): those names ARE
+/// flagged. Taking the other words out in any case, or anywhere, let them
+/// through (both faults fail the unit test below). A name that runs words
+/// together in small letters or in capitals ("unitconversion",
+/// "DATAVERSION") is flagged: flagging too much is the safe side of a guard,
+/// and a name of lib/data flagged for nothing goes into [_notAListVersion],
+/// with its reason. Both lists, name by name, are in the unit test.
+bool namesAVersion(String name) => _holdsVersion(name, _otherWords);
 
-/// The OTHER words that hold "version" and never name one, each in any
-/// case and with its plural: "conversion", "aversion". Written here, never
-/// guessed: a new word is added by hand, with its reason.
+/// Whether [name] still holds "version", in any case, once [otherWords] are
+/// taken out of it: [namesAVersion] with its own words, and the unit test
+/// with the faults it must catch.
+bool _holdsVersion(String name, RegExp otherWords) =>
+    name.replaceAll(otherWords, '').toLowerCase().contains('version');
+
+/// The OTHER words that hold "version" and never name one, with their
+/// plural: "conversion", "aversion", each only where it is a word of the
+/// name ([namesAVersion]). Written here, never guessed: a new word is added
+/// by hand, in its three forms, with its reason.
 final RegExp _otherWords = RegExp(
-  r'conversions?|aversions?',
-  caseSensitive: false,
+  r'(?<![A-Za-z])(?:conversions?|aversions?|CONVERSIONS?|AVERSIONS?)'
+  r'|Conversions?|Aversions?',
 );
 
 class _VersionReads extends RecursiveAstVisitor<void> {
@@ -438,51 +458,119 @@ void main() {
     expect(found, ['$home: CatalogueList.listVersion of lib/data']);
   }, timeout: const Timeout(Duration(minutes: 3)));
 
-  test('what "holds the word version" means (decision D95 (c)): "version" '
+  // The names of decision D97 (a), name by name, and those the guard flagged
+  // before it. Flagged: the name holds "version" once the other words are
+  // taken out where they are words of the name.
+  const flagged = [
+    'version',
+    'listVersion',
+    'versionOf',
+    'ListVersions',
+    'LIST_VERSION',
+    'VERSION',
+    'versioned',
+    'versionedAt',
+    'listversion',
+    'docVersioning',
+    'conversionVersion',
+    'CONVERSION_VERSION',
+    'aversionVersions',
+    // The "aVersion" and the "conVersion" that the pattern of decision D95
+    // (c), taken out in any case, let through (review of round K11,
+    // "Should be corrected" 1).
+    'dataVersion',
+    'schemaVersion',
+    'metaVersion',
+    'formulaVersion',
+    'iconVersion',
+    'currentSchemaVersion',
+    // Words run together, all in capitals or all in small letters: the
+    // other word is not a word of the name there.
+    'DATAVERSION',
+    'dataversion',
+    // Flagged for NOTHING: "unit" and "conversion" run together in small
+    // letters cannot be told from a word that ends in "...version" (as
+    // "dataversion"). The safe side of a guard (decision D97 (a)).
+    'unitconversion',
+    // Those the guard flagged before.
+    'versions',
+    'aboutVersion',
+    '_version',
+    'version2',
+  ];
+  // Not flagged: every "version" of the name is in an other word that is a
+  // word of the name.
+  const notFlagged = [
+    'conversion',
+    'Conversion',
+    'conversions',
+    'Conversions',
+    'unitConversion',
+    'unitConversionOf',
+    'conversionOf',
+    'toConversions',
+    'CONVERSION',
+    'UNIT_CONVERSION',
+    'unit_conversion',
+    'aversion',
+    'Aversions',
+    'AVERSION',
+    // A name that holds no "version" at all.
+    'definitionId',
+  ];
+
+  /// The names of the two lists that [otherWords] answers wrongly.
+  List<String> wrongWith(RegExp otherWords) => [
+    for (final name in flagged)
+      if (!_holdsVersion(name, otherWords)) name,
+    for (final name in notFlagged)
+      if (_holdsVersion(name, otherWords)) name,
+  ];
+
+  test('what "holds the word version" means (decision D97 (a)): "version" '
       'in any case, once the written list of other words (conversion, '
-      'aversion, in any case, with their plurals) is taken out', () {
-    for (final name in [
-      // The names of decision D95 (c), name by name.
-      'version',
-      'listVersion',
-      'versionOf',
-      'ListVersions',
-      'LIST_VERSION',
-      'versioned',
-      'versionedAt',
-      'listversion',
-      'docVersioning',
-      'conversionVersion',
-      // And those the guard flagged before.
-      'versions',
-      'aboutVersion',
-      '_version',
-      'version2',
-      'VERSION',
-      'CONVERSION_VERSION',
-      'aversionVersions',
-    ]) {
+      'aversion, with their plurals) is taken out where each is a word of '
+      'the name: in small letters and not right after a letter, with its '
+      'capital letter, or in capitals and not right after a letter', () {
+    for (final name in flagged) {
       expect(namesAVersion(name), isTrue, reason: name);
     }
-    for (final name in [
-      // The names of decision D95 (c), name by name.
-      'conversion',
-      'Conversion',
-      'unitConversionOf',
-      'CONVERSION',
-      'UNIT_CONVERSION',
-      'conversions',
-      'aversion',
-      // And others of the written list, in other cases.
-      'unitConversion',
-      'conversionOf',
-      'Conversions',
-      'AVERSION',
-      'Aversions',
-      'definitionId',
-    ]) {
+    for (final name in notFlagged) {
       expect(namesAVersion(name), isFalse, reason: name);
     }
+    expect(wrongWith(_otherWords), isEmpty);
+  });
+
+  test('the meaning of "holds the word version" can fail (decision D97 (a)): '
+      'the other words taken out in any case (the pattern of decision D95 '
+      '(c)), or taken out anywhere in the name, let names that hold '
+      '"version" through', () {
+    // FAULT 1: the pattern of decision D95 (c), case ignored.
+    expect(
+      wrongWith(RegExp(r'conversions?|aversions?', caseSensitive: false)),
+      [
+        'dataVersion',
+        'schemaVersion',
+        'metaVersion',
+        'formulaVersion',
+        'iconVersion',
+        'currentSchemaVersion',
+        'DATAVERSION',
+        'dataversion',
+        'unitconversion',
+      ],
+    );
+    // FAULT 2: the three forms of the other words, taken out anywhere (not
+    // only where each is a word of the name).
+    expect(
+      wrongWith(
+        RegExp(
+          r'conversions?|aversions?|CONVERSIONS?|AVERSIONS?'
+          r'|Conversions?|Aversions?',
+        ),
+      ),
+      ['DATAVERSION', 'dataversion', 'unitconversion'],
+    );
   });
 
   test('$_pre22b CatalogueList and CatalogueModel, what the home screen '

@@ -434,6 +434,42 @@ void main() {
       await _confirm(tester, fakeRunsWith(completableView()));
       expect(find.text(en.closingNotJudgedHeading), findsNothing);
     });
+
+    testWidgets('with ONLY what is not judged, the heading of the warnings '
+        'that will be recorded says "None.", and what is not judged is '
+        'under its own heading (docs/step-7/reviews/m5/wave-4-review-k4.md, '
+        '"Should" 1; decision D69 (d))', (tester) async {
+      await _confirm(
+        tester,
+        fakeRunsWith(
+          completableView(
+            judged: {
+              'fixture.R8': [
+                const RunNotJudged(
+                  NotJudged(
+                    place: RunPlace(stepKey: 'fixture.R8'),
+                    what: null,
+                    why: WaitsFor('fixture.Q3'),
+                  ),
+                ),
+              ],
+            },
+          ),
+        ),
+      );
+      double top(Finder f) => tester.getTopLeft(f).dy;
+      expect(find.byKey(const ValueKey('closingWarning.0')), findsNothing);
+      expect(find.byKey(const ValueKey('closingNotJudged.0')), findsOneWidget);
+      final warnings = top(find.text(en.closingWarningsHeading));
+      final notJudged = top(find.text(en.closingNotJudgedHeading));
+      // One "None." between the two headings: the one of the warnings.
+      expect([
+        for (final e in find.text(en.closingNone).evaluate())
+          if (top(find.byWidget(e.widget)) > warnings &&
+              top(find.byWidget(e.widget)) < notJudged)
+            e,
+      ], hasLength(1));
+    });
   });
 
   group('what stops the completion (REQUIREMENTS.md, lines 84 and 85)', () {
@@ -581,6 +617,36 @@ void main() {
       expect(find.text(en.closingKnowYourPo2), findsOneWidget);
       // Above the home screen only: back never returns to the run.
       expect(find.byType(RunScreen, skipOffstage: false), findsNothing);
+    });
+
+    testWidgets('CHK-11 (the part "When the checklist is validated, we show '
+        'these 2 lines"): the completion written while the confirmation is '
+        'still LEAVING (taken off by RunRoutes.openRun, its route no longer '
+        'active, its screen still there for the frames of its exit): the '
+        'screen of TX5 and TX6 is shown all the same (docs/step-7/reviews/'
+        'm5/wave-4-review-k4.md, "Should" 2; decision D69 (d))', (
+      tester,
+    ) async {
+      final runs = fakeRunsWith(completableView());
+      await _confirm(tester, runs);
+      runs.holdWrites = Completer<void>();
+      await touch(tester, _big, settle: false);
+      final confirmation = tester.element(find.byType(RunConfirmationScreen));
+      final route = ModalRoute.of(confirmation)!;
+      unawaited(RunRoutes.openRun(confirmation, fixtureRunId));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 1));
+      // Leaving: no longer active, still mounted.
+      expect(route.isActive, isFalse);
+      expect(confirmation.mounted, isTrue);
+      runs.holdWrites!.complete();
+      runs.holdWrites = null;
+      await tester.pump();
+      await tester.pumpAndSettle();
+      expect(closings(runs), ['complete(41)']);
+      expect(find.byType(RunCompletedScreen), findsOneWidget);
+      expect(find.text(en.closingBubbleCheck), findsOneWidget);
+      expect(find.text(en.closingKnowYourPo2), findsOneWidget);
     });
 
     testWidgets('a screen put on top while the completion is written (a '

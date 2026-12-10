@@ -107,6 +107,37 @@ void main() {
 
   group('the box of a step that takes no touch (wave-3-review-h.md, '
       '"Should" 1; wave-3-review-h-domain.md, D2)', () {
+    testWidgets('on a closed run, the box of an OPTIONAL step says so to a '
+        'screen reader, as the row shows it (docs/step-7/reviews/m5/'
+        'wave-4-review-k2.md, "Should" 3, fault M4; decision D69 (d))', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(800, 6000);
+      addTearDown(tester.view.reset);
+      final semantics = tester.ensureSemantics();
+      await pumpRunScreen(
+        tester,
+        fakeRunsWith(
+          sidewinderShapedView(
+            state: RunState.aborted,
+            states: {'fixture.R15': AnswerState.skipped},
+          ),
+        ),
+      );
+      expect(
+        tester.getSemantics(find.byKey(const ValueKey('runBox.fixture.R15'))),
+        matchesSemantics(
+          label: _en.runBoxReadOnly(
+            '7',
+            _en.runStepStateOptional(_en.runStateSkipped),
+          ),
+          hasCheckedState: true,
+        ),
+      );
+      semantics.dispose();
+    });
+
     testWidgets('on a closed run, a screen reader hears the step and its '
         'state, and no touch: no button, no tap', (tester) async {
       tester.view.devicePixelRatio = 1;

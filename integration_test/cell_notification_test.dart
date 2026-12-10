@@ -23,8 +23,11 @@
 //   application on one phone: without the permission, nothing pending and
 //   the reminder waits for it; with it, the reminder pending under the
 //   number of its row, and a second one, of the phase "soon", pending for
-//   tomorrow; at the next start, still pending under the same number, then
-//   the deletion of the unit takes it off the phone.
+//   tomorrow; before the next start the fake is emptied (it keeps what it
+//   was given across the starts, so it could not show a reminder that is
+//   not set again: decision D62 (g)), and that start sets it again under
+//   the same number; then the deletion of the unit takes it off the phone.
+//   A launch that fails stops what it started.
 // - On a device, through the plugin, in the folders of the installed
 //   application (run with --no-uninstall between phases):
 //   - without-permission: a unit and a galvanic cell installed today;
@@ -199,8 +202,22 @@ final class _Run {
     );
     final run = _Run._(tester, started, phone);
     run._listening = started.reminders.reports.listen(run.reports.add);
-    await started.ready;
-    await run.until('the first pass', () async => run.reports.isNotEmpty);
+    try {
+      await started.ready;
+      await run.until('the first pass', () async => run.reports.isNotEmpty);
+    } on Object {
+      // A failed launch stops what it started (decision D62 (g)): the caller
+      // gets no run to stop. What the stop throws is printed; the failure
+      // of the launch is the one reported.
+      try {
+        await run.stop();
+      } on Object catch (e) {
+        debugPrint(
+          'CELL REMINDER GATE: the stop after a failed launch failed: $e',
+        );
+      }
+      rethrow;
+    }
     return run;
   }
 
@@ -517,7 +534,9 @@ void main() {
       try {
         run = await _Run.launch(tester, place, _NextProcess(phone));
         await _withoutPermission(run);
+        // Stopped once: a launch that fails next leaves nothing to stop.
         await run.stop();
+        run = null;
 
         phone.permitted = true;
         run = await _Run.launch(tester, place, _NextProcess(phone));
@@ -526,6 +545,7 @@ void main() {
         // pending for tomorrow.
         await _soon(run);
         await run.stop();
+        run = null;
 
         await phone.start();
         final before = [
@@ -533,6 +553,12 @@ void main() {
             if (p.key.isRow) p.key.value,
         ];
         expect(before, contains(row.id));
+        // The fake keeps what it was given across the starts: emptied here,
+        // so that what is pending after the next start can only be what
+        // that start set again (decision D62 (g): on the Linux target this
+        // test could not see a reminder that is not set again).
+        await phone.cancelAll();
+        expect(await phone.pending(), isEmpty);
         run = await _Run.launch(tester, place, _NextProcess(phone));
         await _afterRestart(run, before);
         await run.stop();

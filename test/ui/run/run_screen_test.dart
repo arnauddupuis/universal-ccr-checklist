@@ -19,6 +19,7 @@ import 'package:universal_ccr_checklist/ui/common/draft_notice.dart';
 import 'package:universal_ccr_checklist/ui/run/run_fields.dart';
 import 'package:universal_ccr_checklist/ui/run/run_places.dart';
 import 'package:universal_ccr_checklist/ui/run/run_rows.dart';
+import 'package:universal_ccr_checklist/ui/run/run_screen.dart' show RunScreen;
 
 import '../../support/fake_runs_repository.dart';
 import 'run_fixtures.dart';
@@ -139,6 +140,62 @@ void main() {
       await tester.tap(_box('fixture.R8'));
       await tester.pumpAndSettle();
       expect(runs.calls.last, 'saveStepState(41, fixture.R8, passed)');
+    });
+
+    testWidgets('a read that shows the state asked and lands BEFORE the save '
+        'returns leaves the box free: the next touch is sent at once '
+        '(docs/step-7/reviews/m5/wave-4-review-k2.md, "Should" 1, fault M6; '
+        'decision D69 (d))', (tester) async {
+      final runs = fakeRunsWith(sidewinderShapedView())
+        ..holdWrites = Completer<void>();
+      await pumpRunScreen(tester, runs);
+      await _see(tester, _box('fixture.R8'));
+      await tester.tap(_box('fixture.R8'));
+      await tester.pump();
+      expect(runs.calls, ['saveStepState(41, fixture.R8, passed)']);
+      // The change of the run is announced while the save has not returned.
+      final reads = runs.reads;
+      runs.runs[fixtureRunId] = RunOpened(
+        sidewinderShapedView(states: {'fixture.R8': AnswerState.passed}),
+      );
+      runs.emit(DataChange(const {DataArea.runContent}));
+      await tester.pump();
+      await tester.pump();
+      expect(runs.reads, reads + 1, reason: 'read before the save returns');
+      runs.holdWrites!.complete();
+      runs.holdWrites = null;
+      await tester.pumpAndSettle();
+      expect(runs.reads, reads + 1, reason: 'no read after it');
+      // No later read: the box shows "passed" and a touch clears it.
+      await tester.tap(_box('fixture.R8'));
+      await tester.pumpAndSettle();
+      expect(runs.calls, [
+        'saveStepState(41, fixture.R8, passed)',
+        'saveStepState(41, fixture.R8, notAnswered)',
+      ]);
+    });
+
+    testWidgets('a box that waits for its read is freed by a NEW read only: '
+        'the screen built again with the same view (no read) leaves it '
+        'waiting, and a second touch sends nothing (docs/step-7/reviews/m5/'
+        'wave-4-review-k2.md, "Should" 2, fault M5; decision D69 (d))', (
+      tester,
+    ) async {
+      final runs = fakeRunsWith(sidewinderShapedView());
+      await pumpRunScreen(tester, runs);
+      await _see(tester, _box('fixture.R8'));
+      await tester.tap(_box('fixture.R8'));
+      await tester.pump();
+      await tester.pump();
+      expect(runs.calls, ['saveStepState(41, fixture.R8, passed)']);
+      final reads = runs.reads;
+      // The screen built again, with the view it has.
+      tester.element(find.byType(RunScreen)).markNeedsBuild();
+      await tester.pump();
+      await tester.tap(_box('fixture.R8'), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(runs.reads, reads, reason: 'no new read');
+      expect(runs.calls, ['saveStepState(41, fixture.R8, passed)']);
     });
 
     testWidgets('FIELD-38, ""failed" and "skipped / not applicable" are '
