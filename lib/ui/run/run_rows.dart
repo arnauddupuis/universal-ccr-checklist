@@ -57,6 +57,42 @@ final class RunRowsContext {
   /// Called with the key of a row the diver changes.
   final void Function(String rowKey) changed;
 
+  /// The rows of [view] by key, to go up through their parents.
+  late final Map<String, RunRowView> _byKey = {
+    for (final row in view.rows) row.key: row,
+  };
+
+  /// The rows above [row] through its parents, nearest first, as far as
+  /// [view] holds them (a parent is always a row before it in its section:
+  /// docs/content/FORMAT.md, "`Parent` names a row that comes before in the
+  /// same section"); a loop is never followed twice.
+  List<RunRowView> parentsOf(RunRowView row) {
+    final out = <RunRowView>[];
+    final seen = <String>{row.key};
+    var key = row.parentKey;
+    while (key != null && seen.add(key)) {
+      final parent = _byKey[key];
+      if (parent == null) break;
+      out.add(parent);
+      key = parent.parentKey;
+    }
+    return out;
+  }
+
+  /// The number of [row] as a screen reader says it with "Step": its own,
+  /// or, for a sub-step, which has none (the numbers count the steps and
+  /// the reminders only), the number of the step it is shown under
+  /// (REQUIREMENTS.md, "Sub-steps": "They are shown under their step.").
+  int? spokenNumberOf(RunRowView row) {
+    final own = row.number;
+    if (own != null || row.kind != const Known(RowKind.subStep)) return own;
+    for (final parent in parentsOf(row)) {
+      final number = parent.number;
+      if (number != null) return number;
+    }
+    return null;
+  }
+
   /// Saves through the queue, for the row [rowKey].
   Future<WriteOutcome<SaveOutcome>> save(
     String rowKey,
@@ -79,7 +115,7 @@ final class RunRowsContext {
       slot: request.slot,
       spec: request.spec,
       label: request.label,
-      spokenName: switch (row.number) {
+      spokenName: switch (spokenNumberOf(row)) {
         final number? => AppLocalizations.of(
           context,
         ).runStepValueSpoken(number.toString(), request.label),
@@ -177,7 +213,19 @@ String _placeholderValue(BuildContext context, RunView view, String key) {
 /// The style of the text of the rows.
 TextStyle? _style(BuildContext context) => runTextStyle(context);
 
-/// One row of the run, as its kind says (map of M5, E.2).
+/// How far a row is set in under the row it is shown under, per level of
+/// nesting (REQUIREMENTS.md, "Sub-steps": "They are shown under their
+/// step.").
+const double runNestingIndent = 16;
+
+/// The deepest level of nesting that is set in further: a row deeper than
+/// that is set in as a row of this level. At 200% text on a phone 360 dp
+/// wide, a step row two levels in still leaves its text four ems of room
+/// (test/ui/text_room.dart); a third level would not.
+const int runNestingLevels = 2;
+
+/// One row of the run, as its kind says (map of M5, E.2). A row with a
+/// parent is set in under it, one level more than its parent.
 class RunRow extends StatelessWidget {
   /// The row [row] of [rows].
   const RunRow({super.key, required this.rows, required this.row});
@@ -191,7 +239,9 @@ class RunRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final texts = AppLocalizations.of(context);
-    final indent = row.parentKey == null ? 0.0 : 24.0;
+    final level = row.parentKey == null
+        ? 0
+        : (rows.parentsOf(row).length).clamp(1, runNestingLevels);
     final Widget body = switch (row.kind) {
       Undecided(:final question) => _Plain(
         rows: rows,
@@ -199,20 +249,30 @@ class RunRow extends StatelessWidget {
         notes: [texts.runKindNotDecided(question)],
       ),
       Known(value: RowKind.header) => _HeaderRow(rows: rows, row: row),
-      Known(value: RowKind.step || RowKind.worksheet) when row.step != null =>
+      // A sub-step with a tick of its own is drawn as a step is drawn, with
+      // its box, its other answers, its values and its timer: the
+      // completion asks its tick (lib/rules/completion.dart).
+      Known(value: RowKind.step || RowKind.worksheet || RowKind.subStep)
+          when row.step != null =>
         _StepRow(rows: rows, row: row),
       Known(value: RowKind.reminder) => _Plain(
         rows: rows,
         row: row,
         reminder: true,
       ),
-      Known(value: RowKind.subStep) => _Plain(
-        rows: rows,
-        row: row,
-        notes: [texts.runSubStepNotSupported],
-      ),
+      // A sub-step with no tick of its own is text under its step.
       Known() => _Plain(rows: rows, row: row),
     };
+    // A row with no box under another row (a note, a sub-step with no tick
+    // of its own) starts where the text of a row with a box of its level
+    // starts: its text is set in from the text of its parent, not under the
+    // box of its parent.
+    final sizes = Theme.of(context).extension<FieldSizes>()!;
+    final indent =
+        level * runNestingIndent +
+        (level > 0 && body is _Plain
+            ? sizes.runScreenTouchTarget + sizes.touchTargetSpacing
+            : 0);
     return Padding(
       padding: EdgeInsetsDirectional.only(start: indent, top: 8, bottom: 8),
       child: body,
@@ -287,8 +347,8 @@ List<Widget> _rowDetails(
   ];
 }
 
-/// A row with no tick: a note, a reminder, a sub-step that this version
-/// cannot tick, a row whose kind is not decided.
+/// A row with no tick: a note, a reminder, a sub-step with no tick of its
+/// own, a row whose kind is not decided.
 class _Plain extends StatelessWidget {
   const _Plain({
     required this.rows,
@@ -382,6 +442,11 @@ class _StepRowState extends State<_StepRow> {
 
   RunStepView get _step => widget.row.step!;
 
+  /// The number of the step as the controls name it: a sub-step, which has
+  /// no number of its own, is named by the step it is shown under.
+  String get _number =>
+      widget.rows.spokenNumberOf(widget.row)?.toString() ?? '-';
+
   @override
   void didUpdateWidget(_StepRow old) {
     super.didUpdateWidget(old);
@@ -419,7 +484,7 @@ class _StepRowState extends State<_StepRow> {
   Future<void> _otherAnswers() async {
     if (_saving) return;
     final texts = AppLocalizations.of(context);
-    final number = stepNumber(widget.row);
+    final number = _number;
     final state = _step.state;
     final target = Theme.of(context)
         .extension<FieldSizes>()!
@@ -491,7 +556,7 @@ class _StepRowState extends State<_StepRow> {
     final target = sizes.runScreenTouchTarget;
     final scheme = Theme.of(context).colorScheme;
     final style = _style(context);
-    final number = stepNumber(row);
+    final number = _number;
     final stateWords = stateText(texts, step.state);
     final text = rowText(context, rows.view, row);
     final tick = step.tick;
@@ -557,8 +622,12 @@ class _StepRowState extends State<_StepRow> {
                   children: [
                     Padding(
                       padding: const EdgeInsets.only(top: 18),
+                      // A sub-step has no number of its own: its text alone,
+                      // set in under its step.
                       child: Text(
-                        texts.runNumbered(number, text),
+                        row.number == null
+                            ? text
+                            : texts.runNumbered(number, text),
                         style: style,
                       ),
                     ),
@@ -922,7 +991,7 @@ class RunValue extends StatelessWidget {
     final shownLabel = position == null
         ? label
         : texts.runCellValue(position.position.toString(), label);
-    final number = row.number;
+    final number = rows.spokenNumberOf(row);
     final spoken = number == null
         ? shownLabel
         : texts.runStepValueSpoken(number.toString(), shownLabel);
@@ -1223,7 +1292,7 @@ class RunWorksheetFallback extends StatelessWidget {
         final column = sheet.columns[i];
         if (!column.filledHere) continue;
         final label = texts.runCellValue(cell, columnLabel(column));
-        final number = row.number;
+        final number = rows.spokenNumberOf(row);
         final spoken = number == null
             ? label
             : texts.runStepValueSpoken(number.toString(), label);

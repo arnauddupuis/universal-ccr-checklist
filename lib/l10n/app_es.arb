@@ -1998,10 +1998,6 @@
       }
     }
   },
-  "runSubStepNotSupported": "Esta versión de la aplicación no puede marcar un subpaso: se muestra como texto.",
-  "@runSubStepNotSupported": {
-    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
-  },
   "runSectionTitleNotDecided": "Aún no se ha decidido el título de esta sección (pregunta {question}).",
   "@runSectionTitleNotDecided": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",

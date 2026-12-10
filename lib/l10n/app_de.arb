@@ -1998,10 +1998,6 @@
       }
     }
   },
-  "runSubStepNotSupported": "Diese Version der Anwendung kann einen Unterschritt nicht abhaken: Er wird als Text angezeigt.",
-  "@runSubStepNotSupported": {
-    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
-  },
   "runSectionTitleNotDecided": "Der Titel dieses Abschnitts ist noch nicht entschieden (Frage {question}).",
   "@runSectionTitleNotDecided": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",

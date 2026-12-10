@@ -2695,10 +2695,6 @@
       }
     }
   },
-  "runSubStepNotSupported": "This version of the application cannot tick a sub-step: it is shown as text.",
-  "@runSubStepNotSupported": {
-    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A sub-step, which this version shows as text with no tick (decision D61 (k))."
-  },
   "runSectionTitleNotDecided": "The title of this section is not decided yet (question {question}).",
   "@runSectionTitleNotDecided": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (a). A section whose title its content sheet has not decided.",
