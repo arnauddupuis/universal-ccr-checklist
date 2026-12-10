@@ -480,12 +480,27 @@ void main() {
           find.descendant(of: find.byKey(key), matching: find.byType(Text)),
         );
         expect(textOf(const Key('aboutKind')).top - title.bottom, 4);
-        expect(list.draft, isTrue, reason: 'the shipped files are drafts');
+        // The version 8 px under the line above it, whichever it is: the
+        // draft notice while the list is a draft, another line the day its
+        // sheet is sealed (review of task G2, S6; decision D97 (d)).
+        final lines =
+            (tester
+                        .widget<ListView>(find.byKey(const Key('aboutList')))
+                        .childrenDelegate
+                    as SliverChildListDelegate)
+                .children;
+        final at = lines.indexWhere((l) => l.key == const Key('aboutVersion'));
+        expect(at, isPositive, reason: '$reason: a line above the version');
+        final above = lines[at - 1].key;
+        expect(above, isNotNull, reason: '$reason: the line above is found');
+        if (list.draft) {
+          expect(above, const Key('aboutDraftNotice'), reason: reason);
+        }
         expect(
           textOf(const Key('aboutVersion')).top -
-              tester.getRect(find.byKey(const Key('aboutDraftNotice'))).bottom,
+              tester.getRect(find.byKey(above!)).bottom,
           8,
-          reason: reason,
+          reason: '$reason, under $above',
         );
 
         // Each document: one node with its name and its revision, its
