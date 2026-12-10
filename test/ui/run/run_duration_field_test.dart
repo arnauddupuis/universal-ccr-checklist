@@ -705,5 +705,66 @@ void main() {
       expect(_en.runDurationSpoken(0, 45), '0 hours 45 minutes');
       semantics.dispose();
     });
+
+    testWidgets('what a screen reader hears of a closed run holding 125 '
+        'minutes: the hours THEN the minutes, "2 hours 5 minutes", never the '
+        'two swapped (docs/step-7/reviews/m5/wave-2-review-f.md, "Should" 4)', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(412, 30000);
+      addTearDown(tester.view.reset);
+      final semantics = tester.ensureSemantics();
+      await pumpRunScreen(
+        tester,
+        fakeRunsWith(
+          sidewinderShapedView(
+            state: RunState.completed,
+            entries: {'fixture.V15': const RunEntryHoursAndMinutes(125)},
+          ),
+        ),
+      );
+      expect(_en.runDurationSpoken(2, 5), '2 hours 5 minutes');
+      expect(
+        durationSpoken(_en, const RunEntryHoursAndMinutes(125)),
+        '2 hours 5 minutes',
+      );
+      expect(
+        readingOrder(tester),
+        contains(_en.runLabelledValue(_en.runValueLabel, '2 hours 5 minutes')),
+      );
+      semantics.dispose();
+    });
+
+    testWidgets('a STALE read is never shown: "1", then "3" and "0" in the '
+        'minutes, the field left before any read came; the read made after '
+        'the save of "1" (60 minutes) then arrives: the fields keep "1" and '
+        '"30", the duration the diver typed (docs/step-7/reviews/m5/'
+        'wave-2-review-f.md, "Should" 5)', (tester) async {
+      phoneAt(tester, 1);
+      final reads = await realViewsWithV15(tester);
+      final runs = FakeRunsRepository()..runs[fixtureRunId] = reads[null]!;
+      await pumpRunScreen(tester, runs);
+      await seeR22(tester);
+      await tester.showKeyboard(hoursField);
+      await press(tester, '1');
+      await tester.testTextInput.receiveAction(TextInputAction.next);
+      await tester.pump();
+      await press(tester, '3');
+      await press(tester, '0');
+      await leave(tester);
+      await tester.pumpAndSettle();
+      expect(runs.calls.last, saveCall(90, null));
+      await showRead(tester, runs, (reads[60]! as RunOpened).view);
+      expect(shown(tester, hoursField), '1');
+      expect(shown(tester, minutesField), '30');
+      // The read of what was typed last, then a later change made
+      // elsewhere (a new read with 63): shown, the fields follow it.
+      await showRead(tester, runs, (reads[90]! as RunOpened).view);
+      expect(shown(tester, minutesField), '30');
+      await showRead(tester, runs, (reads[63]! as RunOpened).view);
+      expect(shown(tester, hoursField), '1');
+      expect(shown(tester, minutesField), '3');
+    });
   });
 }

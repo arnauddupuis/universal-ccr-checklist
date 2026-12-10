@@ -538,4 +538,53 @@ void main() {
       findsNothing,
     );
   });
+
+  testWidgets('decision D91 (what the record shows), a record whose surface '
+      'interval was NEVER typed, as every record closed before the update '
+      'on the phone: row R22 says "Value: nothing entered", its sentence '
+      'keeps its blank, and no field, no note that it cannot be entered, no '
+      'line that it cannot be read (docs/step-7/reviews/m5/'
+      'wave-2-review-f.md, "Should" 6)', (tester) async {
+    expect(
+      valueOf(aborted.view, r22, v15).slots.single.entry,
+      const RunEntryEmpty(),
+    );
+    await _show(tester, records: {abortedId: RecordOpened(aborted)});
+    await openRecord(tester, abortedId);
+    final row = _row(r22);
+    await tester.scrollUntilVisible(
+      row,
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
+    final texts = [
+      for (final t in tester.widgetList<RichText>(
+        find.descendant(of: row, matching: find.byType(RichText)),
+      ))
+        t.text.toPlainText(),
+    ];
+    expect(
+      texts.where(
+        (t) => t == en.runLabelledValue(en.runValueLabel, 'nothing entered'),
+      ),
+      hasLength(1),
+      reason: '$texts',
+    );
+    expect(en.runNoValue, 'nothing entered');
+    expect(
+      texts.where(
+        (t) => t.contains('Note surface interval before this dive: ____'),
+      ),
+      hasLength(1),
+      reason: '$texts',
+    );
+    for (final gone in [en.runCannotBeTyped, en.runDurationNotReadable]) {
+      expect(texts.where((t) => t.contains(gone)), isEmpty, reason: gone);
+    }
+    expect(
+      find.descendant(of: row, matching: find.byType(EditableText)),
+      findsNothing,
+    );
+  });
 }
