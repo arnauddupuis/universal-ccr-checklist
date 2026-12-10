@@ -97,6 +97,11 @@ abstract class Phone {
   /// summary of its group is late.
   void fireOne(NotificationKey key);
 
+  /// The alarm of the pending summary of [group] alone rings: the alarm of
+  /// the child of the same moment has not run yet, and the child is still
+  /// pending (decision D105).
+  void fireSummary(NotificationGroup group);
+
   /// The keys of the summaries the phone was asked to cancel, in order
   /// (decision D104 (a)). On the phone, the cancel of a summary in the
   /// shade takes every child of its group out of the shade with it.
@@ -924,6 +929,25 @@ void notificationsContract(String name, Phone Function() makePhone) {
       expect(phone.pendingMoments, {timers: exactMomentOf(ends)});
     });
 
+    test('timers: a pending summary LEFT ALONE rings while a child is shown '
+        '(the review of K14b, S-C): the end of a first timer in the shade, a '
+        'second timer stopped, its moment comes and the summary left for it '
+        'rings: the first end and the summary are still in the shade, '
+        'nothing was cancelled under the key of the summary', () async {
+      await notifications.start();
+      await timerEnded(11);
+      final ends = now.add(const Duration(minutes: 5));
+      await notifications.scheduleExact(otherContent(12), ends);
+      await notifications.cancel(NotificationKey(12));
+      expect(phone.pendingMoments, {timers: exactMomentOf(ends)});
+      now = now.add(const Duration(minutes: 6));
+      phone.fire();
+      expect(phone.pendingMoments, isEmpty);
+      expect(phone.shownKeys, [11]);
+      expect(phone.shownSummaryKeys, [timers]);
+      expect(phone.summaryCancels, isEmpty);
+    });
+
     test('timers: "Run again" on a second timer (a cancel of its key, then '
         'an exact schedule under it: scheduleEnd of lib/startup/'
         'timer_alerts_wiring.dart) while the end of a first is in the '
@@ -1039,6 +1063,109 @@ void notificationsContract(String name, Phone Function() makePhone) {
       expect(phone.shownSummaryKeys, [reminders]);
       expect(phone.summaryCancels, isEmpty);
     });
+  });
+
+  group('$name, a summary is not cancelled while a child of its group is '
+      'due (decision D105; the review of K14b, S-A: the summary and the '
+      'child of one moment ring as two alarms, and a cancel of the summary '
+      'between the two takes the child that is being posted out of the '
+      'shade, with its sound). FIELD-42, REQUIREMENTS.md line 92: "End of a '
+      'timer: the application shows it, vibrates and plays a sound"; '
+      'CHK-46, REQUIREMENTS.md line 179: "The notification is sent once per '
+      'cell and per limit":', () {
+    late Phone phone;
+    late DateTime now;
+    late Notifications notifications;
+
+    setUp(() async {
+      phone = makePhone()
+        ..permitted = true
+        ..exactPermitted = true;
+      now = DateTime.now();
+      notifications = phone.build(now: () => now);
+    });
+
+    final reminders = fixtureGroup.summaryKey.value;
+    final timers = otherGroup.summaryKey.value;
+
+    /// The operations of the layer that may run between the two alarms:
+    /// the application starts (a process started again); the cancel of
+    /// another key (a button of another timer); a schedule of another one
+    /// of the same group (another timer started; the pass of the reminders
+    /// at a return to the front schedules again what is pending).
+    final operations = <String, Future<void> Function({required bool timer})>{
+      'a start': ({required timer}) async {
+        notifications = phone.restart(now: () => now);
+        await notifications.start();
+      },
+      'the cancel of another key': ({required timer}) =>
+          notifications.cancel(NotificationKey(99)),
+      'a schedule of another one': ({required timer}) async {
+        if (timer) {
+          await notifications.scheduleExact(
+            otherContent(33),
+            now.add(const Duration(minutes: 30)),
+          );
+        } else {
+          await notifications.schedule(fixtureOn(fixtureContent(3), now, 10));
+        }
+      },
+    };
+
+    for (final MapEntry(key: what, value: operation) in operations.entries) {
+      test('timers: the summary of the end of a timer has rung, the alarm of '
+          'the timer has not run yet (its end still pending), and $what '
+          'runs: the summary is not cancelled; then the end is posted, in '
+          'the shade with its summary; later, the end swiped away, the next '
+          'operation removes the lone summary', () async {
+        await notifications.start();
+        final ends = now.add(const Duration(minutes: 2));
+        await notifications.scheduleExact(otherContent(31), ends);
+        now = exactMomentOf(ends).add(const Duration(seconds: 2));
+        phone.fireSummary(otherGroup);
+        expect(phone.shownSummaryKeys, [timers]);
+        expect(phone.shownKeys, isEmpty);
+        expect(phone.pendingMoments.keys, contains(31));
+        await operation(timer: true);
+        expect(phone.summaryCancels, isEmpty);
+        expect(phone.shownSummaryKeys, [timers]);
+        phone.fireOne(NotificationKey(31));
+        expect(phone.shownKeys, [31]);
+        expect(phone.shownSummaryKeys, [timers]);
+        expect(phone.summaryCancels, isEmpty);
+        phone.swipe(NotificationKey(31));
+        now = now.add(const Duration(minutes: 1));
+        await notifications.cancel(NotificationKey(98));
+        expect(phone.shownSummaryKeys, isEmpty);
+        expect(phone.summaryCancels, [timers]);
+      });
+
+      test('cell reminders: the summary of a reminder has rung, the alarm of '
+          'the reminder has not run yet, and $what runs: the summary is not '
+          'cancelled; then the reminder is posted, in the shade with its '
+          'summary; later, the reminder swiped away, the next operation '
+          'removes the lone summary', () async {
+        await notifications.start();
+        await notifications.schedule(fixtureOn(fixtureContent(1), now, 1));
+        now = phone.pendingMoments[1]!.add(const Duration(seconds: 2));
+        phone.fireSummary(fixtureGroup);
+        expect(phone.shownSummaryKeys, [reminders]);
+        expect(phone.shownKeys, isEmpty);
+        expect(phone.pendingMoments.keys, contains(1));
+        await operation(timer: false);
+        expect(phone.summaryCancels, isEmpty);
+        expect(phone.shownSummaryKeys, [reminders]);
+        phone.fireOne(NotificationKey(1));
+        expect(phone.shownKeys, [1]);
+        expect(phone.shownSummaryKeys, [reminders]);
+        expect(phone.summaryCancels, isEmpty);
+        phone.swipe(NotificationKey(1));
+        now = now.add(const Duration(minutes: 1));
+        await notifications.cancel(NotificationKey(98));
+        expect(phone.shownSummaryKeys, isEmpty);
+        expect(phone.summaryCancels, [reminders]);
+      });
+    }
   });
 
   group('$name, the touch that started the application:', () {
@@ -1165,6 +1292,9 @@ final class _FakePhone implements Phone {
 
   @override
   void fireOne(NotificationKey key) => _fake!.fireOne(key);
+
+  @override
+  void fireSummary(NotificationGroup group) => _fake!.fireSummary(group);
 
   @override
   List<int> get summaryCancels => [
@@ -1843,6 +1973,11 @@ final class _AndroidSide implements Phone {
     }
     if (_permitted) inShade[key.value] = details;
   }
+
+  /// ScheduledNotificationReceiver.onReceive for the summary of [group]
+  /// alone (see [fire]).
+  @override
+  void fireSummary(NotificationGroup group) => fireOne(group.summaryKey);
 
   @override
   List<int> get summaryCancels => [

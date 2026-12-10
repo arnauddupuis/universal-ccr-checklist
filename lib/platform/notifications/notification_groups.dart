@@ -182,12 +182,14 @@ final class GroupState {
 /// FlutterLocalNotificationsPlugin.java 23.0.4, lines 2013 to 2025), then
 /// [show] it, then [schedule] it.
 ///
-/// [cancel] is asked only when no child of the group is in the shade, and
-/// never with [show]: on Android the cancel of a summary by its application
-/// takes every child of its group out of the shade, and stops the sound and
-/// the vibration of the one that alerts (decision D104 (a); the review of
-/// K14, M1: NotificationManagerService.java of `android16-release`, lines
-/// 9487 to 9493, 11436 to 11466 and 10924).
+/// [cancel] is asked only when no child of the group is in the shade nor
+/// due ([isDue]), and never with [show]: on Android the cancel of a summary
+/// by its application takes every child of its group out of the shade, and
+/// stops the sound and the vibration of the one that alerts (decision D104
+/// (a); the review of K14, M1: NotificationManagerService.java of
+/// `android16-release`, lines 9487 to 9493, 11436 to 11466 and 10924), the
+/// children still enqueued included (decision D105; the review of K14b,
+/// S-A: lines 11446 to 11451).
 @immutable
 final class SummaryPlan {
   /// A plan.
@@ -223,6 +225,34 @@ final class SummaryPlan {
       'SummaryPlan(cancel: $cancel, show: $show, schedule: $schedule)';
 }
 
+/// How far from "now", before it and after it, the moment of a pending
+/// child makes it DUE ([isDue]): while a child is due, the key of the
+/// summary of its group is not cancelled ([planSummary]; decision D105).
+///
+/// NOT SOURCED, and so chosen wide: how far apart Android delivers the two
+/// alarms of one moment (the summary's and the child's), how late it may
+/// deliver an exact alarm, how long the receiver of the plugin takes to
+/// post (it may have to start the process first), and how far the clock of
+/// the application and the clock of the alarms may differ. None is in
+/// docs/step-7/k14-research.md, the reviews of K14 and K14b, or the source
+/// of the plugin; the device reads the spacing of the two posts
+/// (`posttimeElapsedMs`; the review of K14b, "FOR THE DEVICE TESTER", item
+/// 7). Thirty seconds is well above the "milliseconds" that the review of
+/// K14b gives for the window of the race, on both sides: after "now" for a
+/// child whose alarm is about to ring, before "now" for one that rings a
+/// little late. What a wide margin costs is small: a summary alone in the
+/// shade, muted by its behaviour "children", stays until the next tidy
+/// after the margin. It is bounded so that a child left pending long after
+/// its moment (an alarm that never rang: its entry stays in the storage of
+/// the plugin) does not keep a summary alone in the shade for ever.
+const Duration dueMargin = Duration(seconds: 30);
+
+/// Whether the pending child at [moment] is due at [now]: its moment is
+/// neither before [now] by more than [dueMargin] nor after it by more.
+bool isDue(GroupMoment moment, DateTime now) =>
+    !moment.instant.isBefore(now.subtract(dueMargin)) &&
+    !moment.instant.isAfter(now.add(dueMargin));
+
 /// What to do with the summary of a group in [state], at [now]:
 ///
 /// - it is in the shade while a child of the group is, and only then (a
@@ -247,7 +277,21 @@ final class SummaryPlan {
 ///   while a child is in the shade (it posts the summary again, muted by
 ///   its behaviour "children"), and the next tidy without a child in the
 ///   shade removes it; a summary, pending or shown, is cancelled only when
-///   no child of the group is in the shade.
+///   no child of the group is in the shade;
+/// - nor while a child of the group is DUE ([isDue]: pending at a moment
+///   within [dueMargin] of [now], before or after it; decision D105): the
+///   summary and the child of one moment are two alarms, and the summary
+///   may be in the shade already while the alarm of the child is being
+///   delivered. The plugin still lists a child as pending while its
+///   receiver posts it (ScheduledNotificationReceiver.java 23.0.4, line 61
+///   posts, line 62 then takes it out of the storage:
+///   `scheduleNextNotification`, FlutterLocalNotificationsPlugin.java line
+///   268), and a cancel of the summary at that instant would take that
+///   child out with it, also while Android still holds it enqueued (the
+///   review of K14b, S-A: NotificationManagerService.java of
+///   `android16-release`, lines 11446 to 11451). So the key is left alone
+///   (a pending summary is still moved under it when a child needs it), and
+///   the next tidy once no child is due nor shown removes the summary.
 ///
 /// The summary and the children of one moment are given to Android as two
 /// alarms: in which order they come is not in the sources (see
@@ -285,7 +329,12 @@ SummaryPlan planSummary(GroupState state, DateTime now) {
       schedule: pendingRight ? null : wantPending,
     );
   }
-  // No child in the shade: the key may be cancelled.
+  // A child whose alarm rings now, or is about to, or is a little late:
+  // the key of the summary is not cancelled (decision D105).
+  if (state.pendingChildren.any((child) => isDue(child, now))) {
+    return SummaryPlan(schedule: pendingRight ? null : wantPending);
+  }
+  // No child in the shade, none due: the key may be cancelled.
   if (state.summaryShown || (!pendingRight && wantPending == null)) {
     return SummaryPlan(cancel: true, schedule: wantPending);
   }

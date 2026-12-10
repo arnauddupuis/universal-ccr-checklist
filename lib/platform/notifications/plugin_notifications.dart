@@ -41,11 +41,14 @@ Notifications notificationsOfThisPlatform() =>
 /// not run (a child swiped away, an alarm that rang). The key of a summary
 /// is never cancelled while a child of its group is in the shade: on
 /// Android that cancel takes every child of the group out of the shade and
-/// stops the alert of the one that sounds (decision D104 (a)); a pending
-/// summary is moved by a schedule under its key, and one that no child
-/// needs is left to ring while a child is shown. Before each of these
-/// the adapter reads what the plugin holds pending and what Android shows,
-/// and they run one at a time. [pending] and [active] never list a summary.
+/// stops the alert of the one that sounds (decision D104 (a)); nor while a
+/// child of its group is due, its alarm ringing or about to (decision D105;
+/// [isDue]); a pending summary is moved by a schedule under its key, and
+/// one that no child needs is left to ring while a child is shown. The
+/// clock of these judgements is the `now` of the constructor. Before each
+/// of these the adapter reads what the plugin holds pending and what
+/// Android shows, and they run one at a time. [pending] and [active] never
+/// list a summary.
 /// An operation on a summary that fails is let go: the child is what
 /// alerts, and its own operation goes on as before.
 final class PluginNotifications implements Notifications {

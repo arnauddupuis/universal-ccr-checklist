@@ -437,6 +437,67 @@ void main() {
         SummaryPlan(schedule: at(30)),
       );
     });
+    test('decision D105, FIELD-42 (REQUIREMENTS.md line 92: "End of a '
+        'timer: the application shows it, vibrates and plays a sound"): '
+        'with no child shown, the key of the summary is not cancelled while '
+        'a child is pending at a moment within dueMargin of now, on either '
+        'side (its alarm rings now, is about to, or is a little late); it '
+        'is cancelled as before for a child before now by more than the '
+        'margin, or after it by more', () {
+      const m = dueMargin;
+      const second = Duration(seconds: 1);
+      GroupMoment off(Duration d) => GroupMoment(now.add(d), exact: true);
+      final summaryAlone = state(summaryShown: true);
+      // Inside the margin, before now and at it: no summary to schedule
+      // (the moment has come), and no cancel.
+      for (final d in [-m, -m + second, -const Duration(seconds: 2), m * 0]) {
+        expect(
+          planSummary(state(summaryShown: true, pending: [off(d)]), now),
+          SummaryPlan.none,
+          reason: '$d',
+        );
+        // A pending summary that no child needs: left too.
+        expect(
+          planSummary(state(pending: [off(d)], pendingSummary: at(-5)), now),
+          SummaryPlan.none,
+          reason: '$d',
+        );
+      }
+      // Inside the margin, after now: the summary is scheduled for it,
+      // without a cancel.
+      for (final d in [second, const Duration(seconds: 2), m - second, m]) {
+        expect(
+          planSummary(state(summaryShown: true, pending: [off(d)]), now),
+          SummaryPlan(schedule: off(d)),
+          reason: '$d',
+        );
+      }
+      // Outside the margin: as with no child due.
+      expect(planSummary(summaryAlone, now), const SummaryPlan(cancel: true));
+      for (final d in [-m - second, -const Duration(minutes: 5)]) {
+        expect(
+          planSummary(state(summaryShown: true, pending: [off(d)]), now),
+          const SummaryPlan(cancel: true),
+          reason: '$d',
+        );
+        expect(
+          planSummary(state(pending: [off(d)], pendingSummary: at(-5)), now),
+          const SummaryPlan(cancel: true),
+          reason: '$d',
+        );
+      }
+      for (final d in [m + second, const Duration(minutes: 5)]) {
+        expect(
+          planSummary(state(summaryShown: true, pending: [off(d)]), now),
+          SummaryPlan(cancel: true, schedule: off(d)),
+          reason: '$d',
+        );
+      }
+      expect(isDue(off(-m), now), isTrue);
+      expect(isDue(off(m), now), isTrue);
+      expect(isDue(off(-m - second), now), isFalse);
+      expect(isDue(off(m + second), now), isFalse);
+    });
     test('decision D104 (a): the key of a summary is never cancelled while a '
         'child of its group is in the shade, whatever is pending; with no '
         'child in the shade it is cancelled only to take a summary out of '
