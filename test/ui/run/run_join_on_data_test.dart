@@ -295,7 +295,10 @@ void main() {
     final stopped = stopTimer(timer, started, clock.now())!;
     expect(stopped.held, timer.length ~/ 3);
     expect(await stored(), stopped);
-    // Run again.
+    // Run again, past the wait after "Run again" replaced "Stop" (decision
+    // D95 (a)).
+    clock.advance(TimedStepPart.noPressAfterChange);
+    await _settle(tester);
     await _touch(tester, r37, 'timerRunAgain');
     final again = startTimer(timer, stopped, clock.now())!;
     expect(await stored(), again);
@@ -305,8 +308,11 @@ void main() {
     final reached = settleTimer(timer, again, clock.now())!;
     expect(reached.held, timer.length);
     expect(await stored(), reached);
-    // Keep going (offered on R37 by the shipped file), then Stop twenty
-    // seconds later (INVENTED).
+    // Keep going (offered on R37 by the shipped file), past the wait after
+    // it replaced "Stop" (decision D95 (a)), then Stop twenty seconds later
+    // (INVENTED).
+    clock.advance(TimedStepPart.noPressAfterChange);
+    await _settle(tester);
     await _touch(tester, r37, 'timerKeepGoing');
     clock.advance(const Duration(seconds: 20));
     await _settle(tester);

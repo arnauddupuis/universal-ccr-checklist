@@ -48,6 +48,21 @@ import 'part_texts.dart';
 /// - the line that says when the phone will NOT alert, from
 ///   [TimerAlerts.reach] (decision D63 (f)).
 ///
+/// The buttons take no press for [noPressAfterChange] after the button
+/// drawn at the first place becomes another button (decision D95 (a)):
+/// every button of the timer is drawn at that place, so a second touch, or
+/// a touch decided just before the end, would land on the button that took
+/// the place of the first ("Stop" to "Run again" overwrote the time held).
+/// The wait counts from the first frame that draws the new button able to
+/// take a press (after "saving", so a slow write never eats it), on the
+/// clock [now], and only for a change this part showed with the screen in
+/// front: a part drawn for the first time (the run opened, the row scrolled
+/// into view) has none; back in front after a change made in the
+/// background, it has one. A clock that moved back ends it. During it the
+/// buttons are drawn as usual and a press, by a touch, a screen reader or a
+/// keyboard, does nothing; no frame is needed at its end (a press reads the
+/// clock).
+///
 /// What it writes: the start, at the touch; the time held at a stop; the
 /// end, AT ONCE when the model reports it ([settleTimer]); never a time held
 /// for a timer that did not run, never the state of the step. An end whose
@@ -85,6 +100,13 @@ class TimedStepPart extends StatefulWidget {
   /// docs/step-5/research/uiux.md), never counted: this is only how soon a
   /// change of the second is seen.
   static const Duration redrawEvery = Duration(milliseconds: 200);
+
+  /// How long the buttons of the timer take no press after the button drawn
+  /// at the first place becomes another button: ONE second (decision D95
+  /// (a): longer than a double touch with gloves or a touch decided just
+  /// before the end, shorter than what anyone needs to run a test again on
+  /// purpose; a presentation choice that Arnaud can overrule on a build).
+  static const Duration noPressAfterChange = Duration(seconds: 1);
 
   @override
   State<TimedStepPart> createState() => _TimedStepPartState();
@@ -143,6 +165,17 @@ class _TimedStepPartState extends State<TimedStepPart>
   /// asked.
   TimerAlertScheduled? _scheduled;
   DateTime? _scheduledFor;
+
+  /// The button drawn at the first place the last time it could take a
+  /// press with the screen in front (its key); null before the first such
+  /// frame of this part (decision D95 (a)).
+  Key? _firstShown;
+
+  /// The instant, on the clock of the part, from which the buttons take no
+  /// press for [TimedStepPart.noPressAfterChange]: the first frame that drew
+  /// a new button at the first place able to take a press; null when no
+  /// wait runs (decision D95 (a)).
+  DateTime? _noPressFrom;
 
   RunPartContext get _part => widget.part;
   String get _stepKey => _part.row.key;
@@ -379,6 +412,33 @@ class _TimedStepPartState extends State<TimedStepPart>
     return kept;
   }
 
+  /// A frame draws [first] at the first place of the buttons; [pressable]
+  /// when it takes a press. With the screen in front, a button that is not
+  /// the one this part last drew there able to take a press starts the wait
+  /// of decision D95 (a), from now; the first such frame of the part starts
+  /// none.
+  void _drawnFirst(Key? first, {required bool pressable}) {
+    if (first == null || !pressable || _away || _covered) return;
+    final shown = _firstShown;
+    _firstShown = first;
+    if (shown != null && shown != first) _noPressFrom = widget.now();
+  }
+
+  /// Whether the buttons take no press now (decision D95 (a)): within
+  /// [TimedStepPart.noPressAfterChange] of [_noPressFrom] on the clock; a
+  /// clock that moved back before it ends the wait.
+  bool _noPressNow() {
+    final from = _noPressFrom;
+    if (from == null) return false;
+    final now = widget.now();
+    if (now.isBefore(from) ||
+        !now.isBefore(from.add(TimedStepPart.noPressAfterChange))) {
+      _noPressFrom = null;
+      return false;
+    }
+    return true;
+  }
+
   Future<void> _start(TimedRow timer) async {
     final record = _record;
     final started = startTimer(
@@ -584,7 +644,15 @@ class _TimedStepPartState extends State<TimedStepPart>
           Size(sizes.runScreenTouchTarget, sizes.runScreenTouchTarget),
         ),
       );
-      final action = _writing ? null : onPressed;
+      // During the wait of decision D95 (a) the button is drawn as usual
+      // (the same label, colours, place, and what a screen reader hears)
+      // and a press, by any way, does nothing.
+      final action = _writing
+          ? null
+          : () {
+              if (_noPressNow()) return;
+              onPressed();
+            };
       return primary
           ? FilledButton(
               key: key,
@@ -641,12 +709,17 @@ class _TimedStepPartState extends State<TimedStepPart>
     // same place lands on the button that took the place of the first
     // (decision D93 (4); D88 (d): "Run again" had become "Stop" 39 px lower,
     // the time left being taller than the line it replaces).
+    // The button at the first place, and whether it takes a press (not
+    // while a write runs): what the wait of decision D95 (a) follows.
+    final pressable = !_writing;
     switch (phase) {
       case TimerReady():
+        _drawnFirst(const Key('timerStart'), pressable: pressable);
         return [
           buttons([start]),
         ];
       case TimerRunning(:final elapsed, :final clockMovedBack):
+        _drawnFirst(const Key('timerStop'), pressable: pressable);
         final left = phase.shownRemaining;
         final fraction = elapsed.inMicroseconds / timer.length.inMicroseconds;
         return [
@@ -667,6 +740,7 @@ class _TimedStepPartState extends State<TimedStepPart>
             NoticeBox(text: texts.timerClockMovedBack, margin: EdgeInsets.zero),
         ];
       case TimerKeepingGoing():
+        _drawnFirst(const Key('timerStop'), pressable: pressable);
         return [
           buttons([stop]),
           Text(
@@ -681,6 +755,20 @@ class _TimedStepPartState extends State<TimedStepPart>
         final choice = recorded && !_writing
             ? chooseKeepGoing(timer, _record, widget.now())
             : null;
+        final failedEnd =
+            _endFailedFor != null &&
+            _endFailedFor == _record.startedAt &&
+            !_writing;
+        _drawnFirst(
+          recorded
+              ? (choice != null
+                    ? const Key('timerKeepGoing')
+                    : const Key('timerRunAgain'))
+              : failedEnd
+              ? const Key('timerRunAgain')
+              : null,
+          pressable: pressable,
+        );
         return [
           if (recorded)
             buttons([
@@ -695,9 +783,7 @@ class _TimedStepPartState extends State<TimedStepPart>
             ])
           // The write of the end failed: the end is written again at the
           // next view; until then the diver may run the test again.
-          else if (_endFailedFor != null &&
-              _endFailedFor == _record.startedAt &&
-              !_writing)
+          else if (failedEnd)
             buttons([again])
           // The end is being written: the button shows it and takes no
           // touch, in its place, so that the line of the end does not move
@@ -707,6 +793,7 @@ class _TimedStepPartState extends State<TimedStepPart>
           status(texts.timerReached(clockText(timer.length)), live: true),
         ];
       case TimerStopped(:final held):
+        _drawnFirst(const Key('timerRunAgain'), pressable: pressable);
         return [
           buttons([again]),
           status(
