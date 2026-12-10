@@ -15,6 +15,8 @@ import 'package:universal_ccr_checklist/data/seeding/frozen_copies.dart';
 import 'package:universal_ccr_checklist/data/seeding/seeding.dart';
 import 'package:universal_ccr_checklist/data/seeding/shipped_content.dart';
 import 'package:universal_ccr_checklist/rules/judge_run.dart' show judgeRun;
+import 'package:universal_ccr_checklist/startup/application_data.dart'
+    show OpenedData;
 
 import '../data/db/support.dart' show openLocalDatabaseAt, testFolder;
 import '../data/seeding/support.dart';
@@ -229,34 +231,31 @@ final ClockTime remRunTime = ClockTime(7, 45);
 /// A database file seeded with [reminderFiles], with the real catalogue and
 /// the real runs repository over it.
 class ReminderData {
-  ReminderData._(this.dir, this.store, this.content);
+  ReminderData._(this._dir, this.store, this.catalogue, this.runs);
 
-  /// The folder of the database file.
-  final Directory dir;
+  final Directory? _dir;
+
+  /// The folder of the database file, for the data opened by [open].
+  Directory get dir => _dir!;
 
   /// The layer.
   final db.LocalDatabase store;
 
-  /// The shipped content.
-  final ShippedContent content;
-
   /// The real catalogue.
-  late final CatalogueRepository catalogue = DatabaseCatalogueRepository(
-    database: store,
-    cellTypes: content.cellTypes,
-    appTexts: content.appTexts,
-  );
+  final CatalogueRepository catalogue;
 
   /// The real runs repository.
-  late final RunsRepository runs = DatabaseRunsRepository(
-    database: store,
-    content: content,
-    judge: judgeRun,
-    decode: decodeFrozenRun,
-  );
+  final RunsRepository runs;
 
   /// The stored model.
   late int modelId;
+
+  Future<ReminderData> _find() async {
+    modelId = (await store.models())
+        .singleWhere((m) => m.modelKey == remModel)
+        .id;
+    return this;
+  }
 
   /// Opens a new database in a temporary folder and seeds it.
   static Future<ReminderData> open() async {
@@ -269,12 +268,31 @@ class ReminderData {
     addTearDown(store.close);
     final content = decodeShippedFiles(reminderFiles());
     await seedShippedContent(store, content);
-    final data = ReminderData._(dir, store, content);
-    data.modelId = (await store.models())
-        .singleWhere((m) => m.modelKey == remModel)
-        .id;
-    return data;
+    return ReminderData._(
+      dir,
+      store,
+      DatabaseCatalogueRepository(
+        database: store,
+        cellTypes: content.cellTypes,
+        appTexts: content.appTexts,
+      ),
+      DatabaseRunsRepository(
+        database: store,
+        content: content,
+        judge: judgeRun,
+        decode: decodeFrozenRun,
+      ),
+    )._find();
   }
+
+  /// The data that the application opened ([opened]), seeded with
+  /// [reminderFiles].
+  static Future<ReminderData> of(OpenedData opened) => ReminderData._(
+    null,
+    opened.database,
+    opened.catalogue,
+    opened.runs,
+  )._find();
 
   /// The stored definition of the list [listKey].
   Future<int> definitionOf(String listKey) async =>
