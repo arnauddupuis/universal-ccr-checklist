@@ -11,7 +11,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:universal_ccr_checklist/app.dart'
     show applicationLocalizationsDelegates;
 import 'package:universal_ccr_checklist/data/format/format_model.dart'
-    show FormatUnit, Quantity, WarningLevel;
+    show CellKind, FormatUnit, Quantity, WarningLevel;
+import 'package:universal_ccr_checklist/data/format/format_values.dart'
+    show Decided, Known, Undecided;
 import 'package:universal_ccr_checklist/data/repositories/units_repository.dart';
 import 'package:universal_ccr_checklist/l10n/app_localizations.dart';
 import 'package:universal_ccr_checklist/theme/app_theme.dart';
@@ -25,11 +27,16 @@ final AppLocalizations _en = lookupAppLocalizations(const Locale('en'));
 final WarningLevelColours _colours = AppThemes.light
     .extension<WarningLevelColours>()!;
 
+/// The kinds a cell type file may give (the enum of the format, no type).
+const Decided<CellKind> _galvanic = Known(CellKind.galvanic);
+const Decided<CellKind> _solidState = Known(CellKind.solidState);
+
 Future<void> _show(
   WidgetTester tester,
   CellAgeToday age,
   CellDatesToday? dates, {
   CellAgeMode mode = CellAgeMode.home,
+  Decided<CellKind>? kind,
 }) => tester.pumpWidget(
   MaterialApp(
     theme: AppThemes.light,
@@ -38,7 +45,7 @@ Future<void> _show(
     localizationsDelegates: applicationLocalizationsDelegates,
     home: Scaffold(
       body: SingleChildScrollView(
-        child: CellAgeWarnings(age: age, dates: dates, mode: mode),
+        child: CellAgeWarnings(age: age, dates: dates, mode: mode, kind: kind),
       ),
     ),
   ),
@@ -55,9 +62,11 @@ void main() {
   final years = _en.ageYears(fixtureYears);
   final day = fixtureReachedDay.format();
 
-  testWidgets('the time before a limit counted from the installation: the '
-      'word of its level first, the limit, and the day it is reached, in the '
-      'colours and with the icon of its level', (tester) async {
+  testWidgets('the time before a limit counted from the installation of a '
+      'galvanic cell: the word of its level first, the limit, and the day it '
+      'is reached, in the colours and with the icon of its level', (
+    tester,
+  ) async {
     await _show(
       tester,
       _one(
@@ -67,6 +76,7 @@ void main() {
         ),
       ),
       fixtureBothDates(),
+      kind: _galvanic,
     );
     final box = _boxes(tester).single;
     expect(
@@ -99,12 +109,13 @@ void main() {
         ),
       ),
       fixtureBothDates(),
+      kind: _galvanic,
     );
     expect(
       _boxes(tester).single.text,
       _en.warningLine(
         _en.warningLevelInfo,
-        _en.cellAgeNearingManufacture(months, day),
+        _en.cellAgeNearingLimitManufacture(months, day),
       ),
     );
     // And the limit of the installation, with the same number, says the
@@ -170,6 +181,7 @@ void main() {
         ),
       ),
       fixtureBothDates(),
+      kind: _galvanic,
     );
     final text = _boxes(tester).single.text;
     expect(
@@ -215,7 +227,8 @@ void main() {
       // TEST FIXTURES: markers in place of the limit and of the day.
       for (final sentence in [
         texts.cellAgeNearingInstallation('LIMIT', 'DAY'),
-        texts.cellAgeNearingManufacture('LIMIT', 'DAY'),
+        texts.cellAgeNearingLimitInstallation('LIMIT', 'DAY'),
+        texts.cellAgeNearingLimitManufacture('LIMIT', 'DAY'),
       ]) {
         expect(
           sentence.indexOf('DAY'),
@@ -241,6 +254,7 @@ void main() {
       fixtureDates([
         (fixtureInstallationKey, Quantity.ageFromInstallation, null),
       ]),
+      kind: _galvanic,
     );
     expect(
       _boxes(tester).single.text,
@@ -259,9 +273,9 @@ void main() {
       fixtureDates([('fixture.other', Quantity.ageFromInstallation, null)]),
     ),
   ]) {
-    testWidgets('$name: the warning is shown, without the name of its limit', (
-      tester,
-    ) async {
+    testWidgets('$name: the warning is shown, without the name of its limit, '
+        'in the neutral words even for a galvanic cell: which limit raised '
+        'it cannot be told (decision D100 (c))', (tester) async {
       await _show(
         tester,
         CellAgeJudged(
@@ -281,11 +295,12 @@ void main() {
           ],
         ),
         dates,
+        kind: _galvanic,
       );
       expect(
         [for (final b in _boxes(tester)) b.text],
         [
-          _en.warningLine(_en.warningLevelInfo, _en.cellAgeNearingNoLimit),
+          _en.warningLine(_en.warningLevelInfo, _en.cellAgeNearingLimitNoLimit),
           _en.warningLine(_en.warningLevelWarning, _en.cellAgeReachedNoLimit),
         ],
       );
@@ -293,23 +308,95 @@ void main() {
   }
 
   testWidgets('a limit that is not a whole number of months or years is '
-      'shown without its number', (tester) async {
-    await _show(
-      tester,
-      _one(
-        fixtureWarning(
-          level: WarningLevel.info,
-          cause: WarningCause.cellAgeNearing,
-          unit: FormatUnit.hours,
-        ),
+      'shown without its number: "end of life" for the limit from the '
+      'installation of a galvanic cell, the neutral words when the kind is '
+      'not given (decision D100 (c))', (tester) async {
+    final age = _one(
+      fixtureWarning(
+        level: WarningLevel.info,
+        cause: WarningCause.cellAgeNearing,
+        unit: FormatUnit.hours,
       ),
-      fixtureBothDates(),
     );
+    await _show(tester, age, fixtureBothDates(), kind: _galvanic);
     expect(
       _boxes(tester).single.text,
       _en.warningLine(_en.warningLevelInfo, _en.cellAgeNearingNoLimit),
     );
+    await _show(tester, age, fixtureBothDates());
+    expect(
+      _boxes(tester).single.text,
+      _en.warningLine(_en.warningLevelInfo, _en.cellAgeNearingLimitNoLimit),
+    );
   });
+
+  // Decision D100 (c): "end of life" only for a galvanic cell and its limit
+  // from the installation date. REQUIREMENTS.md, line 145: "The date of
+  // installation drives the end of life"; line 179: "We need to display a
+  // warning when the galvanic cells are nearing their end of life."; line
+  // 147 calls the limit from the manufacture date "purely argumentative";
+  // line 151 gives a solid state sensor "a 5 year limit".
+  for (final (name, kind, installationText, manufactureText)
+      in <(String, Decided<CellKind>?, String, String)>[
+        (
+          'a galvanic cell',
+          _galvanic,
+          _en.cellAgeNearingInstallation(
+            _en.ageMonths(fixtureMonths),
+            fixtureReachedDay.format(),
+          ),
+          _en.cellAgeNearingLimitManufacture(
+            _en.ageMonths(fixtureMonths),
+            fixtureReachedDay.format(),
+          ),
+        ),
+        for (final (other, otherKind) in <(String, Decided<CellKind>?)>[
+          ('a solid state sensor', _solidState),
+          (
+            'a kind that its sheet leaves open',
+            const Undecided<CellKind>('fixture.Q9'),
+          ),
+          ('a kind not given to the line (the run screen)', null),
+        ])
+          (
+            other,
+            otherKind,
+            _en.cellAgeNearingLimitInstallation(
+              _en.ageMonths(fixtureMonths),
+              fixtureReachedDay.format(),
+            ),
+            _en.cellAgeNearingLimitManufacture(
+              _en.ageMonths(fixtureMonths),
+              fixtureReachedDay.format(),
+            ),
+          ),
+      ]) {
+    testWidgets('$name: the time before its limit from the installation and '
+        'before its limit from the manufacture, each in its words (decision '
+        'D100 (c))', (tester) async {
+      for (final (key, expected) in [
+        (fixtureInstallationKey, installationText),
+        (fixtureManufactureKey, manufactureText),
+      ]) {
+        await _show(
+          tester,
+          _one(
+            fixtureWarning(
+              level: WarningLevel.info,
+              cause: WarningCause.cellAgeNearing,
+              key: key,
+            ),
+          ),
+          fixtureBothDates(),
+          kind: kind,
+        );
+        expect(
+          _boxes(tester).single.text,
+          _en.warningLine(_en.warningLevelInfo, expected),
+        );
+      }
+    });
+  }
 
   testWidgets('the missing dates have their sentences; a cause with no '
       'sentence of its own is shown, never dropped', (tester) async {

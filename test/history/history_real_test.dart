@@ -17,6 +17,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:universal_ccr_checklist/data/db/local_database.dart' as db;
 import 'package:universal_ccr_checklist/data/format/format_model.dart'
     show RowKind, Tick, ValueType;
+import 'package:universal_ccr_checklist/data/repositories/level_editor.dart';
 import 'package:universal_ccr_checklist/data/repositories/runs_repository.dart';
 import 'package:universal_ccr_checklist/l10n/app_localizations.dart';
 import 'package:universal_ccr_checklist/ui/history/history_screen.dart';
@@ -92,7 +93,10 @@ const String _reason = 'Invented reason: a reading is too low';
 /// What the real repository gave, read once for the whole file.
 late RunsFixture fx;
 late int completedId, abortedId, runningId;
-late RunRecord before, after, aborted;
+late RunRecord before, after, aborted, afterLevels;
+
+/// The number of levels edited after the closing.
+late int editedLevels;
 late List<RunHistoryEntry> entries;
 late RunRead runningRead;
 
@@ -257,6 +261,22 @@ void main() {
     runningId = await fx.start(day: CalendarDate(2026, 12, 4));
     entries = (await fx.runs.summaries(fx.unitId))!;
     runningRead = await fx.runs.run(runningId);
+    // AFTER the closing, and after every other read of this file: every
+    // level that the diver can edit is edited through the editor of the
+    // levels (INVENTED numbers: ten times the shipped number, so that the
+    // readings typed would raise other warnings under the levels of today).
+    final editor = DatabaseLevelEditor(fx.store, fx.content);
+    editedLevels = 0;
+    for (final level in await editor.levels()) {
+      if (!level.editable) continue;
+      final shipped = level.shipped!.limit as BoundLevel;
+      await editor.editNumber(
+        level.stored.id!,
+        shipped.value * ExactDecimal.parse('10'),
+      );
+      editedLevels++;
+    }
+    afterLevels = _recordOf(await fx.runs.record(completedId));
   });
 
   test('the record of the completed run does not move when a cell of the '
@@ -268,6 +288,19 @@ void main() {
     final slot = typedSlot(sheetOf(after.view, r11, w1), c1, 1);
     expect(slot.position, RunCellAtPosition(1, cellId: fx.cells.first));
     expect(slot.entry, RunEntryNumber(_readings[c1]![1]!));
+  });
+
+  test('CHK-14 "$chk14": a level edited after the closing leaves the '
+      'record of the completed run unchanged: the values, the warnings its '
+      'closing recorded, and the whole record as the repository reads it, '
+      'never judged with the levels of today (review of the gate of M4, '
+      'review-b.md, finding 3; decision D40 (h): an edit applies from the '
+      'next run)', () {
+    expectQuoted(chk14);
+    expect(editedLevels, greaterThan(0));
+    expect(warningsOf(afterLevels.view), warningsOf(after.view));
+    expect(_placed(afterLevels.view), _placed(after.view));
+    expect(afterLevels, after);
   });
 
   testWidgets('FIELD-19 "$field19" (what the record shows): the record of '

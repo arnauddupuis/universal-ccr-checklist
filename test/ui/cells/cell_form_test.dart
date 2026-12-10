@@ -41,6 +41,21 @@ const String _approximate =
     'need to be able to input an approximate date for the last change '
     'date."';
 
+/// PLAT-21. REQUIREMENTS.md, line 32.
+const String _draft =
+    'REQUIREMENTS.md, line 32: "On a unit that I have not validated yet, '
+    'the application shows a visible notice, for example "Draft, not '
+    'validated: do not use it for a dive"."';
+
+/// CELL-06, the rest of its sentence, held as present behaviour only
+/// (question R9 of docs/step-7/questions-for-arnaud.md). REQUIREMENTS.md,
+/// line 138.
+const String _cell06Rest =
+    'REQUIREMENTS.md, line 138: "The only CCR model on our list that '
+    'officially supports solid state sensors is the Halcyon Symbios. Mixing '
+    'them on a rEvo (2 solid state sensors and 3 galvanic) is an unsupported '
+    'modification of the rEvo."';
+
 /// CELL-06, its first sentence only. REQUIREMENTS.md, line 138.
 const String _kinds =
     'REQUIREMENTS.md, line 138: "Some cells are galvanic, others are solid '
@@ -81,20 +96,24 @@ Future<RecordingUnits> _open(
 Finder _input(String key) =>
     find.descendant(of: find.byKey(Key(key)), matching: find.byType(TextField));
 
-/// The unit 5 of 3 cells, its position 1 holding nothing.
-UnitDetail _unit5({bool archived = false}) => fixtureUnitDetail(
-  fixtureUnitWith(
-    id: 5,
-    name: 'Fixture unit five',
-    archivedOn: archived ? CalendarDate(2026, 11, 2) : null,
-  ),
-);
+/// The unit 5 of 3 cells, its position 1 holding nothing; its sheets not
+/// validated when [draft].
+UnitDetail _unit5({bool archived = false, bool draft = false}) =>
+    fixtureUnitDetail(
+      fixtureUnitWith(
+        id: 5,
+        name: 'Fixture unit five',
+        archivedOn: archived ? CalendarDate(2026, 11, 2) : null,
+        showsDraftNotice: draft,
+      ),
+    );
 
 /// The cell 51 at position 2 of the unit 5.
 CellDetail _cell51({
   CalendarDate? installed,
   ManufactureDate? made,
   bool archived = false,
+  bool draft = false,
 }) => fixtureCellDetail(
   fixtureCellWith(
     id: 51,
@@ -107,6 +126,7 @@ CellDetail _cell51({
     id: 5,
     name: 'Fixture unit five',
     archivedOn: archived ? CalendarDate(2026, 11, 2) : null,
+    showsDraftNotice: draft,
   ),
 );
 
@@ -117,6 +137,36 @@ Future<void> _openEdit(WidgetTester tester, RecordingUnits units) =>
     _open(tester, units, (c) => UnitsRoutes.openCellEdit(c, 51));
 
 void main() {
+  for (final (form, open) in <(String, Future<void> Function(BuildContext))>[
+    ('a new cell', (c) => UnitsRoutes.openNewCell(c, 5, 1)),
+    ('a cell corrected', (c) => UnitsRoutes.openCellEdit(c, 51)),
+  ]) {
+    testWidgets('PLAT-21 on the form of $form: the draft notice of its unit '
+        'is shown when the repository says so, and not on a unit whose '
+        'sheets are sealed (review of the gate of M4, review-b.md, finding '
+        '1). $_draft', (tester) async {
+      for (final draft in [true, false]) {
+        expect(_unit5(draft: draft).today.unit.showsDraftNotice, draft);
+        expect(_cell51(draft: draft).unit.showsDraftNotice, draft);
+        await _open(
+          tester,
+          fixtureCellUnits(
+            units: [_unit5(draft: draft)],
+            cells: [_cell51(draft: draft)],
+          ),
+          open,
+        );
+        expect(find.byType(CellFormScreen), findsOneWidget);
+        expect(find.byKey(const Key('cellFormUnit')), findsOneWidget);
+        expect(
+          find.byKey(const Key('cellFormDraftNotice')),
+          draft ? findsOneWidget : findsNothing,
+          reason: 'draft $draft',
+        );
+      }
+    });
+  }
+
   group('a new cell', () {
     testWidgets('CELL-02 and CELL-22: the form has a manufacture date and an '
         'installation date; "2026-08" is saved as a month with no day, '
@@ -205,9 +255,13 @@ void main() {
       );
     });
 
-    testWidgets('present behaviour, not decided (question R9): every cell '
-        'type that the repository offers is offered on a unit, whatever its '
-        'model', (tester) async {
+    testWidgets('CELL-06, present behaviour, not decided (question R9): '
+        'every cell type that the repository offers is offered on a unit, '
+        'whatever its model. This holds what the application does today '
+        'about the rest of line 138; it does not prove that sentence, whose '
+        'meaning for the application waits for R9. $_cell06Rest', (
+      tester,
+    ) async {
       await _openNew(tester, fixtureCellUnits(units: [_unit5()]));
       final shown = [
         for (final tile in tester.widgetList<RadioListTile<int>>(

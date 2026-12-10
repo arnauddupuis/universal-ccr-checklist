@@ -496,6 +496,24 @@ void main() {
         expect(above, isNotNull, reason: '$reason: the line above is found');
         if (list.draft) {
           expect(above, const Key('aboutDraftNotice'), reason: reason);
+          // The rect of the notice holds its margin: measured from its
+          // VISIBLE box too, so that a change of its lower margin is seen
+          // (review of round K12, "Should be corrected" 3; decision D98 (b)
+          // (3)). As drawn today: its lower margin of 8, then the 8 of the
+          // version.
+          final box = tester.getRect(
+            find
+                .descendant(
+                  of: find.byKey(const Key('aboutDraftNotice')),
+                  matching: find.byType(DecoratedBox),
+                )
+                .first,
+          );
+          expect(
+            textOf(const Key('aboutVersion')).top - box.bottom,
+            16,
+            reason: '$reason, under the visible box of the draft notice',
+          );
         }
         expect(
           textOf(const Key('aboutVersion')).top -

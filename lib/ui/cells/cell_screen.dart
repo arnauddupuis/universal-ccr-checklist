@@ -202,6 +202,7 @@ class _CellBody extends StatelessWidget {
               age: age,
               dates: dates,
               mode: CellAgeMode.cell,
+              kind: cell.kind,
             ),
           ],
           if (dates != null) _AgeLimits(dates: dates),

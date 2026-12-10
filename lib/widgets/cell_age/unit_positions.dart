@@ -108,6 +108,7 @@ class UnitPositions extends StatelessWidget {
               age: cell.age,
               dates: cell.dates,
               mode: CellAgeMode.home,
+              kind: cell.cell.kind,
             ),
           ),
         ],

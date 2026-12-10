@@ -415,19 +415,7 @@
   },
   "cellAgeNearingInstallation": "Nearing its end of life: on {date} it reaches {limit} from its installation.",
   "@cellAgeNearingInstallation": {
-    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The warning of the time before an age limit counted from the installation date (cause cellAgeNearing), with the day it is reached, first, so that it is never read as the day of the installation (decision D51 (i)), and the limit, both read from the cell types file and the dates of the rules. REQUIREMENTS.md, line 179: \"We need to display a warning when the galvanic cells are nearing their end of life.\"; \"It starts 1 month before the limit\"; \"It applies to the three age limits (installation, manufacture, solid state).\"",
-    "placeholders": {
-      "limit": {
-        "type": "String"
-      },
-      "date": {
-        "type": "String"
-      }
-    }
-  },
-  "cellAgeNearingManufacture": "Nearing its end of life: on {date} it reaches {limit} from its manufacture.",
-  "@cellAgeNearingManufacture": {
-    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The same, the day first (decision D51 (i)), for the age limit counted from the manufacture date. REQUIREMENTS.md, line 179, as above; line 147: \"a second warning at 18 months from the date of manufacture\" (the number is read from the file).",
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The warning of the time before an age limit counted from the installation date (cause cellAgeNearing), with the day it is reached, first, so that it is never read as the day of the installation (decision D51 (i)), and the limit, both read from the cell types file and the dates of the rules. REQUIREMENTS.md, line 179: \"We need to display a warning when the galvanic cells are nearing their end of life.\"; \"It starts 1 month before the limit\"; \"It applies to the three age limits (installation, manufacture, solid state).\" Round K13 (decision D100 (c)): these words, \"end of life\", are kept ONLY for a GALVANIC cell and its limit counted from the INSTALLATION date (REQUIREMENTS.md, line 145: \"The date of installation drives the end of life\"; line 179: \"We need to display a warning when the galvanic cells are nearing their end of life.\"); every other limit neared takes the cellAgeNearingLimit keys.",
     "placeholders": {
       "limit": {
         "type": "String"
@@ -439,16 +427,7 @@
   },
   "cellAgeNearingInstallationNoDate": "Nearing its end of life: it nears {limit} from its installation.",
   "@cellAgeNearingInstallationNoDate": {
-    "description": "Draft, not validated by Arnaud: new wording. Kind (b). As cellAgeNearingInstallation, when the day the limit is reached is not decided by the content sheet. Same sources.",
-    "placeholders": {
-      "limit": {
-        "type": "String"
-      }
-    }
-  },
-  "cellAgeNearingManufactureNoDate": "Nearing its end of life: it nears {limit} from its manufacture.",
-  "@cellAgeNearingManufactureNoDate": {
-    "description": "Draft, not validated by Arnaud: new wording. Kind (b). As cellAgeNearingManufacture, when the day the limit is reached is not decided. Same sources.",
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). As cellAgeNearingInstallation, when the day the limit is reached is not decided by the content sheet. Same sources. Round K13 (decision D100 (c)): these words, \"end of life\", are kept ONLY for a GALVANIC cell and its limit counted from the INSTALLATION date (REQUIREMENTS.md, line 145: \"The date of installation drives the end of life\"; line 179: \"We need to display a warning when the galvanic cells are nearing their end of life.\"); every other limit neared takes the cellAgeNearingLimit keys.",
     "placeholders": {
       "limit": {
         "type": "String"
@@ -457,7 +436,53 @@
   },
   "cellAgeNearingNoLimit": "Nearing its end of life.",
   "@cellAgeNearingNoLimit": {
-    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The warning of the time before an age limit when the application cannot tell which of the age limits raised it. REQUIREMENTS.md, line 179: \"nearing their end of life\"."
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The warning of the time before an age limit when the application cannot tell which of the age limits raised it. REQUIREMENTS.md, line 179: \"nearing their end of life\". Round K13 (decision D100 (c)): these words, \"end of life\", are kept ONLY for a GALVANIC cell and its limit counted from the INSTALLATION date (REQUIREMENTS.md, line 145: \"The date of installation drives the end of life\"; line 179: \"We need to display a warning when the galvanic cells are nearing their end of life.\"); every other limit neared takes the cellAgeNearingLimit keys. So this text is now shown only when the limit is known to be the one of a galvanic cell from its installation date and its number is not a whole number of months or years; a line that cannot tell which limit raised the warning, or the kind of the cell, shows cellAgeNearingLimitNoLimit."
+  },
+  "cellAgeNearingLimitInstallation": "Nearing an age limit: on {date} it reaches {limit} from its installation.",
+  "@cellAgeNearingLimitInstallation": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The warning of the time before an age limit counted from the installation date (cause cellAgeNearing) of a cell that is not known to be galvanic (a solid state sensor, a kind that its sheet leaves open, or a line that does not know the kind), with the day it is reached, first (decision D51 (i)), and the limit, both read from the cell types file and the dates of the rules. Shown on the home screen, on the screen of the unit, on the screen of the cell, and in a checklist (the row of the age of the cells, where the line never knows the kind of the cell). Sources: REQUIREMENTS.md, line 145: \"The date of installation drives the end of life\"; line 179: \"We need to display a warning when the galvanic cells are nearing their end of life.\"; \"It applies to the three age limits (installation, manufacture, solid state).\"; line 147 calls the limit from the manufacture date \"purely argumentative\"; line 151 gives a solid state sensor \"a 5 year limit\" and says nothing of an end of life. So \"end of life\" is said only of a galvanic cell and its limit from the installation date (cellAgeNearingInstallation, cellAgeNearingInstallationNoDate, cellAgeNearingNoLimit), and every other limit neared takes the neutral words that decision D62 (c) gave the title of the notification (\"nears an age limit\"). Decision D100 (c), round K13.",
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "cellAgeNearingLimitManufacture": "Nearing an age limit: on {date} it reaches {limit} from its manufacture.",
+  "@cellAgeNearingLimitManufacture": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The same, the day first (decision D51 (i)), for an age limit counted from the manufacture date, of any cell. Shown on the home screen, on the screen of the unit, on the screen of the cell, and in a checklist (the row of the age of the cells, where the line never knows the kind of the cell). Sources: REQUIREMENTS.md, line 145: \"The date of installation drives the end of life\"; line 179: \"We need to display a warning when the galvanic cells are nearing their end of life.\"; \"It applies to the three age limits (installation, manufacture, solid state).\"; line 147 calls the limit from the manufacture date \"purely argumentative\"; line 151 gives a solid state sensor \"a 5 year limit\" and says nothing of an end of life. So \"end of life\" is said only of a galvanic cell and its limit from the installation date (cellAgeNearingInstallation, cellAgeNearingInstallationNoDate, cellAgeNearingNoLimit), and every other limit neared takes the neutral words that decision D62 (c) gave the title of the notification (\"nears an age limit\"). Decision D100 (c), round K13.",
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "cellAgeNearingLimitInstallationNoDate": "Nearing an age limit: it nears {limit} from its installation.",
+  "@cellAgeNearingLimitInstallationNoDate": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). As cellAgeNearingLimitInstallation, when the day the limit is reached is not decided by the content sheet. Shown on the home screen, on the screen of the unit, on the screen of the cell, and in a checklist (the row of the age of the cells, where the line never knows the kind of the cell). Sources: REQUIREMENTS.md, line 145: \"The date of installation drives the end of life\"; line 179: \"We need to display a warning when the galvanic cells are nearing their end of life.\"; \"It applies to the three age limits (installation, manufacture, solid state).\"; line 147 calls the limit from the manufacture date \"purely argumentative\"; line 151 gives a solid state sensor \"a 5 year limit\" and says nothing of an end of life. So \"end of life\" is said only of a galvanic cell and its limit from the installation date (cellAgeNearingInstallation, cellAgeNearingInstallationNoDate, cellAgeNearingNoLimit), and every other limit neared takes the neutral words that decision D62 (c) gave the title of the notification (\"nears an age limit\"). Decision D100 (c), round K13.",
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "cellAgeNearingLimitManufactureNoDate": "Nearing an age limit: it nears {limit} from its manufacture.",
+  "@cellAgeNearingLimitManufactureNoDate": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). As cellAgeNearingLimitManufacture, when the day the limit is reached is not decided. Shown on the home screen, on the screen of the unit, on the screen of the cell, and in a checklist (the row of the age of the cells, where the line never knows the kind of the cell). Sources: REQUIREMENTS.md, line 145: \"The date of installation drives the end of life\"; line 179: \"We need to display a warning when the galvanic cells are nearing their end of life.\"; \"It applies to the three age limits (installation, manufacture, solid state).\"; line 147 calls the limit from the manufacture date \"purely argumentative\"; line 151 gives a solid state sensor \"a 5 year limit\" and says nothing of an end of life. So \"end of life\" is said only of a galvanic cell and its limit from the installation date (cellAgeNearingInstallation, cellAgeNearingInstallationNoDate, cellAgeNearingNoLimit), and every other limit neared takes the neutral words that decision D62 (c) gave the title of the notification (\"nears an age limit\"). Decision D100 (c), round K13.",
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "cellAgeNearingLimitNoLimit": "Nearing an age limit.",
+  "@cellAgeNearingLimitNoLimit": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The warning of the time before an age limit when the line cannot tell that it is the limit of a galvanic cell from its installation date (it cannot tell which limit raised it, or the kind of the cell, or the limit is not a whole number of months or years); also every recorded warning of a checklist (cause cellAgeNearing), which keeps no kind. Shown on the home screen, on the screen of the unit, on the screen of the cell, and in a checklist (the row of the age of the cells, where the line never knows the kind of the cell). Sources: REQUIREMENTS.md, line 145: \"The date of installation drives the end of life\"; line 179: \"We need to display a warning when the galvanic cells are nearing their end of life.\"; \"It applies to the three age limits (installation, manufacture, solid state).\"; line 147 calls the limit from the manufacture date \"purely argumentative\"; line 151 gives a solid state sensor \"a 5 year limit\" and says nothing of an end of life. So \"end of life\" is said only of a galvanic cell and its limit from the installation date (cellAgeNearingInstallation, cellAgeNearingInstallationNoDate, cellAgeNearingNoLimit), and every other limit neared takes the neutral words that decision D62 (c) gave the title of the notification (\"nears an age limit\"). Decision D100 (c), round K13."
   },
   "cellAgeReachedInstallation": "Age limit reached: {limit} from its installation.",
   "@cellAgeReachedInstallation": {

@@ -155,7 +155,11 @@ String warningSentence(BuildContext context, JudgedWarning warning) {
     WarningCause.timedTestStopped => texts.runWarningTimedTestStopped,
     WarningCause.solidStateReadsZero => texts.runWarningSolidStateZero,
     WarningCause.cellAge => texts.cellAgeReachedNoLimit,
-    WarningCause.cellAgeNearing => texts.cellAgeNearingNoLimit,
+    // A warning of a run, in progress or recorded, carries no kind of cell
+    // and no limit to name: the neutral words (decision D100 (c);
+    // REQUIREMENTS.md, line 179 speaks of the end of life of the galvanic
+    // cells only).
+    WarningCause.cellAgeNearing => texts.cellAgeNearingLimitNoLimit,
     WarningCause.cellInstallationDateMissing =>
       texts.cellInstallationDateMissing,
     WarningCause.cellManufactureDateMissing => texts.cellManufactureDateMissing,

@@ -66,8 +66,11 @@ String opensUnit(int unitId) {
 }
 
 /// The unit that [opens] (from [NotificationTouch.opens]) names, or null for
-/// anything that [opensUnit] does not write: a notification of another kind,
-/// the probe of the integration test, a text from an older build.
+/// anything that [opensUnit] does not write: a notification of another kind
+/// (the end of a timer, whose text starts with `timer/`,
+/// lib/startup/timer_alerts_wiring.dart), a text from an older build. (The
+/// probe of wave 1 is gone: integration_test/cell_notification_test.dart
+/// took its place and runs the application's own reminders.)
 int? unitOpenedBy(String opens) {
   final m = _unitPayload.firstMatch(opens);
   return m == null ? null : int.parse(m.group(1)!);

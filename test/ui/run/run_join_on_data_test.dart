@@ -82,6 +82,15 @@ Future<(RunsFixture, _CountingRuns, int)> _started(WidgetTester tester) async {
   // database is closed in the real zone, where its isolate answers.
   addTearDown(() async {
     await tester.pumpWidget(const SizedBox.shrink());
+    // The run screen reads the run once more as it goes
+    // (`_forgetPlaceIfClosed`, lib/ui/run/run_screen.dart), in one
+    // transaction: a read of ours, started after it, waits behind it. The
+    // database closed before that read ends printed "This database has
+    // already been closed" (decision D98 (b) (4)).
+    var ended = false;
+    unawaited(fx.store.models().whenComplete(() => ended = true));
+    await _settle(tester, until: () => ended);
+    expect(ended, isTrue, reason: 'the reads of the screen ended');
     await tester.runAsync(fx.store.close);
   });
   return (fx, _CountingRuns(fx), id);

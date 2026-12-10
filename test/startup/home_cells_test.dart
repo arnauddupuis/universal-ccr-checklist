@@ -354,6 +354,8 @@ void main() {
     tester,
   ) async {
     final scene = await _Scene.open(tester);
+    // The words of the time before each limit (decision D100 (c)): "end
+    // of life" only for the galvanic cell from its installation.
     final cases = [
       (
         CellKind.galvanic,
@@ -361,18 +363,21 @@ void main() {
         // TEST FIXTURES: invented dates.
         ManufactureDate.month(2026, 11),
         CalendarDate(2026, 11, 20),
+        _en.cellAgeNearingInstallation,
       ),
       (
         CellKind.galvanic,
         Quantity.ageFromManufacture,
         ManufactureDate.month(2025, 2),
         CalendarDate(2026, 11, 20),
+        _en.cellAgeNearingLimitManufacture,
       ),
       (
         CellKind.solidState,
         Quantity.ageFromInstallation,
         ManufactureDate.month(2026, 11),
         CalendarDate(2026, 11, 20),
+        _en.cellAgeNearingLimitInstallation,
       ),
     ];
     final unitId = await scene.write(
@@ -383,7 +388,7 @@ void main() {
       ),
     );
     expect(scene.cellCount, greaterThanOrEqualTo(cases.length));
-    for (final (i, (kind, quantity, manufacture, installation))
+    for (final (i, (kind, quantity, manufacture, installation, nearingText))
         in cases.indexed) {
       final level = _shippedLevel(cellTypes, kind, quantity);
       final cellId = await scene.write(
@@ -404,9 +409,7 @@ void main() {
       scene.box(
         _en.warningLine(
           _en.warningLevelInfo,
-          installationLimit
-              ? _en.cellAgeNearingInstallation(_count(level), reached.format())
-              : _en.cellAgeNearingManufacture(_count(level), reached.format()),
+          nearingText(_count(level), reached.format()),
         ),
       );
       await scene.goTo(reached);
