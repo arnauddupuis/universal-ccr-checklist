@@ -28,7 +28,7 @@ import 'package:universal_ccr_checklist/ui/reminder_lists/reminder_list_screen.d
 import 'package:universal_ccr_checklist/ui/run_closing/completed_screen.dart';
 import 'package:universal_ccr_checklist/ui/units/unit_screen.dart';
 
-import '../data/seeding/support.dart' show dumpOf;
+import '../data/seeding/support.dart' show dumpOf, mutate, txt;
 import '../startup/application_data_test.dart' show TemporaryDatabaseLocation;
 import '../startup/start_up_data_test.dart'
     show settleOnData, startOnData, temporaryFolder;
@@ -487,6 +487,50 @@ void main() {
     expect(firstTitle.top, greaterThan(line.bottom));
     expect(find.byType(Divider), findsOneWidget);
     expect(firstTitle.top - lastClosing.bottom, greaterThanOrEqualTo(48));
+  });
+
+  // FIELD-52, FIELD-51 (REQUIREMENTS.md, line 100: the sentences quoted in
+  // the name). Review of task G2, S5; decision D95 (d).
+  testWidgets('$field52 $field51 A run completed under an OLDER version of '
+      'a reminder list: the screen after its completion shows the CURRENT '
+      'version of the list (nothing is recorded for a reminder list, so the '
+      'run keeps no copy of it)', (tester) async {
+    final on = await _start(tester);
+    final rem = on.rem!;
+    final unit = await _on(tester, rem.addUnit);
+    final runId = await _on(
+      tester,
+      () => rem.complete(unit, remChecklist, 'rem.R1'),
+    );
+    // INVENTED: the second version of the list, with a new title, seeded
+    // through the real seeding after the completion.
+    await _on(
+      tester,
+      () => rem.reseed({
+        'rem.json': mutate(
+          mutate(reminderModelJson(), r'$.lists[1].version', 2),
+          r'$.lists[1].title',
+          txt('Invented reminders after, second version'),
+        ),
+      }),
+    );
+    unawaited(
+      RunClosingRoutes.showCompleted(
+        Navigator.of(tester.element(find.byType(HomeScreen))),
+        runId,
+      ),
+    );
+    await settleOnData(
+      tester,
+      until: () => find
+          .byKey(const ValueKey('reminderList.$remAfter'))
+          .evaluate()
+          .isNotEmpty,
+    );
+    final texts = _texts(tester, find.byType(RunCompletedScreen));
+    expect(texts, contains('Invented reminders after, second version'));
+    expect(texts, isNot(contains('Invented reminders after')));
+    expect(find.byType(ReminderListContent), findsOneWidget);
   });
 
   // FIELD-52 (REQUIREMENTS.md, line 100: the sentence quoted in the name).

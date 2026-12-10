@@ -356,6 +356,81 @@ void main() {
     expect(await data.catalogue.remindersAfterCompletion(running), isEmpty);
   });
 
+  test('$field53 $field52 A RETIRED MODEL gives no reminder list, also when '
+      'its reminder lists are not retired (the check of model.retired in '
+      '_remindersOf, lib/data/repositories/catalogue_repository.dart; review '
+      'of task G2, S5; decision D95 (d)). The seeding never leaves that '
+      'state (it retires the lists of a model it retires), so it is built '
+      'BY HAND: the model alone marked retired in the file', () async {
+    final data = await ReminderData.open();
+    final unit = await data.addUnit();
+    final completed = await data.complete(unit, remChecklist, 'rem.R1');
+    expect(keysOf((await data.catalogue.reminderListsOfUnit(unit))!), [
+      remAfter,
+      remFollowsNothing,
+      remAfterSecond,
+    ]);
+    expect(keysOf(await data.catalogue.remindersAfterCompletion(completed)), [
+      remAfter,
+    ]);
+    rawDatabase(data.dir)
+        .execute('UPDATE models SET retired = 1 WHERE id = ?', [data.modelId]);
+    expect((await data.store.model(data.modelId))!.retired, isTrue);
+    expect(
+      [
+        for (final d in await data.store.definitionsOf(data.modelId))
+          if (d.kind == db.DefinitionKind.reminder) d.retired,
+      ],
+      [false, false, false],
+      reason: 'the state built by hand: the model retired, its lists not',
+    );
+    expect(await data.catalogue.reminderListsOfUnit(unit), isEmpty);
+    expect(await data.catalogue.remindersAfterCompletion(completed), isEmpty);
+    expect(
+      await data.catalogue.reminderListOfUnit(
+        await data.definitionOf(remAfter),
+        unit,
+      ),
+      isNull,
+    );
+  });
+
+  test('$field52 $field51 A run completed under an OLDER version of a '
+      'reminder list is followed by the CURRENT version: nothing is recorded '
+      'for a reminder list, so the run keeps no copy of it (review of task '
+      'G2, S5; decision D95 (d))', () async {
+    final data = await ReminderData.open();
+    final unit = await data.addUnit();
+    final older = await data.definitionOf(remAfter);
+    final completed = await data.complete(unit, remChecklist, 'rem.R1');
+    expect(
+      [
+        for (final l in await data.catalogue.remindersAfterCompletion(
+          completed,
+        ))
+          l.definitionId,
+      ],
+      [older],
+    );
+    // INVENTED: the second version of the list, with a new title, seeded
+    // through the real seeding after the completion.
+    await data.reseed({
+      'rem.json': mutate(
+        mutate(reminderModelJson(), r'$.lists[1].version', 2),
+        r'$.lists[1].title',
+        txt('Invented reminders after, second version'),
+      ),
+    });
+    final newer = await data.definitionOf(remAfter);
+    expect(newer, isNot(older));
+    final after = await data.catalogue.remindersAfterCompletion(completed);
+    expect([for (final l in after) l.definitionId], [newer]);
+    expect(
+      after.single.title,
+      Known(LocalizedText({'en': 'Invented reminders after, second version'})),
+    );
+  });
+
   test('the check of the change signal can fail: a write is seen', () async {
     final data = await ReminderData.open();
     final changes = <db.DataChange>[];
