@@ -28,7 +28,6 @@
 // invented.
 import 'dart:async';
 
-import 'package:flutter/rendering.dart' show RenderBox;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
@@ -46,7 +45,6 @@ import '../../../support/fake_runs_repository.dart';
 import '../../run_closing/closing_fixtures.dart';
 import '../../screen_cases/screen_case.dart' show screenCaseNow;
 import '../real_sidewinder_reads.dart';
-import 'support/parts_fixtures.dart' show FakeTimerAlerts;
 
 /// FIELD-45, the sentence these tests hold to.
 const String _field45 =
@@ -167,7 +165,6 @@ Future<_Screen> _open(
   String key, {
   double scale = 1,
   RealRunState state = RealRunState.ready,
-  bool semantics = false,
 }) async {
   tester.view.physicalSize = _phone;
   tester.view.devicePixelRatio = 1;
