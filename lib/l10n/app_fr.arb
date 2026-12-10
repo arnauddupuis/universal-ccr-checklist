@@ -2383,6 +2383,38 @@
       }
     }
   },
+  "runDurationHoursUnit": "h",
+  "@runDurationHoursUnit": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runDurationMinutesUnit": "min",
+  "@runDurationMinutesUnit": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runDurationHoursWord": "heures",
+  "@runDurationHoursWord": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runDurationMinutesWord": "minutes",
+  "@runDurationMinutesWord": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runDurationShown": "{hours} h {minutes} min",
+  "@runDurationShown": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runDurationSpoken": "{hours, plural, one{{hours} heure} other{{hours} heures}} {minutes, plural, one{{minutes} minute} other{{minutes} minutes}}",
+  "@runDurationSpoken": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runDurationMinutesRange": "Les minutes vont de 0 à 59.",
+  "@runDurationMinutesRange": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "runDurationNotReadable": "La valeur enregistrée ici ne peut pas être lue par cette version de l'application.",
+  "@runDurationNotReadable": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
   "runTimerMinimum": "Durée du test : au moins {duration}.",
   "@runTimerMinimum": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent.",

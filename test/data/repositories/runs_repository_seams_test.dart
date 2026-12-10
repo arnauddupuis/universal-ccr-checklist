@@ -73,6 +73,8 @@ String _entry(RunEntry e) => switch (e) {
   RunEntryText() => 'text',
   RunEntryChoice() => 'choice',
   RunEntryCellAge() => 'cell age',
+  RunEntryHoursAndMinutes() => 'hours and minutes',
+  RunEntryUnreadable() => 'unreadable',
 };
 
 String _position(RunPosition p) => switch (p) {
@@ -230,8 +232,21 @@ void main() {
             dates: const CellDatesNotRead(),
           ),
         ),
+        // Decision D91: a duration in hours and minutes, and a value whose
+        // stored form cannot be read.
+        _entry(const RunEntryHoursAndMinutes(90)),
+        _entry(const RunEntryUnreadable()),
       ],
-      ['empty', 'number', 'typing', 'text', 'choice', 'cell age'],
+      [
+        'empty',
+        'number',
+        'typing',
+        'text',
+        'choice',
+        'cell age',
+        'hours and minutes',
+        'unreadable',
+      ],
     );
     expect(
       [

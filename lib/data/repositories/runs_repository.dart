@@ -208,6 +208,27 @@ abstract interface class RunsRepository {
     String? optionId,
   );
 
+  /// Saves a value in hours and minutes (a value of the type
+  /// `hoursAndMinutes`) as the diver left its two fields (decision D91):
+  /// [minutes], its whole number of minutes (hours x 60 + minutes), with
+  /// [typedText] null, when it is a duration; [typedText], the hours as
+  /// typed, a colon and the minutes as typed ("1:75"), with [minutes] null,
+  /// while it is not a duration yet (it is then judged as missing, decision
+  /// D61 (b)); both null to clear it. It reads back as a
+  /// [RunEntryHoursAndMinutes], a [RunEntryTyping] or a [RunEntryEmpty].
+  ///
+  /// It refuses as [saveNumber] does: [RunAlreadyClosed], [RunGone], and
+  /// [SaveRefusedNotStorable] for what the database cannot store. A
+  /// negative [minutes], [minutes] with a [typedText], and a [typedText]
+  /// that is not of the form of [RunEntryHoursAndMinutes.typedOf] are
+  /// programming errors and throw an [ArgumentError], with nothing written.
+  Future<SaveOutcome> saveHoursAndMinutes(
+    int runId,
+    RunValueTarget target, {
+    required int? minutes,
+    required String? typedText,
+  });
+
   /// Saves the timer of the step [stepKey]: [startedAt] (UTC) when it was
   /// started, and [held], the time the test was really held, or null while
   /// it runs (REQUIREMENTS.md, "End of a timer": "The time a test was really

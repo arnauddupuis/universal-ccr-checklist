@@ -18,6 +18,7 @@ import '../../widgets/time_field/time_field.dart';
 import '../cells/cell_parts.dart' show cellDateError;
 import '../common/localized_text.dart';
 import '../common/write_outcome.dart';
+import 'run_duration_field.dart';
 import 'run_fields.dart';
 import 'run_row_parts.dart';
 import 'run_texts.dart';
@@ -182,7 +183,15 @@ String _placeholderValue(BuildContext context, RunView view, String key) {
   final value = view.valueOf(key);
   if (value == null || value.slots.length != 1) return placeholderBlank;
   final entry = value.slots.single.entry;
+  // A value in hours and minutes: its duration ("1 h 30 min"), or the blank
+  // while it is not a duration (nothing, not a duration yet, cannot be
+  // read); never a bare number nor the text being typed (decision D91 (2)).
+  if (value.type == const Known(ValueType.hoursAndMinutes)) {
+    return durationShown(texts, entry) ?? placeholderBlank;
+  }
   switch (entry) {
+    case RunEntryHoursAndMinutes():
+      return durationShown(texts, entry)!;
     case RunEntryNumber(:final number):
       final shown = shownNumber(context, number);
       // A unit of the file is printed by the text of the list itself
@@ -205,7 +214,7 @@ String _placeholderValue(BuildContext context, RunView view, String key) {
         }
       }
       return placeholderBlank;
-    case RunEntryEmpty() || RunEntryCellAge():
+    case RunEntryEmpty() || RunEntryCellAge() || RunEntryUnreadable():
       return placeholderBlank;
   }
 }
@@ -1034,9 +1043,26 @@ class RunValue extends StatelessWidget {
             (runs, runId) => runs.saveText(runId, target!, text),
           ),
         );
+      case ValueType.hoursAndMinutes:
+        return RunDurationField(
+          slot: slot,
+          spec: value.spec,
+          label: shownLabel,
+          spokenName: spoken,
+          readOnly: rows.readOnly,
+          step: row.step,
+          save: (duration) => rows.save(
+            row.key,
+            (runs, runId) => runs.saveHoursAndMinutes(
+              runId,
+              target!,
+              minutes: duration.$1,
+              typedText: duration.$2,
+            ),
+          ),
+        );
       case ValueType.choice ||
           ValueType.date ||
-          ValueType.hoursAndMinutes ||
           ValueType.cellAgeFromInstallation ||
           null:
         // What the trip build cannot type is said where it would be
