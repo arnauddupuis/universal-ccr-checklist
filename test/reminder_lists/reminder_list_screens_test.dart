@@ -189,6 +189,7 @@ List<String> _controls(WidgetTester tester, Finder of) => [
 ];
 
 void main() {
+  // FIELD-53, FIELD-51 (REQUIREMENTS.md, line 100: the sentence quoted in the name).
   testWidgets('$field53 $field51 On the screen of a unit whose model has '
       'reminder lists: under its checklists, one row per reminder list, by '
       'its title, in the order of the file; each row opens ITS list, shown '
@@ -282,6 +283,7 @@ void main() {
     }
   });
 
+  // FIELD-51 (REQUIREMENTS.md, line 100: the sentence quoted in the name).
   testWidgets('$field51 What a screen reader hears of a reminder list: its '
       'title as a heading, then each row once, in order; nothing to act on '
       'but the way back and the timer, no tick box, no field', (tester) async {
@@ -319,6 +321,7 @@ void main() {
     semantics.dispose();
   });
 
+  // FIELD-51 (REQUIREMENTS.md, line 100: the sentence quoted in the name).
   testWidgets('$field51 The rows of a reminder list in the language of the '
       'phone: its French texts, and the English of a row with no French', (
     tester,
@@ -345,6 +348,7 @@ void main() {
     ]);
   });
 
+  // FIELD-53 (REQUIREMENTS.md, line 100: the sentence quoted in the name).
   testWidgets('$field53 At any time: on an ARCHIVED unit, and while a '
       'checklist is in progress on the unit; opening a reminder list and '
       'leaving it writes nothing (the database file holds the same rows)', (
@@ -375,6 +379,7 @@ void main() {
     }
   });
 
+  // FIELD-54 (REQUIREMENTS.md, line 100: the sentence quoted in the name).
   testWidgets('$field54 The timer of the reminder screen writes nothing: '
       'started, stopped and reset, the database file holds the same rows and '
       'no change is announced', (tester) async {
@@ -405,6 +410,7 @@ void main() {
     expect(await _on(tester, () async => on.dump()), before);
   });
 
+  // FIELD-52 (REQUIREMENTS.md, line 100: the sentence quoted in the name).
   testWidgets('$field52 After the completion of a checklist, on the screen '
       'that follows it: under the closing lines, the reminder list that '
       'follows the completed list, SHOWN IN PLACE (its title as a heading, '
@@ -455,6 +461,7 @@ void main() {
     expect(_controls(tester, find.byType(ReminderListContent)), isEmpty);
   });
 
+  // FIELD-52 (REQUIREMENTS.md, line 100: the sentence quoted in the name).
   testWidgets('$field52 Nothing after an abort: the screen after a '
       'completion asked for an aborted run shows no reminder list; and the '
       'record of a past checklist shows none either (nothing of a reminder '
@@ -503,6 +510,7 @@ void main() {
     }
   });
 
+  // FIELD-21, FIELD-53 (REQUIREMENTS.md, line 100: the sentence quoted in the name).
   testWidgets('$field21 $field53 The SHIPPED Sidewinder has no reminder list: '
       'the screen of a Sidewinder unit is unchanged (no heading, no row, the '
       'part of the reminder lists takes no room: the cells come right after '
