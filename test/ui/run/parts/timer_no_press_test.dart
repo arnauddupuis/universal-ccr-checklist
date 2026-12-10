@@ -571,8 +571,9 @@ void main() {
         'corrected" 2), the timer of $key: the write of its END fails; "Run '
         'again" takes the place of "Stop", drawn as usual; a press at that '
         'place within the second writes nothing, asks no alert and changes '
-        'nothing drawn; the same press after the second starts the test '
-        'again', (tester) async {
+        'nothing drawn, also one redraw before the second ends; the same '
+        'press at the end of the second starts the test again (decision D98 '
+        '(b) (1): the length of the wait)', (tester) async {
       // The timer of the row running as the real repository reads it: the
       // fake keeps no write, so a start pressed here would be drawn only
       // until the write of the end fails, then as the view's "not run".
@@ -602,7 +603,14 @@ void main() {
       await s.pressFirst();
       s.unchanged(before, 'Stop to Run again after a failed end');
       expect(s.saves.last, endSave);
-      await s.advance(_wait);
+      // THE LENGTH of the wait (decision D98 (b) (1); review of round K12,
+      // "Should be corrected" 1): one redraw before the second ends, still
+      // inside it, a press does nothing; at the second itself it is taken.
+      await s.advance(_wait - TimedStepPart.redrawEvery);
+      await s.pressFirst();
+      s.unchanged(before, 'one redraw before the second ends');
+      expect(s.saves.last, endSave);
+      await s.advance(TimedStepPart.redrawEvery);
       await s.pressFirst();
       expect(s.saves, hasLength(2));
       expect(s.saves.last, contains(key));
