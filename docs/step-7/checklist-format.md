@@ -388,7 +388,7 @@ where `example.V1` is the value of a header row of the list of `example.R9`. Eve
   {"id": "example.V1", "type": "number", "unit": null, "unitBySetting": "depth", "required": true}
   ```
 
-- `"type": "hoursAndMinutes"`: a duration typed in hours and minutes, with no unit (`"unit": null`), never per cell, no `maxDecimals`, no limit with a number. How it is typed and stored is milestone M5's.
+- `"type": "hoursAndMinutes"`: a duration typed in hours and minutes, with no unit (`"unit": null`), never per cell, no `maxDecimals`, no limit with a number. How it is typed and stored: [database.md](database.md), "What a value in hours and minutes holds" (decision D91).
 
   ```
   {"id": "example.V15", "type": "hoursAndMinutes", "unit": null, "required": false, "label": null}

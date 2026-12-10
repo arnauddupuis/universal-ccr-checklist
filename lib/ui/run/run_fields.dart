@@ -30,11 +30,16 @@ const int runFieldDefaultDecimals = 2;
 typedef RunFieldSave<T> = Future<WriteOutcome<SaveOutcome>> Function(T value);
 
 /// The judgements placed on one thing (a value, a step, a timer, the run),
-/// one box each, in the order of the view, drawn as the view says them
-/// (decisions D37, D61 (f)): a warning in the colours of its level with the
-/// word of its level first, its text in the normal colour of the box; "at
-/// least" its level; "not judged" in a neutral box. Nothing is drawn when
-/// there is nothing.
+/// one box each, in the order of the list it is given, drawn as the view
+/// says them (decisions D37, D61 (f)): a warning in the colours of its level
+/// with the word of its level first, its text in the normal colour of the
+/// box; "at least" its level; "not judged" in a neutral box. Nothing is
+/// drawn when there is nothing.
+///
+/// It sorts nothing itself: the fields of a value give it the judgements
+/// of their slot in the order of the view, while a line of the worksheet
+/// gives it the boxes of all its cells already sorted, the most serious
+/// first (decision D84; `WorksheetPart` in parts/worksheet_part.dart).
 class RunJudgements extends StatelessWidget {
   /// The boxes of [judgements].
   const RunJudgements({super.key, required this.judgements});
