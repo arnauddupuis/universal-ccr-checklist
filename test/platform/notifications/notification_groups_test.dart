@@ -20,6 +20,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:universal_ccr_checklist/l10n/app_localizations.dart';
 import 'package:universal_ccr_checklist/platform/notifications/fake_notifications.dart';
+import 'package:universal_ccr_checklist/platform/notifications/notification_groups.dart';
 import 'package:universal_ccr_checklist/platform/notifications/notifications.dart';
 import 'package:universal_ccr_checklist/platform/notifications/plugin_notifications.dart';
 import 'package:universal_ccr_checklist/reminders/cell_reminder_facts.dart';
@@ -191,8 +192,13 @@ void main() {
         );
         expect(fields.keys.toSet(), {...before(channel).keys, ..._groupFields});
         expect(withoutGroup(fields), before(channel), reason: channel.id);
-        // Before the round: no group, and the defaults of the plugin.
-        expect(fields['groupKey'], isNull, reason: channel.id);
+        // Before the round: no group, and the defaults of the plugin. The
+        // round K14 gives the child the group of its channel (D103 (b)).
+        expect(
+          fields['groupKey'],
+          'ccr-group:${channel.id}',
+          reason: channel.id,
+        );
         expect(fields['setAsGroupSummary'], isFalse, reason: channel.id);
         expect(
           fields['groupAlertBehavior'],
@@ -200,6 +206,330 @@ void main() {
           reason: channel.id,
         );
       }
+    });
+  });
+
+  group('the summary of each channel of the application', () {
+    test('FIELD-42: set as the summary of the group of its channel, with the '
+        'behaviour "children" (it never sounds nor vibrates: '
+        'k14-research.md, section 3); every other field is the field of the '
+        'child', () {
+      final c = shippedChannels();
+      for (final channel in [c.timer, c.reminders]) {
+        final summary = fieldsOf(
+          PluginNotifications.summaryDetailsOf(channel).android!,
+        );
+        final child = fieldsOf(PluginNotifications.detailsOf(channel).android!);
+        expect(summary['groupKey'], child['groupKey'], reason: channel.id);
+        expect(summary['groupKey'], NotificationGroup.of(channel).key);
+        expect(summary['setAsGroupSummary'], isTrue, reason: channel.id);
+        expect(
+          summary['groupAlertBehavior'],
+          GroupAlertBehavior.children,
+          reason: channel.id,
+        );
+        expect(summary['autoCancel'], isTrue, reason: channel.id);
+        expect(withoutGroup(summary), withoutGroup(child), reason: channel.id);
+        expect(withoutGroup(summary), before(channel), reason: channel.id);
+      }
+    });
+  });
+
+  group('the keys of the groups and of their summaries', () {
+    test('the two channels of the application have two groups, and their '
+        'summaries the two largest keys; the table names exactly their two '
+        'channels', () {
+      final c = shippedChannels();
+      final timer = NotificationGroup.of(c.timer);
+      final reminders = NotificationGroup.of(c.reminders);
+      expect(timer.key, isNot(reminders.key));
+      expect(timer.key, 'ccr-group:timer-end');
+      expect(reminders.key, 'ccr-group:cell-age');
+      expect(timer.summaryKey, NotificationKey(NotificationKey.maximum));
+      expect(
+        reminders.summaryKey,
+        NotificationKey(NotificationKey.maximum - 1),
+      );
+      expect(NotificationGroup.shippedSummaryKeys.keys.toSet(), {
+        StartedTimerAlerts.channelId,
+        cellAgeChannelId,
+      });
+      expect(NotificationGroup.fromKey(timer.key), timer);
+      expect(NotificationGroup.fromKey(reminders.key), reminders);
+      expect(
+        NotificationGroup.fromKey(
+          '0|io.github.arnauddupuis.universalccrchecklist|'
+          'g:Aggregate_AlertingSection',
+        ),
+        isNull,
+      );
+      expect(NotificationGroup.fromKey(null), isNull);
+    });
+
+    test('a summary key never meets the key of a timer (every slot) nor of a '
+        'row of the cell notifications', () {
+      final summaries = [
+        for (final v in NotificationGroup.shippedSummaryKeys.values)
+          NotificationKey(v),
+        NotificationGroup.ofChannelId('fixture-channel').summaryKey,
+        NotificationGroup.ofChannelId('').summaryKey,
+      ];
+      for (final s in summaries) {
+        expect(NotificationGroup.isSummaryKey(s), isTrue, reason: '$s');
+        expect(s.isRow, isFalse, reason: '$s');
+        expect(StartedTimerAlerts.isTimerKey(s), isFalse, reason: '$s');
+      }
+      for (var slot = 1; slot <= StartedTimerAlerts.slotMaximum; slot++) {
+        final key = StartedTimerAlerts.keyOf(slot)!;
+        if (NotificationGroup.isSummaryKey(key)) fail('slot $slot: $key');
+      }
+      expect(
+        StartedTimerAlerts.keyBase + StartedTimerAlerts.slotMaximum,
+        lessThan(NotificationGroup.summariesMinimum),
+      );
+      expect(
+        NotificationKey.rowsMaximum,
+        lessThan(NotificationGroup.summariesMinimum),
+      );
+      for (final v in [
+        NotificationKey.minimum,
+        NotificationKey.rowsMaximum,
+        NotificationKey.othersMinimum,
+        NotificationKey.othersMinimum + 4242,
+        NotificationGroup.summariesMinimum - 1,
+      ]) {
+        expect(NotificationGroup.isSummaryKey(NotificationKey(v)), isFalse);
+      }
+    });
+
+    test('a channel that the table does not name (a channel of the tests) '
+        'gets a summary key of the range, below the two of the '
+        'application', () {
+      for (final id in ['fixture-channel', 'fixture-other', 'x', '']) {
+        final key = NotificationGroup.ofChannelId(id).summaryKey.value;
+        expect(key, greaterThanOrEqualTo(NotificationGroup.summariesMinimum));
+        expect(key, lessThanOrEqualTo(NotificationKey.maximum - 2));
+        expect(NotificationGroup.ofChannelId(id).summaryKey.value, key);
+      }
+    });
+  });
+
+  group('the summary a group needs (planSummary)', () {
+    final now = DateTime.utc(2030, 1, 1, 12);
+    GroupMoment at(int minutes, {bool exact = false}) =>
+        GroupMoment(now.add(Duration(minutes: minutes)), exact: exact);
+    GroupState state({
+      int shown = 0,
+      bool summaryShown = false,
+      List<GroupMoment> pending = const [],
+      GroupMoment? pendingSummary,
+    }) => GroupState(
+      shownChildren: shown,
+      summaryShown: summaryShown,
+      pendingChildren: pending,
+      pendingSummary: pendingSummary,
+    );
+
+    test('nothing for a group with nothing', () {
+      expect(planSummary(state(), now), SummaryPlan.none);
+    });
+    test('a child shown: the summary is shown', () {
+      expect(planSummary(state(shown: 1), now), const SummaryPlan(show: true));
+      expect(
+        planSummary(state(shown: 2, summaryShown: true), now),
+        SummaryPlan.none,
+      );
+    });
+    test('no child shown: a shown summary is removed (and a pending one '
+        'scheduled again)', () {
+      expect(
+        planSummary(state(summaryShown: true), now),
+        const SummaryPlan(cancel: true),
+      );
+      expect(
+        planSummary(
+          state(summaryShown: true, pending: [at(5)], pendingSummary: at(5)),
+          now,
+        ),
+        SummaryPlan(cancel: true, schedule: at(5)),
+      );
+    });
+    test('children pending: the summary at the earliest moment after now, '
+        'exact when a child of that moment is', () {
+      expect(
+        planSummary(state(pending: [at(30), at(10), at(20)]), now),
+        SummaryPlan(schedule: at(10)),
+      );
+      expect(
+        planSummary(state(pending: [at(10), at(10, exact: true)]), now),
+        SummaryPlan(schedule: at(10, exact: true)),
+      );
+      expect(
+        planSummary(state(pending: [at(10)], pendingSummary: at(30)), now),
+        SummaryPlan(cancel: true, schedule: at(10)),
+      );
+      expect(
+        planSummary(state(pending: [at(10)], pendingSummary: at(10)), now),
+        SummaryPlan.none,
+      );
+      expect(
+        planSummary(state(pendingSummary: at(10)), now),
+        const SummaryPlan(cancel: true),
+      );
+    });
+    test('a moment that has come and not rung yet: the summary of that '
+        'moment is left; none is scheduled in the past', () {
+      expect(
+        planSummary(state(pending: [at(-1)], pendingSummary: at(-1)), now),
+        SummaryPlan.none,
+      );
+      expect(planSummary(state(pending: [at(-1)]), now), SummaryPlan.none);
+      expect(
+        planSummary(state(pending: [at(-1), at(5)]), now),
+        SummaryPlan(schedule: at(5)),
+      );
+    });
+    test('a child shown and the summary pending wrong: removed, shown and '
+        'scheduled again, in that order', () {
+      expect(
+        planSummary(
+          state(
+            shown: 1,
+            summaryShown: true,
+            pending: [at(10)],
+            pendingSummary: at(20),
+          ),
+          now,
+        ),
+        SummaryPlan(cancel: true, show: true, schedule: at(10)),
+      );
+    });
+  });
+
+  group('the payload that the adapter gives the plugin', () {
+    const channel = NotificationChannel(
+      id: 'fixture-channel',
+      name: 'Fixture channel',
+      description: 'A channel of the tests',
+      importance: NotificationImportance.high,
+      usage: NotificationUsage.alarm,
+    );
+    test('it is read back whole: what it opens, the channel, whether it is a '
+        'summary, the moment', () {
+      for (final p in [
+        const NotificationPayload(opens: 'timer/3', channel: channel),
+        NotificationPayload(
+          opens: 'unit/4',
+          channel: channel,
+          moment: GroupMoment(DateTime.utc(2030, 1, 2, 3, 4, 5), exact: true),
+        ),
+        NotificationPayload(
+          opens: '',
+          channel: channel,
+          summary: true,
+          moment: GroupMoment(DateTime.utc(2030), exact: false),
+        ),
+      ]) {
+        expect(NotificationPayload.decode(p.encode()), p);
+        expect(p.encode(), startsWith(NotificationPayload.mark));
+      }
+    });
+    test('one written before this round, or one that cannot be read, is what '
+        'it opens and nothing else', () {
+      for (final text in [
+        'unit/7',
+        'timer/',
+        '',
+        '${NotificationPayload.mark}{',
+      ]) {
+        final p = NotificationPayload.decode(text);
+        expect(p.opens, text);
+        expect(p.group, isNull);
+        expect(p.summary, isFalse);
+      }
+      expect(NotificationPayload.decode(null).opens, '');
+    });
+  });
+
+  group('the fake keeps the groups as the adapter does, and shows them by '
+      'another door', () {
+    const channel = NotificationChannel(
+      id: 'fixture-channel',
+      name: 'Fixture channel',
+      description: 'A channel of the tests',
+      importance: NotificationImportance.defaultImportance,
+    );
+    NotificationContent content(int key) => NotificationContent(
+      key: NotificationKey(key),
+      title: 'Title',
+      body: 'Body',
+      opens: 'unit/$key',
+      channel: channel,
+    );
+    final group = NotificationGroup.of(channel);
+
+    test('every posting and scheduling is recorded with its group and '
+        'whether it is a summary; the summaries are read by their own '
+        'door, with the channel and its name as title', () async {
+      var now = DateTime.utc(2030, 1, 1, 12);
+      final fake = FakeNotifications(
+        now: () => now,
+        permitted: true,
+        exactPermitted: true,
+      );
+      await fake.start();
+      await fake.show(content(1));
+      await fake.scheduleExact(content(2), now.add(const Duration(minutes: 3)));
+      final at = GroupMoment(now.add(const Duration(minutes: 3)), exact: true);
+      expect(fake.postings, [
+        FakePosting(key: group.summaryKey, group: group, summary: true),
+        FakePosting(key: NotificationKey(1), group: group, summary: false),
+        FakePosting(
+          key: group.summaryKey,
+          group: group,
+          summary: true,
+          moment: at,
+        ),
+        FakePosting(
+          key: NotificationKey(2),
+          group: group,
+          summary: false,
+          moment: at,
+        ),
+      ]);
+      expect(fake.summariesShown, [
+        FakeSummary(group: group, channel: channel),
+      ]);
+      expect(fake.summariesShown.single.title, 'Fixture channel');
+      expect(fake.summariesPending, [
+        FakeSummary(group: group, channel: channel, moment: at),
+      ]);
+      expect([for (final c in fake.shown) c.key.value], [1]);
+      expect([for (final n in fake.scheduledExact) n.content.key.value], [2]);
+      now = now.add(const Duration(minutes: 5));
+      fake.fire();
+      expect(fake.summariesPending, isEmpty);
+      expect(fake.summariesShown, hasLength(1));
+      expect([for (final c in fake.shown) c.key.value], [1, 2]);
+    });
+
+    test('restarted() keeps what the phone holds; swipe() takes a child out '
+        'of the shade with no touch', () async {
+      final fake = FakeNotifications(permitted: true);
+      await fake.start();
+      await fake.show(content(1));
+      final touches = <NotificationTouch>[];
+      final subscription = fake.touches.listen(touches.add);
+      fake.swipe(NotificationKey(1));
+      expect(() => fake.swipe(NotificationKey(1)), throwsStateError);
+      await pumpEventQueue();
+      expect(touches, isEmpty);
+      expect(fake.summariesShown, hasLength(1));
+      final again = fake.restarted();
+      expect(again.summariesShown, hasLength(1));
+      await again.start();
+      expect(again.summariesShown, isEmpty);
+      await subscription.cancel();
     });
   });
 }

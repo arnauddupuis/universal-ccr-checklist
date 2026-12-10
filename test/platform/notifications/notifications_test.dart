@@ -40,6 +40,7 @@ import 'package:timezone/timezone.dart' as tz;
 import 'package:universal_ccr_checklist/core/dates/calendar_date.dart';
 import 'package:universal_ccr_checklist/core/dates/clock_time.dart';
 import 'package:universal_ccr_checklist/platform/notifications/fake_notifications.dart';
+import 'package:universal_ccr_checklist/platform/notifications/notification_groups.dart';
 import 'package:universal_ccr_checklist/platform/notifications/notifications.dart';
 import 'package:universal_ccr_checklist/platform/notifications/plugin_notifications.dart';
 
@@ -57,8 +58,28 @@ abstract class Phone {
   /// What the diver answers to the dialog of the phone.
   set grantsWhenAsked(bool value);
 
-  /// The keys of the notifications in the notification shade.
+  /// The keys of the notifications in the notification shade, but the
+  /// summaries of the groups (read by [shownSummaryKeys]).
   List<int> get shownKeys;
+
+  /// The keys of the summaries of the groups in the notification shade
+  /// (decision D103 (b)).
+  List<int> get shownSummaryKeys;
+
+  /// Every pending notification, the summaries included: its key and the
+  /// instant (UTC) its alarm rings at.
+  Map<int, DateTime> get pendingMoments;
+
+  /// Every posting and scheduling the phone was asked for, children and
+  /// summaries, in order.
+  List<Posting> get postings;
+
+  /// The diver swipes the shown notification [key] away (no touch).
+  void swipe(NotificationKey key);
+
+  /// The application starts again on the same phone: new notifications of
+  /// the application, not started, over what the phone keeps.
+  Notifications restart({required DateTime Function() now});
 
   /// The diver touches the shown notification [key]: what the touch gives
   /// back is what that notification carries.
@@ -82,6 +103,21 @@ abstract class Phone {
   int get exactSettingsOpened;
 }
 
+/// One posting or scheduling that the phone was asked for.
+typedef Posting = ({int key, String? group, bool summary, bool scheduled});
+
+/// A second channel of the tests: another group.
+const otherChannel = NotificationChannel(
+  id: 'fixture-other',
+  name: 'Fixture other',
+  description: 'Another channel of the tests',
+  importance: NotificationImportance.high,
+  usage: NotificationUsage.alarm,
+);
+
+final fixtureGroup = NotificationGroup.of(fixtureChannel);
+final otherGroup = NotificationGroup.of(otherChannel);
+
 const fixtureChannel = NotificationChannel(
   id: 'fixture-channel',
   name: 'Fixture channel',
@@ -97,6 +133,15 @@ NotificationContent fixtureContent(int key, {String title = 'Title'}) =>
       opens: 'unit/$key',
       channel: fixtureChannel,
     );
+
+/// A notification of [otherChannel] (TEST FIXTURE).
+NotificationContent otherContent(int key) => NotificationContent(
+  key: NotificationKey(key),
+  title: 'Other',
+  body: 'Other body of $key',
+  opens: 'timer/$key',
+  channel: otherChannel,
+);
 
 ScheduledNotification fixtureOn(
   NotificationContent content,
@@ -574,6 +619,244 @@ void notificationsContract(String name, Phone Function() makePhone) {
     );
   });
 
+  group('$name, the groups of the notifications (decision D103 (b); '
+      'FIELD-42, REQUIREMENTS.md line 92: "End of a timer: the application '
+      'shows it, vibrates and plays a sound"):', () {
+    late Phone phone;
+    late DateTime now;
+    late Notifications notifications;
+
+    setUp(() async {
+      phone = makePhone();
+      now = DateTime.now();
+      notifications = phone.build(now: () => now);
+    });
+
+    final summary = fixtureGroup.summaryKey.value;
+
+    List<int> pendingKeys(List<PendingNotification> p) => [
+      for (final n in p) n.key.value,
+    ];
+
+    Posting child(int key, {bool scheduled = false}) => (
+      key: key,
+      group: fixtureGroup.key,
+      summary: false,
+      scheduled: scheduled,
+    );
+    Posting summaryOf(NotificationGroup g, {bool scheduled = false}) => (
+      key: g.summaryKey.value,
+      group: g.key,
+      summary: true,
+      scheduled: scheduled,
+    );
+
+    test('show() posts the summary of the group of the channel, then the '
+        'child, both in that group; active() lists the child only', () async {
+      phone.permitted = true;
+      await notifications.start();
+      expect(await notifications.show(fixtureContent(5)), ShowOutcome.shown);
+      expect(phone.postings, [summaryOf(fixtureGroup), child(5)]);
+      expect(phone.shownKeys, [5]);
+      expect(phone.shownSummaryKeys, [summary]);
+      expect([for (final a in await notifications.active()) a.key.value], [5]);
+      // A second child: the summary is in the shade already.
+      await notifications.show(fixtureContent(6));
+      expect(phone.postings.last, child(6));
+      expect(phone.shownSummaryKeys, [summary]);
+    });
+
+    test('without the permission show() posts nothing: no summary', () async {
+      phone.permitted = false;
+      await notifications.start();
+      expect(
+        await notifications.show(fixtureContent(5)),
+        ShowOutcome.notAllowed,
+      );
+      expect(phone.postings, isEmpty);
+      expect(phone.shownSummaryKeys, isEmpty);
+    });
+
+    test('schedule() schedules the summary for the same moment, then the '
+        'child; pending() does not list the summary', () async {
+      await notifications.start();
+      final n = fixtureOn(fixtureContent(7), now, 30);
+      expect(await notifications.schedule(n), ScheduleOutcome.scheduled);
+      expect(phone.postings, [
+        summaryOf(fixtureGroup, scheduled: true),
+        child(7, scheduled: true),
+      ]);
+      expect(phone.pendingMoments.keys.toSet(), {7, summary});
+      expect(phone.pendingMoments[summary], phone.pendingMoments[7]);
+      expect(pendingKeys(await notifications.pending()), [7]);
+    });
+
+    test('scheduleExact() schedules the summary for the same moment, then '
+        'the child; refused, it schedules neither', () async {
+      phone.exactPermitted = true;
+      await notifications.start();
+      final instant = now.add(const Duration(seconds: 90, milliseconds: 300));
+      expect(
+        await notifications.scheduleExact(fixtureContent(41), instant),
+        ExactScheduleOutcome.scheduled,
+      );
+      expect(phone.postings, [
+        summaryOf(fixtureGroup, scheduled: true),
+        child(41, scheduled: true),
+      ]);
+      expect(phone.pendingMoments, {
+        41: exactMomentOf(instant),
+        summary: exactMomentOf(instant),
+      });
+      expect(pendingKeys(await notifications.pending()), [41]);
+      await notifications.cancel(NotificationKey(41));
+      expect(phone.pendingMoments, isEmpty);
+      phone.exactPermitted = false;
+      expect(
+        await notifications.scheduleExact(fixtureContent(42), instant),
+        ExactScheduleOutcome.exactAlarmsRefused,
+      );
+      expect(phone.pendingMoments, isEmpty);
+    });
+
+    test('the cancel of the last child of a group removes its summary, '
+        'pending and shown; the cancel of one child of two keeps it', () async {
+      phone.permitted = true;
+      await notifications.start();
+      await notifications.schedule(fixtureOn(fixtureContent(1), now, 30));
+      await notifications.schedule(fixtureOn(fixtureContent(2), now, 30));
+      await notifications.cancel(NotificationKey(1));
+      expect(phone.pendingMoments.keys.toSet(), {2, summary});
+      await notifications.cancel(NotificationKey(2));
+      expect(phone.pendingMoments, isEmpty);
+      await notifications.show(fixtureContent(3));
+      await notifications.show(fixtureContent(4));
+      await notifications.cancel(NotificationKey(3));
+      expect(phone.shownKeys, [4]);
+      expect(phone.shownSummaryKeys, [summary]);
+      await notifications.cancel(NotificationKey(4));
+      expect(phone.shownKeys, isEmpty);
+      expect(phone.shownSummaryKeys, isEmpty);
+    });
+
+    test('a child shown and one pending: the cancel of the shown one takes '
+        'the summary out of the shade and keeps it pending for the other; '
+        'the cancel of the pending one keeps it in the shade', () async {
+      phone.permitted = true;
+      await notifications.start();
+      final later = fixtureOn(fixtureContent(2), now, 30);
+      await notifications.show(fixtureContent(1));
+      await notifications.schedule(later);
+      expect(phone.shownSummaryKeys, [summary]);
+      expect(phone.pendingMoments[summary], phone.pendingMoments[2]);
+      await notifications.cancel(NotificationKey(1));
+      expect(phone.shownSummaryKeys, isEmpty);
+      expect(phone.pendingMoments[summary], phone.pendingMoments[2]);
+      await notifications.show(fixtureContent(1));
+      await notifications.cancel(NotificationKey(2));
+      expect(phone.shownSummaryKeys, [summary]);
+      expect(phone.pendingMoments, isEmpty);
+    });
+
+    test('children at several moments: the summary is pending at the '
+        'earliest, and moves to the next when that child is '
+        'cancelled', () async {
+      await notifications.start();
+      final last = fixtureOn(fixtureContent(1), now, 30);
+      final first = fixtureOn(fixtureContent(2), now, 10);
+      final middle = fixtureOn(fixtureContent(3), now, 20);
+      await notifications.schedule(last);
+      expect(phone.pendingMoments[summary], phone.pendingMoments[1]);
+      await notifications.schedule(first);
+      expect(phone.pendingMoments[summary], phone.pendingMoments[2]);
+      await notifications.schedule(middle);
+      expect(phone.pendingMoments[summary], phone.pendingMoments[2]);
+      await notifications.cancel(NotificationKey(2));
+      expect(phone.pendingMoments[summary], phone.pendingMoments[3]);
+    });
+
+    test('two channels: two groups, each with its summary; a cancel in one '
+        'leaves the other', () async {
+      phone.permitted = true;
+      await notifications.start();
+      await notifications.show(fixtureContent(8));
+      await notifications.show(otherContent(9));
+      expect(phone.postings, [
+        summaryOf(fixtureGroup),
+        child(8),
+        summaryOf(otherGroup),
+        (key: 9, group: otherGroup.key, summary: false, scheduled: false),
+      ]);
+      expect(phone.shownSummaryKeys.toSet(), {
+        summary,
+        otherGroup.summaryKey.value,
+      });
+      await notifications.cancel(NotificationKey(8));
+      expect(phone.shownSummaryKeys, [otherGroup.summaryKey.value]);
+      expect(phone.shownKeys, [9]);
+    });
+
+    test('cancelAll() removes the summaries too', () async {
+      phone.permitted = true;
+      await notifications.start();
+      await notifications.schedule(fixtureOn(fixtureContent(1), now, 30));
+      await notifications.show(fixtureContent(2));
+      await notifications.cancelAll();
+      expect(phone.pendingMoments, isEmpty);
+      expect(phone.shownKeys, isEmpty);
+      expect(phone.shownSummaryKeys, isEmpty);
+    });
+
+    test('pending() and active() never list a summary, also once the alarms '
+        'of the child and of the summary have rung', () async {
+      phone.permitted = true;
+      await notifications.start();
+      await notifications.schedule(fixtureOn(fixtureContent(3), now, 1));
+      expect(pendingKeys(await notifications.pending()), [3]);
+      now = now.add(const Duration(days: 2));
+      phone.fire();
+      expect(await notifications.pending(), isEmpty);
+      expect([for (final a in await notifications.active()) a.key.value], [3]);
+      expect(phone.shownSummaryKeys, [summary]);
+    });
+
+    test('start() removes a summary that no child needs any more (the diver '
+        'swiped its child away while the application did not run), and '
+        'keeps the summary of a group that has a child', () async {
+      phone.permitted = true;
+      await notifications.start();
+      await notifications.show(fixtureContent(1));
+      await notifications.show(otherContent(2));
+      phone.swipe(NotificationKey(1));
+      expect(phone.shownSummaryKeys.toSet(), {
+        summary,
+        otherGroup.summaryKey.value,
+      });
+      final again = phone.restart(now: () => now);
+      await again.start();
+      expect(phone.shownSummaryKeys, [otherGroup.summaryKey.value]);
+      expect(phone.shownKeys, [2]);
+    });
+
+    test('a key of the range kept for the summaries is refused to a '
+        'caller', () async {
+      phone.permitted = true;
+      phone.exactPermitted = true;
+      await notifications.start();
+      final kept = fixtureContent(NotificationGroup.summariesMinimum);
+      await expectLater(notifications.show(kept), throwsArgumentError);
+      await expectLater(
+        notifications.schedule(fixtureOn(kept, now, 3)),
+        throwsArgumentError,
+      );
+      await expectLater(
+        notifications.scheduleExact(kept, now.add(const Duration(minutes: 1))),
+        throwsArgumentError,
+      );
+      expect(phone.postings, isEmpty);
+    });
+  });
+
   group('$name, the touch that started the application:', () {
     test('touches() gives it first, once, also to a listener that comes '
         'after start()', () async {
@@ -658,6 +941,37 @@ final class _FakePhone implements Phone {
 
   @override
   List<int> get shownKeys => [for (final c in _fake!.shown) c.key.value];
+
+  @override
+  List<int> get shownSummaryKeys => [
+    for (final s in _fake!.summariesShown) s.key.value,
+  ];
+
+  @override
+  Map<int, DateTime> get pendingMoments => {
+    for (final n in _fake!.scheduled)
+      n.content.key.value: n.localMoment.toUtc(),
+    for (final n in _fake!.scheduledExact) n.content.key.value: n.moment,
+    for (final s in _fake!.summariesPending) s.key.value: s.moment!.instant,
+  };
+
+  @override
+  List<Posting> get postings => [
+    for (final p in _fake!.postings)
+      (
+        key: p.key.value,
+        group: p.group.key,
+        summary: p.summary,
+        scheduled: p.moment != null,
+      ),
+  ];
+
+  @override
+  void swipe(NotificationKey key) => _fake!.swipe(key);
+
+  @override
+  Notifications restart({required DateTime Function() now}) =>
+      _fake = _fake!.restarted();
 
   @override
   Future<void> touch(NotificationKey key) async => _fake!.touch(key);
@@ -1124,6 +1438,9 @@ final class _AndroidSide implements Phone {
           );
         }
         if (failsAtSchedule) throw PlatformException(code: 'fixture');
+        if (failsForSummaries && _isSummary(args)) {
+          throw PlatformException(code: 'fixture');
+        }
         stored[_id(args)] = args;
         return null;
       case 'canScheduleExactNotifications':
@@ -1137,6 +1454,9 @@ final class _AndroidSide implements Phone {
         }
         return _exact;
       case 'show':
+        if (failsForSummaries && _isSummary(args)) {
+          throw PlatformException(code: 'fixture');
+        }
         // showNotification calls NotificationManagerCompat.notify, which
         // Android drops without the permission.
         if (_permitted) inShade[_id(args)] = args as Map<Object?, Object?>;
@@ -1175,6 +1495,11 @@ final class _AndroidSide implements Phone {
               'channelId':
                   (n['platformSpecifics']
                       as Map<Object?, Object?>?)?['channelId'],
+              // notification.getGroup() (getActiveNotifications of the
+              // Java side, 23.0.4, line 1811).
+              'groupKey':
+                  (n['platformSpecifics']
+                      as Map<Object?, Object?>?)?['groupKey'],
               'title': n['title'],
               'body': n['body'],
             },
@@ -1189,6 +1514,46 @@ final class _AndroidSide implements Phone {
   @override
   int settingsOpened = 0;
 
+  @override
+  List<int> get shownSummaryKeys => [
+    for (final k in inShade.keys.toList()..sort())
+      if (NotificationGroup.isSummaryKey(NotificationKey(k))) k,
+  ];
+
+  @override
+  Map<int, DateTime> get pendingMoments => {
+    for (final MapEntry(:key, :value) in stored.entries)
+      key: _momentOf(value).toUtc(),
+  };
+
+  @override
+  List<Posting> get postings => [
+    for (final c in calls)
+      if (c.method == 'show' || c.method == 'zonedSchedule')
+        if (c.arguments case final Map<Object?, Object?> args)
+          if (args['platformSpecifics'] case final Map<Object?, Object?> a)
+            (
+              key: args['id']! as int,
+              group: a['groupKey'] as String?,
+              summary: a['setAsGroupSummary'] == true,
+              scheduled: c.method == 'zonedSchedule',
+            ),
+  ];
+
+  @override
+  void swipe(NotificationKey key) {
+    if (inShade.remove(key.value) == null) {
+      throw StateError('no notification ${key.value} is shown');
+    }
+  }
+
+  @override
+  Notifications restart({required DateTime Function() now}) {
+    _now = now;
+    launchDetails = null;
+    return PluginNotifications(now: now);
+  }
+
   bool _exact = false;
   bool _grantsExact = false;
 
@@ -1198,6 +1563,12 @@ final class _AndroidSide implements Phone {
 
   /// The Java side fails a schedule with another error.
   bool failsAtSchedule = false;
+
+  /// The Java side fails every show and schedule of a summary of a group.
+  bool failsForSummaries = false;
+
+  static bool _isSummary(Object? arguments) =>
+      NotificationGroup.isSummaryKey(NotificationKey(_id(arguments)));
 
   @override
   int exactSettingsOpened = 0;
@@ -1218,8 +1589,13 @@ final class _AndroidSide implements Phone {
   @override
   set grantsWhenAsked(bool value) => _grants = value;
 
+  /// The children in the shade; the summaries of the groups are read by
+  /// [shownSummaryKeys] (decision D103 (b)).
   @override
-  List<int> get shownKeys => inShade.keys.toList()..sort();
+  List<int> get shownKeys => [
+    for (final k in inShade.keys.toList()..sort())
+      if (!NotificationGroup.isSummaryKey(NotificationKey(k))) k,
+  ];
 
   /// The moment of a stored schedule: its local date and time, in its time
   /// zone (what the Java side computes from the same two values).
@@ -1345,7 +1721,10 @@ void _pluginTests() {
         expect(args['id'], 21);
         expect(args['title'], 'Title');
         expect(args['body'], 'Body of 21');
-        expect(args['payload'], 'unit/21');
+        expect(
+          NotificationPayload.decode(args['payload'] as String?).opens,
+          'unit/21',
+        );
         expect(args['timeZoneName'], 'Europe/Paris');
         expect(args['scheduledDateTime'], '${dayText()}T09:00:00');
         final specifics = args['platformSpecifics'] as Map<Object?, Object?>;
@@ -1663,7 +2042,10 @@ void _pluginTests() {
         expect(asked.millisecondsSinceEpoch % 1000, 0, reason: zone);
         expect(asked, exactMomentOf(instant), reason: zone);
         expect(args['id'], 51);
-        expect(args['payload'], 'unit/51');
+        expect(
+          NotificationPayload.decode(args['payload'] as String?).opens,
+          'unit/51',
+        );
       }
     });
 
@@ -1780,6 +2162,205 @@ void _pluginTests() {
       expect(side.calls.last.method, 'canScheduleExactNotifications');
       await n.openExactAlarmSettings();
       expect(side.calls.last.method, 'requestExactAlarmsPermission');
+    });
+  });
+
+  group('PluginNotifications, the groups as the plugin is asked for them '
+      '(decision D103 (b)):', () {
+    const alarmChannel = NotificationChannel(
+      id: 'fixture-alarm',
+      name: 'Fixture alarm',
+      description: 'A channel of the tests',
+      importance: NotificationImportance.high,
+      usage: NotificationUsage.alarm,
+    );
+
+    Map<Object?, Object?> specificsOf(MethodCall c) =>
+        (c.arguments as Map<Object?, Object?>)['platformSpecifics']!
+            as Map<Object?, Object?>;
+
+    test('FIELD-42, REQUIREMENTS.md line 92 ("End of a timer: the '
+        'application shows it, vibrates and plays a sound"): show() hands '
+        'the plugin the summary, then the child, of the group of the '
+        'channel: the summary is set as the summary with the behaviour '
+        '"children" and the title of the name of the channel; the child has '
+        'the behaviour "all"; every other field is the same', () async {
+      for (final channel in [fixtureChannel, alarmChannel]) {
+        final side = _AndroidSide()..permitted = true;
+        final n = side.build(now: DateTime.now);
+        await n.start();
+        await n.show(
+          NotificationContent(
+            key: NotificationKey(61),
+            title: 'Title',
+            body: 'Body',
+            opens: 'timer/61',
+            channel: channel,
+          ),
+        );
+        final shows = [
+          for (final c in side.calls)
+            if (c.method == 'show') c,
+        ];
+        expect(shows, hasLength(2), reason: channel.id);
+        final group = NotificationGroup.of(channel);
+        final summary = shows.first.arguments as Map<Object?, Object?>;
+        final child = shows.last.arguments as Map<Object?, Object?>;
+        expect(summary['id'], group.summaryKey.value);
+        expect(summary['title'], channel.name);
+        expect(summary['body'], isNull);
+        expect(child['id'], 61);
+        final s = specificsOf(shows.first);
+        final c = specificsOf(shows.last);
+        expect(s['groupKey'], group.key, reason: channel.id);
+        expect(s['setAsGroupSummary'], isTrue, reason: channel.id);
+        expect(
+          s['groupAlertBehavior'],
+          GroupAlertBehavior.children.index,
+          reason: channel.id,
+        );
+        expect(c['groupKey'], group.key, reason: channel.id);
+        expect(c['setAsGroupSummary'], isFalse, reason: channel.id);
+        expect(
+          c['groupAlertBehavior'],
+          GroupAlertBehavior.all.index,
+          reason: channel.id,
+        );
+        Map<Object?, Object?> rest(Map<Object?, Object?> m) => {
+          for (final MapEntry(:key, :value) in m.entries)
+            if (key != 'setAsGroupSummary' && key != 'groupAlertBehavior')
+              key: value,
+        };
+        expect(rest(s), rest(c), reason: channel.id);
+        expect(
+          NotificationPayload.decode(summary['payload'] as String?).summary,
+          isTrue,
+        );
+      }
+    });
+
+    test('the summary of an exact alert is scheduled in the exact mode, the '
+        'summary of a schedule() in the inexact mode, each for the moment of '
+        'its child', () async {
+      final side = _AndroidSide().._exact = true;
+      final n = side.build(now: DateTime.now);
+      await n.start();
+      await n.scheduleExact(
+        NotificationContent(
+          key: NotificationKey(62),
+          title: 'Title',
+          body: 'Body',
+          opens: 'timer/62',
+          channel: alarmChannel,
+        ),
+        DateTime.now().add(const Duration(minutes: 2)),
+      );
+      await n.schedule(fixtureOn(fixtureContent(63), DateTime.now(), 5));
+      final schedules = [
+        for (final c in side.calls)
+          if (c.method == 'zonedSchedule') c,
+      ];
+      expect(
+        [
+          for (final c in schedules)
+            (c.arguments as Map<Object?, Object?>)['id'],
+        ],
+        [
+          NotificationGroup.of(alarmChannel).summaryKey.value,
+          62,
+          fixtureGroup.summaryKey.value,
+          63,
+        ],
+      );
+      expect(
+        [for (final c in schedules) specificsOf(c)['scheduleMode']],
+        [
+          'exactAllowWhileIdle',
+          'exactAllowWhileIdle',
+          'inexactAllowWhileIdle',
+          'inexactAllowWhileIdle',
+        ],
+      );
+      expect(
+        side.pendingMoments[NotificationGroup.of(alarmChannel)
+            .summaryKey
+            .value],
+        side.pendingMoments[62],
+      );
+      expect(
+        side.pendingMoments[fixtureGroup.summaryKey.value],
+        side.pendingMoments[63],
+      );
+    });
+
+    test('a notification that the plugin stored before this round (its '
+        'payload is what it opens, nothing else) is listed as it was, and '
+        'is in no group: no summary is made for it', () async {
+      final side = _AndroidSide();
+      final n = side.build(now: DateTime.now);
+      side.stored[17] = {
+        'id': 17,
+        'title': 'Old',
+        'body': 'Old body',
+        'payload': 'unit/17',
+        'timeZoneName': 'Europe/Paris',
+        'scheduledDateTime': '2099-01-01T09:00:00',
+      };
+      await n.start();
+      expect(await n.pending(), [
+        PendingNotification(
+          key: NotificationKey(17),
+          title: 'Old',
+          body: 'Old body',
+          opens: 'unit/17',
+        ),
+      ]);
+      expect(side.stored.keys, [17]);
+      await n.cancel(NotificationKey(17));
+      expect(side.stored, isEmpty);
+    });
+
+    test('a touch on a summary is given to no one', () async {
+      final side = _AndroidSide()..permitted = true;
+      final n = side.build(now: DateTime.now);
+      await n.start();
+      final touches = <NotificationTouch>[];
+      final subscription = n.touches.listen(touches.add);
+      await n.show(fixtureContent(64));
+      await side.touch(fixtureGroup.summaryKey);
+      await side.touch(NotificationKey(64));
+      await pumpEventQueue();
+      expect(touches, [
+        NotificationTouch(key: NotificationKey(64), opens: 'unit/64'),
+      ]);
+      await subscription.cancel();
+    });
+
+    test('an error of the plugin on a summary is let go: the child is shown '
+        'and scheduled as before', () async {
+      final side = _AndroidSide()
+        ..permitted = true
+        .._exact = true
+        ..failsForSummaries = true;
+      final n = side.build(now: DateTime.now);
+      await n.start();
+      expect(await n.show(fixtureContent(65)), ShowOutcome.shown);
+      expect(
+        await n.scheduleExact(
+          fixtureContent(66),
+          DateTime.now().add(const Duration(minutes: 1)),
+        ),
+        ExactScheduleOutcome.scheduled,
+      );
+      expect(
+        await n.schedule(fixtureOn(fixtureContent(67), DateTime.now(), 3)),
+        ScheduleOutcome.scheduled,
+      );
+      expect(side.shownKeys, [65]);
+      expect(side.shownSummaryKeys, isEmpty);
+      expect(side.pendingMoments.keys.toSet(), {66, 67});
+      await n.cancel(NotificationKey(65));
+      expect(side.shownKeys, isEmpty);
     });
   });
 

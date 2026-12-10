@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import 'notification_groups.dart';
 import 'notifications.dart';
 
 /// [Notifications] kept in memory: for the unit and widget tests, and for
@@ -17,7 +18,18 @@ import 'notifications.dart';
 /// and schedules nothing, while [exactPermitted] is false (the state of a
 /// fresh install on Android 14 and later). A test plays the phone with
 /// [launchedBy], [permitted], [grantsWhenAsked], [exactPermitted],
-/// [grantsExactInSettings], [touch] and [fire].
+/// [grantsExactInSettings], [touch], [swipe], [fire] and [restarted].
+///
+/// Every notification is in the group of its channel, with the summary of
+/// that group, by the rules of [planSummary] (decision D103 (b)), as the
+/// adapter of the plugin does it: [show] posts the summary then the child,
+/// [schedule] and [scheduleExact] schedule the summary for the moment of the
+/// child, a [cancel] removes the summary that no child needs any more, and
+/// [start] removes a summary left without children. As on the phone,
+/// [pending] and [active] never list a summary, nor do [scheduled],
+/// [scheduledExact] and [shown]: a test reads the summaries by
+/// [summariesShown] and [summariesPending], and every posting and
+/// scheduling, children and summaries, in [postings].
 final class FakeNotifications implements Notifications {
   /// A fake; [now] is the clock it judges the future on.
   FakeNotifications({
@@ -46,7 +58,7 @@ final class FakeNotifications implements Notifications {
   final Map<NotificationKey, ExactNotification> _exact = {};
 
   /// The notifications scheduled at an exact moment and not shown yet, by
-  /// key.
+  /// key. Never a summary.
   List<ExactNotification> get scheduledExact =>
       (_exact.keys.toList()..sort()).map((k) => _exact[k]!).toList();
 
@@ -62,25 +74,73 @@ final class FakeNotifications implements Notifications {
   bool _started = false;
   final Map<NotificationKey, ScheduledNotification> _pending = {};
   final Map<NotificationKey, NotificationContent> _shown = {};
+  final Map<NotificationGroup, FakeSummary> _summaryShown = {};
+  final Map<NotificationGroup, FakeSummary> _summaryPending = {};
   final StreamController<NotificationTouch> _touches = StreamController();
 
-  /// The notifications in the notification shade, by key.
+  /// The notifications in the notification shade, by key. Never a summary.
   List<NotificationContent> get shown =>
       (_shown.keys.toList()..sort()).map((k) => _shown[k]!).toList();
 
   /// The notifications scheduled and not shown yet, with their day and
-  /// time, by key.
+  /// time, by key. Never a summary.
   List<ScheduledNotification> get scheduled =>
       (_pending.keys.toList()..sort()).map((k) => _pending[k]!).toList();
 
+  /// The summaries of the groups that are in the notification shade, by
+  /// key.
+  List<FakeSummary> get summariesShown => _bySummaryKey(_summaryShown);
+
+  /// The summaries of the groups that are scheduled and not shown yet, by
+  /// key, each with its moment.
+  List<FakeSummary> get summariesPending => _bySummaryKey(_summaryPending);
+
+  static List<FakeSummary> _bySummaryKey(
+    Map<NotificationGroup, FakeSummary> m,
+  ) => m.values.toList()..sort((a, b) => a.key.compareTo(b.key));
+
+  /// Every posting and every scheduling, of the children and of the
+  /// summaries, in the order they were made.
+  final List<FakePosting> postings = [];
+
+  /// The phone of this fake as the application finds it when it starts
+  /// again: what is pending and in the shade, and what the phone permits,
+  /// are kept; the new fake is not started, and nothing launched it.
+  FakeNotifications restarted() {
+    final again = FakeNotifications(
+      now: _now,
+      permitted: permitted,
+      grantsWhenAsked: grantsWhenAsked,
+      exactPermitted: exactPermitted,
+      grantsExactInSettings: grantsExactInSettings,
+    );
+    again._pending.addAll(_pending);
+    again._exact.addAll(_exact);
+    again._shown.addAll(_shown);
+    again._summaryShown.addAll(_summaryShown);
+    again._summaryPending.addAll(_summaryPending);
+    return again;
+  }
+
   void _mustBeStarted() {
     if (!_started) throw StateError('Notifications.start() was not called');
+  }
+
+  static void _mustBeAChild(NotificationKey key) {
+    if (NotificationGroup.isSummaryKey(key)) {
+      throw ArgumentError.value(
+        key.value,
+        'key',
+        'kept for the summaries of the groups',
+      );
+    }
   }
 
   @override
   Future<void> start() async {
     if (_started) return;
     _started = true;
+    _tidy();
     final launch = launchedBy;
     if (launch != null) _touches.add(launch);
   }
@@ -102,11 +162,22 @@ final class FakeNotifications implements Notifications {
   @override
   Future<ScheduleOutcome> schedule(ScheduledNotification notification) async {
     _mustBeStarted();
+    _mustBeAChild(notification.content.key);
     if (!notification.localMoment.isAfter(_now())) {
       return ScheduleOutcome.momentPassed;
     }
-    _exact.remove(notification.content.key);
-    _pending[notification.content.key] = notification;
+    final content = notification.content;
+    _exact.remove(content.key);
+    _pending[content.key] = notification;
+    _tidy();
+    postings.add(
+      FakePosting(
+        key: content.key,
+        group: NotificationGroup.of(content.channel),
+        summary: false,
+        moment: GroupMoment(notification.localMoment.toUtc(), exact: false),
+      ),
+    );
     return ScheduleOutcome.scheduled;
   }
 
@@ -116,11 +187,21 @@ final class FakeNotifications implements Notifications {
     DateTime instant,
   ) async {
     _mustBeStarted();
+    _mustBeAChild(content.key);
     final moment = exactMomentOf(instant);
     if (!instant.isAfter(_now())) return ExactScheduleOutcome.momentPassed;
     if (!exactPermitted) return ExactScheduleOutcome.exactAlarmsRefused;
     _pending.remove(content.key);
     _exact[content.key] = ExactNotification(content: content, moment: moment);
+    _tidy();
+    postings.add(
+      FakePosting(
+        key: content.key,
+        group: NotificationGroup.of(content.channel),
+        summary: false,
+        moment: GroupMoment(moment, exact: true),
+      ),
+    );
     return ExactScheduleOutcome.scheduled;
   }
 
@@ -141,10 +222,20 @@ final class FakeNotifications implements Notifications {
   @override
   Future<ShowOutcome> show(NotificationContent content) async {
     _mustBeStarted();
+    _mustBeAChild(content.key);
     if (!permitted) return ShowOutcome.notAllowed;
     _pending.remove(content.key);
     _exact.remove(content.key);
     _shown[content.key] = content;
+    // The summary first, then the child, as the adapter posts them.
+    _tidy();
+    postings.add(
+      FakePosting(
+        key: content.key,
+        group: NotificationGroup.of(content.channel),
+        summary: false,
+      ),
+    );
     return ShowOutcome.shown;
   }
 
@@ -154,6 +245,7 @@ final class FakeNotifications implements Notifications {
     _pending.remove(key);
     _exact.remove(key);
     _shown.remove(key);
+    _tidy();
   }
 
   @override
@@ -162,6 +254,8 @@ final class FakeNotifications implements Notifications {
     _pending.clear();
     _exact.clear();
     _shown.clear();
+    _summaryShown.clear();
+    _summaryPending.clear();
   }
 
   @override
@@ -209,28 +303,104 @@ final class FakeNotifications implements Notifications {
   @override
   Stream<NotificationTouch> get touches => _touches.stream;
 
+  /// Brings the summary of every group to what [planSummary] asks, by the
+  /// children pending and shown now.
+  void _tidy() {
+    final channels = <NotificationGroup, NotificationChannel>{
+      for (final s in _summaryShown.values) s.group: s.channel,
+      for (final s in _summaryPending.values) s.group: s.channel,
+      for (final n in _pending.values)
+        NotificationGroup.of(n.content.channel): n.content.channel,
+      for (final n in _exact.values)
+        NotificationGroup.of(n.content.channel): n.content.channel,
+      for (final c in _shown.values) NotificationGroup.of(c.channel): c.channel,
+    };
+    final now = _now();
+    for (final MapEntry(key: group, value: channel) in channels.entries) {
+      bool ofGroup(NotificationContent c) =>
+          NotificationGroup.of(c.channel) == group;
+      final plan = planSummary(
+        GroupState(
+          shownChildren: _shown.values.where(ofGroup).length,
+          summaryShown: _summaryShown.containsKey(group),
+          pendingChildren: [
+            for (final n in _pending.values)
+              if (ofGroup(n.content))
+                GroupMoment(n.localMoment.toUtc(), exact: false),
+            for (final n in _exact.values)
+              if (ofGroup(n.content)) GroupMoment(n.moment, exact: true),
+          ],
+          pendingSummary: _summaryPending[group]?.moment,
+        ),
+        now,
+      );
+      if (plan.cancel) {
+        _summaryShown.remove(group);
+        _summaryPending.remove(group);
+      }
+      if (plan.show) {
+        final summary = FakeSummary(group: group, channel: channel);
+        _summaryShown[group] = summary;
+        postings.add(
+          FakePosting(key: summary.key, group: group, summary: true),
+        );
+      }
+      final moment = plan.schedule;
+      if (moment != null) {
+        _summaryPending[group] = FakeSummary(
+          group: group,
+          channel: channel,
+          moment: moment,
+        );
+        postings.add(
+          FakePosting(
+            key: group.summaryKey,
+            group: group,
+            summary: true,
+            moment: moment,
+          ),
+        );
+      }
+    }
+  }
+
   /// The alarm of the system rings for every pending notification whose
-  /// moment is not after [now] of the fake: each leaves the pending list,
-  /// and reaches the notification shade only when [permitted] (as
-  /// ScheduledNotificationReceiver.java of flutter_local_notifications
-  /// 23.0.4 does: Android drops what it posts without the permission, and
-  /// the plugin removes it from its storage whatever happens).
+  /// moment is not after [now] of the fake, summaries included: each leaves
+  /// the pending list, and reaches the notification shade only when
+  /// [permitted] (as ScheduledNotificationReceiver.java of
+  /// flutter_local_notifications 23.0.4 does: Android drops what it posts
+  /// without the permission, and the plugin removes it from its storage
+  /// whatever happens).
   void fire() {
+    final now = _now();
     final due = [
       for (final n in scheduled)
-        if (!n.localMoment.isAfter(_now())) n.content,
+        if (!n.localMoment.isAfter(now)) n.content,
       for (final n in scheduledExact)
-        if (!n.moment.isAfter(_now())) n.content,
+        if (!n.moment.isAfter(now)) n.content,
     ];
     for (final c in due) {
       _pending.remove(c.key);
       _exact.remove(c.key);
       if (permitted) _shown[c.key] = c;
     }
+    for (final summary in _summaryPending.values.toList()) {
+      if (summary.moment!.instant.isAfter(now)) continue;
+      _summaryPending.remove(summary.group);
+      if (permitted) {
+        _summaryShown[summary.group] = FakeSummary(
+          group: summary.group,
+          channel: summary.channel,
+        );
+      }
+    }
   }
 
   /// The diver touches the shown notification [key]: it leaves the shade,
   /// and [touches] gives it. Throws a [StateError] when it is not shown.
+  /// The summary of its group stays: what Android does with a summary when
+  /// its last child leaves is not in the sources (docs/step-7/
+  /// cell-reminders.md, section 8); [start] removes it.
   void touch(NotificationKey key) {
     final content = _shown.remove(key);
     if (content == null) {
@@ -238,6 +408,92 @@ final class FakeNotifications implements Notifications {
     }
     _touches.add(NotificationTouch(key: key, opens: content.opens));
   }
+
+  /// The diver swipes the shown notification [key] away: it leaves the
+  /// shade, and nothing is touched. The summary of its group stays, as at
+  /// [touch]. Throws a [StateError] when it is not shown.
+  void swipe(NotificationKey key) {
+    if (_shown.remove(key) == null) {
+      throw StateError('no notification ${key.value} is shown');
+    }
+  }
+}
+
+/// The summary of a group in the fake ([FakeNotifications.summariesShown],
+/// [FakeNotifications.summariesPending]).
+@immutable
+final class FakeSummary {
+  /// The summary of [group], on [channel]; [moment] when it is pending.
+  const FakeSummary({required this.group, required this.channel, this.moment});
+
+  /// Its group.
+  final NotificationGroup group;
+
+  /// Its channel: the channel of the children of its group.
+  final NotificationChannel channel;
+
+  /// When it is pending, the moment it rings at.
+  final GroupMoment? moment;
+
+  /// Its key.
+  NotificationKey get key => group.summaryKey;
+
+  /// Its title: the name of its channel (decision D103 (b)).
+  String get title => channel.name;
+
+  @override
+  bool operator ==(Object other) =>
+      other is FakeSummary &&
+      other.group == group &&
+      other.channel == channel &&
+      other.moment == moment;
+
+  @override
+  int get hashCode => Object.hash(group, channel, moment);
+
+  @override
+  String toString() => 'FakeSummary(${key.value}, ${group.key}, $moment)';
+}
+
+/// One posting or scheduling in the fake ([FakeNotifications.postings]).
+@immutable
+final class FakePosting {
+  /// The notification [key] of [group], a [summary] or a child, shown at
+  /// once when [moment] is null, else scheduled at [moment].
+  const FakePosting({
+    required this.key,
+    required this.group,
+    required this.summary,
+    this.moment,
+  });
+
+  /// Its key.
+  final NotificationKey key;
+
+  /// Its group.
+  final NotificationGroup group;
+
+  /// Whether it is the summary of its group.
+  final bool summary;
+
+  /// The moment it is scheduled at, or null when it is shown at once.
+  final GroupMoment? moment;
+
+  @override
+  bool operator ==(Object other) =>
+      other is FakePosting &&
+      other.key == key &&
+      other.group == group &&
+      other.summary == summary &&
+      other.moment == moment;
+
+  @override
+  int get hashCode => Object.hash(key, group, summary, moment);
+
+  @override
+  String toString() =>
+      'FakePosting(${key.value}, ${group.key}, '
+      '${summary ? 'summary' : 'child'}, $moment)';
 }
 
 /// A notification scheduled at an exact [moment] in the fake
