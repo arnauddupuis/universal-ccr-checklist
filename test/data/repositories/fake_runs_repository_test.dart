@@ -464,6 +464,39 @@ void main() {
       expect(runs.calls, isEmpty);
     });
 
+    test('decision D93 (2): a value in hours and minutes is saved as a text '
+        'ONLY while it is not a duration yet, its minutes 60 or more ("1:75", '
+        '":60"); a text that the field never writes (":", "1:", "1:30", '
+        '"000:5", "1:59") throws, as a negative number does, and nothing is '
+        'recorded', () async {
+      final runs = inProgress();
+      for (final text in [':', '1:', '1:30', '000:5', '1:59', '', 'soon']) {
+        await expectLater(
+          runs.saveHoursAndMinutes(7, target, minutes: null, typedText: text),
+          throwsArgumentError,
+          reason: text,
+        );
+      }
+      await expectLater(
+        runs.saveHoursAndMinutes(7, target, minutes: -1, typedText: null),
+        throwsArgumentError,
+      );
+      expect(runs.calls, isEmpty);
+      for (final text in ['1:75', ':60', '000:99']) {
+        expect(
+          await runs.saveHoursAndMinutes(
+            7,
+            target,
+            minutes: null,
+            typedText: text,
+          ),
+          const Saved(),
+          reason: text,
+        );
+      }
+      expect(runs.calls, hasLength(3));
+    });
+
     test('an outcome a test sets wins over the state', () async {
       final runs = FakeRunsRepository()
         ..running = fixtureRunHead()
