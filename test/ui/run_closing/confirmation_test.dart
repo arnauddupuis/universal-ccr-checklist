@@ -434,6 +434,42 @@ void main() {
       await _confirm(tester, fakeRunsWith(completableView()));
       expect(find.text(en.closingNotJudgedHeading), findsNothing);
     });
+
+    testWidgets('with ONLY what is not judged, the heading of the warnings '
+        'that will be recorded says "None.", and what is not judged is '
+        'under its own heading (docs/step-7/reviews/m5/wave-4-review-k4.md, '
+        '"Should" 1; decision D69 (d))', (tester) async {
+      await _confirm(
+        tester,
+        fakeRunsWith(
+          completableView(
+            judged: {
+              'fixture.R8': [
+                const RunNotJudged(
+                  NotJudged(
+                    place: RunPlace(stepKey: 'fixture.R8'),
+                    what: null,
+                    why: WaitsFor('fixture.Q3'),
+                  ),
+                ),
+              ],
+            },
+          ),
+        ),
+      );
+      double top(Finder f) => tester.getTopLeft(f).dy;
+      expect(find.byKey(const ValueKey('closingWarning.0')), findsNothing);
+      expect(find.byKey(const ValueKey('closingNotJudged.0')), findsOneWidget);
+      final warnings = top(find.text(en.closingWarningsHeading));
+      final notJudged = top(find.text(en.closingNotJudgedHeading));
+      // One "None." between the two headings: the one of the warnings.
+      expect([
+        for (final e in find.text(en.closingNone).evaluate())
+          if (top(find.byWidget(e.widget)) > warnings &&
+              top(find.byWidget(e.widget)) < notJudged)
+            e,
+      ], hasLength(1));
+    });
   });
 
   group('what stops the completion (REQUIREMENTS.md, lines 84 and 85)', () {
