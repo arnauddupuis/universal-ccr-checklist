@@ -206,6 +206,76 @@ void main() {
     expect((await fx.store.cell(first))!.installationDate, after);
   });
 
+  test('decision D68 (d), its unit filter (review of wave 4, task K1, '
+      '"Should" 1; decision D69 (d)): a run in progress on ANOTHER unit '
+      'refuses no correction of the installation date of a cell', () async {
+    final fx = await RunsFixture.open();
+    await fx.start();
+    // INVENTED: a second unit of the same model, its cells installed on the
+    // same day as those of the first.
+    final other = await fx.store.addUnit(
+      db.NewUnit(
+        modelId: fx.modelId,
+        name: 'Invented other unit',
+        cellCount: fx.cells.length,
+      ),
+    );
+    final cell = await fx.store.addCell(
+      db.NewCell(
+        unitId: other,
+        cellTypeId: fx.typeIds[fx.galvanic]!,
+        position: 1,
+        installationDate: installedDay,
+      ),
+    );
+    // After the date of the run on the first unit: refused on that unit
+    // (the test above), accepted on this one.
+    final after = _shift(runDay, 1);
+    await _correctInstallation(fx, cell, after);
+    expect((await fx.store.cell(cell))!.installationDate, after);
+  });
+
+  test(
+    'decision D68 (d), the edge of the removal date (review of wave 4, '
+    'task K1, "Should" 1; decision D69 (d)): a cell removed ON the date of '
+    'the run in progress is not installed at that date, so a correction '
+    'of its installation date changes nothing at that date and is not '
+    'refused with runInProgress (it is refused only because the '
+    'installation would come after the removal, the check that follows)',
+    () async {
+      final fx = await RunsFixture.open();
+      final first = fx.cells.first;
+      // Before the run: a removal date is never changed during one. The
+      // position takes, on that day, the cell that replaces it (INVENTED).
+      await fx.store.setCellRemovalDate(first, runDay);
+      final replacing = await fx.store.addCell(
+        db.NewCell(
+          unitId: fx.unitId,
+          cellTypeId: fx.typeIds[fx.galvanic]!,
+          position: 1,
+          installationDate: runDay,
+        ),
+      );
+      final id = await fx.start();
+      expect(
+        typedSlot(sheetOf(await fx.view(id), r11, w1), c1, 1).position,
+        RunCellAtPosition(1, cellId: replacing),
+        reason: 'the cell removed on the run day is not the one of the run',
+      );
+      await expectLater(
+        _correctInstallation(fx, first, _shift(runDay, 1)),
+        throwsA(
+          isA<db.RefusalException>().having(
+            (e) => e.refusal,
+            'refusal',
+            db.Refusal.removalBeforeInstallation,
+          ),
+        ),
+      );
+      expect((await fx.store.cell(first))!.installationDate, installedDay);
+    },
+  );
+
   test(
     'decision D68 (d): a removal date of a cell is never changed while a '
     'run is in progress on its unit (decision D41 (a), already so)',
