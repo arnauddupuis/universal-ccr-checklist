@@ -32,9 +32,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:universal_ccr_checklist/core/time/clock.dart' show systemNow;
 import 'package:universal_ccr_checklist/data/format/format_model.dart'
-    show WarningLevel;
+    show LimitSide, WarningLevel;
 import 'package:universal_ccr_checklist/data/repositories/runs_repository.dart';
+import 'package:universal_ccr_checklist/rules/judgement.dart' show LimitForm;
 import 'package:universal_ccr_checklist/ui/common/notice_box.dart';
+import 'package:universal_ccr_checklist/ui/run/run_texts.dart' show unitSymbol;
 
 import '../../data/repositories/runs_repository_support.dart';
 import '../../history/history_fixtures.dart' show historyData, openRecord;
@@ -235,6 +237,49 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('decision D84, the WHOLE texts in their order: in the line of '
+      'cell 3 in oxygen at R42, the two critical boxes are drawn in the '
+      'order of the view within their level, each with its whole text (the '
+      'level word, the side, the number and the unit of the limit that '
+      'raised it, from the view), then the info (LIN-10, "$lin10"; '
+      'docs/step-7/reviews/m5/round-k9-review.md, "Should" 1 and 3)', (
+    tester,
+  ) async {
+    _phoneWithABar(tester);
+    final reads = await realSidewinderReads(tester);
+    final view = changedAt(reads[RealRunState.stoppedShort]!, systemNow());
+    final onOxygen = typedSlot(sheetOf(view, r42, w1), c3, 3).judgements;
+    // Each critical box written out from the limit the view gives it: a
+    // lower bound that its number does not raise, with its number and unit.
+    final expected = [
+      for (final j in onOxygen)
+        switch (j) {
+          RunWarningAt(:final warning) => () {
+            final limit = warning.limit;
+            expect(warning.level, WarningLevel.critical);
+            expect(limit.form, LimitForm.bound, reason: limit.key);
+            expect(limit.side, LimitSide.low, reason: limit.key);
+            expect(limit.numberRaises, isFalse, reason: limit.key);
+            final number = limit.number!.toString();
+            final shown = limit.unit == null
+                ? number
+                : en.runNumberWithUnit(number, unitSymbol(en, limit.unit!));
+            return en.warningLine(
+              en.warningLevelCritical,
+              en.runWarningBelow(shown),
+            );
+          }(),
+          _ => fail('$j is not a warning of the view'),
+        },
+    ];
+    expect(expected, hasLength(2));
+    expect(expected[0], isNot(expected[1]));
+    await startOnRun(tester, fakeRunsWith(view));
+    await _inView(tester, r42, 3);
+    expect(_boxes(tester, r42, 3), [...expected, _infoText]);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('decisions D84 and D80 (a): with the focus in the field of '
       'cell 3 in oxygen at R42, only the info of the cell is drawn, also '
       'after a reading is typed (rule R3.18); when the focus leaves, the '
@@ -322,6 +367,48 @@ void main() {
     expect(drawn, hasLength(2), reason: '$drawn');
     expect(_isCritical(drawn[0]), isTrue, reason: drawn[0]);
     expect(drawn[1], _infoText);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('decision D80 (a): the focus in the field of ONE cell leaves '
+      'the value warnings of the OTHER cells drawn: at R11, with the critical '
+      'warning of the INVENTED reading of cell 3 in air, the focus in the '
+      'field of cell 1 then of cell 2 leaves the boxes of cell 3 as they '
+      'were (docs/step-7/reviews/m5/round-k9-review.md, "Should" 2)', (
+    tester,
+  ) async {
+    _phoneWithABar(tester);
+    final view = (await tester.runAsync(() async {
+      final fx = await RunsFixture.open();
+      final id = await _stoppedShortReadings(fx, airHigh: true);
+      return fx.view(id);
+    }))!;
+    final fresh = changedAt(RunOpened(view), systemNow());
+    await startOnRun(tester, fakeRunsWith(fresh));
+    await _inView(tester, r11, 3);
+    final before = _boxes(tester, r11, 3);
+    expect(before, hasLength(2), reason: '$before');
+    expect(_isCritical(before[0]), isTrue, reason: before[0]);
+    for (final p in [1, 2]) {
+      final field = find.descendant(
+        of: _line(r11, p),
+        matching: find.byType(TextField),
+      );
+      expect(field, findsOneWidget, reason: 'cell $p');
+      await tester.ensureVisible(field);
+      await tester.pumpAndSettle();
+      await tester.tap(field);
+      await tester.pumpAndSettle();
+      expect(
+        FocusManager.instance.primaryFocus?.context
+            ?.findAncestorWidgetOfExactType<EditableText>(),
+        isNotNull,
+      );
+      expect(_boxes(tester, r11, 3), before, reason: 'focus in cell $p');
+    }
+    FocusManager.instance.primaryFocus!.unfocus();
+    await tester.pumpAndSettle();
+    expect(_boxes(tester, r11, 3), before);
     expect(tester.takeException(), isNull);
   });
 }

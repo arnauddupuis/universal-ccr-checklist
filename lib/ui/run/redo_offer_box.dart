@@ -18,9 +18,9 @@ import '../common/notice_box.dart';
 /// information box of the application, the notice of the notifications on
 /// the screen of a unit (`ReminderPermissionNotice`): text buttons of the
 /// theme at the end of the box, side by side, one under the other when
-/// they do not fit (decision D88 (b): a tonal button, grey on the blue box,
-/// read as a button that cannot be touched); each at least the touch
-/// target of the run screen. The buttons: "Go to the positive
+/// they do not fit (decision D88 (b), round K10 (b): a tonal button, grey
+/// on the blue box, read as a button that cannot be touched); each at least
+/// the touch target of the run screen. The buttons: "Go to the positive
 /// check" ([onGo]) and "Not now" ([onNotNow]). The sentence says only what
 /// line 169 says: that the checklist was last changed the delay of the rule
 /// ago or more (the number and the unit of the run's own cell types file,

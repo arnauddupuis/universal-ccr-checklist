@@ -3309,6 +3309,18 @@
   "@runRequiredOnceTicked": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (b). Said under the field of a required value of a step whose tick is known to be optional and which is not passed (not answered, failed or skipped), in place of \"Required\" (runRequired), in the field of a step and in the field of a worksheet alike (decision D73 (d); docs/step-7/trip-device-pictures.md, point 9: a failed optional step said \"Required\" under its empty field). REQUIREMENTS.md, line 84: \"A mandatory value of an optional step is needed only when the step is ticked.\""
   },
+  "runSubStepOtherAnswers": "Other answers for step {number}, {text}",
+  "@runSubStepOtherAnswers": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The second control of a SUB-STEP that has a tick of its own, which opens \"Failed\" and \"Skipped / not applicable\" (REQUIREMENTS.md, line 86: \"behind a second, separate control on the same row\"): a sub-step has no number of its own, so the control names the number of the step it is shown under ({number}) AND the text of the sub-step ({text}, with its values), the way the box of a sub-step is read (runBoxPass), so that it is not heard as the control of its step (REQUIREMENTS.md, line 96: \"They are shown under their step.\"; decision D93 (5); docs/step-7/reviews/m5/wave-1b-review-a.md, \"Should\" 2). The control of a step keeps runOtherAnswers.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
   "closingQuestion": "Are you certain that you correctly checked everything (need I remind you that your life depends on it)?",
   "@closingQuestion": {
     "description": "Draft, not validated by Arnaud. The text TX4 of docs/content/app-texts.md, word for word as the shipped application texts file gives it (assets/checklists/app-texts.json; a test holds it). Shown (docs/content/app-texts.md, TX4): written on the big button at the end of the checklist and on the big button of the final confirmation, whose second touch completes (Q19, Q24); line 171 of REQUIREMENTS.md still says one click: asked in W8. Task C of the trip build."

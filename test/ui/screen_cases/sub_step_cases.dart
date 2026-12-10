@@ -387,4 +387,17 @@ final List<ScreenCase> subStepCases = [
     data: () => RunCaseData(FakeRunsRepository()),
     open: _openNest(NestCase.fourCells, nestReadingStep),
   ),
+  ScreenCase(
+    name:
+        'the sheet of the other answers of an INVENTED sub-step with a '
+        'mandatory tick: the number of its step, then its own text '
+        '(FIELD-16, decision D93 (5))',
+    screen: RunScreen,
+    data: () => RunCaseData(FakeRunsRepository()),
+    open: (tester) async {
+      await _openNest(NestCase.subSteps, nestTickedSub)(tester);
+      await tester.tap(find.byKey(const ValueKey('runMore.$nestTickedSub')));
+      await tester.pumpAndSettle();
+    },
+  ),
 ];

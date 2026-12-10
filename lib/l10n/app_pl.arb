@@ -2586,6 +2586,18 @@
   "@runRequiredOnceTicked": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
+  "runSubStepOtherAnswers": "Inne odpowiedzi dla kroku {number}, {text}",
+  "@runSubStepOtherAnswers": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
   "closingQuestion": "Czy na pewno wszystko poprawnie sprawdziłeś (czy muszę przypominać, że od tego zależy twoje życie)?",
   "@closingQuestion": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). The English is TX4 of docs/content/app-texts.md."

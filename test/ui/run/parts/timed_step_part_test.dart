@@ -387,7 +387,8 @@ void main() {
       });
 
       testWidgets('the order a screen reader reads a running timer: the '
-          'duration, the time left, "Stop" with its step, then the line on '
+          'duration, "Stop" with its step, the time left (the button drawn '
+          'above the lines that change, decision D93 (4)), then the line on '
           'the alerts; the button says which step it acts on', (tester) async {
         final semantics = tester.ensureSemantics();
         final row = _Row(shipped, id);
@@ -399,8 +400,8 @@ void main() {
         final order = readLabels(tester, find.byType(TimedStepPart));
         final indices = [
           order.indexOf(row.durationLine),
-          order.indexWhere((l) => l == _status(tester)),
           order.indexOf(en.timerStopOf(row.number)),
+          order.indexWhere((l) => l == _status(tester)),
           order.indexOf(en.timerReachNotAvailable),
         ];
         expect(

@@ -77,8 +77,8 @@ import 'run_write_queue.dart';
 ///   a diver who types (decision D87 (1)). Whatever makes it go, what is on
 ///   the screen stays where it is ([_dropOffer]), but at the top of the
 ///   list after one of its own buttons: there the rows move up into its
-///   room, with no empty band left (decision D88 (b)). Neither it nor its
-///   buttons change anything.
+///   room, with no empty band left (decision D88 (b), round K10 (a)).
+///   Neither it nor its buttons change anything.
 /// - ONE screen per run: [ShownRunScreens] lets `RunRoutes.openRun` bring
 ///   this screen back on top, with the row asked in view, in place of a
 ///   second screen with a second queue (decision D65 (d)).
@@ -341,7 +341,7 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
   /// before the frame that draws the screen without the box). When it goes
   /// by one of its own two buttons ([answered]), the diver touched the box,
   /// not a row: no empty band is left at the top of the list
-  /// ([_giveBackTheRoomOfTheOffer]; decision D88 (b)).
+  /// ([_giveBackTheRoomOfTheOffer]; decision D88 (b), round K10 (a)).
   void _dropOffer({bool answered = false}) {
     _typedIn = null;
     if (!mounted) return;
@@ -389,8 +389,9 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
   /// that what is under the box stays where it is, as far as the list can
   /// scroll back; what it cannot give back is NOT kept as a band: the list
   /// is then at its top, its first row right under the progress, as when
-  /// no offer was made (decision D88 (b): an empty band there reads as a
-  /// broken screen, and the diver's finger was on the box, not on a row).
+  /// no offer was made (decision D88 (b), round K10 (a): an empty band
+  /// there reads as a broken screen, and the diver's finger was on the box,
+  /// not on a row).
   void _giveBackTheRoomOfTheOffer() {
     final height = _redoBox.currentContext?.size?.height;
     if (height == null || !_scroll.hasClients) return;

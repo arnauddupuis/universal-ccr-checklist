@@ -388,4 +388,58 @@ void main() {
     }
     expect(storedColumns(fx, id), isNull, reason: 'nothing written');
   });
+
+  test('decision D93 (2): a text is saved only while the value is not a '
+      'duration yet, its minutes 60 or more; each text that the field never '
+      'writes (":", "1:", "1:30", "000:5", "1:59", "") throws an ArgumentError '
+      'and writes nothing, also over a duration already stored', () async {
+    final fx = await RunsFixture.open();
+    final id = await fx.start();
+    final target = await v15Target(fx, id);
+    for (final text in [':', '1:', '1:30', '000:5', '1:59', '']) {
+      expect(
+        () => fx.runs.saveHoursAndMinutes(
+          id,
+          target,
+          minutes: null,
+          typedText: text,
+        ),
+        throwsArgumentError,
+        reason: text,
+      );
+    }
+    expect(storedColumns(fx, id), isNull, reason: 'nothing written');
+    expect(
+      await fx.runs.saveHoursAndMinutes(
+        id,
+        target,
+        minutes: 90,
+        typedText: null,
+      ),
+      const Saved(),
+    );
+    expect(
+      () => fx.runs.saveHoursAndMinutes(
+        id,
+        target,
+        minutes: null,
+        typedText: '1:30',
+      ),
+      throwsArgumentError,
+    );
+    expect(storedColumns(fx, id), (90, 0, null), reason: 'kept as it was');
+    for (final text in [':60', '000:99']) {
+      expect(
+        await fx.runs.saveHoursAndMinutes(
+          id,
+          target,
+          minutes: null,
+          typedText: text,
+        ),
+        const Saved(),
+        reason: text,
+      );
+      expect(storedColumns(fx, id), (null, null, text));
+    }
+  });
 }

@@ -53,10 +53,29 @@ RunEntry durationEntryOf(RunDuration value) => switch (value) {
     '$hours',
     '$minutesOfHour',
   ),
-  RunEntryTyping(:final text) => RunEntryHoursAndMinutes.typedOf(text),
+  RunEntryTyping(:final text) => notADurationYetOf(text),
   RunEntryEmpty() => ('', ''),
   _ => null,
 };
+
+/// The two fields of a text that the field writes while its value is NOT A
+/// DURATION YET (decision D91 (b)), read STRICTLY (decision D93 (1)): the
+/// form of [RunEntryHoursAndMinutes.typedOf] whose minutes, as typed, are a
+/// whole number of 60 or more ("1:75", ":75"). Null for any other text,
+/// also one of that form whose minutes are 59 or less or empty ("1:30",
+/// "1:", ":"): [durationOfFields] never writes it (it saves those minutes
+/// as a duration), so it is "anything else" of decision D91 (d) and cannot
+/// be read, never two fields that look like a duration while the run
+/// counts the value as missing.
+(String, String)? notADurationYetOf(String text) {
+  final typed = RunEntryHoursAndMinutes.typedOf(text);
+  if (typed == null) return null;
+  final minutes = int.tryParse(typed.$2);
+  if (minutes == null || minutes < RunEntryHoursAndMinutes.minutesPerHour) {
+    return null;
+  }
+  return typed;
+}
 
 /// [entry] written as a duration ("1 h 30 min"); null when it is not a
 /// complete duration. The hours are written when they are 0 ("0 h 45
@@ -85,7 +104,7 @@ String? durationSpoken(AppLocalizations texts, RunEntry entry) =>
 /// keyboard, each at least the height of the targets of the run screen.
 ///
 /// - It SAVES AT EVERY CHANGE of either field, through the queue of the
-///   screen, as the number field does (REQUIREMENTS.md, line 169: "every
+///   screen, as the number field does (REQUIREMENTS.md, line 167: "every
 ///   time a field is changed, we need to save the current state"): what
 ///   [durationOfFields] gives for the two fields as they are.
 /// - A READ NEVER WRITES INTO EITHER FIELD WHILE EITHER OF THE TWO HAS THE
