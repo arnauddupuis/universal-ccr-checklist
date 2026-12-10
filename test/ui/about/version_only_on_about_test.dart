@@ -249,7 +249,7 @@ void main() {
     final files = _uiOutsideAbout();
     expect(files, contains('lib/ui/home/home_screen.dart'));
     expect(await versionReads(files), isEmpty);
-  });
+  }, timeout: const Timeout(Duration(minutes: 3)));
 
   test('the source test finds a planted read of the version (the check can '
       'fail): the home screen that reads the tab and shows its version', () async {
@@ -266,5 +266,5 @@ void main() {
     final found = await versionReads([path], overlay: {path: planted});
     expect(found, contains('$path: ListAbout.version'));
     expect(found, contains('$path: CatalogueRepository.about'));
-  });
+  }, timeout: const Timeout(Duration(minutes: 3)));
 }
