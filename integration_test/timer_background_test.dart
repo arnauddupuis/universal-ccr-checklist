@@ -153,6 +153,36 @@
 //   - For each state, also the order in which the summary and the child
 //     were posted (`posttimeElapsedMs` of each record), and the build of
 //     the phone (`adb shell getprop ro.build.fingerprint`).
+//
+// THE CASCADE OF A CANCELLED SUMMARY (decision D104 (a); the review of K14,
+// docs/step-7/reviews/m5/round-k14-review.md, M1). On Android the cancel of
+// a group summary by its application takes every child of its group out of
+// the shade and stops the sound and the vibration of the one that alerts;
+// the application never cancels the key of a summary while a child of its
+// group is in the shade (docs/step-7/cell-reminders.md, section 8). On the
+// INSTALLED application, read with the same dumps:
+//   - The notification of a first timer left in the shade (state A), a
+//     second timed step started, then its timer stopped: the record of the
+//     first (key 2000100000 + its slot) is STILL in the shade, in
+//     `g:ccr-group:timer-end`, with the summary 2147483647 beside it.
+//   - The same, then "Run again" on the second timer: the same signs; the
+//     second timer runs, and at its end its notification is in the same
+//     group, without SILENT.
+//   - The same within two seconds of the end of the first timer, while it
+//     still sounds and vibrates: the stop of the second timer does not cut
+//     its alarm vibration (in `dumpsys vibrator_manager`, the ALARM entry of
+//     the first ends as its pattern ends, not at the moment of the stop)
+//     nor its sound.
+//   - When the summary left pending by the stop rings later (at the end
+//     the second timer would have had): the first notification is still in
+//     the shade, nothing sounds or vibrates a second time, and `adb shell
+//     dumpsys alarm` never listed two alarms for the key 2147483647.
+//   - The cell reminders: three in the shade (state B) and later reminders
+//     pending; one cell changed (its installation date): the reminders of
+//     the other cells STAY in the shade. After the first start of this
+//     package over the package before, a reminder that the package before
+//     had scheduled is posted, when it rings, in `g:ccr-group:cell-age`
+//     (decision D104 (b)).
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
