@@ -233,3 +233,43 @@ void _expectShape(RealRunState state, RunView view) {
       expect(onOxygen, isNotEmpty, reason: 'the linearity is judged');
   }
 }
+
+/// The value V15 of row R22 of the shipped file, in hours and minutes.
+const String _v15 = 'sidewinder.V15';
+
+/// The views of the shipped Sidewinder list that the REAL repository gives
+/// with the value V15 of row R22 (decision D91) holding each of: nothing
+/// (null), a whole number of minutes (60, 63, 90), or the text of a duration
+/// not complete yet ("1:75"); TEST FIXTURES, INVENTED. Each view is last
+/// changed at the instant of the clock of the screen cases ([changedAt]).
+/// Read once per test process.
+Map<Object?, RunRead>? _keptWithV15;
+
+Future<Map<Object?, RunRead>> realViewsWithV15(WidgetTester tester) async {
+  final kept = _keptWithV15;
+  if (kept != null) return kept;
+  return _keptWithV15 = (await tester.runAsync(() async {
+    final fx = await RunsFixture.open();
+    final out = <Object?, RunRead>{};
+    for (final stored in <Object?>[null, 60, 63, 90, '1:75']) {
+      final id = await fx.start();
+      final target = (await fx.view(id)).valueOf(_v15)!.slots.single.target!;
+      if (stored != null) {
+        expect(
+          await fx.runs.saveHoursAndMinutes(
+            id,
+            target,
+            minutes: stored is int ? stored : null,
+            typedText: stored is String ? stored : null,
+          ),
+          const Saved(),
+        );
+      }
+      out[stored] = RunOpened(
+        changedAt(await fx.runs.run(id), screenCaseNow()),
+      );
+      expect(await fx.runs.cancel(id), const RunCancelled());
+    }
+    return out;
+  }))!;
+}

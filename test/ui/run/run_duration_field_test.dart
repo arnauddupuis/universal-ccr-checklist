@@ -37,13 +37,13 @@ import 'package:universal_ccr_checklist/ui/run/run_duration_field.dart';
 import 'package:universal_ccr_checklist/ui/run/run_rows.dart';
 
 import '../../data/repositories/runs_repository_support.dart'
-    show RunsFixture, expectQuoted, shippedFiles;
+    show expectQuoted, shippedFiles;
 import '../../startup/application_data_test.dart'
     show TemporaryDatabaseLocation;
 import '../../startup/start_up_data_test.dart'
     show runScreenRead, settleOnData, startOnData, temporaryFolder;
 import '../../support/fake_runs_repository.dart';
-import 'real_sidewinder_reads.dart' show changedAt;
+import 'real_sidewinder_reads.dart' show realViewsWithV15;
 import 'run_fixtures.dart';
 import 'sub_steps_test.dart' show phoneAt;
 
@@ -228,38 +228,6 @@ Future<void> _openScreen(WidgetTester tester, int runId) async {
     ),
   );
   await settleOnData(tester, until: runScreenRead);
-}
-
-/// The views of the shipped Sidewinder list that the REAL repository gives
-/// with V15 holding each of [stored] (whole minutes, or the text of a
-/// duration not complete yet), read once per test process.
-Map<Object?, RunRead>? _kept;
-
-Future<Map<Object?, RunRead>> realViewsWithV15(WidgetTester tester) async {
-  final kept = _kept;
-  if (kept != null) return kept;
-  return _kept = (await tester.runAsync(() async {
-    final fx = await RunsFixture.open();
-    final out = <Object?, RunRead>{};
-    for (final stored in <Object?>[null, 60, 63, 90, '1:75']) {
-      final id = await fx.start();
-      final target = (await fx.view(id)).valueOf(v15)!.slots.single.target!;
-      if (stored != null) {
-        expect(
-          await fx.runs.saveHoursAndMinutes(
-            id,
-            target,
-            minutes: stored is int ? stored : null,
-            typedText: stored is String ? stored : null,
-          ),
-          const Saved(),
-        );
-      }
-      out[stored] = RunOpened(changedAt(await fx.runs.run(id), fixtureNow()));
-      expect(await fx.runs.cancel(id), const RunCancelled());
-    }
-    return out;
-  }))!;
 }
 
 /// The call the fake records for a save of V15, as it writes it.

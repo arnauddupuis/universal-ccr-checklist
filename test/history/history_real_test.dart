@@ -76,6 +76,13 @@ final Map<String, Map<int, ExactDecimal>> _readings = {
   },
 };
 
+/// The row and the value of the surface interval in the shipped file
+/// (identifiers of the sheet, not values).
+const r22 = 'sidewinder.R22', v15 = 'sidewinder.V15';
+
+/// FIELD-01, REQUIREMENTS.md lines 74 and 78 ("Every field has: ...").
+const field01 = 'an **answer**, which has a type.';
+
 /// TEST FIXTURE, INVENTED: a number typed in every other number field.
 final ExactDecimal _number = ExactDecimal.parse('3');
 
@@ -209,6 +216,17 @@ void main() {
     fx = await RunsFixture.open();
     await fx.store.setMeasurementSystem(db.MeasurementSystem.metric);
     completedId = await fx.start(day: CalendarDate(2026, 12, 6));
+    // INVENTED: the surface interval of row R22, 1 h 30, as its whole
+    // number of minutes (decision D91 (a)).
+    expect(
+      await fx.runs.saveHoursAndMinutes(
+        completedId,
+        valueOf(await fx.view(completedId), r22, v15).slots.single.target!,
+        minutes: 90,
+        typedText: null,
+      ),
+      const Saved(),
+    );
     await _fill(completedId);
     expect(await fx.runs.complete(completedId), const RunCompleted());
     before = _recordOf(await fx.runs.record(completedId));
@@ -475,5 +493,49 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(RecordScreen), findsOneWidget);
     expect(find.byType(HistoryScreen, skipOffstage: false), findsOneWidget);
+  });
+
+  testWidgets('decision D91 and FIELD-01 "$field01" (what the record shows): '
+      'the record of the completed Sidewinder run shows the surface interval '
+      'of row R22 as "1 h 30 min", in its sentence and after its label, with '
+      'no field; the record holds the duration, 90 minutes', (tester) async {
+    expectQuoted(field01);
+    expect(
+      valueOf(after.view, r22, v15).slots.single.entry,
+      const RunEntryHoursAndMinutes(90),
+    );
+    expect(after.hash, RunHashCheck.matches);
+    await _show(tester, records: {completedId: RecordOpened(after)});
+    await openRecord(tester, completedId);
+    final row = _row(r22);
+    await tester.scrollUntilVisible(
+      row,
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
+    final duration = en.runDurationShown('1', '30');
+    final texts = [
+      for (final t in tester.widgetList<RichText>(
+        find.descendant(of: row, matching: find.byType(RichText)),
+      ))
+        t.text.toPlainText(),
+    ];
+    expect(
+      texts,
+      contains(en.runLabelledValue(en.runValueLabel, duration)),
+      reason: '$texts',
+    );
+    expect(
+      texts.where(
+        (t) => t.contains('Note surface interval before this dive: $duration'),
+      ),
+      hasLength(1),
+      reason: '$texts',
+    );
+    expect(
+      find.descendant(of: row, matching: find.byType(EditableText)),
+      findsNothing,
+    );
   });
 }
