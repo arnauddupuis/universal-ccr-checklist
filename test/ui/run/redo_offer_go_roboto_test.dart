@@ -32,7 +32,6 @@ import 'package:universal_ccr_checklist/ui/run/parts/timed_step_part.dart';
 import 'package:universal_ccr_checklist/ui/run/run_screen.dart';
 
 import '../../rules/support/shipped.dart';
-import '../../support/fake_runs_repository.dart';
 import '../run_closing/closing_fixtures.dart';
 import '../screens_room_test.dart' show loadRoboto;
 import 'real_sidewinder_reads.dart';
