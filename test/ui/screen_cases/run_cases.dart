@@ -29,6 +29,7 @@ import 'package:universal_ccr_checklist/data/repositories/runs_repository.dart';
 import 'package:universal_ccr_checklist/navigation/route_arguments.dart';
 import 'package:universal_ccr_checklist/navigation/routes/run_routes.dart';
 import 'package:universal_ccr_checklist/rules/general_rules.dart';
+import 'package:universal_ccr_checklist/rules/redo_offer.dart' show RedoDelay;
 import 'package:universal_ccr_checklist/startup/application_data.dart';
 import 'package:universal_ccr_checklist/ui/home/home_screen.dart';
 import 'package:universal_ccr_checklist/ui/run/parts/timed_step_part.dart';

@@ -67,8 +67,6 @@ export '../../rules/judgement.dart'
         WaitsFor,
         WarningCause,
         Why;
-export '../../rules/redo_offer.dart'
-    show PositiveCheckRow, RedoDelay, RedoDelayUnit, RedoOffer;
 export '../../rules/run_input.dart'
     show AboutBattery, AboutCell, AboutNothing, AnswerState, ValueSubject;
 // The timer model (lib/rules/timer_model.dart): the types a timed view carries

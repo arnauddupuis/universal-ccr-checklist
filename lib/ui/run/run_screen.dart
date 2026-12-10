@@ -9,7 +9,7 @@ import '../../core/time/clock.dart';
 import '../../data/repositories/runs_repository.dart';
 import '../../l10n/app_localizations.dart';
 import '../../platform/screen_awake/screen_awake.dart';
-import '../../rules/redo_offer.dart' show redoOfferAt;
+import '../../rules/redo_offer.dart' show RedoOffer, redoOfferAt;
 import '../common/decimal_mark.dart';
 import '../common/localized_text.dart';
 import '../common/reading_body.dart';

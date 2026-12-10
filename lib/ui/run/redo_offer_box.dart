@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/numbers/decimal_formatter.dart';
-import '../../data/repositories/runs_repository.dart';
 import '../../l10n/app_localizations.dart';
+import '../../rules/redo_offer.dart' show RedoDelay, RedoDelayUnit, RedoOffer;
 import '../../theme/field_sizes.dart';
 import '../../theme/warning_level_colours.dart';
 import '../common/decimal_mark.dart';
