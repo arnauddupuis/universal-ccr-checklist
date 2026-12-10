@@ -13,6 +13,7 @@ import 'package:universal_ccr_checklist/data/repositories/runs_repository.dart';
 import 'package:universal_ccr_checklist/l10n/app_localizations.dart';
 import 'package:universal_ccr_checklist/rules/timer_model.dart' show rowTimerOf;
 import 'package:universal_ccr_checklist/ui/common/notice_box.dart';
+import 'package:universal_ccr_checklist/ui/run/run_duration_field.dart';
 import 'package:universal_ccr_checklist/ui/run/run_fields.dart';
 import 'package:universal_ccr_checklist/ui/run/run_rows.dart';
 import 'package:universal_ccr_checklist/ui/run/run_texts.dart';
@@ -406,6 +407,7 @@ void main() {
         ),
       );
       expect(find.text(_en.runCannotBeTyped), findsOneWidget);
+      expect(find.byType(RunDurationField), findsOneWidget);
     });
 
     testWidgets('a position with no cell, with several cells, or with a cell '
