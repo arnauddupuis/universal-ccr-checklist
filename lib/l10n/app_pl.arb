@@ -204,6 +204,54 @@
   "@homeReadFailed": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
+  "aboutTitle": "Informacje",
+  "@aboutTitle": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "aboutLoading": "Otwieranie listy…",
+  "@aboutLoading": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "aboutReadFailed": "Nie udało się odczytać tej listy.",
+  "@aboutReadFailed": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "aboutGone": "Tej listy nie ma już w aplikacji.",
+  "@aboutGone": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "aboutVersion": "Wersja {version}",
+  "@aboutVersion": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "aboutMadeFromHeader": "Opracowana na podstawie tych dokumentów",
+  "@aboutMadeFromHeader": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "aboutRevision": "Rewizja: {revision}",
+  "@aboutRevision": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "aboutNoRevision": "Na tym dokumencie nie wydrukowano rewizji.",
+  "@aboutNoRevision": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "aboutRevisionNotDecided": "Rewizja jeszcze nieustalona",
+  "@aboutRevisionNotDecided": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "aboutDocumentNotDecided": "Dokument jeszcze nieustalony",
+  "@aboutDocumentNotDecided": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "aboutNoDocument": "Ta lista nie wskazuje żadnego dokumentu, na podstawie którego ją opracowano.",
+  "@aboutNoDocument": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "aboutOpenHint": "Pokaż jej wersję i dokumenty źródłowe",
+  "@aboutOpenHint": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
   "commonTryAgain": "Spróbuj ponownie",
   "@commonTryAgain": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
@@ -1998,10 +2046,6 @@
       }
     }
   },
-  "runSubStepNotSupported": "Ta wersja aplikacji nie może odhaczyć podkroku: jest wyświetlany jako tekst.",
-  "@runSubStepNotSupported": {
-    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
-  },
   "runSectionTitleNotDecided": "Nie zdecydowano jeszcze tytułu tej sekcji (pytanie {question}).",
   "@runSectionTitleNotDecided": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",
@@ -2764,6 +2808,22 @@
   },
   "closingCancelledNotice": "Lista kontrolna została anulowana i nie jest zapisywana.",
   "@closingCancelledNotice": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "redoOffer": "Ta lista kontrolna została ostatnio zmieniona {delay} temu lub dawniej. Wcześniejsze zaznaczenia pozostają bez zmian. Test pozytywny można wykonać ponownie.",
+  "@redoOffer": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "redoGoToCheck": "Przejdź do testu pozytywnego",
+  "@redoGoToCheck": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "redoNotNow": "Nie teraz",
+  "@redoNotNow": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "redoHours": "{number} godz.",
+  "@redoHours": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   }
 }

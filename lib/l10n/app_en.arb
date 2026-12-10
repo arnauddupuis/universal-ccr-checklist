@@ -297,6 +297,64 @@
   "@homeReadFailed": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (a). On the home screen when the data opened but could not be read; the old warnings are not kept on the screen (decision D44 (e))."
   },
+  "aboutTitle": "About",
+  "@aboutTitle": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The title, in its bar, of the screen of the About tab of a list, opened by a touch on the row of the list on the home screen (decision D86 (c)). REQUIREMENTS.md, line 223: \"Versions are our own for every checklist: we do not use the manufacturer's versioning. The version is only shown in an \"About\" or \"Info\" tab of the checklist. That tab also names the manufacturer's document and revision the checklist was made from.\""
+  },
+  "aboutLoading": "Opening the list…",
+  "@aboutLoading": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Said on the About tab of a list while it is read."
+  },
+  "aboutReadFailed": "This list could not be read.",
+  "@aboutReadFailed": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). On the About tab of a list when the data opened but the list could not be read, with the button that tries again (decision D44 (e))."
+  },
+  "aboutGone": "This list is no longer in the application.",
+  "@aboutGone": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). On the About tab of a list that the installed application no longer ships (retired, or no longer stored): nothing else is shown (decision D48 (d))."
+  },
+  "aboutVersion": "Version {version}",
+  "@aboutVersion": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). On the About tab of a list, and nowhere else: our own version of the list ({version}: the key \"version\" of the list in its file, a whole number written as it is). REQUIREMENTS.md, line 223: \"Versions are our own for every checklist: we do not use the manufacturer's versioning. The version is only shown in an \"About\" or \"Info\" tab of the checklist. That tab also names the manufacturer's document and revision the checklist was made from.\"",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutMadeFromHeader": "Made from these documents",
+  "@aboutMadeFromHeader": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The heading, on the About tab of a list, of the documents the list was made from (the key \"madeFrom\" of the list in its file). REQUIREMENTS.md, line 223: \"Versions are our own for every checklist: we do not use the manufacturer's versioning. The version is only shown in an \"About\" or \"Info\" tab of the checklist. That tab also names the manufacturer's document and revision the checklist was made from.\""
+  },
+  "aboutRevision": "Revision: {revision}",
+  "@aboutRevision": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Under the name of a document the list was made from, on its About tab: its revision ({revision}: as its file gives it, in its own words). REQUIREMENTS.md, line 223: \"Versions are our own for every checklist: we do not use the manufacturer's versioning. The version is only shown in an \"About\" or \"Info\" tab of the checklist. That tab also names the manufacturer's document and revision the checklist was made from.\"",
+    "placeholders": {
+      "revision": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutNoRevision": "This document prints no revision.",
+  "@aboutNoRevision": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Under the name of a document the list was made from, on its About tab, when its file says that the document prints no revision (\"revision\": \"nonePrinted\"; on its sheet \"Revision: none printed\", docs/step-7/checklist-format.md, \"Source and Quote\"). It says only that. REQUIREMENTS.md, line 223: \"Versions are our own for every checklist: we do not use the manufacturer's versioning. The version is only shown in an \"About\" or \"Info\" tab of the checklist. That tab also names the manufacturer's document and revision the checklist was made from.\""
+  },
+  "aboutRevisionNotDecided": "Revision not decided yet",
+  "@aboutRevisionNotDecided": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Under the name of a document the list was made from, on its About tab, when its sheet leaves its revision undecided: never a guess (the words \"not decided yet\" of homeTitleNotDecided)."
+  },
+  "aboutDocumentNotDecided": "Document not decided yet",
+  "@aboutDocumentNotDecided": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). On the About tab of a list, in place of the name of a document it was made from when its sheet leaves that name undecided: never a guess (the words \"not decided yet\" of homeTitleNotDecided)."
+  },
+  "aboutNoDocument": "This list names no document it was made from.",
+  "@aboutNoDocument": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). On the About tab of a list whose file names no document it was made from (\"madeFrom\": [], allowed by docs/step-7/checklist-format.md, \"lists[]\": \"[] for a list of the user\")."
+  },
+  "aboutOpenHint": "Show its version and the documents it was made from",
+  "@aboutOpenHint": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). What a touch on the row of a list on the home screen does, said by the screen reader with the row (the hint of its tap, as homeOpenUnit): it opens the About tab of the list (decision D86 (c)). REQUIREMENTS.md, line 223: \"Versions are our own for every checklist: we do not use the manufacturer's versioning. The version is only shown in an \"About\" or \"Info\" tab of the checklist. That tab also names the manufacturer's document and revision the checklist was made from.\""
+  },
   "commonTryAgain": "Try again",
   "@commonTryAgain": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (a). The button that reads the data again after a failed read, on every screen."
@@ -2695,10 +2753,6 @@
       }
     }
   },
-  "runSubStepNotSupported": "This version of the application cannot tick a sub-step: it is shown as text.",
-  "@runSubStepNotSupported": {
-    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A sub-step, which this version shows as text with no tick (decision D61 (k))."
-  },
   "runSectionTitleNotDecided": "The title of this section is not decided yet (question {question}).",
   "@runSectionTitleNotDecided": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (a). A section whose title its content sheet has not decided.",
@@ -3511,5 +3565,31 @@
   "closingCancelledNotice": "The checklist is cancelled and is not recorded.",
   "@closingCancelledNotice": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (b). The one line of a short notice on the home screen, shown after a cancel, which goes away by itself (decision D76 (d); docs/step-7/trip-device-pictures.md, point 11: the home screen appeared with nothing that said what had happened). REQUIREMENTS.md, line 168: \"a cancelled checklist is not recorded, and so it is not in the statistics.\""
+  },
+  "redoOffer": "This checklist was last changed {delay} ago or more. The earlier ticks stay as they are. The positive check can be done again.",
+  "@redoOffer": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b), a behaviour of the application. Decision D86 (b): the one sentence of the box at the top of the run screen when the run is opened, or the application comes back to the front, and the last change made in the checklist is the delay of the general rule GR3 ago or more (plan, P29: \"The 6 hours of the offer to redo the positive check count from the last change made in the checklist.\"). REQUIREMENTS.md, line 169: \"When a checklist is reopened after a long pause, the earlier ticks stay as they are, and it reopens where it was left. We can offer to redo the positive check (the negative one is going to be false, because the unit is still full of oxygen). The offer appears after 6 hours by default (or else we might bug the cave divers, who often have a long walk to their dive site), on every checklist that has a positive check.\" It says only that: when the checklist was last changed, that the earlier ticks stay as they are, and that the positive check can be done again; no reason of its own, and nothing about the negative check. {delay}: the delay of the rule, read from the run's own cell types file, with its unit (redoHours, timerMinutes or timerSeconds), never a number of the code. Above the buttons redoGoToCheck and redoNotNow.",
+    "placeholders": {
+      "delay": {
+        "type": "String"
+      }
+    }
+  },
+  "redoGoToCheck": "Go to the positive check",
+  "@redoGoToCheck": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Decision D86 (b): the first button of the box redoOffer; it brings the row of the positive check into view (the first such row of the list), and changes nothing in the checklist. REQUIREMENTS.md, line 169: \"When a checklist is reopened after a long pause, the earlier ticks stay as they are, and it reopens where it was left. We can offer to redo the positive check (the negative one is going to be false, because the unit is still full of oxygen). The offer appears after 6 hours by default (or else we might bug the cave divers, who often have a long walk to their dive site), on every checklist that has a positive check.\""
+  },
+  "redoNotNow": "Not now",
+  "@redoNotNow": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Decision D86 (b): the second button of the box redoOffer; the box goes until the screen of this checklist is opened again, and nothing in the checklist changes."
+  },
+  "redoHours": "{number} h",
+  "@redoHours": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A delay of the file in hours, inside redoOffer (the general rule GR3 of the cell types file, whose unit is h); {number} is the number of the file with the decimal mark of the phone's region, as in timerMinutes and timerSeconds.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
   }
 }

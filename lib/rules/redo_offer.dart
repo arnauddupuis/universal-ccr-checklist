@@ -1,0 +1,203 @@
+/// The offer to redo the positive check, pure (decision D86 (b)).
+///
+/// REQUIREMENTS.md, "Checklists" (line 169): "When a checklist is reopened
+/// after a long pause, the earlier ticks stay as they are, and it reopens
+/// where it was left. We can offer to redo the positive check (the negative
+/// one is going to be false, because the unit is still full of oxygen). The
+/// offer appears after 6 hours by default (or else we might bug the cave
+/// divers, who often have a long walk to their dive site), on every
+/// checklist that has a positive check."
+///
+/// The plan, default P29: "The 6 hours of the offer to redo the positive
+/// check count from the last change made in the checklist."
+///
+/// The delay is the general rule [redoOfferDelayRule] of the cell types
+/// file (docs/content/cell-types.md, "General rule GR3"): it is READ from
+/// the file, never written here. A rule that is absent, undecided or of a
+/// form this file does not know gives no offer, and nothing is guessed in
+/// its place (as `general_rules.dart` does for every general rule).
+///
+/// No clock: the caller gives the instant of now. No file: the caller gives
+/// the decoded files. It changes nothing: the offer and its answer save no
+/// tick, no state, no value and no time held (line 169: "the earlier ticks
+/// stay as they are").
+library;
+
+import '../core/numbers/exact_decimal.dart';
+import '../data/format/format_model.dart';
+import '../data/format/format_values.dart';
+import 'completion.dart' show rowApplies, rowsByIdOf, rowsOfList;
+import 'general_rules.dart';
+import 'judgement.dart';
+
+/// The delay after which a checklist reopened after a long pause offers to
+/// redo the positive check, counted from the last change made in the
+/// checklist (docs/content/cell-types.md, "General rule GR3").
+const String redoOfferDelayRule = 'cell-types.GR3';
+
+/// The units in which the delay of [redoOfferDelayRule] can be read: the
+/// units of a time of the closed list of the format (docs/content/FORMAT.md,
+/// "Values and their limits") that a [Duration] holds.
+enum RedoDelayUnit {
+  /// Seconds (`s`).
+  seconds,
+
+  /// Minutes (`min`).
+  minutes,
+
+  /// Hours (`h`).
+  hours,
+}
+
+/// The delay of the offer, as the file gives it: its [number] in its [unit],
+/// to show, and its [length], exact, to compare.
+final class RedoDelay extends FormatValue {
+  const RedoDelay._(this.number, this.unit, this.length);
+
+  /// The number of the file.
+  final ExactDecimal number;
+
+  /// Its unit.
+  final RedoDelayUnit unit;
+
+  /// The same delay, exactly.
+  final Duration length;
+
+  @override
+  List<Object?> get props => [number, unit, length];
+}
+
+/// The general rule [redoOfferDelayRule] of [file], read as a delay: a
+/// WHOLE number above zero with a unit of time ([RedoDelayUnit]), which
+/// Dart's [Duration] takes in that unit (`Duration(hours: 6)` for "6 h"):
+/// no number of the code converts a unit (tools/lint/no_numeric_literals.py
+/// does not list `Duration.microsecondsPerHour`). Absent: not usable, the
+/// general rule is missing; undecided: not usable, with its question;
+/// another form (no unit, another unit, zero, a number with decimals that
+/// are not zero, a number that a [Duration] cannot hold): not usable, of
+/// another form. Never a default.
+RuleRead<RedoDelay> readRedoOfferDelay(CellTypesFile file) {
+  final rule = generalRuleById(file, redoOfferDelayRule);
+  if (rule == null) {
+    return const RuleNotUsable(Because(NotJudgedReason.generalRuleMissing));
+  }
+  final value = rule.value;
+  if (value is Undecided<RuleValue>) {
+    return RuleNotUsable(WaitsFor(value.question));
+  }
+  final delay = _delayOf(value.valueOrNull!);
+  if (delay == null) {
+    return const RuleNotUsable(Because(NotJudgedReason.generalRuleForm));
+  }
+  return RuleUsable(delay, rule);
+}
+
+RedoDelay? _delayOf(RuleValue value) {
+  if (value is! NumberRuleValue) return null;
+  final number = value.number;
+  if (number.isZero || number.isNegative) return null;
+  final whole = wholeNumber(number);
+  if (whole == null || !whole.isValidInt) return null;
+  final count = whole.toInt();
+  final (RedoDelayUnit, Duration)? read = switch (value.unit) {
+    FormatUnit.seconds => (RedoDelayUnit.seconds, Duration(seconds: count)),
+    FormatUnit.minutes => (RedoDelayUnit.minutes, Duration(minutes: count)),
+    FormatUnit.hours => (RedoDelayUnit.hours, Duration(hours: count)),
+    _ => null,
+  };
+  if (read == null) return null;
+  final (unit, length) = read;
+  // A count so large that the microseconds of the [Duration] wrap around.
+  if (length.isNegative || length.inMicroseconds < count) return null;
+  return RedoDelay._(number, unit, length);
+}
+
+/// A row of the run's list that has the role of the positive check and
+/// applies to the unit of the run, with the delay of the offer to redo it,
+/// as the run's own frozen cell types file gives it.
+final class PositiveCheckRow extends FormatValue {
+  /// The row [stepKey], whose offer comes after [delay].
+  const PositiveCheckRow({required this.stepKey, required this.delay});
+
+  /// The identifier of the row in the frozen checklist (`RunRowView.key`).
+  final String stepKey;
+
+  /// The delay of the offer, or why it cannot be read.
+  final RuleRead<RedoDelay> delay;
+
+  @override
+  List<Object?> get props => [stepKey, delay];
+}
+
+/// The rows of [list] that have the role of the positive check (a role the
+/// sheet decided: a row whose role waits for a question is not known to be
+/// one) and apply to a unit with [hardwareOptions], in the order of the
+/// list, each with the delay of [cellTypes].
+///
+/// A row applies as [rowApplies] says, the one function that says which
+/// rows a run shows: a row whose hardware does not apply is not in the run
+/// and is not offered; a row whose hardware is not decided is shown and
+/// counts as applying (decision D61 (g)).
+List<PositiveCheckRow> positiveCheckRowsOf(
+  ChecklistList list,
+  Set<String> hardwareOptions,
+  CellTypesFile cellTypes,
+) {
+  final rowsById = rowsByIdOf(list);
+  final rows = [
+    for (final row in rowsOfList(list))
+      if (row.roles.any(
+            (r) => r is Known<StepRole> && r.value == StepRole.positiveCheck,
+          ) &&
+          rowApplies(row, rowsById, hardwareOptions) != false)
+        row.id,
+  ];
+  if (rows.isEmpty) return const [];
+  final delay = readRedoOfferDelay(cellTypes);
+  return [for (final key in rows) PositiveCheckRow(stepKey: key, delay: delay)];
+}
+
+/// The offer to redo the positive check, when it is made: the row to bring
+/// into view and the delay to say.
+final class RedoOffer extends FormatValue {
+  /// The offer of the row [stepKey], after [delay].
+  const RedoOffer({required this.stepKey, required this.delay});
+
+  /// The first row of the list that has the role of the positive check.
+  final String stepKey;
+
+  /// The delay that has passed.
+  final RedoDelay delay;
+
+  @override
+  List<Object?> get props => [stepKey, delay];
+}
+
+/// The offer to redo the positive check of a run, at [now], or null when
+/// none is made.
+///
+/// It is made when the run is [inProgress], at least one of [checks] (the
+/// rows of its list that have the role of the positive check and apply to
+/// its unit, [positiveCheckRowsOf]) has a delay that can be read, and the
+/// time from [lastChangedAt], the last change made in the checklist (plan,
+/// P29), to [now] is that delay OR MORE. At the delay exactly, it is made:
+/// line 169 says "after 6 hours", read as "6 hours or more" (decision D86
+/// (b) of the main session, a point of presentation). The row offered is
+/// the first of [checks] whose delay is reached, in the order of the list.
+/// A clock that moved back (now before the last change) makes no offer.
+RedoOffer? redoOfferAt({
+  required bool inProgress,
+  required DateTime lastChangedAt,
+  required List<PositiveCheckRow> checks,
+  required DateTime now,
+}) {
+  if (!inProgress) return null;
+  final since = now.difference(lastChangedAt);
+  for (final check in checks) {
+    final delay = check.delay;
+    if (delay is RuleUsable<RedoDelay> && since >= delay.value.length) {
+      return RedoOffer(stepKey: check.stepKey, delay: delay.value);
+    }
+  }
+  return null;
+}

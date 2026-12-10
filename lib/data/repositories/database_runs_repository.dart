@@ -35,6 +35,7 @@ import '../../rules/completion.dart';
 import '../../rules/judge_run.dart' show judgeRun;
 import '../../rules/judgement.dart';
 import '../../rules/limits.dart' show hardwareApplies, hardwareQuestion;
+import '../../rules/redo_offer.dart' show positiveCheckRowsOf;
 import '../../rules/run_input.dart';
 import '../../rules/timer_model.dart' show NoTimer, TimerRecord, rowTimerOf;
 import '../../rules/worksheet_table.dart';
@@ -1193,6 +1194,14 @@ final class _ViewBuilder {
       skippedAtCompletion: _blockers.isEmpty
           ? completion?.skippedAtCompletion ?? const []
           : const [],
+      // The rows of the positive check that apply to the unit, with the
+      // delay of the offer to redo it from the run's own frozen cell types
+      // (decision D86 (b)).
+      positiveChecks: positiveCheckRowsOf(
+        frozen.list,
+        row.unitHardwareOptions,
+        frozen.cellTypes,
+      ),
     );
   }
 

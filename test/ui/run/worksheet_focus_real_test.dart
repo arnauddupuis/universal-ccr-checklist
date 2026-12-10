@@ -21,6 +21,7 @@
 // rules judge here), and the reading typed below.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:universal_ccr_checklist/core/time/clock.dart' show systemNow;
 import 'package:universal_ccr_checklist/data/format/format_model.dart'
     show WarningLevel;
 import 'package:universal_ccr_checklist/data/repositories/runs_repository.dart';
@@ -111,8 +112,9 @@ void main() {
   }) async {
     _phoneWithABar(tester, scale);
     final reads = await realSidewinderReads(tester);
-    final view = (reads[state]! as RunOpened).view;
+    final view = changedAt(reads[state]!, systemNow());
     await startOnRun(tester, fakeRunsWith(view));
+    expect(find.byKey(const Key('redoOffer')), findsNothing);
     final line = find.descendant(
       of: _sheetAt(rowKey),
       matching: find.byKey(Key('worksheetLine:$p')),

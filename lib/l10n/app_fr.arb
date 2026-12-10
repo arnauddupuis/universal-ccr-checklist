@@ -204,6 +204,54 @@
   "@homeReadFailed": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
+  "aboutTitle": "À propos",
+  "@aboutTitle": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "aboutLoading": "Ouverture de la liste…",
+  "@aboutLoading": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "aboutReadFailed": "Cette liste n'a pas pu être lue.",
+  "@aboutReadFailed": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "aboutGone": "Cette liste n'est plus dans l'application.",
+  "@aboutGone": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "aboutVersion": "Version {version}",
+  "@aboutVersion": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "aboutMadeFromHeader": "Établie à partir de ces documents",
+  "@aboutMadeFromHeader": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "aboutRevision": "Révision : {revision}",
+  "@aboutRevision": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "aboutNoRevision": "Aucune révision n'est imprimée sur ce document.",
+  "@aboutNoRevision": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "aboutRevisionNotDecided": "Révision pas encore décidée",
+  "@aboutRevisionNotDecided": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "aboutDocumentNotDecided": "Document pas encore décidé",
+  "@aboutDocumentNotDecided": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "aboutNoDocument": "Cette liste ne nomme aucun document dont elle est tirée.",
+  "@aboutNoDocument": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "aboutOpenHint": "Afficher sa version et les documents dont elle est tirée",
+  "@aboutOpenHint": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
   "commonTryAgain": "Réessayer",
   "@commonTryAgain": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
@@ -1998,10 +2046,6 @@
       }
     }
   },
-  "runSubStepNotSupported": "Cette version de l'application ne peut pas cocher une sous-étape : elle est affichée comme texte.",
-  "@runSubStepNotSupported": {
-    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
-  },
   "runSectionTitleNotDecided": "Le titre de cette section n'est pas encore décidé (question {question}).",
   "@runSectionTitleNotDecided": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent.",
@@ -2764,6 +2808,22 @@
   },
   "closingCancelledNotice": "La checklist est annulée et n'est pas enregistrée.",
   "@closingCancelledNotice": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "redoOffer": "Cette checklist a été modifiée pour la dernière fois il y a {delay} ou plus. Les coches déjà faites restent telles quelles. Le test positif peut être refait.",
+  "@redoOffer": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "redoGoToCheck": "Aller au test positif",
+  "@redoGoToCheck": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "redoNotNow": "Pas maintenant",
+  "@redoNotNow": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "redoHours": "{number} h",
+  "@redoHours": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   }
 }

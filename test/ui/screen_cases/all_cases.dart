@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../support/app_fixtures.dart';
+import 'about_cases.dart';
 import 'history_cases.dart';
 import 'run_cases.dart';
 import 'run_closing_cases.dart';
@@ -12,6 +13,7 @@ import 'run_parts_cases.dart';
 import 'screen_case.dart';
 import 'settings_cases.dart';
 import 'shell_cases.dart';
+import 'sub_step_cases.dart';
 import 'units_cases.dart';
 
 /// Every case of every area.
@@ -23,6 +25,8 @@ final List<ScreenCase> allScreenCases = [
   ...runPartsCases,
   ...historyCases,
   ...runClosingCases,
+  ...subStepCases,
+  ...aboutCases,
 ];
 
 /// A small phone, 360x640 dp (rule R8.13 of docs/step-5/research/uiux.md:

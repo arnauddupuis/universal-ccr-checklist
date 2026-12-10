@@ -23,6 +23,7 @@ import '../../core/numbers/exact_decimal.dart';
 import '../../rules/calendar.dart' show CalendarCount;
 import '../../rules/computed.dart' show Computation, Computed;
 import '../../rules/judgement.dart' show JudgedWarning, NotJudged, Why;
+import '../../rules/redo_offer.dart' show PositiveCheckRow;
 import '../../rules/run_input.dart'
     show AboutNothing, AnswerState, ValueSubject;
 import '../../rules/timer_model.dart'
@@ -195,11 +196,13 @@ final class RunView extends FormatValue {
     List<RunJudgementView> unplaced = const [],
     List<RunBlocker> blockers = const [],
     List<String> skippedAtCompletion = const [],
+    List<PositiveCheckRow> positiveChecks = const [],
   }) : headers = List.unmodifiable(headers),
        sections = List.unmodifiable(sections),
        unplaced = List.unmodifiable(unplaced),
        blockers = List.unmodifiable(blockers),
-       skippedAtCompletion = List.unmodifiable(skippedAtCompletion);
+       skippedAtCompletion = List.unmodifiable(skippedAtCompletion),
+       positiveChecks = List.unmodifiable(positiveChecks);
 
   /// The head: status, date, time, title, unit.
   final RunHead head;
@@ -256,6 +259,19 @@ final class RunView extends FormatValue {
   /// and always empty for a closed run (what it recorded as skipped is the
   /// state of its steps).
   final List<String> skippedAtCompletion;
+
+  /// The rows of this view that have the role of the positive check, in the
+  /// order of the list, each with the delay of the offer to redo it as the
+  /// run's own frozen cell types file gives it (general rule GR3; decision
+  /// D86 (b)): what the run screen asks `redoOfferAt` with, at its opening
+  /// and at each return of the application to the front (REQUIREMENTS.md,
+  /// line 169: "We can offer to redo the positive check [...] on every
+  /// checklist that has a positive check."). The repository fills it from
+  /// `positiveCheckRowsOf`, on the rows that apply to the unit; empty for a
+  /// list with no such row. The delay travels with each row so that the
+  /// screen reads it from the run's own copy, never from a number of its
+  /// own; it is the same for every row of one run.
+  final List<PositiveCheckRow> positiveChecks;
 
   /// Every row, headers first, then the rows of each section, in order.
   Iterable<RunRowView> get rows sync* {
@@ -343,6 +359,7 @@ final class RunView extends FormatValue {
     unplaced,
     blockers,
     skippedAtCompletion,
+    positiveChecks,
   ];
 }
 

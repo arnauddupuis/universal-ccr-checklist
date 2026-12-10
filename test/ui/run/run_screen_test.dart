@@ -338,8 +338,9 @@ void main() {
       expect(at.dy, lessThan(after.dy));
     });
 
-    testWidgets('a sub-step, which the trip build cannot tick, says so where '
-        'it is, with no box (decision D61 (k))', (tester) async {
+    testWidgets('FIELD-16: a sub-step with no tick of its own is text where '
+        'it is, with no box and no note (decision D86 (a); it was the note '
+        'of decision D61 (k))', (tester) async {
       await pumpRunScreen(
         tester,
         fakeRunsWith(
@@ -356,7 +357,16 @@ void main() {
         ),
       );
       expect(find.text('Fixture sub-step'), findsOneWidget);
-      expect(find.text(_en.runSubStepNotSupported), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.ancestor(
+            of: find.text('Fixture sub-step'),
+            matching: find.byType(RunRow),
+          ),
+          matching: find.byType(RunMessage),
+        ),
+        findsNothing,
+      );
       expect(_box('fixture.R91'), findsNothing);
     });
 

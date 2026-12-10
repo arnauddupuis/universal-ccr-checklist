@@ -11,6 +11,7 @@ import '../../data/settings/shell_choices.dart';
 import '../../data/settings/shell_settings.dart';
 import '../../l10n/app_localizations.dart';
 import '../../navigation/app_navigation.dart';
+import '../../navigation/routes/about_routes.dart';
 import '../../navigation/routes/run_routes.dart';
 import '../../theme/field_sizes.dart';
 import '../../theme/warning_level_colours.dart';
@@ -39,8 +40,8 @@ import 'home_view_model.dart';
 ///    of the age of each installed cell that has one ([CellAgeWarnings]), or
 ///    a neutral line for a position with no cell (decision D44 (f));
 /// 3. a button to add a unit (decision D44 (c));
-/// 4. the models and the checklists that the application ships, which open
-///    nothing yet (decision D44 (b)).
+/// 4. the models and the checklists that the application ships, each of
+///    which opens its "About" tab (decision D86 (c)).
 ///
 /// The checklists (task E of the trip build; REQUIREMENTS.md, lines 167 and
 /// 168): while a checklist is in progress, a row at the top names it and
@@ -405,8 +406,10 @@ class _ModelSection extends StatelessWidget {
   }
 }
 
-/// One list of a model, by its title, with what kind of list it is. It
-/// opens nothing until milestone M5 (decision D44 (b)).
+/// One list of a model, by its title, with what kind of list it is. A touch
+/// opens its "About" tab, the one screen that shows its version and the
+/// documents it was made from (REQUIREMENTS.md, line 223; decision D86
+/// (c)); the row itself shows neither.
 class _ListRow extends StatelessWidget {
   const _ListRow({required this.list, required this.defaultLanguage});
 
@@ -418,19 +421,34 @@ class _ListRow extends StatelessWidget {
     final texts = AppLocalizations.of(context);
     final sizes = Theme.of(context).extension<FieldSizes>()!;
     final title = list.title.valueOrNull;
-    return ConstrainedBox(
-      constraints: BoxConstraints(minHeight: sizes.minimumTouchTarget),
-      child: ListTile(
-        title: Text(
-          title == null
-              ? texts.homeTitleNotDecided
-              : inLanguage(context, title, defaultLanguage),
+    final titleText = title == null
+        ? texts.homeTitleNotDecided
+        : inLanguage(context, title, defaultLanguage);
+    final kindText = switch (list.kind.valueOrNull) {
+      ListKind.checklist => texts.homeKindChecklist,
+      ListKind.reminder => texts.homeKindReminder,
+      null => texts.homeKindNotDecided,
+    };
+    void open() => unawaited(AboutRoutes.openAbout(context, list.definitionId));
+    // One target for the screen reader, as the card of a unit: a button
+    // whose label reads the title, then the kind, and whose touch says what
+    // it opens.
+    return Semantics(
+      container: true,
+      button: true,
+      label: '$titleText\n$kindText',
+      onTapHint: texts.aboutOpenHint,
+      onTap: open,
+      excludeSemantics: true,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: sizes.minimumTouchTarget),
+        child: ListTile(
+          key: ValueKey('listRow:${list.definitionId}'),
+          title: Text(titleText),
+          subtitle: Text(kindText),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: open,
         ),
-        subtitle: Text(switch (list.kind.valueOrNull) {
-          ListKind.checklist => texts.homeKindChecklist,
-          ListKind.reminder => texts.homeKindReminder,
-          null => texts.homeKindNotDecided,
-        }),
       ),
     );
   }

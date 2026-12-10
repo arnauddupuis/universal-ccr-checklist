@@ -97,15 +97,59 @@ InMemorySettingsStore storeWithDisclaimerSkipped() => InMemorySettingsStore({
 
 /// Test fixture: a catalogue held in memory, INVENTED.
 class FixedCatalogue implements CatalogueRepository {
-  /// The catalogue of [models].
-  FixedCatalogue(this.models);
+  /// The catalogue of [models]; the "About" tab of a list is [abouts] when
+  /// it holds the list, else [inventedAboutOf] the list in [models].
+  FixedCatalogue(this.models, {this.abouts = const {}});
 
   /// What it gives.
   final List<CatalogueModel> models;
 
+  /// The "About" tabs it gives, by stored definition.
+  final Map<int, ListAbout> abouts;
+
   @override
   Future<List<CatalogueModel>> shippedModels() async => models;
+
+  @override
+  Future<ListAbout?> about(int definitionId) async {
+    final given = abouts[definitionId];
+    if (given != null) return given;
+    for (final model in models) {
+      for (final list in model.lists) {
+        if (list.definitionId == definitionId) {
+          return inventedAboutOf(model, list);
+        }
+      }
+    }
+    return null;
+  }
 }
+
+/// TEST FIXTURE: an INVENTED version of a list, which no shipped file gives
+/// and no other number of the cases is, so that a test of every screen can
+/// look for it (test/ui/about/version_only_on_about_test.dart).
+const int inventedListVersion = 90417;
+
+/// TEST FIXTURE: the "About" tab of [list] of [model] that [FixedCatalogue]
+/// gives when it holds none: [inventedListVersion], one INVENTED document
+/// with an INVENTED revision.
+ListAbout inventedAboutOf(CatalogueModel model, CatalogueList list) =>
+    ListAbout(
+      definitionId: list.definitionId,
+      listKey: list.listKey,
+      title: list.title,
+      kind: list.kind,
+      defaultLanguage: model.defaultLanguage,
+      showsDraftNotice: model.showsDraftNotice,
+      version: inventedListVersion,
+      sources: [
+        SourceDocument(
+          key: 'INVENTED',
+          document: Known(LocalizedText({'en': 'Invented manual'})),
+          revision: Known(LocalizedText({'en': 'Invented revision 3'})),
+        ),
+      ],
+    );
 
 /// Test fixture: the data of the application, in memory: [catalogue] and
 /// the diver's data ([units], [diverSettings], [levelEditor], empty fakes by

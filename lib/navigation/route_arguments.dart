@@ -142,3 +142,24 @@ final class LevelsRoute {
   @override
   String toString() => 'LevelsRoute($levelId)';
 }
+
+/// The arguments of the "About" tab of one shipped list (REQUIREMENTS.md,
+/// line 223): the list of the stored definition [definitionId].
+@immutable
+final class AboutRoute {
+  /// The "About" tab of the list of the stored definition [definitionId].
+  const AboutRoute(this.definitionId);
+
+  /// The stored definition of the list.
+  final int definitionId;
+
+  @override
+  bool operator ==(Object other) =>
+      other is AboutRoute && other.definitionId == definitionId;
+
+  @override
+  int get hashCode => definitionId.hashCode;
+
+  @override
+  String toString() => 'AboutRoute($definitionId)';
+}

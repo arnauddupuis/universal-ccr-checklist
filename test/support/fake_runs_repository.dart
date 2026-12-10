@@ -241,6 +241,7 @@ class FakeRunsRepository implements RunsRepository {
           headers: view.headers,
           sections: view.sections,
           unplaced: view.unplaced,
+          positiveChecks: view.positiveChecks,
         ),
       ),
       _ => RunUnreadable(closed),
