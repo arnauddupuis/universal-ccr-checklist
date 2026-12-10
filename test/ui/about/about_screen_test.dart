@@ -454,7 +454,8 @@ void main() {
       'its name and its revision, because its lines are merged (review of '
       'the correction round of task D, "Should" 5; first review, "Should" '
       '3); and the gaps between the lines as drawn: the kind 4 px under the '
-      'title, the version 8 px under the draft notice ("Should" 4)', (
+      'title, the version 8 px under the line above it, the draft notice '
+      'while the list is a draft ("Should" 4; review of task G2, S6)', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(412, 915);
