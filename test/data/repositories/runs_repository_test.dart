@@ -9,6 +9,8 @@
 // the rules give on the same snapshot of the run. TEST FIXTURES, INVENTED
 // (named so where they are written): the diver's name, the days, the time,
 // the dates of the cells, the numbers and texts typed.
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:universal_ccr_checklist/data/db/local_database.dart' as db;
 import 'package:universal_ccr_checklist/data/db/manufacture_date.dart';
@@ -868,6 +870,99 @@ void main() {
       isTrue,
       reason: '${shown.number}',
     );
+  });
+
+  test('PLAT-30 "$plat30" (the repository part; review of the gate of M4, '
+      'review-a.md, finding 2): under the Imperial setting, EVERY value whose '
+      'unit is a pressure in every shipped checklist file is typed in bar, '
+      'stored in bar as typed and shown back in bar', () async {
+    expectQuoted(plat30);
+    // The pressures of the shipped checklist files, read from the files
+    // themselves: every value whose unit is bar, the one pressure unit of
+    // the file format (FormatUnit: mV, V, bar, %, s, min, h, months,
+    // years).
+    final pressures = <String>{};
+    void walk(Object? node) {
+      switch (node) {
+        case {'id': final String id, 'unit': final Object unit}
+            when unit == FormatUnit.bar.wire:
+          pressures.add(id);
+          for (final child in node.values) {
+            walk(child);
+          }
+        case Map<String, Object?>():
+          for (final child in node.values) {
+            walk(child);
+          }
+        case List<Object?>():
+          for (final child in node) {
+            walk(child);
+          }
+      }
+    }
+
+    var models = 0;
+    for (final file in shippedFiles()) {
+      final json = jsonDecode(utf8.decode(file.bytes));
+      if (json case {'kind': 'model'}) {
+        models++;
+        walk(json);
+      }
+    }
+    expect(models, greaterThan(0));
+    expect(pressures, isNotEmpty);
+
+    final fx = await RunsFixture.open();
+    await fx.store.setMeasurementSystem(db.MeasurementSystem.imperial);
+    final id = await fx.start();
+    var view = await fx.view(id);
+    final found = <String, RunValueView>{
+      for (final row in view.rows)
+        for (final value in row.values)
+          if (pressures.contains(value.valueKey)) value.valueKey: value,
+    };
+    // Every pressure of the shipped files is in the run the fixture starts
+    // (the shipped files hold one model; a new one needs its own run here).
+    expect(found.keys.toSet(), pressures);
+    const bar = RunUnitOfFile(FormatUnit.bar);
+    // TEST FIXTURE, INVENTED: a pressure typed in each, each different.
+    final typed = <String, ExactDecimal>{};
+    for (final (i, key) in found.keys.indexed) {
+      final value = found[key]!;
+      expect(value.spec.unit, bar, reason: '$key typed in bar');
+      typed[key] = ExactDecimal.parse('${180 + i}.5');
+      expect(
+        await fx.runs.saveNumber(
+          id,
+          value.slots.single.target!,
+          number: typed[key]!,
+          typedText: null,
+          typedIn: bar,
+        ),
+        const Saved(),
+        reason: key,
+      );
+    }
+    final stored = await fx.store.valuesOf(id);
+    view = await fx.view(id);
+    for (final key in found.keys) {
+      expect(
+        stored.singleWhere((v) => v.valueKey == key).number,
+        typed[key],
+        reason: '$key stored in bar, as typed',
+      );
+      final shown = [
+        for (final row in view.rows)
+          for (final value in row.values)
+            if (value.valueKey == key) value,
+      ].single;
+      expect(shown.spec.unit, bar, reason: '$key shown in bar');
+      expect(
+        shown.slots.single.entry,
+        RunEntryNumber(typed[key]!),
+        reason: key,
+      );
+    }
   });
 
   test('FIELD-45 "$field45" (the repository part): the three timed rows of '
