@@ -85,12 +85,14 @@ NoticeBox _said(WidgetTester tester, String key) => tester.widget<NoticeBox>(
 );
 
 /// TEST FIXTURE: the unit 5 of 3 cells, each position holding a cell
-/// installed on an invented day (51, 52, 53), archived when asked.
-UnitDetail _unit5({bool archived = false}) {
+/// installed on an invented day (51, 52, 53), archived when asked, its
+/// sheets not validated when [draft].
+UnitDetail _unit5({bool archived = false, bool draft = false}) {
   final unit = fixtureUnitWith(
     id: 5,
     name: 'Fixture unit five',
     archivedOn: archived ? CalendarDate(2026, 11, 2) : null,
+    showsDraftNotice: draft,
   );
   return fixtureUnitDetail(
     unit,
@@ -125,6 +127,27 @@ void _expectNothingOffered(WidgetTester tester) {
 
 void main() {
   group('the change of a cell', () {
+    testWidgets('PLAT-21 on the change of a cell: the draft notice of its '
+        'unit is shown when the repository says so, and not on a unit whose '
+        'sheets are sealed (review of the gate of M4, review-b.md, finding '
+        '1). $_draft', (tester) async {
+      for (final draft in [true, false]) {
+        expect(_unit5(draft: draft).today.unit.showsDraftNotice, draft);
+        await _open(
+          tester,
+          fixtureCellUnits(units: [_unit5(draft: draft)]),
+          (c) => UnitsRoutes.openChangeCell(c, 5, 2),
+        );
+        expect(find.byType(ChangeCellScreen), findsOneWidget);
+        expect(find.byKey(const Key('changeUnit')), findsOneWidget);
+        expect(
+          find.byKey(const Key('changeDraftNotice')),
+          draft ? findsOneWidget : findsNothing,
+          reason: 'draft $draft',
+        );
+      }
+    });
+
     testWidgets('CHK-17: the date of the change is today, and one touch '
         'records the change on that day. $_changedNow', (tester) async {
       final units = await _open(
