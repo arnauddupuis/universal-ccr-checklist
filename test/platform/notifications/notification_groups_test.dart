@@ -366,7 +366,7 @@ void main() {
       );
       expect(
         planSummary(state(pending: [at(10)], pendingSummary: at(30)), now),
-        SummaryPlan(cancel: true, schedule: at(10)),
+        SummaryPlan(schedule: at(10)),
       );
       expect(
         planSummary(state(pending: [at(10)], pendingSummary: at(10)), now),
@@ -389,8 +389,8 @@ void main() {
         SummaryPlan(schedule: at(5)),
       );
     });
-    test('a child shown and the summary pending wrong: removed, shown and '
-        'scheduled again, in that order', () {
+    test('a child shown and the summary pending at another moment: moved by '
+        'a schedule under its key, never cancelled (decision D104 (a))', () {
       expect(
         planSummary(
           state(
@@ -401,8 +401,83 @@ void main() {
           ),
           now,
         ),
-        SummaryPlan(cancel: true, show: true, schedule: at(10)),
+        SummaryPlan(schedule: at(10)),
       );
+    });
+    test('decision D104 (a): a child shown, a pending summary that no '
+        'pending child needs any more is left to ring; a summary not shown '
+        'is shown, its pending one moved, without a cancel', () {
+      expect(
+        planSummary(
+          state(shown: 1, summaryShown: true, pendingSummary: at(20)),
+          now,
+        ),
+        SummaryPlan.none,
+      );
+      expect(
+        planSummary(
+          state(shown: 2, summaryShown: true, pendingSummary: at(-5)),
+          now,
+        ),
+        SummaryPlan.none,
+      );
+      expect(
+        planSummary(state(shown: 1, pendingSummary: at(20)), now),
+        const SummaryPlan(show: true),
+      );
+      expect(
+        planSummary(
+          state(shown: 1, pending: [at(30)], pendingSummary: at(20)),
+          now,
+        ),
+        SummaryPlan(show: true, schedule: at(30)),
+      );
+      expect(
+        planSummary(state(pending: [at(30)], pendingSummary: at(20)), now),
+        SummaryPlan(schedule: at(30)),
+      );
+    });
+    test('decision D104 (a): the key of a summary is never cancelled while a '
+        'child of its group is in the shade, whatever is pending; with no '
+        'child in the shade it is cancelled only to take a summary out of '
+        'the shade or a pending one that no child needs', () {
+      final moments = <GroupMoment?>[null, at(-5), at(10), at(20)];
+      for (final shown in [0, 1, 2]) {
+        for (final summaryShown in [false, true]) {
+          for (final pendingSummary in moments) {
+            for (final pending in <List<GroupMoment>>[
+              [],
+              [at(-5)],
+              [at(10)],
+              [at(20), at(10, exact: true)],
+            ]) {
+              final s = state(
+                shown: shown,
+                summaryShown: summaryShown,
+                pending: pending,
+                pendingSummary: pendingSummary,
+              );
+              final plan = planSummary(s, now);
+              final what = '$shown $summaryShown $pendingSummary $pending';
+              if (shown > 0) {
+                expect(plan.cancel, isFalse, reason: what);
+              } else if (plan.cancel) {
+                expect(plan.show, isFalse, reason: what);
+                expect(
+                  summaryShown ||
+                      (pendingSummary != null &&
+                          !pending.any(
+                            (m) =>
+                                m.instant.isAfter(now) || m == pendingSummary,
+                          )),
+                  isTrue,
+                  reason: what,
+                );
+              }
+            }
+          }
+        }
+      }
     });
   });
 

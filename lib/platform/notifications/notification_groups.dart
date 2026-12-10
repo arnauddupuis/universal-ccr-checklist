@@ -181,6 +181,13 @@ final class GroupState {
 /// the plugin's cancel removes both: `cancelNotification` of
 /// FlutterLocalNotificationsPlugin.java 23.0.4, lines 2013 to 2025), then
 /// [show] it, then [schedule] it.
+///
+/// [cancel] is asked only when no child of the group is in the shade, and
+/// never with [show]: on Android the cancel of a summary by its application
+/// takes every child of its group out of the shade, and stops the sound and
+/// the vibration of the one that alerts (decision D104 (a); the review of
+/// K14, M1: NotificationManagerService.java of `android16-release`, lines
+/// 9487 to 9493, 11436 to 11466 and 10924).
 @immutable
 final class SummaryPlan {
   /// A plan.
@@ -224,11 +231,23 @@ final class SummaryPlan {
 ///   "Scenario 2");
 /// - it is pending, at the earliest moment after [now] of the pending
 ///   children of the group, in the exact mode when a child of that moment
-///   is exact, while such a child is pending, and only then. The summary
-///   has one key, and the plugin keeps one schedule under a key (a second
-///   replaces the first), so it cannot be pending at each moment of the
-///   children: it is scheduled at the earliest, and once it is shown it
-///   stays while a child is shown.
+///   is exact, while such a child is pending. The summary has one key, and
+///   the plugin keeps one schedule under a key (a second replaces the
+///   first), so it cannot be pending at each moment of the children: it is
+///   scheduled at the earliest, and once it is shown it stays while a child
+///   is shown;
+/// - its key is never cancelled while a child of the group is in the shade
+///   (decision D104 (a); see [SummaryPlan]): a pending summary is MOVED by
+///   scheduling it again under its key (the plugin replaces the entry of
+///   that id, `saveScheduledNotification` of FlutterLocalNotificationsPlugin
+///   .java 23.0.4, lines 898 to 910, and the alarm keeps its request code,
+///   the id, with `FLAG_UPDATE_CURRENT`: `getBroadcastPendingIntent`, lines
+///   748 to 754, called by `zonedScheduleNotification`, line 676); a
+///   pending summary that no pending child needs any more is LEFT to ring
+///   while a child is in the shade (it posts the summary again, muted by
+///   its behaviour "children"), and the next tidy without a child in the
+///   shade removes it; a summary, pending or shown, is cancelled only when
+///   no child of the group is in the shade.
 ///
 /// The summary and the children of one moment are given to Android as two
 /// alarms: in which order they come is not in the sources (see
@@ -257,16 +276,20 @@ SummaryPlan planSummary(GroupState state, DateTime now) {
       (pending != null &&
           !pending.instant.isAfter(now) &&
           state.pendingChildren.contains(pending));
-  final shownRight = state.summaryShown == wantShown;
-  if (pendingRight && shownRight) return SummaryPlan.none;
-  if ((state.summaryShown && !wantShown) ||
-      (pending != null && !pendingRight)) {
-    return SummaryPlan(cancel: true, show: wantShown, schedule: wantPending);
+  if (wantShown) {
+    // A child is in the shade: the key of the summary is not cancelled.
+    // Moved under its key when a pending child needs it at another moment;
+    // left as it is when none does.
+    return SummaryPlan(
+      show: !state.summaryShown,
+      schedule: pendingRight ? null : wantPending,
+    );
   }
-  return SummaryPlan(
-    show: wantShown && !state.summaryShown,
-    schedule: pending == null ? wantPending : null,
-  );
+  // No child in the shade: the key may be cancelled.
+  if (state.summaryShown || (!pendingRight && wantPending == null)) {
+    return SummaryPlan(cancel: true, schedule: wantPending);
+  }
+  return SummaryPlan(schedule: pendingRight ? null : wantPending);
 }
 
 /// What the adapter of the plugin writes in the payload of a notification:

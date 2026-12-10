@@ -38,7 +38,12 @@ Notifications notificationsOfThisPlatform() =>
 /// schedule the summary, by the same way of scheduling, then the child; a
 /// [cancel] removes or moves the summary that the children left no longer
 /// need; [start] does the same for what happened while the application did
-/// not run (a child swiped away, an alarm that rang). Before each of these
+/// not run (a child swiped away, an alarm that rang). The key of a summary
+/// is never cancelled while a child of its group is in the shade: on
+/// Android that cancel takes every child of the group out of the shade and
+/// stops the alert of the one that sounds (decision D104 (a)); a pending
+/// summary is moved by a schedule under its key, and one that no child
+/// needs is left to ring while a child is shown. Before each of these
 /// the adapter reads what the plugin holds pending and what Android shows,
 /// and they run one at a time. [pending] and [active] never list a summary.
 /// An operation on a summary that fails is let go: the child is what

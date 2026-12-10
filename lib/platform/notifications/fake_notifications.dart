@@ -18,14 +18,19 @@ import 'notifications.dart';
 /// and schedules nothing, while [exactPermitted] is false (the state of a
 /// fresh install on Android 14 and later). A test plays the phone with
 /// [launchedBy], [permitted], [grantsWhenAsked], [exactPermitted],
-/// [grantsExactInSettings], [touch], [swipe], [fire] and [restarted].
+/// [grantsExactInSettings], [touch], [swipe], [fire], [fireOne] and
+/// [restarted].
 ///
 /// Every notification is in the group of its channel, with the summary of
 /// that group, by the rules of [planSummary] (decision D103 (b)), as the
 /// adapter of the plugin does it: [show] posts the summary then the child,
 /// [schedule] and [scheduleExact] schedule the summary for the moment of the
 /// child, a [cancel] removes the summary that no child needs any more, and
-/// [start] removes a summary left without children. As on the phone,
+/// [start] removes a summary left without children. As on the phone, the
+/// cancel of a summary in the shade takes every child of its group out of
+/// the shade with it ([summaryCancels]), so the rules never cancel a
+/// summary while a child of its group is shown (decision D104 (a)). As on
+/// the phone,
 /// [pending] and [active] never list a summary, nor do [scheduled],
 /// [scheduledExact] and [shown]: a test reads the summaries by
 /// [summariesShown] and [summariesPending], and every posting and
@@ -102,6 +107,11 @@ final class FakeNotifications implements Notifications {
   /// Every posting and every scheduling, of the children and of the
   /// summaries, in the order they were made.
   final List<FakePosting> postings = [];
+
+  /// The key of the summary of a group each time it was cancelled, in
+  /// order. As on Android, a cancel of a summary that is in the shade takes
+  /// every child of its group out of the shade with it.
+  final List<NotificationKey> summaryCancels = [];
 
   /// The phone of this fake as the application finds it when it starts
   /// again: what is pending and in the shade, and what the phone permits,
@@ -335,7 +345,16 @@ final class FakeNotifications implements Notifications {
         now,
       );
       if (plan.cancel) {
-        _summaryShown.remove(group);
+        summaryCancels.add(group.summaryKey);
+        // As Android does with the cancel of a summary by its application:
+        // every child of its group leaves the shade with it (the review of
+        // K14, M1: NotificationManagerService.java of android16-release,
+        // lines 9487 to 9493 and 11436 to 11466), and the alert of the one
+        // that sounds stops (line 10924). Only a summary in the shade has
+        // children to take: the cancel of a pending one finds no record.
+        if (_summaryShown.remove(group) != null) {
+          _shown.removeWhere((_, c) => ofGroup(c));
+        }
         _summaryPending.remove(group);
       }
       if (plan.show) {
@@ -394,6 +413,21 @@ final class FakeNotifications implements Notifications {
         );
       }
     }
+  }
+
+  /// The alarm of the pending child [key] rings, alone: the alarm of the
+  /// summary of its group, scheduled for the same moment, is late (in which
+  /// order and how far apart Android delivers two alarms of one moment is
+  /// not in the sources: docs/step-7/cell-reminders.md, section 8). It
+  /// leaves the pending list and reaches the shade when [permitted]. Throws
+  /// a [StateError] when [key] is not pending.
+  void fireOne(NotificationKey key) {
+    final content =
+        _pending.remove(key)?.content ?? _exact.remove(key)?.content;
+    if (content == null) {
+      throw StateError('no notification ${key.value} is pending');
+    }
+    if (permitted) _shown[key] = content;
   }
 
   /// The diver touches the shown notification [key]: it leaves the shade,
