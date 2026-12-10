@@ -252,6 +252,9 @@ final class FakeNotifications implements Notifications {
   @override
   Future<void> cancel(NotificationKey key) async {
     _mustBeStarted();
+    // A key kept for the summaries is no caller's notification, as in the
+    // adapter of the plugin (decision D104 (a)).
+    if (NotificationGroup.isSummaryKey(key)) return;
     _pending.remove(key);
     _exact.remove(key);
     _shown.remove(key);

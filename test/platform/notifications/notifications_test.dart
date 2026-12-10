@@ -1001,6 +1001,22 @@ void notificationsContract(String name, Phone Function() makePhone) {
       expect(phone.summaryCancels, [reminders]);
     });
 
+    test(
+      'cancel() of a key kept for the summaries cancels nothing: it is '
+      'no caller\'s notification, and the summary and its children stay',
+      () async {
+        await notifications.start();
+        await notifications.show(fixtureContent(1));
+        await notifications.schedule(fixtureOn(fixtureContent(2), now, 10));
+        final pending = phone.pendingMoments;
+        await notifications.cancel(fixtureGroup.summaryKey);
+        expect(phone.shownKeys, [1]);
+        expect(phone.shownSummaryKeys, [reminders]);
+        expect(phone.pendingMoments, pending);
+        expect(phone.summaryCancels, isEmpty);
+      },
+    );
+
     test('a pending summary whose alarm is late, with children in the shade: '
         'the start leaves it; when it rings the summary is in the shade '
         'again and no child is lost', () async {

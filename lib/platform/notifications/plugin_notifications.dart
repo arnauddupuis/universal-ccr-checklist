@@ -400,6 +400,11 @@ final class PluginNotifications implements Notifications {
   @override
   Future<void> cancel(NotificationKey key) async {
     _mustBeStarted();
+    // A key kept for the summaries is no caller's notification: nothing to
+    // cancel. Never handed to the plugin: on Android the cancel of a
+    // summary takes every child of its group out of the shade (decision
+    // D104 (a)).
+    if (NotificationGroup.isSummaryKey(key)) return;
     await _oneAtATime(() async {
       await _plugin.cancel(id: key.value);
       await _tidy(_Change.cancelled(key));
