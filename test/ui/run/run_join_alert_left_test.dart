@@ -13,6 +13,7 @@
 // instants of the clock and of the start, the run.
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:universal_ccr_checklist/data/repositories/runs_repository.dart';
 import 'package:universal_ccr_checklist/platform/notifications/fake_notifications.dart';
@@ -38,6 +39,45 @@ List<String> _phoneWrites(List<String> calls) => [
         c.startsWith('show '))
       c,
 ];
+
+/// The real wiring, with each answer of [scheduleEnd] written down: what
+/// the join asked, and what the phone answered.
+final class _Answers implements TimerAlerts {
+  _Answers(this.inner);
+
+  final StartedTimerAlerts inner;
+
+  /// Every alert asked by [scheduleEnd], with its answer, in order.
+  final List<(TimerAlert, TimerAlertScheduled)> answers = [];
+
+  @override
+  ValueListenable<TimerAlertReach> get reach => inner.reach;
+
+  @override
+  Future<void> refresh() => inner.refresh();
+
+  @override
+  Future<TimerAlertScheduled> scheduleEnd(TimerAlert alert) async {
+    final answer = await inner.scheduleEnd(alert);
+    answers.add((alert, answer));
+    return answer;
+  }
+
+  @override
+  Future<bool> showNow(TimerAlert alert) => inner.showNow(alert);
+
+  @override
+  Future<void> cancel(int slot) => inner.cancel(slot);
+
+  @override
+  Future<void> cancelAll() => inner.cancelAll();
+
+  @override
+  Future<void> askNotifications() => inner.askNotifications();
+
+  @override
+  Future<void> openExactAlarmSettings() => inner.openExactAlarmSettings();
+}
 
 void main() {
   final shipped = Shipped.read();
@@ -65,13 +105,16 @@ void main() {
       runInProgress: () async => fixtureRunId,
       log: RecordingLog(),
     );
+    final asked = _Answers(alerts);
     await pumpJoinedScreen(
       tester,
       () async => runs,
       clock: clock,
-      alerts: alerts,
+      alerts: asked,
     );
     final endsAt = start.add(timer.length);
+    final expected = expectedAlert(shipped, r37, endsAt);
+    expect(asked.answers, [(expected, TimerAlertScheduled.exact)]);
     final key = StartedTimerAlerts.keyOf(shipped.numberOf(r37))!;
     // The join of the opening set it: this process had nothing pending.
     expect(_phoneWrites(recorded.calls), [
@@ -93,12 +136,12 @@ void main() {
       clock.at = endsAt.subtract(before);
       await comeBack(tester);
       await frameFor(tester, frames: 3);
-      expect(
-        recorded.calls.where((c) => c == 'pending'),
-        isNotEmpty,
-        reason: 'the join asked again $before before the end',
-      );
+      expect(asked.answers.last, (
+        expected,
+        TimerAlertScheduled.exact,
+      ), reason: 'the join asked again $before before the end');
     }
+    expect(asked.answers, hasLength(4));
     expect(_phoneWrites(recorded.calls), isEmpty);
     expect(phone.scheduledExact.single, pending);
     expect(phone.summariesPending.single, summary);
