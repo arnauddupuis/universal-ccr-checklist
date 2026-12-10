@@ -497,7 +497,16 @@ void main() {
       await s.pressFirst();
       expect(s.saves, hasLength(1));
       await s.advance(s.timer.length + const Duration(seconds: 1));
+      // While its write runs the part does not tick: a new read of the run
+      // (a change elsewhere in it) draws it again, past its end.
+      s.runs.emit(DataChange({DataArea.runContent}));
+      await s.frames();
       expect(s.saves, hasLength(1), reason: 'the start still written');
+      expect(
+        tester.widget<Text>(_inPart(key, 'timerStatus')).data,
+        _en.timerReached(_clockOf(s.timer.length)),
+        reason: 'drawn past its end',
+      );
       s.atPlace('the saving button, at the end');
       expect(tester.widget<ButtonStyleButton>(s.first).onPressed, isNull);
       expect(
@@ -527,6 +536,11 @@ String _heard(SemanticsData data) =>
     // ignore: deprecated_member_use
     '${data.hasFlag(SemanticsFlag.isEnabled)} '
     'tap ${data.hasAction(SemanticsAction.tap)}';
+
+/// [time] as the timer writes it, "m:ss" (every shipped duration is under
+/// an hour).
+String _clockOf(Duration time) =>
+    '${time.inMinutes}:${(time.inSeconds % 60).toString().padLeft(2, '0')}';
 
 /// The number of the row [key] as the screen shows it.
 int _numberOf(WidgetTester tester, String key) =>
