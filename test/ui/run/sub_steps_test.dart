@@ -26,6 +26,7 @@ import 'package:universal_ccr_checklist/navigation/routes/run_routes.dart';
 import 'package:universal_ccr_checklist/startup/application_data.dart';
 import 'package:universal_ccr_checklist/ui/home/home_screen.dart';
 import 'package:universal_ccr_checklist/ui/run/run_fields.dart' show RunMessage;
+import 'package:universal_ccr_checklist/ui/run_closing/completed_screen.dart';
 import 'package:universal_ccr_checklist/ui/run/run_rows.dart';
 
 import '../../rules/support/trial.dart' show expectQuoted;
@@ -347,6 +348,71 @@ void main() {
     expect(await run.stateOf(tester, nestSubOfSub), AnswerState.skipped);
   });
 
+  testWidgets('FIELD-16, "$field16", decision D93 (5): a sub-step is named '
+      'by the number of its step AND its own text, the way its box is read: '
+      'the control of its other answers, the sheet it opens, and the name a '
+      'screen reader hears for its value; a step keeps its own words', (
+    tester,
+  ) async {
+    expectQuoted(field16);
+    phoneAt(tester, 1);
+    await openNest(tester, cells: 3, list: nestSubSteps);
+    final handle = tester.ensureSemantics();
+    // The control of the other answers.
+    await see(tester, more(nestTickedSub));
+    expect(
+      tester.widget<IconButton>(more(nestTickedSub)).tooltip,
+      _en.runSubStepOtherAnswers('1', nestTickedSubText),
+    );
+    expect(
+      tester.widget<IconButton>(more(nestSubOfSub)).tooltip,
+      _en.runSubStepOtherAnswers('1', nestSubOfSubText),
+    );
+    expect(
+      tester.widget<IconButton>(more(nestStep)).tooltip,
+      _en.runOtherAnswers('1'),
+    );
+    // The value of the sub-step: its step, its text, then its label.
+    final field = find.descendant(
+      of: find.ancestor(
+        of: find.text(nestTickedSubText),
+        matching: find.byType(RunRow),
+      ),
+      matching: find.byType(TextField),
+    );
+    expect(field, findsOneWidget);
+    final heard = tester.getSemantics(field).label;
+    expect(
+      heard,
+      startsWith('${_en.runStepValueSpoken('1', nestTickedSubText)}, '),
+      reason: heard,
+    );
+    // The sheet of the other answers: the number of its step, then the text
+    // of the sub-step, read together as its title.
+    await tester.tap(more(nestTickedSub));
+    await tester.pumpAndSettle();
+    expect(find.text(_en.runOtherAnswersTitle('1')), findsOneWidget);
+    final named = find.byKey(const Key('runOtherAnswersSubStep'));
+    expect(named, findsOneWidget);
+    expect(tester.widget<Text>(named).data, nestTickedSubText);
+    final title = tester.getSemantics(named);
+    expect(title.label, contains(_en.runOtherAnswersTitle('1')));
+    expect(title.label, contains(nestTickedSubText));
+    expect(title.getSemanticsData().flagsCollection.isHeader, isTrue);
+    Navigator.of(tester.element(named)).pop();
+    await tester.pumpAndSettle();
+    // The sheet of a step: its number only, as before.
+    await see(tester, more(nestStep));
+    await tester.tap(more(nestStep));
+    await tester.pumpAndSettle();
+    expect(find.text(_en.runOtherAnswersTitle('1')), findsOneWidget);
+    expect(named, findsNothing);
+    Navigator.of(tester.element(find.text(_en.runOtherAnswersTitle('1'))))
+        .pop();
+    await tester.pumpAndSettle();
+    handle.dispose();
+  });
+
   testWidgets('FIELD-16, "$field16": the completion is stopped while the '
       'sub-step whose tick is mandatory is not answered, and passes once it '
       'is answered on the screen', (tester) async {
@@ -374,6 +440,74 @@ void main() {
     expect(after.skippedAtCompletion, contains(nestSubOfSub));
     final completed = await tester.runAsync(() => run.runs.complete(run.runId));
     expect(completed, isA<RunCompleted>());
+  });
+
+  testWidgets('FIELD-16, "$field16": through the screens, the final '
+      'confirmation names the sub-step that stops the completion by its text '
+      'alone (it has no number of its own), its line leads back to it, and '
+      'once it is answered the run is completed by the two touches '
+      '(docs/step-7/reviews/m5/wave-1b-review-a.md, "Should" 7)', (
+    tester,
+  ) async {
+    expectQuoted(field16);
+    phoneAt(tester, 1);
+    final run = await openNest(tester, cells: 3, list: nestSubSteps);
+    await touch(tester, box(nestStep));
+    await shows(tester, nestStep, AnswerState.passed);
+    await touch(tester, box(nestLastStep));
+    await shows(tester, nestLastStep, AnswerState.passed);
+    const big = Key('closingComplete');
+    // The final confirmation reads the run: real time passes until it is
+    // shown with what it read.
+    Future<void> confirm() async {
+      await see(tester, find.byKey(big));
+      await tester.tap(find.byKey(big));
+      await settleOnData(
+        tester,
+        until: () =>
+            find
+                .byKey(const Key('closingCompleteConfirm'))
+                .evaluate()
+                .isNotEmpty &&
+            find.byType(CircularProgressIndicator).evaluate().isEmpty,
+      );
+    }
+
+    await confirm();
+    final blocker = find.byKey(const ValueKey('closingBlocker.0'));
+    expect(blocker, findsOneWidget);
+    expect(find.byKey(const ValueKey('closingBlocker.1')), findsNothing);
+    final said = [
+      for (final t in tester.widgetList<RichText>(
+        find.descendant(of: blocker, matching: find.byType(RichText)),
+      ))
+        t.text.toPlainText(),
+    ];
+    expect(said, contains(nestTickedSubText), reason: '$said');
+    expect(said, contains(_en.closingBlockerNotAnswered), reason: '$said');
+    expect(
+      said,
+      isNot(contains(_en.closingStepLine('-', nestTickedSubText))),
+      reason: 'never a step with a dash: $said',
+    );
+    // Its line leads back to the sub-step, which is answered there.
+    await tester.tap(blocker);
+    await settleOnData(tester, until: runScreenRead);
+    expect(box(nestTickedSub), findsOneWidget);
+    await touch(tester, box(nestTickedSub));
+    await shows(tester, nestTickedSub, AnswerState.passed);
+    await confirm();
+    expect(blocker, findsNothing);
+    await tester.tap(find.byKey(const Key('closingCompleteConfirm')));
+    await settleOnData(
+      tester,
+      until: () =>
+          find.byType(RunCompletedScreen).evaluate().isNotEmpty &&
+          find.byType(CircularProgressIndicator).evaluate().isEmpty,
+    );
+    final closed = (await tester.runAsync(() => run.runs.record(run.runId)))!;
+    expect(closed, isA<RecordOpened>(), reason: '$closed');
+    expect((closed as RecordOpened).record.view.head.state, RunState.completed);
   });
 
   testWidgets('FIELD-16, "$field16": a sub-step without a tick of its own '

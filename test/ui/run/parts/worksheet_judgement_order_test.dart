@@ -348,6 +348,56 @@ void main() {
     }
   });
 
+  testWidgets(
+    'decision D84, within ONE level and ONE slot: two critical '
+    'warnings on the slot in oxygen keep the order of the view, and an '
+    'info "at least" its level is drawn after the plain info that the view '
+    'put before it, both after the warning, the neutral box last (FIELD-05, "$field05"; '
+    'docs/step-7/reviews/m5/round-k9-review.md, "Should" 1 and 4)',
+    (tester) async {
+      final onAir = [
+        RunNotJudged(
+          NotJudged(
+            place: const RunPlace(stepKey: _r11),
+            what: null,
+            why: _neutralWhy,
+          ),
+        ),
+        _cellInfo,
+        RunWarningAtLeast(
+          fixtureWarning(
+            WarningLevel.info,
+            stepKey: _r11,
+            cause: WarningCause.cellInstallationDateMissing,
+          ),
+          mayBeHigher: const [_higherIf],
+        ),
+        _at(WarningLevel.warning, _causeOfWarning),
+      ];
+      final onOxygen = [
+        _at(WarningLevel.critical, _causeOfCriticalB),
+        _at(WarningLevel.critical, _causeOfCriticalA),
+      ];
+      final sheet = _withJudgements(sheetWith(onAir), _c3, 1, onOxygen);
+      final expected = [
+        en.warningLine(en.warningLevelCritical, en.runWarningSolidStateZero),
+        en.warningLine(en.warningLevelCritical, en.runWarningFailedStep),
+        en.warningLine(en.warningLevelWarning, en.runWarningAnswersRule),
+        _infoText,
+        en.runWarningAtLeast(
+          en.warningLevelInfo,
+          whyText(en, _higherIf),
+          en.cellInstallationDateMissing,
+        ),
+        notJudgedText(en, _neutralWhy),
+      ];
+      for (final readOnly in const [false, true]) {
+        await show(tester, sheet, readOnly: readOnly);
+        expect(boxes(tester), expected, reason: 'read only: $readOnly');
+      }
+    },
+  );
+
   testWidgets('decision D83 (b): what cannot be judged for a cell type '
       'unknown, on the slot of the field, waits while the field has the '
       'focus, like a judgement of the value', (tester) async {

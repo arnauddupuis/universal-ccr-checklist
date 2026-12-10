@@ -81,6 +81,13 @@ void main() {
     view = await run.view(tester);
     final fourth = _slots(view).singleWhere((s) => s.position?.position == 4);
     expect(fourth.entry, RunEntryNumber(nestReadings[3]));
+    // The reading of the fourth field is saved for position 4 and nothing
+    // else: each of the four positions holds the reading typed in its own
+    // field (docs/step-7/reviews/m5/wave-1b-review-a.md, "Should" 4).
+    expect(
+      [for (final s in _slots(view)) (s.position?.position, s.entry)],
+      [for (var p = 1; p <= 4; p++) (p, RunEntryNumber(nestReadings[p - 1]))],
+    );
     expect(view.blockers, isEmpty);
   });
 

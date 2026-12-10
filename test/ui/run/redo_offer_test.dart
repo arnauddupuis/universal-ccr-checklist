@@ -910,10 +910,22 @@ void main() {
       expect(_box, findsOneWidget);
       expect(_position(tester).pixels, 0, reason: 'the list at its top');
       await tester.tap(_go);
+      // In the frame "Go" is touched, before any scroll to R37 could take
+      // a band back (docs/step-7/reviews/m5/round-k10-review.md, S2).
+      await tester.pump();
+      expect(_box, findsNothing);
+      expect(_bandHeight(tester), 0, reason: 'in the frame "Go" is touched');
       await tester.pumpAndSettle();
       expect(_box, findsNothing);
       expect(_bandHeight(tester), 0, reason: 'no band after "Go"');
       _rowBroughtIntoView(tester, _r37, const Key('timerStart'));
+      // Answered by "Go": no box at a return to the front, as after "Not
+      // now" (decision D88 (c): it comes back only when the run is opened
+      // again).
+      await goAway(tester);
+      await comeBack(tester);
+      await tester.pumpAndSettle();
+      expect(_box, findsNothing, reason: 'no box back at the front');
       _position(tester).jumpTo(0);
       await tester.pumpAndSettle();
       _samePlace(
@@ -924,6 +936,87 @@ void main() {
       );
       expect(runs.calls, isEmpty);
     });
+
+    testWidgets('decision D88 (b), text at $pct%: "Not now" with the list '
+        'scrolled a LITTLE below its top (less than the height of the box): '
+        'the list goes to its top, the rows move up by the height of the box '
+        'less that scroll, the first field where it is when no offer is '
+        'made, and no band is left (docs/step-7/reviews/m5/'
+        'round-k10-review.md, S3)', (tester) async {
+      _textAt(tester, scale);
+      final h = await start(tester);
+      final noOffer = await placeWithNoOffer(h);
+      clock = view.head.lastChangedAt.add(delay);
+      await h.open();
+      expect(_box, findsOneWidget);
+      final boxHeight = tester.getSize(_box).height;
+      // TEST FIXTURE, INVENTED: a scroll of a third of the height of the box.
+      final scrolled = (boxHeight / 3).roundToDouble();
+      _position(tester).jumpTo(scrolled);
+      await tester.pumpAndSettle();
+      expect(_position(tester).pixels, scrolled);
+      final before = tester.getRect(_firstField);
+      await tester.tap(_notNow);
+      await tester.pump();
+      expect(_box, findsNothing);
+      expect(_bandHeight(tester), 0, reason: 'in the frame the box goes');
+      await tester.pumpAndSettle();
+      expect(_bandHeight(tester), 0);
+      expect(_position(tester).pixels, 0, reason: 'the list at its top');
+      final after = tester.getRect(_firstField);
+      expect(
+        after.top,
+        moreOrLessEquals(before.top - (boxHeight - scrolled), epsilon: 0.01),
+        reason: 'moved up by the box less the scroll: $after, was $before',
+      );
+      _samePlace(after, noOffer, 'the first field', height: true);
+      expect(runs.calls, isEmpty);
+    });
+
+    for (final answer in ['Not now', 'Go']) {
+      testWidgets('decision D88 (b), text at $pct%: a band left at the top by '
+          'an earlier box (a field typed in with the box shown, then left), '
+          'then the application left and brought back past the delay: a new '
+          'box; "$answer" leaves no band, and the first field is where it is '
+          'when no offer is made (docs/step-7/reviews/m5/round-k10-review.md, '
+          'S1)', (tester) async {
+        _textAt(tester, scale);
+        final h = await start(tester);
+        final noOffer = await placeWithNoOffer(h);
+        clock = view.head.lastChangedAt.add(delay);
+        await h.open();
+        expect(_box, findsOneWidget);
+        await tester.tap(_firstField);
+        await tester.pumpAndSettle();
+        await tester.enterText(_firstField, 'Invented A');
+        await tester.pump();
+        FocusManager.instance.primaryFocus!.unfocus();
+        await _focusApplied(tester);
+        await tester.pumpAndSettle();
+        expect(_box, findsNothing, reason: 'gone when the focus left');
+        expect(_bandHeight(tester), greaterThan(0), reason: 'a band is left');
+        await goAway(tester);
+        clock = view.head.lastChangedAt.add(delay * 3);
+        await comeBack(tester);
+        await tester.pumpAndSettle();
+        expect(_box, findsOneWidget, reason: 'the new offer');
+        await tester.tap(answer == 'Go' ? _go : _notNow);
+        await tester.pump();
+        expect(_box, findsNothing);
+        expect(_bandHeight(tester), 0, reason: 'in the frame the box goes');
+        await tester.pumpAndSettle();
+        expect(_bandHeight(tester), 0, reason: 'no band after "$answer"');
+        _position(tester).jumpTo(0);
+        await tester.pumpAndSettle();
+        _samePlace(
+          tester.getRect(_firstField),
+          noOffer,
+          'the first field, the list at its top',
+          height: true,
+        );
+        expect(runs.calls.where((c) => !c.startsWith('saveRunText(')), isEmpty);
+      });
+    }
 
     testWidgets('text at $pct%: the application brought back to the front '
         'with the box shown, after a change made since (the run read again '

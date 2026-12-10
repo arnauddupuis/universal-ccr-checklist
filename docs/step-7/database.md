@@ -82,6 +82,8 @@ A value of the type `hoursAndMinutes` (row R22 of the Sidewinder list, "Note sur
 
 In the code: `RunsRepository.saveHoursAndMinutes` writes (a), (b) or (c) through `saveValue`, as `saveNumber` does; an emptied value keeps its row with the three columns NULL, as an emptied number does. The repository reads (d) into `RunEntryHoursAndMinutes` (a), `RunEntryTyping` (b), `RunEntryEmpty` (c) or `RunEntryUnreadable` (anything else). The hours field takes at most `RunEntryHoursAndMinutes.hoursDigits` digits (3), an engineering bound of the field (decision D5), not a value of the domain. The completion counts the value as present when it has a number (`valuePresent`, lib/rules/completion.dart). Its cost (decision D91 (e)): an older package installed over a newer one would show such a value as a bare number of minutes.
 
+Decision D93 (1) and (2) read (b) strictly, since the field writes a text only while its minutes are 60 or more: a stored text of the form of (b) whose minutes are 59 or less, or empty ("1:30", "1:", ":"), is ANYTHING ELSE of (d) on the screen (the fields empty and the one line in a run in progress; the line in a record; `notADurationYetOf`, lib/ui/run/run_duration_field.dart); and `saveHoursAndMinutes` refuses such a text as a programming error (an `ArgumentError`, nothing written), in the repository and in its fake. The repository's read is unchanged: it gives such a text as a `RunEntryTyping`, judged as missing.
+
 ## One vocabulary with the file format
 
 Where the database stores a word that comes from a checklist file or from the cell types file, it stores the word of the file format (`lib/data/format`, the other task of this wave), exactly:

@@ -302,6 +302,122 @@ void main() {
         null,
       );
     });
+
+    test('decision D93 (1), D91 (d) read strictly: a text of the form '
+        '"<digits>:<digits>" is the two fields as typed ONLY when its minutes '
+        'are 60 or more, the only such text the field writes ("1:60", "1:75", '
+        '":75", "000:99"); with minutes of 59 or less, or none ("1:30", '
+        '"000:5", "1:", ":", "1:059"), it cannot be read', () {
+      for (final (text, fields) in [
+        ('1:60', ('1', '60')),
+        ('1:75', ('1', '75')),
+        (':75', ('', '75')),
+        ('000:99', ('000', '99')),
+      ]) {
+        expect(notADurationYetOf(text), fields, reason: text);
+        expect(durationFieldsOf(RunEntryTyping(text)), fields, reason: text);
+      }
+      for (final text in [
+        '1:30',
+        '000:5',
+        '1:59',
+        '1:00',
+        '1:',
+        ':',
+        '1:059',
+      ]) {
+        expect(notADurationYetOf(text), isNull, reason: text);
+        expect(durationFieldsOf(RunEntryTyping(text)), isNull, reason: text);
+      }
+      // What the field writes is always read back as it was typed.
+      for (final (hours, minutes) in [('1', '60'), ('', '75'), ('12', '99')]) {
+        final (_, typed) = durationOfFields(hours, minutes);
+        expect(notADurationYetOf(typed!), (hours, minutes));
+      }
+    });
+  });
+
+  group('decision D91 (d) and D93 (1): what cannot be read, on the screen '
+      '(docs/step-7/reviews/m5/wave-2-review-f.md, "Should" 1 and 3)', () {
+    final unreadable = <String, RunEntry>{
+      'a text whose minutes are 59 or less ("1:30")': const RunEntryTyping(
+        '1:30',
+      ),
+      'a text with no minutes ("1:")': const RunEntryTyping('1:'),
+      'anything else the repository cannot read': const RunEntryUnreadable(),
+    };
+    for (final MapEntry(key: what, value: entry) in unreadable.entries) {
+      testWidgets('in a run in progress, $what: the two fields EMPTY, the '
+          'line that says it cannot be read ONCE, and never the line of the '
+          'minutes; typed again, the line goes', (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(412, 30000);
+        addTearDown(tester.view.reset);
+        await pumpRunScreen(
+          tester,
+          fakeRunsWith(sidewinderShapedView(entries: {'fixture.V15': entry})),
+        );
+        expect(shown(tester, hoursField), '');
+        expect(shown(tester, minutesField), '');
+        expect(find.text(_en.runDurationNotReadable), findsOneWidget);
+        expect(find.text(_en.runDurationMinutesRange), findsNothing);
+        // Typed again, the line goes: the fields are the value.
+        await tester.showKeyboard(hoursField);
+        await press(tester, '2');
+        await leave(tester);
+        await tester.pumpAndSettle();
+        expect(find.text(_en.runDurationNotReadable), findsNothing);
+      });
+
+      testWidgets('in a closed run (a record), $what: the line that says it '
+          'cannot be read, ONCE, in place of the value; no field', (
+        tester,
+      ) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(412, 30000);
+        addTearDown(tester.view.reset);
+        await pumpRunScreen(
+          tester,
+          fakeRunsWith(
+            sidewinderShapedView(
+              state: RunState.completed,
+              entries: {'fixture.V15': entry},
+            ),
+          ),
+        );
+        expect(hoursField, findsNothing);
+        expect(
+          tester.widget<Text>(find.byKey(const Key('runDurationValue'))).data,
+          _en.runLabelledValue(_en.runValueLabel, _en.runDurationNotReadable),
+        );
+        expect(find.textContaining(_en.runDurationNotReadable), findsOneWidget);
+        expect(find.text(_en.runDurationMinutesRange), findsNothing);
+      });
+    }
+
+    testWidgets('a closed run holding "1:75" (not a duration yet when it was '
+        'closed): the text as typed, and the line of the minutes', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(412, 30000);
+      addTearDown(tester.view.reset);
+      await pumpRunScreen(
+        tester,
+        fakeRunsWith(
+          sidewinderShapedView(
+            state: RunState.completed,
+            entries: {'fixture.V15': const RunEntryTyping('1:75')},
+          ),
+        ),
+      );
+      expect(
+        tester.widget<Text>(find.byKey(const Key('runDurationValue'))).data,
+        _en.runLabelledValue(_en.runValueLabel, '1:75'),
+      );
+      expect(find.text(_en.runDurationMinutesRange), findsOneWidget);
+      expect(find.textContaining(_en.runDurationNotReadable), findsNothing);
+    });
   });
 
   group('on a real database, the shipped Sidewinder list, 412 x 915', () {
@@ -588,6 +704,67 @@ void main() {
       expect(_en.runDurationSpoken(1, 1), '1 hour 1 minute');
       expect(_en.runDurationSpoken(0, 45), '0 hours 45 minutes');
       semantics.dispose();
+    });
+
+    testWidgets('what a screen reader hears of a closed run holding 125 '
+        'minutes: the hours THEN the minutes, "2 hours 5 minutes", never the '
+        'two swapped (docs/step-7/reviews/m5/wave-2-review-f.md, "Should" 4)', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(412, 30000);
+      addTearDown(tester.view.reset);
+      final semantics = tester.ensureSemantics();
+      await pumpRunScreen(
+        tester,
+        fakeRunsWith(
+          sidewinderShapedView(
+            state: RunState.completed,
+            entries: {'fixture.V15': const RunEntryHoursAndMinutes(125)},
+          ),
+        ),
+      );
+      expect(_en.runDurationSpoken(2, 5), '2 hours 5 minutes');
+      expect(
+        durationSpoken(_en, const RunEntryHoursAndMinutes(125)),
+        '2 hours 5 minutes',
+      );
+      expect(
+        readingOrder(tester),
+        contains(_en.runLabelledValue(_en.runValueLabel, '2 hours 5 minutes')),
+      );
+      semantics.dispose();
+    });
+
+    testWidgets('a STALE read is never shown: "1", then "3" and "0" in the '
+        'minutes, the field left before any read came; the read made after '
+        'the save of "1" (60 minutes) then arrives: the fields keep "1" and '
+        '"30", the duration the diver typed (docs/step-7/reviews/m5/'
+        'wave-2-review-f.md, "Should" 5)', (tester) async {
+      phoneAt(tester, 1);
+      final reads = await realViewsWithV15(tester);
+      final runs = FakeRunsRepository()..runs[fixtureRunId] = reads[null]!;
+      await pumpRunScreen(tester, runs);
+      await seeR22(tester);
+      await tester.showKeyboard(hoursField);
+      await press(tester, '1');
+      await tester.testTextInput.receiveAction(TextInputAction.next);
+      await tester.pump();
+      await press(tester, '3');
+      await press(tester, '0');
+      await leave(tester);
+      await tester.pumpAndSettle();
+      expect(runs.calls.last, saveCall(90, null));
+      await showRead(tester, runs, (reads[60]! as RunOpened).view);
+      expect(shown(tester, hoursField), '1');
+      expect(shown(tester, minutesField), '30');
+      // The read of what was typed last, then a later change made
+      // elsewhere (a new read with 63): shown, the fields follow it.
+      await showRead(tester, runs, (reads[90]! as RunOpened).view);
+      expect(shown(tester, minutesField), '30');
+      await showRead(tester, runs, (reads[63]! as RunOpened).view);
+      expect(shown(tester, hoursField), '1');
+      expect(shown(tester, minutesField), '3');
     });
   });
 }

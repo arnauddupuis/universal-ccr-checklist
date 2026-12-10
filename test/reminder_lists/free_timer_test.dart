@@ -37,13 +37,21 @@ const int _unit = 7;
 
 /// Starts the application and opens the screen of [inventedReminderList]
 /// with [clock].
-Future<void> _open(WidgetTester tester, _Clock clock) async {
+Future<void> _open(
+  WidgetTester tester,
+  _Clock clock, {
+  Locale? locale,
+  double textScale = 1,
+}) async {
   tester.view.physicalSize = const Size(412, 915);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
+  tester.platformDispatcher.textScaleFactorTestValue = textScale;
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   await startApp(
     tester,
     storeWithDisclaimerSkipped(),
+    locale: locale,
     data: FixedApplicationData(
       catalogue: FixedCatalogue(
         inventedCatalogue(),
@@ -75,12 +83,33 @@ String _shown(WidgetTester tester) =>
     tester.widget<Text>(find.byKey(const Key('freeTimerElapsed'))).data!;
 
 Future<void> _touch(WidgetTester tester, Key key) async {
+  // "Reset" is on the line under the place of "Stop" (decision D93, G2
+  // (2)): brought into view first.
+  await tester.ensureVisible(find.byKey(key));
+  await tester.pump();
   await tester.tap(find.byKey(key));
   await tester.pump();
 }
 
 /// One frame of the ticker: the time drawn again.
 Future<void> _frame(WidgetTester tester) => tester.pump(FreeTimer.redrawEvery);
+
+/// Runs [body] in a zone that adds to [created] every periodic timer made
+/// while it runs: those still active are the tickers that run.
+Future<void> _counting(List<Timer> created, Future<void> Function() body) =>
+    runZoned(
+      body,
+      zoneSpecification: ZoneSpecification(
+        createPeriodicTimer: (self, parent, zone, period, f) {
+          final timer = parent.createPeriodicTimer(zone, period, f);
+          created.add(timer);
+          return timer;
+        },
+      ),
+    );
+
+/// How many of [timers] still run.
+int _running(List<Timer> timers) => timers.where((t) => t.isActive).length;
 
 void main() {
   testWidgets('$field54 On the screen of a reminder list: Start, then the '
@@ -208,5 +237,131 @@ void main() {
       en.reminderListTimerStart,
     );
     semantics.dispose();
+  });
+
+  // Decision D93, G2 (2) (review of wave 2, task E, "Should" 5): with
+  // gloves a double touch on "Stop" stopped the timer and at once set it
+  // back to 0:00, when "Reset" took the place of "Stop".
+  for (final locale in AppLocalizations.supportedLocales) {
+    for (final scale in [1.0, 2.0]) {
+      testWidgets('$field54 ${locale.languageCode}, text at '
+          '${(scale * 100).round()}%: two touches at the place of "Stop" never '
+          'bring the time back to zero: after "Stop" that place holds nothing '
+          'that takes a touch or is heard, and "Reset" is drawn apart from '
+          'it, on the line under it', (tester) async {
+        final semantics = tester.ensureSemantics();
+        final texts = lookupAppLocalizations(locale);
+        final clock = _Clock();
+        await _open(tester, clock, locale: locale, textScale: scale);
+        await _touch(tester, const Key('freeTimerStart'));
+        clock.advance(const Duration(minutes: 2, seconds: 5));
+        await _frame(tester);
+        final stop = find.byKey(const Key('freeTimerStop'));
+        await tester.ensureVisible(stop);
+        await tester.pump();
+        final place = tester.getRect(stop);
+        // A double touch at the centre of "Stop", then one at each corner
+        // of where it was.
+        await tester.tapAt(place.center);
+        await tester.pump(const Duration(milliseconds: 80));
+        expect(find.byKey(const Key('freeTimerStop')), findsNothing);
+        for (final at in [
+          place.center,
+          place.topLeft + const Offset(2, 2),
+          place.topRight + const Offset(-2, 2),
+          place.bottomLeft + const Offset(2, -2),
+          place.bottomRight + const Offset(-2, -2),
+        ]) {
+          await tester.tapAt(at);
+          await tester.pump(const Duration(milliseconds: 80));
+          expect(
+            _shown(tester),
+            texts.reminderListTimerElapsed('2:05'),
+            reason: 'touched at $at',
+          );
+        }
+        await tester.pumpAndSettle();
+        expect(_shown(tester), texts.reminderListTimerElapsed('2:05'));
+        // The place of "Stop" holds nothing: same size, no button that
+        // takes a touch, nothing heard.
+        final empty = find.byKey(const Key('freeTimerStopPlace'));
+        expect(tester.getRect(empty), place);
+        for (final button in tester.widgetList<ButtonStyleButton>(
+          find.descendant(of: empty, matching: find.byType(ButtonStyleButton)),
+        )) {
+          expect(button.onPressed, isNull);
+        }
+        expect(find.text(texts.reminderListTimerStop), findsNothing);
+        expect(
+          find.bySemanticsLabel(texts.reminderListTimerStop),
+          findsNothing,
+        );
+        // "Reset" apart: on the line under the place, never over it.
+        final reset = tester.getRect(find.byKey(const Key('freeTimerReset')));
+        expect(reset.top, greaterThan(place.bottom));
+        expect(reset.overlaps(place), isFalse);
+        expect(reset.right, lessThanOrEqualTo(412));
+        // A touch on "Reset" itself sets it back to zero.
+        await _touch(tester, const Key('freeTimerReset'));
+        await tester.pumpAndSettle();
+        expect(_shown(tester), texts.reminderListTimerElapsed('0:00'));
+        // "Start" is back at the place of "Stop", wherever the list is
+        // scrolled: the same size, the same side.
+        final again = tester.getRect(find.byKey(const Key('freeTimerStart')));
+        expect(again.left, place.left);
+        expect(again.height, place.height);
+        semantics.dispose();
+      });
+    }
+  }
+
+  // Review of wave 2, task E, "Should" 2: the name says that no ticker runs,
+  // so the test counts the periodic timers that run, not the frames drawn
+  // (a paused binding draws no frame whatever a ticker does).
+  testWidgets('$field54 While the application is hidden or in the background, '
+      'or a page covers the timer, NO ticker runs (its periodic timer is '
+      'cancelled); back in front, one runs again; stopped, none', (
+    tester,
+  ) async {
+    final clock = _Clock();
+    await _open(tester, clock);
+    final created = <Timer>[];
+    await _counting(created, () async {
+      await _touch(tester, const Key('freeTimerStart'));
+      await _frame(tester);
+      expect(_running(created), 1, reason: 'running, in front');
+      for (final (state, ticking) in [
+        (AppLifecycleState.inactive, 1),
+        (AppLifecycleState.hidden, 0),
+        (AppLifecycleState.inactive, 1),
+        (AppLifecycleState.resumed, 1),
+        (AppLifecycleState.inactive, 1),
+        (AppLifecycleState.hidden, 0),
+        (AppLifecycleState.paused, 0),
+        (AppLifecycleState.hidden, 0),
+        (AppLifecycleState.inactive, 1),
+        (AppLifecycleState.resumed, 1),
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+        await tester.pump();
+        clock.advance(const Duration(seconds: 1));
+        await tester.pump(FreeTimer.redrawEvery * 3);
+        expect(_running(created), ticking, reason: state.name);
+      }
+      // A page over the screen of the list.
+      unawaited(
+        Navigator.of(tester.element(find.byType(FreeTimer))).push<void>(
+          MaterialPageRoute<void>(builder: (_) => const Text('Invented page')),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(_running(created), 0, reason: 'covered by a page');
+      Navigator.of(tester.element(find.text('Invented page'))).pop();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(_running(created), 1, reason: 'in front again');
+      await _touch(tester, const Key('freeTimerStop'));
+      expect(_running(created), 0, reason: 'stopped');
+    });
   });
 }

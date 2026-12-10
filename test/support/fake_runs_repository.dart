@@ -415,7 +415,8 @@ class FakeRunsRepository implements RunsRepository {
 
   /// Throws an [ArgumentError] for a negative [minutes], [minutes] with a
   /// [typedText], or a [typedText] not of the form of
-  /// [RunEntryHoursAndMinutes.typedOf]: programming errors (the contract of
+  /// [RunEntryHoursAndMinutes.typedOf] with minutes of 60 or more (decision
+  /// D93 (2)): programming errors (the contract of
   /// [RunsRepository.saveHoursAndMinutes]), before anything is recorded.
   @override
   Future<SaveOutcome> saveHoursAndMinutes(
@@ -427,9 +428,14 @@ class FakeRunsRepository implements RunsRepository {
     if (minutes != null && (minutes < 0 || typedText != null)) {
       throw ArgumentError.value(minutes, 'minutes');
     }
-    if (typedText != null &&
-        RunEntryHoursAndMinutes.typedOf(typedText) == null) {
-      throw ArgumentError.value(typedText, 'typedText');
+    if (typedText != null) {
+      // While it is not a duration yet, and only then (decision D93 (2)):
+      // the minutes as typed are a whole number of 60 or more.
+      final typed = RunEntryHoursAndMinutes.typedOf(typedText);
+      final m = typed == null ? null : int.tryParse(typed.$2);
+      if (m == null || m < RunEntryHoursAndMinutes.minutesPerHour) {
+        throw ArgumentError.value(typedText, 'typedText');
+      }
     }
     return _save(
       FakeRunWrite.saveHoursAndMinutes,

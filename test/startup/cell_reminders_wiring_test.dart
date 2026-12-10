@@ -41,6 +41,8 @@ import 'package:universal_ccr_checklist/data/settings/shell_settings.dart';
 import 'package:universal_ccr_checklist/l10n/app_localizations.dart';
 import 'package:universal_ccr_checklist/platform/notifications/fake_notifications.dart';
 import 'package:universal_ccr_checklist/platform/notifications/notifications.dart';
+import 'package:universal_ccr_checklist/reminders/cell_reminders.dart'
+    show CellReminderReport;
 import 'package:universal_ccr_checklist/rules/calendar.dart'
     show CalendarCount, addCount;
 import 'package:universal_ccr_checklist/rules/cell_age.dart';
@@ -632,6 +634,59 @@ void main() {
       expect(schedule, isNonNegative);
       expect(cancel, greaterThan(schedule));
       expect(w.phone.scheduled, isEmpty);
+    });
+  });
+
+  group('stop (decision D62 (g))', () {
+    test('stop() waits for the pass in progress: it ends only after that '
+        'pass has ended, with its report; and no pass starts after it, also '
+        'when the data changes', () async {
+      final hold = Completer<void>();
+      late RecordingNotifications recording;
+      final w = await _World.open(
+        through: (phone) => recording = RecordingNotifications(phone),
+      );
+      final today = _today(w.clock.now);
+      await w.unitWithCell(today);
+      var held = false;
+      recording.beforeCall = (call) async {
+        if (!held && call.startsWith('schedule ')) {
+          held = true;
+          await hold.future;
+        }
+      };
+      final reports = <CellReminderReport>[];
+      final listening = w.reminders.reports.listen(reports.add);
+      addTearDown(listening.cancel);
+      final pass = w.reminders.run(const Locale('en'));
+      while (!held) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      var stopped = false;
+      final stop = w.reminders.stop().then((_) => stopped = true);
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      // The pass is held at the phone: stop has not ended.
+      expect(stopped, isFalse);
+      expect(w.reminders.lastReport, isNull);
+      hold.complete();
+      await stop;
+      expect(stopped, isTrue);
+      // The pass had ended when stop ended: its report is the last one.
+      expect(w.reminders.lastReport, isNotNull);
+      expect(w.reminders.lastReport!.scheduled, greaterThanOrEqualTo(1));
+      await pass;
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(reports, hasLength(1));
+      // After stop, a write of the data brings no pass, and a run asks
+      // nothing of the phone.
+      final calls = recording.calls.length;
+      await w.unitWithCell(today);
+      await w.reminders.run(const Locale('en'));
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(reports, hasLength(1));
+      expect(recording.calls, hasLength(calls));
+      // Nothing started after it, so nothing failed.
+      expect(w.log.errors, isEmpty);
     });
   });
 

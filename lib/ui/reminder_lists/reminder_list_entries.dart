@@ -118,7 +118,9 @@ String _titleOf(
 /// name the completed list, its title as a heading and its rows as text,
 /// with no touch needed to read them (line 100: "divers are fully equipped
 /// and may not have their phone with them, and gloves can prevent the use
-/// of a touch screen."), then ONE timer ([FreeTimer]) under them. Nothing
+/// of a touch screen."), then ONE timer ([FreeTimer]) under them; above the
+/// first list, room and a line that set the lists apart from the closing
+/// lines (decision D93, G2 (3)). Nothing
 /// when no reminder list follows the list (the read says so: none after an
 /// abort, a cancel, or a run that is not completed), and nothing while they
 /// are read.
@@ -174,6 +176,15 @@ class _RemindersAfterCompletionState extends State<RemindersAfterCompletion> {
       key: const Key('remindersAfterCompletion'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // Room and a line above the first list, so that its title never
+        // reads as a third closing line (decision D93, G2 (3); review of
+        // wave 2, task E, "Should" 6). The closing lines stay first and as
+        // they are; with no reminder list nothing here is drawn.
+        const Padding(
+          key: Key('remindersAfterCompletionDivider'),
+          padding: EdgeInsets.only(top: 24, bottom: 8),
+          child: Divider(height: 1, thickness: 1),
+        ),
         // The screen after a completion already leaves its room on the
         // sides.
         for (final list in data) ReminderListContent(list: list, inset: 0),

@@ -246,6 +246,18 @@ void main() {
         reason: listKey,
       );
       expect(find.byKey(ValueKey('reminderList.$listKey')), findsOneWidget);
+      if (listKey == remFollowsNothing) {
+        // Its one section has a title that is not decided (rem.Q4): said
+        // so, never dropped (review of wave 2, task E, "Should" 3).
+        expect(
+          tester
+              .widget<Text>(
+                find.byKey(const ValueKey('reminderListSection.rem.S4')),
+              )
+              .data,
+          en.reminderListSectionNotDecided,
+        );
+      }
       await tester.pageBack();
       await settleOnData(tester, until: _noSpinner);
     }
@@ -459,6 +471,22 @@ void main() {
     );
     expect(find.byType(ReminderListContent), findsOneWidget);
     expect(_controls(tester, find.byType(ReminderListContent)), isEmpty);
+
+    // Decision D93, G2 (3) (review of wave 2, task E, "Should" 6): the
+    // title of the first list does not read as a third closing line: a
+    // line between them, and more room than the 16 dp of a heading.
+    final line = tester.getRect(
+      find.descendant(
+        of: find.byKey(const Key('remindersAfterCompletionDivider')),
+        matching: find.byType(Divider),
+      ),
+    );
+    final lastClosing = tester.getRect(find.text(en.closingKnowYourPo2));
+    final firstTitle = tester.getRect(find.text('Invented reminders after'));
+    expect(line.top, greaterThan(lastClosing.bottom));
+    expect(firstTitle.top, greaterThan(line.bottom));
+    expect(find.byType(Divider), findsOneWidget);
+    expect(firstTitle.top - lastClosing.bottom, greaterThanOrEqualTo(48));
   });
 
   // FIELD-52 (REQUIREMENTS.md, line 100: the sentence quoted in the name).
@@ -485,6 +513,10 @@ void main() {
     expect(find.text(en.closingNotCompleted), findsOneWidget);
     expect(find.byType(RemindersAfterCompletion), findsNothing);
     expect(find.byType(ReminderListContent), findsNothing);
+    expect(
+      find.byKey(const Key('remindersAfterCompletionDivider')),
+      findsNothing,
+    );
 
     final completed = await _on(
       tester,

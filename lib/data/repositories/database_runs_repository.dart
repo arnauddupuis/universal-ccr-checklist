@@ -424,12 +424,12 @@ class DatabaseRunsRepository implements RunsRepository {
     if (minutes != null && minutes < 0) {
       throw ArgumentError.value(minutes, 'minutes', 'is never negative');
     }
-    if (typedText != null &&
-        RunEntryHoursAndMinutes.typedOf(typedText) == null) {
+    if (typedText != null && !_ViewBuilder._isNotADurationYetText(typedText)) {
       throw ArgumentError.value(
         typedText,
         'typedText',
-        'is the hours as typed, a colon and the minutes as typed',
+        'is the hours as typed, a colon and the minutes as typed, while the '
+            'minutes are 60 or more',
       );
     }
     // Decision D91 (a): the whole number of minutes, at scale 0, no text;
@@ -1640,6 +1640,18 @@ final class _ViewBuilder {
         }
         return text == null ? const RunEntryEmpty() : RunEntryTyping(text);
     }
+  }
+
+  /// Whether [text] is what the field of a value in hours and minutes saves
+  /// while it is NOT A DURATION YET (decision D91 (b)): the form of
+  /// [RunEntryHoursAndMinutes.typedOf] whose minutes, as typed, are a whole
+  /// number of 60 or more. The field never saves another text ("1:30", "1:",
+  /// ":", "000:5": those minutes make a duration, saved as its number), so a
+  /// save of one is a programming error (decision D93 (2)).
+  static bool _isNotADurationYetText(String text) {
+    final typed = RunEntryHoursAndMinutes.typedOf(text);
+    final minutes = typed == null ? null : int.tryParse(typed.$2);
+    return minutes != null && minutes >= RunEntryHoursAndMinutes.minutesPerHour;
   }
 
   /// What a value in hours and minutes holds, read from its stored [number]
