@@ -33,7 +33,7 @@
 import 'dart:async';
 
 import 'package:flutter/rendering.dart'
-    show DebugSemanticsDumpOrder, SemanticsNode;
+    show DebugSemanticsDumpOrder, RenderParagraph, SemanticsNode;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:universal_ccr_checklist/data/repositories/runs_repository.dart';
@@ -42,6 +42,8 @@ import 'package:universal_ccr_checklist/navigation/route_arguments.dart';
 import 'package:universal_ccr_checklist/navigation/routes/run_routes.dart';
 import 'package:universal_ccr_checklist/rules/general_rules.dart';
 import 'package:universal_ccr_checklist/rules/redo_offer.dart';
+import 'package:universal_ccr_checklist/theme/app_theme.dart';
+import 'package:universal_ccr_checklist/theme/field_sizes.dart';
 import 'package:universal_ccr_checklist/ui/run/parts/timed_step_part.dart';
 import 'package:universal_ccr_checklist/ui/run/run_rows.dart' show RunRow;
 import 'package:universal_ccr_checklist/ui/run/run_screen.dart';
@@ -87,8 +89,14 @@ Finder _inRow(String key, Key widgetKey) =>
 /// (iii)).
 final Finder _band = find.byKey(const Key('runOfferBand'));
 
-/// [actual] is where [expected] was, to the pixel.
-void _samePlace(Rect actual, Rect expected, String what) {
+/// [actual] is where [expected] was, to the pixel; with [height], it has
+/// the same height too.
+void _samePlace(
+  Rect actual,
+  Rect expected,
+  String what, {
+  bool height = false,
+}) {
   expect(
     actual.top,
     moreOrLessEquals(expected.top, epsilon: 0.01),
@@ -99,6 +107,13 @@ void _samePlace(Rect actual, Rect expected, String what) {
     moreOrLessEquals(expected.left, epsilon: 0.01),
     reason: '$what: $actual, was $expected',
   );
+  if (height) {
+    expect(
+      actual.height,
+      moreOrLessEquals(expected.height, epsilon: 0.01),
+      reason: '$what: $actual, was $expected',
+    );
+  }
 }
 
 /// What the list shows: the list, above the navigation bar.
@@ -211,6 +226,64 @@ class _Harness {
     await tester.pumpAndSettle();
     expect(find.byType(RunScreen), findsNothing);
   }
+}
+
+/// The first field of the list: the first field of the header.
+final Finder _firstField = find
+    .descendant(of: _list, matching: find.byType(TextField))
+    .first;
+
+/// The scroll position of the list.
+ScrollPosition _position(WidgetTester tester) => tester
+    .state<ScrollableState>(
+      find.descendant(of: _list, matching: find.byType(Scrollable)).first,
+    )
+    .position;
+
+/// The height of the band a box gone left at the top of the list, 0 when
+/// there is none.
+double _bandHeight(WidgetTester tester) =>
+    _band.evaluate().isEmpty ? 0 : tester.getSize(_band).height;
+
+/// Where each row of the list that is (even in part) in what the list
+/// shows is drawn, by its key.
+Map<String, Rect> _rowsShown(WidgetTester tester) {
+  final shown = _shown(tester);
+  final out = <String, Rect>{};
+  for (final element in find.byType(RunRow).evaluate()) {
+    final row = element.widget as RunRow;
+    final rect = tester.getRect(_row(row.row.key));
+    if (rect.overlaps(shown)) out[row.row.key] = rect;
+  }
+  return out;
+}
+
+/// Each row of [before] is at the same place now, with the same height, to
+/// the pixel.
+void _rowsStayed(WidgetTester tester, Map<String, Rect> before, String when) {
+  expect(before, isNotEmpty);
+  for (final MapEntry(:key, value: rect) in before.entries) {
+    _samePlace(tester.getRect(_row(key)), rect, '$when: $key', height: true);
+  }
+}
+
+/// Scrolls the list down to the first field of the worksheet of R42, far
+/// down the list.
+Future<void> _scrollFarDown(WidgetTester tester) async {
+  final sheet = find.byKey(
+    const ValueKey('worksheet:sidewinder.R42:sidewinder.W1'),
+  );
+  final field = find
+      .descendant(of: sheet, matching: find.byType(TextField))
+      .first;
+  await tester.scrollUntilVisible(
+    field,
+    300,
+    scrollable: find
+        .descendant(of: _list, matching: find.byType(Scrollable))
+        .first,
+  );
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -597,13 +670,18 @@ void main() {
       await tester.pumpAndSettle();
       expect(runs.calls, isNotEmpty);
       expect(_box, findsOneWidget);
-      _samePlace(tester.getRect(field), before, 'the field typed in');
+      _samePlace(
+        tester.getRect(field),
+        before,
+        'the field typed in',
+        height: true,
+      );
       FocusManager.instance.primaryFocus!.unfocus();
       await _focusApplied(tester);
       expect(_box, findsNothing);
-      _samePlace(tester.getRect(field), before, 'the field left');
+      _samePlace(tester.getRect(field), before, 'the field left', height: true);
       await tester.pumpAndSettle();
-      _samePlace(tester.getRect(field), before, 'the field left');
+      _samePlace(tester.getRect(field), before, 'the field left', height: true);
     });
   }
 
@@ -726,4 +804,295 @@ void main() {
     expect(find.bySemanticsLabel(_sentence(en)), findsOneWidget);
     semantics.dispose();
   });
+
+  /// Where the first field of the header is drawn on the screen of the run
+  /// opened one second under the delay (no offer made), at the top of the
+  /// list; the screen is then left.
+  Future<Rect> placeWithNoOffer(_Harness h) async {
+    clock = view.head.lastChangedAt.add(delay - const Duration(seconds: 1));
+    await h.open();
+    expect(_box, findsNothing);
+    expect(_position(h.tester).pixels, 0);
+    final at = h.tester.getRect(_firstField);
+    await h.leave();
+    return at;
+  }
+
+  for (final scale in const [1.0, 2.0]) {
+    final pct = (scale * 100).round();
+
+    testWidgets('decision D88 (b), text at $pct%: "Not now" with the list at '
+        'its top: no empty band is left; the rows move up into the room of '
+        'the box, the first field of the header right under the progress, '
+        'where it is when no offer is made, to the pixel; nothing is saved', (
+      tester,
+    ) async {
+      _textAt(tester, scale);
+      final h = await start(tester);
+      final noOffer = await placeWithNoOffer(h);
+      clock = view.head.lastChangedAt.add(delay);
+      await h.open();
+      expect(_box, findsOneWidget);
+      expect(_position(tester).pixels, 0, reason: 'the list at its top');
+      expect(
+        tester.getRect(_firstField).top,
+        greaterThan(noOffer.top),
+        reason: 'the box pushes the list down',
+      );
+      await tester.tap(_notNow);
+      await tester.pump();
+      expect(_box, findsNothing);
+      expect(_bandHeight(tester), 0, reason: 'no band after "Not now"');
+      _samePlace(
+        tester.getRect(_firstField),
+        noOffer,
+        'the first field, in the frame the box goes',
+        height: true,
+      );
+      await tester.pumpAndSettle();
+      expect(_bandHeight(tester), 0, reason: 'no band after "Not now"');
+      _samePlace(
+        tester.getRect(_firstField),
+        noOffer,
+        'the first field',
+        height: true,
+      );
+      expect(_position(tester).pixels, 0);
+      expect(runs.calls, isEmpty);
+    });
+
+    testWidgets('decision D88 (b), text at $pct%: "Not now" with the list '
+        'scrolled far down: every row on the screen stays at the same place, '
+        'to the pixel (the place is kept by scrolling), and no band is left '
+        'at the top of the list', (tester) async {
+      _textAt(tester, scale);
+      final h = await start(tester);
+      final noOffer = await placeWithNoOffer(h);
+      clock = view.head.lastChangedAt.add(delay);
+      await h.open();
+      expect(_box, findsOneWidget);
+      await _scrollFarDown(tester);
+      expect(_box, findsOneWidget);
+      expect(
+        _position(tester).pixels,
+        greaterThan(tester.getSize(_box).height),
+        reason: 'the list can scroll back by the height of the box',
+      );
+      final before = _rowsShown(tester);
+      await tester.tap(_notNow);
+      await tester.pump();
+      expect(_box, findsNothing);
+      _rowsStayed(tester, before, 'in the frame the box goes');
+      await tester.pumpAndSettle();
+      _rowsStayed(tester, before, 'after the frames');
+      expect(_bandHeight(tester), 0);
+      // Back at the top of the list: nothing left above the first field.
+      _position(tester).jumpTo(0);
+      await tester.pumpAndSettle();
+      _samePlace(
+        tester.getRect(_firstField),
+        noOffer,
+        'the first field, the list at its top',
+        height: true,
+      );
+      expect(runs.calls, isEmpty);
+    });
+
+    testWidgets('decision D88 (b), text at $pct%: "Go to the positive check" '
+        'from the top of the list: no band is left, the row of the positive '
+        'check is brought into view; back at the top, the first field is '
+        'where it is when no offer is made', (tester) async {
+      _textAt(tester, scale);
+      final h = await start(tester);
+      final noOffer = await placeWithNoOffer(h);
+      clock = view.head.lastChangedAt.add(delay);
+      await h.open();
+      expect(_box, findsOneWidget);
+      expect(_position(tester).pixels, 0, reason: 'the list at its top');
+      await tester.tap(_go);
+      await tester.pumpAndSettle();
+      expect(_box, findsNothing);
+      expect(_bandHeight(tester), 0, reason: 'no band after "Go"');
+      _rowBroughtIntoView(tester, _r37, const Key('timerStart'));
+      _position(tester).jumpTo(0);
+      await tester.pumpAndSettle();
+      _samePlace(
+        tester.getRect(_firstField),
+        noOffer,
+        'the first field, the list at its top',
+        height: true,
+      );
+      expect(runs.calls, isEmpty);
+    });
+
+    testWidgets('text at $pct%: the application brought back to the front '
+        'with the box shown, after a change made since (the run read again '
+        'with a last change at the instant of the clock): the box goes, and '
+        'every row on the screen far down the list stays at the same place, '
+        'to the pixel (docs/step-7/reviews/m5/wave-1b-correction-review-b.md, '
+        '"Should be corrected" 1)', (tester) async {
+      _textAt(tester, scale);
+      final h = await start(tester);
+      clock = view.head.lastChangedAt.add(delay);
+      await h.open();
+      expect(_box, findsOneWidget);
+      await _scrollFarDown(tester);
+      // A change made since the opening: the run read again.
+      runs.runs[fixtureRunId] = RunOpened(
+        changedAt(runs.runs[fixtureRunId]!, clock),
+      );
+      runs.emit(DataChange(const {DataArea.runs}));
+      await _readAgain(tester);
+      expect(_box, findsOneWidget, reason: 'a read alone asks nothing');
+      final before = _rowsShown(tester);
+      await goAway(tester);
+      await comeBack(tester);
+      expect(_box, findsNothing);
+      _rowsStayed(tester, before, 'in the frame the box goes');
+      await tester.pumpAndSettle();
+      _rowsStayed(tester, before, 'after the frames');
+    });
+  }
+
+  testWidgets('a value typed with the box shown, the application left with '
+      'the field still focused and brought back after the delay: the new box '
+      'does not go when that field loses the focus, it waits for its answer '
+      '(docs/step-7/reviews/m5/wave-1b-correction-review-b.md, "Should be '
+      'corrected" 5)', (tester) async {
+    final h = await start(tester);
+    clock = view.head.lastChangedAt.add(delay);
+    await h.open();
+    expect(_box, findsOneWidget);
+    await tester.tap(_firstField);
+    await tester.pumpAndSettle();
+    await tester.enterText(_firstField, 'Invented A');
+    await tester.pump();
+    expect(_box, findsOneWidget, reason: 'the field has the focus');
+    await goAway(tester);
+    clock = view.head.lastChangedAt.add(delay * 3);
+    await comeBack(tester);
+    await tester.pump();
+    expect(_box, findsOneWidget, reason: 'the new offer');
+    final editable = tester.widget<EditableText>(
+      find.descendant(of: _firstField, matching: find.byType(EditableText)),
+    );
+    expect(
+      editable.focusNode.hasFocus,
+      isTrue,
+      reason: 'the field still has the focus',
+    );
+    editable.focusNode.unfocus();
+    await _focusApplied(tester);
+    await tester.pumpAndSettle();
+    expect(_box, findsOneWidget, reason: 'not answered yet');
+    await tester.tap(_notNow);
+    await tester.pumpAndSettle();
+    expect(_box, findsNothing);
+  });
+
+  /// The four themes of the application, as the phone picks them.
+  final themes = {
+    'light': (Brightness.light, false, AppThemes.light),
+    'dark': (Brightness.dark, false, AppThemes.dark),
+    'light high contrast': (
+      Brightness.light,
+      true,
+      AppThemes.lightHighContrast,
+    ),
+    'dark high contrast': (Brightness.dark, true, AppThemes.darkHighContrast),
+  };
+  for (final scale in const [1.0, 2.0]) {
+    final pct = (scale * 100).round();
+    for (final MapEntry(key: name, value: (brightness, highContrast, data))
+        in themes.entries) {
+      testWidgets('decision D88 (b), text at $pct%, the $name theme: the two '
+          'buttons of the box are drawn as the two actions of the notice of '
+          'a unit (text buttons of the theme, no filled or tonal button), '
+          'each whole in the box and on the screen, side by side or one '
+          'under the other; PLAT-08, "It must be readable in sunlight": every '
+          'text of the box holds 7:1; PLAT-09, "usable with wet hands (large '
+          'touch targets)": each button is the touch target of the run screen '
+          'at least', (tester) async {
+        _textAt(tester, scale);
+        tester.platformDispatcher.platformBrightnessTestValue = brightness;
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            FakeAccessibilityFeatures(highContrast: highContrast);
+        addTearDown(() {
+          tester.platformDispatcher
+            ..clearPlatformBrightnessTestValue()
+            ..clearAccessibilityFeaturesTestValue();
+        });
+        final h = await start(tester);
+        clock = view.head.lastChangedAt.add(delay);
+        await h.open();
+        expect(_box, findsOneWidget);
+        final theme = Theme.of(tester.element(_box));
+        expect(theme.colorScheme, data.colorScheme, reason: name);
+        // The look of the actions of an information box.
+        expect(
+          find.descendant(of: _box, matching: find.byType(TextButton)),
+          findsNWidgets(2),
+        );
+        expect(
+          find.descendant(
+            of: _box,
+            matching: find.byWidgetPredicate(
+              (w) =>
+                  w is FilledButton ||
+                  w is ElevatedButton ||
+                  w is OutlinedButton,
+            ),
+          ),
+          findsNothing,
+        );
+        Color colourOf(Finder button) => tester
+            .renderObject<RenderParagraph>(
+              find.descendant(of: button, matching: find.byType(RichText)),
+            )
+            .text
+            .style!
+            .color!;
+        expect(colourOf(_go), colourOf(_notNow), reason: 'one look');
+        // Each whole, in the box and on the screen.
+        final box = tester.getRect(_box);
+        final screen = Rect.fromLTWH(0, 0, _phone.width, _phone.height - _bar);
+        final target = theme.extension<FieldSizes>()!.runScreenTouchTarget;
+        final go = tester.getRect(_go);
+        final notNow = tester.getRect(_notNow);
+        for (final (what, rect) in [('Go', go), ('Not now', notNow)]) {
+          _inside(rect, box, '$what: $rect in the box $box');
+          expect(rect.left, greaterThanOrEqualTo(box.left - 0.01));
+          expect(rect.right, lessThanOrEqualTo(box.right + 0.01));
+          _inside(rect, screen, '$what: $rect on the screen');
+          expect(rect.width, greaterThanOrEqualTo(target), reason: what);
+          expect(rect.height, greaterThanOrEqualTo(target), reason: what);
+          final label = find.descendant(
+            of: what == 'Go' ? _go : _notNow,
+            matching: find.byType(RichText),
+          );
+          expect(
+            tester.renderObject<RenderParagraph>(label).didExceedMaxLines,
+            isFalse,
+            reason: '$what: its words whole',
+          );
+        }
+        expect(go.overlaps(notNow), isFalse);
+        expect(
+          go.right <= notNow.left + 0.01 || go.bottom <= notNow.top + 0.01,
+          isTrue,
+          reason: 'side by side, or one under the other: $go, $notNow',
+        );
+        expect(tester.takeException(), isNull);
+        await expectLater(
+          tester,
+          meetsGuideline(
+            CustomMinimumContrastGuideline(
+              finder: find.descendant(of: _box, matching: find.byType(Text)),
+              minimumRatio: 7,
+            ),
+          ),
+        );
+      });
+    }
+  }
 }

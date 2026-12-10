@@ -75,7 +75,9 @@ import 'run_write_queue.dart';
 ///   started), and, for what the diver types in a field of the run, when
 ///   that field loses the focus, so that nothing moves under the fingers of
 ///   a diver who types (decision D87 (1)). Whatever makes it go, what is on
-///   the screen stays where it is ([_dropOffer]). Neither it nor its
+///   the screen stays where it is ([_dropOffer]), but at the top of the
+///   list after one of its own buttons: there the rows move up into its
+///   room, with no empty band left (decision D88 (b)). Neither it nor its
 ///   buttons change anything.
 /// - ONE screen per run: [ShownRunScreens] lets `RunRoutes.openRun` bring
 ///   this screen back on top, with the row asked in view, in place of a
@@ -336,11 +338,20 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
   /// screen of the run is opened again), a change made in the checklist, a
   /// return to the front that makes no offer, the run closed. What is on
   /// the screen stays where it is ([_keepPlaceWithoutTheOffer], measured
-  /// before the frame that draws the screen without the box).
+  /// before the frame that draws the screen without the box). When it goes
+  /// by one of its own two buttons ([answered]), the diver touched the box,
+  /// not a row: no empty band is left at the top of the list
+  /// ([_giveBackTheRoomOfTheOffer]; decision D88 (b)).
   void _dropOffer({bool answered = false}) {
     _typedIn = null;
     if (!mounted) return;
-    if (_redo != null) _keepPlaceWithoutTheOffer();
+    if (_redo != null) {
+      if (answered) {
+        _giveBackTheRoomOfTheOffer();
+      } else {
+        _keepPlaceWithoutTheOffer();
+      }
+    }
     setState(() {
       _redo = null;
       if (answered) _redoAnswered = true;
@@ -370,6 +381,26 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
     if (position.pixels != position.minScrollExtent) {
       _scroll.jumpTo(position.minScrollExtent);
     }
+  }
+
+  /// The box of the offer is about to go by one of its own buttons ("Not
+  /// now", "Go to the positive check"): the list is scrolled back by the
+  /// height of the box, and of a band left by an earlier box ([_band]), so
+  /// that what is under the box stays where it is, as far as the list can
+  /// scroll back; what it cannot give back is NOT kept as a band: the list
+  /// is then at its top, its first row right under the progress, as when
+  /// no offer was made (decision D88 (b): an empty band there reads as a
+  /// broken screen, and the diver's finger was on the box, not on a row).
+  void _giveBackTheRoomOfTheOffer() {
+    final height = _redoBox.currentContext?.size?.height;
+    if (height == null || !_scroll.hasClients) return;
+    final position = _scroll.position;
+    final back = position.pixels - height - _band;
+    _band = 0;
+    final to = back >= position.minScrollExtent
+        ? back
+        : position.minScrollExtent;
+    if (to != position.pixels) _scroll.jumpTo(to);
   }
 
   /// A scroll of the list ended: the band left by a box of the offer
@@ -619,6 +650,10 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
               if (_redo != null) _dropOffer();
             } else {
               setState(() {
+                // A new offer: a change typed under the box before is no
+                // answer to it (docs/step-7/reviews/m5/
+                // wave-1b-correction-review-b.md, "Should be corrected" 5).
+                _typedIn = null;
                 _redo = offer;
                 _redoTimers = _timerStarts(view);
               });
