@@ -31,7 +31,9 @@ import 'package:universal_ccr_checklist/rules/cell_age.dart';
 import 'package:universal_ccr_checklist/rules/computed.dart';
 import 'package:universal_ccr_checklist/rules/durations.dart';
 import 'package:universal_ccr_checklist/rules/judge_run.dart';
+import 'package:universal_ccr_checklist/rules/general_rules.dart';
 import 'package:universal_ccr_checklist/rules/judgement.dart';
+import 'package:universal_ccr_checklist/rules/redo_offer.dart';
 import 'package:universal_ccr_checklist/rules/run_input.dart';
 
 import 'support/shipped.dart';
@@ -39,10 +41,7 @@ import 'support/trial.dart';
 
 /// The general rules that no function of lib/rules reads, each with the
 /// milestone that does.
-const _readByNoRule = {
-  'cell-types.GR3':
-      'the delay before the offer to redo the positive check: milestone M7',
-};
+const _readByNoRule = <String, String>{};
 
 /// One unit of the last decimal place of [n]: the fixed step of a change.
 ExactDecimal _step(ExactDecimal n) =>
@@ -890,6 +889,57 @@ void main() {
     return judgeRun(inputWith(r, t, f)).warnings;
   }
 
+  /// The delay of the offer to redo the positive check, one step of its
+  /// last decimal place more and less: the offer moves with it. The run is
+  /// INVENTED: one row of the positive check, changed last at an invented
+  /// instant.
+  void probeRedoOfferDelay(GeneralRule rule) {
+    final value = rule.value.valueOrNull! as NumberRuleValue;
+    final changedAt = DateTime.utc(2026, 2, 3, 4, 5, 6);
+    const tick = Duration(microseconds: 1);
+    Duration lengthOf(CellTypesFile f) =>
+        (readRedoOfferDelay(f) as RuleUsable<RedoDelay>).value.length;
+    bool offered(CellTypesFile f, Duration since) =>
+        redoOfferAt(
+          inProgress: true,
+          lastChangedAt: changedAt,
+          checks: [
+            PositiveCheckRow(
+              stepKey: 'trial.R11',
+              delay: readRedoOfferDelay(f),
+            ),
+          ],
+          now: changedAt.add(since),
+        ) !=
+        null;
+    final shipped = lengthOf(file);
+    expect(offered(file, shipped), isTrue);
+    expect(offered(file, shipped - tick), isFalse);
+    for (final number in [
+      value.number + _step(value.number),
+      value.number - _step(value.number),
+    ]) {
+      final f = _copy(
+        file,
+        rules: [
+          for (final g in file.generalRules)
+            g.id == rule.id
+                ? _withRule(
+                    g,
+                    value: Known(NumberRuleValue(number, value.unit)),
+                  )
+                : g,
+        ],
+      );
+      final changed = lengthOf(f);
+      expect(changed, isNot(shipped), reason: '$number');
+      expect(offered(f, changed), isTrue, reason: '$number');
+      expect(offered(f, changed - tick), isFalse, reason: '$number');
+      // At the old delay, the offer follows the new one.
+      expect(offered(f, shipped), changed < shipped, reason: '$number');
+    }
+  }
+
   group('each general rule of the shipped file', () {
     for (final rule in file.generalRules) {
       test('${rule.id}: the judgement moves with it', () {
@@ -930,6 +980,10 @@ void main() {
         }
         if (rule.defaultFor != null) return probeDefaultDuration(rule);
         switch (rule.id) {
+          case 'cell-types.GR3':
+            // The delay of the offer to redo the positive check (wave 1,
+            // task B, decision D86 (b): lib/rules/redo_offer.dart).
+            probeRedoOfferDelay(rule);
           case 'cell-types.GR4':
             probeNearingCount(rule);
           case 'cell-types.GR5':

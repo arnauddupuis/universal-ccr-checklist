@@ -9,6 +9,7 @@ import '../../core/time/clock.dart';
 import '../../data/repositories/runs_repository.dart';
 import '../../l10n/app_localizations.dart';
 import '../../platform/screen_awake/screen_awake.dart';
+import '../../rules/redo_offer.dart' show RedoOffer, redoOfferAt;
 import '../common/decimal_mark.dart';
 import '../common/localized_text.dart';
 import '../common/reading_body.dart';
@@ -18,6 +19,7 @@ import '../common/timer_alerts.dart';
 import '../run_closing/complete_button.dart';
 import '../run_closing/run_closing_menu.dart';
 import 'parts/part_texts.dart' show durationWords;
+import 'redo_offer_box.dart';
 import 'run_fields.dart';
 import 'run_join.dart';
 import 'run_places.dart';
@@ -61,6 +63,20 @@ import 'run_write_queue.dart';
 ///   top and taken off is not a return, and settles nothing. Before a
 ///   closing, the writes end and the timers still running are stopped
 ///   ([RunTimersJoin.beforeClosing]).
+/// - The offer to redo the positive check (decision D86 (b); REQUIREMENTS.md,
+///   line 169): when the screen opens on a run in progress, and when the
+///   application comes back to the front with it shown, the rule
+///   (`redoOfferAt`) is asked with the clock of the timers ([now]), never
+///   while the screen simply stays open; an offer made is ONE box above the
+///   list ([RedoOfferBox]), in view whatever the row the run reopens at. It
+///   goes at "Not now" and at "Go to the positive check" (which brings the
+///   row into view) until the screen of the run is opened again, and when a
+///   change is made in the checklist: at once for a touch (a tick, a timer
+///   started), and, for what the diver types in a field of the run, when
+///   that field loses the focus, so that nothing moves under the fingers of
+///   a diver who types (decision D87 (1)). Whatever makes it go, what is on
+///   the screen stays where it is ([_dropOffer]). Neither it nor its
+///   buttons change anything.
 /// - ONE screen per run: [ShownRunScreens] lets `RunRoutes.openRun` bring
 ///   this screen back on top, with the row asked in view, in place of a
 ///   second screen with a second queue (decision D65 (d)).
@@ -192,6 +208,42 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
   /// them again.
   bool _away = false;
 
+  /// The offer to redo the positive check that is shown, or null.
+  RedoOffer? _redo;
+
+  /// When an offer is shown: the start of each timer in the view it was
+  /// made on. A view whose timers started at other instants holds a timer
+  /// started since: a change made in the checklist (a timer is saved by
+  /// its part, not through [_changed]). A timer written at its end keeps
+  /// its start, and is no change of the diver.
+  Map<String, DateTime?> _redoTimers = const {};
+
+  /// Whether the rule was asked on the first read of the run.
+  bool _redoAsked = false;
+
+  /// Whether the diver answered the offer ("Not now", or "Go to the
+  /// positive check"): no offer until the screen of the run is opened
+  /// again.
+  bool _redoAnswered = false;
+
+  /// The field of the run in which the diver typed a change while the offer
+  /// was shown: the offer goes when that field loses the focus (decision
+  /// D87 (1) (ii)); null when no change waits.
+  FocusNode? _typedIn;
+
+  /// The pointers on the screen of the run, and those just lifted (until
+  /// the end of the events of their lift): a change made while one is
+  /// there was made by a touch (a tick, a button), not by typing.
+  final Set<int> _touches = {};
+
+  /// The part of the height of a box of the offer gone that the list could
+  /// not give back by scrolling (the list was too near its top): an empty
+  /// band at the top of the list, so that nothing on the screen moved
+  /// (decision D87 (1) (iii)). It is taken back as the scrolls of the diver
+  /// end, by what they scrolled and never more, so that nothing moves then
+  /// either ([_takeBackTheBand]).
+  double _band = 0;
+
   @override
   void initState() {
     super.initState();
@@ -212,6 +264,7 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
       now: widget.now,
     );
     WidgetsBinding.instance.addObserver(this);
+    FocusManager.instance.addListener(_focusMoved);
     unawaited(_model.start());
     unawaited(_readPlace());
   }
@@ -230,6 +283,18 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
     _applyAwake();
     switch (_model.state) {
       case ScreenReady(data: RunOpened(:final view)):
+        if (!_redoAsked) {
+          // The opening: asked BEFORE the timers are settled, on the run as
+          // it was left.
+          _redoAsked = true;
+          _redo = _offerOn(view);
+          _redoTimers = _timerStarts(view);
+        } else if (_redo != null &&
+            (view.head.state != RunState.inProgress ||
+                !_sameStarts(_timerStarts(view), _redoTimers))) {
+          // A timer started (a touch), or the run closed: at once.
+          _dropOffer();
+        }
         if (!_settledOnOpen) {
           _settledOnOpen = true;
           unawaited(_settle(view));
@@ -241,6 +306,120 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
       case _:
     }
     if (_closed(_model.state)) _forgetPlace();
+  }
+
+  /// The rule of the offer to redo the positive check asked on [view], at
+  /// the instant of the clock of the timers (decision D86 (b)): at the
+  /// opening and at each return of the application to the front, never
+  /// otherwise. No offer once the diver answered one on this screen.
+  RedoOffer? _offerOn(RunView view) => _redoAnswered
+      ? null
+      : redoOfferAt(
+          inProgress: view.head.state == RunState.inProgress,
+          lastChangedAt: view.head.lastChangedAt,
+          checks: view.positiveChecks,
+          now: widget.now(),
+        );
+
+  /// The start of each timer of [view], by step.
+  static Map<String, DateTime?> _timerStarts(RunView view) => {
+    for (final timer in view.stepTimers)
+      timer.stepKey: timer.record.startedAt?.toUtc(),
+  };
+
+  static bool _sameStarts(Map<String, DateTime?> a, Map<String, DateTime?> b) =>
+      a.length == b.length &&
+      a.entries.every((e) => b.containsKey(e.key) && b[e.key] == e.value);
+
+  /// THE ONE WAY the box of the offer goes, whatever makes it go: "Not
+  /// now" and "Go to the positive check" ([answered]: no offer until the
+  /// screen of the run is opened again), a change made in the checklist, a
+  /// return to the front that makes no offer, the run closed. What is on
+  /// the screen stays where it is ([_keepPlaceWithoutTheOffer], measured
+  /// before the frame that draws the screen without the box).
+  void _dropOffer({bool answered = false}) {
+    _typedIn = null;
+    if (!mounted) return;
+    if (_redo != null) _keepPlaceWithoutTheOffer();
+    setState(() {
+      _redo = null;
+      if (answered) _redoAnswered = true;
+    });
+  }
+
+  /// The box of the offer, to measure it before it goes.
+  final GlobalKey _redoBox = GlobalKey(debugLabel: 'redoOffer');
+
+  /// The box of the offer is about to go, and the list to grow upwards by
+  /// its height ([_redoBox], as the last frame laid it out): in the same
+  /// frame, the list is scrolled back by that height, so that what the
+  /// diver looks at (the row he touched, the field he typed in) stays where
+  /// it is on the screen. Near the top of the list, the list cannot scroll
+  /// back that far: what it cannot give back becomes an empty band at its
+  /// top ([_band]), so that nothing moves there either.
+  void _keepPlaceWithoutTheOffer() {
+    final height = _redoBox.currentContext?.size?.height;
+    if (height == null || !_scroll.hasClients) return;
+    final position = _scroll.position;
+    final back = position.pixels - height;
+    if (back >= position.minScrollExtent) {
+      _scroll.jumpTo(back);
+      return;
+    }
+    _band += position.minScrollExtent - back;
+    if (position.pixels != position.minScrollExtent) {
+      _scroll.jumpTo(position.minScrollExtent);
+    }
+  }
+
+  /// A scroll of the list ended: the band left by a box of the offer
+  /// ([_band]) is taken back by what the list is scrolled down, never more,
+  /// and the list scrolled back by as much in the same frame, so that
+  /// nothing on the screen moves; once the list was scrolled down by the
+  /// whole band, the band is gone. After the frame, and only when the list
+  /// is still: a scroll of the diver is never interrupted.
+  void _takeBackTheBand() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _band <= 0 || !_scroll.hasClients) return;
+      final position = _scroll.position;
+      if (position.isScrollingNotifier.value) return;
+      final below = position.pixels - position.minScrollExtent;
+      final taken = below < _band ? below : _band;
+      if (taken <= 0) return;
+      _scroll.jumpTo(position.pixels - taken);
+      setState(() => _band -= taken);
+    });
+    WidgetsBinding.instance.scheduleFrame();
+  }
+
+  /// The field of the run that has the focus, or null.
+  FocusNode? _fieldWithFocus() {
+    final focused = FocusManager.instance.primaryFocus;
+    final context = focused?.context;
+    if (focused == null || context == null || !context.mounted) return null;
+    final inThisScreen =
+        context.findAncestorStateOfType<_RunScreenState>() == this;
+    final takesText =
+        context.findAncestorStateOfType<EditableTextState>() != null;
+    return inThisScreen && takesText ? focused : null;
+  }
+
+  /// The focus moved: the field in which a change was typed while the offer
+  /// was shown lost it, and the offer goes ([_typedIn]).
+  void _focusMoved() {
+    final field = _typedIn;
+    if (field == null || field.hasFocus) return;
+    _dropOffer();
+  }
+
+  /// "Go to the positive check": the offer goes until the screen is opened
+  /// again, and the row [stepKey] is brought into view as the final
+  /// confirmation brings a row ([_bringIntoView]): the whole row when the
+  /// list shows it whole, else its top at the top of the list. Nothing is
+  /// saved.
+  void _redoGo(String stepKey) {
+    _dropOffer(answered: true);
+    _bringIntoView(stepKey);
   }
 
   /// Whether [state] shows the run closed (completed or aborted).
@@ -431,6 +610,21 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
       case AppLifecycleState.resumed when _away:
         // The return of the application to the front: once per return.
         _away = false;
+        // The offer to redo the positive check is asked again, on the run
+        // as the screen shows it, before its timers are settled.
+        if (_redoAsked) {
+          if (_model.state case ScreenReady(data: RunOpened(:final view))) {
+            final offer = _offerOn(view);
+            if (offer == null) {
+              if (_redo != null) _dropOffer();
+            } else {
+              setState(() {
+                _redo = offer;
+                _redoTimers = _timerStarts(view);
+              });
+            }
+          }
+        }
         if (_settledOnOpen) unawaited(_settleAgain());
       case AppLifecycleState.resumed || AppLifecycleState.inactive:
     }
@@ -458,7 +652,29 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
     unawaited(wanted ? widget.awake.keepOn() : widget.awake.release());
   }
 
-  void _changed(String rowKey) => unawaited(_places.keep(widget.runId, rowKey));
+  /// The diver changed the row [rowKey]: it is where the run was left, and
+  /// a box of the offer goes (a change made in the checklist): at once
+  /// for a touch (a tick, a button), and when the field loses the focus
+  /// for what is typed in a field of the run, so that nothing moves while
+  /// the diver types (decision D87 (1) (ii)).
+  void _changed(String rowKey) {
+    if (_redo != null) {
+      final field = _touches.isEmpty ? _fieldWithFocus() : null;
+      if (field == null) {
+        _dropOffer();
+      } else {
+        _typedIn = field;
+      }
+    }
+    unawaited(_places.keep(widget.runId, rowKey));
+  }
+
+  void _pointerDown(PointerDownEvent event) => _touches.add(event.pointer);
+
+  /// A pointer lifted: still a touch for the events of its lift (the tap
+  /// that it ends), then no longer.
+  void _pointerUp(PointerEvent event) =>
+      scheduleMicrotask(() => _touches.remove(event.pointer));
 
   @override
   void dispose() {
@@ -467,6 +683,7 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
       unawaited(_forgetPlaceIfClosed(widget.runs, _places, widget.runId));
     }
     WidgetsBinding.instance.removeObserver(this);
+    FocusManager.instance.removeListener(_focusMoved);
     if (_keptOn) unawaited(widget.awake.release());
     _model
       ..removeListener(_modelChanged)
@@ -619,6 +836,10 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // What a box of the offer gone left and the list could not give
+          // back by scrolling ([_keepPlaceWithoutTheOffer]).
+          if (_band > 0)
+            SizedBox(key: const Key('runOfferBand'), height: _band),
           if (!inProgress)
             Text(
               view.head.state == RunState.completed
@@ -671,18 +892,52 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
         ],
       ),
     );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 8, 0),
-          child: Align(
-            alignment: AlignmentDirectional.centerEnd,
-            child: RunProgress(view: view),
-          ),
+    final redo = inProgress ? _redo : null;
+    return Listener(
+      onPointerDown: _pointerDown,
+      onPointerUp: _pointerUp,
+      onPointerCancel: _pointerUp,
+      child: LayoutBuilder(
+        builder: (context, constraints) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 8, 0),
+              child: Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: RunProgress(view: view),
+              ),
+            ),
+            // Above the list, not in it: in view whatever the row the run
+            // reopens at (it reopens where it was left, line 169). At most
+            // two thirds of the height, so that the list keeps a third; at
+            // the largest text sizes (200% on a phone 412 dp wide) its
+            // sentence scrolls inside it, with its scroll bar shown, and its
+            // two buttons stay whole in view.
+            if (redo != null)
+              ConstrainedBox(
+                key: _redoBox,
+                constraints: BoxConstraints(
+                  maxHeight: constraints.maxHeight * 2 / 3,
+                ),
+                child: RedoOfferBox(
+                  offer: redo,
+                  onGo: () => _redoGo(redo.stepKey),
+                  onNotNow: () => _dropOffer(answered: true),
+                ),
+              ),
+            Expanded(
+              child: NotificationListener<ScrollEndNotification>(
+                onNotification: (end) {
+                  if (end.depth == 0 && _band > 0) _takeBackTheBand();
+                  return false;
+                },
+                child: list,
+              ),
+            ),
+          ],
         ),
-        Expanded(child: list),
-      ],
+      ),
     );
   }
 }

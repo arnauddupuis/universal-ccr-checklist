@@ -2761,5 +2761,21 @@
   "closingCancelledNotice": "La checklist est annulée et n'est pas enregistrée.",
   "@closingCancelledNotice": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "redoOffer": "Cette checklist a été modifiée pour la dernière fois il y a {delay} ou plus. Les coches déjà faites restent telles quelles. Le test positif peut être refait.",
+  "@redoOffer": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "redoGoToCheck": "Aller au test positif",
+  "@redoGoToCheck": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "redoNotNow": "Pas maintenant",
+  "@redoNotNow": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "redoHours": "{number} h",
+  "@redoHours": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   }
 }
