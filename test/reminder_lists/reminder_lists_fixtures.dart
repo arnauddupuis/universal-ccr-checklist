@@ -294,6 +294,16 @@ class ReminderData {
     opened.runs,
   )._find();
 
+  /// Seeds the database again, through the real seeding, with the INVENTED
+  /// cell types and application texts and the model files [models] (an
+  /// installation of a later application): what they no longer ship is
+  /// kept and marked retired (docs/step-7/seeding.md).
+  Future<void> reseed(Map<String, Map<String, Object?>> models) =>
+      seedShippedContent(
+        store,
+        decodeShippedFiles(inventedFiles(models: models)),
+      );
+
   /// The stored definition of the list [listKey].
   Future<int> definitionOf(String listKey) async =>
       (await store.definitionsOf(modelId))
