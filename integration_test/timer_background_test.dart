@@ -104,6 +104,55 @@
 //     $P/.MainActivity`: it FAILS unless the phone refuses the exact
 //     alarms, nothing is scheduled, and the line says that the phone will
 //     NOT alert.
+//
+// THE END OF A TIMER WITH ANOTHER NOTIFICATION OF THE APPLICATION IN THE
+// SHADE (decision D103 (d); the failure it checks: decision D102 (c),
+// docs/step-7/trip-release-package-12.md, section 7). Android 16 silenced
+// the end of a timer that had no group of its own while three cell
+// reminders were in the shade; every notification of the application is
+// now posted in the group of its channel, with the summary of that group
+// (lib/platform/notifications/notification_groups.dart). Run on the
+// INSTALLED application (a release or debug package of the commit, with
+// the two grants above), not by a phase of this file, and read with
+// `adb shell dumpsys notification --noredact` and `adb shell dumpsys
+// vibrator_manager`. Two states, the same action, the same signs:
+//   - State A, an earlier timer notification left in the shade: a timed
+//     step of a checklist run to its end with the application in the
+//     background, its notification NOT touched nor cleared; then a second
+//     timed step started (the real sequence of a Sidewinder checklist).
+//   - State B, three cell reminders in the shade: a unit whose cells are
+//     inside the month before a limit, notifications allowed (the setup of
+//     trip-release-package-12.md, section 7); once with reminders posted by
+//     this package (a fresh install), once with reminders left in the shade
+//     by the package before it, installed over (`adb install -r`), as on
+//     his phone; then a timed step started.
+//   - The action: the timer started, `adb shell input keyevent
+//     KEYCODE_HOME` at once, then nothing until the end of the timer.
+//   - The signs, at the end of the timer, in the record of the timer
+//     notification (its key 2000100000 + the slot): `flags=` WITHOUT
+//     SILENT (the control of section 7 had `originalFlags=AUTO_CANCEL`,
+//     `flags=AUTO_CANCEL`); `groupKey=0|<P>|g:ccr-group:timer-end`, never
+//     `…|g:Aggregate_AlertingSection`; `groupAlertBehavior=0`; beside it
+//     the summary, key 2147483647, in the same group, with
+//     `groupAlertBehavior=2` (copy its flags as the dump gives them);
+//     and `mSoundNotificationKey` and `mVibrateNotificationKey` name the
+//     key of the timer notification. In `dumpsys vibrator_manager`, an
+//     entry of the usage ALARM at that time (`ignored_unsupported` on a
+//     device with no vibrator is still the sign that it was asked).
+//   - Five seconds later (Android looks at a group of the application
+//     three seconds after a post: docs/step-7/k14-research.md, section 1):
+//     the same record still in `g:ccr-group:timer-end`, still without
+//     SILENT; the summary still there.
+//   - After the timer notification is swiped away (`adb shell input swipe`
+//     on it, or a touch on the notification), dump again: what is left of
+//     the application in the shade, and whether its summary 2147483647 is
+//     still listed. Then start the application again (`adb shell am start
+//     -n $P/.MainActivity`) and dump: NO summary of the group of the
+//     timers is left without a child (the start removes it), and the
+//     reminders and their summary 2147483646 are as before.
+//   - For each state, also the order in which the summary and the child
+//     were posted (`posttimeElapsedMs` of each record), and the build of
+//     the phone (`adb shell getprop ro.build.fingerprint`).
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
