@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/format/format_model.dart'
-    show FormatUnit, Quantity, WarningLevel;
+    show CellKind, FormatUnit, Quantity, WarningLevel;
+import '../../data/format/format_values.dart' show Decided, Known;
 import '../../data/repositories/units_repository.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/common/notice_box.dart';
@@ -32,7 +33,9 @@ enum CellAgeMode {
 ///   limit, read from the file, from the installation or from the
 ///   manufacture, the day the limit is reached when the dates give it, and
 ///   "(edited)" beside the number when the diver edited the limit
-///   (decision D44 (h)). A cause
+///   (decision D44 (h)). A limit neared says "end of life" only for a
+///   galvanic cell and its limit from the installation date, and "an age
+///   limit" otherwise (decision D100 (c); see `_endOfLife`). A cause
 ///   with no sentence of its own is shown with a general sentence.
 /// - Each entry that cannot be judged for a reason that is not an open
 ///   question: a neutral box, with no colour of a level (decision D43 (o)).
@@ -49,7 +52,15 @@ class CellAgeWarnings extends StatelessWidget {
     required this.age,
     required this.dates,
     required this.mode,
+    this.kind,
   });
+
+  /// The kind of the cell type of the cell, as its file gives it
+  /// (`CellView.kind`); null when the line is not given it (the run screen:
+  /// its view carries no kind). Only a [Known] galvanic kind lets a limit
+  /// neared from the installation date say "end of life" (decision D100
+  /// (c)); anything else says "an age limit".
+  final Decided<CellKind>? kind;
 
   /// The age of the cell, as the repository gives it.
   final CellAgeToday age;
@@ -144,9 +155,11 @@ class CellAgeWarnings extends StatelessWidget {
     final edited = warning.limit.editedByUser;
     final number = _count(texts, warning.limit);
     if (limit == null || number == null) {
-      final sentence = nearing
+      final sentence = !nearing
+          ? texts.cellAgeReachedNoLimit
+          : _endOfLife(limit)
           ? texts.cellAgeNearingNoLimit
-          : texts.cellAgeReachedNoLimit;
+          : texts.cellAgeNearingLimitNoLimit;
       // No number to stand beside: after the sentence.
       return edited ? '$sentence ${texts.cellEditedLevel}' : sentence;
     }
@@ -159,19 +172,44 @@ class CellAgeWarnings extends StatelessWidget {
           ? texts.cellAgeReachedInstallation(count)
           : texts.cellAgeReachedManufacture(count);
     }
-    return switch ((installation, _reachedDay(limit))) {
-      (true, final CalendarDate day) => texts.cellAgeNearingInstallation(
+    final day = _reachedDay(limit);
+    if (_endOfLife(limit)) {
+      return day == null
+          ? texts.cellAgeNearingInstallationNoDate(count)
+          : texts.cellAgeNearingInstallation(count, day.format());
+    }
+    return switch ((installation, day)) {
+      (true, final CalendarDate day) => texts.cellAgeNearingLimitInstallation(
         count,
         day.format(),
       ),
-      (false, final CalendarDate day) => texts.cellAgeNearingManufacture(
+      (false, final CalendarDate day) => texts.cellAgeNearingLimitManufacture(
         count,
         day.format(),
       ),
-      (true, null) => texts.cellAgeNearingInstallationNoDate(count),
-      (false, null) => texts.cellAgeNearingManufactureNoDate(count),
+      (true, null) => texts.cellAgeNearingLimitInstallationNoDate(count),
+      (false, null) => texts.cellAgeNearingLimitManufactureNoDate(count),
     };
   }
+
+  /// Whether the line of [limit], neared, may say "end of life": ONLY for a
+  /// cell that its cell type file says is GALVANIC ([kind]) and its limit
+  /// counted from the INSTALLATION date (decision D100 (c), round K13).
+  /// REQUIREMENTS.md, line 145: "The date of installation drives the end of
+  /// life"; line 179: "We need to display a warning when the galvanic cells
+  /// are nearing their end of life."; line 147 calls the limit from the
+  /// manufacture date "purely argumentative"; line 151 gives a solid state
+  /// sensor "a 5 year limit" and says nothing of an end of life. Every other
+  /// limit neared (from the manufacture date, of a solid state sensor, of a
+  /// kind that its sheet leaves open or that the line is not given, or a
+  /// limit whose origin the line cannot tell) takes the neutral words "an
+  /// age limit", those that decision D62 (c) gave the title of the
+  /// notification. The choice reads only the kind of the cell type and the
+  /// quantity of the limit, as the cell types file and the rules give them:
+  /// no cell type and no level is named here.
+  bool _endOfLife(AgeLimitDates? limit) =>
+      kind?.valueOrNull == CellKind.galvanic &&
+      limit?.quantity == Quantity.ageFromInstallation;
 
   /// The age limit of [dates] that raised [warning]: the one whose
   /// `levelKey` is the key of its limit, when it counts an age.

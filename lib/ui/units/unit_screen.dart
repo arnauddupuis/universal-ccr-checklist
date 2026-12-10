@@ -448,6 +448,7 @@ class _Position extends StatelessWidget {
                 age: cell.age,
                 dates: cell.dates,
                 mode: CellAgeMode.home,
+                kind: cell.cell.kind,
               ),
           ],
           if (position.cells.length > 1)
