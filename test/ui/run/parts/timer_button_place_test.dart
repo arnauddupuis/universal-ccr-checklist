@@ -162,7 +162,10 @@ void main() {
           // No "keep going": "Run again" is that first button.
           _samePlace(at('timerRunAgain'), place, 'Run again, after its end');
         }
-        // "Run again": "Stop" at the same place.
+        // "Run again", past the wait after the first button changed at the
+        // end (decision D95 (a)): "Stop" at the same place.
+        clock = clock.add(TimedStepPart.noPressAfterChange);
+        await frames();
         await tester.tap(_inPart(key, 'timerRunAgain'));
         await frames();
         _samePlace(at('timerStop'), place, 'Stop, run again');

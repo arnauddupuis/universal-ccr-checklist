@@ -37,7 +37,9 @@
 //   of the application on one phone, with its mark in the temporary
 //   folders: the first schedules and writes the mark, a start before the
 //   moment fails and keeps the mark, a start after it finds the alert in
-//   the shade and removes the mark.
+//   the shade and removes the mark; a first start on a phone that cannot
+//   alert fails and writes no mark, and a second start whose alert is
+//   neither pending nor in the shade fails (decision D95 (d)).
 // - On a device, through the plugin, in the folders of the installed
 //   application. HOW THE DEVICE TESTER RUNS EACH (package P =
 //   io.github.arnauddupuis.universalccrchecklist; the commands of the
@@ -563,6 +565,28 @@ void main() {
             await next.stop();
           }
         }
+
+        // A first start on a phone that cannot alert locked (the exact
+        // alarms refused) FAILS and writes NO mark: the mark is written only
+        // after the check of the first start (review of task G2, S2, fault
+        // H; decision D95 (d)).
+        phone.exactPermitted = false;
+        await expectLater(start(), throwsA(isA<TestFailure>()));
+        expect(mark.existsSync(), isFalse, reason: 'no mark before its check');
+        phone.exactPermitted = true;
+        // A second start whose alert is neither pending nor in the shade
+        // (the case of decision D71 (b): the alert gone from the phone)
+        // FAILS (review of task G2, S2, fault G; decision D95 (d)).
+        expect(await start(), _Start.scheduled);
+        expect(mark.existsSync(), isTrue);
+        await phone.cancelAll();
+        final (pendingNone, shadeNone) = await _before(phone);
+        expect(pendingNone, isEmpty, reason: 'the alert, no longer pending');
+        expect(shadeNone, isEmpty, reason: 'the alert, not in the shade');
+        await expectLater(start(), throwsA(isA<TestFailure>()));
+        // That start removed the mark (the alert is not pending): the next
+        // start is a first start again.
+        expect(mark.existsSync(), isFalse);
 
         // The first start schedules and writes the mark.
         expect(await start(), _Start.scheduled);

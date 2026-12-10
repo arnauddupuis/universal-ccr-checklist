@@ -371,8 +371,11 @@ void main() {
         await row.advance(tester, row.timer.length);
         await row.playBack(tester);
         if (row.timer.keepGoingOffered) {
+          // Past the wait after each change of the button (decision D95 (a)).
+          await row.advance(tester, TimedStepPart.noPressAfterChange);
           await row.tap(tester, 'timerKeepGoing');
           expect(row.keepGoing.of(id), isNotNull);
+          await row.advance(tester, TimedStepPart.noPressAfterChange);
           await row.tap(tester, 'timerStop');
           await row.playBack(tester);
         }
@@ -547,6 +550,9 @@ void main() {
         await row.playBack(tester);
         await row.advance(tester, row.timer.length);
         await row.playBack(tester);
+        // Past the wait after "Keep going" replaced "Stop" (decision D95
+        // (a)): the diver keeps going from that instant on.
+        await row.advance(tester, TimedStepPart.noPressAfterChange);
         await row.tap(tester, 'timerKeepGoing');
         expect(row.keepGoing.of(id), isNotNull);
         expect(row.writes.asked, hasLength(2));
@@ -562,6 +568,7 @@ void main() {
             startedAt: row.started,
             held:
                 row.timer.length +
+                TimedStepPart.noPressAfterChange +
                 Duration(milliseconds: _keptPast.inMilliseconds),
           ),
         ));
@@ -583,8 +590,14 @@ void main() {
         await row.playBack(tester);
         await row.advance(tester, row.timer.length);
         await row.playBack(tester);
+        // Past the wait after "Keep going" replaced "Stop" (decision D95
+        // (a)); then the clock set back to the very end, which ends the
+        // wait after "Stop" replaced "Keep going": the stop is exactly at
+        // the end.
+        await row.advance(tester, TimedStepPart.noPressAfterChange);
         await row.tap(tester, 'timerKeepGoing');
         expect(row.keepGoing.of(id), isNotNull);
+        row.clock.at = row.started.add(row.timer.length);
         await row.tap(tester, 'timerStop');
         expect(row.writes.asked.last, (
           id,
@@ -611,7 +624,10 @@ void main() {
         await row.playBack(tester);
         await row.advance(tester, row.timer.length);
         await row.playBack(tester);
+        // Past the wait after each change of the button (decision D95 (a)).
+        await row.advance(tester, TimedStepPart.noPressAfterChange);
         await row.tap(tester, 'timerKeepGoing');
+        await row.advance(tester, TimedStepPart.noPressAfterChange);
         row.repository.holdWrites = Completer<void>();
         await tester.tap(find.byKey(const Key('timerStop')));
         await tester.pump();
