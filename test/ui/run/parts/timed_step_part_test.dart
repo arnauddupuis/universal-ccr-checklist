@@ -106,31 +106,45 @@ final class _Row {
     await tester.pump();
   }
 
+  Widget _host() => inApp(
+    PartHost(
+      repository: repository,
+      rowKey: id,
+      build: (context, run, row) => TimedStepPart(
+        part: RunPartContext(
+          run: run,
+          row: row,
+          writes: writes,
+          numberField: field.build,
+          readOnly: readOnly,
+          keepGoing: keepGoing,
+        ),
+        timed: row.timed!,
+        now: clock.now,
+        alerts: alerts,
+      ),
+    ),
+  );
+
   Future<void> open(WidgetTester tester, {TimerRecord? record}) async {
     view(record ?? TimerRecord.none);
-    await tester.pumpWidget(
-      inApp(
-        PartHost(
-          repository: repository,
-          rowKey: id,
-          build: (context, run, row) => TimedStepPart(
-            part: RunPartContext(
-              run: run,
-              row: row,
-              writes: writes,
-              numberField: field.build,
-              readOnly: readOnly,
-              keepGoing: keepGoing,
-            ),
-            timed: row.timed!,
-            now: clock.now,
-            alerts: alerts,
-          ),
-        ),
-      ),
-    );
+    await tester.pumpWidget(_host());
     await tester.pump();
     await tester.pump();
+  }
+
+  /// The parent of the part built again with the SAME view (no new read of
+  /// the run): "a rebuild of the run screen that keeps the same view"
+  /// (docs/step-7/reviews/m5/wave-4-review-k3.md, S2). The part is given
+  /// the very same timed view.
+  Future<void> rebuild(WidgetTester tester) async {
+    final before = tester.widget<TimedStepPart>(find.byType(TimedStepPart));
+    await tester.pumpWidget(_host());
+    await tester.pump();
+    await tester.pump();
+    final after = tester.widget<TimedStepPart>(find.byType(TimedStepPart));
+    expect(after, isNot(same(before)), reason: 'the part is built again');
+    expect(after.timed, same(before.timed), reason: 'with the same view');
   }
 
   /// Moves the clock by [by] and lets the part draw again.
@@ -770,6 +784,36 @@ void main() {
       expect(find.text(en.commonWriteFailed), findsOneWidget);
     });
 
+    testWidgets('the save of an end that failed is not asked again when the '
+        'part is built again with the SAME view (its parent rebuilt, no new '
+        'read of the run); only a new read asks it again (docs/step-7/'
+        'reviews/m5/wave-4-review-k3.md, S2; decision D69 (d))', (
+      tester,
+    ) async {
+      final row = _Row(shipped, id);
+      await row.open(tester);
+      await row.tap(tester, 'timerStart');
+      await row.playBack(tester);
+      row.repository.writeFailure = StateError('fixture');
+      await row.advance(tester, row.timer.length);
+      final end = TimerRecord(startedAt: row.started, held: row.timer.length);
+      expect(row.helds, [end]);
+      for (var i = 0; i < 3; i++) {
+        await row.rebuild(tester);
+      }
+      expect(row.helds, [end], reason: 'not asked again at a rebuild');
+      expect(find.byKey(const Key('timerRunAgain')), findsOneWidget);
+      // A new read of the run (the database still holds the timer
+      // running), the failure cleared: asked again, once.
+      row.repository.writeFailure = null;
+      row.view(TimerRecord(startedAt: row.started));
+      row.repository.emit(DataChange({DataArea.runContent}));
+      await tester.pump();
+      await tester.pump();
+      await tester.pump();
+      expect(row.helds, [end, end]);
+    });
+
     testWidgets('a save of an end that failed leaves a control: "Run again" '
         'is offered at once, and the end is written again at the next view '
         'of the run, once the failure has cleared (docs/step-7/reviews/m5/'
@@ -1055,6 +1099,54 @@ void main() {
       await pass(tester, row, away);
       expect(row.clock.reads, afterEnd, reason: 'no wake after the end');
       cycle(tester, toFront);
+      await tester.pump();
+      expect(row.helds, hasLength(1));
+    });
+
+    testWidgets('the application HIDDEN, and never paused (docs/step-7/'
+        'reviews/m5/wave-4-review-k3.md, S1; decision D69 (d)): the ticker '
+        'stops (the part reads the clock no more), the part wakes once, at '
+        'the end, to write it; back in front, the time is drawn again from '
+        'the clock', (tester) async {
+      addTearDown(
+        () => tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        ),
+      );
+      const toHidden = [AppLifecycleState.inactive, AppLifecycleState.hidden];
+      const backFromHidden = [
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ];
+      final row = _Row(shipped, id);
+      await row.open(tester);
+      await row.tap(tester, 'timerStart');
+      await row.playBack(tester);
+      await pass(tester, row, _partWay);
+
+      cycle(tester, toHidden);
+      await tester.pump();
+      final reads = row.clock.reads;
+      await pass(tester, row, away);
+      expect(row.clock.reads, reads, reason: 'no tick while hidden');
+      expect(row.helds, isEmpty);
+
+      cycle(tester, backFromHidden);
+      await tester.pump();
+      expect(_status(tester), leftAt(row));
+
+      // Hidden again until past the end: one wake, at the end.
+      cycle(tester, toHidden);
+      await tester.pump();
+      final elapsed = row.clock.at.difference(row.started);
+      await pass(tester, row, row.timer.length - elapsed + _pastTheEnd);
+      expect(row.helds, [
+        TimerRecord(startedAt: row.started, held: row.timer.length),
+      ]);
+      final afterEnd = row.clock.reads;
+      await pass(tester, row, away);
+      expect(row.clock.reads, afterEnd, reason: 'no wake after the end');
+      cycle(tester, backFromHidden);
       await tester.pump();
       expect(row.helds, hasLength(1));
     });
