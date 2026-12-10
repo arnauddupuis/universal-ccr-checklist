@@ -204,6 +204,54 @@
   "@homeReadFailed": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
+  "aboutTitle": "À propos",
+  "@aboutTitle": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "aboutLoading": "Ouverture de la liste…",
+  "@aboutLoading": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "aboutReadFailed": "Cette liste n'a pas pu être lue.",
+  "@aboutReadFailed": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "aboutGone": "Cette liste n'est plus dans l'application.",
+  "@aboutGone": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "aboutVersion": "Version {version}",
+  "@aboutVersion": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "aboutMadeFromHeader": "Établie à partir de ces documents",
+  "@aboutMadeFromHeader": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "aboutRevision": "Révision : {revision}",
+  "@aboutRevision": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "aboutNoRevision": "Aucune révision n'est imprimée sur ce document.",
+  "@aboutNoRevision": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "aboutRevisionNotDecided": "Révision pas encore décidée",
+  "@aboutRevisionNotDecided": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "aboutDocumentNotDecided": "Document pas encore décidé",
+  "@aboutDocumentNotDecided": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "aboutNoDocument": "Cette liste ne nomme aucun document dont elle est tirée.",
+  "@aboutNoDocument": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "aboutOpenHint": "Afficher sa version et les documents dont elle est tirée",
+  "@aboutOpenHint": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
   "commonTryAgain": "Réessayer",
   "@commonTryAgain": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."

@@ -23,6 +23,7 @@ import 'package:universal_ccr_checklist/l10n/app_localizations.dart';
 import 'package:universal_ccr_checklist/startup/application_data.dart';
 import 'package:universal_ccr_checklist/theme/app_theme.dart';
 import 'package:universal_ccr_checklist/theme/warning_level_colours.dart';
+import 'package:universal_ccr_checklist/ui/about/about_screen.dart';
 import 'package:universal_ccr_checklist/ui/common/notice_box.dart';
 import 'package:universal_ccr_checklist/ui/common/reading_body.dart';
 import 'package:universal_ccr_checklist/ui/home/data_failure_view.dart';
@@ -907,9 +908,8 @@ void main() {
 
   group('the checklists of the application, under the units', () {
     testWidgets('each model, and under it its lists by their titles, in the '
-        'order of its file, with their kind; touching a list opens nothing', (
-      tester,
-    ) async {
+        'order of its file, with their kind; touching a list opens its '
+        'About tab (decision D86 (c))', (tester) async {
       await _home(tester);
       final names = [
         _en.homeChecklistsHeader,
@@ -934,13 +934,17 @@ void main() {
       }
       await tester.tap(find.text('Invented sealed checklist'));
       await tester.pumpAndSettle();
-      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(find.byType(AboutScreen), findsOneWidget);
+      expect(
+        tester.widget<Text>(find.byKey(const Key('aboutListTitle'))).data,
+        'Invented sealed checklist',
+      );
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('the rows of the lists open nothing until milestone M5: no '
-        'touch, no long press, and nothing a screen reader can activate '
-        '(decision D44 (b))', (tester) async {
+    testWidgets('the rows of the lists open their About tab (decision D86 '
+        '(c), in place of D44 (b)): a touch, and a screen reader activates '
+        'it, with its hint; no long press', (tester) async {
       final semantics = tester.ensureSemantics();
       await _home(tester);
       for (final title in [
@@ -953,11 +957,15 @@ void main() {
         final tile = tester.widget<ListTile>(
           find.ancestor(of: find.text(title), matching: find.byType(ListTile)),
         );
-        expect(tile.onTap, isNull, reason: title);
+        expect(tile.onTap, isNotNull, reason: title);
         expect(tile.onLongPress, isNull, reason: title);
         expect(
           tester.getSemantics(find.text(title)),
-          isNot(isSemantics(hasTapAction: true)),
+          isSemantics(
+            isButton: true,
+            hasTapAction: true,
+            onTapHint: _en.aboutOpenHint,
+          ),
           reason: title,
         );
         expect(
@@ -1037,4 +1045,8 @@ class _FailingCatalogue implements CatalogueRepository {
   @override
   Future<List<CatalogueModel>> shippedModels() async =>
       throw const CatalogueException(1);
+
+  @override
+  Future<ListAbout?> about(int definitionId) async =>
+      throw CatalogueException(definitionId);
 }

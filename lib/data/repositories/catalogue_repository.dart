@@ -101,6 +101,60 @@ class CatalogueModel {
   final List<CatalogueList> lists;
 }
 
+/// What the "About" tab of one shipped list names (REQUIREMENTS.md, line
+/// 223: "Versions are our own for every checklist: we do not use the
+/// manufacturer's versioning. The version is only shown in an "About" or
+/// "Info" tab of the checklist. That tab also names the manufacturer's
+/// document and revision the checklist was made from."). Only the screen of
+/// that tab reads it (`lib/ui/about/`): the home screen reads
+/// [CatalogueRepository.shippedModels], which carries no version.
+class ListAbout {
+  /// The tab of the list [listKey] of the stored definition [definitionId];
+  /// [sources] is copied.
+  ListAbout({
+    required this.definitionId,
+    required this.listKey,
+    required this.title,
+    required this.kind,
+    required this.defaultLanguage,
+    required this.showsDraftNotice,
+    required this.version,
+    required List<SourceDocument> sources,
+  }) : sources = List.unmodifiable(sources);
+
+  /// The stored definition.
+  final int definitionId;
+
+  /// The identifier of the list in its file.
+  final String listKey;
+
+  /// Its title, or undecided.
+  final Decided<LocalizedText> title;
+
+  /// Checklist or reminder, or undecided.
+  final Decided<ListKind> kind;
+
+  /// The language that every text of its file holds.
+  final String defaultLanguage;
+
+  /// Whether its model carries the notice of a unit that Arnaud has not
+  /// validated yet: the rule of [showsDraftNoticeOf], as on the home screen.
+  final bool showsDraftNotice;
+
+  /// Our own version of the list (the key `version` of the list in its
+  /// file: "our own version, an integer of 1 or more",
+  /// docs/step-7/checklist-format.md, "lists[]"). The format has no
+  /// undecided version.
+  final int version;
+
+  /// The documents the list was made from, in the order of its `madeFrom`,
+  /// each with its name and its revision as the file gives them: a known
+  /// null revision is a document that prints none (`"nonePrinted"`); an
+  /// undecided name or revision is left open by its sheet. Empty for a list
+  /// that names none.
+  final List<SourceDocument> sources;
+}
+
 /// A shipped list that the database holds cannot be read back.
 final class CatalogueException implements Exception {
   /// The stored definition [definitionId] could not be read.
@@ -119,6 +173,12 @@ abstract interface class CatalogueRepository {
   /// model, with its lists. Throws a [CatalogueException] when a stored list
   /// cannot be read back.
   Future<List<CatalogueModel>> shippedModels();
+
+  /// What the "About" tab of the list of the stored definition
+  /// [definitionId] names ([ListAbout]); null when no shipped list that is
+  /// not retired has that number (the home screen lists only those). Throws
+  /// a [CatalogueException] when the list cannot be read back.
+  Future<ListAbout?> about(int definitionId);
 }
 
 /// The [CatalogueRepository] of the database: the shipped models and lists
@@ -191,6 +251,36 @@ class DatabaseCatalogueRepository implements CatalogueRepository {
       );
     }
     return result;
+  }
+
+  @override
+  Future<ListAbout?> about(int definitionId) async {
+    final d = await _database.definition(definitionId);
+    if (d == null || d.origin != Origin.shipped || d.retired) return null;
+    final model = await _database.model(d.modelId);
+    if (model == null || model.origin != Origin.shipped || model.retired) {
+      return null;
+    }
+    final file = _decode(d) ?? (throw CatalogueException(d.id));
+    final list =
+        file.lists.where((l) => l.id == d.definitionKey).firstOrNull ??
+        (throw CatalogueException(d.id));
+    final byKey = {for (final s in file.sources) s.key: s};
+    return ListAbout(
+      definitionId: d.id,
+      listKey: list.id,
+      title: list.title,
+      kind: list.kind,
+      defaultLanguage: file.defaultLanguage,
+      showsDraftNotice: showsDraftNoticeOf(file, cellTypes, appTexts),
+      version: list.version,
+      // The decoder refuses a key of madeFrom that names no source
+      // (madeFromMissing); one missing here is a body that cannot be read.
+      sources: [
+        for (final key in list.madeFrom)
+          byKey[key] ?? (throw CatalogueException(d.id)),
+      ],
+    );
   }
 
   ModelFile? _decode(DefinitionRow d) => decodeModelFileText(
