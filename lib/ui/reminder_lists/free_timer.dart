@@ -28,11 +28,15 @@ import '../../theme/field_sizes.dart';
 /// (gloves). A screen reader hears the time when it reaches it, never
 /// every second: the line of the time is not a live region.
 class FreeTimer extends StatefulWidget {
-  /// A timer on the clock [now].
-  const FreeTimer({super.key, this.now = systemNow});
+  /// A timer on the clock [now], [inset] from the sides of its parent.
+  const FreeTimer({super.key, this.now = systemNow, this.inset = 16});
 
   /// The clock.
   final Now now;
+
+  /// The room left on each side: none where the parent already leaves it
+  /// (the screen after a completion).
+  final double inset;
 
   /// How often a running timer draws its time again: only how soon a change
   /// of the second is seen, never what is counted.
@@ -179,7 +183,7 @@ class _FreeTimerState extends State<FreeTimer> with WidgetsBindingObserver {
     };
     return Padding(
       key: const Key('freeTimer'),
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+      padding: EdgeInsets.fromLTRB(widget.inset, 16, widget.inset, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

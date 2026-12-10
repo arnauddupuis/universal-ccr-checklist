@@ -174,8 +174,10 @@ class _RemindersAfterCompletionState extends State<RemindersAfterCompletion> {
       key: const Key('remindersAfterCompletion'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final list in data) ReminderListContent(list: list),
-        FreeTimer(now: widget.now),
+        // The screen after a completion already leaves its room on the
+        // sides.
+        for (final list in data) ReminderListContent(list: list, inset: 0),
+        FreeTimer(now: widget.now, inset: 0),
       ],
     ),
     ScreenReadFailed() => _ReadFailed(onRetry: _model.retry),

@@ -26,11 +26,15 @@ import '../common/notice_box.dart';
 /// row of a RUN (`RunRowsContext` needs a `RunView`, with its answers and its
 /// judgement), and a reminder list is never run.
 class ReminderListContent extends StatelessWidget {
-  /// The content of [list].
-  const ReminderListContent({super.key, required this.list});
+  /// The content of [list], [inset] from the sides of its parent.
+  const ReminderListContent({super.key, required this.list, this.inset = 16});
 
   /// The list.
   final ReminderList list;
+
+  /// The room left on each side: none where the parent already leaves it
+  /// (the screen after a completion).
+  final double inset;
 
   @override
   Widget build(BuildContext context) {
@@ -43,7 +47,7 @@ class ReminderListContent extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+          padding: EdgeInsets.fromLTRB(inset, 16, inset, 8),
           child: Semantics(
             // A node of its own: a heading never takes the lines under it.
             container: true,
@@ -58,12 +62,15 @@ class ReminderListContent extends StatelessWidget {
           ),
         ),
         if (list.showsDraftNotice)
-          const DraftNotice(key: Key('reminderListDraftNotice')),
+          DraftNotice(
+            key: const Key('reminderListDraftNotice'),
+            margin: EdgeInsets.fromLTRB(inset, 0, inset, 8),
+          ),
         for (final section in list.sections) ...[
           if (_sectionTitle(context, texts, section, list.defaultLanguage)
               case final heading?)
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+              padding: EdgeInsets.fromLTRB(inset, 16, inset, 4),
               child: Semantics(
                 container: true,
                 header: true,
@@ -80,6 +87,7 @@ class ReminderListContent extends StatelessWidget {
               list: list,
               row: row,
               depth: depths[row.key] ?? 0,
+              inset: inset,
             ),
         ],
       ],
@@ -139,11 +147,13 @@ class _Row extends StatelessWidget {
     required this.list,
     required this.row,
     required this.depth,
+    required this.inset,
   });
 
   final ReminderList list;
   final ReminderListRow row;
   final int depth;
+  final double inset;
 
   @override
   Widget build(BuildContext context) {
@@ -168,8 +178,8 @@ class _Row extends StatelessWidget {
         : text;
     return Padding(
       padding: EdgeInsetsDirectional.only(
-        start: 16 + depth * ReminderListContent.indent,
-        end: 16,
+        start: inset + depth * ReminderListContent.indent,
+        end: inset,
         top: 6,
         bottom: 6,
       ),
