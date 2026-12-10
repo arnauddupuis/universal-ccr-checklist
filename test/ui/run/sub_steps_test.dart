@@ -15,7 +15,7 @@
 // 915 dp (docs/step-7/decisions.md, D86: a Pixel 8a, about 412 dp wide).
 import 'dart:async';
 
-import 'package:flutter/rendering.dart' show SemanticsAction, SemanticsFlag;
+import 'package:flutter/rendering.dart' show SemanticsAction;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:universal_ccr_checklist/data/repositories/runs_repository.dart';
@@ -398,7 +398,7 @@ void main() {
     final title = tester.getSemantics(named);
     expect(title.label, contains(_en.runOtherAnswersTitle('1')));
     expect(title.label, contains(nestTickedSubText));
-    expect(title.hasFlag(SemanticsFlag.isHeader), isTrue);
+    expect(title.getSemanticsData().flagsCollection.isHeader, isTrue);
     Navigator.of(tester.element(named)).pop();
     await tester.pumpAndSettle();
     // The sheet of a step: its number only, as before.
