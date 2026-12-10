@@ -619,6 +619,36 @@ void main() {
       expect(find.byType(RunScreen, skipOffstage: false), findsNothing);
     });
 
+    testWidgets('CHK-11 (the part "When the checklist is validated, we show '
+        'these 2 lines"): the completion written while the confirmation is '
+        'still LEAVING (taken off by RunRoutes.openRun, its route no longer '
+        'active, its screen still there for the frames of its exit): the '
+        'screen of TX5 and TX6 is shown all the same (docs/step-7/reviews/'
+        'm5/wave-4-review-k4.md, "Should" 2; decision D69 (d))', (
+      tester,
+    ) async {
+      final runs = fakeRunsWith(completableView());
+      await _confirm(tester, runs);
+      runs.holdWrites = Completer<void>();
+      await touch(tester, _big, settle: false);
+      final confirmation = tester.element(find.byType(RunConfirmationScreen));
+      final route = ModalRoute.of(confirmation)!;
+      unawaited(RunRoutes.openRun(confirmation, fixtureRunId));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 1));
+      // Leaving: no longer active, still mounted.
+      expect(route.isActive, isFalse);
+      expect(confirmation.mounted, isTrue);
+      runs.holdWrites!.complete();
+      runs.holdWrites = null;
+      await tester.pump();
+      await tester.pumpAndSettle();
+      expect(closings(runs), ['complete(41)']);
+      expect(find.byType(RunCompletedScreen), findsOneWidget);
+      expect(find.text(en.closingBubbleCheck), findsOneWidget);
+      expect(find.text(en.closingKnowYourPo2), findsOneWidget);
+    });
+
     testWidgets('a screen put on top while the completion is written (a '
         'touch on a notification, decision D62 (e)): once back, the two '
         'closing lines are given in place, on the confirmation', (
