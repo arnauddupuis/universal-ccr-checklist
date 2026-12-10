@@ -17,11 +17,11 @@
 //   CatalogueList or CatalogueModel, the data of the home screen; any
 //   member of an extension, and any top-level function, getter or variable,
 //   declared under lib/data whose name holds that word) and by its words;
-//   planted faults are found. "Holds the word" is [namesAVersion]: "version"
-//   alone or as a word of a name in camel case ("listVersion",
-//   "versionOf", "LIST_VERSION"), never inside another word ("conversion")
-//   (decision D93, G2 (4); review of the correction round of task D,
-//   "Should" 1 to 3).
+//   planted faults are found. "Holds the word" is [namesAVersion]: the
+//   name still holds "version", in any case, once the words of a short
+//   written list of OTHER words ("conversion", "aversion", with their
+//   plurals, in any case) are taken out of it (decision D95 (c); review of
+//   task G2, S4; before it, decision D93, G2 (4)).
 // - A structural test: CatalogueList and CatalogueModel, what the home
 //   screen reads of the catalogue, have no member whose name holds the word
 //   "version".
@@ -185,14 +185,25 @@ const Set<String> _notAListVersion = {
   'setDisclaimerDoNotShowForVersion',
 };
 
-/// Whether [name] holds the word "version": alone, or as a word of a name in
-/// camel case or in capitals ("version", "listVersion", "versionOf",
-/// "ListVersions", "LIST_VERSION"), never inside another word
-/// ("conversion", "Conversion", "aversion").
-bool namesAVersion(String name) => _versionWord.hasMatch(name);
+/// Whether [name] holds the word "version" (decision D95 (c); review of
+/// task G2, S4). THE CONTRACT: [name] is flagged when it still holds
+/// "version", in any case, once the words of [_otherWords] (each in any
+/// case) are taken out of it, in one pass from its start. So "version",
+/// "listVersion", "versionOf", "ListVersions", "LIST_VERSION", "versioned",
+/// "versionedAt", "listversion", "docVersioning" and "conversionVersion"
+/// are flagged; "conversion", "Conversion", "unitConversionOf",
+/// "CONVERSION", "UNIT_CONVERSION", "conversions" and "aversion" are not.
+/// Flagging too much is the safe side of a guard: a name of lib/data
+/// flagged for nothing goes into [_notAListVersion], with its reason.
+bool namesAVersion(String name) =>
+    name.replaceAll(_otherWords, '').toLowerCase().contains('version');
 
-final RegExp _versionWord = RegExp(
-  r'(?<![A-Za-z])versions?(?![a-z])|Versions?(?![a-z])|VERSION',
+/// The OTHER words that hold "version" and never name one, each in any
+/// case and with its plural: "conversion", "aversion". Written here, never
+/// guessed: a new word is added by hand, with its reason.
+final RegExp _otherWords = RegExp(
+  r'conversions?|aversions?',
+  caseSensitive: false,
 );
 
 class _VersionReads extends RecursiveAstVisitor<void> {
@@ -427,28 +438,47 @@ void main() {
     expect(found, ['$home: CatalogueList.listVersion of lib/data']);
   }, timeout: const Timeout(Duration(minutes: 3)));
 
-  test('what "holds the word version" means: a word of a name, never a part '
-      'of another word', () {
+  test('what "holds the word version" means (decision D95 (c)): "version" '
+      'in any case, once the written list of other words (conversion, '
+      'aversion, in any case, with their plurals) is taken out', () {
     for (final name in [
+      // The names of decision D95 (c), name by name.
       'version',
-      'versions',
       'listVersion',
-      'ListVersions',
       'versionOf',
+      'ListVersions',
+      'LIST_VERSION',
+      'versioned',
+      'versionedAt',
+      'listversion',
+      'docVersioning',
+      'conversionVersion',
+      // And those the guard flagged before.
+      'versions',
       'aboutVersion',
       '_version',
       'version2',
-      'LIST_VERSION',
+      'VERSION',
+      'CONVERSION_VERSION',
+      'aversionVersions',
     ]) {
       expect(namesAVersion(name), isTrue, reason: name);
     }
     for (final name in [
+      // The names of decision D95 (c), name by name.
       'conversion',
       'Conversion',
+      'unitConversionOf',
+      'CONVERSION',
+      'UNIT_CONVERSION',
+      'conversions',
+      'aversion',
+      // And others of the written list, in other cases.
       'unitConversion',
       'conversionOf',
-      'aversion',
-      'versioned',
+      'Conversions',
+      'AVERSION',
+      'Aversions',
       'definitionId',
     ]) {
       expect(namesAVersion(name), isFalse, reason: name);
