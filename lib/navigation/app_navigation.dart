@@ -9,6 +9,7 @@ import 'route_arguments.dart';
 import 'routes/about_routes.dart';
 import 'routes/history_routes.dart';
 import 'routes/home_routes.dart';
+import 'routes/reminder_list_routes.dart';
 import 'routes/run_closing_routes.dart';
 import 'routes/run_routes.dart';
 import 'routes/settings_routes.dart';
@@ -54,6 +55,7 @@ abstract final class AppNavigation {
     HistoryRoutes.screens,
     RunClosingRoutes.screens,
     AboutRoutes.screens,
+    ReminderListRoutes.screens,
   ]);
 
   static Map<String, AppScreen<Object?>> _merge(

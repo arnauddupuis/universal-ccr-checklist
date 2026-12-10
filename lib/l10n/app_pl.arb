@@ -2825,5 +2825,69 @@
   "redoHours": "{number} godz.",
   "@redoHours": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderListScreenTitle": "Lista przypomnień",
+  "@reminderListScreenTitle": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderListLoading": "Otwieranie listy przypomnień…",
+  "@reminderListLoading": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderListReadFailed": "Nie udało się odczytać tej listy przypomnień.",
+  "@reminderListReadFailed": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderListGone": "Tej listy przypomnień nie można już wyświetlić: aplikacja już jej nie ma albo jej aparat został usunięty.",
+  "@reminderListGone": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderListSectionNotDecided": "Tytuł sekcji jeszcze nieustalony",
+  "@reminderListSectionNotDecided": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderListTextNotDecided": "Tekst jeszcze nieustalony",
+  "@reminderListTextNotDecided": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderListNumbered": "{number}. {text}",
+  "@reminderListNumbered": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderListAppliesNotDecided": "Jeszcze nie ustalono, czy ten wiersz dotyczy tego aparatu.",
+  "@reminderListAppliesNotDecided": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderListsHeader": "Listy przypomnień",
+  "@reminderListsHeader": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderListsReadFailed": "Nie udało się odczytać list przypomnień.",
+  "@reminderListsReadFailed": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderListTimerHeader": "Minutnik",
+  "@reminderListTimerHeader": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderListTimerNote": "Ten minutnik nie jest powiązany z żadnym krokiem i nic z niego nie jest zapisywane.",
+  "@reminderListTimerNote": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderListTimerStart": "Start",
+  "@reminderListTimerStart": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderListTimerStop": "Zatrzymaj",
+  "@reminderListTimerStop": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderListTimerReset": "Wyzeruj",
+  "@reminderListTimerReset": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "reminderListTimerElapsed": "Upłynęło: {time}",
+  "@reminderListTimerElapsed": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   }
 }

@@ -1049,4 +1049,18 @@ class _FailingCatalogue implements CatalogueRepository {
   @override
   Future<ListAbout?> about(int definitionId) async =>
       throw CatalogueException(definitionId);
+
+  @override
+  Future<List<ReminderList>?> reminderListsOfUnit(int unitId) async =>
+      throw const CatalogueException(1);
+
+  @override
+  Future<ReminderList?> reminderListOfUnit(
+    int definitionId,
+    int unitId,
+  ) async => throw CatalogueException(definitionId);
+
+  @override
+  Future<List<ReminderList>> remindersAfterCompletion(int runId) async =>
+      throw const CatalogueException(1);
 }
