@@ -25,6 +25,7 @@
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:universal_ccr_checklist/core/time/clock.dart' show systemNow;
 import 'package:universal_ccr_checklist/data/repositories/runs_repository.dart';
 import 'package:universal_ccr_checklist/ui/run/parts/part_texts.dart';
 
@@ -99,7 +100,7 @@ Future<RunView> _open(
 ) async {
   _phone(tester);
   final reads = await realSidewinderReads(tester);
-  final view = (reads[state]! as RunOpened).view;
+  final view = changedAt(reads[state]!, systemNow());
   await startOnRun(tester, fakeRunsWith(view));
   expect(
     find.descendant(

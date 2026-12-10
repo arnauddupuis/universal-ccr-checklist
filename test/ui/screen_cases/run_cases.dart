@@ -151,7 +151,12 @@ Future<void> Function(WidgetTester) _openReal(
   final reads = await realSidewinderReads(tester);
   final home = tester.element(find.byType(HomeScreen));
   final data = home.read<DiverData>() as FixedApplicationData;
-  data.runs_.runs[fixtureRunId] = reads[state]!;
+  // Last changed at the instant of the clock of the cases: no box of the
+  // offer to redo the positive check (decision D87 (3)); the one case of
+  // the box is [_openRealWithTheOffer].
+  data.runs_.runs[fixtureRunId] = RunOpened(
+    changedAt(reads[state]!, screenCaseNow()),
+  );
   unawaited(
     Navigator.of(home).push<void>(
       MaterialPageRoute<void>(
@@ -164,6 +169,7 @@ Future<void> Function(WidgetTester) _openReal(
     ),
   );
   await _frames(tester);
+  expect(find.byKey(const Key('redoOffer')), findsNothing);
   if (touch != null) {
     // Each touch takes its button away (the timer keeps going, or runs).
     final buttons = find.byKey(Key(touch));

@@ -30,6 +30,7 @@
 // `aboutTheCell`.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:universal_ccr_checklist/core/time/clock.dart' show systemNow;
 import 'package:universal_ccr_checklist/data/format/format_model.dart'
     show WarningLevel;
 import 'package:universal_ccr_checklist/data/repositories/runs_repository.dart';
@@ -216,7 +217,7 @@ void main() {
       '"$field05"', (tester) async {
     _phoneWithABar(tester);
     final reads = await realSidewinderReads(tester);
-    final view = (reads[RealRunState.stoppedShort]! as RunOpened).view;
+    final view = changedAt(reads[RealRunState.stoppedShort]!, systemNow());
     expectInfoFirstInTheView(view);
     await startOnRun(tester, fakeRunsWith(view));
     await _inView(tester, r42, 3);
@@ -242,7 +243,7 @@ void main() {
   ) async {
     _phoneWithABar(tester);
     final reads = await realSidewinderReads(tester);
-    final view = (reads[RealRunState.stoppedShort]! as RunOpened).view;
+    final view = changedAt(reads[RealRunState.stoppedShort]!, systemNow());
     await startOnRun(tester, fakeRunsWith(view));
     await _inView(tester, r42, 3);
     final before = _boxes(tester, r42, 3);

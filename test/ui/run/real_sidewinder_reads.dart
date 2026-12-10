@@ -11,10 +11,22 @@
 // judgement. Built once per test process, then kept: the views are plain
 // values.
 //
+// The run of the fixture was last changed when its database was filled, on
+// the clock of the repository's fixture (runs_repository_support.dart), a
+// day before the clock of the screen cases and further before the clock of
+// the machine: a run screen given these views as they are would show the
+// offer to redo the positive check (decision D86 (b)), on the clock of the
+// machine, depending on its date. A test or a case of the run screen that
+// is not about the offer gives the screen a view whose last change is the
+// instant of the clock the screen is given ([changedAt]): no time has
+// passed since, under the delay of the offer whatever the delay, so no box
+// shows, whatever the date of the machine (decision D87 (3)).
+//
 // No domain value is typed here: every duration is the timer's of the view,
 // every unit the column's. TEST FIXTURES, INVENTED: the instants (from the
-// clock of the screen cases), the millivolt readings, and what the
-// repository's fixture names as invented (the unit, its cells, the day).
+// clock of the screen cases), the millivolt readings, the last change given
+// by [changedAt], and what the repository's fixture names as invented (the
+// unit, its cells, the day).
 import 'package:flutter_test/flutter_test.dart';
 import 'package:universal_ccr_checklist/data/repositories/runs_repository.dart';
 
@@ -152,6 +164,48 @@ Future<Map<RealRunState, RunRead>> _build() async {
     expect(await fx.runs.cancel(id), const RunCancelled());
   }
   return reads;
+}
+
+/// TEST FIXTURE: the view of [read] as the real repository gave it, with
+/// its last change at [at]: the instant of the clock that the run screen is
+/// given (the clock of the screen cases, or, for a screen opened by the
+/// route, the clock of the phone at the opening), so that no time has
+/// passed since the last change and the screen shows no offer to redo the
+/// positive check (decision D87 (3)). Every other field of the view is the
+/// repository's: a field that the copy forgot fails here.
+RunView changedAt(RunRead read, DateTime at) {
+  final view = (read as RunOpened).view;
+  RunView withHead(RunHead head) => RunView(
+    head: head,
+    diverName: view.diverName,
+    location: view.location,
+    buddy: view.buddy,
+    notes: view.notes,
+    unitCellCount: view.unitCellCount,
+    appTextsLanguage: view.appTextsLanguage,
+    headers: view.headers,
+    sections: view.sections,
+    unplaced: view.unplaced,
+    blockers: view.blockers,
+    skippedAtCompletion: view.skippedAtCompletion,
+    positiveChecks: view.positiveChecks,
+  );
+  expect(withHead(view.head), view, reason: 'the copy keeps every field');
+  final head = view.head;
+  return withHead(
+    RunHead(
+      runId: head.runId,
+      unitId: head.unitId,
+      unitName: head.unitName,
+      state: head.state,
+      date: head.date,
+      time: head.time,
+      listTitle: head.listTitle,
+      listLanguage: head.listLanguage,
+      lastChangedAt: at.toUtc(),
+      abortReason: head.abortReason,
+    ),
+  );
 }
 
 /// The view of [state] holds what its case is meant to show, as the

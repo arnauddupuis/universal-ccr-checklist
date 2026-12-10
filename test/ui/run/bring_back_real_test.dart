@@ -25,6 +25,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:universal_ccr_checklist/core/time/clock.dart' show systemNow;
 import 'package:universal_ccr_checklist/data/repositories/runs_repository.dart';
 import 'package:universal_ccr_checklist/navigation/routes/run_routes.dart';
 import 'package:universal_ccr_checklist/ui/run/run_screen.dart';
@@ -110,7 +111,7 @@ void main() {
   Future<void> start(WidgetTester tester) async {
     _phoneWithABar(tester);
     final reads = await realSidewinderReads(tester);
-    view = (reads[RealRunState.ready]! as RunOpened).view;
+    view = changedAt(reads[RealRunState.ready]!, systemNow());
     await startOnRun(tester, fakeRunsWith(view));
   }
 

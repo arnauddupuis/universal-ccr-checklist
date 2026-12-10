@@ -18,6 +18,7 @@
 // names as invented.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:universal_ccr_checklist/core/time/clock.dart' show systemNow;
 import 'package:universal_ccr_checklist/data/repositories/runs_repository.dart';
 import 'package:universal_ccr_checklist/ui/run/run_fields.dart';
 import 'package:universal_ccr_checklist/ui/run_closing/confirmation_screen.dart';
@@ -83,7 +84,7 @@ void main() {
   Future<String> start(WidgetTester tester) async {
     _phoneWithABar(tester);
     final reads = await realSidewinderReads(tester);
-    view = (reads[RealRunState.ready]! as RunOpened).view;
+    view = changedAt(reads[RealRunState.ready]!, systemNow());
     runs = fakeRunsWith(view);
     await startOnRun(tester, runs);
     await tester.ensureVisible(_firstField);
@@ -187,7 +188,7 @@ void main() {
       'has not moved', (tester) async {
     _phoneWithABar(tester);
     final reads = await realSidewinderReads(tester);
-    view = (reads[RealRunState.ready]! as RunOpened).view;
+    view = changedAt(reads[RealRunState.ready]!, systemNow());
     await startOnRun(tester, fakeRunsWith(view));
     final notes = find.descendant(
       of: find.byKey(const Key('runList')),
@@ -229,7 +230,7 @@ void main() {
       'button of the calendar releases it', (tester) async {
     _phoneWithABar(tester);
     final reads = await realSidewinderReads(tester);
-    view = (reads[RealRunState.ready]! as RunOpened).view;
+    view = changedAt(reads[RealRunState.ready]!, systemNow());
     await startOnRun(tester, fakeRunsWith(view));
     final notes = find.descendant(
       of: find.byKey(const Key('runList')),
@@ -318,15 +319,9 @@ void main() {
       tester.platformDispatcher.textScaleFactorTestValue = scale;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       final reads = await realSidewinderReads(tester);
-      view = (reads[RealRunState.ready]! as RunOpened).view;
+      view = changedAt(reads[RealRunState.ready]!, systemNow());
       await startOnRun(tester, fakeRunsWith(view));
-      // The run of the fixture was last changed longer ago than the delay
-      // of the offer to redo the positive check, on the clock of the phone
-      // (decision D86 (b)): at 200%, its box takes up to half of the screen
-      // and covered the middle of the big button. It is answered "Not
-      // now", so that the list has the screen it had before the offer.
-      await tester.tap(find.byKey(const Key('redoNotNow')));
-      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('redoOffer')), findsNothing);
       final big = find.byKey(const Key('closingComplete'));
       await tester.ensureVisible(big);
       await tester.pumpAndSettle();
