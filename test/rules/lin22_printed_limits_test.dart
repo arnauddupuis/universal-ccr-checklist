@@ -69,9 +69,17 @@ LimitSide _side(String wire) =>
     LimitSide.values.singleWhere((s) => s.name == wire);
 
 void main() {
-  test('LIN-22 $lin22: on the shipped files, every bound printed with ">" or '
-      '"<" raises at its number itself, and every bound printed "between", '
-      '"min", "max" or "x to y" keeps its number inside', () {
+  // The title names only what this test proves (review of wave 4, task K1,
+  // "Should" 2; decision D69 (d)): it holds the words that a shipped bound
+  // prints, and no other. On 2026-12-10 the shipped files print ONE bound
+  // with a word of the line, "(>1.25V)" (assets/checklists/sidewinder.json):
+  // ">" is proven here; "x to y" is proven on the invented trial file, in
+  // the next test; "<", "between", "min" and "max" are printed by no
+  // shipped bound, so this test proves nothing of them until one is.
+  test('LIN-22 $lin22: on the shipped files, every bound printed with a word '
+      'of the line has the edge that the line gives for that word, and the '
+      'rules raise at its number itself exactly when that edge says so; this '
+      'proves only the words that a shipped bound prints', () {
     trial.expectQuoted(lin22);
     final files = Directory('assets/checklists')
         .listSync()
