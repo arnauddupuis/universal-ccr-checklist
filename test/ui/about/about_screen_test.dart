@@ -448,6 +448,107 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('$_pre23 The tab of the SHIPPED Sidewinder list, as the real '
+      'catalogue gives it, for a screen reader: no empty node, scrolled to '
+      'its end at 100% and 200% text; each document is ONE node that holds '
+      'its name and its revision, because its lines are merged (review of '
+      'the correction round of task D, "Should" 5; first review, "Should" '
+      '3); and the gaps between the lines as drawn: the kind 4 px under the '
+      'title, the version 8 px under the draft notice ("Should" 4)', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(412, 915);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final real = await _realSidewinder(tester);
+    final expected = readExpectedAbout('sidewinder.json');
+    for (final scale in [1.0, 2.0]) {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      for (final list in expected) {
+        final semantics = tester.ensureSemantics();
+        await _start(
+          tester,
+          FixedCatalogue(inventedCatalogue(), abouts: {1: real[list.listId]!}),
+        );
+        await openAboutOf(tester, 1);
+        final reason = '${list.listId} at $scale';
+
+        // The gaps, at the top of the tab.
+        final title = tester.getRect(find.byKey(const Key('aboutListTitle')));
+        Rect textOf(Key key) => tester.getRect(
+          find.descendant(of: find.byKey(key), matching: find.byType(Text)),
+        );
+        expect(textOf(const Key('aboutKind')).top - title.bottom, 4);
+        expect(list.draft, isTrue, reason: 'the shipped files are drafts');
+        expect(
+          textOf(const Key('aboutVersion')).top -
+              tester.getRect(find.byKey(const Key('aboutDraftNotice'))).bottom,
+          8,
+          reason: reason,
+        );
+
+        // Each document: one node with its name and its revision, its
+        // lines merged into it.
+        for (final (i, document) in list.documents.indexed) {
+          await tester.ensureVisible(_source(i));
+          await tester.pumpAndSettle();
+          expect(
+            find.ancestor(
+              of: _documentOf(i),
+              matching: find.byType(MergeSemantics),
+            ),
+            findsOneWidget,
+            reason: '$reason document $i',
+          );
+          expect(
+            tester.getSemantics(_documentOf(i)).label,
+            '${_textIn(_source(i), const Key('aboutDocument'))}\n'
+            '${_textIn(_source(i), const Key('aboutRevision'))}',
+            reason: '$reason document $i',
+          );
+          expect(
+            _textIn(_source(i), const Key('aboutDocument')),
+            document.name ?? _en.aboutDocumentNotDecided,
+          );
+        }
+
+        // No empty node, at each step of the list to its end.
+        final position = tester
+            .state<ScrollableState>(
+              find.descendant(
+                of: find.byKey(const Key('aboutList')),
+                matching: find.byType(Scrollable),
+              ),
+            )
+            .position;
+        position.jumpTo(0);
+        await tester.pumpAndSettle();
+        while (true) {
+          final nodes = _nodes(tester);
+          expect(
+            [
+              for (final n in nodes)
+                if (!_saysSomething(n))
+                  '#${n.id} at ${n.rect} in ${n.parent?.id}',
+            ],
+            isEmpty,
+            reason: '$reason at ${position.pixels}',
+          );
+          if (position.pixels >= position.maxScrollExtent) break;
+          position.jumpTo(
+            (position.pixels + position.viewportDimension / 2).clamp(
+              0,
+              position.maxScrollExtent,
+            ),
+          );
+          await tester.pumpAndSettle();
+        }
+        semantics.dispose();
+      }
+    }
+  });
+
   testWidgets('Nothing on the tab can be changed: no field, no box, no '
       'button in its list', (tester) async {
     await _start(tester, inventedAboutCatalogue());
