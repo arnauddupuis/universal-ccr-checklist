@@ -2383,6 +2383,38 @@
       }
     }
   },
+  "runDurationHoursUnit": "godz.",
+  "@runDurationHoursUnit": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runDurationMinutesUnit": "min",
+  "@runDurationMinutesUnit": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runDurationHoursWord": "godziny",
+  "@runDurationHoursWord": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runDurationMinutesWord": "minuty",
+  "@runDurationMinutesWord": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runDurationShown": "{hours} godz. {minutes} min",
+  "@runDurationShown": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runDurationSpoken": "{hours, plural, =1{1 godzina} few{{hours} godziny} many{{hours} godzin} other{{hours} godziny}} {minutes, plural, =1{1 minuta} few{{minutes} minuty} many{{minutes} minut} other{{minutes} minuty}}",
+  "@runDurationSpoken": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runDurationMinutesRange": "Minuty mają wartości od 0 do 59.",
+  "@runDurationMinutesRange": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "runDurationNotReadable": "Ta wersja aplikacji nie może odczytać zapisanej tu wartości.",
+  "@runDurationNotReadable": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
   "runTimerMinimum": "Czas testu: co najmniej {duration}.",
   "@runTimerMinimum": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\").",

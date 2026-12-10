@@ -380,11 +380,31 @@ void main() {
       );
     });
 
-    testWidgets('a value this version cannot take (hours and minutes) says '
-        'so where it is, never an empty space (decision D61 (k))', (
-      tester,
-    ) async {
-      await pumpRunScreen(tester, fakeRunsWith(sidewinderShapedView()));
+    testWidgets('a value this version cannot take (a choice) says so where '
+        'it is, never an empty space (decision D61 (k)); a value in hours '
+        'and minutes no longer says it (decision D91)', (tester) async {
+      await pumpRunScreen(
+        tester,
+        fakeRunsWith(
+          sidewinderShapedView(
+            extra: [
+              fixtureStep(
+                'fixture.R94',
+                94,
+                'Fixture step with a choice',
+                values: [
+                  RunValueView(
+                    valueKey: 'fixture.V94',
+                    type: const Known(ValueType.choice),
+                    spec: fixtureSpec(const RunNoUnit()),
+                    slots: [fixtureSlot('fixture.R94', 'fixture.V94')],
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
       expect(find.text(_en.runCannotBeTyped), findsOneWidget);
     });
 

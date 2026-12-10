@@ -52,6 +52,9 @@ enum FakeRunWrite {
   /// [RunsRepository.saveChoice].
   saveChoice,
 
+  /// [RunsRepository.saveHoursAndMinutes].
+  saveHoursAndMinutes,
+
   /// [RunsRepository.saveTimer].
   saveTimer,
 
@@ -409,6 +412,31 @@ class FakeRunsRepository implements RunsRepository {
     runId,
     'saveChoice($runId, ${_target(target)}, $optionId)',
   );
+
+  /// Throws an [ArgumentError] for a negative [minutes], [minutes] with a
+  /// [typedText], or a [typedText] not of the form of
+  /// [RunEntryHoursAndMinutes.typedOf]: programming errors (the contract of
+  /// [RunsRepository.saveHoursAndMinutes]), before anything is recorded.
+  @override
+  Future<SaveOutcome> saveHoursAndMinutes(
+    int runId,
+    RunValueTarget target, {
+    required int? minutes,
+    required String? typedText,
+  }) async {
+    if (minutes != null && (minutes < 0 || typedText != null)) {
+      throw ArgumentError.value(minutes, 'minutes');
+    }
+    if (typedText != null &&
+        RunEntryHoursAndMinutes.typedOf(typedText) == null) {
+      throw ArgumentError.value(typedText, 'typedText');
+    }
+    return _save(
+      FakeRunWrite.saveHoursAndMinutes,
+      runId,
+      'saveHoursAndMinutes($runId, ${_target(target)}, $minutes, $typedText)',
+    );
+  }
 
   /// Throws an [ArgumentError] for a negative [held], a programming error
   /// (the contract of [RunsRepository.saveTimer]), before anything is

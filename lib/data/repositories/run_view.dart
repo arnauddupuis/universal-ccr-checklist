@@ -807,6 +807,78 @@ final class RunEntryNumber extends RunEntry {
   List<Object?> get props => [number];
 }
 
+/// A duration in hours and minutes that is complete (a value of the type
+/// `hoursAndMinutes`; decision D91 (a)): [minutes], its WHOLE NUMBER OF
+/// MINUTES (hours x 60 + minutes), 0 or more. It is its own kind of entry,
+/// never a [RunEntryNumber], so that no place prints it as a bare number:
+/// a screen writes it in hours and minutes.
+///
+/// What else a value of this type reads as (decision D91 (d)): a duration
+/// not complete yet, the minutes field holding 60 or more, is a
+/// [RunEntryTyping] whose text has the form of [typedOf] (the hours as
+/// typed, a colon, the minutes as typed: "1:75", ":75"), judged as missing
+/// (decision D61 (b)); nothing is a [RunEntryEmpty]; anything else the
+/// columns hold for such a value is a [RunEntryUnreadable], never a
+/// duration made up from it.
+final class RunEntryHoursAndMinutes extends RunEntry {
+  /// [minutes], never negative.
+  const RunEntryHoursAndMinutes(this.minutes)
+    : assert(minutes >= 0, 'a duration is never negative');
+
+  /// The most digits the field of the hours takes: an engineering bound of
+  /// the field (decision D5), not a value of the domain. A text of
+  /// [RunEntryTyping] with more digits of hours is not of the form of
+  /// [typedOf].
+  static const int hoursDigits = 3;
+
+  /// The most digits the field of the minutes takes, which hold 0 to 59.
+  static const int minutesDigits = 2;
+
+  /// The minutes in an hour (a definition of the units, not a value of the
+  /// domain).
+  static const int minutesPerHour = 60;
+
+  /// The whole number of minutes.
+  final int minutes;
+
+  /// The whole hours of [minutes].
+  int get hours => minutes ~/ minutesPerHour;
+
+  /// The minutes left after the whole [hours], 0 to 59.
+  int get minutesOfHour => minutes % minutesPerHour;
+
+  /// The two fields of a duration not complete yet, read from [text]:
+  /// (hours, minutes), each as typed, when [text] has the form of decision
+  /// D91 (b) and (d) (digits, at most [hoursDigits] of them; a colon; at
+  /// most [minutesDigits] digits); null for any other text.
+  static (String, String)? typedOf(String text) {
+    final match = _typed.firstMatch(text);
+    if (match == null) return null;
+    return (match.group(1)!, match.group(2)!);
+  }
+
+  static final RegExp _typed = RegExp(
+    '^([0-9]{0,$hoursDigits}):([0-9]{0,$minutesDigits})\$',
+  );
+
+  @override
+  List<Object?> get props => [minutes];
+}
+
+/// A value that the run stores in a form this version of the application
+/// cannot read for its type (decision D91 (d): for a value in hours and
+/// minutes, a number whose scale is not 0, a negative number, a text that
+/// is not of the form of [RunEntryHoursAndMinutes.typedOf], a number AND a
+/// text). It carries nothing, so that no place can show a value made up
+/// from it: a screen says that the stored value cannot be read.
+final class RunEntryUnreadable extends RunEntry {
+  /// Unreadable.
+  const RunEntryUnreadable();
+
+  @override
+  List<Object?> get props => const [];
+}
+
 /// A number being typed that is not a number yet ("9.", "13,"), kept as
 /// [text] exactly as the diver left it, and judged as MISSING (decision D61
 /// (b)): what is judged is what the screen shows.
