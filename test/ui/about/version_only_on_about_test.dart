@@ -12,12 +12,18 @@
 // - A source test: no file of lib/ui outside lib/ui/about reads the version
 //   of a list, by the analyzer (a member `version` of a list of the format,
 //   of the tab of the catalogue, or of a stored definition; the tab of the
-//   catalogue itself; any member whose name holds "version" of any class
-//   declared under lib/data, such as a version carried by CatalogueList or
-//   CatalogueModel, the data of the home screen) and by its words; planted
-//   faults are found.
+//   catalogue itself; any member whose name holds the word "version" of any
+//   class declared under lib/data, such as a version carried by
+//   CatalogueList or CatalogueModel, the data of the home screen; any
+//   member of an extension, and any top-level function, getter or variable,
+//   declared under lib/data whose name holds that word) and by its words;
+//   planted faults are found. "Holds the word" is [namesAVersion]: "version"
+//   alone or as a word of a name in camel case ("listVersion",
+//   "versionOf", "LIST_VERSION"), never inside another word ("conversion")
+//   (decision D93, G2 (4); review of the correction round of task D,
+//   "Should" 1 to 3).
 // - A structural test: CatalogueList and CatalogueModel, what the home
-//   screen reads of the catalogue, have no member whose name holds
+//   screen reads of the catalogue, have no member whose name holds the word
 //   "version".
 import 'dart:io';
 
@@ -26,7 +32,8 @@ import 'package:analyzer/dart/analysis/results.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
-import 'package:analyzer/dart/element/element.dart' show InterfaceElement;
+import 'package:analyzer/dart/element/element.dart'
+    show ExtensionElement, InterfaceElement, LibraryElement;
 import 'package:analyzer/file_system/overlay_file_system.dart';
 import 'package:analyzer/file_system/physical_file_system.dart';
 import 'package:flutter/rendering.dart' show SemanticsNode;
@@ -178,6 +185,16 @@ const Set<String> _notAListVersion = {
   'setDisclaimerDoNotShowForVersion',
 };
 
+/// Whether [name] holds the word "version": alone, or as a word of a name in
+/// camel case or in capitals ("version", "listVersion", "versionOf",
+/// "ListVersions", "LIST_VERSION"), never inside another word
+/// ("conversion", "Conversion", "aversion").
+bool namesAVersion(String name) => _versionWord.hasMatch(name);
+
+final RegExp _versionWord = RegExp(
+  r'(?<![A-Za-z])versions?(?![a-z])|Versions?(?![a-z])|VERSION',
+);
+
 class _VersionReads extends RecursiveAstVisitor<void> {
   _VersionReads(this.path);
 
@@ -204,10 +221,20 @@ class _VersionReads extends RecursiveAstVisitor<void> {
         owner,
         for (final s in owner.allSupertypes) s.element,
       ].any((c) => c.library.uri.toString().startsWith(_dataLibraries));
-      if (ofData &&
-          name.toLowerCase().contains('version') &&
-          !_notAListVersion.contains(name)) {
+      if (ofData && namesAVersion(name) && !_notAListVersion.contains(name)) {
         found.add('$path: ${owner.name}.$name of lib/data');
+      }
+    } else if (owner is ExtensionElement || owner is LibraryElement) {
+      // A member of an extension, or a top-level function, getter or
+      // variable, declared under lib/data.
+      final name = element!.name ?? '';
+      final ofData =
+          element.library?.uri.toString().startsWith(_dataLibraries) ?? false;
+      if (ofData && namesAVersion(name) && !_notAListVersion.contains(name)) {
+        final where = owner is ExtensionElement
+            ? 'extension ${owner.name}.'
+            : '';
+        found.add('$path: $where$name of lib/data');
       }
     }
     super.visitSimpleIdentifier(node);
@@ -327,6 +354,107 @@ void main() {
     expect(found, contains('$home: CatalogueList.version of lib/data'));
   }, timeout: const Timeout(Duration(minutes: 3)));
 
+  test('the source test finds a planted read of the version (the check can '
+      'fail): a member of an EXTENSION declared in lib/data, and a TOP-LEVEL '
+      'function of lib/data whose name is in camel case, shown on the home '
+      'row (decision D93, G2 (4); review of the correction round of task D, '
+      '"Should" 1 and 2)', () async {
+    const catalogue = 'lib/data/repositories/catalogue_repository.dart';
+    const home = 'lib/ui/home/home_screen.dart';
+    final catalogueText = File(catalogue).readAsStringSync();
+    final homeText = File(home).readAsStringSync();
+    const row = 'class _ListRow extends StatelessWidget {';
+    expect(homeText, contains(row));
+    // Faults planted in copies read by the analyzer, never on disk.
+    final found = await versionReads(
+      [home],
+      overlay: {
+        catalogue:
+            '$catalogueText\n'
+            'extension PlantedListVersion on CatalogueList {\n'
+            '  int get version => 1;\n'
+            '}\n\n'
+            'int listVersionOf(CatalogueList l) => 1;\n',
+        home: homeText.replaceFirst(
+          row,
+          'String plantedVersion(CatalogueList l) =>\n'
+          "    '\${l.version} \${listVersionOf(l)}';\n\n$row",
+        ),
+      },
+    );
+    expect(
+      found,
+      containsAll([
+        '$home: extension PlantedListVersion.version of lib/data',
+        '$home: listVersionOf of lib/data',
+      ]),
+    );
+  }, timeout: const Timeout(Duration(minutes: 3)));
+
+  test('the source test finds a member of a class of lib/data whose name '
+      'holds "version" in camel case, and takes no "conversion" for a '
+      'version (decision D93, G2 (4); review of the correction round of task '
+      'D, "Should" 2 and 3)', () async {
+    const catalogue = 'lib/data/repositories/catalogue_repository.dart';
+    const home = 'lib/ui/home/home_screen.dart';
+    final catalogueText = File(catalogue).readAsStringSync();
+    final homeText = File(home).readAsStringSync();
+    const field = '  /// The stored definition.\n  final int definitionId;';
+    const row = 'class _ListRow extends StatelessWidget {';
+    expect(catalogueText, contains(field));
+    expect(homeText, contains(row));
+    // Faults planted in copies read by the analyzer, never on disk: a
+    // version in camel case, and three names that hold "conversion".
+    final found = await versionReads(
+      [home],
+      overlay: {
+        catalogue:
+            '${catalogueText.replaceFirst(field, '$field\n\n'
+            '  int get listVersion => 1;\n\n'
+            '  int get unitConversion => 1;')}\n'
+            'extension PlantedConversion on CatalogueList {\n'
+            '  int get conversion => 1;\n'
+            '}\n\n'
+            'int conversionOf(CatalogueList l) => 1;\n',
+        home: homeText.replaceFirst(
+          row,
+          'String planted(CatalogueList l) =>\n'
+          "    '\${l.listVersion} \${l.unitConversion} \${l.conversion} '\n"
+          "    '\${conversionOf(l)}';\n\n$row",
+        ),
+      },
+    );
+    expect(found, ['$home: CatalogueList.listVersion of lib/data']);
+  }, timeout: const Timeout(Duration(minutes: 3)));
+
+  test('what "holds the word version" means: a word of a name, never a part '
+      'of another word', () {
+    for (final name in [
+      'version',
+      'versions',
+      'listVersion',
+      'ListVersions',
+      'versionOf',
+      'aboutVersion',
+      '_version',
+      'version2',
+      'LIST_VERSION',
+    ]) {
+      expect(namesAVersion(name), isTrue, reason: name);
+    }
+    for (final name in [
+      'conversion',
+      'Conversion',
+      'unitConversion',
+      'conversionOf',
+      'aversion',
+      'versioned',
+      'definitionId',
+    ]) {
+      expect(namesAVersion(name), isFalse, reason: name);
+    }
+  });
+
   test('$_pre22b CatalogueList and CatalogueModel, what the home screen '
       'reads of the catalogue, carry no version', () async {
     expect(await homeDataVersions(), isEmpty);
@@ -357,7 +485,7 @@ void main() {
 
 /// The members of CatalogueList and CatalogueModel (lib/data/repositories/
 /// catalogue_repository.dart, or the [overlay] in its place), with those of
-/// their supertypes, whose name holds "version".
+/// their supertypes, whose name holds the word "version" ([namesAVersion]).
 Future<List<String>> homeDataVersions({String? overlay}) async {
   final root = Directory.current.path;
   const path = 'lib/data/repositories/catalogue_repository.dart';
@@ -388,7 +516,7 @@ Future<List<String>> homeDataVersions({String? overlay}) async {
           ...type.methods,
         ]) {
           final n = member.name ?? '';
-          if (n.toLowerCase().contains('version')) found.add('$name.$n');
+          if (namesAVersion(n)) found.add('$name.$n');
         }
       }
     }
