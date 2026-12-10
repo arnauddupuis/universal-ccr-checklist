@@ -13,6 +13,7 @@ import 'package:universal_ccr_checklist/navigation/route_arguments.dart';
 import 'package:universal_ccr_checklist/navigation/routes/about_routes.dart';
 import 'package:universal_ccr_checklist/navigation/routes/history_routes.dart';
 import 'package:universal_ccr_checklist/navigation/routes/home_routes.dart';
+import 'package:universal_ccr_checklist/navigation/routes/reminder_list_routes.dart';
 import 'package:universal_ccr_checklist/navigation/routes/run_closing_routes.dart';
 import 'package:universal_ccr_checklist/navigation/routes/run_routes.dart';
 import 'package:universal_ccr_checklist/navigation/routes/settings_routes.dart';
@@ -38,6 +39,7 @@ const List<Object?> _arguments = [
   RunRoute(1),
   RunRecordRoute(1),
   AboutRoute(1),
+  ReminderListRoute(1, 1),
   'fixture',
   1,
 ];
@@ -62,13 +64,14 @@ const Map<String, Type> _takes = {
   RunClosingRoutes.confirm: RunRoute,
   RunClosingRoutes.completed: RunRoute,
   AboutRoutes.about: AboutRoute,
+  ReminderListRoutes.reminderList: ReminderListRoute,
 };
 
 NavigatorState _navigator(WidgetTester tester) =>
     tester.state<NavigatorState>(find.byType(Navigator));
 
 void main() {
-  test('the table is the union of the seven route files, each name once', () {
+  test('the table is the union of the eight route files, each name once', () {
     final files = [
       ...HomeRoutes.screens.keys,
       ...SettingsRoutes.screens.keys,
@@ -77,6 +80,7 @@ void main() {
       ...HistoryRoutes.screens.keys,
       ...RunClosingRoutes.screens.keys,
       ...AboutRoutes.screens.keys,
+      ...ReminderListRoutes.screens.keys,
     ];
     expect(files.toSet(), hasLength(files.length));
     expect(AppNavigation.screens.keys.toSet(), files.toSet());

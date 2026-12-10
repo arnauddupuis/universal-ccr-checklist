@@ -26,6 +26,7 @@ import '../common/reminder_permission_asks.dart';
 import '../common/screen_bar.dart';
 import '../home/home_screen.dart'
     show RunEntryButton, RunStartRows, runListTitle;
+import '../reminder_lists/reminder_list_entries.dart' show UnitReminderLists;
 import 'unit_view_model.dart';
 import 'units_parts.dart';
 
@@ -197,6 +198,9 @@ class _UnitBody extends StatelessWidget {
           ),
         // Its checklists: start, continue, the past ones (task E).
         UnitChecklists(unitId: unit.id, unitName: unit.name, busy: busy),
+        // Its reminder lists, under its checklists, at any time
+        // (REQUIREMENTS.md, line 100); nothing when its model has none.
+        UnitReminderLists(unitId: unit.id, busy: busy),
         // Above the heading of the cells, never on an archived unit
         // (decision D78 (a)).
         if (!unit.archived) const ReminderPermissionNotice(),

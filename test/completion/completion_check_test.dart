@@ -1823,4 +1823,24 @@ void main() {
       expect(check.skippedAtCompletion, optional);
     });
   });
+
+  test('FIELD-30 $field30 Decision D91 on the invented model "inv", whose '
+      'R4 is given a REQUIRED value in hours and minutes (INVENTED: no '
+      'shipped list has one; the Sidewinder V15 is optional): a duration '
+      'not complete yet, stored as its text "1:75" with no number, stops the '
+      'completion; once it is a duration, its whole number of minutes at '
+      'scale 0 (90), it does not; emptied, it stops it again', () {
+    expectQuoted(field30);
+    final inv = Inv()
+      ..r4Values = Known([Inv.value('V4', ValueType.hoursAndMinutes)]);
+    final run = Done()..halfType('R4', 'V4', '1:75');
+    const missing = ['requiredValueMissing @R4.V4'];
+    expect(summarise(checkCompletion(run.input(inv))), missing);
+    run
+      ..remove('R4', 'V4')
+      ..type('R4', 'V4', '90');
+    expect(checkCompletion(run.input(inv)).blockers, isEmpty);
+    run.remove('R4', 'V4');
+    expect(summarise(checkCompletion(run.input(inv))), missing);
+  });
 }

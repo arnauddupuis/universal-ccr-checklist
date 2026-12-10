@@ -408,6 +408,41 @@ class DatabaseRunsRepository implements RunsRepository {
   ) => _saveValue(runId, target, number: null, text: optionId);
 
   @override
+  Future<SaveOutcome> saveHoursAndMinutes(
+    int runId,
+    RunValueTarget target, {
+    required int? minutes,
+    required String? typedText,
+  }) {
+    if (minutes != null && typedText != null) {
+      throw ArgumentError.value(
+        typedText,
+        'typedText',
+        'a duration is saved with no text, a text being typed with no number',
+      );
+    }
+    if (minutes != null && minutes < 0) {
+      throw ArgumentError.value(minutes, 'minutes', 'is never negative');
+    }
+    if (typedText != null &&
+        RunEntryHoursAndMinutes.typedOf(typedText) == null) {
+      throw ArgumentError.value(
+        typedText,
+        'typedText',
+        'is the hours as typed, a colon and the minutes as typed',
+      );
+    }
+    // Decision D91 (a): the whole number of minutes, at scale 0, no text;
+    // (b): the text as typed, no number; (c): nothing.
+    return _saveValue(
+      runId,
+      target,
+      number: minutes == null ? null : ExactDecimal.fromInt(minutes),
+      text: typedText,
+    );
+  }
+
+  @override
   Future<SaveOutcome> saveTimer(
     int runId,
     String stepKey, {
@@ -1587,6 +1622,8 @@ final class _ViewBuilder {
         return text == null ? const RunEntryEmpty() : RunEntryText(text);
       case ValueType.choice:
         return text == null ? const RunEntryEmpty() : RunEntryChoice(text);
+      case ValueType.hoursAndMinutes:
+        return _hoursAndMinutesOf(number, text);
       case null:
         if (number != null) return RunEntryNumber(number);
         return text == null ? const RunEntryEmpty() : RunEntryText(text);
@@ -1604,6 +1641,23 @@ final class _ViewBuilder {
         return text == null ? const RunEntryEmpty() : RunEntryTyping(text);
     }
   }
+
+  /// What a value in hours and minutes holds, read from its stored [number]
+  /// and [text] (decision D91 (d)): a number at scale 0 that is 0 or more,
+  /// with no text, is that many minutes; a text of the form of decision D91
+  /// (b), with no number, is the two fields as typed; anything else cannot
+  /// be read, and is never made into a duration.
+  static RunEntry _hoursAndMinutesOf(ExactDecimal? number, String? text) =>
+      switch ((number, text)) {
+        (null, null) => const RunEntryEmpty(),
+        (final ExactDecimal n, null)
+            when n.scale == 0 && !n.isNegative && n.unscaled.isValidInt =>
+          RunEntryHoursAndMinutes(n.unscaled.toInt()),
+        (null, final String t)
+            when RunEntryHoursAndMinutes.typedOf(t) != null =>
+          RunEntryTyping(t),
+        _ => const RunEntryUnreadable(),
+      };
 
   /// The age of the cell at [at], at the date of the run (row R10), and in
   /// a run in progress its age judged with the FROZEN cell types at the

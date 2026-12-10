@@ -5,12 +5,15 @@ import 'package:provider/provider.dart';
 
 import '../../core/dates/app_day.dart';
 import '../../core/log/app_log.dart';
+import '../../core/time/clock.dart';
 import '../../data/repositories/runs_repository.dart';
 import '../../l10n/app_localizations.dart';
 import '../../navigation/routes/run_closing_routes.dart';
 import '../common/reading_body.dart';
 import '../common/reading_view_model.dart';
 import '../common/screen_bar.dart';
+import '../reminder_lists/reminder_list_entries.dart'
+    show RemindersAfterCompletion;
 import '../run/run_write_queue.dart' show RunsSource;
 import 'closing_texts.dart';
 import 'closing_view_model.dart';
@@ -27,12 +30,17 @@ import 'closing_view_model.dart';
 /// after an abort (REQUIREMENTS.md, line 173: "The two lines above are not
 /// shown after an abort."). Every run of this build is run in the
 /// application (map of M7, O10), so they are shown after each completion.
+///
+/// Under the lines, the reminder lists that follow the completed list, in
+/// place ([RemindersAfterCompletion]; REQUIREMENTS.md, line 100: "It is
+/// shown after the checklist is completed"), whose timer reads [now].
 class RunCompletedScreen extends StatefulWidget {
   /// The screen after the completion of the run [runId].
   const RunCompletedScreen({
     super.key,
     required this.runId,
     required this.runs,
+    this.now = systemNow,
   });
 
   /// The run.
@@ -40,6 +48,9 @@ class RunCompletedScreen extends StatefulWidget {
 
   /// The runs repository.
   final RunsSource runs;
+
+  /// The clock of the timer of the reminder lists.
+  final Now now;
 
   @override
   State<RunCompletedScreen> createState() => _RunCompletedScreenState();
@@ -96,7 +107,11 @@ class _RunCompletedScreenState extends State<RunCompletedScreen> {
               return _NotCompleted(text: texts.closingGone, unitId: null);
             }
             return head.state == RunState.completed
-                ? ClosingLines(runId: widget.runId, unitId: head.unitId)
+                ? ClosingLines(
+                    runId: widget.runId,
+                    unitId: head.unitId,
+                    now: widget.now,
+                  )
                 : _NotCompleted(
                     text: texts.closingNotCompleted,
                     unitId: head.unitId,
@@ -109,17 +124,28 @@ class _RunCompletedScreenState extends State<RunCompletedScreen> {
 }
 
 /// The two closing lines, TX5 and TX6, large, in the normal colour of the
-/// text, then "Done", which goes to the screen of the unit [unitId] (the
-/// home screen when it is not known).
+/// text, then the reminder lists that follow the completed list, shown in
+/// place with their timer ([RemindersAfterCompletion]; nothing when none
+/// follows it), then "Done", which goes to the screen of the unit [unitId]
+/// (the home screen when it is not known).
 class ClosingLines extends StatelessWidget {
-  /// The lines after the completion of the run [runId] of [unitId].
-  const ClosingLines({super.key, required this.runId, required this.unitId});
+  /// The lines after the completion of the run [runId] of [unitId]; the
+  /// timer of the reminder lists reads [now].
+  const ClosingLines({
+    super.key,
+    required this.runId,
+    required this.unitId,
+    this.now = systemNow,
+  });
 
   /// The run.
   final int runId;
 
   /// Its unit, or null when it is not known.
   final int? unitId;
+
+  /// The clock of the timer of the reminder lists.
+  final Now now;
 
   @override
   Widget build(BuildContext context) {
@@ -145,6 +171,9 @@ class ClosingLines extends StatelessWidget {
             key: const Key('closingKnowYourPo2'),
             style: large,
           ),
+          // The reminder lists that follow the completed list, in place,
+          // under the closing lines; nothing when none follows it.
+          RemindersAfterCompletion(runId: runId, now: now),
           const SizedBox(height: 48),
           _DoneButton(unitId: unitId, height: sizes.runScreenTouchTarget),
         ],

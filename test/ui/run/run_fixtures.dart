@@ -537,7 +537,15 @@ RunView sidewinderShapedView({
                   const RunNoUnit(),
                   required: const Known(false),
                 ),
-                slots: [fixtureSlot('fixture.R22', 'fixture.V15')],
+                slots: [
+                  fixtureSlot(
+                    'fixture.R22',
+                    'fixture.V15',
+                    entry: e('fixture.V15'),
+                    blocksCompletion: b('fixture.V15'),
+                    judgements: j('fixture.V15'),
+                  ),
+                ],
               ),
             ],
           ),

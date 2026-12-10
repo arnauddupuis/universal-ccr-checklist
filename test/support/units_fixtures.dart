@@ -296,6 +296,20 @@ class FailingCatalogue implements CatalogueRepository {
   @override
   Future<ListAbout?> about(int definitionId) async =>
       throw StateError('fixture: a catalogue that cannot be read');
+
+  @override
+  Future<List<ReminderList>?> reminderListsOfUnit(int unitId) async =>
+      throw StateError('fixture: a catalogue that cannot be read');
+
+  @override
+  Future<ReminderList?> reminderListOfUnit(
+    int definitionId,
+    int unitId,
+  ) async => throw StateError('fixture: a catalogue that cannot be read');
+
+  @override
+  Future<List<ReminderList>> remindersAfterCompletion(int runId) async =>
+      throw StateError('fixture: a catalogue that cannot be read');
 }
 
 /// TEST FIXTURE: an invented unit with its options.

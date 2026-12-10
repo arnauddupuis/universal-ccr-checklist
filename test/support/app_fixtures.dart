@@ -98,14 +98,28 @@ InMemorySettingsStore storeWithDisclaimerSkipped() => InMemorySettingsStore({
 /// Test fixture: a catalogue held in memory, INVENTED.
 class FixedCatalogue implements CatalogueRepository {
   /// The catalogue of [models]; the "About" tab of a list is [abouts] when
-  /// it holds the list, else [inventedAboutOf] the list in [models].
-  FixedCatalogue(this.models, {this.abouts = const {}});
+  /// it holds the list, else [inventedAboutOf] the list in [models]; the
+  /// reminder lists of a unit are [remindersOfUnit] by unit (none by
+  /// default), and those after the completion of a run [remindersAfter] by
+  /// run (none by default).
+  FixedCatalogue(
+    this.models, {
+    this.abouts = const {},
+    this.remindersOfUnit = const {},
+    this.remindersAfter = const {},
+  });
 
   /// What it gives.
   final List<CatalogueModel> models;
 
   /// The "About" tabs it gives, by stored definition.
   final Map<int, ListAbout> abouts;
+
+  /// The reminder lists it gives to a unit, by unit.
+  final Map<int, List<ReminderList>> remindersOfUnit;
+
+  /// The reminder lists it gives after the completion of a run, by run.
+  final Map<int, List<ReminderList>> remindersAfter;
 
   @override
   Future<List<CatalogueModel>> shippedModels() async => models;
@@ -123,6 +137,23 @@ class FixedCatalogue implements CatalogueRepository {
     }
     return null;
   }
+
+  @override
+  Future<List<ReminderList>?> reminderListsOfUnit(int unitId) async =>
+      remindersOfUnit[unitId] ?? const [];
+
+  @override
+  Future<ReminderList?> reminderListOfUnit(
+    int definitionId,
+    int unitId,
+  ) async =>
+      (await reminderListsOfUnit(unitId))
+          ?.where((l) => l.definitionId == definitionId)
+          .firstOrNull;
+
+  @override
+  Future<List<ReminderList>> remindersAfterCompletion(int runId) async =>
+      remindersAfter[runId] ?? const [];
 }
 
 /// TEST FIXTURE: an INVENTED version of a list, which no shipped file gives

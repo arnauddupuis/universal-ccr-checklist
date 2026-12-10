@@ -9,6 +9,7 @@ import '../db/local_database.dart';
 import '../format/format_model.dart';
 import '../format/format_values.dart';
 import '../format/model_decoder.dart';
+import '../../rules/completion.dart' show rowApplies, rowsByIdOf, rowsOfList;
 
 /// One shipped list, as the home screen shows it.
 class CatalogueList {
@@ -155,6 +156,144 @@ class ListAbout {
   final List<SourceDocument> sources;
 }
 
+/// One row of a reminder list, as text (REQUIREMENTS.md, line 100: "A
+/// reminder list is text only in the first version: it has no ticks and
+/// nothing is recorded for it."). The format gives such a row no tick, no
+/// value, no limit and no duration (docs/content/FORMAT.md, "A reminder list
+/// is text only"): it carries none here either.
+final class ReminderListRow extends FormatValue {
+  /// The row [key]; the lists are copied.
+  ReminderListRow({
+    required this.key,
+    required this.kind,
+    required this.parentKey,
+    required List<Decided<LocalizedText>> text,
+    required List<Decided<LocalizedText>> shows,
+    required this.number,
+    required this.appliesNotDecided,
+  }) : text = List.unmodifiable(text),
+       shows = List.unmodifiable(shows);
+
+  /// The identifier of the row in its file.
+  final String key;
+
+  /// A reminder, a note or a sub-step; undecided when its sheet leaves it
+  /// open.
+  final Decided<RowKind> kind;
+
+  /// The row it is shown under, or null.
+  final String? parentKey;
+
+  /// Its text, one entry per printed cell, each as decided or not.
+  final List<Decided<LocalizedText>> text;
+
+  /// The application texts shown with it, in the order of the file.
+  final List<Decided<LocalizedText>> shows;
+
+  /// Its number among the rows of kind step and reminder of the list, from
+  /// 1, every row counted, as the run screen numbers the rows of a list
+  /// (`RunRowView.number`); null for another kind.
+  final int? number;
+
+  /// Whether the hardware that decides if it applies to the unit is not
+  /// decided: it is shown, as the run screen shows such a row
+  /// (`rowApplies`: "a row whose hardware is not decided is shown").
+  final bool appliesNotDecided;
+
+  @override
+  List<Object?> get props => [
+    key,
+    kind,
+    parentKey,
+    text,
+    shows,
+    number,
+    appliesNotDecided,
+  ];
+}
+
+/// One section of a reminder list.
+final class ReminderListSection extends FormatValue {
+  /// The section [key]; the rows are copied.
+  ReminderListSection({
+    required this.key,
+    required this.title,
+    required List<ReminderListRow> rows,
+  }) : rows = List.unmodifiable(rows);
+
+  /// The identifier of the section in its file.
+  final String key;
+
+  /// Its title; a known null is a section with no title.
+  final Decided<LocalizedText?> title;
+
+  /// Its rows that apply to the unit, in the order of the file.
+  final List<ReminderListRow> rows;
+
+  @override
+  List<Object?> get props => [key, title, rows];
+}
+
+/// One shipped reminder list of a model, as the screens show it to a unit:
+/// its title, its sections and their rows that apply to the unit, in the
+/// order of the file, and the lists it follows. Read from the stored
+/// definition alone: nothing is written for it (REQUIREMENTS.md, line 100:
+/// "nothing is recorded for it").
+final class ReminderList extends FormatValue {
+  /// The list [listKey] of the stored definition [definitionId]; the
+  /// sections are copied.
+  ReminderList({
+    required this.definitionId,
+    required this.listKey,
+    required this.title,
+    required this.defaultLanguage,
+    required this.appTextsLanguage,
+    required this.showsDraftNotice,
+    required this.shownAfter,
+    required List<ReminderListSection> sections,
+  }) : sections = List.unmodifiable(sections);
+
+  /// The stored definition.
+  final int definitionId;
+
+  /// The identifier of the list in its file.
+  final String listKey;
+
+  /// Its title, or undecided.
+  final Decided<LocalizedText> title;
+
+  /// The language that every text of its file holds.
+  final String defaultLanguage;
+
+  /// The language that every application text holds.
+  final String appTextsLanguage;
+
+  /// Whether its model carries the notice of a unit that Arnaud has not
+  /// validated yet: the rule of [showsDraftNoticeOf], as on the home screen.
+  final bool showsDraftNotice;
+
+  /// The identifiers of the checklists it follows (REQUIREMENTS.md, line
+  /// 100: "It is shown after the checklist is completed"), or undecided
+  /// when its sheet leaves them open. A list whose lists are undecided is
+  /// shown after none: no completion is said to be followed by it.
+  final Decided<List<String>> shownAfter;
+
+  /// Its sections, in the order of the file.
+  final List<ReminderListSection> sections;
+
+  @override
+  List<Object?> get props => [
+    definitionId,
+    listKey,
+    title,
+    defaultLanguage,
+    appTextsLanguage,
+    showsDraftNotice,
+    shownAfter,
+    sections,
+  ];
+}
+
 /// A shipped list that the database holds cannot be read back.
 final class CatalogueException implements Exception {
   /// The stored definition [definitionId] could not be read.
@@ -179,6 +318,30 @@ abstract interface class CatalogueRepository {
   /// not retired has that number (the home screen lists only those). Throws
   /// a [CatalogueException] when the list cannot be read back.
   Future<ListAbout?> about(int definitionId);
+
+  /// The reminder lists of the model of the unit [unitId] (REQUIREMENTS.md,
+  /// line 100: "it can be shown at any time from the unit"), in the order
+  /// of the file, each with the rows that apply to the hardware of the
+  /// unit; also for an archived unit. Empty when its model ships none, or
+  /// is no longer shipped; null when no unit has that number. Only a list
+  /// whose kind is known to be a reminder is one. Writes nothing. Throws a
+  /// [CatalogueException] when a stored list cannot be read back.
+  Future<List<ReminderList>?> reminderListsOfUnit(int unitId);
+
+  /// The reminder list of the stored definition [definitionId], as
+  /// [reminderListsOfUnit] gives it to the unit [unitId]; null when the
+  /// unit is gone, or when that definition is not a reminder list of its
+  /// model shipped now. Writes nothing.
+  Future<ReminderList?> reminderListOfUnit(int definitionId, int unitId);
+
+  /// The reminder lists shown after the completion of the run [runId]
+  /// (REQUIREMENTS.md, line 100: "It is shown after the checklist is
+  /// completed"): those of the model of its list whose [ReminderList.
+  /// shownAfter] is decided and names the list of the run, each with the
+  /// rows that apply to the hardware the run froze. Empty for a run that is
+  /// not completed (in progress, aborted, gone: never after an abort or a
+  /// cancel). Writes nothing.
+  Future<List<ReminderList>> remindersAfterCompletion(int runId);
 }
 
 /// The [CatalogueRepository] of the database: the shipped models and lists
@@ -279,6 +442,120 @@ class DatabaseCatalogueRepository implements CatalogueRepository {
       sources: [
         for (final key in list.madeFrom)
           byKey[key] ?? (throw CatalogueException(d.id)),
+      ],
+    );
+  }
+
+  @override
+  Future<List<ReminderList>?> reminderListsOfUnit(int unitId) async {
+    final unit = await _database.unit(unitId);
+    if (unit == null) return null;
+    return _remindersOf(unit.modelId, unit.hardwareOptions);
+  }
+
+  @override
+  Future<ReminderList?> reminderListOfUnit(int definitionId, int unitId) async {
+    final lists = await reminderListsOfUnit(unitId);
+    return lists?.where((l) => l.definitionId == definitionId).firstOrNull;
+  }
+
+  @override
+  Future<List<ReminderList>> remindersAfterCompletion(int runId) async {
+    final run = await _database.run(runId);
+    if (run == null || run.status != RunStatus.completed) return const [];
+    final definition = await _database.definition(run.definitionId);
+    if (definition == null) return const [];
+    return [
+      for (final list in await _remindersOf(
+        definition.modelId,
+        run.unitHardwareOptions,
+      ))
+        if (list.shownAfter case Known(:final value)
+            when value.contains(run.definitionKey))
+          list,
+    ];
+  }
+
+  /// The shipped reminder lists of the model [modelId] that are not
+  /// retired, in the order of the file, with the rows that apply to
+  /// [hardwareOptions].
+  Future<List<ReminderList>> _remindersOf(
+    int modelId,
+    Set<String> hardwareOptions,
+  ) async {
+    final model = await _database.model(modelId);
+    if (model == null || model.origin != Origin.shipped || model.retired) {
+      return const [];
+    }
+    final found = <(int, ReminderList)>[];
+    for (final d in await _database.definitionsOf(modelId)) {
+      if (d.origin != Origin.shipped ||
+          d.retired ||
+          d.kind != DefinitionKind.reminder) {
+        continue;
+      }
+      final file = _decode(d) ?? (throw CatalogueException(d.id));
+      final index = file.lists.indexWhere((l) => l.id == d.definitionKey);
+      if (index < 0) throw CatalogueException(d.id);
+      final list = file.lists[index];
+      if (list.kind != const Known(ListKind.reminder)) continue;
+      found.add((index, _reminderList(d.id, file, list, hardwareOptions)));
+    }
+    found.sort((a, b) => a.$1.compareTo(b.$1));
+    return [for (final (_, list) in found) list];
+  }
+
+  ReminderList _reminderList(
+    int definitionId,
+    ModelFile file,
+    ChecklistList list,
+    Set<String> hardwareOptions,
+  ) {
+    final byId = rowsByIdOf(list);
+    // Numbered as the run screen numbers the rows of a list: every row of
+    // kind step or reminder counted, from 1.
+    final numbers = <String, int>{};
+    for (final r in rowsOfList(list)) {
+      final kind = r.kind.valueOrNull;
+      if (kind == RowKind.step || kind == RowKind.reminder) {
+        numbers[r.id] = numbers.length + 1;
+      }
+    }
+    Decided<LocalizedText> appText(String id) =>
+        (appTexts.texts.where((t) => t.id == id).firstOrNull ??
+                (throw CatalogueException(definitionId)))
+            .text;
+    return ReminderList(
+      definitionId: definitionId,
+      listKey: list.id,
+      title: list.title,
+      defaultLanguage: file.defaultLanguage,
+      appTextsLanguage: appTexts.defaultLanguage,
+      showsDraftNotice: showsDraftNoticeOf(file, cellTypes, appTexts),
+      // The decoder requires it on a reminder list.
+      shownAfter: list.shownAfter ?? (throw CatalogueException(definitionId)),
+      sections: [
+        for (final section in list.sections)
+          ReminderListSection(
+            key: section.id,
+            title: section.title,
+            rows: [
+              // A row that does not apply to the unit is not shown, as on the
+              // run screen (`rowApplies`).
+              for (final r in section.rows)
+                if (rowApplies(r, byId, hardwareOptions) != false)
+                  ReminderListRow(
+                    key: r.id,
+                    kind: r.kind,
+                    parentKey: r.parent,
+                    text: r.text,
+                    shows: [for (final id in r.shows) appText(id)],
+                    number: numbers[r.id],
+                    appliesNotDecided:
+                        rowApplies(r, byId, hardwareOptions) == null,
+                  ),
+            ],
+          ),
       ],
     );
   }

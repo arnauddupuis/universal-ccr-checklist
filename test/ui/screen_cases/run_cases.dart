@@ -19,6 +19,11 @@
 // - Task K2 (wave 4): a warning box of each level under the fields of a
 //   number, a text and a cell of a worksheet, on the INVENTED run
 //   (docs/step-7/reviews/m5/wave-2-review-s-a11y.md, "Should" 5).
+// - Task F of wave 2 (decision D91): the two fields of the value in hours
+//   and minutes of row R22 of the SHIPPED Sidewinder list as the REAL runs
+//   repository gives it, empty, holding a duration, and not a duration yet,
+//   brought into view; on the INVENTED run, a value in hours and minutes
+//   that cannot be read, and one read only in a completed run.
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -221,6 +226,33 @@ Future<void> _openRealWithTheOffer(WidgetTester tester) async {
   expect(find.byKey(const Key('redoOffer')), findsOneWidget);
 }
 
+/// Opens the screen of the real Sidewinder run, timers ready, whose value
+/// V15 of row R22 holds [stored] (null: nothing; a whole number of minutes;
+/// the text of a duration not complete yet), as the route builds it, and
+/// brings the two fields of that value into view (decision D91).
+Future<void> Function(WidgetTester) _openRealR22(Object? stored) =>
+    (tester) async {
+      final reads = await realViewsWithV15(tester);
+      final home = tester.element(find.byType(HomeScreen));
+      final data = home.read<DiverData>() as FixedApplicationData;
+      data.runs_.runs[fixtureRunId] = reads[stored]!;
+      unawaited(
+        Navigator.of(home).push<void>(
+          MaterialPageRoute<void>(
+            builder: (context) => RunRoutes.runScreenOf(
+              context,
+              const RunRoute(fixtureRunId),
+              now: screenCaseNow,
+            ),
+          ),
+        ),
+      );
+      await _frames(tester);
+      expect(find.byKey(const Key('redoOffer')), findsNothing);
+      await tester.ensureVisible(find.byKey(const Key('runDurationMinutes')));
+      await _frames(tester);
+    };
+
 /// The data of a real case: the fake runs repository, which the case fills
 /// with the view the real repository gave.
 RunCaseData _realData() => RunCaseData(FakeRunsRepository());
@@ -331,5 +363,58 @@ final List<ScreenCase> runCases = [
     data: _realData,
     open: _openReal(RealRunState.stoppedShort, touch: 'timerRunAgain'),
     settle: false,
+  ),
+  ScreenCase(
+    name:
+        'the real Sidewinder run: row R22, its two fields of hours and '
+        'minutes empty (decision D91)',
+    screen: RunScreen,
+    data: _realData,
+    open: _openRealR22(null),
+  ),
+  ScreenCase(
+    name:
+        'the real Sidewinder run: row R22 holding a duration, 1 h 30, in '
+        'its sentence (decision D91)',
+    screen: RunScreen,
+    data: _realData,
+    open: _openRealR22(90),
+  ),
+  ScreenCase(
+    name:
+        'the real Sidewinder run: row R22 not a duration yet, "1" and "75", '
+        'with its line (decision D91 (b))',
+    screen: RunScreen,
+    data: _realData,
+    open: _openRealR22('1:75'),
+  ),
+  ScreenCase(
+    name:
+        'a run in progress whose value in hours and minutes cannot be read '
+        '(decision D91 (d))',
+    screen: RunScreen,
+    data: _data(
+      RunOpened(
+        sidewinderShapedView(
+          entries: {'fixture.V15': const RunEntryUnreadable()},
+        ),
+      ),
+    ),
+    open: _open,
+  ),
+  ScreenCase(
+    name:
+        'a run completed, read-only, its value in hours and minutes a '
+        'duration (decision D91)',
+    screen: RunScreen,
+    data: _data(
+      RunOpened(
+        sidewinderShapedView(
+          state: RunState.completed,
+          entries: {'fixture.V15': const RunEntryHoursAndMinutes(90)},
+        ),
+      ),
+    ),
+    open: _open,
   ),
 ];

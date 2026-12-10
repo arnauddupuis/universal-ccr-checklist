@@ -2972,7 +2972,7 @@
   },
   "runCannotBeTyped": "This value cannot be entered in this version of the application: the free notes can hold it.",
   "@runCannotBeTyped": {
-    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A value this version cannot take (a duration in hours and minutes, a choice, a date): said where it would be (decision D61 (k)); the free notes can hold it."
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A value this version cannot take (a choice, a date): said where it would be (decision D61 (k)); the free notes can hold it. A duration in hours and minutes no longer says it: it is typed in its two fields since decision D91."
   },
   "runValueLabel": "Value",
   "@runValueLabel": {
@@ -3089,6 +3089,54 @@
         "type": "String"
       }
     }
+  },
+  "runDurationHoursUnit": "h",
+  "@runDurationHoursUnit": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The unit written beside the field of the hours of a value in hours and minutes (decision D91 (2)); the word the application already writes for hours (redoHours). Decision D91 (task F of wave 2): row R22 of the Sidewinder list, \"Note surface interval before this dive: {V15}\", whose value V15 is of the type hours and minutes (docs/content/sidewinder.md, R22; Arnaud's answer Q19: \"a) duration in hours and minutes.\")."
+  },
+  "runDurationMinutesUnit": "min",
+  "@runDurationMinutesUnit": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The unit written beside the field of the minutes of a value in hours and minutes (decision D91 (2)); the word the application already writes for minutes (timerMinutes). Decision D91 (task F of wave 2): row R22 of the Sidewinder list, \"Note surface interval before this dive: {V15}\", whose value V15 is of the type hours and minutes (docs/content/sidewinder.md, R22; Arnaud's answer Q19: \"a) duration in hours and minutes.\")."
+  },
+  "runDurationHoursWord": "hours",
+  "@runDurationHoursWord": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). What a screen reader hears of the field of the hours of a value in hours and minutes, after the name of the value and before its requirement (decision D91 (2)): \"hours\" in words. Decision D91 (task F of wave 2): row R22 of the Sidewinder list, \"Note surface interval before this dive: {V15}\", whose value V15 is of the type hours and minutes (docs/content/sidewinder.md, R22; Arnaud's answer Q19: \"a) duration in hours and minutes.\")."
+  },
+  "runDurationMinutesWord": "minutes",
+  "@runDurationMinutesWord": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). What a screen reader hears of the field of the minutes of a value in hours and minutes, after the name of the value and before its requirement (decision D91 (2)): \"minutes\" in words. Decision D91 (task F of wave 2): row R22 of the Sidewinder list, \"Note surface interval before this dive: {V15}\", whose value V15 is of the type hours and minutes (docs/content/sidewinder.md, R22; Arnaud's answer Q19: \"a) duration in hours and minutes.\")."
+  },
+  "runDurationShown": "{hours} h {minutes} min",
+  "@runDurationShown": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A duration in hours and minutes as it is written: in the sentence of its row in place of the blank, and after the label of the value in a closed run and in a record (decision D91 (2)). {hours}: its whole hours, 0 included; {minutes}: the minutes left, 0 to 59. The units are the words of runDurationHoursUnit and runDurationMinutesUnit. Decision D91 (task F of wave 2): row R22 of the Sidewinder list, \"Note surface interval before this dive: {V15}\", whose value V15 is of the type hours and minutes (docs/content/sidewinder.md, R22; Arnaud's answer Q19: \"a) duration in hours and minutes.\").",
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "runDurationSpoken": "{hours, plural, =1{1 hour} other{{hours} hours}} {minutes, plural, =1{1 minute} other{{minutes} minutes}}",
+  "@runDurationSpoken": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The same duration as runDurationShown, as a screen reader hears it: the hours and the minutes in words, with their plural forms (decision D91 (2)). Decision D91 (task F of wave 2): row R22 of the Sidewinder list, \"Note surface interval before this dive: {V15}\", whose value V15 is of the type hours and minutes (docs/content/sidewinder.md, R22; Arnaud's answer Q19: \"a) duration in hours and minutes.\").",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "runDurationMinutesRange": "The minutes go from 0 to 59.",
+  "@runDurationMinutesRange": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The one line under the two fields of a value in hours and minutes when its minutes field holds 60 or more, once neither field has the focus: it is not a duration yet, it is kept as typed and judged as missing (decision D91 (b); decision D61 (b): \"A number being typed that is not yet a number is stored as its text with no number, and judged as missing\"). It says that the minutes go from 0 to 59, nothing else. Decision D91 (task F of wave 2): row R22 of the Sidewinder list, \"Note surface interval before this dive: {V15}\", whose value V15 is of the type hours and minutes (docs/content/sidewinder.md, R22; Arnaud's answer Q19: \"a) duration in hours and minutes.\")."
+  },
+  "runDurationNotReadable": "The value stored here cannot be read by this version of the application.",
+  "@runDurationNotReadable": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Said, in the neutral style, in place of a value in hours and minutes whose stored form this version cannot read (decision D91 (d): a number whose scale is not 0, a negative number, a text that is not the hours, a colon and the minutes as typed, a number and a text): in a run in progress under its two empty fields, in a closed run and in a record in place of the value; never a duration made up from it. Decision D91 (task F of wave 2): row R22 of the Sidewinder list, \"Note surface interval before this dive: {V15}\", whose value V15 is of the type hours and minutes (docs/content/sidewinder.md, R22; Arnaud's answer Q19: \"a) duration in hours and minutes.\")."
   },
   "runTimerMinimum": "Duration of the test: at least {duration}.",
   "@runTimerMinimum": {
@@ -3588,6 +3636,83 @@
     "description": "Draft, not validated by Arnaud: new wording. Kind (a). A delay of the file in hours, inside redoOffer (the general rule GR3 of the cell types file, whose unit is h); {number} is the number of the file with the decimal mark of the phone's region, as in timerMinutes and timerSeconds.",
     "placeholders": {
       "number": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderListScreenTitle": "Reminder list",
+  "@reminderListScreenTitle": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The title of the bar of the screen of one reminder list, opened from the screen of a unit (decision D90 (a)). REQUIREMENTS.md, line 100: \"A reminder list is text only in the first version: it has no ticks and nothing is recorded for it. It is shown after the checklist is completed, and it can be shown at any time from the unit. A timer is offered with the reminders, as a general tool: the diver can start it from the reminder screen, it is not tied to a step and nothing is recorded.\""
+  },
+  "reminderListLoading": "Opening the reminder list…",
+  "@reminderListLoading": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). While the screen of a reminder list reads it."
+  },
+  "reminderListReadFailed": "This reminder list could not be read.",
+  "@reminderListReadFailed": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The screen of a reminder list could not read it; under it, the button commonTryAgain."
+  },
+  "reminderListGone": "This reminder list can no longer be shown: the application no longer has it, or its unit was deleted.",
+  "@reminderListGone": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). On the screen of a reminder list that the installed application no longer ships, or whose unit was deleted: nothing else is shown (decision D48 (d))."
+  },
+  "reminderListSectionNotDecided": "Section title not decided yet",
+  "@reminderListSectionNotDecided": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). In place of the title of a section of a reminder list that its content sheet leaves undecided (never guessed)."
+  },
+  "reminderListTextNotDecided": "Text not decided yet",
+  "@reminderListTextNotDecided": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). In place of a text of a row of a reminder list that its content sheet leaves undecided (never guessed)."
+  },
+  "reminderListNumbered": "{number}. {text}",
+  "@reminderListNumbered": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A row of kind reminder of a reminder list, with its number, as the run screen numbers the rows of a list. Text only: no tick (REQUIREMENTS.md, line 100: \"A reminder list is text only in the first version: it has no ticks and nothing is recorded for it. It is shown after the checklist is completed, and it can be shown at any time from the unit. A timer is offered with the reminders, as a general tool: the diver can start it from the reminder screen, it is not tied to a step and nothing is recorded.\").",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderListAppliesNotDecided": "Whether this line applies to this unit is not decided yet.",
+  "@reminderListAppliesNotDecided": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Under a row of a reminder list whose hardware its content sheet leaves undecided: the row is shown, as the run screen shows such a row (lib/rules/completion.dart, rowApplies: \"a row whose hardware is not decided is shown\")."
+  },
+  "reminderListsHeader": "Reminder lists",
+  "@reminderListsHeader": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). On the screen of a unit, under its checklists: the heading of the rows that open the reminder lists of its model, one per list, by its title; absent when the model has none. REQUIREMENTS.md, line 100: \"A reminder list is text only in the first version: it has no ticks and nothing is recorded for it. It is shown after the checklist is completed, and it can be shown at any time from the unit. A timer is offered with the reminders, as a general tool: the diver can start it from the reminder screen, it is not tied to a step and nothing is recorded.\""
+  },
+  "reminderListsReadFailed": "The reminder lists could not be read.",
+  "@reminderListsReadFailed": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). On the screen of a unit, or after a completion: the reminder lists could not be read; under it, the button commonTryAgain."
+  },
+  "reminderListTimerHeader": "Timer",
+  "@reminderListTimerHeader": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The heading of the timer offered with the reminders, a stopwatch that counts up from zero (decision D90 (a)). REQUIREMENTS.md, line 100: \"A reminder list is text only in the first version: it has no ticks and nothing is recorded for it. It is shown after the checklist is completed, and it can be shown at any time from the unit. A timer is offered with the reminders, as a general tool: the diver can start it from the reminder screen, it is not tied to a step and nothing is recorded.\""
+  },
+  "reminderListTimerNote": "This timer is not tied to a step, and nothing of it is recorded.",
+  "@reminderListTimerNote": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Under the heading of the timer of the reminders: what REQUIREMENTS.md, line 100 says of it, and nothing more: \"A timer is offered with the reminders, as a general tool: the diver can start it from the reminder screen, it is not tied to a step and nothing is recorded.\""
+  },
+  "reminderListTimerStart": "Start",
+  "@reminderListTimerStart": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The button that starts the timer of the reminders (decision D90 (a): a stopwatch, Start, Stop, Reset)."
+  },
+  "reminderListTimerStop": "Stop",
+  "@reminderListTimerStop": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The button that stops the timer of the reminders while it runs."
+  },
+  "reminderListTimerReset": "Reset",
+  "@reminderListTimerReset": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). After a stop: the button that puts the timer of the reminders back to zero."
+  },
+  "reminderListTimerElapsed": "{time} elapsed",
+  "@reminderListTimerElapsed": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The time elapsed since Start ({time}, m:ss, or h:mm:ss from one hour), from the clock, never a count of ticks; at a stop, the time at the stop; 0:00 before a start.",
+    "placeholders": {
+      "time": {
         "type": "String"
       }
     }

@@ -163,3 +163,32 @@ final class AboutRoute {
   @override
   String toString() => 'AboutRoute($definitionId)';
 }
+
+/// The arguments of the screen of a reminder list (REQUIREMENTS.md, line
+/// 100: "it can be shown at any time from the unit"): the list of the stored
+/// definition [definitionId], as the unit [unitId] sees it (the rows that
+/// apply to its hardware).
+@immutable
+final class ReminderListRoute {
+  /// The reminder list of the stored definition [definitionId] for the unit
+  /// [unitId].
+  const ReminderListRoute(this.definitionId, this.unitId);
+
+  /// The stored definition of the list.
+  final int definitionId;
+
+  /// The unit it is shown for.
+  final int unitId;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ReminderListRoute &&
+      other.definitionId == definitionId &&
+      other.unitId == unitId;
+
+  @override
+  int get hashCode => Object.hash(definitionId, unitId);
+
+  @override
+  String toString() => 'ReminderListRoute($definitionId, $unitId)';
+}
