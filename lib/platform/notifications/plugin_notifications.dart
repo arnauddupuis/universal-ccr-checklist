@@ -161,6 +161,11 @@ final class PluginNotifications implements Notifications {
         NotificationImportance.max => Importance.max,
       };
 
+  /// What is handed to the plugin for a notification of [channel]: the
+  /// door through which a test reads it without a phone.
+  static NotificationDetails detailsOf(NotificationChannel channel) =>
+      _details(channel);
+
   static NotificationDetails _details(NotificationChannel channel) =>
       NotificationDetails(
         android: switch (channel.usage) {
