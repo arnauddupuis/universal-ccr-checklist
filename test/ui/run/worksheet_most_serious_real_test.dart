@@ -369,4 +369,46 @@ void main() {
     expect(drawn[1], _infoText);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('decision D80 (a): the focus in the field of ONE cell leaves '
+      'the value warnings of the OTHER cells drawn: at R11, with the critical '
+      'warning of the INVENTED reading of cell 3 in air, the focus in the '
+      'field of cell 1 then of cell 2 leaves the boxes of cell 3 as they '
+      'were (docs/step-7/reviews/m5/round-k9-review.md, "Should" 2)', (
+    tester,
+  ) async {
+    _phoneWithABar(tester);
+    final view = (await tester.runAsync(() async {
+      final fx = await RunsFixture.open();
+      final id = await _stoppedShortReadings(fx, airHigh: true);
+      return fx.view(id);
+    }))!;
+    final fresh = changedAt(RunOpened(view), systemNow());
+    await startOnRun(tester, fakeRunsWith(fresh));
+    await _inView(tester, r11, 3);
+    final before = _boxes(tester, r11, 3);
+    expect(before, hasLength(2), reason: '$before');
+    expect(_isCritical(before[0]), isTrue, reason: before[0]);
+    for (final p in [1, 2]) {
+      final field = find.descendant(
+        of: _line(r11, p),
+        matching: find.byType(TextField),
+      );
+      expect(field, findsOneWidget, reason: 'cell $p');
+      await tester.ensureVisible(field);
+      await tester.pumpAndSettle();
+      await tester.tap(field);
+      await tester.pumpAndSettle();
+      expect(
+        FocusManager.instance.primaryFocus?.context
+            ?.findAncestorWidgetOfExactType<EditableText>(),
+        isNotNull,
+      );
+      expect(_boxes(tester, r11, 3), before, reason: 'focus in cell $p');
+    }
+    FocusManager.instance.primaryFocus!.unfocus();
+    await tester.pumpAndSettle();
+    expect(_boxes(tester, r11, 3), before);
+    expect(tester.takeException(), isNull);
+  });
 }
