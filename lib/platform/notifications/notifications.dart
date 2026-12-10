@@ -32,7 +32,10 @@ import '../../core/dates/clock_time.dart';
 ///   notifications that are not rows: the alerts of the end of a timer
 ///   (`StartedTimerAlerts` of lib/startup/timer_alerts_wiring.dart, from
 ///   [othersMinimum] + 100,001), which the scheduler of the cell reminders
-///   never touches.
+///   never touches. From 2,100,000,000 (`NotificationGroup.summariesMinimum`)
+///   to [maximum] the keys are the adapter's own, for the summaries of the
+///   groups of the notifications (decision D103 (b)): no caller gives one,
+///   and [Notifications.pending] and [Notifications.active] never list one.
 ///
 /// Two notifications never share a number only if the caller keeps the
 /// ranges and cancels what the table no longer holds: the scheduler cancels
@@ -449,6 +452,12 @@ enum ShowOutcome {
 /// the pending list then. Showing at once says whether it could
 /// ([ShowOutcome]). The application works without the permission (uiux
 /// R6.13).
+///
+/// Every notification is posted in the group of its channel, with the
+/// summary of that group, which the implementation posts, schedules and
+/// removes by itself (decision D103 (b); `notification_groups.dart`): the
+/// callers never see a summary, and the meaning of each method is as
+/// written here.
 abstract interface class Notifications {
   /// Prepares the notifications: the time zone database, the plugin, and
   /// the touch that started the application, if one did, which [touches]
@@ -527,11 +536,14 @@ abstract interface class Notifications {
   /// reminders and the timer alerts each cancel their own keys only.
   Future<void> cancelAll();
 
-  /// The notifications that are scheduled and not shown yet, by key.
+  /// The notifications that are scheduled and not shown yet, by key. Never
+  /// the summary of a group, which the implementation keeps for itself
+  /// (decision D103 (b)).
   Future<List<PendingNotification>> pending();
 
   /// The notifications of the application that are in the notification
-  /// shade now, by key (decision D59 (h)). Used by the device test of the
+  /// shade now, by key (decision D59 (h)), never the summary of a group
+  /// (decision D103 (b)). Used by the device test of the
   /// gate of M4 only: the scheduler does not read it (docs/step-7/
   /// cell-reminders.md, section 6, point 5: "No behaviour changes for
   /// them").
