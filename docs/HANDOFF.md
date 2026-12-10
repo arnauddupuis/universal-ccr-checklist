@@ -2,7 +2,7 @@
 
 State of the project for a session that starts with no memory of the previous ones. Read [CLAUDE.md](../CLAUDE.md) and [REQUIREMENTS.md](../REQUIREMENTS.md) first; this file only adds what they do not say.
 
-Last updated: 2026-12-10, 00:30 (the clock of this machine, US Pacific time), in step 7, after the merge of task G. **READ THE NEXT SECTION, "State at the clear of 2026-12-09", AND DO WHAT IT SAYS; it wins over everything below it where they differ** (the sections below are the history of how the project got here, and the reference for the rules).
+Last updated: 2026-12-10, 00:30 (the clock of this machine, US Pacific time), in step 7, after the merge of task G. **READ THE NEXT SECTION, "State at the clear of 2026-12-10", AND DO WHAT IT SAYS; it wins over everything below it where they differ** (the sections below are the history of how the project got here, and the reference for the rules).
 
 ## State at the clear of 2026-12-10 (00:30)
 
