@@ -12,7 +12,13 @@
 // - A source test: no file of lib/ui outside lib/ui/about reads the version
 //   of a list, by the analyzer (a member `version` of a list of the format,
 //   of the tab of the catalogue, or of a stored definition; the tab of the
-//   catalogue itself) and by its words; a planted fault is found.
+//   catalogue itself; any member whose name holds "version" of any class
+//   declared under lib/data, such as a version carried by CatalogueList or
+//   CatalogueModel, the data of the home screen) and by its words; planted
+//   faults are found.
+// - A structural test: CatalogueList and CatalogueModel, what the home
+//   screen reads of the catalogue, have no member whose name holds
+//   "version".
 import 'dart:io';
 
 import 'package:analyzer/dart/analysis/analysis_context_collection.dart';
@@ -120,7 +126,7 @@ Future<List<String>> versionReads(
   );
   final found = <String>[];
   try {
-    for (final path in {...paths, ...overlay.keys}) {
+    for (final path in paths) {
       final session = collection.contextFor('$root/$path').currentSession;
       final result = await session.getResolvedUnit('$root/$path');
       if (result is! ResolvedUnitResult) {
@@ -158,6 +164,20 @@ const Set<String> _listClasses = {
 /// belong to.
 const Set<String> _words = {'ListAbout', 'aboutVersion', 'AboutViewModel'};
 
+/// The libraries of the data of the application: a class declared there
+/// (or one that extends or implements one) may carry the version of a list
+/// to a screen, whatever its name.
+const String _dataLibraries = 'package:universal_ccr_checklist/data/';
+
+/// The members of the data whose name holds "version" and that are not the
+/// version of a list: the version of the text of the disclaimer that the
+/// diver chose not to see again (lib/data/settings/settings_repository.dart),
+/// which the disclaimer screen reads.
+const Set<String> _notAListVersion = {
+  'disclaimerDoNotShowForVersion',
+  'setDisclaimerDoNotShowForVersion',
+};
+
 class _VersionReads extends RecursiveAstVisitor<void> {
   _VersionReads(this.path);
 
@@ -178,6 +198,16 @@ class _VersionReads extends RecursiveAstVisitor<void> {
       }
       if (element.name == 'about' && names.contains('CatalogueRepository')) {
         found.add('$path: ${owner.name}.about');
+      }
+      final name = element.name ?? '';
+      final ofData = [
+        owner,
+        for (final s in owner.allSupertypes) s.element,
+      ].any((c) => c.library.uri.toString().startsWith(_dataLibraries));
+      if (ofData &&
+          name.toLowerCase().contains('version') &&
+          !_notAListVersion.contains(name)) {
+        found.add('$path: ${owner.name}.$name of lib/data');
       }
     }
     super.visitSimpleIdentifier(node);
@@ -267,4 +297,103 @@ void main() {
     expect(found, contains('$path: ListAbout.version'));
     expect(found, contains('$path: CatalogueRepository.about'));
   }, timeout: const Timeout(Duration(minutes: 3)));
+
+  test('the source test finds a planted read of the version (the check can '
+      'fail): a version carried by CatalogueList, the data of the home '
+      'screen, and shown on its row', () async {
+    const catalogue = 'lib/data/repositories/catalogue_repository.dart';
+    const home = 'lib/ui/home/home_screen.dart';
+    final catalogueText = File(catalogue).readAsStringSync();
+    final homeText = File(home).readAsStringSync();
+    const field = '  /// The stored definition.\n  final int definitionId;';
+    const row = 'class _ListRow extends StatelessWidget {';
+    expect(catalogueText, contains(field));
+    expect(homeText, contains(row));
+    // Faults planted in copies read by the analyzer, never on disk: an
+    // optional version on CatalogueList, and the home screen that shows it.
+    final found = await versionReads(
+      [home],
+      overlay: {
+        catalogue: catalogueText.replaceFirst(
+          field,
+          '$field\n\n  int? get version => 1;',
+        ),
+        home: homeText.replaceFirst(
+          row,
+          "String plantedVersion(CatalogueList l) => '\${l.version}';\n\n$row",
+        ),
+      },
+    );
+    expect(found, contains('$home: CatalogueList.version of lib/data'));
+  }, timeout: const Timeout(Duration(minutes: 3)));
+
+  test('$_pre22b CatalogueList and CatalogueModel, what the home screen '
+      'reads of the catalogue, carry no version', () async {
+    expect(await homeDataVersions(), isEmpty);
+  }, timeout: const Timeout(Duration(minutes: 3)));
+
+  test('the structural test can fail: a version planted on CatalogueList, '
+      'or on CatalogueModel, is found', () async {
+    const catalogue = 'lib/data/repositories/catalogue_repository.dart';
+    final text = File(catalogue).readAsStringSync();
+    const list = '  /// The stored definition.\n  final int definitionId;';
+    const model =
+        '  /// The identifier of the model in its file.\n'
+        '  final String modelKey;';
+    expect(text, contains(list));
+    expect(text, contains(model));
+    // Faults planted in a copy read by the analyzer, never on disk.
+    final found = await homeDataVersions(
+      overlay: text
+          .replaceFirst(list, '$list\n\n  int? get version => 1;')
+          .replaceFirst(model, '$model\n\n  final int listVersion = 1;'),
+    );
+    expect(
+      found,
+      containsAll(['CatalogueList.version', 'CatalogueModel.listVersion']),
+    );
+  }, timeout: const Timeout(Duration(minutes: 3)));
+}
+
+/// The members of CatalogueList and CatalogueModel (lib/data/repositories/
+/// catalogue_repository.dart, or the [overlay] in its place), with those of
+/// their supertypes, whose name holds "version".
+Future<List<String>> homeDataVersions({String? overlay}) async {
+  final root = Directory.current.path;
+  const path = 'lib/data/repositories/catalogue_repository.dart';
+  final provider = OverlayResourceProvider(PhysicalResourceProvider.INSTANCE);
+  if (overlay != null) {
+    provider.setOverlay('$root/$path', content: overlay, modificationStamp: 0);
+  }
+  final collection = AnalysisContextCollection(
+    includedPaths: ['$root/lib'],
+    resourceProvider: provider,
+    sdkPath: dartSdkPath(),
+  );
+  try {
+    final session = collection.contextFor('$root/$path').currentSession;
+    final result = await session.getResolvedLibrary('$root/$path');
+    if (result is! ResolvedLibraryResult) {
+      throw StateError('$path is not read by the analyzer: $result');
+    }
+    // A field is also its getter: each name once.
+    final found = <String>{};
+    for (final name in ['CatalogueList', 'CatalogueModel']) {
+      final c = result.element.getClass(name);
+      if (c == null) throw StateError('$name is not in $path');
+      for (final type in [c, for (final s in c.allSupertypes) s.element]) {
+        for (final member in [
+          ...type.fields,
+          ...type.getters,
+          ...type.methods,
+        ]) {
+          final n = member.name ?? '';
+          if (n.toLowerCase().contains('version')) found.add('$name.$n');
+        }
+      }
+    }
+    return found.toList();
+  } finally {
+    await collection.dispose();
+  }
 }
