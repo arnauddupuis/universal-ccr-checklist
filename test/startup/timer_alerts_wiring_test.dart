@@ -42,6 +42,8 @@ import 'package:universal_ccr_checklist/data/seeding/shipped_content.dart';
 import 'package:universal_ccr_checklist/l10n/app_localizations.dart';
 import 'package:universal_ccr_checklist/navigation/route_arguments.dart';
 import 'package:universal_ccr_checklist/platform/notifications/fake_notifications.dart';
+import 'package:universal_ccr_checklist/platform/notifications/notification_groups.dart'
+    show GroupMoment;
 import 'package:universal_ccr_checklist/platform/notifications/notifications.dart';
 import 'package:universal_ccr_checklist/startup/application_data.dart';
 import 'package:universal_ccr_checklist/startup/database_location.dart';
@@ -137,6 +139,16 @@ class _Wired {
 
   List<int> get shownKeys => [for (final c in phone.shown) c.key.value];
 }
+
+/// The calls in [calls] that change what the phone holds: a cancel, a
+/// schedule, a show.
+List<String> _phoneWrites(List<String> calls) => [
+  for (final c in calls)
+    if (c.startsWith('cancel') ||
+        c.startsWith('schedule') ||
+        c.startsWith('show '))
+      c,
+];
 
 /// A notification of the cell reminders: a key of the rows (TEST FIXTURE).
 NotificationContent _reminder(int key) => NotificationContent(
@@ -460,6 +472,289 @@ void main() {
         [StartedTimerAlerts.scheduleFailed, StartedTimerAlerts.showFailed],
       );
       expect(w.log.errors.first.error, isA<StateError>());
+    });
+  });
+
+  group('FIELD-44: an alert already pending for the same moment is left '
+      'alone (decision D107 (b))', () {
+    // The run screen asks again for the alert of every running timer when
+    // the application comes back to the front (RunTimersJoin.settle). A
+    // cancel and a new alarm set less than five seconds ahead made Android
+    // deliver the end 4.3 to 4.6 s late (docs/step-7/
+    // trip-release-package-13.md, "SAID FIRST").
+
+    /// TEST FIXTURE, INVENTED: the end of the timer, three minutes ahead.
+    const ahead = Duration(minutes: 3);
+
+    /// The same alert as [alert], a new object, as the join builds it.
+    TimerAlert again(TimerAlert alert, {String? title, String? body}) =>
+        TimerAlert(
+          slot: alert.slot,
+          endsAt: alert.endsAt,
+          title: title ?? alert.title,
+          body: body ?? alert.body,
+        );
+
+    test('FIELD-44 $_field44 Asked again 30 s, 3 s and 0.5 s before its end, '
+        'after each return to the front: NO cancel and NO schedule reach '
+        'the phone, the pending alert and the summary of its group are '
+        'untouched, the outcome is still exact; at its end it alerts '
+        'once', () async {
+      final w = _Wired();
+      final alert = _alert(3, w.clock.now, ahead);
+      final key = StartedTimerAlerts.keyOf(3)!;
+      expect(await w.alerts.scheduleEnd(alert), TimerAlertScheduled.exact);
+      final pending = w.phone.scheduledExact.single;
+      final summary = w.phone.summariesPending.single;
+      expect(summary.moment, GroupMoment(pending.moment, exact: true));
+      final postings = w.phone.postings.length;
+      w.recorded.calls.clear();
+      for (final before in const [
+        Duration(seconds: 30),
+        Duration(seconds: 3),
+        Duration(milliseconds: 500),
+      ]) {
+        w.clock.now = alert.endsAt.subtract(before);
+        await w.alerts.refresh();
+        expect(
+          await w.alerts.scheduleEnd(again(alert)),
+          TimerAlertScheduled.exact,
+          reason: '$before before the end',
+        );
+        expect(w.alerts.reach.value, TimerAlertReach.alertsWhenLocked);
+      }
+      expect(_phoneWrites(w.recorded.calls), isEmpty);
+      expect(w.phone.scheduledExact.single, pending);
+      expect(w.phone.summariesPending.single, summary);
+      expect(w.phone.postings, hasLength(postings));
+      expect(w.phone.summaryCancels, isEmpty);
+      w.clock.now = alert.endsAt.add(const Duration(seconds: 1));
+      w.phone.fire();
+      expect(w.shownKeys, [key.value]);
+      expect(w.phone.summariesShown, hasLength(1));
+      expect(w.pendingKeys, isEmpty);
+    });
+
+    test('a new process (the application killed, the plugin still listing '
+        'the entry: docs/step-7/cell-reminders.md, section 4) sets it '
+        'again', () async {
+      final w = _Wired();
+      final alert = _alert(3, w.clock.now, ahead);
+      await w.alerts.scheduleEnd(alert);
+      final phone = w.phone.restarted();
+      final recorded = RecordingNotifications(phone);
+      final next = StartedTimerAlerts(
+        notifications: recorded,
+        touches: const Stream.empty(),
+        runInProgress: () async => _run,
+        log: w.log,
+        language: () => const Locale('en'),
+      );
+      addTearDown(next.stop);
+      expect(
+        phone.scheduledExact.single.content.key,
+        StartedTimerAlerts.keyOf(3),
+      );
+      expect(await next.scheduleEnd(again(alert)), TimerAlertScheduled.exact);
+      final key = StartedTimerAlerts.keyOf(3)!.value;
+      expect(_phoneWrites(recorded.calls), [
+        'cancel $key',
+        'scheduleExact $key',
+      ]);
+      expect(phone.scheduledExact.single.moment, exactMomentOf(alert.endsAt));
+    });
+
+    test('nothing pending under the key any more (taken off the phone by '
+        'something else than this wiring): set again', () async {
+      final w = _Wired();
+      final alert = _alert(3, w.clock.now, ahead);
+      await w.alerts.scheduleEnd(alert);
+      await w.phone.cancel(StartedTimerAlerts.keyOf(3)!);
+      expect(w.pendingKeys, isEmpty);
+      w.recorded.calls.clear();
+      expect(
+        await w.alerts.scheduleEnd(again(alert)),
+        TimerAlertScheduled.exact,
+      );
+      final key = StartedTimerAlerts.keyOf(3)!.value;
+      expect(_phoneWrites(w.recorded.calls), [
+        'cancel $key',
+        'scheduleExact $key',
+      ]);
+      expect(w.phone.scheduledExact.single.moment, exactMomentOf(alert.endsAt));
+    });
+
+    test('"Run again" (another moment): the old moment is replaced, the '
+        'summary of the group moved to the new one', () async {
+      final w = _Wired();
+      final first = _alert(3, w.clock.now, ahead);
+      await w.alerts.scheduleEnd(first);
+      w.clock.now = w.clock.now.add(const Duration(seconds: 40));
+      final second = _alert(3, w.clock.now, ahead);
+      w.recorded.calls.clear();
+      expect(await w.alerts.scheduleEnd(second), TimerAlertScheduled.exact);
+      final key = StartedTimerAlerts.keyOf(3)!.value;
+      expect(_phoneWrites(w.recorded.calls), [
+        'cancel $key',
+        'scheduleExact $key',
+      ]);
+      final moment = exactMomentOf(second.endsAt);
+      expect(w.phone.scheduledExact.single.moment, moment);
+      expect(
+        w.phone.summariesPending.single.moment,
+        GroupMoment(moment, exact: true),
+      );
+      w.clock.now = first.endsAt.add(const Duration(seconds: 1));
+      w.phone.fire();
+      expect(w.shownKeys, isEmpty, reason: 'nothing at the old moment');
+    });
+
+    test('the exact alarms taken away then given back, read between: set '
+        'again; taken away and not read yet: as before, nothing scheduled '
+        'and the reach says so, then set again once given back', () async {
+      final w = _Wired();
+      final key = StartedTimerAlerts.keyOf(3)!.value;
+      final alert = _alert(3, w.clock.now, ahead);
+      await w.alerts.scheduleEnd(alert);
+      w.phone.exactPermitted = false;
+      await w.alerts.refresh();
+      w.phone.exactPermitted = true;
+      await w.alerts.refresh();
+      w.recorded.calls.clear();
+      expect(
+        await w.alerts.scheduleEnd(again(alert)),
+        TimerAlertScheduled.exact,
+      );
+      expect(_phoneWrites(w.recorded.calls), [
+        'cancel $key',
+        'scheduleExact $key',
+      ]);
+
+      w.phone.exactPermitted = false;
+      expect(
+        await w.alerts.scheduleEnd(again(alert)),
+        TimerAlertScheduled.notScheduled,
+      );
+      expect(w.alerts.reach.value, TimerAlertReach.exactAlarmsRefused);
+      expect(w.pendingKeys, isEmpty);
+      w.phone.exactPermitted = true;
+      w.recorded.calls.clear();
+      expect(
+        await w.alerts.scheduleEnd(again(alert)),
+        TimerAlertScheduled.exact,
+      );
+      expect(_phoneWrites(w.recorded.calls), [
+        'cancel $key',
+        'scheduleExact $key',
+      ]);
+      expect(w.phone.scheduledExact.single.moment, exactMomentOf(alert.endsAt));
+    });
+
+    test('the settings opened from the application (the notifications, the '
+        'exact alarms): set again at the next request', () async {
+      final w = _Wired();
+      final key = StartedTimerAlerts.keyOf(3)!.value;
+      final alert = _alert(3, w.clock.now, ahead);
+      await w.alerts.scheduleEnd(alert);
+      await w.alerts.openExactAlarmSettings();
+      w.recorded.calls.clear();
+      await w.alerts.scheduleEnd(again(alert));
+      expect(_phoneWrites(w.recorded.calls), [
+        'cancel $key',
+        'scheduleExact $key',
+      ]);
+      await w.alerts.askNotifications();
+      w.recorded.calls.clear();
+      await w.alerts.scheduleEnd(again(alert));
+      expect(_phoneWrites(w.recorded.calls), [
+        'cancel $key',
+        'scheduleExact $key',
+      ]);
+    });
+
+    test('the notifications refused now: as before, the alert is taken off '
+        'and nothing is scheduled', () async {
+      final w = _Wired();
+      final alert = _alert(3, w.clock.now, ahead);
+      await w.alerts.scheduleEnd(alert);
+      w.phone.permitted = false;
+      expect(
+        await w.alerts.scheduleEnd(again(alert)),
+        TimerAlertScheduled.notScheduled,
+      );
+      expect(w.alerts.reach.value, TimerAlertReach.notificationsRefused);
+      expect(w.pendingKeys, isEmpty);
+    });
+
+    test('the language changed: set again with the new words, on the channel '
+        'named in that language', () async {
+      final w = _Wired();
+      final key = StartedTimerAlerts.keyOf(3)!.value;
+      final alert = TimerAlert(
+        slot: 3,
+        endsAt: w.clock.now.add(ahead),
+        title: _en.timerEndTitle,
+        body: 'Fixture body',
+      );
+      await w.alerts.scheduleEnd(alert);
+      w.recorded.calls.clear();
+      expect(
+        await w.alerts.scheduleEnd(again(alert, title: _fr.timerEndTitle)),
+        TimerAlertScheduled.exact,
+      );
+      expect(_phoneWrites(w.recorded.calls), [
+        'cancel $key',
+        'scheduleExact $key',
+      ]);
+      final content = w.phone.scheduledExact.single.content;
+      expect(content.title, _fr.timerEndTitle);
+      expect(content.channel.name, _fr.timerAlertChannelName);
+    });
+
+    test('another text, or another run that it opens: set again', () async {
+      final w = _Wired();
+      final key = StartedTimerAlerts.keyOf(3)!.value;
+      final alert = _alert(3, w.clock.now, ahead);
+      await w.alerts.scheduleEnd(alert);
+      w.recorded.calls.clear();
+      await w.alerts.scheduleEnd(again(alert, body: 'Fixture other body'));
+      expect(_phoneWrites(w.recorded.calls), [
+        'cancel $key',
+        'scheduleExact $key',
+      ]);
+      expect(w.phone.scheduledExact.single.content.body, 'Fixture other body');
+      w.inProgress = _run + 1;
+      w.recorded.calls.clear();
+      await w.alerts.scheduleEnd(again(alert, body: 'Fixture other body'));
+      expect(_phoneWrites(w.recorded.calls), [
+        'cancel $key',
+        'scheduleExact $key',
+      ]);
+      expect(w.phone.scheduledExact.single.content.opens, 'timer/${_run + 1}');
+    });
+
+    test('after a cancel of its slot, a show now or a cancel of every alert, '
+        'the same alert is set again', () async {
+      final w = _Wired();
+      final key = StartedTimerAlerts.keyOf(3)!.value;
+      final alert = _alert(3, w.clock.now, ahead);
+      for (final takeOff in <Future<void> Function()>[
+        () => w.alerts.cancel(3),
+        () => w.alerts.showNow(alert),
+        w.alerts.cancelAll,
+      ]) {
+        await w.alerts.scheduleEnd(again(alert));
+        await takeOff();
+        w.recorded.calls.clear();
+        expect(
+          await w.alerts.scheduleEnd(again(alert)),
+          TimerAlertScheduled.exact,
+        );
+        expect(_phoneWrites(w.recorded.calls), [
+          'cancel $key',
+          'scheduleExact $key',
+        ]);
+      }
     });
   });
 

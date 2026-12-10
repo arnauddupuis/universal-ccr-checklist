@@ -34,6 +34,19 @@ import '../ui/common/timer_alerts.dart';
 ///   not rows of the cell reminders (2,000,000,000 and above, decision
 ///   D41 (f)), which their scheduler never touches. A slot outside 1 to
 ///   [slotMaximum] gets no alert.
+/// - **An alert already pending for the same moment is left alone**
+///   (decision D107 (b)). The run screen asks again for the alert of every
+///   running timer when it opens and each time the application comes back
+///   to the front (`RunTimersJoin.settle`). When THIS process scheduled the
+///   same content (title, text, what it opens, channel) for the same moment
+///   under the key, the phone still lists it pending with the same title,
+///   text and what it opens, and still permits the notifications and the
+///   exact alarms, nothing is cancelled nor scheduled, for the alert and for
+///   the summary of its group, and the outcome is exact. Otherwise the alert
+///   is set as before: cancelled, then scheduled. A cancel and a new alarm
+///   set less than five seconds ahead made Android deliver the alert late
+///   (`min_futurity=+5s0ms`; docs/step-7/trip-release-package-13.md, "SAID
+///   FIRST").
 /// - **Only timer alerts are cancelled.** [cancel] cancels the key of one
 ///   slot; [cancelAll] cancels every key of the timer range that the phone
 ///   lists as pending or in the shade, and those this process scheduled or
@@ -135,6 +148,18 @@ final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
   );
   late final StreamSubscription<NotificationTouch> _touches;
   final Set<NotificationKey> _known = {};
+
+  /// What THIS process scheduled under each key, and its moment
+  /// ([exactMomentOf] the end asked), while nothing since may have taken it
+  /// off the phone: forgotten at a cancel, a show, a schedule that set
+  /// nothing, a failure, a reading of the phone that refuses the
+  /// notifications or the exact alarms, and a request to the diver. Empty in
+  /// a new process: after a force-stop the plugin keeps the entry of a
+  /// notification but the alarm is gone (docs/step-7/cell-reminders.md,
+  /// section 4, the device probe of 2026-12-06), so the first request of a
+  /// new process always sets the alert again.
+  final Map<NotificationKey, ({NotificationContent content, DateTime moment})>
+  _held = {};
   final List<RunRoute> _unheard = [];
   StreamController<RunRoute>? _listener;
   AppLifecycleListener? _lifecycle;
@@ -272,9 +297,14 @@ final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
       final permitted = await _notifications.isPermitted();
       final exact = await _notifications.canScheduleExact();
       _reach.value = _reachOf(permitted: permitted, exact: exact);
+      // The phone refused one of the two since an alert was scheduled: what
+      // it did with the pending alarms is not in the sources, so every
+      // alert is set again at its next request.
+      if (!permitted || !exact) _held.clear();
     } catch (error, stackTrace) {
       _fail(readFailed, error, stackTrace);
       _reach.value = TimerAlertReach.notAvailable;
+      _held.clear();
     }
   }
 
@@ -306,6 +336,24 @@ final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
     channel: channelFor(alert),
   );
 
+  /// Whether the phone still holds [content] pending under its key, and
+  /// would schedule it now the way it was ([_held]): it lets the
+  /// application post notifications and set alarms at an exact time, and
+  /// its pending list has the key with the same title, text and what it
+  /// opens.
+  Future<bool> _stillHeld(NotificationContent content) async {
+    if (!await _notifications.isPermitted()) return false;
+    if (!await _notifications.canScheduleExact()) return false;
+    for (final p in await _notifications.pending()) {
+      if (p.key == content.key) {
+        return p.title == content.title &&
+            p.body == content.body &&
+            p.opens == content.opens;
+      }
+    }
+    return false;
+  }
+
   @override
   Future<TimerAlertScheduled> scheduleEnd(TimerAlert alert) =>
       _serial(() async {
@@ -313,18 +361,40 @@ final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
         if (key == null || _stopped) return TimerAlertScheduled.notScheduled;
         try {
           await _notifications.start();
+          _known.add(key);
+          // The same alert, already pending for the same moment (decision
+          // D107 (b)): left alone, nothing cancelled nor set again, so that
+          // a return to the front just before the end does not move its
+          // alarm (and the summary of its group) past the minimum delay
+          // that Android gives an alarm set shortly ahead
+          // (docs/step-7/trip-release-package-13.md, "SAID FIRST").
+          NotificationContent? content;
+          final held = _held.remove(key);
+          if (held != null) {
+            content = _content(alert, key, await _opens());
+            if (held.content == content &&
+                held.moment.isAtSameMomentAs(exactMomentOf(alert.endsAt)) &&
+                await _stillHeld(content)) {
+              _held[key] = held;
+              _reach.value = TimerAlertReach.alertsWhenLocked;
+              return TimerAlertScheduled.exact;
+            }
+          }
           // A second call for the same slot replaces the first, also when this
           // one schedules nothing.
-          _known.add(key);
           await _notifications.cancel(key);
           final permitted = await _notifications.isPermitted();
           if (!permitted) {
             _reach.value = TimerAlertReach.notificationsRefused;
             return TimerAlertScheduled.notScheduled;
           }
-          final content = _content(alert, key, await _opens());
+          content ??= _content(alert, key, await _opens());
           switch (await _notifications.scheduleExact(content, alert.endsAt)) {
             case ExactScheduleOutcome.scheduled:
+              _held[key] = (
+                content: content,
+                moment: exactMomentOf(alert.endsAt),
+              );
               _reach.value = TimerAlertReach.alertsWhenLocked;
               return TimerAlertScheduled.exact;
             case ExactScheduleOutcome.exactAlarmsRefused:
@@ -346,6 +416,8 @@ final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
     try {
       await _notifications.start();
       _known.add(key);
+      // Shown at once, it is no longer pending (Notifications.show).
+      _held.remove(key);
       final content = _content(alert, key, await _opens());
       final outcome = await _notifications.show(content);
       if (outcome == ShowOutcome.notAllowed) {
@@ -362,6 +434,7 @@ final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
   Future<void> cancel(int slot) => _serial(() async {
     final key = keyOf(slot);
     if (key == null) return;
+    _held.remove(key);
     try {
       await _notifications.start();
       await _notifications.cancel(key);
@@ -373,6 +446,7 @@ final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
 
   @override
   Future<void> cancelAll() => _serial(() async {
+    _held.clear();
     try {
       await _notifications.start();
       final keys = <NotificationKey>{
@@ -394,6 +468,9 @@ final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
   @override
   Future<void> askNotifications() => _serial(() async {
     if (_stopped) return;
+    // The diver may change what the phone permits: every alert is set again
+    // at its next request.
+    _held.clear();
     try {
       await _notifications.start();
       await _notifications.askPermission();
@@ -406,6 +483,9 @@ final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
   @override
   Future<void> openExactAlarmSettings() => _serial(() async {
     if (_stopped) return;
+    // The diver may take the exact alarms away there and give them back:
+    // every alert is set again at its next request.
+    _held.clear();
     try {
       await _notifications.start();
       await _notifications.openExactAlarmSettings();
