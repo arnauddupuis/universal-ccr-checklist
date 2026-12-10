@@ -372,6 +372,57 @@ void main() {
       expect(tester.widget<TextField>(cell).focusNode, same(primary));
     });
 
+    testWidgets('on a line that holds several fields, the action key moves '
+        'the focus to the next field of that line, from its start (the five '
+        'languages are written from left to right), then to the line under '
+        'it (docs/step-7/reviews/m5/wave-4-review-k2.md, "Should" 4, fault '
+        'M7; decision D69 (d))', (tester) async {
+      // TEST FIXTURE, INVENTED: no screen of the shipped list puts two
+      // fields that move the focus by `focusNextField` on one line (the
+      // only such line holds the hours and the minutes of a duration, whose
+      // hours move the focus to its minutes themselves): three fields on a
+      // line and one under them, each moving on as every field of the run
+      // screen does.
+      final nodes = [for (var i = 0; i < 4; i++) FocusNode()];
+      addTearDown(() {
+        for (final n in nodes) {
+          n.dispose();
+        }
+      });
+      Widget field(int i) => SizedBox(
+        width: 120,
+        child: TextField(
+          key: ValueKey('invented.$i'),
+          focusNode: nodes[i],
+          textInputAction: TextInputAction.next,
+          onSubmitted: (_) => focusNextField(nodes[i]),
+        ),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: [
+                Row(children: [field(0), field(1), field(2)]),
+                field(3),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.byKey(const ValueKey('invented.0')));
+      await tester.pump();
+      for (final expected in [1, 2, 3]) {
+        await tester.testTextInput.receiveAction(TextInputAction.next);
+        await tester.pump();
+        expect(
+          [for (final n in nodes) n.hasFocus],
+          [for (var i = 0; i < 4; i++) i == expected],
+          reason: 'field $expected next',
+        );
+      }
+    });
+
     testWidgets('on the last field of the screen that moves on (before the '
         'free notes, which write a new line), the key moves to the notes; '
         'with no field after it, the key leaves the field and the keyboard '
