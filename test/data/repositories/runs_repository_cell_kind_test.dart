@@ -43,6 +43,30 @@ const _openQuestion = 'cell-types.Q91';
 const _ageRow = 'trial.R30';
 const _ageValue = 'trial.V30';
 
+/// TEST FIXTURE, INVENTED: a second question, of a cell type that the
+/// content of "today" leaves open where the frozen file had decided it.
+const _otherQuestion = 'cell-types.Q92';
+
+/// The files "F" and "trial" with the row of the age of each cell, and the
+/// cell types whose kind is left open in [open] (TEST FIXTURES, INVENTED).
+trial.Trial _withAgeRow(Map<String, String> open) => trial.Trial()
+  ..kinds[_openType] = CellKind.galvanic
+  ..openKinds.addAll(open)
+  ..extraRows = [
+    trial.Trial.row(
+      'R30',
+      values: [
+        trial.Trial.value(
+          'V30',
+          ValueType.cellAgeFromInstallation,
+          const Known(FormatUnit.months),
+          perCell: true,
+          required: false,
+        ),
+      ],
+    ),
+  ];
+
 /// The slot of the age at [position] in [view].
 RunValueSlot _ageAt(RunView view, int position) => view.rows
     .singleWhere((r) => r.key == _ageRow)
@@ -208,4 +232,98 @@ void main() {
     );
     await fx.runs.cancel(id);
   });
+
+  test(
+    'CHK-19 "$chk19" (decision D101 (a); the review of K13b, "Should be '
+    'corrected" 1): the content of TODAY gives two cell types another kind '
+    'than the cell types FROZEN in the run (one left open in the frozen '
+    'file and decided today, one decided in the frozen file and left open '
+    'today): the line of the age of each cell carries the FROZEN kind',
+    () async {
+      expectQuoted(chk19);
+      final store = await openIn(testFolder());
+      addTearDown(store.close);
+      // The content of the start of the run: CT23 left open, CT21 galvanic.
+      final before = decodeShippedFiles(
+        trialFiles(_withAgeRow({_openType: _openQuestion})),
+      );
+      await seedShippedContent(store, before);
+      final model = (await store.models()).singleWhere(
+        (m) => m.modelKey == 'trial',
+      );
+      final unit = await store.addUnit(
+        db.NewUnit(modelId: model.id, name: 'Invented unit', cellCount: 4),
+      );
+      final typeIds = {
+        for (final t in await store.cellTypes()) t.typeKey: t.id,
+      };
+      final types = {
+        1: 'cell-types.CT21',
+        2: 'cell-types.CT22',
+        3: _openType,
+        4: 'cell-types.CT21',
+      };
+      for (final MapEntry(key: p, value: type) in types.entries) {
+        await store.addCell(
+          db.NewCell(
+            unitId: unit,
+            cellTypeId: typeIds[type]!,
+            position: p,
+            installationDate: CalendarDate(2024, 6, 1),
+          ),
+        );
+      }
+      final list = (await store.definitionsOf(model.id))
+          .singleWhere((d) => d.definitionKey == 'trial.L1')
+          .id;
+      final started =
+          await DatabaseRunsRepository(database: store, content: before).start(
+            unitId: unit,
+            definitionId: list,
+            date: CalendarDate(2024, 6, 15),
+            time: ClockTime(8, 0),
+          );
+      final id = (started as RunStarted).runId;
+
+      // A later installation of the application: its content, seeded through
+      // the real seeding, decides CT23 (galvanic) and leaves CT21 open. The
+      // repository of that start is built on it.
+      final today = decodeShippedFiles(
+        trialFiles(_withAgeRow({'cell-types.CT21': _otherQuestion})),
+      );
+      await seedShippedContent(store, today);
+      Decided<CellKind> kindIn(CellTypesFile file, String type) =>
+          file.cellTypes.singleWhere((t) => t.id == type).kind;
+      final frozen = decodeFrozenRun((await store.run(id))!).cellTypes;
+      // The state this test is about: the frozen file and today's differ.
+      expect(
+        kindIn(frozen, _openType),
+        const Undecided<CellKind>(_openQuestion),
+      );
+      expect(
+        kindIn(today.cellTypes, _openType),
+        const Known(CellKind.galvanic),
+      );
+      expect(kindIn(frozen, 'cell-types.CT21'), const Known(CellKind.galvanic));
+      expect(
+        kindIn(today.cellTypes, 'cell-types.CT21'),
+        const Undecided<CellKind>(_otherQuestion),
+      );
+
+      final runs = DatabaseRunsRepository(database: store, content: today);
+      final view = (await runs.run(id) as RunOpened).view;
+      final expected = <int, Decided<CellKind>>{
+        1: const Known(CellKind.galvanic),
+        2: const Known(CellKind.solidState),
+        3: const Undecided<CellKind>(_openQuestion),
+        4: const Known(CellKind.galvanic),
+      };
+      for (final MapEntry(key: p, value: kind) in expected.entries) {
+        final entry = _ageAt(view, p).entry as RunEntryCellAge;
+        expect(entry.kind, kind, reason: 'position $p, ${types[p]}');
+        expect(entry.kind, kindIn(frozen, types[p]!), reason: 'position $p');
+      }
+      await runs.cancel(id);
+    },
+  );
 }

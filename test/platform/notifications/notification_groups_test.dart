@@ -498,6 +498,30 @@ void main() {
       expect(isDue(off(-m - second), now), isFalse);
       expect(isDue(off(m + second), now), isFalse);
     });
+    test('decision D105, FIELD-42 (REQUIREMENTS.md line 92: "End of a '
+        'timer: the application shows it, vibrates and plays a sound"): '
+        'no child shown, a child due after now and its summary ALREADY '
+        'pending at that moment, in the same mode: nothing to do, the '
+        'summary is not scheduled again (the review of K14c, S-3: its fault '
+        'F2, a due branch that schedules the right summary again)', () {
+      // TEST FIXTURES, INVENTED: the moments, within dueMargin after now.
+      for (final d in [
+        const Duration(seconds: 1),
+        const Duration(seconds: 2),
+        dueMargin - const Duration(seconds: 1),
+        dueMargin,
+      ]) {
+        for (final exact in [true, false]) {
+          final child = GroupMoment(now.add(d), exact: exact);
+          expect(isDue(child, now), isTrue, reason: '$d');
+          expect(
+            planSummary(state(pending: [child], pendingSummary: child), now),
+            SummaryPlan.none,
+            reason: '$d, exact: $exact',
+          );
+        }
+      }
+    });
     test('decision D104 (a): the key of a summary is never cancelled while a '
         'child of its group is in the shade, whatever is pending; with no '
         'child in the shade it is cancelled only to take a summary out of '

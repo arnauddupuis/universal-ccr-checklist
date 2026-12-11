@@ -613,15 +613,21 @@ String _inventedFor(RunValueTarget target, int? position, bool text) {
 }
 
 /// Types [text] in the number field of [target], and waits until the
-/// repository holds it.
+/// repository holds it. The field of a value of one cell names the cell
+/// [position] that the view gives its slot (the review of wave 4, task X,
+/// "Should be corrected" 1: the record is found by the label read here, so
+/// labels wrong in the same way on the run screen and in the record passed;
+/// round K16 (f)).
 Future<_Typed> _typeNumber(
   WidgetTester tester,
   RunsRepository runs,
   int runId,
   RunValueTarget target,
   RunNumberSpec spec,
-  String text,
-) async {
+  String text, {
+  required int? position,
+  bool inWorksheet = false,
+}) async {
   final field = find.byWidgetPredicate(
     (w) => w is RunNumberField && w.slot.target == target && !w.readOnly,
   );
@@ -631,6 +637,9 @@ Future<_Typed> _typeNumber(
     'one field of $target',
   );
   final label = tester.widget<RunNumberField>(field).label;
+  if (position != null) {
+    _expectNamesCell(label, position, target, inWorksheet: inWorksheet);
+  }
   final input = find.descendant(of: field, matching: find.byType(TextField));
   await tester.ensureVisible(input);
   await _quiet(tester);
@@ -648,6 +657,36 @@ Future<_Typed> _typeNumber(
     label: label,
     typed: text,
     unit: spec.unit,
+  );
+}
+
+/// Checks that [label], the label of the field of [target], is the label of
+/// a value of the cell at [position]: of a value of a row (runCellValue),
+/// or of a cell of a worksheet [inWorksheet] (worksheetFieldLabel of
+/// worksheetCellName). The words are read from the translation file: the
+/// words around the position and the label of the value or of the column
+/// are not typed here.
+void _expectNamesCell(
+  String label,
+  int position,
+  RunValueTarget target, {
+  required bool inWorksheet,
+}) {
+  const mark = '\u0000';
+  final words =
+      (inWorksheet
+              ? _en.worksheetFieldLabel(_en.worksheetCellName(position), mark)
+              : _en.runCellValue('$position', mark))
+          .split(mark);
+  expect(words, hasLength(2), reason: 'the label of the value comes once');
+  expect(
+    label.startsWith(words.first) &&
+        label.endsWith(words.last) &&
+        label.length > words.first.length + words.last.length,
+    isTrue,
+    reason:
+        'the field of $target names the cell at position $position: '
+        '"$label"',
   );
 }
 
@@ -743,6 +782,7 @@ Future<List<_Typed>> _typeMissing(
               target,
               value.spec,
               _inventedFor(target, slot.position?.position, false),
+              position: slot.position?.position,
             ),
           );
         }
@@ -761,6 +801,8 @@ Future<List<_Typed>> _typeMissing(
                 slot.target!,
                 sheet.columns[i].spec,
                 _inventedFor(slot.target!, line.position.position, false),
+                position: line.position.position,
+                inWorksheet: true,
               ),
             );
           }
@@ -1125,14 +1167,14 @@ Future<void> _aborted(WidgetTester tester, StartedApplication started) async {
     await _pass(tester, runs, runId, key);
   }
   view = await _view(runs, runId);
-  final (value, target) = [
+  final (value, target, position) = [
     for (final row in view.rows)
       for (final value in row.values)
         for (final slot in value.slots)
           if (slot.target != null &&
               value.type != const Known(ValueType.text) &&
               _inventedNumbers.containsKey(slot.target!.valueKey))
-            (value, slot.target!),
+            (value, slot.target!, slot.position?.position),
   ].first;
   final typed = await _typeNumber(
     tester,
@@ -1141,6 +1183,7 @@ Future<void> _aborted(WidgetTester tester, StartedApplication started) async {
     target,
     value.spec,
     _inventedFor(target, null, false),
+    position: position,
   );
   await tester.testTextInput.receiveAction(TextInputAction.done);
   await _quiet(tester);

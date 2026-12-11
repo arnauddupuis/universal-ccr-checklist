@@ -1112,59 +1112,71 @@ void notificationsContract(String name, Phone Function() makePhone) {
       },
     };
 
-    for (final MapEntry(key: what, value: operation) in operations.entries) {
-      test('timers: the summary of the end of a timer has rung, the alarm of '
-          'the timer has not run yet (its end still pending), and $what '
-          'runs: the summary is not cancelled; then the end is posted, in '
-          'the shade with its summary; later, the end swiped away, the next '
-          'operation removes the lone summary', () async {
-        await notifications.start();
-        final ends = now.add(const Duration(minutes: 2));
-        await notifications.scheduleExact(otherContent(31), ends);
-        now = exactMomentOf(ends).add(const Duration(seconds: 2));
-        phone.fireSummary(otherGroup);
-        expect(phone.shownSummaryKeys, [timers]);
-        expect(phone.shownKeys, isEmpty);
-        expect(phone.pendingMoments.keys, contains(31));
-        await operation(timer: true);
-        expect(phone.summaryCancels, isEmpty);
-        expect(phone.shownSummaryKeys, [timers]);
-        phone.fireOne(NotificationKey(31));
-        expect(phone.shownKeys, [31]);
-        expect(phone.shownSummaryKeys, [timers]);
-        expect(phone.summaryCancels, isEmpty);
-        phone.swipe(NotificationKey(31));
-        now = now.add(const Duration(minutes: 1));
-        await notifications.cancel(NotificationKey(98));
-        expect(phone.shownSummaryKeys, isEmpty);
-        expect(phone.summaryCancels, [timers]);
-      });
+    // How long after the moment of the child the operation runs: at the
+    // moment itself, 2 s after it, and near the end of dueMargin (the review
+    // of K14c, S-4: the contract tests tried only 2 s). TEST FIXTURES,
+    // INVENTED.
+    for (final after in const [
+      Duration.zero,
+      Duration(seconds: 2),
+      Duration(seconds: 29),
+    ]) {
+      for (final MapEntry(key: what, value: operation) in operations.entries) {
+        test('timers: the summary of the end of a timer has rung, the alarm of '
+            'the timer has not run yet (its end still pending), and $what '
+            'runs ${after.inSeconds} s after its moment: the summary is not '
+            'cancelled; then the end is posted, in the shade with its '
+            'summary; later, the end swiped away, the next operation removes '
+            'the lone summary', () async {
+          await notifications.start();
+          final ends = now.add(const Duration(minutes: 2));
+          await notifications.scheduleExact(otherContent(31), ends);
+          now = exactMomentOf(ends).add(after);
+          phone.fireSummary(otherGroup);
+          expect(phone.shownSummaryKeys, [timers]);
+          expect(phone.shownKeys, isEmpty);
+          expect(phone.pendingMoments.keys, contains(31));
+          await operation(timer: true);
+          expect(phone.summaryCancels, isEmpty);
+          expect(phone.shownSummaryKeys, [timers]);
+          phone.fireOne(NotificationKey(31));
+          expect(phone.shownKeys, [31]);
+          expect(phone.shownSummaryKeys, [timers]);
+          expect(phone.summaryCancels, isEmpty);
+          phone.swipe(NotificationKey(31));
+          now = now.add(const Duration(minutes: 1));
+          await notifications.cancel(NotificationKey(98));
+          expect(phone.shownSummaryKeys, isEmpty);
+          expect(phone.summaryCancels, [timers]);
+        });
 
-      test('cell reminders: the summary of a reminder has rung, the alarm of '
-          'the reminder has not run yet, and $what runs: the summary is not '
-          'cancelled; then the reminder is posted, in the shade with its '
-          'summary; later, the reminder swiped away, the next operation '
-          'removes the lone summary', () async {
-        await notifications.start();
-        await notifications.schedule(fixtureOn(fixtureContent(1), now, 1));
-        now = phone.pendingMoments[1]!.add(const Duration(seconds: 2));
-        phone.fireSummary(fixtureGroup);
-        expect(phone.shownSummaryKeys, [reminders]);
-        expect(phone.shownKeys, isEmpty);
-        expect(phone.pendingMoments.keys, contains(1));
-        await operation(timer: false);
-        expect(phone.summaryCancels, isEmpty);
-        expect(phone.shownSummaryKeys, [reminders]);
-        phone.fireOne(NotificationKey(1));
-        expect(phone.shownKeys, [1]);
-        expect(phone.shownSummaryKeys, [reminders]);
-        expect(phone.summaryCancels, isEmpty);
-        phone.swipe(NotificationKey(1));
-        now = now.add(const Duration(minutes: 1));
-        await notifications.cancel(NotificationKey(98));
-        expect(phone.shownSummaryKeys, isEmpty);
-        expect(phone.summaryCancels, [reminders]);
-      });
+        test('cell reminders: the summary of a reminder has rung, the alarm of '
+            'the reminder has not run yet, and $what runs ${after.inSeconds} s '
+            'after its moment: the summary is not cancelled; then the '
+            'reminder is posted, in the shade with its summary; later, the '
+            'reminder swiped away, the next operation removes the lone '
+            'summary', () async {
+          await notifications.start();
+          await notifications.schedule(fixtureOn(fixtureContent(1), now, 1));
+          now = phone.pendingMoments[1]!.add(after);
+          phone.fireSummary(fixtureGroup);
+          expect(phone.shownSummaryKeys, [reminders]);
+          expect(phone.shownKeys, isEmpty);
+          expect(phone.pendingMoments.keys, contains(1));
+          await operation(timer: false);
+          expect(phone.summaryCancels, isEmpty);
+          expect(phone.shownSummaryKeys, [reminders]);
+          phone.fireOne(NotificationKey(1));
+          expect(phone.shownKeys, [1]);
+          expect(phone.shownSummaryKeys, [reminders]);
+          expect(phone.summaryCancels, isEmpty);
+          phone.swipe(NotificationKey(1));
+          now = now.add(const Duration(minutes: 1));
+          await notifications.cancel(NotificationKey(98));
+          expect(phone.shownSummaryKeys, isEmpty);
+          expect(phone.summaryCancels, [reminders]);
+        });
+      }
     }
   });
 

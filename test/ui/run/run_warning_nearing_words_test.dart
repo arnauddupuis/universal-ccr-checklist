@@ -27,7 +27,20 @@ const String _chk45 =
     'CHK-45, REQUIREMENTS.md line 179: "It applies to the three age limits '
     '(installation, manufacture, solid state)."';
 
+/// [words] without the full stop at its end, if it has one: a full stop
+/// inside the words stays (the review of K13b, "Should be corrected" 3:
+/// `replaceAll('.', '')` took out every full stop).
+String _withoutFinalStop(String words) =>
+    words.endsWith('.') ? words.substring(0, words.length - 1) : words;
+
 void main() {
+  test('only a full stop at the END of the words is taken out, not one '
+      'inside them (TEST FIXTURES, INVENTED: the words)', () {
+    expect(_withoutFinalStop('Fixture a.b words.'), 'Fixture a.b words');
+    expect(_withoutFinalStop('Fixture a.b words'), 'Fixture a.b words');
+    expect(_withoutFinalStop('Fixture words..'), 'Fixture words.');
+  });
+
   for (final locale in AppLocalizations.supportedLocales) {
     final code = locale.languageCode;
     testWidgets('$code: $_chk45 The sentence of a warning of a run about a '
@@ -49,7 +62,7 @@ void main() {
       );
       final texts = AppLocalizations.of(context);
       expect(texts.localeName, startsWith(code));
-      final endOfLife = texts.cellAgeNearingNoLimit.replaceAll('.', '');
+      final endOfLife = _withoutFinalStop(texts.cellAgeNearingNoLimit);
       expect(endOfLife.trim(), isNotEmpty);
       for (final level in WarningLevel.values) {
         final sentence = warningSentence(
