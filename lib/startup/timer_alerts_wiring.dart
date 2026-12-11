@@ -39,14 +39,25 @@ import '../ui/common/timer_alerts.dart';
 ///   running timer when it opens and each time the application comes back
 ///   to the front (`RunTimersJoin.settle`). When THIS process scheduled the
 ///   same content (title, text, what it opens, channel) for the same moment
-///   under the key, the phone still lists it pending with the same title,
+///   under the key, or set its alarm again at its start
+///   (`Notifications.setAgainAtStart`: a new process, after a swipe from the
+///   recents, a force-stop or a kill; decision D108 (c), round K17), the
+///   phone still lists it pending with the same title,
 ///   text and what it opens, and still permits the notifications and the
 ///   exact alarms, nothing is cancelled nor scheduled, for the alert and for
 ///   the summary of its group, and the outcome is exact. Otherwise the alert
 ///   is set as before: cancelled, then scheduled. A cancel and a new alarm
 ///   set less than five seconds ahead made Android deliver the alert late
 ///   (`min_futurity=+5s0ms`; docs/step-7/trip-release-package-13.md, "SAID
-///   FIRST").
+///   FIRST"). When the lookup of the run in progress fails (slower than its
+///   limit), what the alert opens is taken to be what the alert remembered
+///   opens, so that the lookup alone never sets it again (decision
+///   D108 (c)).
+/// - **A moment that has passed changes nothing.** A request whose end is
+///   not after the clock of the constructor (`now`; a request queued before
+///   the end and run after it) cancels nothing and schedules nothing, and
+///   says that nothing is scheduled: the cancel would take the alert that
+///   has just rung out of the shade and cut its sound (decision D108 (c)).
 /// - **Only timer alerts are cancelled.** [cancel] cancels the key of one
 ///   slot; [cancelAll] cancels every key of the timer range that the phone
 ///   lists as pending or in the shade, and those this process scheduled or
@@ -77,7 +88,9 @@ final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
   /// opens); by default the data is taken as open. The names of the channel
   /// are in [language] when the title of an alert is in none of the
   /// languages of the application (see [channelFor]; by default the
-  /// language of the phone). Does no I/O.
+  /// language of the phone). [now] is the clock on which a moment asked is
+  /// judged to have passed (by default the clock of the phone, the one
+  /// `PluginNotifications` judges the future on). Does no I/O.
   StartedTimerAlerts({
     required this._notifications,
     required Stream<NotificationTouch> touches,
@@ -85,9 +98,11 @@ final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
     required this._log,
     Future<void> Function()? dataOpened,
     Locale Function()? language,
+    DateTime Function()? now,
     this._runLookupLimit = defaultRunLookupLimit,
   }) : _dataOpened = dataOpened ?? _alreadyOpen,
-       _language = language ?? _phoneLanguage {
+       _language = language ?? _phoneLanguage,
+       _now = now ?? DateTime.now {
     _touches = touches.listen((touch) => unawaited(_route(touch)));
   }
 
@@ -119,6 +134,11 @@ final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
   static const String readFailed =
       'What the phone permits for the timer alerts could not be read';
 
+  /// The fixed sentence of a failure of the phone while what its start set
+  /// again is read.
+  static const String setAgainReadFailed =
+      'What the start of the notifications set again could not be read';
+
   /// The fixed sentence of a schedule that failed.
   static const String scheduleFailed = 'A timer alert could not be scheduled';
 
@@ -141,6 +161,7 @@ final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
   final Future<void> Function() _dataOpened;
   final AppLog _log;
   final Locale Function() _language;
+  final DateTime Function() _now;
   final Duration _runLookupLimit;
 
   final ValueNotifier<TimerAlertReach> _reach = ValueNotifier(
@@ -153,13 +174,46 @@ final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
   /// ([exactMomentOf] the end asked), while nothing since may have taken it
   /// off the phone: forgotten at a cancel, a show, a schedule that set
   /// nothing, a failure, a reading of the phone that refuses the
-  /// notifications or the exact alarms, and a request to the diver. Empty in
-  /// a new process: after a force-stop the plugin keeps the entry of a
+  /// notifications or the exact alarms, and a request to the diver. In a
+  /// new process it starts with what the start of the notifications set
+  /// again, an alarm that this process set itself ([_begin]), and with
+  /// nothing else: after a force-stop the plugin keeps the entry of a
   /// notification but the alarm is gone (docs/step-7/cell-reminders.md,
-  /// section 4, the device probe of 2026-12-06), so the first request of a
-  /// new process always sets the alert again.
+  /// section 4, the device probe of 2026-12-06), so an alert is never left
+  /// alone on the word of the pending list alone.
   final Map<NotificationKey, ({NotificationContent content, DateTime moment})>
   _held = {};
+
+  /// Whether what the start of the notifications set again has been taken
+  /// into [_held] ([_begin]).
+  bool _adopted = false;
+
+  /// Starts the notifications, then, the first time, remembers the timer
+  /// alerts whose alarm that start set again
+  /// (`Notifications.setAgainAtStart`), as if this process had scheduled
+  /// them: their content and their moment. Every call that reaches the
+  /// phone begins with it, before it changes what is remembered. A failure
+  /// to read that list remembers nothing (every alert is then set again
+  /// when it is asked).
+  Future<void> _begin() async {
+    await _notifications.start();
+    if (_adopted) return;
+    _adopted = true;
+    final List<ExactAlarmSetAgain> setAgain;
+    try {
+      setAgain = await _notifications.setAgainAtStart();
+    } catch (error, stackTrace) {
+      _fail(setAgainReadFailed, error, stackTrace);
+      return;
+    }
+    for (final s in setAgain) {
+      final key = s.content.key;
+      if (!isTimerKey(key)) continue;
+      _known.add(key);
+      _held[key] = (content: s.content, moment: s.moment);
+    }
+  }
+
   final List<RunRoute> _unheard = [];
   StreamController<RunRoute>? _listener;
   AppLifecycleListener? _lifecycle;
@@ -293,7 +347,7 @@ final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
   Future<void> _read() async {
     if (_stopped) return;
     try {
-      await _notifications.start();
+      await _begin();
       final permitted = await _notifications.isPermitted();
       final exact = await _notifications.canScheduleExact();
       _reach.value = _reachOf(permitted: permitted, exact: exact);
@@ -308,8 +362,10 @@ final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
     }
   }
 
-  /// What a notification of the timer of the run in progress opens.
-  Future<String> _opens() async {
+  /// What a notification of the timer of the run in progress opens, or null
+  /// when the lookup of the run failed (an alert scheduled then opens
+  /// [opensPrefix]: no run).
+  Future<String?> _opens() async {
     try {
       final run = await _runInProgress().timeout(_runLookupLimit);
       return run == null ? opensPrefix : '$opensPrefix$run';
@@ -320,7 +376,7 @@ final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
         error: error,
         stackTrace: stackTrace,
       );
-      return opensPrefix;
+      return null;
     }
   }
 
@@ -360,25 +416,47 @@ final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
         final key = keyOf(alert.slot);
         if (key == null || _stopped) return TimerAlertScheduled.notScheduled;
         try {
-          await _notifications.start();
+          await _begin();
           _known.add(key);
-          // The same alert, already pending for the same moment (decision
-          // D107 (b)): left alone, nothing cancelled nor set again, so that
-          // a return to the front just before the end does not move its
-          // alarm (and the summary of its group) past the minimum delay
-          // that Android gives an alarm set shortly ahead
-          // (docs/step-7/trip-release-package-13.md, "SAID FIRST").
+          // A moment that has passed (a request queued before the end and run
+          // after it, the review of K15, "Should be corrected" 4; decision
+          // D108 (c)): nothing is cancelled and nothing is scheduled. The
+          // cancel would take the alert that has just rung out of the shade
+          // and cut its sound (the plugin's cancelNotification removes the
+          // posted notification: FlutterLocalNotificationsPlugin.java 23.0.4,
+          // lines 2013 to 2025), and nothing can be scheduled at a moment
+          // that has passed (Notifications.scheduleExact). What is remembered
+          // of the slot stays: an alert pending at another moment ("Run
+          // again" asked after this request) is still the one this process
+          // set, and one that has rung is no longer listed pending, which
+          // the next request reads (_stillHeld).
+          if (!alert.endsAt.isAfter(_now())) {
+            return TimerAlertScheduled.notScheduled;
+          }
+          // The same alert, already pending for the same moment, set by this
+          // process or again by its start (decision D107 (b); D108 (c)):
+          // left alone, nothing cancelled nor set again, so that a return to
+          // the front just before the end does not move its alarm (and the
+          // summary of its group) past the minimum delay that Android gives
+          // an alarm set shortly ahead (docs/step-7/trip-release-package-13
+          // .md, "SAID FIRST"; trip-release-package-14.md, P5d and P5e).
           NotificationContent? content;
           final held = _held.remove(key);
           if (held != null) {
-            content = _content(alert, key, await _opens());
-            if (held.content == content &&
+            final opens = await _opens();
+            // A lookup of the run that failed (slower than its limit): what
+            // the alert opens is taken to be what the alert already pending
+            // opens, so that the lookup alone never sets it again (the review
+            // of K15, "Should be corrected" 2; decision D108 (c)).
+            final same = _content(alert, key, opens ?? held.content.opens);
+            if (held.content == same &&
                 held.moment.isAtSameMomentAs(exactMomentOf(alert.endsAt)) &&
-                await _stillHeld(content)) {
+                await _stillHeld(same)) {
               _held[key] = held;
               _reach.value = TimerAlertReach.alertsWhenLocked;
               return TimerAlertScheduled.exact;
             }
+            content = _content(alert, key, opens ?? opensPrefix);
           }
           // A second call for the same slot replaces the first, also when this
           // one schedules nothing.
@@ -388,7 +466,7 @@ final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
             _reach.value = TimerAlertReach.notificationsRefused;
             return TimerAlertScheduled.notScheduled;
           }
-          content ??= _content(alert, key, await _opens());
+          content ??= _content(alert, key, await _opens() ?? opensPrefix);
           switch (await _notifications.scheduleExact(content, alert.endsAt)) {
             case ExactScheduleOutcome.scheduled:
               _held[key] = (
@@ -414,11 +492,11 @@ final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
     final key = keyOf(alert.slot);
     if (key == null || _stopped) return false;
     try {
-      await _notifications.start();
+      await _begin();
       _known.add(key);
       // Shown at once, it is no longer pending (Notifications.show).
       _held.remove(key);
-      final content = _content(alert, key, await _opens());
+      final content = _content(alert, key, await _opens() ?? opensPrefix);
       final outcome = await _notifications.show(content);
       if (outcome == ShowOutcome.notAllowed) {
         _reach.value = TimerAlertReach.notificationsRefused;
@@ -434,9 +512,15 @@ final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
   Future<void> cancel(int slot) => _serial(() async {
     final key = keyOf(slot);
     if (key == null) return;
-    _held.remove(key);
     try {
-      await _notifications.start();
+      await _begin();
+    } catch (error, stackTrace) {
+      _fail(cancelFailed, error, stackTrace);
+      return;
+    } finally {
+      _held.remove(key);
+    }
+    try {
       await _notifications.cancel(key);
       _known.remove(key);
     } catch (error, stackTrace) {
@@ -446,9 +530,15 @@ final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
 
   @override
   Future<void> cancelAll() => _serial(() async {
-    _held.clear();
     try {
-      await _notifications.start();
+      await _begin();
+    } catch (error, stackTrace) {
+      _fail(cancelFailed, error, stackTrace);
+      return;
+    } finally {
+      _held.clear();
+    }
+    try {
       final keys = <NotificationKey>{
         ..._known,
         for (final p in await _notifications.pending())
@@ -470,9 +560,12 @@ final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
     if (_stopped) return;
     // The diver may change what the phone permits: every alert is set again
     // at its next request.
-    _held.clear();
     try {
-      await _notifications.start();
+      try {
+        await _begin();
+      } finally {
+        _held.clear();
+      }
       await _notifications.askPermission();
     } catch (error, stackTrace) {
       _fail(askFailed, error, stackTrace);
@@ -485,9 +578,12 @@ final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
     if (_stopped) return;
     // The diver may take the exact alarms away there and give them back:
     // every alert is set again at its next request.
-    _held.clear();
     try {
-      await _notifications.start();
+      try {
+        await _begin();
+      } finally {
+        _held.clear();
+      }
       await _notifications.openExactAlarmSettings();
     } catch (error, stackTrace) {
       _fail(askFailed, error, stackTrace);

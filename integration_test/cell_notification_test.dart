@@ -108,6 +108,10 @@ final class _NextProcess implements Notifications {
 
   @override
   Future<void> start() => inner.start();
+  // The inner phone is already started, by the process before: this start
+  // sets nothing again, and every alert is set again when it is asked.
+  @override
+  Future<List<ExactAlarmSetAgain>> setAgainAtStart() async => const [];
   @override
   Future<bool> isPermitted() => inner.isPermitted();
   @override

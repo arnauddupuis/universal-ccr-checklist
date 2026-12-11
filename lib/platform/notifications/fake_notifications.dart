@@ -19,7 +19,18 @@ import 'notifications.dart';
 /// fresh install on Android 14 and later). A test plays the phone with
 /// [launchedBy], [permitted], [grantsWhenAsked], [exactPermitted],
 /// [grantsExactInSettings], [touch], [swipe], [fire], [fireOne],
-/// [fireSummary] and [restarted].
+/// [fireSummary], [restarted], [forceStopped] and [setAgainFails]. As the
+/// adapter does, [start] sets again the alarm of every pending exact
+/// notification whose moment is further ahead than [setAgainAtStartMargin],
+/// and lists them in [setAgainAtStart].
+///
+/// THE LIMIT OF THE FAKE: it knows no minimum delay of Android. An alarm
+/// rings at its moment however near it was set, where Android delayed one
+/// set less than about five seconds ahead (`min_futurity=+5s0ms` on the
+/// cloud device: docs/step-7/trip-release-package-15.md, "Results to read
+/// first", 1). A test that an alert "rings at its moment" on this fake
+/// proves the order and the count of what reaches the phone, not that
+/// Android is on time.
 ///
 /// Every notification is in the group of its channel, with the summary of
 /// that group, by the rules of [planSummary] (decision D103 (b)), as the
@@ -115,7 +126,9 @@ final class FakeNotifications implements Notifications {
 
   /// The phone of this fake as the application finds it when it starts
   /// again: what is pending and in the shade, and what the phone permits,
-  /// are kept; the new fake is not started, and nothing launched it.
+  /// are kept, and so are the alarms (the process was swiped from the
+  /// recents: docs/step-7/trip-release-package-14.md, P5b, "the same pair
+  /// still pending"); the new fake is not started, and nothing launched it.
   FakeNotifications restarted() {
     final again = FakeNotifications(
       now: _now,
@@ -129,8 +142,52 @@ final class FakeNotifications implements Notifications {
     again._shown.addAll(_shown);
     again._summaryShown.addAll(_summaryShown);
     again._summaryPending.addAll(_summaryPending);
+    again._lost.addAll(_lost);
+    again._lostSummaries.addAll(_lostSummaries);
     return again;
   }
+
+  /// The phone of this fake as the application finds it after a force-stop
+  /// (or after the exact alarms were taken away in the settings of the
+  /// phone, which killed the process: trip-release-package-14.md, P5f):
+  /// as [restarted], but the ALARM of every pending notification and
+  /// summary is gone while the plugin still lists it pending
+  /// (docs/step-7/cell-reminders.md, section 4: "a force-stop removed the
+  /// alarm and kept the entry"). Such a notification is listed by [pending]
+  /// and never rings ([fire]) until it is scheduled again under its key.
+  /// Whether Android itself sets those alarms again when the application is
+  /// launched (the boot receiver of the plugin, after a force-stop:
+  /// docs/step-7/reviews/m4/device-probe-of-the-restart.md, step 4, the
+  /// probe's reading, not proven) is not played here: the worst case.
+  FakeNotifications forceStopped() {
+    final again = restarted();
+    again._lost
+      ..addAll(_pending.keys)
+      ..addAll(_exact.keys);
+    again._lostSummaries.addAll(_summaryPending.keys);
+    return again;
+  }
+
+  /// The keys of the pending notifications whose alarm is gone
+  /// ([forceStopped]), but the summaries: they never ring.
+  List<NotificationKey> get alarmsLost => _lost.toList()..sort();
+
+  /// The groups whose pending summary has lost its alarm ([forceStopped]).
+  List<NotificationGroup> get summaryAlarmsLost => _lostSummaries.toList();
+
+  final Set<NotificationKey> _lost = {};
+  final Set<NotificationGroup> _lostSummaries = {};
+
+  /// The keys whose alarm the phone fails to set again at [start] (the
+  /// plugin throws for them): they are not set again and not listed by
+  /// [setAgainAtStart].
+  final Set<NotificationKey> setAgainFails = {};
+
+  List<ExactAlarmSetAgain> _setAgain = const [];
+
+  /// Every setting again of an alarm that [start] made, children and
+  /// summaries, in order (each is in [postings] too).
+  final List<FakePosting> setAgainAtStartPostings = [];
 
   void _mustBeStarted() {
     if (!_started) throw StateError('Notifications.start() was not called');
@@ -150,9 +207,62 @@ final class FakeNotifications implements Notifications {
   Future<void> start() async {
     if (_started) return;
     _started = true;
+    _setExactAlarmsAgain();
     _tidy();
     final launch = launchedBy;
     if (launch != null) _touches.add(launch);
+  }
+
+  /// What the adapter of the plugin does at its start: the alarm of every
+  /// pending exact notification whose moment is further ahead than
+  /// [setAgainAtStartMargin] is set again, the summaries first (each by its
+  /// own moment), when [exactPermitted]; but those of [setAgainFails]. One
+  /// nearer is left as the phone has it (decision D111 (a)).
+  void _setExactAlarmsAgain() {
+    final setAgain = <ExactAlarmSetAgain>[];
+    if (exactPermitted) {
+      final after = _now().add(setAgainAtStartMargin);
+      void posted(FakePosting posting) {
+        postings.add(posting);
+        setAgainAtStartPostings.add(posting);
+      }
+
+      for (final summary in summariesPending) {
+        final moment = summary.moment!;
+        if (!moment.exact || !moment.instant.isAfter(after)) continue;
+        if (setAgainFails.contains(summary.key)) continue;
+        _lostSummaries.remove(summary.group);
+        posted(
+          FakePosting(
+            key: summary.key,
+            group: summary.group,
+            summary: true,
+            moment: moment,
+          ),
+        );
+      }
+      for (final n in scheduledExact) {
+        final key = n.content.key;
+        if (!n.moment.isAfter(after) || setAgainFails.contains(key)) continue;
+        _lost.remove(key);
+        posted(
+          FakePosting(
+            key: key,
+            group: NotificationGroup.of(n.content.channel),
+            summary: false,
+            moment: GroupMoment(n.moment, exact: true),
+          ),
+        );
+        setAgain.add(ExactAlarmSetAgain(content: n.content, moment: n.moment));
+      }
+    }
+    _setAgain = List.unmodifiable(setAgain);
+  }
+
+  @override
+  Future<List<ExactAlarmSetAgain>> setAgainAtStart() async {
+    _mustBeStarted();
+    return _setAgain;
   }
 
   @override
@@ -178,6 +288,7 @@ final class FakeNotifications implements Notifications {
     }
     final content = notification.content;
     _exact.remove(content.key);
+    _lost.remove(content.key);
     _pending[content.key] = notification;
     _tidy();
     postings.add(
@@ -202,6 +313,7 @@ final class FakeNotifications implements Notifications {
     if (!instant.isAfter(_now())) return ExactScheduleOutcome.momentPassed;
     if (!exactPermitted) return ExactScheduleOutcome.exactAlarmsRefused;
     _pending.remove(content.key);
+    _lost.remove(content.key);
     _exact[content.key] = ExactNotification(content: content, moment: moment);
     _tidy();
     postings.add(
@@ -236,6 +348,7 @@ final class FakeNotifications implements Notifications {
     if (!permitted) return ShowOutcome.notAllowed;
     _pending.remove(content.key);
     _exact.remove(content.key);
+    _lost.remove(content.key);
     _shown[content.key] = content;
     // The summary first, then the child, as the adapter posts them.
     _tidy();
@@ -273,6 +386,7 @@ final class FakeNotifications implements Notifications {
   void _cancelOnPhone(NotificationKey key) {
     _pending.remove(key);
     _exact.remove(key);
+    _lost.remove(key);
     _shown.remove(key);
     if (!NotificationGroup.isSummaryKey(key)) return;
     summaryCancels.add(key);
@@ -282,6 +396,7 @@ final class FakeNotifications implements Notifications {
         _shown.removeWhere((_, c) => NotificationGroup.of(c.channel) == group);
       }
       _summaryPending.remove(group);
+      _lostSummaries.remove(group);
     }
   }
 
@@ -293,6 +408,8 @@ final class FakeNotifications implements Notifications {
     _shown.clear();
     _summaryShown.clear();
     _summaryPending.clear();
+    _lost.clear();
+    _lostSummaries.clear();
   }
 
   @override
@@ -383,6 +500,7 @@ final class FakeNotifications implements Notifications {
       }
       final moment = plan.schedule;
       if (moment != null) {
+        _lostSummaries.remove(group);
         _summaryPending[group] = FakeSummary(
           group: group,
           channel: channel,
@@ -406,7 +524,8 @@ final class FakeNotifications implements Notifications {
   /// [permitted] (as ScheduledNotificationReceiver.java of
   /// flutter_local_notifications 23.0.4 does: Android drops what it posts
   /// without the permission, and the plugin removes it from its storage
-  /// whatever happens).
+  /// whatever happens). A notification whose alarm is gone ([forceStopped])
+  /// does not ring: it stays pending.
   void fire() {
     final now = _now();
     final due = [
@@ -414,7 +533,7 @@ final class FakeNotifications implements Notifications {
         if (!n.localMoment.isAfter(now)) n.content,
       for (final n in scheduledExact)
         if (!n.moment.isAfter(now)) n.content,
-    ];
+    ].where((c) => !_lost.contains(c.key));
     for (final c in due) {
       _pending.remove(c.key);
       _exact.remove(c.key);
@@ -422,6 +541,7 @@ final class FakeNotifications implements Notifications {
     }
     for (final summary in _summaryPending.values.toList()) {
       if (summary.moment!.instant.isAfter(now)) continue;
+      if (_lostSummaries.contains(summary.group)) continue;
       _summaryPending.remove(summary.group);
       if (permitted) {
         _summaryShown[summary.group] = FakeSummary(
@@ -439,6 +559,9 @@ final class FakeNotifications implements Notifications {
   /// leaves the pending list and reaches the shade when [permitted]. Throws
   /// a [StateError] when [key] is not pending.
   void fireOne(NotificationKey key) {
+    if (_lost.contains(key)) {
+      throw StateError('the alarm of ${key.value} is gone');
+    }
     final content =
         _pending.remove(key)?.content ?? _exact.remove(key)?.content;
     if (content == null) {
@@ -455,6 +578,9 @@ final class FakeNotifications implements Notifications {
   /// stay pending. Throws a [StateError] when no summary of [group] is
   /// pending.
   void fireSummary(NotificationGroup group) {
+    if (_lostSummaries.contains(group)) {
+      throw StateError('the alarm of the summary of ${group.key} is gone');
+    }
     final summary = _summaryPending.remove(group);
     if (summary == null) {
       throw StateError('no summary of ${group.key} is pending');
