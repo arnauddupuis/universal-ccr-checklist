@@ -756,6 +756,127 @@ void main() {
         ]);
       }
     });
+
+    // The test above runs on the fake, where a cancel, a show and a cancel
+    // of every alert also take the entry off the pending list, so the alert
+    // would be set again even if the wiring kept its memory (the review of
+    // K15, "Should be corrected" 1: its fault 7 passed every test). Here
+    // THE PHONE KEEPS THE ENTRY: its cancel or its show fails, or returns
+    // without reaching it; the memory alone must make the alert set again.
+    for (final throws in [true, false]) {
+      final how = throws
+          ? 'the phone fails it'
+          : 'it returns without reaching the phone';
+      final takeOffs =
+          <String, Future<void> Function(StartedTimerAlerts, TimerAlert)>{
+            'a cancel of its slot': (alerts, _) => alerts.cancel(3),
+            'a show now': (alerts, alert) async {
+              await alerts.showNow(alert);
+            },
+            'a cancel of every alert': (alerts, _) => alerts.cancelAll(),
+          };
+      for (final MapEntry(key: what, value: takeOff) in takeOffs.entries) {
+        test('after $what that leaves the entry pending on the phone ($how), '
+            'the same alert asked again is SET AGAIN, not left '
+            'alone', () async {
+          final clock = _Clock(_start());
+          final phone = FakeNotifications(
+            now: clock.call,
+            permitted: true,
+            exactPermitted: true,
+          );
+          final recorded = _KeepsTheEntry(phone, throws: throws);
+          final alerts = StartedTimerAlerts(
+            notifications: recorded,
+            touches: const Stream.empty(),
+            runInProgress: () async => _run,
+            log: RecordingLog(),
+            language: () => const Locale('en'),
+          );
+          addTearDown(alerts.stop);
+          final key = StartedTimerAlerts.keyOf(3)!.value;
+          final alert = _alert(3, clock.now, ahead);
+          expect(await alerts.scheduleEnd(alert), TimerAlertScheduled.exact);
+          recorded.keeping = true;
+          await takeOff(alerts, again(alert));
+          recorded.keeping = false;
+          // The phone still lists it pending, with the same words and the
+          // same moment.
+          final kept = phone.scheduledExact.single;
+          expect(kept.content.key.value, key);
+          expect(kept.moment, exactMomentOf(alert.endsAt));
+          recorded.calls.clear();
+          expect(
+            await alerts.scheduleEnd(again(alert)),
+            TimerAlertScheduled.exact,
+          );
+          expect(_phoneWrites(recorded.calls), [
+            'cancel $key',
+            'scheduleExact $key',
+          ]);
+          expect(phone.scheduledExact.single.moment, kept.moment);
+        });
+      }
+    }
+
+    test('present behaviour, kept for a later round (decision D108 (c)): a '
+        'join whose lookup of the run in progress is slower than its limit '
+        'SETS THE ALERT AGAIN (a cancel, then a schedule), and the alert '
+        'then opens no run (the review of K15, "Should be corrected" 2: '
+        'what it opens is compared with the fallback of the failed lookup, '
+        'not with what was remembered)', () async {
+      var slow = false;
+      final w = _Wired(
+        runInProgress: () =>
+            slow ? Completer<int?>().future : Future<int?>.value(_run),
+        lookupLimit: const Duration(milliseconds: 10),
+      );
+      final key = StartedTimerAlerts.keyOf(3)!.value;
+      final alert = _alert(3, w.clock.now, ahead);
+      expect(await w.alerts.scheduleEnd(alert), TimerAlertScheduled.exact);
+      expect(w.phone.scheduledExact.single.content.opens, 'timer/$_run');
+      slow = true;
+      w.recorded.calls.clear();
+      expect(
+        await w.alerts.scheduleEnd(again(alert)),
+        TimerAlertScheduled.exact,
+      );
+      expect(_phoneWrites(w.recorded.calls), [
+        'cancel $key',
+        'scheduleExact $key',
+      ]);
+      expect(
+        w.phone.scheduledExact.single.content.opens,
+        StartedTimerAlerts.opensPrefix,
+      );
+      expect(w.log.entries.single.message, StartedTimerAlerts.runLookupFailed);
+    });
+
+    test('present behaviour, kept for a later round (decision D108 (c)): a '
+        'join whose request runs AFTER the end has rung (its alert in the '
+        'shade, no longer pending) still CANCELS the key, which takes the '
+        'alert just posted out of the shade, and schedules nothing (the '
+        'moment has passed) (the review of K15, "Should be corrected" '
+        '4)', () async {
+      final w = _Wired();
+      final key = StartedTimerAlerts.keyOf(3)!.value;
+      final alert = _alert(3, w.clock.now, ahead);
+      expect(await w.alerts.scheduleEnd(alert), TimerAlertScheduled.exact);
+      w.clock.now = alert.endsAt.add(const Duration(seconds: 1));
+      w.phone.fire();
+      expect(w.shownKeys, [key]);
+      expect(w.pendingKeys, isEmpty);
+      w.recorded.calls.clear();
+      expect(
+        await w.alerts.scheduleEnd(again(alert)),
+        TimerAlertScheduled.notScheduled,
+      );
+      expect(_phoneWrites(w.recorded.calls), [
+        'cancel $key',
+        'scheduleExact $key',
+      ]);
+      expect(w.shownKeys, isEmpty, reason: 'the alert left the shade');
+    });
   });
 
   group('show now (the end reached while the screen is in front)', () {
@@ -1574,6 +1695,32 @@ class _QueuedTouches implements TimerAlertTouches {
       },
     );
     return out.stream;
+  }
+}
+
+/// The phone that KEEPS the pending entry of an alert while [keeping]: its
+/// cancel and its show are recorded and then fail ([throws]) or return
+/// without reaching the phone: TEST FIXTURE (the review of K15, "Should be
+/// corrected" 1).
+final class _KeepsTheEntry extends RecordingNotifications {
+  _KeepsTheEntry(super.inner, {required this.throws});
+
+  final bool throws;
+  bool keeping = false;
+
+  @override
+  Future<void> cancel(NotificationKey key) async {
+    if (!keeping) return super.cancel(key);
+    calls.add('cancel ${key.value}');
+    if (throws) throw StateError('fixture: the phone');
+  }
+
+  @override
+  Future<ShowOutcome> show(NotificationContent content) async {
+    if (!keeping) return super.show(content);
+    calls.add('show ${content.key.value}');
+    if (throws) throw StateError('fixture: the phone');
+    return ShowOutcome.shown;
   }
 }
 
