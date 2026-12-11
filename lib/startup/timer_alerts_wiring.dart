@@ -418,12 +418,6 @@ final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
         try {
           await _begin();
           _known.add(key);
-          // The same alert, already pending for the same moment (decision
-          // D107 (b)): left alone, nothing cancelled nor set again, so that
-          // a return to the front just before the end does not move its
-          // alarm (and the summary of its group) past the minimum delay
-          // that Android gives an alarm set shortly ahead
-          // (docs/step-7/trip-release-package-13.md, "SAID FIRST").
           // A moment that has passed (a request queued before the end and run
           // after it, the review of K15, "Should be corrected" 4; decision
           // D108 (c)): nothing is cancelled and nothing is scheduled. The
@@ -439,6 +433,13 @@ final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
           if (!alert.endsAt.isAfter(_now())) {
             return TimerAlertScheduled.notScheduled;
           }
+          // The same alert, already pending for the same moment, set by this
+          // process or again by its start (decision D107 (b); D108 (c)):
+          // left alone, nothing cancelled nor set again, so that a return to
+          // the front just before the end does not move its alarm (and the
+          // summary of its group) past the minimum delay that Android gives
+          // an alarm set shortly ahead (docs/step-7/trip-release-package-13
+          // .md, "SAID FIRST"; trip-release-package-14.md, P5d and P5e).
           NotificationContent? content;
           final held = _held.remove(key);
           if (held != null) {
