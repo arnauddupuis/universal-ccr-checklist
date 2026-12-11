@@ -147,10 +147,105 @@ final class PluginNotifications implements Notifications {
       _touched(response);
     }
     _started = true;
-    // A summary that no child needs any more: the diver swiped its child
-    // away, or a notification rang and was dismissed, while the application
-    // did not run.
-    await _oneAtATime(() => _tidy(const _Change()));
+    await _oneAtATime(() async {
+      _setAgain = List.unmodifiable(await _setExactAlarmsAgain());
+      // A summary that no child needs any more: the diver swiped its child
+      // away, or a notification rang and was dismissed, while the
+      // application did not run.
+      await _tidy(const _Change());
+    });
+  }
+
+  /// What [start] set again ([setAgainAtStart]).
+  List<ExactAlarmSetAgain> _setAgain = const [];
+
+  @override
+  Future<List<ExactAlarmSetAgain>> setAgainAtStart() async {
+    _mustBeStarted();
+    return _setAgain;
+  }
+
+  /// Sets again, at its moment, the alarm of every notification that the
+  /// plugin holds pending in an exact mode with a moment after now (the
+  /// moment and the channel are in its payload: [NotificationPayload]),
+  /// the summaries first, then the children, as [scheduleExact] does; and
+  /// returns the children it set again. Nothing when the phone refuses the
+  /// exact alarms. The plugin stores the same entry under the same
+  /// identifier (`zonedScheduleNotification` then
+  /// `saveScheduledNotification`, FlutterLocalNotificationsPlugin.java
+  /// 23.0.4, lines 667 to 689 and 898 to 910), and the alarm keeps its
+  /// request code, the identifier (`getBroadcastPendingIntent`, lines 748
+  /// to 754), so an alarm still set is replaced, not doubled
+  /// (docs/step-7/cell-reminders.md, section 8, from the review of K14b:
+  /// `AlarmManagerService.java` of `android16-release`, line 2271). Why
+  /// (decision D108 (c); docs/step-7/trip-release-package-14.md, P5b to
+  /// P5f): after a force-stop the plugin keeps the entry and the alarm is
+  /// gone (docs/step-7/cell-reminders.md, section 4); after a swipe from the
+  /// recents the alarm is still there; after the exact alarms were taken
+  /// away and given back, the process was killed and nothing was pending;
+  /// the application cannot tell which. Setting them again here, as early
+  /// as the process can, lets the timer alerts leave alone, later, what
+  /// this process knows it set ([setAgainAtStart]). A failure of one is let
+  /// go and it is not listed: whoever asks for it again sets it.
+  Future<List<ExactAlarmSetAgain>> _setExactAlarmsAgain() async {
+    final setAgain = <ExactAlarmSetAgain>[];
+    try {
+      if (!await canScheduleExact()) return setAgain;
+      final now = _now();
+      final requests = await _plugin.pendingNotificationRequests();
+      bool summary(PendingNotificationRequest r) =>
+          NotificationGroup.isSummaryKey(NotificationKey(r.id));
+      final ours = [
+        for (final r in requests)
+          if (r.id >= NotificationKey.minimum &&
+              r.id <= NotificationKey.maximum)
+            r,
+      ];
+      for (final r in [
+        ...ours.where(summary),
+        ...ours.where((r) => !summary(r)),
+      ]) {
+        final payload = NotificationPayload.decode(r.payload);
+        final channel = payload.channel;
+        final at = payload.moment;
+        if (channel == null || at == null || !at.exact) continue;
+        if (!at.instant.isAfter(now)) continue;
+        final isSummary = summary(r);
+        try {
+          await _plugin.zonedSchedule(
+            id: r.id,
+            scheduledDate: tz.TZDateTime.from(at.instant, tz.UTC),
+            notificationDetails: isSummary
+                ? summaryDetailsOf(channel)
+                : detailsOf(channel),
+            androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+            title: r.title,
+            body: r.body,
+            payload: r.payload,
+          );
+        } catch (_) {
+          continue; // let go: not listed, so it is set again when asked
+        }
+        final title = r.title;
+        final body = r.body;
+        if (isSummary || title == null || body == null) continue;
+        setAgain.add(
+          ExactAlarmSetAgain(
+            content: NotificationContent(
+              key: NotificationKey(r.id),
+              title: title,
+              body: body,
+              opens: payload.opens,
+              channel: channel,
+            ),
+            moment: at.instant,
+          ),
+        );
+      }
+    } catch (_) {
+      // Let go: what is not listed is set again by whoever asks for it.
+    }
+    return setAgain;
   }
 
   void _touched(NotificationResponse response) {

@@ -340,6 +340,9 @@ class CountingNotifications implements Notifications {
   Future<void> start() => inner.start();
 
   @override
+  Future<List<ExactAlarmSetAgain>> setAgainAtStart() => inner.setAgainAtStart();
+
+  @override
   Future<bool> isPermitted() => inner.isPermitted();
 
   @override
@@ -418,6 +421,12 @@ class RecordingNotifications implements Notifications {
   Future<void> start() {
     calls.add('start');
     return inner.start();
+  }
+
+  @override
+  Future<List<ExactAlarmSetAgain>> setAgainAtStart() {
+    calls.add('setAgainAtStart');
+    return inner.setAgainAtStart();
   }
 
   @override

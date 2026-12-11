@@ -202,6 +202,7 @@ void notificationsContract(String name, Phone Function() makePhone) {
         notifications.pending,
         notifications.active,
         notifications.openSettings,
+        notifications.setAgainAtStart,
       ];
       for (final call in calls) {
         await expectLater(call(), throwsStateError);
@@ -635,6 +636,75 @@ void notificationsContract(String name, Phone Function() makePhone) {
         expect(await notifications.canScheduleExact(), isFalse);
       },
     );
+
+    // A new process (decision D108 (c), round K17): the pending list of the
+    // plugin does not prove that the alarm of an entry is set (after a
+    // force-stop the entry is kept and the alarm is gone:
+    // docs/step-7/cell-reminders.md, section 4), so the start sets again
+    // what it holds in an exact mode, and says what it set.
+    test('FIELD-44 REQUIREMENTS.md, line 92: "The phone also alerts when the '
+        'application is in the background or the phone is locked." A new '
+        'process: start() sets again, at its moment, the alarm of each '
+        'notification scheduled exact and still pending in the future, the '
+        'summary of its group first, and lists each in setAgainAtStart() '
+        'with its content and its moment; not one scheduled inexact, not '
+        'one whose moment has passed; once only', () async {
+      phone.permitted = true;
+      phone.exactPermitted = true;
+      await notifications.start();
+      expect(await notifications.setAgainAtStart(), isEmpty);
+      // TEST FIXTURES: a first end 2 s ahead, a second 3 min 0.4 s ahead.
+      final soon = now.add(const Duration(seconds: 2));
+      final later = now.add(const Duration(minutes: 3, milliseconds: 400));
+      await notifications.scheduleExact(fixtureContent(51), soon);
+      await notifications.scheduleExact(otherContent(52), later);
+      await notifications.schedule(fixtureOn(fixtureContent(53), now, 3));
+      final pending = phone.pendingMoments;
+      // The first end passes while no process runs; its alarm has not rung.
+      now = now.add(const Duration(seconds: 5));
+      final again = phone.restart(now: () => now);
+      final from = phone.postings.length;
+      await again.start();
+      final other = otherGroup.key;
+      expect(phone.postings.sublist(from), [
+        (
+          key: otherGroup.summaryKey.value,
+          group: other,
+          summary: true,
+          scheduled: true,
+        ),
+        (key: 52, group: other, summary: false, scheduled: true),
+      ]);
+      expect(await again.setAgainAtStart(), [
+        ExactAlarmSetAgain(
+          content: otherContent(52),
+          moment: exactMomentOf(later),
+        ),
+      ]);
+      expect(phone.pendingMoments, pending, reason: 'the same moments');
+      await again.start();
+      expect(phone.postings, hasLength(from + 2), reason: 'once only');
+      now = later.add(const Duration(seconds: 1));
+      phone.fire();
+      expect(phone.shownKeys, [51, 52]);
+    });
+
+    test('a new process while the phone refuses the exact alarms: nothing is '
+        'set again, and setAgainAtStart() is empty', () async {
+      phone.exactPermitted = true;
+      await notifications.start();
+      await notifications.scheduleExact(
+        otherContent(54),
+        now.add(const Duration(minutes: 3)),
+      );
+      phone.exactPermitted = false;
+      final again = phone.restart(now: () => now);
+      final from = phone.postings.length;
+      await again.start();
+      expect(phone.postings.sublist(from), isEmpty);
+      expect(await again.setAgainAtStart(), isEmpty);
+      expect((await again.pending()).single.key, NotificationKey(54));
+    });
   });
 
   group('$name, the groups of the notifications (decision D103 (b); '
@@ -1328,6 +1398,68 @@ void _fakeTests() {
       now = DateTime(2030, 5, 10, 8, 0);
       fake = FakeNotifications(now: () => now);
       await fake.start();
+    });
+
+    test('forceStopped(): the phone after a force-stop keeps every entry '
+        'pending and has lost every alarm (docs/step-7/cell-reminders.md, '
+        'section 4): nothing rings until it is set again; the start sets '
+        'again the exact ones in the future, but those of setAgainFails; a '
+        'schedule, a show or a cancel under the key ends the loss', () async {
+      fake.exactPermitted = true;
+      fake.permitted = true;
+      // TEST FIXTURES: three ends 1 min ahead.
+      final end = now.add(const Duration(minutes: 1));
+      for (final key in [61, 62, 63]) {
+        await fake.scheduleExact(otherContent(key), end);
+      }
+      await fake.schedule(fixtureOn(fixtureContent(64), now, 1));
+      final stopped = fake.forceStopped();
+      expect(stopped.alarmsLost, [
+        for (final k in [61, 62, 63, 64]) NotificationKey(k),
+      ]);
+      expect(stopped.summaryAlarmsLost, hasLength(2));
+      stopped.setAgainFails.add(NotificationKey(62));
+      await stopped.start();
+      expect(
+        [for (final s in await stopped.setAgainAtStart()) s.content.key.value],
+        [61, 63],
+      );
+      expect(stopped.alarmsLost, [NotificationKey(62), NotificationKey(64)]);
+      expect(stopped.summaryAlarmsLost, [fixtureGroup]);
+      expect(
+        [for (final p in stopped.setAgainAtStartPostings) p.key.value],
+        [otherGroup.summaryKey.value, 61, 63],
+      );
+      expect(() => stopped.fireOne(NotificationKey(62)), throwsStateError);
+      expect(() => stopped.fireSummary(fixtureGroup), throwsStateError);
+      now = now.add(const Duration(days: 2));
+      stopped.fire();
+      expect([for (final c in stopped.shown) c.key.value], [61, 63]);
+      expect(
+        [for (final p in await stopped.pending()) p.key.value],
+        [62, 64],
+        reason: 'listed pending, never rung',
+      );
+      await stopped.cancel(NotificationKey(62));
+      expect(stopped.alarmsLost, [NotificationKey(64)]);
+    });
+
+    test('restarted() keeps the alarms: the start sets the exact ones again '
+        'all the same, once, and each rings once', () async {
+      fake.exactPermitted = true;
+      fake.permitted = true;
+      final end = now.add(const Duration(minutes: 1));
+      await fake.scheduleExact(otherContent(65), end);
+      final again = fake.restarted();
+      expect(again.alarmsLost, isEmpty);
+      await again.start();
+      await again.start();
+      expect(again.setAgainAtStartPostings, hasLength(2));
+      now = end.add(const Duration(seconds: 1));
+      again.fire();
+      expect([for (final c in again.shown) c.key.value], [65]);
+      again.fire();
+      expect(again.shown, hasLength(1));
     });
 
     test(
@@ -2457,6 +2589,59 @@ void _pluginTests() {
         throwsA(isA<PlatformException>()),
       );
       expect(side.stored, isEmpty);
+    });
+
+    test('a new process: the alarm set again at the start is the same '
+        'schedule, under the same identifier, in the exact mode that rings '
+        'while idle, with the same title, text and payload; one that the '
+        'Android side fails to set again is NOT listed, and the start still '
+        'completes', () async {
+      final side = _AndroidSide().._exact = true;
+      final n = side.build(now: DateTime.now);
+      await n.start();
+      final end = ahead();
+      await n.scheduleExact(otherContent(55), end);
+      await n.scheduleExact(otherContent(56), end);
+      final stored = Map.of(side.stored);
+      var again = side.restart(now: DateTime.now);
+      side.calls.clear();
+      await again.start();
+      final setAgain = [
+        for (final c in side.calls)
+          if (c.method == 'zonedSchedule') c.arguments as Map<Object?, Object?>,
+      ];
+      expect(
+        [for (final a in setAgain) a['id']],
+        [otherGroup.summaryKey.value, 55, 56],
+      );
+      for (final a in setAgain) {
+        final before = stored[a['id']]!;
+        for (final field in [
+          'title',
+          'body',
+          'payload',
+          'scheduledDateTime',
+          'timeZoneName',
+          'platformSpecifics',
+        ]) {
+          expect(a[field], before[field], reason: '${a['id']} $field');
+        }
+        expect(
+          (a['platformSpecifics']! as Map<Object?, Object?>)['scheduleMode'],
+          'exactAllowWhileIdle',
+        );
+      }
+      expect(
+        [for (final s in await again.setAgainAtStart()) s.content],
+        [otherContent(55), otherContent(56)],
+      );
+      expect(side.calls.where((c) => c.method == 'cancel'), isEmpty);
+
+      side.failsAtSchedule = true;
+      again = side.restart(now: DateTime.now);
+      await again.start();
+      expect(await again.setAgainAtStart(), isEmpty);
+      expect([for (final p in await again.pending()) p.key.value], [55, 56]);
     });
 
     test('an instant that the clock of the plugin finds passed (after our '

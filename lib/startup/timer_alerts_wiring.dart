@@ -39,7 +39,10 @@ import '../ui/common/timer_alerts.dart';
 ///   running timer when it opens and each time the application comes back
 ///   to the front (`RunTimersJoin.settle`). When THIS process scheduled the
 ///   same content (title, text, what it opens, channel) for the same moment
-///   under the key, the phone still lists it pending with the same title,
+///   under the key, or set its alarm again at its start
+///   (`Notifications.setAgainAtStart`: a new process, after a swipe from the
+///   recents, a force-stop or a kill; decision D108 (c), round K17), the
+///   phone still lists it pending with the same title,
 ///   text and what it opens, and still permits the notifications and the
 ///   exact alarms, nothing is cancelled nor scheduled, for the alert and for
 ///   the summary of its group, and the outcome is exact. Otherwise the alert
@@ -52,10 +55,9 @@ import '../ui/common/timer_alerts.dart';
 ///   D108 (c)).
 /// - **A moment that has passed changes nothing.** A request whose end is
 ///   not after the clock of the constructor (`now`; a request queued before
-///   the end and run after it) cancels
-///   nothing and schedules nothing, and says that nothing is scheduled: the
-///   cancel would take the alert that has just rung out of the shade and
-///   cut its sound (decision D108 (c)).
+///   the end and run after it) cancels nothing and schedules nothing, and
+///   says that nothing is scheduled: the cancel would take the alert that
+///   has just rung out of the shade and cut its sound (decision D108 (c)).
 /// - **Only timer alerts are cancelled.** [cancel] cancels the key of one
 ///   slot; [cancelAll] cancels every key of the timer range that the phone
 ///   lists as pending or in the shade, and those this process scheduled or
@@ -132,6 +134,11 @@ final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
   static const String readFailed =
       'What the phone permits for the timer alerts could not be read';
 
+  /// The fixed sentence of a failure of the phone while what its start set
+  /// again is read.
+  static const String setAgainReadFailed =
+      'What the start of the notifications set again could not be read';
+
   /// The fixed sentence of a schedule that failed.
   static const String scheduleFailed = 'A timer alert could not be scheduled';
 
@@ -167,13 +174,46 @@ final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
   /// ([exactMomentOf] the end asked), while nothing since may have taken it
   /// off the phone: forgotten at a cancel, a show, a schedule that set
   /// nothing, a failure, a reading of the phone that refuses the
-  /// notifications or the exact alarms, and a request to the diver. Empty in
-  /// a new process: after a force-stop the plugin keeps the entry of a
+  /// notifications or the exact alarms, and a request to the diver. In a
+  /// new process it starts with what the start of the notifications set
+  /// again, an alarm that this process set itself ([_begin]), and with
+  /// nothing else: after a force-stop the plugin keeps the entry of a
   /// notification but the alarm is gone (docs/step-7/cell-reminders.md,
-  /// section 4, the device probe of 2026-12-06), so the first request of a
-  /// new process always sets the alert again.
+  /// section 4, the device probe of 2026-12-06), so an alert is never left
+  /// alone on the word of the pending list alone.
   final Map<NotificationKey, ({NotificationContent content, DateTime moment})>
   _held = {};
+
+  /// Whether what the start of the notifications set again has been taken
+  /// into [_held] ([_begin]).
+  bool _adopted = false;
+
+  /// Starts the notifications, then, the first time, remembers the timer
+  /// alerts whose alarm that start set again
+  /// (`Notifications.setAgainAtStart`), as if this process had scheduled
+  /// them: their content and their moment. Every call that reaches the
+  /// phone begins with it, before it changes what is remembered. A failure
+  /// to read that list remembers nothing (every alert is then set again
+  /// when it is asked).
+  Future<void> _begin() async {
+    await _notifications.start();
+    if (_adopted) return;
+    _adopted = true;
+    final List<ExactAlarmSetAgain> setAgain;
+    try {
+      setAgain = await _notifications.setAgainAtStart();
+    } catch (error, stackTrace) {
+      _fail(setAgainReadFailed, error, stackTrace);
+      return;
+    }
+    for (final s in setAgain) {
+      final key = s.content.key;
+      if (!isTimerKey(key)) continue;
+      _known.add(key);
+      _held[key] = (content: s.content, moment: s.moment);
+    }
+  }
+
   final List<RunRoute> _unheard = [];
   StreamController<RunRoute>? _listener;
   AppLifecycleListener? _lifecycle;
@@ -307,7 +347,7 @@ final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
   Future<void> _read() async {
     if (_stopped) return;
     try {
-      await _notifications.start();
+      await _begin();
       final permitted = await _notifications.isPermitted();
       final exact = await _notifications.canScheduleExact();
       _reach.value = _reachOf(permitted: permitted, exact: exact);
@@ -376,7 +416,7 @@ final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
         final key = keyOf(alert.slot);
         if (key == null || _stopped) return TimerAlertScheduled.notScheduled;
         try {
-          await _notifications.start();
+          await _begin();
           _known.add(key);
           // The same alert, already pending for the same moment (decision
           // D107 (b)): left alone, nothing cancelled nor set again, so that
@@ -451,7 +491,7 @@ final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
     final key = keyOf(alert.slot);
     if (key == null || _stopped) return false;
     try {
-      await _notifications.start();
+      await _begin();
       _known.add(key);
       // Shown at once, it is no longer pending (Notifications.show).
       _held.remove(key);
@@ -471,9 +511,15 @@ final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
   Future<void> cancel(int slot) => _serial(() async {
     final key = keyOf(slot);
     if (key == null) return;
-    _held.remove(key);
     try {
-      await _notifications.start();
+      await _begin();
+    } catch (error, stackTrace) {
+      _fail(cancelFailed, error, stackTrace);
+      return;
+    } finally {
+      _held.remove(key);
+    }
+    try {
       await _notifications.cancel(key);
       _known.remove(key);
     } catch (error, stackTrace) {
@@ -483,9 +529,15 @@ final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
 
   @override
   Future<void> cancelAll() => _serial(() async {
-    _held.clear();
     try {
-      await _notifications.start();
+      await _begin();
+    } catch (error, stackTrace) {
+      _fail(cancelFailed, error, stackTrace);
+      return;
+    } finally {
+      _held.clear();
+    }
+    try {
       final keys = <NotificationKey>{
         ..._known,
         for (final p in await _notifications.pending())
@@ -507,9 +559,12 @@ final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
     if (_stopped) return;
     // The diver may change what the phone permits: every alert is set again
     // at its next request.
-    _held.clear();
     try {
-      await _notifications.start();
+      try {
+        await _begin();
+      } finally {
+        _held.clear();
+      }
       await _notifications.askPermission();
     } catch (error, stackTrace) {
       _fail(askFailed, error, stackTrace);
@@ -522,9 +577,12 @@ final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
     if (_stopped) return;
     // The diver may take the exact alarms away there and give them back:
     // every alert is set again at its next request.
-    _held.clear();
     try {
-      await _notifications.start();
+      try {
+        await _begin();
+      } finally {
+        _held.clear();
+      }
       await _notifications.openExactAlarmSettings();
     } catch (error, stackTrace) {
       _fail(askFailed, error, stackTrace);

@@ -536,33 +536,334 @@ void main() {
       expect(w.pendingKeys, isEmpty);
     });
 
-    test('a new process (the application killed, the plugin still listing '
-        'the entry: docs/step-7/cell-reminders.md, section 4) sets it '
-        'again', () async {
-      final w = _Wired();
-      final alert = _alert(3, w.clock.now, ahead);
-      await w.alerts.scheduleEnd(alert);
-      final phone = w.phone.restarted();
+    // A NEW PROCESS (decision D108 (c), round K17). The start of the
+    // notifications sets again the alarm of every exact alert still pending
+    // in the future and says which (Notifications.setAgainAtStart); the
+    // wiring remembers those as its own, and only those: after a force-stop
+    // the plugin keeps the entry while the alarm is gone
+    // (docs/step-7/cell-reminders.md, section 4), so the pending list alone
+    // never leaves an alert alone. The device saw the join of a new process
+    // cancel and set again an alert opened 2 s before its end, posted 3.9 s
+    // late (docs/step-7/trip-release-package-14.md, P5d and P5e).
+
+    /// The wiring of a new process over [phone], on the clock [clock], as
+    /// the start-up makes it: its first read of the phone (what
+    /// `followTheForeground` does at start) starts the notifications.
+    Future<(StartedTimerAlerts, RecordingNotifications)> nextProcess(
+      FakeNotifications phone,
+      _Clock clock, {
+      Locale language = const Locale('en'),
+    }) async {
       final recorded = RecordingNotifications(phone);
       final next = StartedTimerAlerts(
         notifications: recorded,
         touches: const Stream.empty(),
         runInProgress: () async => _run,
-        log: w.log,
-        language: () => const Locale('en'),
+        log: RecordingLog(),
+        language: () => language,
+        now: clock.call,
       );
       addTearDown(next.stop);
-      expect(
-        phone.scheduledExact.single.content.key,
-        StartedTimerAlerts.keyOf(3),
-      );
-      expect(await next.scheduleEnd(again(alert)), TimerAlertScheduled.exact);
+      await next.refresh();
+      return (next, recorded);
+    }
+
+    for (final forceStopped in [false, true]) {
+      final how = forceStopped
+          ? 'after a force-stop (the phone lost the alarms and kept the '
+                'entries): the start of the new process sets the alert again, '
+                'once,'
+          : 'after a swipe from the recents (the phone kept the alarm): the '
+                'start of the new process sets it again, once,';
+      for (final before in const [
+        Duration(seconds: 30),
+        Duration(seconds: 3),
+        Duration(milliseconds: 500),
+      ]) {
+        test('FIELD-44 $_field44 A timer running, the process ends; $how and '
+            'the join of a new process started $before before the end adds '
+            'NO cancel and NO schedule; the alert rings once, at its '
+            'moment, with the summary of its group', () async {
+          final w = _Wired();
+          final key = StartedTimerAlerts.keyOf(3)!;
+          final alert = _alert(3, w.clock.now, ahead);
+          expect(await w.alerts.scheduleEnd(alert), TimerAlertScheduled.exact);
+          final pending = w.phone.scheduledExact.single;
+          w.clock.now = alert.endsAt.subtract(before);
+          final phone = forceStopped
+              ? w.phone.forceStopped()
+              : w.phone.restarted();
+          expect(phone.alarmsLost, forceStopped ? [key] : isEmpty);
+          final (next, recorded) = await nextProcess(phone, w.clock);
+          expect(phone.alarmsLost, isEmpty);
+          expect(phone.summaryAlarmsLost, isEmpty);
+          expect(phone.setAgainAtStartPostings, [
+            FakePosting(
+              key: phone.summariesPending.single.key,
+              group: phone.summariesPending.single.group,
+              summary: true,
+              moment: GroupMoment(pending.moment, exact: true),
+            ),
+            FakePosting(
+              key: key,
+              group: phone.summariesPending.single.group,
+              summary: false,
+              moment: GroupMoment(pending.moment, exact: true),
+            ),
+          ]);
+          final postings = phone.postings.length;
+          for (final join in [0, 1]) {
+            expect(
+              await next.scheduleEnd(again(alert)),
+              TimerAlertScheduled.exact,
+              reason: 'join $join',
+            );
+          }
+          expect(_phoneWrites(recorded.calls), isEmpty);
+          expect(phone.postings, hasLength(postings));
+          expect(phone.summaryCancels, isEmpty);
+          expect(phone.scheduledExact.single, pending);
+          expect(next.reach.value, TimerAlertReach.alertsWhenLocked);
+          w.clock.now = alert.endsAt.subtract(const Duration(milliseconds: 1));
+          phone.fire();
+          expect(phone.shown, isEmpty, reason: 'never before its moment');
+          w.clock.now = alert.endsAt.add(const Duration(seconds: 1));
+          phone.fire();
+          expect([for (final c in phone.shown) c.key], [key]);
+          expect(phone.summariesShown, hasLength(1));
+          expect(phone.scheduledExact, isEmpty);
+          phone.fire();
+          expect(phone.shown, hasLength(1), reason: 'once');
+        });
+      }
+    }
+
+    test('FIELD-44 $_field44 A new process whose start set nothing for the '
+        'key (its entry is gone from the phone): the join sets the alert, '
+        'and it rings', () async {
+      final w = _Wired();
       final key = StartedTimerAlerts.keyOf(3)!.value;
+      final alert = _alert(3, w.clock.now, ahead);
+      await w.alerts.scheduleEnd(alert);
+      await w.phone.cancel(StartedTimerAlerts.keyOf(3)!);
+      final phone = w.phone.restarted();
+      final (next, recorded) = await nextProcess(phone, w.clock);
+      expect(await phone.setAgainAtStart(), isEmpty);
+      expect(await next.scheduleEnd(again(alert)), TimerAlertScheduled.exact);
       expect(_phoneWrites(recorded.calls), [
         'cancel $key',
         'scheduleExact $key',
       ]);
-      expect(phone.scheduledExact.single.moment, exactMomentOf(alert.endsAt));
+      w.clock.now = alert.endsAt.add(const Duration(seconds: 1));
+      phone.fire();
+      expect([for (final c in phone.shown) c.key.value], [key]);
+    });
+
+    test('FIELD-44 $_field44 After a force-stop, an alert whose alarm the '
+        'start of the new process did NOT set again (the phone failed it) '
+        'is never left alone on the word of the pending list: the join sets '
+        'it, and it rings at its moment', () async {
+      final w = _Wired();
+      final key = StartedTimerAlerts.keyOf(3)!;
+      final alert = _alert(3, w.clock.now, ahead);
+      await w.alerts.scheduleEnd(alert);
+      final phone = w.phone.forceStopped()..setAgainFails.add(key);
+      final (next, recorded) = await nextProcess(phone, w.clock);
+      expect(phone.alarmsLost, [key]);
+      expect(
+        [for (final p in await phone.pending()) p.key],
+        [key],
+        reason: 'the plugin still lists it, with the same words',
+      );
+      expect(await next.scheduleEnd(again(alert)), TimerAlertScheduled.exact);
+      expect(_phoneWrites(recorded.calls), [
+        'cancel ${key.value}',
+        'scheduleExact ${key.value}',
+      ]);
+      expect(phone.alarmsLost, isEmpty);
+      w.clock.now = alert.endsAt.add(const Duration(seconds: 1));
+      phone.fire();
+      expect([for (final c in phone.shown) c.key], [key]);
+    });
+
+    test('FIELD-44 $_field44 After a force-stop, the exact alarms refused at '
+        'the start of the new process (nothing set again) and given back '
+        'before the join: the join sets the alert, and it rings', () async {
+      final w = _Wired();
+      final key = StartedTimerAlerts.keyOf(3)!;
+      final alert = _alert(3, w.clock.now, ahead);
+      await w.alerts.scheduleEnd(alert);
+      final phone = w.phone.forceStopped()..exactPermitted = false;
+      final (next, recorded) = await nextProcess(phone, w.clock);
+      expect(await phone.setAgainAtStart(), isEmpty);
+      expect(phone.alarmsLost, [key]);
+      phone.exactPermitted = true;
+      await next.refresh();
+      expect(await next.scheduleEnd(again(alert)), TimerAlertScheduled.exact);
+      expect(_phoneWrites(recorded.calls), [
+        'cancel ${key.value}',
+        'scheduleExact ${key.value}',
+      ]);
+      w.clock.now = alert.endsAt.add(const Duration(seconds: 1));
+      phone.fire();
+      expect([for (final c in phone.shown) c.key], [key]);
+    });
+
+    test('a new process: "Run again" (another moment), the language changed '
+        '(other words, the channel named in that language), the exact '
+        'alarms taken away and given back: set again, as in the process '
+        'that scheduled it', () async {
+      final w = _Wired();
+      final key = StartedTimerAlerts.keyOf(3)!.value;
+      final alert = TimerAlert(
+        slot: 3,
+        endsAt: w.clock.now.add(ahead),
+        title: _en.timerEndTitle,
+        body: 'Fixture body',
+      );
+      await w.alerts.scheduleEnd(alert);
+
+      // The language changed while no process ran.
+      var phone = w.phone.restarted();
+      var (next, recorded) = await nextProcess(
+        phone,
+        w.clock,
+        language: const Locale('fr'),
+      );
+      expect(
+        await next.scheduleEnd(again(alert, title: _fr.timerEndTitle)),
+        TimerAlertScheduled.exact,
+      );
+      expect(_phoneWrites(recorded.calls), [
+        'cancel $key',
+        'scheduleExact $key',
+      ]);
+      final content = phone.scheduledExact.single.content;
+      expect(content.title, _fr.timerEndTitle);
+      expect(content.channel.name, _fr.timerAlertChannelName);
+
+      // "Run again" in a new process: the new moment, nothing at the old.
+      phone = phone.restarted();
+      (next, recorded) = await nextProcess(
+        phone,
+        w.clock,
+        language: const Locale('fr'),
+      );
+      w.clock.now = w.clock.now.add(const Duration(seconds: 40));
+      final runAgain = TimerAlert(
+        slot: 3,
+        endsAt: w.clock.now.add(ahead),
+        title: _fr.timerEndTitle,
+        body: 'Fixture body',
+      );
+      expect(await next.scheduleEnd(runAgain), TimerAlertScheduled.exact);
+      expect(_phoneWrites(recorded.calls), [
+        'cancel $key',
+        'scheduleExact $key',
+      ]);
+      expect(
+        phone.scheduledExact.single.moment,
+        exactMomentOf(runAgain.endsAt),
+      );
+
+      // The exact alarms taken away and given back, read between.
+      phone = phone.restarted();
+      (next, recorded) = await nextProcess(
+        phone,
+        w.clock,
+        language: const Locale('fr'),
+      );
+      phone.exactPermitted = false;
+      await next.refresh();
+      phone.exactPermitted = true;
+      await next.refresh();
+      expect(await next.scheduleEnd(runAgain), TimerAlertScheduled.exact);
+      expect(_phoneWrites(recorded.calls), [
+        'cancel $key',
+        'scheduleExact $key',
+      ]);
+      w.clock.now = alert.endsAt.add(const Duration(seconds: 1));
+      phone.fire();
+      expect(phone.shown, isEmpty, reason: 'nothing at the old moment');
+      w.clock.now = runAgain.endsAt.add(const Duration(seconds: 1));
+      phone.fire();
+      expect([for (final c in phone.shown) c.key.value], [key]);
+    });
+
+    test('the WHOLE content is compared, its channel too: the same title, '
+        'text and run on the channel named in another language (words in '
+        'no language of the application: TEST FIXTURES) are set again, in '
+        'the process that scheduled them and in a new process', () async {
+      final w = _Wired();
+      final key = StartedTimerAlerts.keyOf(3)!.value;
+      final alert = _alert(3, w.clock.now, ahead);
+      await w.alerts.scheduleEnd(alert);
+      expect(
+        w.phone.scheduledExact.single.content.channel.name,
+        _en.timerAlertChannelName,
+      );
+      w.language = const Locale('fr');
+      w.recorded.calls.clear();
+      expect(
+        await w.alerts.scheduleEnd(again(alert)),
+        TimerAlertScheduled.exact,
+      );
+      expect(_phoneWrites(w.recorded.calls), [
+        'cancel $key',
+        'scheduleExact $key',
+      ]);
+      expect(
+        w.phone.scheduledExact.single.content.channel.name,
+        _fr.timerAlertChannelName,
+      );
+
+      final phone = w.phone.restarted();
+      final (next, recorded) = await nextProcess(phone, w.clock);
+      expect(await next.scheduleEnd(again(alert)), TimerAlertScheduled.exact);
+      expect(_phoneWrites(recorded.calls), [
+        'cancel $key',
+        'scheduleExact $key',
+      ]);
+      expect(
+        phone.scheduledExact.single.content.channel.name,
+        _en.timerAlertChannelName,
+      );
+    });
+
+    test('a new process: only the keys of the timer alerts are taken from '
+        'what the start set again; the same words asked again are left '
+        'alone even when the run lookup of the new process fails', () async {
+      final w = _Wired();
+      final timerKey = StartedTimerAlerts.keyOf(3)!;
+      final alert = _alert(3, w.clock.now, ahead);
+      await w.alerts.scheduleEnd(alert);
+      final reminder = _reminder(12);
+      await w.phone.scheduleExact(reminder, alert.endsAt);
+      final phone = w.phone.restarted();
+      final recorded = RecordingNotifications(phone);
+      final next = StartedTimerAlerts(
+        notifications: recorded,
+        touches: const Stream.empty(),
+        runInProgress: () => Completer<int?>().future,
+        log: RecordingLog(),
+        language: () => const Locale('en'),
+        now: w.clock.call,
+        runLookupLimit: const Duration(milliseconds: 10),
+      );
+      addTearDown(next.stop);
+      await next.refresh();
+      expect(
+        [for (final s in await phone.setAgainAtStart()) s.content.key],
+        [reminder.key, timerKey],
+      );
+      expect(await next.scheduleEnd(again(alert)), TimerAlertScheduled.exact);
+      expect(_phoneWrites(recorded.calls), isEmpty);
+      await next.cancelAll();
+      expect(
+        [for (final p in await phone.pending()) p.key],
+        [reminder.key],
+        reason: 'a cell reminder is never a timer alert',
+      );
     });
 
     test('nothing pending under the key any more (taken off the phone by '
