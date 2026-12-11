@@ -46,7 +46,16 @@ import '../ui/common/timer_alerts.dart';
 ///   is set as before: cancelled, then scheduled. A cancel and a new alarm
 ///   set less than five seconds ahead made Android deliver the alert late
 ///   (`min_futurity=+5s0ms`; docs/step-7/trip-release-package-13.md, "SAID
-///   FIRST").
+///   FIRST"). When the lookup of the run in progress fails (slower than its
+///   limit), what the alert opens is taken to be what the alert remembered
+///   opens, so that the lookup alone never sets it again (decision
+///   D108 (c)).
+/// - **A moment that has passed changes nothing.** A request whose end is
+///   not after the clock of the constructor (`now`; a request queued before
+///   the end and run after it) cancels
+///   nothing and schedules nothing, and says that nothing is scheduled: the
+///   cancel would take the alert that has just rung out of the shade and
+///   cut its sound (decision D108 (c)).
 /// - **Only timer alerts are cancelled.** [cancel] cancels the key of one
 ///   slot; [cancelAll] cancels every key of the timer range that the phone
 ///   lists as pending or in the shade, and those this process scheduled or
@@ -77,7 +86,9 @@ final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
   /// opens); by default the data is taken as open. The names of the channel
   /// are in [language] when the title of an alert is in none of the
   /// languages of the application (see [channelFor]; by default the
-  /// language of the phone). Does no I/O.
+  /// language of the phone). [now] is the clock on which a moment asked is
+  /// judged to have passed (by default the clock of the phone, the one
+  /// `PluginNotifications` judges the future on). Does no I/O.
   StartedTimerAlerts({
     required this._notifications,
     required Stream<NotificationTouch> touches,
@@ -85,9 +96,11 @@ final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
     required this._log,
     Future<void> Function()? dataOpened,
     Locale Function()? language,
+    DateTime Function()? now,
     this._runLookupLimit = defaultRunLookupLimit,
   }) : _dataOpened = dataOpened ?? _alreadyOpen,
-       _language = language ?? _phoneLanguage {
+       _language = language ?? _phoneLanguage,
+       _now = now ?? DateTime.now {
     _touches = touches.listen((touch) => unawaited(_route(touch)));
   }
 
@@ -141,6 +154,7 @@ final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
   final Future<void> Function() _dataOpened;
   final AppLog _log;
   final Locale Function() _language;
+  final DateTime Function() _now;
   final Duration _runLookupLimit;
 
   final ValueNotifier<TimerAlertReach> _reach = ValueNotifier(
@@ -308,8 +322,10 @@ final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
     }
   }
 
-  /// What a notification of the timer of the run in progress opens.
-  Future<String> _opens() async {
+  /// What a notification of the timer of the run in progress opens, or null
+  /// when the lookup of the run failed (an alert scheduled then opens
+  /// [opensPrefix]: no run).
+  Future<String?> _opens() async {
     try {
       final run = await _runInProgress().timeout(_runLookupLimit);
       return run == null ? opensPrefix : '$opensPrefix$run';
@@ -320,7 +336,7 @@ final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
         error: error,
         stackTrace: stackTrace,
       );
-      return opensPrefix;
+      return null;
     }
   }
 
@@ -368,17 +384,38 @@ final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
           // alarm (and the summary of its group) past the minimum delay
           // that Android gives an alarm set shortly ahead
           // (docs/step-7/trip-release-package-13.md, "SAID FIRST").
+          // A moment that has passed (a request queued before the end and run
+          // after it, the review of K15, "Should be corrected" 4; decision
+          // D108 (c)): nothing is cancelled and nothing is scheduled. The
+          // cancel would take the alert that has just rung out of the shade
+          // and cut its sound (the plugin's cancelNotification removes the
+          // posted notification: FlutterLocalNotificationsPlugin.java 23.0.4,
+          // lines 2013 to 2025), and nothing can be scheduled at a moment
+          // that has passed (Notifications.scheduleExact). What is remembered
+          // of the slot stays: an alert pending at another moment ("Run
+          // again" asked after this request) is still the one this process
+          // set, and one that has rung is no longer listed pending, which
+          // the next request reads (_stillHeld).
+          if (!alert.endsAt.isAfter(_now())) {
+            return TimerAlertScheduled.notScheduled;
+          }
           NotificationContent? content;
           final held = _held.remove(key);
           if (held != null) {
-            content = _content(alert, key, await _opens());
-            if (held.content == content &&
+            final opens = await _opens();
+            // A lookup of the run that failed (slower than its limit): what
+            // the alert opens is taken to be what the alert already pending
+            // opens, so that the lookup alone never sets it again (the review
+            // of K15, "Should be corrected" 2; decision D108 (c)).
+            final same = _content(alert, key, opens ?? held.content.opens);
+            if (held.content == same &&
                 held.moment.isAtSameMomentAs(exactMomentOf(alert.endsAt)) &&
-                await _stillHeld(content)) {
+                await _stillHeld(same)) {
               _held[key] = held;
               _reach.value = TimerAlertReach.alertsWhenLocked;
               return TimerAlertScheduled.exact;
             }
+            content = _content(alert, key, opens ?? opensPrefix);
           }
           // A second call for the same slot replaces the first, also when this
           // one schedules nothing.
@@ -388,7 +425,7 @@ final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
             _reach.value = TimerAlertReach.notificationsRefused;
             return TimerAlertScheduled.notScheduled;
           }
-          content ??= _content(alert, key, await _opens());
+          content ??= _content(alert, key, await _opens() ?? opensPrefix);
           switch (await _notifications.scheduleExact(content, alert.endsAt)) {
             case ExactScheduleOutcome.scheduled:
               _held[key] = (
@@ -418,7 +455,7 @@ final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
       _known.add(key);
       // Shown at once, it is no longer pending (Notifications.show).
       _held.remove(key);
-      final content = _content(alert, key, await _opens());
+      final content = _content(alert, key, await _opens() ?? opensPrefix);
       final outcome = await _notifications.show(content);
       if (outcome == ShowOutcome.notAllowed) {
         _reach.value = TimerAlertReach.notificationsRefused;

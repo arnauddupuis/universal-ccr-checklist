@@ -118,6 +118,7 @@ class _Wired {
       dataOpened: dataOpened,
       log: log,
       language: () => language,
+      now: clock.call,
       runLookupLimit: lookupLimit ?? StartedTimerAlerts.defaultRunLookupLimit,
     );
     if (stopAfterTheTest) addTearDown(alerts.stop);
@@ -819,12 +820,12 @@ void main() {
       }
     }
 
-    test('present behaviour, kept for a later round (decision D108 (c)): a '
-        'join whose lookup of the run in progress is slower than its limit '
-        'SETS THE ALERT AGAIN (a cancel, then a schedule), and the alert '
-        'then opens no run (the review of K15, "Should be corrected" 2: '
-        'what it opens is compared with the fallback of the failed lookup, '
-        'not with what was remembered)', () async {
+    test('FIELD-44 $_field44 A join whose lookup of the run in progress is '
+        'slower than its limit does NOT set the alert again for that alone '
+        '(decision D108 (c); the review of K15, "Should be corrected" 2): '
+        'what it opens is taken from the alert already pending, nothing is '
+        'cancelled nor scheduled, and the alert still opens its run; it '
+        'alerts once at its end', () async {
       var slow = false;
       final w = _Wired(
         runInProgress: () =>
@@ -835,29 +836,58 @@ void main() {
       final alert = _alert(3, w.clock.now, ahead);
       expect(await w.alerts.scheduleEnd(alert), TimerAlertScheduled.exact);
       expect(w.phone.scheduledExact.single.content.opens, 'timer/$_run');
+      final pending = w.phone.scheduledExact.single;
+      final summary = w.phone.summariesPending.single;
       slow = true;
       w.recorded.calls.clear();
       expect(
         await w.alerts.scheduleEnd(again(alert)),
         TimerAlertScheduled.exact,
       );
+      expect(_phoneWrites(w.recorded.calls), isEmpty);
+      expect(w.phone.scheduledExact.single, pending);
+      expect(w.phone.summariesPending.single, summary);
+      expect(w.phone.scheduledExact.single.content.opens, 'timer/$_run');
+      expect(w.log.entries.single.message, StartedTimerAlerts.runLookupFailed);
+      w.clock.now = alert.endsAt.add(const Duration(seconds: 1));
+      w.phone.fire();
+      expect(w.shownKeys, [key]);
+      expect(w.phone.shown.single.opens, 'timer/$_run');
+    });
+
+    test('a slow lookup with OTHER words (the language changed): set again, '
+        'as before, and the alert opens no run (what it opens is not '
+        'known)', () async {
+      var slow = false;
+      final w = _Wired(
+        runInProgress: () =>
+            slow ? Completer<int?>().future : Future<int?>.value(_run),
+        lookupLimit: const Duration(milliseconds: 10),
+      );
+      final key = StartedTimerAlerts.keyOf(3)!.value;
+      final alert = _alert(3, w.clock.now, ahead);
+      await w.alerts.scheduleEnd(alert);
+      slow = true;
+      w.recorded.calls.clear();
+      expect(
+        await w.alerts.scheduleEnd(again(alert, body: 'Fixture other body')),
+        TimerAlertScheduled.exact,
+      );
       expect(_phoneWrites(w.recorded.calls), [
         'cancel $key',
         'scheduleExact $key',
       ]);
-      expect(
-        w.phone.scheduledExact.single.content.opens,
-        StartedTimerAlerts.opensPrefix,
-      );
-      expect(w.log.entries.single.message, StartedTimerAlerts.runLookupFailed);
+      final content = w.phone.scheduledExact.single.content;
+      expect(content.body, 'Fixture other body');
+      expect(content.opens, StartedTimerAlerts.opensPrefix);
     });
 
-    test('present behaviour, kept for a later round (decision D108 (c)): a '
-        'join whose request runs AFTER the end has rung (its alert in the '
-        'shade, no longer pending) still CANCELS the key, which takes the '
-        'alert just posted out of the shade, and schedules nothing (the '
-        'moment has passed) (the review of K15, "Should be corrected" '
-        '4)', () async {
+    test('FIELD-44 $_field44 A request whose end has passed (queued before '
+        'the end, run after the alert has rung and left the pending list) '
+        'cancels NOTHING and schedules nothing (decision D108 (c); the '
+        'review of K15, "Should be corrected" 4): the alert just posted '
+        'stays in the shade, with the summary of its group; the answer is '
+        'that nothing is scheduled', () async {
       final w = _Wired();
       final key = StartedTimerAlerts.keyOf(3)!.value;
       final alert = _alert(3, w.clock.now, ahead);
@@ -865,17 +895,49 @@ void main() {
       w.clock.now = alert.endsAt.add(const Duration(seconds: 1));
       w.phone.fire();
       expect(w.shownKeys, [key]);
+      expect(w.phone.summariesShown, hasLength(1));
       expect(w.pendingKeys, isEmpty);
       w.recorded.calls.clear();
       expect(
         await w.alerts.scheduleEnd(again(alert)),
         TimerAlertScheduled.notScheduled,
       );
-      expect(_phoneWrites(w.recorded.calls), [
-        'cancel $key',
-        'scheduleExact $key',
-      ]);
-      expect(w.shownKeys, isEmpty, reason: 'the alert left the shade');
+      expect(_phoneWrites(w.recorded.calls), isEmpty);
+      expect(w.shownKeys, [key], reason: 'the alert stays in the shade');
+      expect(w.phone.summariesShown, hasLength(1));
+      expect(w.phone.summaryCancels, isEmpty);
+      // At the very moment of the end too: it is not after now.
+      w.clock.now = alert.endsAt;
+      expect(
+        await w.alerts.scheduleEnd(again(alert)),
+        TimerAlertScheduled.notScheduled,
+      );
+      expect(_phoneWrites(w.recorded.calls), isEmpty);
+      expect(w.shownKeys, [key]);
+    });
+
+    test('a request whose end has passed, while an alert of ANOTHER moment '
+        'is pending under the slot ("Run again" asked after it): that alert '
+        'is kept, and rings at its moment', () async {
+      final w = _Wired();
+      final key = StartedTimerAlerts.keyOf(3)!.value;
+      final old = _alert(3, w.clock.now, ahead);
+      w.clock.now = old.endsAt.add(const Duration(seconds: 1));
+      final next = _alert(3, w.clock.now, ahead);
+      expect(await w.alerts.scheduleEnd(next), TimerAlertScheduled.exact);
+      w.recorded.calls.clear();
+      expect(await w.alerts.scheduleEnd(old), TimerAlertScheduled.notScheduled);
+      expect(_phoneWrites(w.recorded.calls), isEmpty);
+      expect(w.phone.scheduledExact.single.moment, exactMomentOf(next.endsAt));
+      // Still remembered: the same alert asked again is left alone.
+      expect(
+        await w.alerts.scheduleEnd(again(next)),
+        TimerAlertScheduled.exact,
+      );
+      expect(_phoneWrites(w.recorded.calls), isEmpty);
+      w.clock.now = next.endsAt.add(const Duration(seconds: 1));
+      w.phone.fire();
+      expect(w.shownKeys, [key]);
     });
   });
 
