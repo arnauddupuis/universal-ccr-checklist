@@ -24,9 +24,20 @@
 #    the one of pubspec.yaml. pubspec.yaml is not changed: a build made WITHOUT this script
 #    ("flutter build apk --release" alone) still takes the build number of pubspec.yaml,
 #    "version: 1.0.0+1", so its version code is 1.
+#    android/local.properties KEEPS the last version code this script wrote: a build made with Gradle
+#    directly (android/gradlew, or Android Studio), not through "flutter build", reads
+#    flutter.versionCode from that file (FlutterPlugin.kt of Flutter 3.50.1, flutter_tools/gradle/src/
+#    main/kotlin/FlutterPlugin.kt, lines 146 to 154, "1" only when the file has none), so it takes the
+#    version code of the last package built here, whatever its commit (the review of round K17,
+#    "Should be corrected" 6). Build a package for a phone with this script only.
 # 5. The tree must still be clean after the build: the script changes no tracked file.
 # 6. The package is copied to <folder>/universal-ccr-checklist-trip-<short commit>.apk (never over a
 #    file that exists), and the commit, the version code, the size and the sha256 are printed.
+#
+# Build only from main, or from the tip of a round that is then merged into main (docs/step-7/gates.md,
+# "The packages for a phone"): a side branch can count more commits than a later commit of main, and
+# Android would then refuse that main package over the side one (the review of round K17, "Should be
+# corrected" 5). The script does not check the branch.
 #
 # Run tools/check.sh first: a new checkout has no packages and no generated code. The release is signed
 # with the debug keys of this machine, as every trip package before it (android/app/build.gradle.kts).
