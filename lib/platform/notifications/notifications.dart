@@ -431,6 +431,18 @@ DateTime exactMomentOf(DateTime instant) {
   return cut.isAtSameMomentAs(utc) ? cut : cut.add(const Duration(seconds: 1));
 }
 
+/// How far ahead the moment of a pending exact notification must be for the
+/// start of a process to set its alarm again ([Notifications.start]): one
+/// whose moment is not further ahead than this (nearer, now, or passed) is
+/// not touched and not listed by [Notifications.setAgainAtStart] (decision
+/// D111 (a), round K17b). Ten seconds: twice the minimum delay that Android
+/// gave an alarm on the cloud device, `min_futurity=+5s0ms`
+/// (docs/step-7/trip-release-package-15.md, "Results to read first", 1); an
+/// alarm set less than that ahead rang late whoever set it, and one still set
+/// would have rung on time. That delay is not known on Arnaud's phone, hence
+/// twice it.
+const Duration setAgainAtStartMargin = Duration(seconds: 10);
+
 /// A notification whose exact alarm the start of this process set again
 /// ([Notifications.setAgainAtStart]): its [content], as the phone kept it,
 /// and the [moment] its alarm now rings at.
@@ -495,14 +507,18 @@ abstract interface class Notifications {
   ///
   /// It also SETS AGAIN, at its moment, the alarm of every notification
   /// scheduled by [scheduleExact] that the phone still lists pending with a
-  /// moment after now (and the alarm of the summary of its group), when the
+  /// moment further ahead than [setAgainAtStartMargin] (and the alarm of the
+  /// summary of its group, by the summary's own moment), when the
   /// phone lets the application set alarms at an exact time: the list of the
   /// pending notifications is kept by the plugin, not by the alarms of the
   /// system, and after a force-stop the entry is kept while the alarm is
   /// gone (docs/step-7/cell-reminders.md, section 4); nothing in the
   /// application could tell such an entry from one whose alarm is still
   /// there. What it set again is listed by [setAgainAtStart] (decision
-  /// D108 (c); round K17).
+  /// D108 (c); round K17). One nearer than the margin is left as the phone
+  /// has it and is not listed: an alarm still set rings on time, and one set
+  /// again that near rings late (decision D111 (a)); whoever asks for it
+  /// sets it.
   Future<void> start();
 
   /// The notifications whose exact alarm [start] set again in THIS process,

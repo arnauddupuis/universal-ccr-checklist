@@ -43,7 +43,7 @@ import 'package:universal_ccr_checklist/l10n/app_localizations.dart';
 import 'package:universal_ccr_checklist/navigation/route_arguments.dart';
 import 'package:universal_ccr_checklist/platform/notifications/fake_notifications.dart';
 import 'package:universal_ccr_checklist/platform/notifications/notification_groups.dart'
-    show GroupMoment;
+    show GroupMoment, NotificationGroup;
 import 'package:universal_ccr_checklist/platform/notifications/notifications.dart';
 import 'package:universal_ccr_checklist/startup/application_data.dart';
 import 'package:universal_ccr_checklist/startup/database_location.dart';
@@ -575,15 +575,14 @@ void main() {
                 'once,'
           : 'after a swipe from the recents (the phone kept the alarm): the '
                 'start of the new process sets it again, once,';
-      for (final before in const [
-        Duration(seconds: 30),
-        Duration(seconds: 3),
-        Duration(milliseconds: 500),
-      ]) {
+      // Only further ahead than the margin of the start (decision D111 (a));
+      // nearer: the tests of "THE MARGIN" below.
+      for (final before in const [Duration(seconds: 30)]) {
         test('FIELD-44 $_field44 A timer running, the process ends; $how and '
             'the join of a new process started $before before the end adds '
             'NO cancel and NO schedule; the alert rings once, at its '
-            'moment, with the summary of its group', () async {
+            'moment on this fake (which knows no minimum delay of Android), '
+            'with the summary of its group', () async {
           final w = _Wired();
           final key = StartedTimerAlerts.keyOf(3)!;
           final alert = _alert(3, w.clock.now, ahead);
@@ -637,6 +636,209 @@ void main() {
         });
       }
     }
+
+    // THE MARGIN OF THE START (decision D111 (a), round K17b). Android
+    // delayed an alarm set less than about five seconds ahead, whoever set
+    // it (`min_futurity=+5s0ms` on the cloud device), and the start of K17,
+    // which set again an alarm still set two seconds before its end, made it
+    // 3.4 s late where it would have rung on time
+    // (docs/step-7/trip-release-package-15.md, "Results to read first", 1).
+    // The start now sets again only what is further ahead than
+    // setAgainAtStartMargin; a nearer alert is not adopted, and the join
+    // does for it what it did before K17: it sets it. THIS FAKE KNOWS NO
+    // MINIMUM DELAY OF ANDROID: "at its moment" below is the moment of the
+    // fake; on a phone an alert set by the join that near comes late (the
+    // known limit of decision D111).
+
+    /// The postings of the timer alert [key] and of the summary of its
+    /// group in [postings].
+    List<FakePosting> ofAlert(
+      List<FakePosting> postings,
+      NotificationKey key,
+    ) => [
+      for (final p in postings)
+        if (p.key == key || p.summary) p,
+    ];
+
+    for (final before in const [
+      Duration(seconds: 9),
+      Duration(seconds: 3),
+      Duration(milliseconds: 500),
+    ]) {
+      test('FIELD-44 $_field44 A timer running, the process swiped from the '
+          'recents (the phone KEPT the alarm), a new process started $before '
+          'before the end and left on the disclaimer (no join): NOTHING '
+          'reaches the phone at the start for the alert nor for its summary, '
+          'nothing is adopted, and the alert rings ONCE, at its moment on '
+          'this fake (which knows no minimum delay of Android), with its '
+          'summary (decision D111 (a))', () async {
+        final w = _Wired();
+        final key = StartedTimerAlerts.keyOf(3)!;
+        final alert = _alert(3, w.clock.now, ahead);
+        expect(await w.alerts.scheduleEnd(alert), TimerAlertScheduled.exact);
+        final pending = w.phone.scheduledExact.single;
+        final summary = w.phone.summariesPending.single;
+        w.clock.now = alert.endsAt.subtract(before);
+        final phone = w.phone.restarted();
+        final postings = phone.postings.length;
+        final (_, recorded) = await nextProcess(phone, w.clock);
+        expect(phone.setAgainAtStartPostings, isEmpty);
+        expect(phone.postings, hasLength(postings));
+        expect(_phoneWrites(recorded.calls), isEmpty);
+        expect(await phone.setAgainAtStart(), isEmpty);
+        expect(phone.scheduledExact.single, pending);
+        expect(phone.summariesPending.single, summary);
+        w.clock.now = pending.moment.subtract(const Duration(milliseconds: 1));
+        phone.fire();
+        expect(phone.shown, isEmpty, reason: 'never before its moment');
+        w.clock.now = pending.moment;
+        phone.fire();
+        expect([for (final c in phone.shown) c.key], [key]);
+        expect(phone.summariesShown, hasLength(1));
+        phone.fire();
+        expect(phone.shown, hasLength(1), reason: 'once');
+        expect(phone.summaryCancels, isEmpty);
+      });
+
+      test('FIELD-44 $_field44 A timer running, the process swiped from the '
+          'recents (the phone KEPT the alarm), a new process started $before '
+          'before the end, then its join: nothing at the start; the join '
+          'cancels and schedules the alert again, as before round K17 (no '
+          'alert is left alone that this process did not set), and it rings '
+          'ONCE, at its moment on this fake (which knows no minimum delay of '
+          'Android)', () async {
+        final w = _Wired();
+        final key = StartedTimerAlerts.keyOf(3)!;
+        final alert = _alert(3, w.clock.now, ahead);
+        expect(await w.alerts.scheduleEnd(alert), TimerAlertScheduled.exact);
+        final pending = w.phone.scheduledExact.single;
+        w.clock.now = alert.endsAt.subtract(before);
+        final phone = w.phone.restarted();
+        final (next, recorded) = await nextProcess(phone, w.clock);
+        expect(phone.setAgainAtStartPostings, isEmpty);
+        final postings = phone.postings.length;
+        expect(await next.scheduleEnd(again(alert)), TimerAlertScheduled.exact);
+        expect(_phoneWrites(recorded.calls), [
+          'cancel ${key.value}',
+          'scheduleExact ${key.value}',
+        ]);
+        expect(ofAlert(phone.postings.sublist(postings), key), [
+          FakePosting(
+            key: NotificationGroup.of(pending.content.channel).summaryKey,
+            group: NotificationGroup.of(pending.content.channel),
+            summary: true,
+            moment: GroupMoment(pending.moment, exact: true),
+          ),
+          FakePosting(
+            key: key,
+            group: NotificationGroup.of(pending.content.channel),
+            summary: false,
+            moment: GroupMoment(pending.moment, exact: true),
+          ),
+        ]);
+        // The cancel of the child left the pending summary without a
+        // child, so its key was cancelled (pending only: nothing in the
+        // shade), then scheduled again with the child: the join as before
+        // round K17.
+        expect(phone.summaryCancels, [
+          NotificationGroup.of(pending.content.channel).summaryKey,
+        ]);
+        expect(phone.scheduledExact.single, pending);
+        // A second join: this process set it, so it is left alone.
+        recorded.calls.clear();
+        expect(await next.scheduleEnd(again(alert)), TimerAlertScheduled.exact);
+        expect(_phoneWrites(recorded.calls), isEmpty);
+        w.clock.now = pending.moment;
+        phone.fire();
+        expect([for (final c in phone.shown) c.key], [key]);
+        expect(phone.summariesShown, hasLength(1));
+        phone.fire();
+        expect(phone.shown, hasLength(1), reason: 'once');
+      });
+    }
+
+    test('FIELD-44 $_field44 A timer running, a force-stop (the phone LOST '
+        'the alarm and kept the entry), a new process started 3 s before '
+        'the end: the start sets nothing for it; the join sets it, and it '
+        'rings once (at its moment on this fake, which knows no minimum '
+        'delay of Android; decision D111 (a))', () async {
+      final w = _Wired();
+      final key = StartedTimerAlerts.keyOf(3)!;
+      final alert = _alert(3, w.clock.now, ahead);
+      expect(await w.alerts.scheduleEnd(alert), TimerAlertScheduled.exact);
+      final pending = w.phone.scheduledExact.single;
+      w.clock.now = alert.endsAt.subtract(const Duration(seconds: 3));
+      final phone = w.phone.forceStopped();
+      final (next, recorded) = await nextProcess(phone, w.clock);
+      expect(phone.setAgainAtStartPostings, isEmpty);
+      expect(await phone.setAgainAtStart(), isEmpty);
+      expect(phone.alarmsLost, [key], reason: 'the start left it lost');
+      expect(phone.summaryAlarmsLost, hasLength(1));
+      final postings = phone.postings.length;
+      expect(await next.scheduleEnd(again(alert)), TimerAlertScheduled.exact);
+      expect(_phoneWrites(recorded.calls), [
+        'cancel ${key.value}',
+        'scheduleExact ${key.value}',
+      ]);
+      expect(ofAlert(phone.postings.sublist(postings), key), [
+        FakePosting(
+          key: NotificationGroup.of(pending.content.channel).summaryKey,
+          group: NotificationGroup.of(pending.content.channel),
+          summary: true,
+          moment: GroupMoment(pending.moment, exact: true),
+        ),
+        FakePosting(
+          key: key,
+          group: NotificationGroup.of(pending.content.channel),
+          summary: false,
+          moment: GroupMoment(pending.moment, exact: true),
+        ),
+      ]);
+      expect(phone.summaryCancels, [
+        NotificationGroup.of(pending.content.channel).summaryKey,
+      ]);
+      expect(phone.alarmsLost, isEmpty);
+      expect(phone.summaryAlarmsLost, isEmpty);
+      w.clock.now = pending.moment;
+      phone.fire();
+      expect([for (final c in phone.shown) c.key], [key]);
+      phone.fire();
+      expect(phone.shown, hasLength(1), reason: 'once');
+    });
+
+    test(
+      'FIELD-44 $_field44 A new process started after the end of an alert '
+      'whose alarm has not rung (it is late, or lost after a force-stop): '
+      'the start does not set it again, and the join, whose request has '
+      'passed, sets nothing (decision D111 (a); decision D108 (c))',
+      () async {
+        for (final forceStopped in [false, true]) {
+          final w = _Wired();
+          final alert = _alert(3, w.clock.now, ahead);
+          expect(await w.alerts.scheduleEnd(alert), TimerAlertScheduled.exact);
+          final pending = w.phone.scheduledExact.single;
+          w.clock.now = pending.moment.add(const Duration(seconds: 1));
+          final phone = forceStopped
+              ? w.phone.forceStopped()
+              : w.phone.restarted();
+          final postings = phone.postings.length;
+          final (next, recorded) = await nextProcess(phone, w.clock);
+          expect(
+            phone.setAgainAtStartPostings,
+            isEmpty,
+            reason: '$forceStopped',
+          );
+          expect(await phone.setAgainAtStart(), isEmpty);
+          expect(phone.postings, hasLength(postings));
+          expect(
+            await next.scheduleEnd(again(alert)),
+            TimerAlertScheduled.notScheduled,
+          );
+          expect(_phoneWrites(recorded.calls), isEmpty);
+          expect(phone.scheduledExact.single, pending);
+        }
+      },
+    );
 
     test('FIELD-44 $_field44 A new process whose start set nothing for the '
         'key (its entry is gone from the phone): the join sets the alert, '

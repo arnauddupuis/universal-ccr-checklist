@@ -166,8 +166,9 @@ final class PluginNotifications implements Notifications {
   }
 
   /// Sets again, at its moment, the alarm of every notification that the
-  /// plugin holds pending in an exact mode with a moment after now (the
-  /// moment and the channel are in its payload: [NotificationPayload]),
+  /// plugin holds pending in an exact mode with a moment further ahead than
+  /// [setAgainAtStartMargin] (the moment and the channel are in its payload:
+  /// [NotificationPayload]; a summary by its own moment),
   /// the summaries first, then the children, as [scheduleExact] does; and
   /// returns the children it set again. Nothing when the phone refuses the
   /// exact alarms. The plugin stores the same entry under the same
@@ -186,7 +187,13 @@ final class PluginNotifications implements Notifications {
   /// the application cannot tell which. Setting them again here, as early
   /// as the process can, lets the timer alerts leave alone, later, what
   /// this process knows it set ([setAgainAtStart]). A failure of one is let
-  /// go and it is not listed: whoever asks for it again sets it.
+  /// go and it is not listed: whoever asks for it again sets it. One whose
+  /// moment is not further ahead than the margin is not touched and not
+  /// listed (decision D111 (a)): Android delays an alarm set less than about
+  /// five seconds ahead (`min_futurity=+5s0ms` on the cloud device,
+  /// docs/step-7/trip-release-package-15.md, "Results to read first", 1), so
+  /// setting again one that was still set made it late; whoever asks for it
+  /// sets it, as before round K17.
   Future<List<ExactAlarmSetAgain>> _setExactAlarmsAgain() async {
     final setAgain = <ExactAlarmSetAgain>[];
     try {
@@ -209,7 +216,9 @@ final class PluginNotifications implements Notifications {
         final channel = payload.channel;
         final at = payload.moment;
         if (channel == null || at == null || !at.exact) continue;
-        if (!at.instant.isAfter(now)) continue;
+        // Nearer than the margin: left as the phone has it (decision
+        // D111 (a)).
+        if (!at.instant.isAfter(now.add(setAgainAtStartMargin))) continue;
         final isSummary = summary(r);
         try {
           await _plugin.zonedSchedule(

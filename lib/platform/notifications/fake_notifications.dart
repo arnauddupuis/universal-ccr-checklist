@@ -21,8 +21,16 @@ import 'notifications.dart';
 /// [grantsExactInSettings], [touch], [swipe], [fire], [fireOne],
 /// [fireSummary], [restarted], [forceStopped] and [setAgainFails]. As the
 /// adapter does, [start] sets again the alarm of every pending exact
-/// notification whose moment is after now, and lists them in
-/// [setAgainAtStart].
+/// notification whose moment is further ahead than [setAgainAtStartMargin],
+/// and lists them in [setAgainAtStart].
+///
+/// THE LIMIT OF THE FAKE: it knows no minimum delay of Android. An alarm
+/// rings at its moment however near it was set, where Android delayed one
+/// set less than about five seconds ahead (`min_futurity=+5s0ms` on the
+/// cloud device: docs/step-7/trip-release-package-15.md, "Results to read
+/// first", 1). A test that an alert "rings at its moment" on this fake
+/// proves the order and the count of what reaches the phone, not that
+/// Android is on time.
 ///
 /// Every notification is in the group of its channel, with the summary of
 /// that group, by the rules of [planSummary] (decision D103 (b)), as the
@@ -206,13 +214,14 @@ final class FakeNotifications implements Notifications {
   }
 
   /// What the adapter of the plugin does at its start: the alarm of every
-  /// pending exact notification whose moment is after now is set again,
-  /// the summaries first, when [exactPermitted]; but those of
-  /// [setAgainFails].
+  /// pending exact notification whose moment is further ahead than
+  /// [setAgainAtStartMargin] is set again, the summaries first (each by its
+  /// own moment), when [exactPermitted]; but those of [setAgainFails]. One
+  /// nearer is left as the phone has it (decision D111 (a)).
   void _setExactAlarmsAgain() {
     final setAgain = <ExactAlarmSetAgain>[];
     if (exactPermitted) {
-      final now = _now();
+      final after = _now().add(setAgainAtStartMargin);
       void posted(FakePosting posting) {
         postings.add(posting);
         setAgainAtStartPostings.add(posting);
@@ -220,7 +229,7 @@ final class FakeNotifications implements Notifications {
 
       for (final summary in summariesPending) {
         final moment = summary.moment!;
-        if (!moment.exact || !moment.instant.isAfter(now)) continue;
+        if (!moment.exact || !moment.instant.isAfter(after)) continue;
         if (setAgainFails.contains(summary.key)) continue;
         _lostSummaries.remove(summary.group);
         posted(
@@ -234,7 +243,7 @@ final class FakeNotifications implements Notifications {
       }
       for (final n in scheduledExact) {
         final key = n.content.key;
-        if (!n.moment.isAfter(now) || setAgainFails.contains(key)) continue;
+        if (!n.moment.isAfter(after) || setAgainFails.contains(key)) continue;
         _lost.remove(key);
         posted(
           FakePosting(
