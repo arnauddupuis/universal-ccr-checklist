@@ -105,6 +105,11 @@ step "gate 2: no numeric literal in the folder that holds the rules (docs/step-7
 python3 -I -B tools/lint/no_numeric_literals.py lib/rules
 python3 -I -B -m unittest discover -s tools/lint/tests
 
+step "the script that builds a trip package (decision D92 (c)): its tests, on throwaway repositories"
+# Its refusals (a tree that is not clean, generated checklist files that differ from the generator's) and
+# the version code it computes; the real build is run by the device-tester, never here.
+python3 -I -B -m unittest discover -s tools/trip-package/tests
+
 step "the gates already met still hold: every requirement of those milestones has its proof"
 test -f tools/gates-done.txt
 DONE="$({ grep -v '^#' tools/gates-done.txt || [ $? -eq 1 ]; } | tr '\n' ' ')"   # grep exits 1 when the list is empty
