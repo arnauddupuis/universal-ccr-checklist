@@ -1009,7 +1009,7 @@ class _RedoOfferSection extends StatelessWidget {
         if (model.redoOfferNotKept)
           NoticeBox(
             key: const Key('redoSettingNotKept'),
-            text: texts.settingsNotKept,
+            text: texts.settingsRedoNotKept,
             margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
           ),
       ],

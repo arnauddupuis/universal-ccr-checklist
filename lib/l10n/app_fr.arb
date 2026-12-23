@@ -756,6 +756,10 @@
   "@settingsRedoOff": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
+  "settingsRedoNotKept": "Ce délai n'a pas pu être gardé : les listes de contrôle utilisent toujours celui gardé avant.",
+  "@settingsRedoNotKept": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
   "levelsTitle": "Niveaux des cellules",
   "@levelsTitle": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."

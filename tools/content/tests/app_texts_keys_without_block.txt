@@ -187,6 +187,7 @@ settingsRedoLabel
 settingsRedoDefault
 settingsRedoDefaultNotKnown
 settingsRedoOff
+settingsRedoNotKept
 levelsTitle
 levelsLoading
 levelsReadFailed

@@ -756,6 +756,10 @@
   "@settingsRedoOff": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
+  "settingsRedoNotKept": "Diese Frist konnte nicht gespeichert werden: Die Checklisten verwenden weiter die zuvor gespeicherte.",
+  "@settingsRedoNotKept": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
   "levelsTitle": "Zellstufen",
   "@levelsTitle": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."

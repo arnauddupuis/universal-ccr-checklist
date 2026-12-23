@@ -987,6 +987,10 @@
   "@settingsRedoOff": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (a). The last entry of the list settingsRedoLabel: the offer is turned off altogether. Arnaud's answer to R18 (docs/step-7/questions-for-arnaud.md, line 41), to \"(a) Is there a largest delay that a diver may set? (b) May he turn the offer off altogether?\": \"a) Yes (up to 24h). b) Yes (it's his/her responsibility)\"."
   },
+  "settingsRedoNotKept": "This delay could not be kept: the checklists still use the one kept before.",
+  "@settingsRedoNotKept": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b), a behaviour of the application. Under the list settingsRedoLabel when the delay chosen could not be written: the runs read the delay from what is kept (the runs repository reads the setting at each read of a run in progress, decision D117 (b)), so the checklists still use the delay kept before; the words of settingsNotKept (\"Applied now\") would not be true here. The list shows the choice until the screen is closed."
+  },
   "levelsTitle": "Cell levels",
   "@levelsTitle": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (a). The title of the editor of the levels of the cell types, short so that the bar stays small at the largest text size (decision D55)."

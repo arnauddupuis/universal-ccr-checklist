@@ -756,6 +756,10 @@
   "@settingsRedoOff": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
+  "settingsRedoNotKept": "Nie udało się zachować tego czasu: listy kontrolne nadal używają poprzednio zachowanego.",
+  "@settingsRedoNotKept": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
   "levelsTitle": "Poziomy ogniw",
   "@levelsTitle": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."

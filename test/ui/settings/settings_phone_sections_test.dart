@@ -410,7 +410,7 @@ void main() {
         tester
             .widget<NoticeBox>(find.byKey(const Key('redoSettingNotKept')))
             .text,
-        _en.settingsNotKept,
+        _en.settingsRedoNotKept,
       );
     });
   });
