@@ -491,6 +491,12 @@ final class FakeNotifications
     ),
   );
 
+  /// The phone as the application finds it: the channel [channelId] was
+  /// created by an earlier run of the application and has [state] now (the
+  /// diver may have changed it in the settings of Android since).
+  void givenChannel(String channelId, NotificationChannelState state) =>
+      _channels[channelId] = state;
+
   /// The diver changes the channel [channelId] in the settings of Android:
   /// it now has [state]. Throws a [StateError] when the channel does not
   /// exist (Android lists only the channels created).

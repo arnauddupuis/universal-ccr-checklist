@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show Locale;
 import 'package:universal_ccr_checklist/startup/application_data.dart';
 import 'package:universal_ccr_checklist/ui/common/cell_reminders.dart';
+import 'package:universal_ccr_checklist/ui/common/timer_alerts.dart';
 
 import '../../support/app_fixtures.dart';
 
@@ -28,6 +29,7 @@ class ScreenCase {
     this.clock = screenCaseNow,
     this.phoneLanguage,
     this.reminders,
+    this.timerAlerts,
   });
 
   /// What the case is, in the names of the tests.
@@ -66,4 +68,9 @@ class ScreenCase {
   /// for each test (a `FakeCellReminders` in the state worth trying); null
   /// for `NoCellReminders`, whose status is not known.
   final CellReminders Function()? reminders;
+
+  /// The alerts of the end of a timer that the screens get, made again for
+  /// each test (the alerts of the start-up over a fake phone, in the state
+  /// worth trying); null for `NoTimerAlerts`.
+  final TimerAlerts Function()? timerAlerts;
 }

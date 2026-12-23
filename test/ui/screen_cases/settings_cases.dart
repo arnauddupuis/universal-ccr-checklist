@@ -5,7 +5,16 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart'
-    show Key, Locale, Scrollable, ValueKey;
+    show Key, Locale, Scrollable, ScrollableState, ValueKey;
+import 'package:universal_ccr_checklist/data/format/format_model.dart'
+    show CellTypesFile;
+import 'package:universal_ccr_checklist/data/repositories/current_cell_types.dart';
+import 'package:universal_ccr_checklist/data/settings/settings_store.dart';
+import 'package:universal_ccr_checklist/data/settings/timer_end_choice.dart';
+import 'package:universal_ccr_checklist/platform/notifications/fake_notifications.dart';
+import 'package:universal_ccr_checklist/platform/notifications/notifications.dart';
+import 'package:universal_ccr_checklist/startup/timer_alerts_wiring.dart';
+import 'package:universal_ccr_checklist/ui/common/timer_alerts.dart';
 import 'package:universal_ccr_checklist/data/format/format_values.dart';
 import 'package:universal_ccr_checklist/data/repositories/diver_settings_repository.dart';
 import 'package:universal_ccr_checklist/data/repositories/units_repository.dart'
@@ -17,6 +26,7 @@ import 'package:universal_ccr_checklist/ui/home/home_screen.dart';
 import 'package:universal_ccr_checklist/ui/levels/levels_screen.dart';
 import 'package:universal_ccr_checklist/ui/settings/settings_screen.dart';
 
+import '../../rules/support/shipped.dart';
 import '../../support/app_fixtures.dart';
 import '../../support/home_fixtures.dart';
 import '../levels/level_fixtures.dart';
@@ -74,6 +84,89 @@ Future<void> _openLevels(WidgetTester tester, {bool settle = true}) async {
       await tester.pump(const Duration(milliseconds: 100));
     }
   }
+}
+
+/// TEST FIXTURE: the cell types as they apply now, the shipped file.
+class _ShippedNow implements CurrentCellTypes {
+  @override
+  Future<CellTypesFile> asTheyApplyNow() async => shippedCellTypes();
+}
+
+/// TEST FIXTURE: the invented settings of two units, with the cell types
+/// of the rules, so that the default delay of the offer is named.
+class _SettingsWithRules extends FixedApplicationData implements CellRulesData {
+  _SettingsWithRules()
+    : super(
+        diverSettings: FakeDiverSettingsRepository(
+          view: DiverSettingsView(
+            name: null,
+            measurementSystem: null,
+            chosenDefaultUnitId: null,
+            defaultUnit: fixtureUnit(id: 1, name: 'Fixture unit one'),
+            choosableUnits: [fixtureUnit(id: 1, name: 'Fixture unit one')],
+          ),
+        ),
+      );
+
+  @override
+  Future<CurrentCellTypes> currentCellTypes() async => _ShippedNow();
+}
+
+/// The store of the last case that made one with [_storeOfTheCase].
+InMemorySettingsStore? _caseStore;
+
+/// TEST FIXTURE: the sound only and the delay off, kept.
+InMemorySettingsStore _storeOfTheCase() => _caseStore = InMemorySettingsStore({
+  ...storeWithDisclaimerSkipped().values,
+  SettingKey.timerEnd: 'soundOnly',
+  SettingKey.redoOfferDelay: 'off',
+});
+
+/// TEST FIXTURE: the timer alerts of the start-up over a fake phone whose
+/// channel of the sound only has its sound turned off in the settings of
+/// Android (an INVENTED state of a channel).
+TimerAlerts _silencedSoundOnly() {
+  DateTime now() => DateTime.utc(2030, 5, 10, 8);
+  final phone = FakeNotifications(
+    now: now,
+    permitted: true,
+    exactPermitted: true,
+  );
+  final alerts = StartedTimerAlerts(
+    notifications: phone,
+    touches: const Stream.empty(),
+    runInProgress: () async => null,
+    log: RecordingLog(),
+    language: () => const Locale('en'),
+    now: now,
+    timerEndChoice: () async => TimerEndChoice.soundOnly,
+  );
+  phone.givenChannel(
+    StartedTimerAlerts.soundOnlyChannelId,
+    const NotificationChannelState(
+      importance: NotificationImportance.high,
+      sound: false,
+      vibration: false,
+    ),
+  );
+  addTearDown(() => unawaited(alerts.stop()));
+  return alerts;
+}
+
+/// Scrolls the list of the settings until [finder] is built and in view.
+Future<void> _scrollTo(WidgetTester tester, Finder finder) async {
+  await tester.scrollUntilVisible(
+    finder,
+    200,
+    maxScrolls: 200,
+    scrollable: find
+        .descendant(
+          of: find.byType(SettingsScreen),
+          matching: find.byType(Scrollable),
+        )
+        .first,
+  );
+  await tester.pumpAndSettle();
 }
 
 /// The screens of task H, in the states worth trying. The dialog of a
@@ -194,6 +287,46 @@ final List<ScreenCase> settingsCases = [
         waiting: 2,
       ),
     )..settingsOpen = false,
+  ),
+  ScreenCase(
+    name:
+        'settings, the end of a timer and the delay of the offer (decision '
+        'D117 (b)): the sound only chosen, the settings of Android that '
+        'turned off its sound, both choices made when they could not be '
+        'kept, the default named with the delay of the cell types file',
+    screen: SettingsScreen,
+    data: _SettingsWithRules.new,
+    store: _storeOfTheCase,
+    timerAlerts: _silencedSoundOnly,
+    open: (tester) async {
+      await _openSettings(tester);
+      // The store fails from now on: each choice stays applied and says so.
+      _caseStore!.failing = true;
+      for (final key in [
+        const ValueKey('timerEnd:vibrationOnly'),
+        const ValueKey('timerEnd:soundOnly'),
+      ]) {
+        await _scrollTo(tester, find.byKey(key));
+        await tester.tap(find.byKey(key));
+        await tester.pumpAndSettle();
+      }
+      await _scrollTo(tester, find.byKey(const Key('timerEndNotKept')));
+      expect(find.byKey(const Key('timerEndSilenced')), findsOneWidget);
+      await _scrollTo(tester, find.byKey(const Key('redoSetting')));
+      await tester.tap(find.byKey(const Key('redoSetting')));
+      await tester.pumpAndSettle();
+      final menu = find.byType(Scrollable).last;
+      tester.state<ScrollableState>(menu).position.jumpTo(0);
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: menu,
+          matching: find.byKey(const ValueKey('redoSetting:null')),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('redoSettingNotKept')), findsOneWidget);
+    },
   ),
   ScreenCase(
     name: 'settings, opening',

@@ -21,8 +21,6 @@
 // that the diver "sets" in the settings of Android.
 import 'dart:async';
 
-import 'package:flutter_local_notifications/flutter_local_notifications.dart'
-    show AndroidNotificationDetails;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show Locale;
 import 'package:universal_ccr_checklist/core/log/app_log.dart';
@@ -531,9 +529,7 @@ void main() {
         'channel, the group of the timers, the summary that never alerts', () {
       for (final choice in TimerEndChoice.values) {
         final channel = channelOf(choice);
-        final child =
-            PluginNotifications.detailsOf(channel).android!
-                as AndroidNotificationDetails;
+        final child = PluginNotifications.detailsOf(channel).android!;
         expect(child.channelId, StartedTimerAlerts.channelIdOf(choice));
         expect(child.playSound, choice.sound);
         expect(child.enableVibration, choice.vibration);

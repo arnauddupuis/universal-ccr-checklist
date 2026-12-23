@@ -984,7 +984,6 @@ class _RedoOfferSection extends StatelessWidget {
                 child: DropdownButton<RedoOfferSetting>(
                   key: const Key('redoSetting'),
                   isExpanded: true,
-                  isDense: true,
                   // Each entry as high as its words: at the largest text
                   // size a fixed height would cut them.
                   itemHeight: null,
