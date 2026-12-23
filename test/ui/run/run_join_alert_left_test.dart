@@ -79,6 +79,50 @@ final class _Answers implements TimerAlerts {
   Future<void> openExactAlarmSettings() => inner.openExactAlarmSettings();
 }
 
+/// The wiring of one process over [phone], on [clock], for the run of the
+/// fixtures (as the start-up builds it).
+StartedTimerAlerts _wiringOver(Notifications phone, FixtureClock clock) =>
+    StartedTimerAlerts(
+      notifications: phone,
+      touches: const Stream.empty(),
+      runInProgress: () async => fixtureRunId,
+      log: RecordingLog(),
+      now: clock.now,
+    );
+
+/// TEST FIXTURE, INVENTED: a channel of the notifications that are not the
+/// alerts of this run.
+const NotificationChannel _fixtureChannel = NotificationChannel(
+  id: 'fixture-reminders',
+  name: 'Fixture',
+  description: 'Fixture',
+  importance: NotificationImportance.defaultImportance,
+);
+
+/// A cell reminder pending months ahead: a key of the rows of
+/// cell_notifications (TEST FIXTURE, INVENTED: its key, words and day).
+ScheduledNotification _cellReminder() => ScheduledNotification(
+  content: NotificationContent(
+    key: NotificationKey(7),
+    title: 'Fixture reminder',
+    body: 'Fixture',
+    opens: 'unit/7',
+    channel: _fixtureChannel,
+  ),
+  day: CalendarDate(2031, 3, 1),
+  time: ClockTime(9, 0),
+);
+
+/// A timer alert of ANOTHER run (TEST FIXTURE, INVENTED: the run 3), pending
+/// under the key of [slot].
+NotificationContent _otherRunAlert(int slot) => NotificationContent(
+  key: StartedTimerAlerts.keyOf(slot)!,
+  title: 'Fixture title',
+  body: 'Fixture body',
+  opens: '${StartedTimerAlerts.opensPrefix}3',
+  channel: _fixtureChannel,
+);
+
 void main() {
   final shipped = Shipped.read();
 
@@ -217,6 +261,209 @@ void main() {
     );
     // Stopped in the zone of the widgets where its calls ran, not awaited
     // (as test/startup/timer_alerts_wiring_test.dart does).
+    unawaited(alerts.stop());
+    await tester.pump();
+  });
+  // ROUND K18 (the review of K17, "Should be corrected" 3): a Stop saved,
+  // the process killed before its cancel reached the phone. The alarm of
+  // the stopped timer stayed pending (after a swipe from the recents the
+  // phone keeps it; after a force-stop the start of the new process sets it
+  // again when it is more than ten seconds ahead: decision D111 (a)). The
+  // join of the new process cancels it: it is an alert that no timer of the
+  // run asks for.
+  for (final forceStopped in [false, true]) {
+    final how = forceStopped
+        ? 'a force-stop (the start of the new process SET IT AGAIN, more '
+              'than ten seconds ahead)'
+        : 'a swipe from the recents (the phone kept the alarm)';
+    testWidgets('FIELD-44 $_field44 A Stop saved, the process killed by $how '
+        'before its cancel: the join of the new process cancels that alert '
+        '(no alarm is left for it, nothing rings at its old end); the running '
+        'timer keeps its alarm UNTOUCHED (the same alarm, no write for its '
+        'key) and rings ONCE at its moment; a cell reminder pending months '
+        'ahead and a timer alert of another run are untouched', (tester) async {
+      final r37timer = timerOf(shipped, r37);
+      final r46timer = timerOf(shipped, r46);
+      // INVENTED: both started a second before the screen opens; R37
+      // stopped half a second later (saved), its cancel lost.
+      final start = t0.subtract(const Duration(seconds: 1));
+      final clock = FixtureClock(start);
+      final phone = FakeNotifications(
+        now: clock.now,
+        permitted: true,
+        exactPermitted: true,
+      );
+      final before = _wiringOver(phone, clock);
+      final staleEnd = start.add(r37timer.length);
+      final runningEnd = start.add(r46timer.length);
+      // The process before, out of the fake time of the widgets (its calls
+      // wait on a timer of the lookup of the run).
+      await tester.runAsync(() async {
+        expect(
+          await before.scheduleEnd(expectedAlert(shipped, r37, staleEnd)),
+          TimerAlertScheduled.exact,
+        );
+        expect(
+          await before.scheduleEnd(expectedAlert(shipped, r46, runningEnd)),
+          TimerAlertScheduled.exact,
+        );
+        await phone.schedule(_cellReminder());
+        await phone.scheduleExact(
+          _otherRunAlert(90),
+          start.add(const Duration(minutes: 20)),
+        );
+        await before.stop();
+      });
+      final staleKey = StartedTimerAlerts.keyOf(shipped.numberOf(r37))!;
+      final runningKey = StartedTimerAlerts.keyOf(shipped.numberOf(r46))!;
+      final otherKey = StartedTimerAlerts.keyOf(90)!;
+      final started = startTimer(r37timer, TimerRecord.none, start)!;
+      final stopped = stopTimer(
+        r37timer,
+        started,
+        start.add(const Duration(milliseconds: 500)),
+      )!;
+      expect(stopped.held! < r37timer.length, isTrue);
+      final runs = fakeRunsWith(
+        timedRunView(
+          shipped,
+          records: {
+            r37: stopped,
+            r46: startTimer(r46timer, TimerRecord.none, start)!,
+          },
+        ),
+      );
+      clock.at = t0;
+      // Both ends are further ahead than the margin of the start, so that
+      // after a force-stop the start sets both again (decision D111 (a)).
+      expect(staleEnd.isAfter(t0.add(setAgainAtStartMargin)), isTrue);
+      expect(runningEnd.isAfter(t0.add(setAgainAtStartMargin)), isTrue);
+      final next = forceStopped ? phone.forceStopped() : phone.restarted();
+      final recorded = RecordingNotifications(next);
+      final alerts = _wiringOver(recorded, clock);
+      // The start of the notifications of the new process (the wiring
+      // starts them again at its first call: a second start does nothing).
+      await tester.runAsync(next.start);
+      expect({
+        for (final p in next.setAgainAtStartPostings) p.key,
+      }, containsAll([staleKey, runningKey]));
+      final running = next.scheduledExact.firstWhere(
+        (n) => n.content.key == runningKey,
+      );
+      final runningPostings = [
+        for (final p in next.postings)
+          if (p.key == runningKey) p,
+      ];
+      recorded.calls.clear();
+      await pumpJoinedScreen(
+        tester,
+        () async => runs,
+        clock: clock,
+        alerts: alerts,
+      );
+      await frameFor(tester, frames: 3);
+      expect(_phoneWrites(recorded.calls), ['cancel ${staleKey.value}']);
+      expect(
+        [for (final n in next.scheduledExact) n.content.key],
+        [runningKey, otherKey],
+      );
+      expect(
+        next.scheduledExact.firstWhere((n) => n.content.key == runningKey),
+        running,
+      );
+      expect([
+        for (final p in next.postings)
+          if (p.key == runningKey) p,
+      ], runningPostings);
+      expect(
+        [for (final n in next.scheduled) n.content],
+        [_cellReminder().content],
+      );
+      expect(next.alarmsLost, isNot(contains(staleKey)));
+      // The old end of the stopped timer: nothing rings for it.
+      clock.at = staleEnd.add(const Duration(seconds: 1));
+      next.fire();
+      expect([
+        for (final c in next.shown)
+          if (c.key == staleKey) c,
+      ], isEmpty);
+      // The running timer rings once, at its moment.
+      clock.at = exactMomentOf(runningEnd)
+          .subtract(const Duration(milliseconds: 1));
+      next.fire();
+      expect([for (final c in next.shown) c.key], isNot(contains(runningKey)));
+      clock.at = exactMomentOf(runningEnd);
+      next.fire();
+      next.fire();
+      expect(
+        [
+          for (final c in next.shown)
+            if (c.key == runningKey) c.key,
+        ],
+        [runningKey],
+      );
+      unawaited(alerts.stop());
+      await tester.pump();
+    });
+  }
+
+  testWidgets('FIELD-44 $_field44 A timer that ENDED (not stopped): its '
+      'notification already in the shade stays there, its sound not cut; and '
+      'after a force-stop, opened after its end, an alert of an ended timer '
+      'still pending (late) is NOT cancelled by the join (the device saw it '
+      'come 10.1 s after the end: docs/step-7/trip-release-package-15.md, '
+      '"Results to read first", 4)', (tester) async {
+    final r35timer = timerOf(shipped, r35);
+    final r37timer = timerOf(shipped, r37);
+    // INVENTED: R35 started so that it ended 30 s before the screen opens
+    // (rang, in the shade); R37 so that it ended 5 s before (its alarm
+    // lost by the force-stop, its entry still listed).
+    final r35start = t0.subtract(r35timer.length + const Duration(seconds: 30));
+    final r37start = t0.subtract(r37timer.length + const Duration(seconds: 5));
+    final clock = FixtureClock(r35start);
+    final phone = FakeNotifications(
+      now: clock.now,
+      permitted: true,
+      exactPermitted: true,
+    );
+    final before = _wiringOver(phone, clock);
+    final r35end = r35start.add(r35timer.length);
+    final r37end = r37start.add(r37timer.length);
+    final r35key = StartedTimerAlerts.keyOf(shipped.numberOf(r35))!;
+    final r37key = StartedTimerAlerts.keyOf(shipped.numberOf(r37))!;
+    // The process before, out of the fake time of the widgets (its calls
+    // wait on a timer of the lookup of the run).
+    await tester.runAsync(() async {
+      await before.scheduleEnd(expectedAlert(shipped, r35, r35end));
+      await before.scheduleEnd(expectedAlert(shipped, r37, r37end));
+      await before.stop();
+    });
+    clock.at = exactMomentOf(r35end);
+    phone.fireOne(r35key);
+    expect([for (final c in phone.shown) c.key], [r35key]);
+    clock.at = t0;
+    final next = phone.forceStopped();
+    final recorded = RecordingNotifications(next);
+    final alerts = _wiringOver(recorded, clock);
+    final runs = fakeRunsWith(
+      timedRunView(
+        shipped,
+        records: {
+          r35: startTimer(r35timer, TimerRecord.none, r35start)!,
+          r37: startTimer(r37timer, TimerRecord.none, r37start)!,
+        },
+      ),
+    );
+    await pumpJoinedScreen(
+      tester,
+      () async => runs,
+      clock: clock,
+      alerts: alerts,
+    );
+    await frameFor(tester, frames: 3);
+    expect(_phoneWrites(recorded.calls), isEmpty);
+    expect([for (final c in next.shown) c.key], [r35key]);
+    expect([for (final n in next.scheduledExact) n.content.key], [r37key]);
     unawaited(alerts.stop());
     await tester.pump();
   });
