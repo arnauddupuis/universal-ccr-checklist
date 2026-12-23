@@ -46,7 +46,9 @@ import '../ui/run/run_join.dart' show StaleTimerAlerts;
 ///   under the key, or set its alarm again at its start
 ///   (`Notifications.setAgainAtStart`: a new process, after a swipe from the
 ///   recents, a force-stop or a kill; decision D108 (c), round K17), the
-///   phone still lists it pending with the same title,
+///   channel aside while the choice of the diver is not known yet (see
+///   below: the one read has not answered), the phone still lists it
+///   pending with the same title,
 ///   text and what it opens, and still permits the notifications and the
 ///   exact alarms, nothing is cancelled nor scheduled, for the alert and for
 ///   the summary of its group, and the outcome is exact. Otherwise the alert
@@ -106,10 +108,22 @@ import '../ui/run/run_join.dart' show StaleTimerAlerts;
 ///   choice in force is the sound and the vibration (REQUIREMENTS.md, line
 ///   92), so an alert asked before is set at once on `timer-end`; a read
 ///   that fails, or that the settings give up on after their time limit,
-///   leaves that default, logged once. When the read answers another
-///   choice, the alerts this process holds are set again on its channel by
-///   the rule of a change below; a choice the screen gave before it answered
-///   wins over it. When the diver changes the choice
+///   leaves that default, logged once. IN A NEW PROCESS (after a swipe from
+///   the recents or a force-stop) the start sets the alarms again on the
+///   channel each alert was kept on, the channel of the choice of the
+///   process before, and the alerts take them as theirs (D108 (c)): while
+///   the read has not answered, a request of the join for such an alert,
+///   which differs from it by its channel alone (the channel of another
+///   choice, in the timers' group; the same title, text, what it opens and
+///   moment), leaves it
+///   alone, however far ahead, with nothing cancelled nor set again (the
+///   review of round 1b of the answers of 2026-12-23, M1). An alert that
+///   differs by its moment or its words is set as before. When the read
+///   answers (or fails, and the default stays), every alert this process
+///   holds on the channel of another choice is set again on the channel in
+///   force by the rule of a change below, and nothing reaches the phone
+///   when none is; a choice the screen gave before it answered wins over it. When the
+///   diver changes the choice
 ///   ([followTimerEndChoice]), the field changes at once, and every alert
 ///   that THIS process set and still holds is set again, under its key and
 ///   at its moment, on the channel of the new choice, with no cancel: the
@@ -273,11 +287,14 @@ final class StartedTimerAlerts
 
   /// Starts, the first time only, the one read of the kept choice, and does
   /// NOT wait for it: the alert that is being set goes on with the choice in
-  /// force now. When the read answers a choice other than the one in force
-  /// (and the screen has given none), that choice is put in force and the
-  /// alerts this process holds are set again on its channel, by the rule of
-  /// a change ([_setAgainOnTheChoice]). A read that fails leaves the sound
-  /// and the vibration (REQUIREMENTS.md, line 92), logged once.
+  /// force now. When the read answers (and the screen has given no choice),
+  /// what it read is put in force, and every alert this process holds on
+  /// another channel (one set before it answered, on the channel of the
+  /// sound and the vibration, or one that the start set again on the
+  /// channel it was kept on and that the join left alone) is set again on
+  /// the channel in force by the rule of a change ([_followTheChoiceKnown]).
+  /// A read that fails leaves the sound and the vibration (REQUIREMENTS.md,
+  /// line 92), logged once, and the same rule follows.
   void _readTheChoiceOnce() {
     if (_choiceReadStarted) return;
     _choiceReadStarted = true;
@@ -286,11 +303,11 @@ final class StartedTimerAlerts
         (read) {
           if (_chosen != null || _stopped) return;
           _choiceKnown = true;
-          if (read == _choiceNow) return;
           _choiceNow = read;
-          unawaited(_serial(_setAgainOnTheChoice));
+          unawaited(_serial(_followTheChoiceKnown));
         },
         onError: (Object error, StackTrace stackTrace) {
+          if (_chosen != null || _stopped) return;
           _choiceKnown = true;
           _log.log(
             LogLevel.warning,
@@ -298,6 +315,7 @@ final class StartedTimerAlerts
             error: error,
             stackTrace: stackTrace,
           );
+          unawaited(_serial(_followTheChoiceKnown));
         },
       ),
     );
@@ -601,23 +619,41 @@ final class StartedTimerAlerts
   );
 
   /// Whether [held] differs from [wanted] by its channel alone, a channel of
-  /// the same group, and its moment is not further ahead than
+  /// the same group (the channels of the three choices: decision D117 (b)):
+  /// the same key, title, text and what it opens.
+  static bool _onlyItsChannelDiffers(
+    NotificationContent held,
+    NotificationContent wanted,
+  ) =>
+      held.key == wanted.key &&
+      held.title == wanted.title &&
+      held.body == wanted.body &&
+      held.opens == wanted.opens &&
+      held.channel != wanted.channel &&
+      NotificationGroup.of(held.channel) ==
+          NotificationGroup.of(wanted.channel);
+
+  /// Whether [held] differs from [wanted] by its channel alone
+  /// ([_onlyItsChannelDiffers]), and that channel is the one of another
+  /// choice (another id). A channel of the same id named in another
+  /// language is not: the whole content is compared, as before (D107 (b)).
+  static bool _ofAnotherChoice(
+    NotificationContent held,
+    NotificationContent wanted,
+  ) =>
+      held.channel.id != wanted.channel.id &&
+      _onlyItsChannelDiffers(held, wanted);
+
+  /// Whether [held] differs from [wanted] by its channel alone
+  /// ([_onlyItsChannelDiffers]) and its moment is not further ahead than
   /// [setAgainAtStartMargin]: the alert keeps the channel it was set on,
   /// since an alarm set again that near rings late (decision D111 (a)).
   bool _nearOnItsChannel(
     ({NotificationContent content, DateTime moment}) held,
     NotificationContent wanted,
-  ) {
-    final c = held.content;
-    return c.key == wanted.key &&
-        c.title == wanted.title &&
-        c.body == wanted.body &&
-        c.opens == wanted.opens &&
-        c.channel != wanted.channel &&
-        NotificationGroup.of(c.channel) ==
-            NotificationGroup.of(wanted.channel) &&
-        !held.moment.isAfter(_now().add(setAgainAtStartMargin));
-  }
+  ) =>
+      _onlyItsChannelDiffers(held.content, wanted) &&
+      !held.moment.isAfter(_now().add(setAgainAtStartMargin));
 
   /// Whether the phone still holds [content] pending under its key, and
   /// would schedule it now the way it was ([_held]): it lets the
@@ -665,6 +701,9 @@ final class StartedTimerAlerts
       // The channel of the choice in force now (decision D117 (b)): a
       // field, never a read of the settings on the path of an alert.
       final choice = _choiceNow;
+      // Whether that choice is known (the one read answered or failed, or
+      // the screen gave one), taken with it.
+      final known = _choiceKnown;
       // The same alert, already pending for the same moment, set by this
       // process or again by its start (decision D107 (b); D108 (c)):
       // left alone, nothing cancelled nor set again, so that a return to
@@ -672,6 +711,13 @@ final class StartedTimerAlerts
       // summary of its group) past the minimum delay that Android gives
       // an alarm set shortly ahead (docs/step-7/trip-release-package-13
       // .md, "SAID FIRST"; trip-release-package-14.md, P5d and P5e).
+      // While the choice is not known yet, an alert that differs from the
+      // one asked by its channel alone, the channel of another choice in
+      // the timers' group, is the same alert too, however far ahead: in a new process the
+      // start set it again on the channel of the choice kept, which the
+      // one read has not given yet (the review of round 1b of the answers
+      // of 2026-12-23, M1). When the read answers, the rule of a change
+      // moves it, or not ([_followTheChoiceKnown]).
       NotificationContent? content;
       final held = _held.remove(key);
       if (held != null) {
@@ -683,7 +729,9 @@ final class StartedTimerAlerts
         final same = _content(alert, key, opens ?? held.content.opens, choice);
         // The same alert, or the same on the channel of a choice made
         // since, too near its end to be set again on time.
-        if ((held.content == same || _nearOnItsChannel(held, same)) &&
+        if ((held.content == same ||
+                (!known && _ofAnotherChoice(held.content, same)) ||
+                _nearOnItsChannel(held, same)) &&
             held.moment.isAtSameMomentAs(exactMomentOf(alert.endsAt)) &&
             await _stillHeld(same)) {
           _held[key] = held;
@@ -870,6 +918,21 @@ final class StartedTimerAlerts
     _choiceKnown = true;
     _choiceNow = choice;
     return _serial(_setAgainOnTheChoice);
+  }
+
+  /// Once the choice in force is known from the one read: when an alert
+  /// that this process holds is on the channel of another choice, the rule of a change ([_setAgainOnTheChoice]); otherwise
+  /// nothing reaches the phone.
+  Future<void> _followTheChoiceKnown() async {
+    if (_stopped || !_anyHeldOffTheChoice()) return;
+    await _setAgainOnTheChoice();
+  }
+
+  /// Whether an alert this process holds is on the channel of a choice
+  /// other than the one in force (another channel id).
+  bool _anyHeldOffTheChoice() {
+    final id = channelIdOf(_choiceNow);
+    return _held.values.any((held) => held.content.channel.id != id);
   }
 
   /// Sets again on the channel of the choice in force every alert that THIS
