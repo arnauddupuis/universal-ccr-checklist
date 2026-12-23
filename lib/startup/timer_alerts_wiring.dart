@@ -932,10 +932,16 @@ final class StartedTimerAlerts
   }
 
   /// Whether an alert this process holds is on the channel of a choice
-  /// other than the one in force (another channel id).
+  /// other than the one in force (another of the three channel ids). An
+  /// alert under a timer key on a channel that is none of the three (none
+  /// that this class writes) does not count.
   bool _anyHeldOffTheChoice() {
-    final id = channelIdOf(_choiceNow);
-    return _held.values.any((held) => held.content.channel.id != id);
+    final inForce = channelIdOf(_choiceNow);
+    return _held.values.any((held) {
+      final id = held.content.channel.id;
+      return id != inForce &&
+          TimerEndChoice.values.any((c) => channelIdOf(c) == id);
+    });
   }
 
   /// Sets again on the channel of the choice in force every alert that THIS
