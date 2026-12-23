@@ -74,7 +74,10 @@ final class RunTimersJoin {
   /// row (a row whose number is null gets no alert, and no slot is ever
   /// computed: `TimerAlert.slot`). [alertOf] gives the texts of an alert
   /// (the texts the part of the row schedules with: decision D65 (j)); null
-  /// gives no alert. Does nothing for a run that is not in progress.
+  /// gives no alert. Then, when [alerts] is also a [StaleTimerAlerts], it
+  /// cancels the timer alerts of this run that the phone holds pending for
+  /// a slot no timer may still ring for ([keptSlots]; round K18). Does
+  /// nothing for a run that is not in progress.
   ///
   /// Returns the alerts asked, in the order of the timers.
   Future<List<TimerAlert>> settle(
@@ -83,7 +86,8 @@ final class RunTimersJoin {
     alertOf,
   ) async {
     if (view.head.state != RunState.inProgress) return const [];
-    final settlement = settleStepTimers(view.stepTimers, now());
+    final at = now();
+    final settlement = settleStepTimers(view.stepTimers, at);
     await Future.wait([
       for (final write in settlement.writes)
         queue.saveTimer(
@@ -102,8 +106,41 @@ final class RunTimersJoin {
       asked.add(alert);
       await alerts.scheduleEnd(alert);
     }
+    // A timer alert of this run that no timer may still ring for (a Stop
+    // saved whose cancel never reached the phone: the process was killed
+    // first; the review of K17, "Should be corrected" 3) is cancelled, when
+    // the alerts of the phone can do it ([StaleTimerAlerts]).
+    if (alerts case final StaleTimerAlerts stale) {
+      await stale.cancelStale(runId: runId, keptSlots: keptSlots(view, at));
+    }
     return asked;
   }
+
+  /// The slots of the timers of [view] whose alert may still ring at [at]:
+  /// a timer that runs (its alert is asked again by [settle]), and a timer
+  /// that reached its end, whether its end is written or not, kept going or
+  /// not. The alert of an end that has passed may still be pending: Android
+  /// may deliver it late, and after a force-stop the device saw it come
+  /// 10.1 s after the end, 5.1 s after the opening
+  /// (docs/step-7/trip-release-package-15.md, "Results to read first", 4);
+  /// a cancel would lose it, and the cancel of one in the shade cuts its
+  /// sound (decision D108 (c)). Not kept: a timer stopped by the diver
+  /// before its end (its time held is below its duration), a timer never
+  /// started, and every number that is no timed row of [view]. A row whose
+  /// number is null has no slot.
+  static Set<int> keptSlots(RunView view, DateTime at) => {
+    for (final t in view.stepTimers)
+      if (_rowOf(view, t.stepKey)?.number case final number?)
+        if (t.timer case final TimedRow timed)
+          if (_mayStillRing(timerPhase(timed, t.record, at), timed)) number,
+  };
+
+  static bool _mayStillRing(TimerPhase phase, TimedRow timed) =>
+      switch (phase) {
+        TimerRunning() || TimerReached() || TimerKeepingGoing() => true,
+        TimerStopped(:final held) => held >= timed.length,
+        TimerReady() => false,
+      };
 
   /// What the screen does before a closing (decision D61 (h); the type
   /// `BeforeClosing`): waits until every write asked so far has ended (a
@@ -156,6 +193,24 @@ final class RunTimersJoin {
     }
     return null;
   }
+}
+
+/// The alerts of the phone that can cancel, at the join, the timer alerts of
+/// a run that no timer of it may still ring for (round K18; the review of
+/// K17, "Should be corrected" 3: a Stop saved, the process killed before
+/// its cancel, leaves an alarm pending, which since K17 the start of a new
+/// process may also set again). Added beside [TimerAlerts], whose members
+/// it does not change: the start-up gives the same object as both
+/// (`StartedTimerAlerts`); alerts that are not one ([NoTimerAlerts], a
+/// double of the tests) are asked nothing more.
+abstract interface class StaleTimerAlerts {
+  /// Cancels every timer alert that the phone lists PENDING, that opens the
+  /// run [runId], and whose slot is not in [keptSlots]; never one that the
+  /// phone shows in the shade, never one that this process asked for and has
+  /// not cancelled since (a timer started while the join ran), never an
+  /// alert of another run or of no known run, never a notification that is
+  /// not a timer alert. Never throws.
+  Future<void> cancelStale({required int runId, required Set<int> keptSlots});
 }
 
 /// The time held of a timer still running could not be saved before a
