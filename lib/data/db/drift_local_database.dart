@@ -1135,28 +1135,32 @@ class DriftLocalDatabase implements LocalDatabase {
     int runId, {
     ClosingWarnings? warnings,
     ClosingSkips? skipped,
-  }) => _closeWith(runId, RunStatus.completed, null, warnings, skipped);
+  }) => _closeWith(runId, RunStatus.completed, null, warnings, skipped, null);
 
   @override
   Future<void> abortRun(
     int runId, {
     required String? reason,
     ClosingWarnings? warnings,
-  }) => _closeWith(runId, RunStatus.aborted, reason, warnings, null);
+    ClosingEmptyValues? emptyValues,
+  }) =>
+      _closeWith(runId, RunStatus.aborted, reason, warnings, null, emptyValues);
 
   /// Closes the run [runId] in one transaction, in this order: the run is
   /// marked as changed and read; the steps that [skipped] names on it are
-  /// recorded as skipped (a completion only); the run is read again; the
-  /// [warnings] that it gives on the run as it is now are written; the hash
-  /// is computed and the run closed. What [skipped] or [warnings] throws is
-  /// kept here, the transaction is rolled back, and it is thrown again as
-  /// it was (as in [startRun]).
+  /// recorded as skipped (a completion only); the values that [emptyValues]
+  /// gives on it are stored with no number and no text (an abort only); the
+  /// run is read again; the [warnings] that it gives on the run as it is now
+  /// are written; the hash is computed and the run closed. What [skipped],
+  /// [emptyValues] or [warnings] throws is kept here, the transaction is
+  /// rolled back, and it is thrown again as it was (as in [startRun]).
   Future<void> _closeWith(
     int runId,
     RunStatus status,
     String? reason,
     ClosingWarnings? warnings,
     ClosingSkips? skipped,
+    ClosingEmptyValues? emptyValues,
   ) async {
     Object? refusal;
     StackTrace? refusalStack;
@@ -1173,10 +1177,11 @@ class DriftLocalDatabase implements LocalDatabase {
     try {
       await _writeOfRun(runId, () async {
         _storable(reason, 'reason');
-        if (warnings != null || skipped != null) {
+        if (warnings != null || skipped != null || emptyValues != null) {
           // Refused here for a completed or aborted run (a
           // [ClosedRunException]) or one that does not exist (a
-          // [StateError]), before [skipped] and [warnings] are called.
+          // [StateError]), before [skipped], [emptyValues] and [warnings]
+          // are called.
           await _touch(runId);
           var atClosing = await _atClosing(runId);
           if (skipped != null) {
@@ -1184,6 +1189,21 @@ class DriftLocalDatabase implements LocalDatabase {
             await _recordSkipped(runId, atClosing, keys);
             // What is judged and hashed is the run with its skips.
             atClosing = await _atClosing(runId);
+          }
+          if (emptyValues != null) {
+            final cellsAtRunDate = await cellsInstalledAt(
+              atClosing.run.unitId,
+              atClosing.run.date,
+            );
+            final types = await cellTypes();
+            final given = kept(
+              () => emptyValues(atClosing, cellsAtRunDate, types),
+            );
+            if (given.isNotEmpty) {
+              await _recordEmptyValues(runId, atClosing, given);
+              // What is judged and hashed is the run with these values.
+              atClosing = await _atClosing(runId);
+            }
           }
           final given = warnings == null
               ? const <NewWarning>[]
@@ -1256,6 +1276,58 @@ class DriftLocalDatabase implements LocalDatabase {
       await (_db.update(_db.answers)..where((a) => a.id.equals(id))).write(
         AnswersCompanion(state: Value(StepState.skipped.storageName)),
       );
+    }
+  }
+
+  /// Stores, in the transaction of the caller, the values [given] of the
+  /// run [runId] as [run] holds it, each with no number and no text, about
+  /// its cell: each must be named once, and the run must hold no value of
+  /// its step, its key and its cell; else an [ArgumentError] named
+  /// `emptyValues`, before any of them is written. The answer of its step
+  /// is created not answered when there is none; the position and the type
+  /// of its cell are copied as [saveValue] copies them.
+  Future<void> _recordEmptyValues(
+    int runId,
+    RunAtClosing run,
+    List<EmptyCellValue> given,
+  ) async {
+    final seen = <EmptyCellValue>{};
+    for (final e in given) {
+      _storable(e.stepKey, 'emptyValues');
+      _storable(e.valueKey, 'emptyValues');
+      if (!seen.add(e)) {
+        throw ArgumentError.value(e, 'emptyValues', 'a value named twice');
+      }
+      final held = run.values.any(
+        (v) =>
+            v.stepKey == e.stepKey &&
+            v.valueKey == e.valueKey &&
+            v.subject == CellSubject(e.cellId),
+      );
+      if (held) {
+        throw ArgumentError.value(
+          e,
+          'emptyValues',
+          'a value that the run holds already',
+        );
+      }
+    }
+    for (final e in given) {
+      final answerId = await _answerId(runId, e.stepKey);
+      final cell = await _cellNow(e.cellId);
+      await _db
+          .into(_db.answerValues)
+          .insert(
+            AnswerValuesCompanion.insert(
+              runId: runId,
+              answerId: answerId,
+              valueKey: e.valueKey,
+              cellId: Value(e.cellId),
+              cellPosition: Value(cell?.position),
+              cellTypeKey: Value(cell?.typeKey),
+              cellTechnology: Value(cell?.technology),
+            ),
+          );
     }
   }
 

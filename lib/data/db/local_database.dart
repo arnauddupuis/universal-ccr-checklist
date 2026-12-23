@@ -2492,10 +2492,25 @@ abstract interface class LocalDatabase {
   /// [completeRun]; an [ArgumentError]
   /// named `reason` for a reason that cannot be stored, before anything is
   /// written and before [warnings] is called.
+  ///
+  /// [emptyValues], when given, is called on the run as the transaction
+  /// reads it, before [warnings], with the cells of its unit installed at
+  /// its date and the cell types: each value it gives is stored with no
+  /// number and no text, about its cell (its answer created not answered
+  /// when the step has none, the position and the type of the cell copied
+  /// as for any value about a cell), and the run is read again, so that
+  /// [warnings] judges it with them (docs/step-7/rules.md, 2.8: the age of a
+  /// cell in an abort before any reading). An [ArgumentError] named
+  /// `emptyValues`, before any of them is written, for a value named twice,
+  /// a value that the run already holds (an empty value never writes over a
+  /// value), or a key that cannot be stored; what the database refuses (a
+  /// cell of another unit, a cell whose type has no kind) fails the abort
+  /// as any write does. In every such case nothing is written.
   Future<void> abortRun(
     int runId, {
     required String? reason,
     ClosingWarnings? warnings,
+    ClosingEmptyValues? emptyValues,
   });
 
   /// Cancels a run in progress: it is deleted with everything in it, in one
