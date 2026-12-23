@@ -412,8 +412,9 @@ abstract interface class UnitsRepository {
 
   /// The cell types that a new cell may take: those that the installed
   /// application ships, in the order of the cell types file, on every unit.
-  /// Present behaviour, not decided (question R9): every type is offered on
-  /// every model.
+  /// Every type is offered on every model (Arnaud's answer R9 (a), "a)
+  /// yes"); the screens warn of a solid state sensor on a model that does
+  /// not officially support them (`solidStateSensorWarns`, R9 (b)).
   Future<List<CellTypeChoice>> cellTypesOffered();
 
   /// Creates a unit of [modelId] named [name], with [cellCount] cells and

@@ -270,62 +270,55 @@ Future<void> _refused(
 
 void main() {
   group('the home screen', () {
-    test(
-      'every unit that is not archived, by identifier, with each position '
-      'from 1 to its number of cells and the cells installed there (no '
-      'removal date); removed cells are not judged; the default unit by '
-      'the rule of the layer; present behaviour, not decided (R10): a unit '
-      'whose cells are not entered has empty positions and no warning',
-      () async {
-        final fx = await _open(trialFiles());
-        final a = await fx.unit(name: 'Invented A');
-        final archived = await fx.unit(name: 'Invented B', cellCount: 4);
-        final empty = await fx.unit(name: 'Invented C');
-        final installed = await fx.cell(
-          a,
-          1,
-          installed: CalendarDate(2024, 1, 15),
-          manufactured: ManufactureDate.month(2024, 1),
-        );
-        final removed = await fx.cell(
-          a,
-          2,
-          installed: CalendarDate(2023, 1, 15),
-        );
-        await fx.database.setCellRemovalDate(removed, CalendarDate(2024, 2, 1));
-        await fx.cell(archived, 1, installed: CalendarDate(2024, 1, 15));
-        await fx.database.archiveUnit(archived, CalendarDate(2024, 6, 1));
+    test('every unit that is not archived, by identifier, with each position '
+        'from 1 to its number of cells and the cells installed there (no '
+        'removal date); removed cells are not judged; the default unit by '
+        'the rule of the layer; a unit whose cells are not entered has empty '
+        'positions and no warning of the repository (the critical warning of '
+        'Arnaud\'s answer R10 is drawn by the screens: '
+        'test/ui/units/cells_not_entered_test.dart)', () async {
+      final fx = await _open(trialFiles());
+      final a = await fx.unit(name: 'Invented A');
+      final archived = await fx.unit(name: 'Invented B', cellCount: 4);
+      final empty = await fx.unit(name: 'Invented C');
+      final installed = await fx.cell(
+        a,
+        1,
+        installed: CalendarDate(2024, 1, 15),
+        manufactured: ManufactureDate.month(2024, 1),
+      );
+      final removed = await fx.cell(a, 2, installed: CalendarDate(2023, 1, 15));
+      await fx.database.setCellRemovalDate(removed, CalendarDate(2024, 2, 1));
+      await fx.cell(archived, 1, installed: CalendarDate(2024, 1, 15));
+      await fx.database.archiveUnit(archived, CalendarDate(2024, 6, 1));
 
-        final home = await fx.units.unitsToday(_today);
-        expect(home.units.map((u) => u.unit.id), [a, empty]);
-        expect(home.units.map((u) => u.unit.name), [
-          'Invented A',
-          'Invented C',
-        ]);
-        expect(home.defaultUnitId, (await fx.database.defaultUnit())!.id);
-        expect(home.defaultUnitId, a);
-        final first = home.units.first;
-        expect(first.positions.map((p) => p.position), [1, 2]);
-        expect(first.positions[0].cells.map((c) => c.cell.id), [installed]);
-        expect(first.positions[1].cells, isEmpty);
-        expect(first.positions[0].cells.single.cell.installed, isTrue);
-        final none = home.units.last;
-        expect(none.positions.map((p) => p.position), [1, 2]);
-        expect(none.positions.every((p) => p.cells.isEmpty), isTrue);
+      final home = await fx.units.unitsToday(_today);
+      expect(home.units.map((u) => u.unit.id), [a, empty]);
+      expect(home.units.map((u) => u.unit.name), ['Invented A', 'Invented C']);
+      expect(home.defaultUnitId, (await fx.database.defaultUnit())!.id);
+      expect(home.defaultUnitId, a);
+      final first = home.units.first;
+      expect(first.positions.map((p) => p.position), [1, 2]);
+      expect(first.positions[0].cells.map((c) => c.cell.id), [installed]);
+      expect(first.positions[1].cells, isEmpty);
+      expect(first.positions[0].cells.single.cell.installed, isTrue);
+      final none = home.units.last;
+      expect(none.positions.map((p) => p.position), [1, 2]);
+      expect(none.positions.every((p) => p.cells.isEmpty), isTrue);
 
-        expect((await fx.units.currentUnits()).map((u) => u.id), [a, empty]);
-        expect((await fx.units.archivedUnits()).map((u) => u.id), [archived]);
-        expect(
-          (await fx.units.archivedUnits()).single.archivedOn,
-          CalendarDate(2024, 6, 1),
-        );
-        await fx.units.unarchiveUnit(archived);
-        expect(
-          (await fx.units.unitsToday(_today)).units.map((u) => u.unit.id),
-          [a, archived, empty],
-        );
-      },
-    );
+      expect((await fx.units.currentUnits()).map((u) => u.id), [a, empty]);
+      expect((await fx.units.archivedUnits()).map((u) => u.id), [archived]);
+      expect(
+        (await fx.units.archivedUnits()).single.archivedOn,
+        CalendarDate(2024, 6, 1),
+      );
+      await fx.units.unarchiveUnit(archived);
+      expect((await fx.units.unitsToday(_today)).units.map((u) => u.unit.id), [
+        a,
+        archived,
+        empty,
+      ]);
+    });
 
     test('the age of each installed cell is what the rules give for it: its '
         'own type key, the cell types file as it applies now, the date given '
@@ -687,7 +680,7 @@ void main() {
     });
 
     test(
-      'CELL-06, present behaviour, not decided (R9): every cell type '
+      'CELL-06, decided by Arnaud\'s answer R9 (a), "a) yes": every cell type '
       'that the installed application ships is offered for a cell, on '
       'every unit, with its name and its kind as the file gives them, and '
       'a cell of any of them is added to a unit of any model. This holds '
@@ -696,8 +689,9 @@ void main() {
       'CCR model on our list that officially supports solid state sensors '
       'is the Halcyon Symbios. Mixing them on a rEvo (2 solid state '
       'sensors and 3 galvanic) is an unsupported modification of the '
-      'rEvo." It proves the kinds as the file gives them, not the rest of '
-      'the sentence, whose meaning for the application waits for R9',
+      'rEvo." It proves the kinds as the file gives them; the warning of R9 '
+      '(b), "b) a warning", is proven in '
+      'test/ui/cells/solid_state_warning_test.dart',
       () async {
         final fx = await _open(trialFiles());
         final offered = await fx.units.cellTypesOffered();

@@ -25,7 +25,7 @@ final class CellFormData {
   final CellView? cell;
 
   /// The cell types offered (`UnitsRepository.cellTypesOffered`): every
-  /// type on every unit, present behaviour, not decided (question R9).
+  /// type on every unit (Arnaud's answer R9 (a): "a) yes").
   final List<CellTypeChoice> types;
 }
 

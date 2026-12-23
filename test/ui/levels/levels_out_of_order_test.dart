@@ -90,8 +90,12 @@ void main() {
   for (final scale in [1.0, 2.0]) {
     final size = '${(scale * 100).round()}% text size';
     group('at $size', () {
+      // A small phone, 360x640 dp (rule R8.13 of
+      // docs/step-5/research/uiux.md), with the text at [scale].
       Future<void> big(WidgetTester tester) async {
-        if (scale == 1.0) return;
+        tester.view.physicalSize = const Size(360, 640);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
         tester.platformDispatcher.textScaleFactorTestValue = scale;
         addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       }

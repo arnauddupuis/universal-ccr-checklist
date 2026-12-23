@@ -17,7 +17,7 @@ final class CellChangeData {
   final UnitDetail unit;
 
   /// The cell types offered to the new cell (every type on every unit,
-  /// present behaviour, not decided: question R9).
+  /// Arnaud's answer R9 (a): "a) yes").
   final List<CellTypeChoice> types;
 }
 

@@ -556,6 +556,30 @@ UnitDetail fixtureArchivedUnitDetail() {
   );
 }
 
+/// TEST FIXTURE: an invented installed cell of the invented solid state type
+/// of [fixtureCellTypes] (its second, `fixture.CT-solid`), installed on
+/// [installationDate].
+CellView fixtureSolidCell({
+  required int id,
+  required int unitId,
+  required int position,
+  CalendarDate? installationDate,
+}) {
+  final type = fixtureCellTypes()[1];
+  return CellView(
+    id: id,
+    unitId: unitId,
+    position: position,
+    cellTypeId: type.id,
+    typeKey: type.typeKey,
+    typeName: type.name,
+    kind: type.kind,
+    manufactureDate: null,
+    installationDate: installationDate,
+    removalDate: null,
+  );
+}
+
 /// TEST FIXTURE: the invented cell types offered to a cell: a galvanic one
 /// (the type of the invented cells of home_fixtures.dart, number 1), a
 /// solid state one, and one whose kind its sheet leaves open.

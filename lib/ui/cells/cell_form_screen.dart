@@ -13,6 +13,7 @@ import '../common/notice_box.dart';
 import '../common/reading_body.dart';
 import '../common/refusal_texts.dart';
 import '../common/screen_bar.dart';
+import '../../widgets/cell_age/unit_cell_notices.dart';
 import '../units/units_parts.dart';
 import 'cell_form_view_model.dart';
 import 'cell_parts.dart';
@@ -28,8 +29,10 @@ import 'cell_parts.dart';
 ///    cell does not move to another unit (REQUIREMENTS.md, line 133);
 /// 2. the cell type, each with its name and its kind (REQUIREMENTS.md,
 ///    line 138), none selected for a new cell (decision D44 (ab)); every
-///    type is offered on every unit, present behaviour, not decided
-///    (question R9);
+///    type is offered on every unit (Arnaud's answer R9 (a): "a) yes"), and
+///    a solid state sensor chosen on a model that does not officially
+///    support them shows a warning under the types ([SolidStateWarning];
+///    R9 (b): "b) a warning"), which blocks nothing;
 /// 3. the manufacture date, optional, a month with or without a day
 ///    (REQUIREMENTS.md, line 135);
 /// 4. the installation date, optional, empty for a new cell (decision D44
@@ -170,6 +173,14 @@ class _CellForm extends StatelessWidget {
     final current = cell == null
         ? null
         : data.types.where((t) => t.id == cell.cellTypeId).firstOrNull;
+    // The kind of the type chosen: the cell's own when its type is not
+    // changed here, or no longer offered.
+    final chosenKind = datesOnly
+        ? cell?.kind
+        : data.types.where((t) => t.id == model.typeId).firstOrNull?.kind ??
+              (cell != null && cell.cellTypeId == model.typeId
+                  ? cell.kind
+                  : null);
     return ListView(
       padding: const EdgeInsets.symmetric(vertical: 8),
       children: [
@@ -248,6 +259,9 @@ class _CellForm extends StatelessWidget {
                 ],
               ),
             ),
+          // Arnaud's answer R9.
+          if (solidStateSensorWarns(chosenKind, unit))
+            const SolidStateWarning(key: Key('cellFormSolidState')),
           CellManufactureField(
             key: const Key('cellMade'),
             heading: texts.cellManufactureLabel,

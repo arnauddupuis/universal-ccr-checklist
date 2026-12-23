@@ -366,6 +366,15 @@ void main() {
         );
         expect(onUnit, [
           expected[cell.id],
+          // Under the solid state sensor, after its age, the warning of a
+          // solid state sensor on a model that does not officially support
+          // them (Arnaud's answer R9; test/ui/cells/
+          // solid_state_warning_test.dart): no shipped model does.
+          if (cell == solidInstalled)
+            texts.warningLine(
+              texts.warningLevelWarning,
+              texts.cellSolidStateNotSupported,
+            ),
         ], reason: '$code, unit, ${cell.name}: $onUnit');
       }
 

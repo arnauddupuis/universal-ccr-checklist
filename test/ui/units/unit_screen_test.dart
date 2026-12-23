@@ -196,8 +196,9 @@ void main() {
       expect(notJudged.style, isNull);
     });
 
-    testWidgets('present behaviour, not decided (question R10): a position '
-        'with no cell is the neutral line of the home screen, with no '
+    testWidgets('follow-up FU3 is open: on a unit with some of its '
+        'positions entered, a position with no cell is the neutral line of '
+        'the home screen, with no '
         'warning and no colour, and "Enter the cell" opens the form of a '
         'new cell there', (tester) async {
       await _open(tester, _with([fixtureFullUnitDetail()]), 7);
