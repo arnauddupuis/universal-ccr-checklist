@@ -2047,12 +2047,12 @@
   },
   {
    "id": "CHK-10",
-   "text": "Before marking the checklist as complete, a big button forces the question \"Are you certain that you correctly checked everything (need I remind you that your life depends on it)?\"; when the user clicks it, the checklist is marked completed.",
+   "text": "Before marking the checklist as complete, a big button forces the question \"Are you certain that you correctly checked everything (need I remind you that your life depends on it)?\"; a first touch on it opens the final confirmation, a second touch marks the checklist as completed.",
    "quotes": [
-    "When the diver is done, before marking the checklist as complete, we need to have a big button that forces the question \"Are you certain that you correctly checked everything (need I remind you that your life depends on it)?\". When the user clicks it, we mark the checklist as completed."
+    "When the diver is done, before marking the checklist as complete, we need to have a big button that forces the question \"Are you certain that you correctly checked everything (need I remind you that your life depends on it)?\". A first touch on it opens the final confirmation; a second touch marks the checklist as completed."
    ],
-   "status": "reworded",
-   "note": "Reworded on 2026-12-05 (W6, point 3, from Q4 of the sheet of the application's texts): the grammar of the question and of the sentence after it was corrected (\"checked\", \"depends\", \"clicks\", \"as completed\"); the requirement says the same thing."
+   "status": "changed",
+   "note": "Reworded on 2026-12-05 (W6, point 3, from Q4 of the sheet of the application's texts): the grammar of the question and of the sentence after it was corrected (\"checked\", \"depends\", \"clicks\", \"as completed\"); the requirement says the same thing. Changed on 2026-12-23 (his yes to W8 of docs/step-7/questions-for-arnaud.md): \"When the user clicks it, we mark the checklist as completed.\" became \"A first touch on it opens the final confirmation; a second touch marks the checklist as completed.\""
   },
   {
    "id": "CHK-11",
@@ -2128,12 +2128,12 @@
   },
   {
    "id": "CHK-19",
-   "text": "A warning is displayed when the galvanic cells are nearing their end of life, on the home screen, during the checklist and as a notification (when it starts, its two levels and the three age limits it applies to: CHK-43 to CHK-46).",
+   "text": "A warning is displayed when the cells are nearing their end of life, on the home screen, during the checklist and as a notification (when it starts, its two levels and the three age limits it applies to: CHK-43 to CHK-46).",
    "quotes": [
-    "We need to display a warning when the galvanic cells are nearing their end of life. The warning is shown on the home screen, during the checklist and as a notification."
+    "We need to display a warning when the cells are nearing their end of life. The warning is shown on the home screen, during the checklist and as a notification."
    ],
-   "status": "corrected",
-   "note": "Corrected on 2026-12-05 after a row by row check: the row said less than the file does."
+   "status": "changed",
+   "note": "Corrected on 2026-12-05 after a row by row check: the row said less than the file does. Changed on 2026-12-23 (his words \"the cells are nearing their end of life\", W1 of docs/step-7/questions-for-arnaud.md): \"the galvanic cells are nearing their end of life\" became \"the cells are nearing their end of life\"."
   },
   {
    "id": "CHK-20",
@@ -2617,11 +2617,11 @@
    "id": "PRE-02",
    "text": "The O2ptima CM ships with all 3 of its lists: the assembly checklist and the \"Survival Checklist\" as checklists, the \"Preflight Checklist\" as a reminder.",
    "quotes": [
-    "The O2ptima CM has 3 checklists in `input_data`: the assembly checklist, the \"Survival Checklist\" and the \"Preflight Checklist\".",
+    "The O2ptima CM has 4 checklists in `input_data`: the assembly checklist, the \"Survival Checklist\" and the \"Preflight Checklist\".",
     "All 3 ship with the O2ptima CM: the assembly checklist and the \"Survival Checklist\" as checklists, and the \"Preflight Checklist\" shown as a reminder."
    ],
-   "status": "same",
-   "note": ""
+   "status": "reworded",
+   "note": "Reworded on 2026-12-23 (his answer to W2 of docs/step-7/questions-for-arnaud.md, \"change the 3 to 4...\"): the first sentence counts 4 checklists in `input_data` instead of 3 and still names three; what ships did not change (\"All 3 ship\")."
   },
   {
    "id": "PRE-03",
@@ -2697,12 +2697,12 @@
   },
   {
    "id": "PRE-07d",
-   "text": "The value validation of the rEvo variations is taken from the 2 rEvo documents of `input_data` (open: there are now three rEvo documents in `input_data`, see OPEN-07).",
+   "text": "The value validation of the rEvo variations is taken from the 3 rEvo documents of `input_data` (open: the sentence of PRE-08 still says \"the two documents\", see OPEN-07).",
    "quotes": [
-    "and the value validation, taken from the 2 rEvo documents of `input_data`."
+    "and the value validation, taken from the 3 rEvo documents of `input_data`."
    ],
-   "status": "corrected",
-   "note": "Corrected on 2026-12-05 after a row by row check: the row said less than the file does."
+   "status": "changed",
+   "note": "Corrected on 2026-12-05 after a row by row check: the row said less than the file does. Changed on 2026-12-23 (his answer to W4 of docs/step-7/questions-for-arnaud.md, \"The correct 2 and put 3 instead...\"): \"the 2 rEvo documents\" became \"the 3 rEvo documents\" on this line only; the line of PRE-08 (\"the two documents differ\") and the line of OPEN-07 wait for the rEvo sheet."
   },
   {
    "id": "PRE-08",
@@ -3129,6 +3129,15 @@
    "note": "New on 2026-12-07 (his yes to W9 (b) of docs/step-7/questions-for-arnaud.md; docs/step-7/chat-2026-12-07-sidewinder.md)."
   },
   {
+   "id": "PRE-46",
+   "text": "On the Sidewinder, the breathing hose positive and negative pressure test comes right after the mouthpiece and mushroom valve check.",
+   "quotes": [
+    "On the Sidewinder, the breathing hose positive and negative pressure test comes right after the mouthpiece and mushroom valve check."
+   ],
+   "status": "new",
+   "note": "New on 2026-12-23 (his yes to W12 of docs/step-7/questions-for-arnaud.md): right after PRE-44, on the same line."
+  },
+  {
    "id": "STAT-01",
    "text": "O2 cells millivolt evolution over time, per cell.",
    "quotes": [
@@ -3356,5 +3365,5 @@
    "reason": "It only introduces the list of the project steps, as on 2026-12-02."
   }
  ],
- "requirements_sha256": "bb2cdd39d6d96849f6eb26606cbd423fae1fd84e7bfe724e2bbaf6eb47553e68"
+ "requirements_sha256": "09d9645ef947ff41a776a01ea0a595d8e406da2922df2554c047c6b0b0e34547"
 }

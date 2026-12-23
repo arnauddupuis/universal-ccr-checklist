@@ -332,8 +332,7 @@ void main() {
 
   // Decision D100 (c): "end of life" only for a galvanic cell and its limit
   // from the installation date. REQUIREMENTS.md, line 145: "The date of
-  // installation drives the end of life"; line 179: "We need to display a
-  // warning when the galvanic cells are nearing their end of life."; line
+  // installation drives the end of life"; line
   // 147 calls the limit from the manufacture date "purely argumentative";
   // line 151 gives a solid state sensor "a 5 year limit".
   for (final (name, kind, installationText, manufactureText)

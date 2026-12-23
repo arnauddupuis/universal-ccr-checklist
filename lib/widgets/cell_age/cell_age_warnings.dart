@@ -197,8 +197,7 @@ class CellAgeWarnings extends StatelessWidget {
   /// cell that its cell type file says is GALVANIC ([kind]) and its limit
   /// counted from the INSTALLATION date (decision D100 (c), round K13).
   /// REQUIREMENTS.md, line 145: "The date of installation drives the end of
-  /// life"; line 179: "We need to display a warning when the galvanic cells
-  /// are nearing their end of life."; line 147 calls the limit from the
+  /// life"; line 147 calls the limit from the
   /// manufacture date "purely argumentative"; line 151 gives a solid state
   /// sensor "a 5 year limit" and says nothing of an end of life. Every other
   /// limit neared (from the manufacture date, of a solid state sensor, of a

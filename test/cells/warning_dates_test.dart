@@ -40,7 +40,7 @@ import '../rules/support/trial.dart';
 // ------------------------------------------------- the sentences quoted
 
 const endOfLife =
-    'L179: "We need to display a warning when the galvanic cells are nearing '
+    'L179: "We need to display a warning when the cells are nearing '
     'their end of life. The warning is shown on the home screen, during the '
     'checklist and as a notification."';
 const startsBefore =
@@ -334,7 +334,7 @@ void main() {
         'of the home screen (judgeCellAge, with the date of the day), from '
         'the function of a checklist (judgeRun, with the date of the run), '
         'and the day of its notification from ageLimitDates', () {
-      read(endOfLife, r'when the (?<who>galvanic) cells are nearing');
+      read(endOfLife, r'when the (?<who>cells) are nearing');
       final limit = plusMonths(
         cell.installationDate!,
         monthsOf(

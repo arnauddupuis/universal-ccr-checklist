@@ -247,8 +247,8 @@ abstract interface class RunsRepository {
 
   // ------------------------------------------------------------- closing
 
-  /// Completes the run (REQUIREMENTS.md, "Checklists": "When the user
-  /// clicks it, we mark the checklist as completed"), in one transaction:
+  /// Completes the run (REQUIREMENTS.md, "Checklists": "a second touch marks
+  /// the checklist as completed"), in one transaction:
   /// the optional steps left unanswered are recorded as skipped
   /// (REQUIREMENTS.md, "Failed and skipped steps"), the warnings judged and
   /// recorded, the fingerprint written.

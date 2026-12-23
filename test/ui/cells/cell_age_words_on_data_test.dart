@@ -10,8 +10,7 @@
 // from the installation date; the limit from the manufacture date and the
 // limit of a solid state sensor say "Nearing an age limit", the rest of the
 // sentence unchanged. The sources (REQUIREMENTS.md): line 145, "The date of
-// installation drives the end of life"; line 179, "We need to display a
-// warning when the galvanic cells are nearing their end of life."; line 147
+// installation drives the end of life"; line 147
 // calls the limit from the manufacture date "purely argumentative"; line 151
 // gives a solid state sensor "a 5 year limit" and says nothing of an end of
 // life. The run screen is given the kind of each cell by its view
@@ -57,7 +56,7 @@ import '../../startup/start_up_data_test.dart'
 /// CHK-19, CHK-45. REQUIREMENTS.md, line 179.
 const String _endOfLife =
     'CHK-19, REQUIREMENTS.md line 179: "We need to display a warning when '
-    'the galvanic cells are nearing their end of life. The warning is shown '
+    'the cells are nearing their end of life. The warning is shown '
     'on the home screen, during the checklist and as a notification." '
     'CHK-45, line 179: "It applies to the three age limits (installation, '
     'manufacture, solid state)." Decision D100 (c): line 145, "The date of '
