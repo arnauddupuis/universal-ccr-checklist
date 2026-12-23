@@ -98,23 +98,23 @@ Each of these holds one requirement that is not proven: CHK-32 (milestone M5: R2
 
 **U5. The colours.** The first themes are grey, with colour kept for the three warning levels (blue, orange, red). To be readable in sunlight the orange is dark, close to brown, in the light theme, and the reds are pale in the dark theme. The four themes are shown in [themes-preview.png](themes-preview.png): a sample screen in light, dark, light high contrast and dark high contrast (the texts in it are examples, not texts of the application). Is "grey, with colour only for warnings" the direction you want, and do these blues, oranges and reds read as blue, orange and red to you?
 
-- Arnaud: 
+- Arnaud: They'll do for now but ultimately I want to have themes that resemble Unabara's themes (park that for later). 
 
 **U6. Red for a wrong entry.** Android's usual colour for "this field is wrong" (a date that does not exist, for example) is red, which is also the colour of a critical warning. Should a wrong entry get another colour, so that red only ever means "critical warning"?
 
-- Arnaud:
+- Arnaud: it's ok for now (Critical warning has an icon on top of the color). We may revisit this at a later time.
 
 **U7. The back gesture on the disclaimer.** On the disclaimer, the back gesture leaves the application, as it does on the first screen of any Android application; the disclaimer shows again at the next start. Is that right, or should back do nothing there, so that the diver must accept or use the home button? One more case: if something opened a screen behind the disclaimer (a notification, later), back closes that hidden screen first, and nothing visible changes.
 
-- Arnaud:
+- Arnaud: it's alright. Leaving the app before accepting the disclaimer means that it wasn't accepted, so it should be shown again next time. Preventing the app to close is just adding pain in the user experience. We should not do that.
 
 **U9. A disclaimer whose text changes.** A tester ticked "Do not show anymore" on today's draft text. Later you validate another text. Must the new text be shown to that tester once again? Today it is: the application remembers which text was accepted.
 
-- Arnaud:
+- Arnaud: Yes, if the disclaimer changes it should be shown again.
 
 **U8. The texts of the first screens.** They are drafts, marked as such in the code, and they will come to you on the sheet of the application's texts with their French: the disclaimer (today only your sentence "The application does not replace the manufacturer's procedures or proper rebreather training."), "Do not show anymore", "Accept", and one new sentence shown if a part of a screen fails: "This part of the screen could not be shown." One point can be answered now: which word do divers use for "rebreather" in French, Spanish, German and Polish? The drafts use "recycleur" in French and keep "rebreather" in the three others.
 
-- Arnaud:
+- Arnaud: that's correct
 
 **U10. "When the application starts".** The disclaimer "is shown when the application starts". Today that means a fresh start. If the application was left in the background and comes back hours later, still alive, it is not shown again. Is that right?
 
@@ -123,17 +123,17 @@ Each of these holds one requirement that is not proven: CHK-32 (milestone M5: R2
 
 **U11. The copyright notice.** REQUIREMENTS.md says "The copyright owner is Arnaud Dupuis." Where must the notice appear (the "About" screen, a NOTICE file, both), with which year, and does every source file get the Apache header?
 
-- Arnaud:
+- Arnaud: both, starting 2026, yes for the Apache header
 
 ### The content sheets
 
 **F12. An "ok" in the chat.** When you write in the chat "R1 to R20 ok" about a content sheet, may the main session record it on those rows as your validation, with the date? Or does only an "ok" that you type in the file count?
 
-- Arnaud:
+- Arnaud: yes !
 
 **F6. The label of a field.** REQUIREMENTS.md says every field has "a label to identify it". Is the label a text that the diver reads, for example "Ext." beside a voltage or the name of a battery on a chart, which you then validate on the sheet? Or an internal name that the diver never sees?
 
-- Arnaud:
+- Arnaud: the label is internal (for us to idenitfy the field)
 
 **F2. A value exactly on a printed limit.** The forms print limits in several ways: "(>1.25V)", "(min 7.6V)", "Readings should be between 10 and 14 mV", "9.0 to 10.0 bar". REQUIREMENTS.md says, for the FX CCR tables only, that "a value exactly on the tolerance is inside it". Is there one rule for all printed limits (a value exactly on the printed number is inside the limit, no warning), or do you decide it row by row on each sheet? Example: the Sidewinder battery at exactly 1.25 V with "(>1.25V)".
 
@@ -145,43 +145,43 @@ Each of these holds one requirement that is not proven: CHK-32 (milestone M5: R2
 
 **F1. Sub-steps.** The FX CCR form prints lettered sub-steps under a step ("A. Change to .19 Setpoint" under step 3), and only the step has a tick box on paper. In the application, does each sub-step get its own tick, or do you tick only the step?
 
-- Arnaud:
+- Arnaud: let's follow the FX form and put a tick only on the step
 
 **F16. A printed blank with no rule.** A form prints a blank to fill, for example a cylinder pressure or a gas content, and no sentence of yours says whether it must be filled. Is writing the value required to complete the checklist, or optional? One rule for all such blanks, or row by row? (Decided already: sensor millivolts are required; a value beside a limit to confirm is optional.)
 
-- Arnaud:
+- Arnaud: 
 
 **F17. "Keep going" on a printed minimum.** A form prints a minimum, for example "for at least 5 minutes" or "(30 seconds min)". When the timer reaches it, may the diver let it run on? (Decided already: on a maximum, no.)
 
-- Arnaud:
+- Arnaud: 
 
 **F18. The marks of the paper forms.** The rEvo form marks some items with `**` and square brackets, the O2ptima form prints `***` around a line, the FX CCR prints bullets. Does the diver see these marks in the application, or only the text without them?
 
-- Arnaud:
+- Arnaud: only the text without the marks
 
 **F21. A printed state with no number.** Some forms print a state to check and no number: "the cylinder is full", "it maintains full pressure", "stable". Is such a step only words to confirm with the tick, with no warning? Or do you give a limit for some of them, sheet by sheet? (On the Sidewinder sheet this is Q34.)
 
-- Arnaud:
+- Arnaud: confirm with a tick
 
 **F22. Printed words that tell the diver to compute.** Some forms tell the diver to fill a column that the application computes itself: Protec "fill in column 1 and 2 of Linearity Worksheet" (column 2 is computed), FX CCR "Expected in O2 (divide measured air values by .21)". Are these words kept as printed, or changed so that they no longer ask the diver to compute?
 
-- Arnaud:
+- Arnaud: change so that they no longer ask the diver to compute
 
 **F23. Logos and page numbers.** The forms print a logo ("PROTEC DIVE CENTERS") and page numbers ("53", "54"). Are they left out of the application, on every unit? (On the Sidewinder sheet this is Q39.)
 
-- Arnaud:
+- Arnaud: yes: left out of the application on every unit
 
 **F24. "Dive Location" and "Dive Buddy".** REQUIREMENTS.md says that they "are optional fields that any checklist can have." Does every pre-configured checklist get both fields, also when its form prints neither? (On the Sidewinder sheet this is Q5.)
 
-- Arnaud:
+- Arnaud: yes (as optional fields)
 
 **F10. Our version of a checklist.** Proposed: a whole number (1, 2, 3…) that goes up by one each time a validated checklist changes, a corrected word included. Do you agree?
 
-- Arnaud:
+- Arnaud: agreed
 
 **F11. The general values.** REQUIREMENTS.md gives values that belong to no unit: "60 seconds for the negative check, as a maximum, and 3 minutes for the positive check", "after 6 hours by default", "1 month before the limit", "the 28 of that month". Proposed: they are listed in one part of the cell types sheet and you validate them there, line by line, like the rest. Do you agree?
 
-- Arnaud:
+- Arnaud: agreed
 
 **F20. The word that accepts a block.** On the sheet of the application's texts you wrote "validated" on TX3 and TX12. The script reads only `ok (2026-12-05)`, the word "ok" and a date, as your acceptance of a block. Where you write "validated" or "ok" on a block, may the main session write it as `ok` with the date of your line? Or do you type `ok (date)` yourself?
 
@@ -220,11 +220,11 @@ Each of these holds one requirement that is not proven: CHK-32 (milestone M5: R2
 
 **U14. The disclaimer when Android closes only the screen of the application.** Seen on the device on 2026-12-05 ([m0-device-run.md](m0-device-run.md), step 9b). Android can close the screen of the application and keep the application in memory; a developer setting, "Don't keep activities", makes it do so every time. Coming back, the application starts again from its first screen, and the disclaimer is shown again if "Do not show anymore" was not ticked. It is the same result as in U13, where you answered "a". Is that fine here too? Yes or no.
 
-- Arnaud:
+- Arnaud: yes
 
 **W8. Line 171 of REQUIREMENTS.md and the two touches.** Line 171 says of the big button: "When the user clicks it, we mark the checklist as completed." Your yes to Q24 of the sheet of the application's texts gives two touches: the first opens the final confirmation, the second completes. Proposed, in place of that sentence: `A first touch on it opens the final confirmation; a second touch marks the checklist as completed.` Yes, or your words?
 
-- Arnaud:
+- Arnaud: yes
 
 **W9. Your answers on the Sidewinder sheet and REQUIREMENTS.md.** Three of your answers of 2026-12-06 add to a sentence of REQUIREMENTS.md or differ from it. Before the file changes, these are the sentences proposed.
 
@@ -261,45 +261,45 @@ Yes to the two, or your words?
 
 Yes, or your words?
 
-- Arnaud:
+- Arnaud: yes
 
 ## Part 2: needed soon (milestones M2 and M3)
 
 **R2. Cells created for a past checklist.** Your Sidewinder has cells installed on 2026-10-01 in the application. You type a paper checklist dated 2026-03-15. The application creates cells for that date. Which installation date do they get: the date of the checklist, no date, or a date you type?
 
-- Arnaud:
+- Arnaud: The date in the application is a mistake (my unit was built by kiss in June 2025, my cells are in since then)
 
 **R3. Imperial and depths inside a text.** With the Imperial setting, a reminder says "a bubble check before 3 m". Is it shown in feet, or as printed?
 
-- Arnaud:
+- Arnaud: in feet
 
 **R4. The age of a cell in a past checklist.** A cell was installed on 2025-06-01. You type a paper checklist dated 2026-03-15: on that day the cell was 9 months old; today it is 18 months old. Does that checklist show an age warning?
 
-- Arnaud:
+- Arnaud: yes it does
 
 **R8. A checklist dated on the day a cell was changed.** The cell at position 1 of your unit was changed on 2026-03-15: one cell was taken out and another put in that day. You type a paper checklist dated 2026-03-15. Which cell do its millivolts at position 1 belong to?
 
-- Arnaud:
+- Arnaud: I'm not sure, I think it's the new one.
 
 **R9. A solid state sensor on a unit that is not a Symbios.** REQUIREMENTS.md says: "The only CCR model on our list that officially supports solid state sensors is the Halcyon Symbios. Mixing them on a rEvo (2 solid state sensors and 3 galvanic) is an unsupported modification of the rEvo." When you enter a cell of a unit, the application lists the cell types it knows. (a) On a unit of another model than the Symbios, is the solid state sensor offered at all? (b) If it is offered, does the application warn when one is entered, and at which level: info, warning or critical? Today the application offers every cell type on every unit and warns nothing.
 
-- Arnaud:
+- Arnaud: a) yes. b) a warning.
 
 **R10. A unit whose cells are not entered.** You create a unit and enter none of its cells, or two of its three. The home screen then has no age warning for the cells that are missing, and the unit looks like a unit whose cells are fine. (a) Does the application warn that cells of the unit are not entered? (b) If yes, at which level, and is it the same for a unit with only some of its positions entered? Today the application warns nothing; the screens show the positions with no cell as empty.
 
-- Arnaud:
+- Arnaud: a) yes. b) critical.
 
 **R11. The numbers a diver may type for a level.** The application lets you change the number of a level of a cell type: for example the critical level of a galvanic cell in air (shipped "below 9 mV"), the warning at 12 months from installation, or the 5 years of a solid state sensor. (a) Does the application refuse some numbers, or warn when they are typed: 0 mV, 0 months, 1000 months, 100 years? (b) May a diver set the levels of one reading out of order, for example a warning below 8 mV while the critical level is below 9 mV? (c) The age limits are counted in whole months or whole years, as on the sheet ("12 months", "18 months", "5 years"); four and a half years cannot be typed. Is that enough? Today the application refuses only what it cannot store or count: a minus sign, more digits than it can keep, and decimals for months or years.
 
-- Arnaud:
+- Arnaud: a) yes. b) no he may not. c) yes it's enough (the real tests are the millivolts and the speed at wich the increase during the positive check)
 
 **R5. "So it is decided case by case".** REQUIREMENTS.md, on durations that are a maximum, ends with "so it is decided case by case". Your answer of 2026-12-02 stopped before these words; they were added when it was recorded. Keep them, or strike them?
 
-- Arnaud:
+- Arnaud: keep them
 
 **R6. An empty mandatory value.** On the Sidewinder the millivolts in air are still empty. Can the diver tick the steps after them and fill the millivolts later? (The checklist cannot be completed without them: that part is decided.)
 
-- Arnaud:
+- Arnaud: yes
 
 **F7. The application's own texts.** The plan names five texts for you to validate line by line: the disclaimer, the warning on the linearity worksheet, the warning on re-used absorbent, the final question, the two closing lines. Do you also want to validate the others, such as the "draft" notice, the notice on translations not checked by a diver, the cell age warnings, the message for a missing manufacture date, and "Aborted / Do not dive"?
 
@@ -309,19 +309,19 @@ Yes, or your words?
 
 **F8. A test build before the cell types are validated.** The "draft" notice exists for a unit you have not validated. What must a test build show while the cell types sheet (the levels of 10, 9.5, 9 and 35 mV, the 75%) or the texts sheet is not validated yet?
 
-- Arnaud:
+- Arnaud: I don't understand the question.
 
 **F9. An undecided row in a test build.** On a draft unit, a row still has a question (a limit or a duration not decided). What does the test build show for that row: the step without that limit, or nothing until it is decided?
 
-- Arnaud:
+- Arnaud: the test without the limit
 
 **F14. The 75% and the 18 months.** (a) Is the 75% of the linearity one value for the whole application, or a level that each cell type carries and the user can edit? (b) Does the warning at 18 months from the manufacture date also apply to a solid state sensor?
 
-- Arnaud:
+- Arnaud: a) a level that each cell carries and can be edited by the ser. b) no (it shoud be 5 years to remain consistent)
 
 **F19. Decimals of computed values.** The linearity is shown with 2 decimals, cut. With how many decimals, cut or rounded, are the other values that the application computes shown, for example the "/ .21" column of the worksheet?
 
-- Arnaud:
+- Arnaud: same => 2 decimals cut
 
 **W1 to W4. Four sentences of REQUIREMENTS.md.** They are stale or unclear; [requirements-findings.md](requirements-findings.md), section 3, quotes each with the reason. They are your text: say for each whether you change it.
 
@@ -330,7 +330,7 @@ Yes, or your words?
 - W3: "A value outside the range printed by a checklist is a warning." You confirmed that printed upper limits apply; no sentence names the upper side.
 - W4: "the 2 rEvo documents" and "the two documents differ", while there are three. This one waits for the rEvo sheet.
 
-- Arnaud:
+- Arnaud: W1) "the cells are nearing their end of life". W2) change the 3 to 4... W3) I don't understand: outside the upper limit is still outside the range, is it not? W4) The correct 2 and put 3 instead...
 
 ### The rules that judge a run (milestone M3)
 
@@ -359,7 +359,7 @@ Raised by the rules of M3 on 2026-12-06. You answered J1, J2 and J4 in this file
 
 **R12. A solid state sensor on a Sidewinder, below the ranges of the KISS manual.** You answered on the Sidewinder sheet (Q31) that the ranges of the KISS manual are shown on the millivolt steps: 9 to 13 mV in air, 35 to 60 mV in oxygen. For a galvanic cell, below 9 mV in air and below 35 mV in oxygen are already red by your own levels. REQUIREMENTS.md says that your levels for galvanic cells "do not apply to a solid state sensor", and that "a millivolt range printed by the model's checklist or manual does". For a solid state sensor on a Sidewinder that reads below 9 mV in air, or below 35 mV in oxygen: which level? (Not sent: it goes with R9, whether a solid state sensor is offered on a unit other than the Symbios. Until it is answered the sheet writes the high ends of the ranges only.)
 
-- Arnaud:
+- Arnaud: warning
 
 ## Part 3: asked later, on a content sheet or at a gate
 
