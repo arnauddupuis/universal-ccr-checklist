@@ -27,6 +27,10 @@ const Duration _pastTheEnd = Duration(seconds: 2);
 /// TEST FIXTURE, INVENTED: how long after the end the diver stops.
 const Duration _stopPastTheEnd = Duration(seconds: 7);
 
+/// TEST FIXTURE, INVENTED: how long the application is left after the end
+/// of a timer (question R15: "the application is left for a long time").
+const Duration _longAbsence = Duration(hours: 3);
+
 /// One row of the table: what the screen does with the model's functions,
 /// and the time held it must record.
 class _Case {
@@ -209,6 +213,61 @@ void main() {
         ], later),
         isEmpty,
         reason: id,
+      );
+    }
+  });
+
+  // R15 of docs/step-7/questions-for-arnaud.md (line 27), his words of
+  // 2026-12-23 (line 29): "Yes it is". The question: "When a timer is left
+  // running, the application is left for a long time, and "keep going" is
+  // chosen on the way back, the whole time since the start is recorded as
+  // the time held. Is that the time a test was really held?" This test runs
+  // that one case whole; it claims nothing for any other.
+  test('R15, FIELD-45 $field45: a timer left running, the application left '
+      'for a long time (the end written while away), "keep going" chosen on '
+      'the way back: a stop, and the closing, record as the time held the '
+      'whole time since the start', () {
+    quoteOf(field45);
+    for (final MapEntry(key: id, value: timed) in offered.entries) {
+      final started = startTimer(timed, TimerRecord.none, t0)!;
+      // The application comes back long after the end.
+      final back = t0.add(timed.length + _longAbsence);
+      // The end, reached while away, is written as the duration exactly.
+      final written = settleTimer(timed, started, back)!;
+      expect(written.held, timed.length, reason: id);
+      expect(
+        timerPhase(timed, written, back),
+        const TimerReached(recorded: true, keepGoing: true),
+        reason: id,
+      );
+      // "Keep going" chosen on the way back.
+      final choice = chooseKeepGoing(timed, written, back);
+      expect(choice, isNotNull, reason: id);
+      final keptGoing = keptGoingFor(choice, written);
+      expect(keptGoing, isTrue, reason: id);
+      expect(
+        timerPhase(timed, written, back, keptGoing: keptGoing),
+        TimerKeepingGoing(back.difference(t0)),
+        reason: id,
+      );
+      // A stop a little later records the whole time since the start.
+      final stopAt = back.add(_stopPastTheEnd);
+      final whole = stopAt.difference(t0);
+      expect(whole, greaterThan(timed.length + _longAbsence), reason: id);
+      expect(
+        stopTimer(timed, written, stopAt, keptGoing: keptGoing)!.held,
+        whole,
+        reason: '$id: a stop',
+      );
+      // Not stopped: the closing at that instant records the same.
+      expect(
+        stepTimersAtClosing(
+          [StepTimer(stepKey: 'step', timer: timed, record: written)],
+          stopAt,
+          keptGoing: {'step': choice!},
+        ).single.record.held,
+        whole,
+        reason: '$id: the closing',
       );
     }
   });
