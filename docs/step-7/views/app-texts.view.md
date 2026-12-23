@@ -26,7 +26,7 @@ Generated from app-texts.md by tools/content/sheet.py view. A reading copy: the 
 | TX18 | "Abort / Do not dive" | **proposed wording**<br>ANSWER Q18 | one of the two buttons of the second confirmation of the control that aborts (Q18); by its words, the button that aborts | Q26 |  |
 | TX19 | "Back to the checklist" | **proposed wording**<br>ANSWER Q18 | one of the two buttons of the second confirmation of the control that aborts (Q18); by its words, the button that goes back to the checklist | Q26 |  |
 
-## Questions for Arnaud: still open (2)
+## Questions for Arnaud: still open (1)
 
 ### Q26 (about TX7, TX16, TX18, TX19)
 
@@ -34,14 +34,7 @@ To Q23 you answered that the button "Aborted / Do not dive" of the final confirm
 - REQ "A second confirmation is a must have, to avoid aborting by mistake, and a reason can be given (optional)."
 - Arnaud: 
 
-### Q27 (about TX1)
-
-On a device, Android was made to close only the screen of the application and to keep the application in memory. Coming back, the application starts again from its first screen and shows the disclaimer again if "Do not show anymore" was not ticked. Is that fine, as when Android has stopped the application (your answer "a" to U13)? This is question U14 of the general list.
-- REQ "It is not shown again when the application loses focus and comes back from the background, even hours later."
-- Waits for U14
-- Arnaud: 
-
-## Questions for Arnaud: answered (25)
+## Questions for Arnaud: answered (26)
 
 | Question | About | His answer |
 |---|---|---|
@@ -70,3 +63,4 @@ On a device, Android was made to close only the screen of the application and to
 | Q23 | TX7, TX14 | "it also open "Abort this checklist?" with its reason field." (chat, 2026-12-05) |
 | Q24 | TX4, TX7 | "Yes." (chat, 2026-12-05) |
 | Q25 | TX10, TX11 | "Yes" (chat, 2026-12-05) |
+| Q27 | TX1 | yes (his answer to U14 in the general list) |

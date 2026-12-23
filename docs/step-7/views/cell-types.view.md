@@ -53,18 +53,7 @@ Generated from cell-types.md by tools/content/sheet.py view. A reading copy: the
 | GR12 | level of the warning that a cell has no installation date | info |  |  |  |  |
 | GR13 | level of the warning when a solid state sensor reads 0 mV in air | critical |  |  |  |  |
 
-## Questions for Arnaud: still open (4)
-
-### Q1 (about LV9, WP4)
-
-Is the 75% of the linearity one value for the whole application, or a level that each cell type carries and the user can edit?
-- REQ "Linearity: below 75% is a critical warning."
-- REQ "the age limit and the 75% linearity limit always apply."
-- REQ "The rules live in the **cell type**."
-- REQ "They are a configuration option that the user can edit, with 3 limiting factors:"
-- REQ "**linearity health** (optional)."
-- Waits for F14
-- Arnaud: 
+## Questions for Arnaud: still open (3)
 
 ### Q2 (about CT2, LV8)
 
@@ -74,6 +63,7 @@ The 18 months from the manufacture date are written under "Galvanic cells". Does
 - REQ "It applies to the three age limits (installation, manufacture, solid state)."
 - REQ "the age limit and the 75% linearity limit always apply."
 - Waits for F14
+- Answered, and "? (Q2)" is still written in: LV8
 - Arnaud: 
 
 ### Q3 (about WP2)
@@ -82,6 +72,7 @@ REQUIREMENTS.md gives the decimals of the coefficient only. With how many decima
 - REQ "The coefficient is shown as a percentage with 2 decimals (more is useless)."
 - REQ "Divide that number by 0.21. This gives the theoretical value in O2. (Computed by the application.)"
 - Waits for F19
+- Answered, and "? (Q3)" is still written in: WP2
 - Arnaud: 
 
 ### Q4 (about GR7, CT2)
@@ -93,6 +84,8 @@ If a solid state sensor has no warning from its manufacture date (F14 b, Q2), is
 - REQ "the age limit and the 75% linearity limit always apply."
 - Arnaud: 
 
-## Questions for Arnaud: answered (0)
+## Questions for Arnaud: answered (1)
 
-None.
+| Question | About | His answer |
+|---|---|---|
+| Q1 | LV9, WP4 | a) a level that each cell carries and can be edited by the ser. b) no (it shoud be 5 years to remain consistent) (his answer to F14 in the general list) |
