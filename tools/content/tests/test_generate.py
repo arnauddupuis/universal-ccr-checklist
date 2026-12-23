@@ -445,6 +445,63 @@ class Placeholders(unittest.TestCase):
             self.assertEqual(list(f.json('app-texts.md')['texts'][1]['placeholders']), ['alpha', 'limit'])
 
 
+class InterfaceTexts(unittest.TestCase):
+    """The part "## Interface texts" of the application texts sheet and the Key lines (decision D115 (c) (1)): the
+    generator does not carry them, so that the file of the application texts is byte for byte the file of the sheet
+    without them. The fixture holds a plain text (TX5) and a plural (TX6) in that part, and a Key line on TX1."""
+
+    def without(self, text):
+        """The sheet without its part "## Interface texts" (its blocks listed as removed) and without Key lines: the
+        sheet as it was written before the part existed."""
+        start, end = text.index('\n## Interface texts\n'), text.index('\n## Questions for Arnaud\n')
+        text = text[:start] + text[end:]
+        text = once(text, '- Removed: TX4\n', '- Removed: TX4, TX5, TX6\n')
+        return re.sub(r'(?m)^- Key: .*\n', '', text)
+
+    def test_the_part_and_the_key_lines_are_not_carried(self):
+        with Folder() as f:
+            with_part = f.generate('app-texts.md')
+            self.assertEqual([t['id'] for t in json.loads(with_part)['texts']], ['app-texts.TX1', 'app-texts.TX2', 'app-texts.TX3'])
+            self.assertNotIn('commonTryAgain', with_part)
+            self.assertNotIn('applicationName', with_part)
+            f.edit('app-texts.md', self.without)
+            self.assertNotIn('## Interface texts', (f.path / 'app-texts.md').read_text(encoding='utf-8'))
+            self.assertEqual(f.generate('app-texts.md'), with_part)
+
+    def test_a_name_that_the_file_refuses_is_not_refused_in_the_part(self):
+        # The file of the application texts refuses a placeholder that is not small letters, digits and "_" (its
+        # decoder too): a text of the part is never written there, whatever its arguments.
+        with Folder() as f:
+            before = f.generate('app-texts.md')
+            f.replace('app-texts.md', '"{count, plural, =1{1 sample} other{{count} samples}}"',
+                      '"{sampleCount, plural, =1{1 sample} other{{sampleCount} samples}}"')
+            f.replace('app-texts.md', '- Placeholder {count}:', '- Placeholder {sampleCount}:')
+            self.assertEqual(f.generate('app-texts.md'), before)
+            # The same name in "## Texts" is refused, as before.
+            f.replace('app-texts.md', '"Sample text with {limit} inside"', '"Sample text with {sampleLimit} inside"')
+            f.replace('app-texts.md', '- Placeholder {limit}:', '- Placeholder {sampleLimit}:')
+            with self.assertRaises(gen.Refused) as e:
+                f.generate('app-texts.md')
+            self.assertIn('the placeholder {sampleLimit}', e.exception.message())
+
+    def test_the_real_sheet_carries_its_part_texts_only_and_no_key_line_changes_its_file(self):
+        p = ROOT / 'docs/content/app-texts.md'
+        s = sheet.Sheet(p, ROOT).check()
+        text = gen.generate(p, ROOT)
+        self.assertEqual([t['id'] for t in json.loads(text)['texts']], [f'app-texts.{b.ident}' for b in s.texts('txpart')])
+        self.assertFalse({f'app-texts.{b.ident}' for b in s.texts('itpart')} & {t['id'] for t in json.loads(text)['texts']})
+        # The real sheet without its Key lines in "## Texts" gives the same bytes: the file generated before they were
+        # written (decision D115 (c): "app-texts.json stays byte for byte").
+        keys = [b for b in s.texts('txpart') if b.one('Key')]
+        self.assertTrue(keys)
+        with tempfile.TemporaryDirectory() as d:
+            copy = pathlib.Path(d) / 'app-texts.md'
+            lines = p.read_text(encoding='utf-8').split('\n')
+            drop = {b.one('Key').n for b in keys}
+            copy.write_text('\n'.join(l for n, l in enumerate(lines, 1) if n not in drop), encoding='utf-8')
+            self.assertEqual(gen.generate(copy, ROOT), text)
+
+
 class RealSheets(unittest.TestCase):
     """The sheets of docs/content: what no answer of Arnaud changes."""
 
@@ -502,7 +559,8 @@ def open_questions(s, m):
     of a line that is not free text, and a Questions line."""
     out = set()
     for b in s.blocks:
-        if b.btype not in CARRIED_BLOCKS:
+        # A Text block of "## Interface texts" is not carried (decision D115 (c) (1)).
+        if b.btype not in CARRIED_BLOCKS or s.interface(b):
             continue
         for l in s.all_lines(b):
             if l.key in sheet.FREE or l.key in ('History', 'Printed'): continue

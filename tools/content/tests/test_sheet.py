@@ -541,6 +541,35 @@ CASES = [
                    ('- Limit V2: warning when above 7 bar\n', '- Limit V2: warning when above 7 ? (Q2)\n')], None, set()),
     # S1: the field of a value that the application fills stands under the sentence, never inside it (D47 (7)).
     ('D50', UNIT, [('with the extra {V1}"', 'with the extra {V13.1}"')], None, {(18, 'filled-by-application')}),
+    # ---- the part "## Interface texts" of the application texts sheet (decision D115 (c); docs/step-7/reviews/app-texts-1/map.md,
+    # sections 3 and 5). The fixture holds TX5, a plain text, and TX6, a plural, in that part; their Key lines name real keys of
+    # lib/l10n/app_en.arb, which the checker reads (their texts are invented: the checker does not compare them).
+    # (1): a block of the part without its Key; a key named twice; a key that app_en.arb does not have; a Key of no grammar.
+    ('D115', AT, [('- Key: commonTryAgain\n', '')], None, {(3, 'required')}),
+    ('D115', AT, [('- Key: ageMonths\n', '- Key: commonTryAgain\n')], None, {(6, 'key-twice')}),
+    ('D115', AT, [('- Key: applicationName\n', '- Key: ageMonths\n')], None, {(6, 'key-twice')}),
+    ('D115', AT, [('- Key: commonTryAgain\n', '- Key: sampleKeyInventedForTheTests\n')], None, {(9, 'key')}),
+    ('D115', AT, [('- Key: applicationName\n', '- Key: sampleKeyInventedForTheTests\n')], None, {(9, 'key')}),
+    ('D115', AT, [('- Key: commonTryAgain\n', '- Key: common try again\n')], None, {(4, 'grammar')}),
+    ('D115', AT, [('- Key: commonTryAgain\n- Text: "Sample interface text, invented for the tests"\n  - Origin: PROPOSED\n',
+                   '- Text: "Sample interface text, invented for the tests"\n  - Origin: PROPOSED\n- Key: commonTryAgain\n')], None, {(3, 'order')}),
+    ('D115', AT, [('- Key: commonTryAgain\n', '- Key: commonTryAgain\n- Key: commonTryAgain\n')], None, {(3, 'repeated')}),
+    # (3): a text of the part is an ICU message; its arguments are its placeholders, at any depth.
+    ('D115', AT, [('- Placeholder {count}: a sample number, invented for the tests\n', '')], None, {(3, 'placeholder-missing')}),
+    ('D115', AT, [('- Placeholder {count}: a sample number, invented for the tests\n',
+                   '- Placeholder {count}: a sample number, invented for the tests\n- Placeholder {samples}: invented for the tests\n')],
+     None, {(3, 'placeholder-extra')}),
+    ('D115', AT, [('other{{count} samples}}', 'other{{count} samples of {name}}}')], None, {(3, 'placeholder-missing')}),
+    ('D115', AT, [('other{{count} samples}}', 'other{{count} samples}')], None, {(4, 'message')}),
+    ('D115', AT, [('{count, plural, =1{1 sample} other{{count} samples}}', '{count, plural, =1{1 sample}}')], None, {(4, 'message')}),
+    ('D115', AT, [('{count, plural, =1{1 sample} other{{count} samples}}', '{count, number}')], None, {(4, 'message')}),
+    ('D115', AT, [('"Sample interface text, invented for the tests"', '"Sample interface text} invented for the tests"')], None, {(4, 'message')}),
+    # In "## Texts" nothing changes: a plural there is read brace by brace, as before (its file's decoder refuses it).
+    ('D115', AT, [('"Sample text with {limit} inside"', '"Sample text with {limit, plural, =1{one} other{many}} inside"')], None,
+     {(3, 'placeholder-missing'), (3, 'placeholder-extra')}),
+    # (1): a row or a worksheet definition never shows a text of "## Interface texts".
+    ('D115', UNIT, [('- Shows: TX2, TX1\n', '- Shows: TX2, TX6\n')], None, {(9, 'interface-text')}),
+    ('D115', CT, [('- Shows: TX1\n', '- Shows: TX5\n')], None, {(9, 'interface-text')}),
 ]
 RAW = {'raw-utf8': lambda b: b.replace(b'Sample Unit', b'Sample \xffUnit'), 'raw-bom': lambda b: b'\xef\xbb\xbf' + b,
        'raw-cr': lambda b: b.replace(b'- Format: 3\n', b'- Format: 3\r\n'), 'raw-lf': lambda b: b + b'\n'}
@@ -687,6 +716,63 @@ class TestDecisions(unittest.TestCase):
                       'warning when above 23 mV (exactly 23 mV: ? (Q13)) printed SAMPLE S1.2 "(sample bound 7)" → no limit',
                       '| Q14 | R23 (removed) | Sample answer fourteen, invented for the tests. |'):
             self.assertIn(words, view)
+
+    # D115 (c): the part "## Interface texts" of the application texts sheet
+    def test_D115_the_reading_copy_shows_both_parts_the_keys_and_each_form_of_a_plural(self):
+        with tempfile.TemporaryDirectory() as d:
+            out = pathlib.Path(d) / 'app-texts.view.md'
+            self.assertEqual(sheet.view(FIX / AT, out, root=ROOT), 0)
+            view = out.read_text(encoding='utf-8')
+        self.assertLess(view.index('\n## Texts\n'), view.index('\n## Interface texts\n'))
+        self.assertLess(view.index('\n## Interface texts\n'), view.index('\n## Questions for Arnaud: still open'))
+        texts = view[view.index('\n## Texts\n'):view.index('\n## Interface texts\n')]
+        interface = view[view.index('\n## Interface texts\n'):view.index('\n## Questions for Arnaud: still open')]
+        self.assertIn('| TX1 | applicationName | "CCR Checklist" |', texts)
+        self.assertIn('| TX2 |  | "Sample text with {limit} inside"<br>{limit}: a sample value', texts)
+        self.assertNotIn('TX5', texts)
+        self.assertIn('| TX5 | commonTryAgain | "Sample interface text, invented for the tests" |', interface)
+        self.assertIn('| TX6 | ageMonths | "{count, plural, =1{1 sample} other{{count} samples}}"<br>{count} =1: 1 sample'
+                      '<br>{count} other: {count} samples<br>{count}: a sample number, invented for the tests |', interface)
+        self.assertNotIn('TX2', interface)
+
+    def test_D115_the_reading_copy_says_that_the_part_is_empty(self):
+        with Copy() as c:
+            text = (c.path / AT).read_text(encoding='utf-8')
+            start, end = text.index('\n## Interface texts\n'), text.index('\n## Questions for Arnaud\n')
+            for name, sheet_text in (('empty', text[:start] + '\n## Interface texts\n' + text[end:]),
+                                     ('absent', text[:start] + text[end:])):
+                with self.subTest(name):
+                    sheet_text = sheet_text.replace('- Last numbers: TX6 Q1\n- Removed: TX4\n',
+                                                    '- Last numbers: TX6 Q1\n- Removed: TX4, TX5, TX6\n')
+                    (c.path / AT).write_text(sheet_text, encoding='utf-8')
+                    self.assertEqual(parts_of(c.check(AT)), set())
+                    out = c.path / 'out.view.md'
+                    self.assertEqual(sheet.view(c.path / AT, out, root=ROOT), 0)
+                    view = out.read_text(encoding='utf-8')
+                    self.assertIn('\n## Interface texts\n\nNone.\n', view)
+
+    def test_D115_the_arguments_of_a_message(self):
+        for text, names in (('Plain words', []), ("An apostrophe's words", []), ('{a} and {b} and {a}', ['a', 'b']),
+                            ('{count, plural, =1{1 sample} other{{count} samples}}', ['count']),
+                            ('{hours, plural, =1{1 h} other{{hours} h}} {minutes, plural, =1{1 m} other{{minutes} m}}',
+                             ['hours', 'minutes']),
+                            ('{n, plural, =0{none} =1{one of {name}} other{{n} of {name}}}', ['n', 'name']),
+                            ('{kind, select, a{{x}} other{y}}', ['kind', 'x']),
+                            ('{ count , plural , one {#} other {#}}', ['count'])):
+            with self.subTest(text):
+                self.assertEqual(sheet.icu_arguments(sheet.icu_message(text)), names)
+        for text in ('{', '}', 'a } b', '{count', '{count, plural, =1{one}}', '{count, plural, other{x} other{y}}',
+                     '{count, number}', '{count, plural, other{x}', '{1count}', '{count, plural, =1 one other{x}}'):
+            with self.subTest(text):
+                with self.assertRaises(sheet.NotAMessage):
+                    sheet.icu_message(text)
+
+    def test_D115_a_key_of_app_en_arb_is_not_checked_without_the_file(self):
+        with tempfile.TemporaryDirectory() as root, Copy() as c:
+            # Another root: REQUIREMENTS.md and lib/l10n/app_en.arb are not there.
+            s = sheet.Sheet(c.path / AT, root, QUESTIONS).check()
+            self.assertNotIn((9, 'key'), parts_of(s))
+            self.assertEqual(len([n for n in s.notes if n[0] == 'not checked' and n[1] == 9]), 3, s.notes)
 
     # K2: view
     def test_K_view_writes_a_reading_copy_and_reads_nothing_back(self):
