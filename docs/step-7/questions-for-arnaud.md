@@ -88,6 +88,14 @@ Your answers of 2026-12-23 are read one by one in [reviews/answers-2026-12-23/](
 
 - Arnaud:
 
+## Sentences for REQUIREMENTS.md from your answers of 2026-12-23 (W13 to W38)
+
+The five sentences you said yes to or worded are in REQUIREMENTS.md since 2026-12-23 (W8, W12, W1, W2, and line 210 for W4). Your other answers of that day are not in it yet: 26 sentences are proposed in [reviews/answers-2026-12-23/proposed-sentences.md](reviews/answers-2026-12-23/proposed-sentences.md), each with the line it concerns, where it goes, and your words. Each says only what your answer says, for the case the question asked. Eleven are marked optional there (REQUIREMENTS.md does not need them). Nothing waits for this: what your answers settle is built from your answers.
+
+One answer is enough: "all yes", or "all yes but W.. and W..", with your words for those.
+
+- Arnaud:
+
 ## Part 1: needed now (milestone M0 and the first content sheet)
 
 ### GitHub and tools

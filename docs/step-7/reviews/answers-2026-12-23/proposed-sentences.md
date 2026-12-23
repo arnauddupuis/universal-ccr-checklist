@@ -84,8 +84,8 @@ Eleven entries are marked optional: for them the map says that REQUIREMENTS.md d
 ## W22. The end of a timer: sound or vibration
 
 - Line 92: "- **End of a timer:** the application shows it, vibrates and plays a sound; this behaviour can be modified in the settings."
-- Where: in place of that first sentence of line 92. "End of a timer:" stays the bold title of the line.
-- Sentence: `End of a timer: the application shows it, vibrates and plays a sound. In the settings the diver can turn off either the sound or the vibration; both cannot be off at the same time (both can be on).`
+- Where: in place of the words after the bold title "**End of a timer:**" on line 92; the title stays as it is and is not written twice.
+- Sentence: `the application shows it, vibrates and plays a sound. In the settings the diver can turn off either the sound or the vibration; both cannot be off at the same time (both can be on).`
 - Your words, R17: "either the sound or the vibrations, both cannot be OFF at the same time (but they can be ON at the same time)."
 - Yes, or your words?
 
