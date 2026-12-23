@@ -1444,6 +1444,177 @@ void main() {
     });
   });
 
+  group('FIELD-44: at the join, a timer alert that no timer of the run may '
+      'still ring for is cancelled (round K18; the review of K17, "Should be '
+      'corrected" 3)', () {
+    // A Stop saved, the process killed before its cancel reached the phone:
+    // the alarm stays pending (and since K17 the start of a new process sets
+    // it again when it is more than ten seconds ahead). The join of the run
+    // screen (RunTimersJoin.settle) gives the slots it keeps (a timer
+    // running or past its end); cancelStale cancels the rest, for that run
+    // only.
+
+    /// A timer alert of [run] (or of no known run when null) under the key
+    /// of [slot]: TEST FIXTURE, INVENTED words, on the channel of the
+    /// fixture reminders.
+    NotificationContent timerAlertOf(int slot, int? run) => NotificationContent(
+      key: StartedTimerAlerts.keyOf(slot)!,
+      title: 'Fixture title $slot',
+      body: 'Fixture body $slot',
+      opens: '${StartedTimerAlerts.opensPrefix}${run ?? ''}',
+      channel: _reminder(1).channel,
+    );
+
+    test('FIELD-44 $_field44 A Stop saved, the process killed before its '
+        'cancel (a swipe, a force-stop), a new process whose start set the '
+        'alert again: its join cancels that alert and the summary of its '
+        'group, no alarm is left, and nothing rings at its old end', () async {
+      for (final forceStopped in [false, true]) {
+        final w = _Wired();
+        final key = StartedTimerAlerts.keyOf(3)!;
+        final alert = _alert(3, w.clock.now, const Duration(minutes: 3));
+        expect(await w.alerts.scheduleEnd(alert), TimerAlertScheduled.exact);
+        final phone = forceStopped
+            ? w.phone.forceStopped()
+            : w.phone.restarted();
+        final recorded = RecordingNotifications(phone);
+        final next = StartedTimerAlerts(
+          notifications: recorded,
+          touches: const Stream.empty(),
+          runInProgress: () async => _run,
+          log: RecordingLog(),
+          now: w.clock.call,
+        );
+        addTearDown(next.stop);
+        await next.refresh();
+        // The start set it again (more than ten seconds ahead: decision
+        // D111 (a)) and the new process took it as its own.
+        expect(
+          [for (final p in phone.setAgainAtStartPostings) p.key],
+          contains(key),
+          reason: '$forceStopped',
+        );
+        await next.cancelStale(runId: _run, keptSlots: const {});
+        expect(_phoneWrites(recorded.calls), ['cancel ${key.value}']);
+        expect(phone.scheduledExact, isEmpty);
+        expect(phone.summariesPending, isEmpty);
+        expect(phone.alarmsLost, isEmpty);
+        expect(phone.summaryAlarmsLost, isEmpty);
+        w.clock.now = alert.endsAt.add(const Duration(seconds: 1));
+        phone.fire();
+        expect(phone.shown, isEmpty);
+        expect(phone.summariesShown, isEmpty);
+      }
+    });
+
+    test('only the PENDING timer alerts of THAT run whose slot is not kept: '
+        'the kept slot, an alert of another run, an alert of no known run, '
+        'a timer alert in the shade (also when its key is pending again), a '
+        'cell reminder pending months ahead and a key that is not a timer '
+        'alert are untouched; the summaries stay while a child of their '
+        'group is pending or shown', () async {
+      final w = _Wired();
+      await w.phone.start();
+      final ahead = w.clock.now.add(const Duration(minutes: 3));
+      // This run: slot 3 stale, slot 4 kept, slot 7 pending AND in the shade,
+      // slot 8 in the shade only.
+      // (A show takes the key off the pending list: slot 7 is shown first,
+      // then pending again, as in the window between the post of an alarm
+      // and the removal of its entry by the plugin.)
+      await w.phone.show(timerAlertOf(7, _run));
+      await w.phone.show(timerAlertOf(8, _run));
+      for (final slot in [3, 4, 7]) {
+        await w.phone.scheduleExact(timerAlertOf(slot, _run), ahead);
+      }
+      // Another run, and no known run.
+      await w.phone.scheduleExact(timerAlertOf(5, 3), ahead);
+      await w.phone.scheduleExact(timerAlertOf(6, null), ahead);
+      // A cell reminder months ahead, and a key that is not a timer alert.
+      await w.phone.schedule(
+        ScheduledNotification(
+          content: _reminder(1),
+          day: CalendarDate(2030, 9, 1),
+          time: ClockTime(9, 0),
+        ),
+      );
+      final probe = NotificationContent(
+        key: NotificationKey(NotificationKey.othersMinimum + 4242),
+        title: 'Probe',
+        body: 'Probe',
+        opens: 'timer/$_run',
+        channel: _reminder(1).channel,
+      );
+      await w.phone.scheduleExact(probe, ahead);
+      final summaries = w.phone.summariesPending;
+      final shownSummaries = w.phone.summariesShown;
+      w.recorded.calls.clear();
+      await w.alerts.cancelStale(runId: _run, keptSlots: {4});
+      expect(_phoneWrites(w.recorded.calls), [
+        'cancel ${StartedTimerAlerts.keyOf(3)!.value}',
+      ]);
+      expect(
+        w.pendingKeys..sort(),
+        [
+          1,
+          probe.key.value,
+          for (final slot in [4, 5, 6, 7])
+            StartedTimerAlerts.keyOf(slot)!.value,
+        ]..sort(),
+      );
+      expect(w.shownKeys, [
+        for (final slot in [7, 8]) StartedTimerAlerts.keyOf(slot)!.value,
+      ]);
+      expect(w.phone.summariesPending, summaries);
+      expect(w.phone.summariesShown, shownSummaries);
+      expect(w.phone.summaryCancels, isEmpty);
+    });
+
+    test('an alert that THIS process asked for and has not cancelled since '
+        'is never cancelled (a timer started while the join ran on a view '
+        'read before the start); once cancelled by this process, a stale '
+        'entry under its key is', () async {
+      final w = _Wired();
+      final key = StartedTimerAlerts.keyOf(3)!;
+      final alert = _alert(3, w.clock.now, const Duration(minutes: 3));
+      expect(await w.alerts.scheduleEnd(alert), TimerAlertScheduled.exact);
+      final pending = w.phone.scheduledExact.single;
+      w.recorded.calls.clear();
+      await w.alerts.cancelStale(runId: _run, keptSlots: const {});
+      expect(_phoneWrites(w.recorded.calls), isEmpty);
+      expect(w.phone.scheduledExact.single, pending);
+      await w.alerts.cancel(3);
+      await w.phone.scheduleExact(pending.content, alert.endsAt);
+      w.recorded.calls.clear();
+      await w.alerts.cancelStale(runId: _run, keptSlots: const {});
+      expect(_phoneWrites(w.recorded.calls), ['cancel ${key.value}']);
+      expect(w.pendingKeys, isEmpty);
+    });
+
+    test('a phone that fails while it is read: logged once with a fixed '
+        'sentence, nothing cancelled, no throw', () async {
+      final w = _Wired();
+      final alerts = StartedTimerAlerts(
+        notifications: _PendingFails(w.phone),
+        touches: const Stream.empty(),
+        runInProgress: () async => _run,
+        log: w.log,
+        now: w.clock.call,
+      );
+      addTearDown(alerts.stop);
+      await w.phone.start();
+      await w.phone.scheduleExact(
+        timerAlertOf(3, _run),
+        w.clock.now.add(const Duration(minutes: 3)),
+      );
+      await alerts.cancelStale(runId: _run, keptSlots: const {});
+      expect(w.pendingKeys, [StartedTimerAlerts.keyOf(3)!.value]);
+      expect(
+        [for (final e in w.log.entries) e.message],
+        [StartedTimerAlerts.cancelFailed],
+      );
+    });
+  });
+
   group('show now (the end reached while the screen is in front)', () {
     test('with the permission the alert is in the shade at once, on the '
         'channel of the timer alerts, and takes the place of the alarm of '
@@ -2287,6 +2458,15 @@ final class _KeepsTheEntry extends RecordingNotifications {
     if (throws) throw StateError('fixture: the phone');
     return ShowOutcome.shown;
   }
+}
+
+/// The phone that fails to list what is pending: TEST FIXTURE.
+final class _PendingFails extends RecordingNotifications {
+  _PendingFails(super.inner);
+
+  @override
+  Future<List<PendingNotification>> pending() async =>
+      throw StateError('fixture: the phone');
 }
 
 /// The phone that fails to say what it permits: TEST FIXTURE.

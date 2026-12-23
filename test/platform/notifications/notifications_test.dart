@@ -506,6 +506,34 @@ void notificationsContract(String name, Phone Function() makePhone) {
       expect(await notifications.pending(), isEmpty);
     });
 
+    test('what the cancel at the join relies on (round K18): an alert that '
+        'has rung is in the shade and no longer pending (the receiver posts '
+        'it, then takes its entry out of the list: ScheduledNotification'
+        'Receiver.java and FlutterLocalNotificationsPlugin.java 23.0.4, '
+        'lines 258 to 274); the cancel of ANOTHER pending alert takes its '
+        'alarm off, nothing rings at its moment, and the alert that has rung '
+        'stays in the shade', () async {
+      phone.permitted = true;
+      phone.exactPermitted = true;
+      await notifications.start();
+      // TEST FIXTURES: two instants, 60 s and 180 s ahead.
+      final first = now.add(const Duration(seconds: 60));
+      final second = now.add(const Duration(seconds: 180));
+      await notifications.scheduleExact(fixtureContent(41), first);
+      await notifications.scheduleExact(fixtureContent(42), second);
+      now = first.add(const Duration(seconds: 1));
+      phone.fire();
+      expect(phone.shownKeys, [41]);
+      expect(pendingKeys(await notifications.pending()), [42]);
+      expect([for (final a in await notifications.active()) a.key.value], [41]);
+      await notifications.cancel(NotificationKey(42));
+      expect(await notifications.pending(), isEmpty);
+      expect(phone.pendingMoments.keys, isNot(contains(42)));
+      now = second.add(const Duration(seconds: 1));
+      phone.fire();
+      expect(phone.shownKeys, [41]);
+    });
+
     test('with exact alarms refused NOTHING is scheduled, never an inexact '
         'alarm instead, and a pending notification of the same key stays as '
         'it was', () async {
