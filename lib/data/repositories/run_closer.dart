@@ -5,12 +5,15 @@
 /// Pure Dart: no Flutter import.
 library;
 
+import '../../rules/cell_age.dart' show judgeCellAge;
 import '../../rules/completion.dart';
 import '../../rules/judge_run.dart';
 import '../../rules/judgement.dart';
 import '../../rules/run_input.dart';
+import '../../rules/limits.dart' show hardwareApplies;
 import '../db/local_database.dart' as db;
 import '../format/format_model.dart';
+import '../format/format_values.dart' show Known;
 import '../seeding/frozen_copies.dart';
 
 /// The reason given for an abort cannot be stored as it was typed (half of a
@@ -115,12 +118,29 @@ class RunCloser {
   /// an [AbortReasonRefusedException] when [reason] cannot be stored, a
   /// [db.ClosedRunException] for a run already closed, and what the
   /// database throws; in every such case nothing is written.
+  ///
+  /// A run aborted before any value about a cell is typed records the
+  /// warnings about the age of each cell that the row of the ages showed
+  /// (question R16 of docs/step-7/questions-for-arnaud.md, his words "Yes
+  /// it should carry it"; docs/step-7/rules.md, 2.8): [cellAgesAtAbort]
+  /// gives the values they point to, and [warningsAtAbort] keeps, about
+  /// those values, the warnings of the age alone. What one attempt chose
+  /// is never carried to another: an abort that fails writes nothing, and
+  /// the next one chooses again.
   Future<void> abort(int runId, {String? reason}) async {
+    var stored = const <AgeValueAtAbort>[];
+    List<AgeValueAtAbort> ages(
+      db.RunAtClosing run,
+      List<db.CellRow> cellsAtRunDate,
+      List<db.CellTypeRow> cellTypes,
+    ) => stored = cellAgesAtAbort(run, cellsAtRunDate, cellTypes);
     try {
       await _database.abortRun(
         runId,
         reason: reason,
-        warnings: (run) => warningsAtAbort(run, judge: judge),
+        emptyValues: ages,
+        warnings: (run) =>
+            warningsAtAbort(run, judge: judge, emptyValues: stored),
       );
     } on ArgumentError catch (e) {
       if (e.name == 'reason') throw AbortReasonRefusedException(runId);
@@ -184,18 +204,160 @@ List<db.NewWarning> warningsAtClosing(
 /// warning" (decision D36 (2) of the main session; docs/step-7/rules.md,
 /// 2.8). This function reads nothing: what the database itself fails on
 /// still fails the abort.
+///
+/// About a value of [emptyValues] (the values that the abort stored with no
+/// number for the age of a cell, [cellAgesAtAbort]), only the warnings about
+/// the age of the cell are kept ([ageCauses]): the question R16 asked about
+/// "that warning", the warning of the age of a cell that the screen showed,
+/// and nothing else that the same judgement gives (the warnings of a
+/// missing date wait for follow-up FU7 of
+/// docs/step-7/questions-for-arnaud.md).
 List<db.NewWarning> warningsAtAbort(
   db.RunAtClosing run, {
   RunJudge judge = judgeRun,
+  List<AgeValueAtAbort> emptyValues = const [],
 }) {
   try {
-    return warningsAtClosing(run, judge: judge);
+    final anchors = {
+      for (final v in run.values)
+        if (v.subject case db.CellSubject(:final cellId)
+            when emptyValues.contains((
+              stepKey: v.stepKey,
+              valueKey: v.valueKey,
+              cellId: cellId,
+            )))
+          v.id,
+    };
+    return [
+      for (final w in warningsAtClosing(run, judge: judge))
+        if (!anchors.contains(w.answerValueId) || ageCauses.contains(w.cause))
+          w,
+    ];
   } catch (_) {
     // Whatever the judgement threw, an Error of a bug included: the abort
     // goes on, and says that the run was not judged.
     return [notJudgedAtClosing(run.run.id)];
   }
 }
+
+/// A value that the abort of a run stores with no number, about the cell
+/// `cellId`, for the value `valueKey` of the step `stepKey`, so that the
+/// warnings about the age of that cell have a value to point to
+/// ([cellAgesAtAbort]). The same record type as the database layer takes.
+typedef AgeValueAtAbort = ({String stepKey, String valueKey, int cellId});
+
+/// The causes of the warnings about the age of a cell (docs/step-7/rules.md,
+/// R7, rules 3 to 5: a cell at or past an age level, and a cell in the time
+/// before an age level), by their stored names. The warnings of a missing
+/// installation or manufacture date (R7, rules 6 and 7) are other causes.
+final Set<String> ageCauses = {
+  WarningCause.cellAge.wire,
+  WarningCause.cellAgeNearing.wire,
+};
+
+/// The values to store, with no number, when [run] is aborted, so that the
+/// warnings about the age of its cells have a value to point to (question
+/// R16 of docs/step-7/questions-for-arnaud.md: "A checklist aborted before
+/// any reading is typed records no warning for the age of a cell, though
+/// the screen showed that warning at the first row of the readings. Should
+/// the record of such an abort carry it?"; his words: "Yes it should carry
+/// it"; docs/step-7/rules.md, 2.4.1 and 2.8).
+///
+/// Only when NO value of the run is about a cell: then no cell is judged
+/// (rules.md, R7: "For each cell that a value of the run is about"). An
+/// abort after some readings gives nothing here (follow-up FU7, not
+/// answered), nor does a completion (never called there).
+///
+/// The value is the first value of the list, in its order, whose type is
+/// the age of a cell (`cellAgeFromInstallation`, Sidewinder row R10), in a
+/// row and with a hardware that apply to the unit, as the screen shows it;
+/// one per position of the run that holds exactly one cell at the date of
+/// the run ([cellsAtRunDate]), the cell the screen judged there, whose type
+/// has a kind (the database takes a value about such a cell only), and
+/// ONLY when the screen showed a warning of its age there
+/// ([ageWarnedAtRunDate]: a warning of a cause of [ageCauses], judged as
+/// the screen judges it). A cell with no warning of its age, or with only
+/// the warning of a missing installation or manufacture date, gets no
+/// value: for it the abort stores what it stored before question R16 was
+/// answered (review of the round, "must" 1), and its type and position can
+/// still be corrected and the cell deleted (decisions D40 (f), D44 (ac),
+/// D45 (i)).
+/// Nothing when the run cannot be read from its own row, or when anything
+/// else fails: an abort is never stopped by the rules (decision D36 (2)).
+List<AgeValueAtAbort> cellAgesAtAbort(
+  db.RunAtClosing run,
+  List<db.CellRow> cellsAtRunDate,
+  List<db.CellTypeRow> cellTypes,
+) {
+  try {
+    if (run.values.any((v) => v.subject is db.CellSubject)) return const [];
+    final frozen = decodeFrozenRun(run.run);
+    final options = run.run.unitHardwareOptions;
+    final byId = rowsByIdOf(frozen.list);
+    final kinded = {
+      for (final t in cellTypes)
+        if (t.technology != null) t.id: t.typeKey,
+    };
+    for (final row in rowsOfList(frozen.list)) {
+      if (rowApplies(row, byId, options) == false) continue;
+      for (final value in row.values?.valueOrNull ?? const <RowValue>[]) {
+        if (value.type != const Known(ValueType.cellAgeFromInstallation) ||
+            hardwareApplies(value.hardware, options) == false) {
+          continue;
+        }
+        return [
+          for (var p = 1; p <= run.run.unitCellCount; p++)
+            if ([
+                  for (final c in cellsAtRunDate)
+                    if (c.position == p) c,
+                ]
+                case [final cell]
+                when kinded.containsKey(cell.cellTypeId) &&
+                    ageWarnedAtRunDate(
+                      cell,
+                      kinded[cell.cellTypeId]!,
+                      frozen.cellTypes,
+                      run.run,
+                    ))
+              (stepKey: row.id, valueKey: value.id, cellId: cell.id),
+        ];
+      }
+    }
+    return const [];
+  } catch (_) {
+    // Whatever failed, an Error of a bug included: the abort goes on, with
+    // no value stored for the age, and the judgement says the rest.
+    return const [];
+  }
+}
+
+/// Whether the run screen shows, at the row of the ages of the run [run],
+/// a warning of the age of [cell], of the type [typeKey]: its age judged
+/// as the screen judges it at that row (`_cellAgeEntry` of
+/// database_runs_repository.dart: `judgeCellAge` with the cell as it is
+/// recorded, its type, the frozen cell types [cellTypes] of the run, the
+/// date of the run and the hardware options of its unit) gives a warning
+/// of a cause of [ageCauses], at any level: the warning at a limit
+/// (`cellAge`) or the information of the time before it
+/// (`cellAgeNearing`). REQUIREMENTS.md, in the sentence of the cells
+/// nearing their end of life (its wording on `main` after W1), describes
+/// the two as one warning: "We need to display a warning when the cells
+/// are nearing their end of life. [...] an info (blue) during that month,
+/// then a warning (orange) at the limit." (counting the information is a
+/// decision of the main session, docs/step-7/rules.md, 2.8). The warnings
+/// of a missing installation or manufacture date are not the age.
+bool ageWarnedAtRunDate(
+  db.CellRow cell,
+  String typeKey,
+  CellTypesFile cellTypes,
+  db.RunRow run,
+) => judgeCellAge(
+  runCellOf(cell),
+  typeKey,
+  cellTypes,
+  run.date,
+  hardwareOptions: run.unitHardwareOptions,
+).warnings.any((w) => ageCauses.contains(w.cause.wire));
 
 /// The one warning of a run that could not be judged when it was aborted:
 /// level `warning` (a choice of decision D36 (2): a row of the record must

@@ -26,6 +26,36 @@ import 'local_database.dart';
 /// lib/rules/completion.dart).
 typedef ClosingSkips = List<String> Function(RunAtClosing run);
 
+/// A value with no number and no text, about the cell `cellId`, for the
+/// value `valueKey` of the step `stepKey`, that the abort of a run stores
+/// before it judges the run (`emptyValues` of the method of [LocalDatabase]
+/// that aborts a run): the value that a warning about the age of that cell
+/// points to, when no value of the run is about a cell
+/// (docs/step-7/rules.md, 2.8; question R16 of
+/// docs/step-7/questions-for-arnaud.md). It is stored as every value about a
+/// cell is, with the position and the type of its cell copied, and enters
+/// the hash of the run as any value does: no column, no schema version and
+/// no version of the canonical form is added for it.
+///
+/// A record, with the value equality of records: a caller outside
+/// lib/data/db writes the same record type and never imports this file
+/// (test/data/immutability_test.dart).
+typedef EmptyCellValue = ({String stepKey, String valueKey, int cellId});
+
+/// The empty values to store when a run is aborted, given what it holds as
+/// the transaction that aborts it reads it, before anything of the abort is
+/// written: the run ([RunAtClosing]), the cells of its unit installed at the
+/// date of the run as [LocalDatabase.cellsInstalledAt] gives them, and the
+/// cell types of the database. Synchronous: it runs inside that transaction.
+/// What it throws stops the abort, and nothing of it is kept: the
+/// application gives a function that throws nothing (`RunCloser`: an abort
+/// is never stopped by the rules).
+typedef ClosingEmptyValues = List<EmptyCellValue> Function(
+  RunAtClosing run,
+  List<CellRow> cellsAtRunDate,
+  List<CellTypeRow> cellTypes,
+);
+
 /// What a run holds now, read in one read transaction
 /// ([LocalDatabase.runSnapshot]): what the closing reads ([atClosing]: the
 /// run with its frozen copies, its answers, its values with the cells they
