@@ -396,8 +396,8 @@ final class StartedTimerAlerts
         : const Locale('en');
   }
 
-  /// The channel of the alerts of the choice in force at the last alert
-  /// built (the sound and the vibration before any), named in [_language]:
+  /// The channel of the alerts of the choice in force now ([_choiceNow]:
+  /// the sound and the vibration until it is known), named in [_language]:
   /// high importance, and the alarm usage, so that the sound follows the
   /// volume of the alarms (decision D61 (h): fixed before the first install
   /// on a phone, since Android keeps them once the channel exists).
