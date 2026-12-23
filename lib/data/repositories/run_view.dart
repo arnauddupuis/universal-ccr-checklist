@@ -1306,14 +1306,15 @@ final class RunWorksheetTyped extends RunWorksheetCell {
 ///   the question it waits for (from `EntryNotShown`); the screen draws a
 ///   dash and one line that says why.
 ///
-/// **The SECOND column of the linearity worksheet**, whose display the cell
-/// types sheet has not decided (question Q3; decision D61 (i)): once the
-/// reading it is computed from is typed, the repository gives a
-/// computation not done, which waits for the question
-/// (`ComputationNotDone` with `WaitsFor` the question Q3), drawn as a dash
-/// and ONE line under the table that its display is not decided; while
-/// that reading is missing, it gives a computation that waits for a reading
+/// **The SECOND column of the linearity worksheet**, which the cell types
+/// sheet shows with 2 decimals, cut (Arnaud's answer F19; it ended decision
+/// D61 (i)): once the reading it is computed from is typed, the repository
+/// gives the number as shown ([ShownNumber]); while that reading is
+/// missing, it gives a computation that waits for a reading
 /// ([ComputationMissing]), drawn as nothing, like every computed cell.
+/// A column whose display a sheet has not decided gives a computation not
+/// done that waits for the question (`ComputationNotDone` with `WaitsFor`),
+/// drawn as a dash and ONE line under the table.
 /// A reading with a number counts as typed; a reading that is missing or
 /// half typed (a `RunEntryTyping`, which has no number) counts as missing.
 /// The repository passes the reason of the worksheet table as it is and

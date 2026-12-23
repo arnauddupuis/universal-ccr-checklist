@@ -23,6 +23,7 @@ import 'package:universal_ccr_checklist/ui/common/notice_box.dart';
 import 'package:universal_ccr_checklist/ui/run/parts/worksheet_part.dart';
 import 'package:universal_ccr_checklist/ui/run/run_row_parts.dart';
 
+import '../../../rules/support/shipped.dart' show ShippedParts;
 import '../../../support/fake_runs_repository.dart';
 import '../../../support/units_fixtures.dart' show readLabels;
 import 'support/parts_fixtures.dart';
@@ -235,6 +236,14 @@ void main() {
     testWidgets('LIN-07, "$lin07": the linearity as the view gives it, cut '
         'at 2 decimals, with its percent sign and the decimal mark of the '
         "phone's region", (tester) async {
+      // The table, in both regions: since answer F19 the column "/ .21"
+      // shows its values, and in French the table no longer fits the
+      // default window of a test, so it would be drawn cell by cell, where
+      // a value under the heading "%" is drawn without its unit (decision
+      // D76 (c)). TEST FIXTURE: a window wide enough for the table.
+      tester.view.physicalSize = const Size(1200, 600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       final sheet = shipped.sheetView(_r42, _w1, readings: _readings);
       for (final (phone, mark) in [
         (const Locale('en', 'US'), '.'),
@@ -302,31 +311,68 @@ void main() {
       expect(field.lastFor(_c1, 2).slot.entry, isA<RunEntryTyping>());
     });
 
-    testWidgets('the second column, whose display is not decided: a dash '
-        'once its reading is typed, empty before, and ONE line under the '
-        'table, which names no question (decisions D61 (i), D64 (a), D73 '
-        '(e))', (tester) async {
+    // How the second column is shown: Arnaud's answer F19 of
+    // docs/step-7/questions-for-arnaud.md (line 372), "same => 2 decimals
+    // cut", to "The linearity is shown with 2 decimals, cut. With how many
+    // decimals, cut or rounded, are the other values that the application
+    // computes shown, for example the "/ .21" column of the worksheet?" (line
+    // 370). It ends the dash and the line of decision D61 (i).
+    testWidgets('the second column, shown as the linearity is (answer F19: '
+        '"same => 2 decimals cut"): its value once its reading is typed, 2 '
+        'decimals, cut and not rounded, with its unit; empty before; no dash '
+        'and no line under the table', (tester) async {
       final none = shipped.sheetView(_r11, _w1);
       await show(tester, _r11, none);
       expect(find.text(en.worksheetDash), findsNothing);
+      for (var p = 1; p <= cells; p++) {
+        expect(find.byKey(Key('worksheetEmpty:$p:$_c2')), findsOneWidget);
+      }
       // Only the two texts of the worksheet: no line on the second column.
       expect(find.byType(NoticeBox), findsNWidgets(2));
 
       final sheet = shipped.sheetView(_r11, _w1, readings: _readings);
       await show(tester, _r11, sheet);
+      final divisor = ShippedParts(shipped.cellTypes)
+          .theoretical
+          .body
+          .formula!
+          .valueOrNull!
+          .divisorNumber!;
+      // The 2 of his words "2 decimals cut".
+      const f19Decimals = 2;
+      final step = ExactDecimal.fromScaledInt(1, f19Decimals);
       final i = sheet.columns.indexWhere((c) => c.columnId == _c2);
-      final why =
-          ((sheet.lines.first.cells[i] as RunWorksheetComputed).computation
-                  as ComputationNotDone)
-              .why;
+      var roundingWouldDiffer = false;
       for (var p = 1; p <= cells; p++) {
-        expect(find.byKey(Key('worksheetDash:$p:$_c2')), findsOneWidget);
+        final value =
+            ((sheet.lines[p - 1].cells[i] as RunWorksheetComputed).computation
+                    as ShownNumber)
+                .value;
+        final air = _readings[p]![_c1]!;
+        expect(value.scale, f19Decimals, reason: '$p');
+        // Cut: the value shown is not above the exact value (the reading in
+        // air divided by the divisor of the shipped file), and less than one
+        // step of the last decimal below it.
+        expect(value * divisor <= air, isTrue, reason: '$p');
+        expect(air < (value + step) * divisor, isTrue, reason: '$p');
+        // A rounding would give one step more where the exact value is at
+        // least half a step above the value shown.
+        if ((value + value + step) * divisor <= air + air) {
+          roundingWouldDiffer = true;
+        }
+        expect(
+          tester.widget<Text>(find.byKey(Key('worksheetShown:$p:$_c2'))).data,
+          en.worksheetValueMillivolts(shownOf(sheet, p, _c2, '.')),
+          reason: '$p',
+        );
       }
-      expect(find.text(en.worksheetColumnNotDecided('/ .21')), findsOneWidget);
-      // The column waits for a question, which the diver does not read.
-      expect(why.question, isNotNull);
-      expect(find.textContaining(why.question!), findsNothing);
-      expect(find.text(en.worksheetDash), findsNWidgets(cells));
+      expect(
+        roundingWouldDiffer,
+        isTrue,
+        reason: 'the fixtures hold a reading that tells a cut from a rounding',
+      );
+      expect(find.text(en.worksheetColumnNotDecided('/ .21')), findsNothing);
+      expect(find.text(en.worksheetDash), findsNothing);
     });
 
     testWidgets('a reading in air of 0: the linearity of its line cannot be '

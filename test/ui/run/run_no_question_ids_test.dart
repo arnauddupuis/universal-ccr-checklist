@@ -2,14 +2,15 @@
 // shipped Sidewinder list (decision D73 (e)): a device showed the diver
 // "Column / .21: how it is shown is not decided yet (question
 // cell-types.Q3)." under each worksheet, a note for the developers
-// (docs/step-7/trip-device-pictures.md, "WHAT LOOKS WRONG", point 7). The
-// line now says that this version of the application does not show the
-// values of that column yet; each of its cells keeps its dash (decision D61
-// (i)).
+// (docs/step-7/trip-device-pictures.md, "WHAT LOOKS WRONG", point 7). Since
+// Arnaud's answer F19 (docs/step-7/questions-for-arnaud.md, line 372: "same
+// => 2 decimals cut") that column shows its values, and the line that said
+// this version of the application does not show them (decision D61 (i)) is
+// no longer drawn.
 //
 // On the REAL shipped Sidewinder list as the real runs repository gives it
 // (test/ui/run/real_sidewinder_reads.dart), in each of its states (nothing
-// typed; the readings typed, which bring the dashes and the line), with the
+// typed; the readings typed, which bring the values of the column), with the
 // real routes and the parts of M6, on a phone of 412 x 915 dp, in the five
 // languages. TEST FIXTURES, INVENTED: what real_sidewinder_reads.dart names
 // as invented.
@@ -61,13 +62,11 @@ void main() {
         expect(find.byType(WorksheetPart), findsWidgets);
         final texts = _drawnTexts(tester);
         expect(texts, isNotEmpty);
-        // With readings typed, the second column shows its dashes and the
-        // line under the worksheet that says it is not shown yet.
-        if (state == RealRunState.running) {
-          final line = lookupAppLocalizations(locale)
-              .worksheetColumnNotDecided('/ .21');
-          expect(texts.where((t) => t == line), isNotEmpty, reason: line);
-        }
+        // With readings typed, the second column shows its values (answer
+        // F19), and no line under the worksheet says it is not shown yet.
+        final line = lookupAppLocalizations(locale)
+            .worksheetColumnNotDecided('/ .21');
+        expect(texts.where((t) => t == line), isEmpty, reason: line);
         for (final text in texts) {
           expect(text, isNot(contains('cell-types.')));
           expect(text, isNot(contains('(question')));

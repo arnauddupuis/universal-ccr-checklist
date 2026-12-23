@@ -1068,7 +1068,7 @@ void main() {
       'a second computation: a column the diver types holds its slot, a '
       'computed column what the table shows, nothing while a reading is '
       'missing or half typed, the reason of the table when it is not done '
-      '(the second column: decisions D61 (i), D64 (a))', () async {
+      '(the second column shown: answer F19)', () async {
     final fx = await RunsFixture.open();
     final id = await fx.start();
     var view = await fx.view(id);
@@ -1151,9 +1151,13 @@ void main() {
     }
     final atR42 = sheetOf(view, r42, w1);
     expect(cellOf(atR42, c2, 1), isA<RunWorksheetComputed>());
+    // The second column is shown once its reading is typed: how, Arnaud's
+    // answer F19 (docs/step-7/questions-for-arnaud.md, line 372), "same =>
+    // 2 decimals cut", is proven by test/rules/shipped_levels_test.dart
+    // (LIN-03) and test/ui/run/parts/worksheet_part_test.dart.
     expect(
       (cellOf(atR42, c2, 1) as RunWorksheetComputed).computation,
-      isA<ComputationNotDone>(),
+      isA<ShownNumber>(),
       reason: 'the second column, once its reading is typed',
     );
     expect(
