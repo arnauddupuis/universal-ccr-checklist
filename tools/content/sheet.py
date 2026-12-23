@@ -20,7 +20,9 @@ Where the files are looked for:
   - from the repository root (the current directory): REQUIREMENTS.md, docs/step-5/plan.md,
     docs/step-3/evidence/claims.json, docs/step-7/questions-for-arnaud.md, and the paths of the
     "Transcription" and "File" lines;
-  - in the folder of the sheet: cell-types.md, app-texts.md and VALIDATIONS.md.
+  - in the folder of the sheet: cell-types.md, app-texts.md and VALIDATIONS.md;
+  - from the repository root too: lib/l10n/app_en.arb, the English texts of the application, whose keys the "Key"
+    lines of app-texts.md name (decision D115 (c)).
 
 When check 1 or check 2 fails, the lines cannot be read as a sheet and no later check runs.
 
@@ -36,6 +38,10 @@ CLAIMS_FILE = 'docs/step-3/evidence/claims.json'
 QUESTIONS_FILE = 'docs/step-7/questions-for-arnaud.md'
 VALIDATIONS = 'VALIDATIONS.md'
 NOT_SHEETS = ('FORMAT.md', VALIDATIONS)
+# The English texts of the application (lib/l10n, the template of "flutter gen-l10n"): a "Key" line of a Text block
+# names one of its keys (FORMAT.md, "The application texts sheet"; decision D115 (c)).
+ARB_FILE = 'lib/l10n/app_en.arb'
+ARB_KEY = r'[a-z][A-Za-z0-9_]*'
 REQ_MIN = 15          # FORMAT.md, "Origins": a REQ origin quotes at least a whole clause
 GENERAL = 'GENERAL'   # ANSWER GENERAL F2: a question of docs/step-7/questions-for-arnaud.md
 
@@ -111,6 +117,79 @@ PLACEHOLDER = re.compile(r'\{([^{}]*)\}')
 # What a placeholder of the Text of a row holds (check 18); generate.py reads it through these names.
 PLACEHOLDER_FORM = re.compile(r'(?P<ident>V\d+|C\d+)(?:\.(?P<cell>\d+))?')
 QM_ANY = re.compile(r'\? \(Q(\d+)\)')
+
+
+# ------------------------------------------------------------------ a text of the part "## Interface texts"
+# A text of that part is written as the ARB file writes it: an ICU message (FORMAT.md, "The application texts
+# sheet"; decision D115 (c) (3)). The reader below knows what "flutter gen-l10n" reads in lib/l10n, whose l10n.yaml
+# does not set use-escaping, so that an apostrophe is a plain character: plain text; an argument "{name}"; and an
+# argument "{name, plural, ...}", "{name, select, ...}" or "{name, selectordinal, ...}" whose forms are
+# "<selector>{<message>}", "other" among them. A placeholder of such a text is an argument of the message,
+# whatever the depth at which it stands.
+class NotAMessage(Exception):
+    pass
+
+
+ICU_NAME = r'[A-Za-z_][A-Za-z0-9_]*'
+_ICU_ARG = re.compile(r'\{\s*(' + ICU_NAME + r')\s*([},])')
+_ICU_KIND = re.compile(r'\s*(plural|selectordinal|select)\s*,')
+_ICU_FORM = re.compile(r'\s*(=\d+|' + ICU_NAME + r')\s*\{')
+
+
+def icu_message(text):
+    """The parts of an ICU message, or NotAMessage. A part is a string of plain text, ('arg', name) for "{name}", or
+    ('choice', name, kind, [(selector, raw text of the form, parts of the form)]) for a plural or a select."""
+    parts, i = _icu_parts(text, 0)
+    if i != len(text): raise NotAMessage(f'a "}}" without its "{{" at character {i + 1}')
+    return parts
+
+
+def _icu_parts(s, i):
+    parts, start = [], i
+    while i < len(s):
+        c = s[i]
+        if c == '}': break
+        if c != '{': i += 1; continue
+        if i > start: parts.append(s[start:i])
+        m = _ICU_ARG.match(s, i)
+        if not m: raise NotAMessage(f'a "{{" at character {i + 1} that opens no argument')
+        name = m.group(1)
+        if m.group(2) == '}':
+            parts.append(('arg', name)); i = start = m.end(); continue
+        k = _ICU_KIND.match(s, m.end())
+        if not k: raise NotAMessage(f'the argument {{{name}, ...}} is not a plural nor a select')
+        j, forms = k.end(), []
+        while True:
+            while j < len(s) and s[j].isspace(): j += 1
+            if j < len(s) and s[j] == '}': break
+            f = _ICU_FORM.match(s, j)
+            if not f: raise NotAMessage(f'the argument {{{name}, {k.group(1)}, ...}} has a form that is not "<selector>{{...}}"')
+            sub, e = _icu_parts(s, f.end())
+            if e >= len(s): raise NotAMessage(f'a form of {{{name}, {k.group(1)}, ...}} is not closed')
+            forms.append((f.group(1), s[f.end():e], sub))
+            j = e + 1
+        sels = [x[0] for x in forms]
+        if 'other' not in sels or len(set(sels)) != len(sels):
+            raise NotAMessage(f'the argument {{{name}, {k.group(1)}, ...}} has no form "other", or a form twice')
+        parts.append(('choice', name, k.group(1), forms))
+        i = start = j + 1
+    if i > start: parts.append(s[start:i])
+    return parts, i
+
+
+def icu_arguments(parts):
+    """The names of the arguments of a message read by icu_message, each once, in the order of the text."""
+    out = []
+    for p in parts:
+        if isinstance(p, str): continue
+        if p[1] not in out: out.append(p[1])
+        if p[0] == 'choice':
+            for _, _, sub in p[3]:
+                for x in icu_arguments(sub):
+                    if x not in out: out.append(x)
+    return out
+
+
 ELLIPSIS = ('…', '...')
 VERSIONS = r'(?:L\d+=\d+(?: L\d+=\d+)*|sheet=\d+)'
 VLINE = re.compile(r'- (\S+\.md), (' + DATE + r'), (sha256:[0-9a-f]{64}), (' + VERSIONS + r'), "(.*)"')
@@ -135,13 +214,16 @@ HEADINGS = {
                    (r'### Part (WP\d+)', 'part', 'wd'), (r'## General rules', 'grpart', None),
                    (r'### General rule (GR\d+)', 'grule', 'grpart'), (r'## Questions for Arnaud', 'qpart', None),
                    (r'### (Q\d+)', 'question', 'qpart'), (r'## Validation', 'validation', None)],
+    # Two parts of Text blocks (decision D115 (c) (1)): "## Texts", which the generator carries into the file of the
+    # application texts, and "## Interface texts", the texts of lib/l10n, which it does not carry.
     'application texts': [(r'# Content sheet: (.+)', 'head', None), (r'## Texts', 'txpart', None),
-                          (r'### Text (TX\d+)', 'text', 'txpart'), (r'## Questions for Arnaud', 'qpart', None),
+                          (r'## Interface texts', 'itpart', None),
+                          (r'### Text (TX\d+)', 'text', 'txpart itpart'), (r'## Questions for Arnaud', 'qpart', None),
                           (r'### (Q\d+)', 'question', 'qpart'), (r'## Validation', 'validation', None)],
 }
 PART_ORDER = {'unit': r'head sources model (worksheet )*(list )+npart qpart (validation )?',
               'cell types': r'head ctpart lvpart (wd )*grpart qpart (validation )?',
-              'application texts': r'head txpart qpart (validation )?'}
+              'application texts': r'head txpart (itpart )?qpart (validation )?'}
 BLOCK_CODE = {'list': 'L', 'section': 'S', 'row': 'R', 'question': 'Q', 'option': 'O', 'battery': 'B',
               'worksheet': 'W', 'column': 'C', 'quote': 'M', 'nblock': 'N', 'celltype': 'CT', 'level': 'LV',
               'wd': 'WD', 'part': 'WP', 'grule': 'GR', 'text': 'TX'}
@@ -189,7 +271,7 @@ T = {
     'part': [('Filled', 0, 'yes', 0), ('Content', 1, 'text', 0), ('Holds', 2, 'no', 0), ('Formula', 3, 'yes', 0),
              ('Shown', 4, 'yes', 0), ('Limit', 5, 'limit', 1)],
     'grule': [('What', 0, 'no', 0), ('Value', 1, 'yes', 0), ('Kind', 2, 'yes', 0), ('Default for', 3, 'no', 0)],
-    'text': [('Text', 0, 'text', 0), ('Shown', 1, 'no', 0), ('Placeholder', 2, 'no', 1)],
+    'text': [('Key', 0, 'no', 0), ('Text', 1, 'text', 0), ('Shown', 2, 'no', 0), ('Placeholder', 3, 'no', 1)],
 }
 for _b in WITH_ARNAUD:
     if _b != 'question':
@@ -266,16 +348,20 @@ PARTS = {
     (4, 'tolerance-units'): 'a tolerance whose two units differ', (4, 'level-unit'): 'a unit not of the quantity',
     (4, 'level-linearity'): 'a linearity level that does not cite its part, or a part cited by another level',
     (4, 'last-numbers'): 'Last numbers without the codes of the sheet in their order',
+    (4, 'message'): 'a text of the part Interface texts that is not an ICU message',
     (5, 'sheet'): 'Sheet not the kind of the file', (5, 'format'): 'Format not 3',
     (5, 'version'): 'Version in a unit sheet, or missing in a sheet without lists',
     (6, 'block'): 'an identifier heads two blocks', (6, 'value'): 'an identifier heads two Value lines',
     (6, 'source-key'): 'two Source blocks have one key', (6, 'key-form'): 'a source key that is not three capital letters or more, or GENERAL',
+    (6, 'key-twice'): 'a key of app_en.arb named by the Key lines of two Text blocks',
     (7, 'used-and-removed'): 'a number used and removed', (7, 'not-every-number'): 'not every number from 1 to the last one',
     (7, 'option-used-and-removed'): 'an option letter used and removed', (7, 'option-letters'): 'not every letter from a to the last one',
     (8, 'battery'): 'a battery that does not exist', (8, 'value'): 'the value of a Label, Option or Limit does not exist',
     (8, 'from'): 'From names no Source block', (8, 'cell-type'): 'a cell type that does not exist',
     (8, 'formula'): 'an identifier of a Formula that does not exist', (8, 'level-part'): 'a level cites no part with a Limit',
     (9, 'missing'): 'an identifier of another sheet that does not exist there',
+    (9, 'key'): 'a Key that lib/l10n/app_en.arb does not have',
+    (9, 'interface-text'): 'a Shows that names a text of the part Interface texts',
     (10, 'transcription-missing'): 'no Transcription line, and no Address with SHA-256',
     (10, 'transcription-file'): 'the file of Transcription does not exist', (10, 'file'): 'the file of File does not exist',
     (10, 'file-and-address'): 'File with Address or SHA-256', (10, 'no-file'): 'neither File nor Address with SHA-256',
@@ -693,7 +779,7 @@ class Sheet:
                         p = None
                         if par:
                             p = next((parents[x] for x in ('section', 'list', 'worksheet', 'model', 'sources', 'npart',
-                                                           'qpart', 'ctpart', 'lvpart', 'wd', 'grpart', 'txpart')
+                                                           'qpart', 'ctpart', 'lvpart', 'wd', 'grpart', 'txpart', 'itpart')
                                       if x in par.split() and x in parents), None)
                         cur = Block(bt, ident, n, raw, p)
                         if p: p.children.append(cur)
@@ -764,6 +850,33 @@ class Sheet:
         h = self.head
         v = h.val('Removed') if h else None
         return set() if v in (None, 'none') else set(v.split(', '))
+
+    # -------------------------------------------------- the two parts of Text blocks (decision D115 (c))
+    @staticmethod
+    def interface(b):
+        """Whether a block is a Text block of the part "## Interface texts", which the generator does not carry."""
+        return b.btype == 'text' and b.parent is not None and b.parent.btype == 'itpart'
+
+    def texts(self, part):
+        """The Text blocks of one part, in the order of the sheet: part is 'txpart' ("## Texts", the texts that
+        tools/content/generate.py carries into the file) or 'itpart' ("## Interface texts", not carried)."""
+        return [b for b in self.by_type.get('text', []) if b.parent is not None and b.parent.btype == part]
+
+    def message(self, b):
+        """The parts of the ICU message of a Text block of "## Interface texts" (icu_message), or None when its Text
+        is not quoted. Raises NotAMessage."""
+        t = unquote(b.val('Text'))
+        return None if t is None else icu_message(t)
+
+    def arb(self):
+        """The keys of lib/l10n/app_en.arb (the keys that do not start with "@"), or None when the file does not
+        exist or is not a JSON object."""
+        if 'arb' not in self._cache:
+            raw = self.rfile(ARB_FILE)
+            try: data = json.loads(raw) if raw is not None else None
+            except ValueError: data = None
+            self._cache['arb'] = {k for k in data if not k.startswith('@')} if isinstance(data, dict) else None
+        return self._cache['arb']
 
     def cell_part(self, ident):
         """The Part block WP<n> of the sibling cell-types.md: None when the sheet is cell-types.md, when the sibling
@@ -1034,7 +1147,16 @@ class Sheet:
             self.fail(3, 'rule-printed-table', (b.get('Rule') + b.get('Printed limit'))[0].n, b,
                       '"Rule" and "Printed limit" are only allowed with "printed table"')
         if b.btype == 'text':
-            names = PLACEHOLDER.findall(unquote(b.val('Text')) or '')
+            if self.interface(b):
+                # A text of the application in lib/l10n: its Key is required (decision D115 (c) (1)), and its
+                # placeholders are the arguments of its ICU message (D115 (c) (3)). A text that is not a message
+                # is check 4 (message), and its placeholders are then not read.
+                if 'Key' not in counts: self.fail(3, 'required', b.n, b, 'required key "Key" is missing in the part "## Interface texts"')
+                try: parts = self.message(b)
+                except NotAMessage: return
+                names = icu_arguments(parts or [])
+            else:
+                names = PLACEHOLDER.findall(unquote(b.val('Text')) or '')
             have = [l.ident for l in b.get('Placeholder')]
             for x in names:
                 if '{' + x + '}' not in have: self.fail(3, 'placeholder-missing', b.n, b, f'no "Placeholder {{{x}}}" line')
@@ -1077,7 +1199,7 @@ class Sheet:
             ('level', 'Cell type'): q(r'CT\d+|all'),
             ('level', 'Quantity'): '|'.join(QUANTITY_UNITS), ('level', 'Limit'): q(LIMIT + r'|WP\d+'),
             ('grule', 'Value'): GRULE_VALUE, ('grule', 'Kind'): q('minimum|maximum'),
-            ('grule', 'Default for'): 'negative check|positive check', ('text', 'Text'): qt,
+            ('grule', 'Default for'): 'negative check|positive check', ('text', 'Text'): qt, ('text', 'Key'): ARB_KEY,
         }
         for part_bt in ('part', 'column'):
             ident = r'WP\d+' if part_bt == 'part' else r'C\d+'
@@ -1133,6 +1255,10 @@ class Sheet:
                     elif s.key == 'Hardware' and not re.fullmatch(q(HARDWARE), s.value):
                         self.fail(4, 'hardware-sub', s.n, b, f'"Hardware" does not have its grammar: {s.value}')
                     self._quotes_and_qm(b, s)
+        # A text of "## Interface texts" is an ICU message, as the ARB file writes it (decision D115 (c) (3)).
+        for b in self.texts('itpart'):
+            try: self.message(b)
+            except NotAMessage as e: self.fail(4, 'message', b.one('Text').n, b, f'the text is not an ICU message: {e}')
         h = self.head
         if h and h.one('Last numbers') and re.fullmatch(r'(?:[A-Z]+\d+)(?: [A-Z]+\d+)*', h.val('Last numbers')):
             codes = [re.fullmatch(r'([A-Z]+)\d+', t).group(1) for t in h.val('Last numbers').split(' ')]
@@ -1202,6 +1328,14 @@ class Sheet:
             keys[b.ident] = b
             if not re.fullmatch(r'[A-Z]{3,}', b.ident) or b.ident == GENERAL:
                 self.fail(6, 'key-form', b.n, b, f'source key {b.ident} is not three capital letters or more, or is {GENERAL}')
+        # A key of lib/l10n/app_en.arb is named by one Text block at most, in both parts (decision D115 (c) (2)).
+        named = {}
+        for b in self.by_type.get('text', []):
+            l = b.one('Key')
+            if l is None: continue
+            if l.value in named:
+                self.fail(6, 'key-twice', l.n, b, f'the key {l.value} is already named by {named[l.value].ident}')
+            else: named[l.value] = b
 
     def check_7(self):
         h = self.head
@@ -1290,6 +1424,19 @@ class Sheet:
             s = self.sibling(other)
             if s is None: self.note(9, l.n, b, f'{other} does not exist yet: {ident}')
             elif ident not in s.ids: self.fail(9, 'missing', l.n, b, f'{ident} does not exist in {other}')
+            elif self.interface(s.ids[ident]):
+                # The generator does not carry the part "## Interface texts" (decision D115 (c) (1)): a text that a
+                # row or a worksheet shows is a text of "## Texts".
+                self.fail(9, 'interface-text', l.n, b, f'{ident} is a text of the part "## Interface texts" of {other}, '
+                                                       'which the file of the application texts does not hold')
+        # A Key names a key of lib/l10n/app_en.arb (decision D115 (c)), read from the repository root.
+        keys = [(b, b.one('Key')) for b in self.by_type.get('text', []) if b.one('Key') is not None]
+        if keys:
+            arb = self.arb()
+            for b, l in keys:
+                if not re.fullmatch(ARB_KEY, l.value): continue   # check 4
+                if arb is None: self.note(9, l.n, b, f'{ARB_FILE} cannot be read: {l.value}')
+                elif l.value not in arb: self.fail(9, 'key', l.n, b, f'{ARB_FILE} has no key {l.value}')
 
     # ================================================== Sources and texts
     def check_10(self):
@@ -2481,16 +2628,33 @@ def view(path, out_path, root='.'):
                          f'| {cell(b.val("Default for") or "")} | {qs(b)} | {cell(arn(b))} |')
         lines.append('')
     else:
-        lines += ['## Texts', '', '| Id | Text | Where the words come from | Shown | Questions | Arnaud |', '|---|---|---|---|---|---|']
-        for b in s.by_type.get('text', []):
-            t = b.val('Text') + ''.join(f'<br>{{{p.ident[1:-1]}}}: {p.value}' for p in b.get('Placeholder'))
-            # Arnaud must see which words are his and which are a proposal: every origin of the text.
-            origins = [x.value for l in b.get('Text') for x in l.subs if x.key == 'Origin']
-            proposed = any(o == 'PROPOSED' for o in origins)
-            rest = [o for o in origins if o != 'PROPOSED']
-            where = ('**proposed wording**' if proposed else 'given words') + ''.join(f'<br>{o}' for o in rest)
-            lines.append(f'| {b.ident} | {cell(t)} | {cell(where)} | {cell(b.val("Shown"))} | {qs(b)} | {cell(arn(b))} |')
-        lines.append('')
+        def forms(b):
+            """Each form of a plural or a select of a text of "## Interface texts" on a line of its own, as the text
+            writes it (decision D115 (c) (3)): "{count} =1: 1 month"."""
+            try: parts = s.message(b) if s.interface(b) else None
+            except NotAMessage: parts = None
+            return ''.join(f'<br>{{{p[1]}}} {sel}: {raw}' for p in parts or [] if not isinstance(p, str) and p[0] == 'choice'
+                           for sel, raw, _ in p[3])
+
+        # Two parts (decision D115 (c) (1)): the texts that the file of the application texts carries, then the
+        # texts of the application in lib/l10n, each with the key that it names.
+        for part, title in (('txpart', '## Texts'), ('itpart', '## Interface texts')):
+            blocks = s.texts(part)
+            lines += [title, '']
+            if not blocks:
+                lines += ['None.', '']
+                continue
+            lines += ['| Id | Key | Text | Where the words come from | Shown | Questions | Arnaud |', '|---|---|---|---|---|---|---|']
+            for b in blocks:
+                t = b.val('Text') + forms(b) + ''.join(f'<br>{{{p.ident[1:-1]}}}: {p.value}' for p in b.get('Placeholder'))
+                # Arnaud must see which words are his and which are a proposal: every origin of the text.
+                origins = [x.value for l in b.get('Text') for x in l.subs if x.key == 'Origin']
+                proposed = any(o == 'PROPOSED' for o in origins)
+                rest = [o for o in origins if o != 'PROPOSED']
+                where = ('**proposed wording**' if proposed else 'given words') + ''.join(f'<br>{o}' for o in rest)
+                lines.append(f'| {b.ident} | {cell(b.val("Key") or "")} | {cell(t)} | {cell(where)} | {cell(b.val("Shown"))} '
+                             f'| {qs(b)} | {cell(arn(b))} |')
+            lines.append('')
     # The questions that are still open first, whole; then the answered ones, one table line each.
     # Still open: no answer of his (FORMAT.md, "The Arnaud: line and History:"), or a "? (Qn)" with its
     # number is left in a block of the sheet. The markers are read as seal reads them, his lines included,
