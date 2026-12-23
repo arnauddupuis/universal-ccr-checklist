@@ -105,6 +105,9 @@ void main() {
         SettingKey.language: 'appearance.language',
         SettingKey.translationNoticeDismissed: 'notice.translationDismissed',
         SettingKey.runLastChangedRow: 'run.lastChangedRow',
+        // Decision D117 (b): the end of a timer, the delay of the offer.
+        SettingKey.timerEnd: 'timer.end',
+        SettingKey.redoOfferDelay: 'run.redoOfferDelay',
       },
     );
   });

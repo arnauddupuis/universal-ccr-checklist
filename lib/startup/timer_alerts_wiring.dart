@@ -5,8 +5,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' show AppLifecycleListener;
 
 import '../core/log/app_log.dart';
+import '../data/settings/timer_end_choice.dart';
 import '../l10n/app_localizations.dart';
 import '../navigation/route_arguments.dart';
+import '../platform/notifications/notification_groups.dart'
+    show NotificationGroup;
 import '../platform/notifications/notifications.dart';
 import '../ui/common/timer_alerts.dart';
 import '../ui/run/run_join.dart' show StaleTimerAlerts;
@@ -87,12 +90,31 @@ import '../ui/run/run_join.dart' show StaleTimerAlerts;
 ///   [followTheForeground], again each time the application comes back to
 ///   the front (the diver may have changed a permission in the settings of
 ///   the phone), at each [refresh], and by each schedule.
+/// - **The choice of the diver** (decision D117 (b); REQUIREMENTS.md, line
+///   92: "this behaviour can be modified in the settings"; Arnaud's answer to
+///   R17). An alert is posted on the channel of the [TimerEndChoice] in
+///   force WHEN IT IS SET ([channelIdOf]: `timer-end` for the sound and the
+///   vibration, as before; one channel that sounds and does not vibrate, one
+///   that vibrates and does not sound), since Android fixes the sound and
+///   the vibration of a channel when it creates it. The three channels share
+///   one group, the group of `timer-end`. When the diver changes the choice
+///   ([followTimerEndChoice]), every alert that THIS process set and still
+///   holds is set again, under its key and at its moment, on the channel of
+///   the new choice, with no cancel: the plugin replaces the entry and the
+///   alarm of a key, so it rings once. One whose moment is not further ahead
+///   than [setAgainAtStartMargin] keeps the channel it was set on, and a
+///   request of the join leaves it so: Android delays an alarm set less than
+///   about five seconds ahead (decision D111 (a)).
 /// - Every call is queued behind the one before it, so that a cancel at the
 ///   closing never runs before a schedule asked earlier. No call throws: a
 ///   failure of the phone is logged once, by its type, with a fixed sentence
 ///   (decision D59 (g)), and the call says that it did nothing.
 final class StartedTimerAlerts
-    implements TimerAlerts, TimerAlertTouches, StaleTimerAlerts {
+    implements
+        TimerAlerts,
+        TimerAlertTouches,
+        StaleTimerAlerts,
+        TimerEndChoiceFollower {
   /// The alerts over [notifications], whose timer touches come from
   /// [touches] (the dispatcher of the start-up; listened to at once).
   /// [runInProgress] gives the identifier of the run in progress, or null;
@@ -106,7 +128,11 @@ final class StartedTimerAlerts
   /// languages of the application (see [channelFor]; by default the
   /// language of the phone). [now] is the clock on which a moment asked is
   /// judged to have passed (by default the clock of the phone, the one
-  /// `PluginNotifications` judges the future on). Does no I/O.
+  /// `PluginNotifications` judges the future on). [timerEndChoice] reads the
+  /// choice of the diver kept in the settings (`SettingsRepository.
+  /// timerEndChoice`), until the settings screen gives one
+  /// ([followTimerEndChoice]); by default the sound and the vibration. Does
+  /// no I/O.
   StartedTimerAlerts({
     required this._notifications,
     required Stream<NotificationTouch> touches,
@@ -115,10 +141,12 @@ final class StartedTimerAlerts
     Future<void> Function()? dataOpened,
     Locale Function()? language,
     DateTime Function()? now,
+    Future<TimerEndChoice> Function()? timerEndChoice,
     this._runLookupLimit = defaultRunLookupLimit,
   }) : _dataOpened = dataOpened ?? _alreadyOpen,
        _language = language ?? _phoneLanguage,
-       _now = now ?? DateTime.now {
+       _now = now ?? DateTime.now,
+       _readChoice = timerEndChoice ?? _defaultChoice {
     _touches = touches.listen((touch) => unawaited(_route(touch)));
   }
 
@@ -129,10 +157,32 @@ final class StartedTimerAlerts
   /// The largest slot that gets an alert.
   static const int slotMaximum = 99999;
 
-  /// The identifier of the channel of the alerts. Never change it once a
-  /// build is on a phone: Android would keep the old channel, with its
-  /// importance and its sound, and create a second one.
+  /// The identifier of the channel of the alerts with the sound and the
+  /// vibration ([TimerEndChoice.soundAndVibration]), and the id of the group
+  /// of the three channels. Never change it once a build is on a phone:
+  /// Android would keep the old channel, with its importance and its sound,
+  /// and create a second one.
   static const String channelId = 'timer-end';
+
+  /// The identifier of the channel of the alerts with the sound and no
+  /// vibration ([TimerEndChoice.soundOnly]; decision D117 (b)). Never change
+  /// it once a build is on a phone.
+  static const String soundOnlyChannelId = 'timer-end-sound-only';
+
+  /// The identifier of the channel of the alerts with the vibration and no
+  /// sound ([TimerEndChoice.vibrationOnly]; decision D117 (b)). Never change
+  /// it once a build is on a phone.
+  static const String vibrationOnlyChannelId = 'timer-end-vibration-only';
+
+  /// The identifier of the channel of [choice].
+  static String channelIdOf(TimerEndChoice choice) => switch (choice) {
+    TimerEndChoice.soundAndVibration => channelId,
+    TimerEndChoice.soundOnly => soundOnlyChannelId,
+    TimerEndChoice.vibrationOnly => vibrationOnlyChannelId,
+  };
+
+  static Future<TimerEndChoice> _defaultChoice() async =>
+      TimerEndChoice.soundAndVibration;
 
   /// What a notification of a timer opens: this, then the identifier of the
   /// run in progress when it was scheduled, or nothing when it was not known.
@@ -172,6 +222,14 @@ final class StartedTimerAlerts
   static const String runLookupFailed =
       'The run in progress could not be read for a timer alert';
 
+  /// The fixed sentence of a read of the choice of the diver that failed.
+  static const String choiceReadFailed =
+      'The choice of the end of a timer could not be read';
+
+  /// The fixed sentence of a read of the state of a channel that failed.
+  static const String channelReadFailed =
+      'The state of the channel of the timer alerts could not be read';
+
   final Notifications _notifications;
   final Future<int?> Function() _runInProgress;
   final Future<void> Function() _dataOpened;
@@ -179,6 +237,39 @@ final class StartedTimerAlerts
   final Locale Function() _language;
   final DateTime Function() _now;
   final Duration _runLookupLimit;
+  final Future<TimerEndChoice> Function() _readChoice;
+
+  /// The choice the settings screen gave in this process, which wins over
+  /// what the settings keep (a choice that could not be kept stays applied
+  /// until the application closes, as every choice of the settings).
+  TimerEndChoice? _chosen;
+
+  /// The choice in force at the last alert built, the one [channel] names.
+  TimerEndChoice _choiceNow = TimerEndChoice.soundAndVibration;
+
+  /// Reads the choice in force into [_choiceNow]: the one the screen gave,
+  /// else the one the settings keep; a read that fails leaves the sound and
+  /// the vibration (REQUIREMENTS.md, line 92), logged.
+  Future<void> _readTheChoice() async {
+    final chosen = _chosen;
+    if (chosen != null) {
+      _choiceNow = chosen;
+      return;
+    }
+    try {
+      final read = await _readChoice();
+      // A choice given by the screen while the read ran wins.
+      _choiceNow = _chosen ?? read;
+    } catch (error, stackTrace) {
+      _log.log(
+        LogLevel.warning,
+        choiceReadFailed,
+        error: error,
+        stackTrace: stackTrace,
+      );
+      _choiceNow = _chosen ?? TimerEndChoice.soundAndVibration;
+    }
+  }
 
   final ValueNotifier<TimerAlertReach> _reach = ValueNotifier(
     TimerAlertReach.notAvailable,
@@ -272,11 +363,12 @@ final class StartedTimerAlerts
         : const Locale('en');
   }
 
-  /// The channel of the alerts, named in [_language]: high importance, and
-  /// the alarm usage, so that the sound follows the volume of the alarms and
-  /// the phone vibrates (decision D61 (h): fixed before the first install on
-  /// a phone, since Android keeps them once the channel exists).
-  NotificationChannel get channel => _channelIn(_language());
+  /// The channel of the alerts of the choice in force at the last alert
+  /// built (the sound and the vibration before any), named in [_language]:
+  /// high importance, and the alarm usage, so that the sound follows the
+  /// volume of the alarms (decision D61 (h): fixed before the first install
+  /// on a phone, since Android keeps them once the channel exists).
+  NotificationChannel get channel => _channelIn(_language(), _choiceNow);
 
   /// The channel of [alert], named in the language the application shows,
   /// as the channel of the cell reminders is (one rule for the two
@@ -286,23 +378,77 @@ final class StartedTimerAlerts
   /// (j)): the language is the one whose `timerEndTitle` is that title. A
   /// title that is in none of them (a caller of the tests) leaves the
   /// channel as [channel] names it.
-  NotificationChannel channelFor(TimerAlert alert) {
+  NotificationChannel channelFor(TimerAlert alert) =>
+      _channelOfTitle(alert.title, _choiceNow);
+
+  /// The channel of [choice], named in the language whose `timerEndTitle`
+  /// is [title], else in [_language].
+  NotificationChannel _channelOfTitle(String title, TimerEndChoice choice) {
     for (final locale in AppLocalizations.supportedLocales) {
-      if (lookupAppLocalizations(locale).timerEndTitle == alert.title) {
-        return _channelIn(Locale(locale.languageCode));
+      if (lookupAppLocalizations(locale).timerEndTitle == title) {
+        return _channelIn(Locale(locale.languageCode), choice);
       }
     }
-    return channel;
+    return _channelIn(_language(), choice);
   }
 
-  static NotificationChannel _channelIn(Locale language) {
+  /// The channel of [choice] named in [language]: its own id, the sound and
+  /// the vibration of [choice], in the group of [channelId] (the ends of the
+  /// timers stay in one group: decision D117 (b)). The channel of the sound
+  /// and the vibration is the channel of before, field for field.
+  static NotificationChannel _channelIn(
+    Locale language,
+    TimerEndChoice choice,
+  ) {
     final texts = lookupAppLocalizations(language);
-    return NotificationChannel(
-      id: channelId,
-      name: texts.timerAlertChannelName,
-      description: texts.timerAlertChannelDescription,
-      importance: NotificationImportance.high,
-      usage: NotificationUsage.alarm,
+    return switch (choice) {
+      TimerEndChoice.soundAndVibration => NotificationChannel(
+        id: channelId,
+        name: texts.timerAlertChannelName,
+        description: texts.timerAlertChannelDescription,
+        importance: NotificationImportance.high,
+        usage: NotificationUsage.alarm,
+      ),
+      TimerEndChoice.soundOnly => NotificationChannel(
+        id: soundOnlyChannelId,
+        name: texts.timerAlertChannelSoundOnlyName,
+        description: texts.timerAlertChannelSoundOnlyDescription,
+        importance: NotificationImportance.high,
+        usage: NotificationUsage.alarm,
+        vibration: false,
+        groupId: channelId,
+      ),
+      TimerEndChoice.vibrationOnly => NotificationChannel(
+        id: vibrationOnlyChannelId,
+        name: texts.timerAlertChannelVibrationOnlyName,
+        description: texts.timerAlertChannelVibrationOnlyDescription,
+        importance: NotificationImportance.high,
+        usage: NotificationUsage.alarm,
+        sound: false,
+        groupId: channelId,
+      ),
+    };
+  }
+
+  /// What Android silenced of [choice], from the [state] of its channel:
+  /// the sound when the channel has no sound any more, or an importance
+  /// below the default one (below it Android plays no sound: "LOW makes no
+  /// sound", docs/step-5/research/uiux.md, line 1031; "the reminders no
+  /// longer sound", docs/step-7/k14-research.md, line 119, from
+  /// `NotificationAttentionHelper.java` lines 442 to 445); the vibration
+  /// when the channel no longer vibrates. Only the parts that [choice] asks
+  /// for. What a channel of an importance below the default does with its
+  /// vibration, and whether a channel of the importance "none" is shown at
+  /// all, are NOT SOURCED: nothing is said of them.
+  static TimerEndSilence silenceIn(
+    TimerEndChoice choice,
+    NotificationChannelState state,
+  ) {
+    final quiet =
+        state.importance.index < NotificationImportance.defaultImportance.index;
+    return TimerEndSilence(
+      soundOff: choice.sound && (!state.sound || quiet),
+      vibrationOff: choice.vibration && !state.vibration,
     );
   }
 
@@ -413,8 +559,27 @@ final class StartedTimerAlerts
     title: alert.title,
     body: alert.body,
     opens: opens,
-    channel: channelFor(alert),
+    channel: _channelOfTitle(alert.title, _choiceNow),
   );
+
+  /// Whether [held] differs from [wanted] by its channel alone, a channel of
+  /// the same group, and its moment is not further ahead than
+  /// [setAgainAtStartMargin]: the alert keeps the channel it was set on,
+  /// since an alarm set again that near rings late (decision D111 (a)).
+  bool _nearOnItsChannel(
+    ({NotificationContent content, DateTime moment}) held,
+    NotificationContent wanted,
+  ) {
+    final c = held.content;
+    return c.key == wanted.key &&
+        c.title == wanted.title &&
+        c.body == wanted.body &&
+        c.opens == wanted.opens &&
+        c.channel != wanted.channel &&
+        NotificationGroup.of(c.channel) ==
+            NotificationGroup.of(wanted.channel) &&
+        !held.moment.isAfter(_now().add(setAgainAtStartMargin));
+  }
 
   /// Whether the phone still holds [content] pending under its key, and
   /// would schedule it now the way it was ([_held]): it lets the
@@ -458,6 +623,8 @@ final class StartedTimerAlerts
           if (!alert.endsAt.isAfter(_now())) {
             return TimerAlertScheduled.notScheduled;
           }
+          // The channel of the choice in force now (decision D117 (b)).
+          await _readTheChoice();
           // The same alert, already pending for the same moment, set by this
           // process or again by its start (decision D107 (b); D108 (c)):
           // left alone, nothing cancelled nor set again, so that a return to
@@ -474,7 +641,9 @@ final class StartedTimerAlerts
             // opens, so that the lookup alone never sets it again (the review
             // of K15, "Should be corrected" 2; decision D108 (c)).
             final same = _content(alert, key, opens ?? held.content.opens);
-            if (held.content == same &&
+            // The same alert, or the same on the channel of a choice made
+            // since, too near its end to be set again on time.
+            if ((held.content == same || _nearOnItsChannel(held, same)) &&
                 held.moment.isAtSameMomentAs(exactMomentOf(alert.endsAt)) &&
                 await _stillHeld(same)) {
               _held[key] = held;
@@ -521,6 +690,7 @@ final class StartedTimerAlerts
       _known.add(key);
       // Shown at once, it is no longer pending (Notifications.show).
       _held.remove(key);
+      await _readTheChoice();
       final content = _content(alert, key, await _opens() ?? opensPrefix);
       final outcome = await _notifications.show(content);
       if (outcome == ShowOutcome.notAllowed) {
@@ -646,6 +816,75 @@ final class StartedTimerAlerts
     }
     await _read();
   });
+
+  @override
+  Future<void> followTimerEndChoice(TimerEndChoice choice) {
+    _chosen = choice;
+    return _serial(() async {
+      if (_stopped) return;
+      _choiceNow = choice;
+      try {
+        await _begin();
+        final after = _now().add(setAgainAtStartMargin);
+        for (final MapEntry(key: key, value: held) in _held.entries.toList()) {
+          final c = held.content;
+          final wanted = NotificationContent(
+            key: key,
+            title: c.title,
+            body: c.body,
+            opens: c.opens,
+            channel: _channelOfTitle(c.title, choice),
+          );
+          if (c == wanted) continue;
+          // Too near its end: it keeps its channel (decision D111 (a)).
+          if (!held.moment.isAfter(after)) continue;
+          // Under its key, at its moment, with no cancel: the entry and the
+          // alarm of the key are replaced, and nothing rings twice. When the
+          // phone sets nothing (the exact alarms refused since, or the moment
+          // passed), the alert set before is left as it is, on its channel.
+          final outcome = await _notifications.scheduleExact(
+            wanted,
+            held.moment,
+          );
+          if (outcome == ExactScheduleOutcome.scheduled) {
+            _held[key] = (content: wanted, moment: held.moment);
+          }
+        }
+      } catch (error, stackTrace) {
+        _fail(scheduleFailed, error, stackTrace);
+      }
+    });
+  }
+
+  @override
+  Future<TimerEndSilence?> silenceOf(TimerEndChoice choice) =>
+      _serial(() async {
+        if (_stopped) return null;
+        if (_notifications case final NotificationChannelStates phone) {
+          return _silenceOn(phone, choice);
+        }
+        // A phone that does not tell the state of its channels.
+        return null;
+      });
+
+  Future<TimerEndSilence?> _silenceOn(
+    NotificationChannelStates phone,
+    TimerEndChoice choice,
+  ) async {
+    try {
+      await _begin();
+      final state = await phone.channelState(channelIdOf(choice));
+      return state == null ? null : silenceIn(choice, state);
+    } catch (error, stackTrace) {
+      _log.log(
+        LogLevel.warning,
+        channelReadFailed,
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return null;
+    }
+  }
 
   /// A touch on a notification of a timer: the route of its run, when that
   /// run is still the run in progress.

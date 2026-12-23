@@ -160,11 +160,20 @@ StartedApplication startApplication({
   final log = DeferredLog(clock: clock);
   final ready = Completer<void>();
   final logAttached = Completer<void>();
+  // The settings of the phone that the data and the timer alerts read
+  // (decision D117 (b)): the same store as the application's, each read
+  // within the time limit of the settings, never throwing.
+  final phoneSettings = SettingsRepository(
+    store: settings,
+    log: log,
+    readTimeLimit: settingsReadTimeLimit,
+  );
   final data = DatabaseApplicationData(
     location: databaseLocation,
     shippedFiles: shippedFiles ?? AssetShippedFiles(rootBundle),
     log: log,
     now: databaseClock,
+    redoOfferSetting: phoneSettings.redoOfferSetting,
   );
   // ONE instance of the notifications for the process, shared by the cell
   // reminders and the timer alerts, and ONE listener of its touches, from
@@ -188,6 +197,7 @@ StartedApplication startApplication({
     runInProgress: () async =>
         (await (await data.open()).database.runInProgress())?.id,
     log: log,
+    timerEndChoice: phoneSettings.timerEndChoice,
   );
   followOnePermission(reminders, timerAlerts);
   final handlers = runWithErrorHandlers(

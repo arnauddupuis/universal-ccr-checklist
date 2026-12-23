@@ -12,6 +12,7 @@ import '../data/repositories/runs_repository.dart';
 import '../data/repositories/units_repository.dart';
 import '../data/seeding/seeding.dart';
 import '../data/seeding/shipped_content.dart';
+import '../data/settings/redo_offer_setting.dart';
 import 'database_location.dart';
 
 /// The step of the start of the data at which it failed.
@@ -160,13 +161,21 @@ class DatabaseApplicationData
     implements ApplicationData, CellRulesData, DiverData {
   /// The data in the folders of [location], seeded from [shippedFiles],
   /// logging to [log]. [now] gives the time of each change of the database
-  /// (tests give a fixed clock).
+  /// (tests give a fixed clock). [redoOfferSetting] reads the delay of the
+  /// offer to redo the positive check that the diver set
+  /// (`SettingsRepository.redoOfferSetting`; decision D117 (b)); by default
+  /// nothing is set, and the run's own cell types file gives the delay.
   DatabaseApplicationData({
     required this.location,
     required this.shippedFiles,
     required this.log,
     this.now,
+    this.redoOfferSetting,
   });
+
+  /// Reads the delay of the offer to redo the positive check that the diver
+  /// set, or null for nothing set.
+  final Future<RedoOfferSetting> Function()? redoOfferSetting;
 
   /// Where the database lives.
   final DatabaseLocation location;
@@ -270,7 +279,11 @@ class DatabaseApplicationData
           database: database,
           units: units,
         ),
-        runs: DatabaseRunsRepository(database: database, content: content),
+        runs: DatabaseRunsRepository(
+          database: database,
+          content: content,
+          redoOfferSetting: redoOfferSetting,
+        ),
       );
     } catch (error, stackTrace) {
       // Why a file was refused is a word of an enum, never a text (decision

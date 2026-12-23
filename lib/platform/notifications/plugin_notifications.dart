@@ -51,7 +51,8 @@ Notifications notificationsOfThisPlatform() =>
 /// list a summary.
 /// An operation on a summary that fails is let go: the child is what
 /// alerts, and its own operation goes on as before.
-final class PluginNotifications implements Notifications {
+final class PluginNotifications
+    implements Notifications, NotificationChannelStates {
   /// The adapter; [now] is the clock it judges the future on.
   PluginNotifications({DateTime Function()? now}) : _now = now ?? DateTime.now;
 
@@ -358,15 +359,22 @@ final class PluginNotifications implements Notifications {
         // The channel of the device probe of wave 1, which played its
         // sound with USAGE_ALARM and asked for its vibration at every
         // posting, locked and in deep idle (docs/step-7/reviews/m5/
-        // wave-1-report-p0-device.md, section 6).
+        // wave-1-report-p0-device.md, section 6). The sound and the
+        // vibration are those of the channel (decision D117 (b), R17): the
+        // plugin creates a channel without a sound when playSound is false
+        // (`setSound(null, null)`) and without a vibration when
+        // enableVibration is false (`setupNotificationChannel`,
+        // FlutterLocalNotificationsPlugin.java 23.0.4, lines 1382 to 1436).
+        // What Android then does with a channel of the alarm category that
+        // has no sound, or no vibration, is NOT SOURCED: a device run says it.
         NotificationUsage.alarm => AndroidNotificationDetails(
           channel.id,
           channel.name,
           channelDescription: channel.description,
           importance: _importanceOf(channel.importance),
           priority: Priority.high,
-          playSound: true,
-          enableVibration: true,
+          playSound: channel.sound,
+          enableVibration: channel.vibration,
           category: AndroidNotificationCategory.alarm,
           audioAttributesUsage: AudioAttributesUsage.alarm,
           groupKey: group,
@@ -576,6 +584,35 @@ final class PluginNotifications implements Notifications {
   Future<void> openSettings() async {
     _mustBeStarted();
     await _android.openAppNotificationSettings();
+  }
+
+  /// The level of [importance] of the plugin, level for level.
+  static NotificationImportance _levelOf(Importance importance) =>
+      NotificationImportance.values.firstWhere(
+        (level) => _importanceOf(level) == importance,
+        orElse: () => NotificationImportance.unspecified,
+      );
+
+  /// The state of the channel [channelId] as the plugin reads it from
+  /// Android (`getNotificationChannels`, FlutterLocalNotificationsPlugin.java
+  /// 23.0.4, lines 2412 to 2480: the importance, `playSound` false when the
+  /// channel has no sound, `enableVibration` from `shouldVibrate()`); null
+  /// when Android lists no channel of that id, or gives no list (before
+  /// Android 8.0 the list is empty: platform_flutter_local_notifications.dart,
+  /// `getNotificationChannels`).
+  @override
+  Future<NotificationChannelState?> channelState(String channelId) async {
+    _mustBeStarted();
+    final channels = await _android.getNotificationChannels() ?? const [];
+    for (final c in channels) {
+      if (c.id != channelId) continue;
+      return NotificationChannelState(
+        importance: _levelOf(c.importance),
+        sound: c.playSound,
+        vibration: c.enableVibration,
+      );
+    }
+    return null;
   }
 
   @override

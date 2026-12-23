@@ -1,8 +1,10 @@
 import 'dart:async';
 
 import '../../core/log/app_log.dart';
+import 'redo_offer_setting.dart';
 import 'settings_store.dart';
 import 'shell_choices.dart';
+import 'timer_end_choice.dart';
 
 /// How long a read of the settings at start may take before the application
 /// stops waiting for it: the default of the `settingsReadTimeLimit`
@@ -195,6 +197,58 @@ class SettingsRepository {
   Future<bool> setRunLastChangedRow(String? value) =>
       _keepWord(SettingKey.runLastChangedRow, value);
 
+  /// What the phone does at the end of a timer;
+  /// [TimerEndChoice.soundAndVibration] when none is kept (REQUIREMENTS.md,
+  /// line 92: "the application shows it, vibrates and plays a sound").
+  ///
+  /// A word that this version does not know, a value of another type, a
+  /// store that fails and a store that does not answer within
+  /// [readTimeLimit] also read as [TimerEndChoice.soundAndVibration], with a
+  /// warning in the log: the behaviour of line 92 is the safe side.
+  Future<TimerEndChoice> timerEndChoice() async {
+    const key = SettingKey.timerEnd;
+    final word = await _readOrNull(key, () => _store.readString(key));
+    if (word == null) return TimerEndChoice.soundAndVibration;
+    final choice = TimerEndChoice.fromStorageName(word);
+    if (choice == null) {
+      _unknownWord(key);
+      return TimerEndChoice.soundAndVibration;
+    }
+    return choice;
+  }
+
+  /// Keeps what the phone does at the end of a timer, and returns whether
+  /// it was kept. [TimerEndChoice.soundAndVibration] is kept by removing the
+  /// value. A failure is logged, not thrown, and what was kept before stays.
+  Future<bool> setTimerEndChoice(TimerEndChoice choice) =>
+      _keepWord(SettingKey.timerEnd, choice.storageName);
+
+  /// The delay of the offer to redo the positive check as the diver set it;
+  /// [RedoOfferNotSet] when none is kept.
+  ///
+  /// A word that this version does not know (a delay above
+  /// `redoOfferLargestHours` included), a value of another type, a store
+  /// that fails and a store that does not answer within [readTimeLimit] also
+  /// read as [RedoOfferNotSet], with a warning in the log: the run's own
+  /// cell types file then gives the delay, as before the setting existed.
+  Future<RedoOfferSetting> redoOfferSetting() async {
+    const key = SettingKey.redoOfferDelay;
+    final word = await _readOrNull(key, () => _store.readString(key));
+    if (word == null) return const RedoOfferNotSet();
+    final setting = RedoOfferSetting.fromStorageWord(word);
+    if (setting == null) {
+      _unknownWord(key);
+      return const RedoOfferNotSet();
+    }
+    return setting;
+  }
+
+  /// Keeps the delay of the offer to redo the positive check, and returns
+  /// whether it was kept. [RedoOfferNotSet] is kept by removing the value. A
+  /// failure is logged, not thrown, and what was kept before stays.
+  Future<bool> setRedoOfferSetting(RedoOfferSetting setting) =>
+      _keepWord(SettingKey.redoOfferDelay, setting.storageWord);
+
   /// Reads [key] with [read] within [readTimeLimit]: null when nothing is
   /// kept, and also, with a warning that names the key, when the read fails
   /// or comes too late.
@@ -230,6 +284,13 @@ class SettingsRepository {
     LogLevel.warning,
     // The word is not logged: it is a choice of the diver (app_log.dart).
     'A kept setting is not one this version knows; the phone is followed',
+    fields: [LogField.kind('setting', key)],
+  );
+
+  void _unknownWord(SettingKey key) => _log.log(
+    LogLevel.warning,
+    // The word is not logged: it is a choice of the diver (app_log.dart).
+    'A kept setting is not one this version knows; its default is used',
     fields: [LogField.kind('setting', key)],
   );
 

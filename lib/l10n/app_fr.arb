@@ -384,6 +384,22 @@
   "@timerAlertChannelDescription": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
+  "timerAlertChannelSoundOnlyName": "Alertes des minuteurs, son seul",
+  "@timerAlertChannelSoundOnlyName": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "timerAlertChannelSoundOnlyDescription": "Les alertes à la fin du minuteur d'une étape d'une liste de contrôle, quand les réglages de l'application demandent le son seul.",
+  "@timerAlertChannelSoundOnlyDescription": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "timerAlertChannelVibrationOnlyName": "Alertes des minuteurs, vibration seule",
+  "@timerAlertChannelVibrationOnlyName": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "timerAlertChannelVibrationOnlyDescription": "Les alertes à la fin du minuteur d'une étape d'une liste de contrôle, quand les réglages de l'application demandent la vibration seule.",
+  "@timerAlertChannelVibrationOnlyDescription": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
   "cellManufactureDateMissing": "Sa date de fabrication manque : l'avertissement lié à la date de fabrication ne peut pas être affiché.",
   "@cellManufactureDateMissing": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
@@ -682,6 +698,62 @@
   },
   "settingsRemindersSettingsFailed": "Les réglages d'Android n'ont pas pu être ouverts ; ils se trouvent dans les paramètres du téléphone, sous Applications, puis CCR Checklist, puis Notifications.",
   "@settingsRemindersSettingsFailed": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "settingsTimerEndHeader": "Fin d'un minuteur",
+  "@settingsTimerEndHeader": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "settingsTimerEndText": "Ce que l'application demande au téléphone à la fin d'un minuteur. Le son et la vibration ne peuvent pas être coupés tous les deux.",
+  "@settingsTimerEndText": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "settingsTimerEndBoth": "Son et vibration",
+  "@settingsTimerEndBoth": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "settingsTimerEndSoundOnly": "Son seul",
+  "@settingsTimerEndSoundOnly": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "settingsTimerEndVibrationOnly": "Vibration seule",
+  "@settingsTimerEndVibrationOnly": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "settingsTimerEndSilencedSound": "Les réglages d'Android ont coupé le son de ces alertes. Il se change dans les réglages des notifications d'Android.",
+  "@settingsTimerEndSilencedSound": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "settingsTimerEndSilencedVibration": "Les réglages d'Android ont coupé la vibration de ces alertes. Elle se change dans les réglages des notifications d'Android.",
+  "@settingsTimerEndSilencedVibration": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "settingsTimerEndSilencedBoth": "Les réglages d'Android ont coupé le son et la vibration de ces alertes. Ils se changent dans les réglages des notifications d'Android.",
+  "@settingsTimerEndSilencedBoth": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "settingsRedoHeader": "Proposition de refaire le test positif",
+  "@settingsRedoHeader": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "settingsRedoText": "Une liste de contrôle en cours rouverte après ce délai sans modification propose de refaire le test positif.",
+  "@settingsRedoText": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "settingsRedoLabel": "Délai",
+  "@settingsRedoLabel": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "settingsRedoDefault": "Par défaut ({delay})",
+  "@settingsRedoDefault": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "settingsRedoDefaultNotKnown": "Par défaut",
+  "@settingsRedoDefaultNotKnown": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "settingsRedoOff": "Désactivée : la proposition n'apparaît jamais",
+  "@settingsRedoOff": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
   "levelsTitle": "Niveaux des cellules",

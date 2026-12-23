@@ -157,6 +157,34 @@ List<PositiveCheckRow> positiveCheckRowsOf(
   return [for (final key in rows) PositiveCheckRow(stepKey: key, delay: delay)];
 }
 
+/// [rows] with the delay of [wholeHours] whole hours that the diver set in
+/// the settings of the application (decision D117 (b); Arnaud's answer to
+/// R18), in the place of the delay of the general rule
+/// [redoOfferDelayRule]: the rule of [cellTypes] that it replaces is kept
+/// beside it ([RuleUsable.rule]), whatever its value (a value that is
+/// undecided or of another form included: the diver's delay is a delay of
+/// its own). When [cellTypes] has no such rule at all, [rows] are given
+/// back as they are (no offer, as before the setting). The bounds of
+/// [wholeHours] are the caller's (`RedoOfferAfterHours` of
+/// lib/data/settings/redo_offer_setting.dart): no number is written here.
+List<PositiveCheckRow> withDiversDelay(
+  List<PositiveCheckRow> rows,
+  int wholeHours,
+  CellTypesFile cellTypes,
+) {
+  final rule = generalRuleById(cellTypes, redoOfferDelayRule);
+  if (rule == null || rows.isEmpty) return rows;
+  final delay = RedoDelay._(
+    ExactDecimal.fromInt(wholeHours),
+    RedoDelayUnit.hours,
+    Duration(hours: wholeHours),
+  );
+  return [
+    for (final row in rows)
+      PositiveCheckRow(stepKey: row.stepKey, delay: RuleUsable(delay, rule)),
+  ];
+}
+
 /// The offer to redo the positive check, when it is made: the row to bring
 /// into view and the delay to say.
 final class RedoOffer extends FormatValue {

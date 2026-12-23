@@ -210,6 +210,18 @@ List<String> _readFromTheTheme() {
     // of state and no button; the row of the settings of Android is always
     // there (decision D78 (c)).
     _en.settingsRemindersOpenSettings,
+    // The end of a timer and the offer to redo the positive check (decision
+    // D117 (b)): nothing chosen, the channel not read (NoTimerAlerts), the
+    // default delay not known (the fixture data has no cell types).
+    '# ${_en.settingsTimerEndHeader}',
+    _en.settingsTimerEndText,
+    'group: ${_en.settingsTimerEndHeader}',
+    _en.settingsTimerEndBoth,
+    _en.settingsTimerEndSoundOnly,
+    _en.settingsTimerEndVibrationOnly,
+    '# ${_en.settingsRedoHeader}',
+    _en.settingsRedoText,
+    '${_en.settingsRedoLabel}\n${_en.settingsRedoDefaultNotKnown}',
   ];
 }
 

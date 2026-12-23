@@ -384,6 +384,22 @@
   "@timerAlertChannelDescription": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
+  "timerAlertChannelSoundOnlyName": "Alertas de los temporizadores, solo sonido",
+  "@timerAlertChannelSoundOnlyName": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerAlertChannelSoundOnlyDescription": "Las alertas al final del temporizador de un paso de una lista de control, cuando los ajustes de la aplicación piden solo el sonido.",
+  "@timerAlertChannelSoundOnlyDescription": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerAlertChannelVibrationOnlyName": "Alertas de los temporizadores, solo vibración",
+  "@timerAlertChannelVibrationOnlyName": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerAlertChannelVibrationOnlyDescription": "Las alertas al final del temporizador de un paso de una lista de control, cuando los ajustes de la aplicación piden solo la vibración.",
+  "@timerAlertChannelVibrationOnlyDescription": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
   "cellManufactureDateMissing": "Falta su fecha de fabricación: no se puede mostrar el aviso basado en la fecha de fabricación.",
   "@cellManufactureDateMissing": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
@@ -682,6 +698,62 @@
   },
   "settingsRemindersSettingsFailed": "No se pudieron abrir los ajustes de Android; se encuentran en los ajustes del teléfono, en Aplicaciones, luego CCR Checklist, luego Notificaciones.",
   "@settingsRemindersSettingsFailed": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsTimerEndHeader": "Fin de un temporizador",
+  "@settingsTimerEndHeader": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsTimerEndText": "Lo que la aplicación pide al teléfono al final de un temporizador. El sonido y la vibración no pueden desactivarse los dos.",
+  "@settingsTimerEndText": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsTimerEndBoth": "Sonido y vibración",
+  "@settingsTimerEndBoth": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsTimerEndSoundOnly": "Solo sonido",
+  "@settingsTimerEndSoundOnly": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsTimerEndVibrationOnly": "Solo vibración",
+  "@settingsTimerEndVibrationOnly": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsTimerEndSilencedSound": "Los ajustes de Android han desactivado el sonido de estas alertas. Se cambia en los ajustes de notificaciones de Android.",
+  "@settingsTimerEndSilencedSound": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsTimerEndSilencedVibration": "Los ajustes de Android han desactivado la vibración de estas alertas. Se cambia en los ajustes de notificaciones de Android.",
+  "@settingsTimerEndSilencedVibration": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsTimerEndSilencedBoth": "Los ajustes de Android han desactivado el sonido y la vibración de estas alertas. Se cambian en los ajustes de notificaciones de Android.",
+  "@settingsTimerEndSilencedBoth": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsRedoHeader": "Propuesta de repetir la prueba positiva",
+  "@settingsRedoHeader": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsRedoText": "Una lista de control en curso que se vuelve a abrir tras este plazo sin cambios propone repetir la prueba positiva.",
+  "@settingsRedoText": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsRedoLabel": "Plazo",
+  "@settingsRedoLabel": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsRedoDefault": "Por defecto ({delay})",
+  "@settingsRedoDefault": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsRedoDefaultNotKnown": "Por defecto",
+  "@settingsRedoDefaultNotKnown": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsRedoOff": "Desactivada: la propuesta nunca aparece",
+  "@settingsRedoOff": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
   "levelsTitle": "Niveles de célula",

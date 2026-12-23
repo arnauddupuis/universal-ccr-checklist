@@ -384,6 +384,22 @@
   "@timerAlertChannelDescription": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
+  "timerAlertChannelSoundOnlyName": "Alerty minutników, tylko dźwięk",
+  "@timerAlertChannelSoundOnlyName": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerAlertChannelSoundOnlyDescription": "Alerty na końcu minutnika kroku listy kontrolnej, gdy ustawienia aplikacji wymagają tylko dźwięku.",
+  "@timerAlertChannelSoundOnlyDescription": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerAlertChannelVibrationOnlyName": "Alerty minutników, tylko wibracja",
+  "@timerAlertChannelVibrationOnlyName": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "timerAlertChannelVibrationOnlyDescription": "Alerty na końcu minutnika kroku listy kontrolnej, gdy ustawienia aplikacji wymagają tylko wibracji.",
+  "@timerAlertChannelVibrationOnlyDescription": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
   "cellManufactureDateMissing": "Brakuje daty produkcji: nie można pokazać ostrzeżenia wynikającego z daty produkcji.",
   "@cellManufactureDateMissing": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
@@ -682,6 +698,62 @@
   },
   "settingsRemindersSettingsFailed": "Nie udało się otworzyć ustawień Androida; znajdują się w ustawieniach telefonu, w sekcji Aplikacje, następnie CCR Checklist, następnie Powiadomienia.",
   "@settingsRemindersSettingsFailed": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsTimerEndHeader": "Koniec minutnika",
+  "@settingsTimerEndHeader": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsTimerEndText": "Czego aplikacja wymaga od telefonu na końcu minutnika. Dźwięku i wibracji nie można wyłączyć jednocześnie.",
+  "@settingsTimerEndText": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsTimerEndBoth": "Dźwięk i wibracja",
+  "@settingsTimerEndBoth": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsTimerEndSoundOnly": "Tylko dźwięk",
+  "@settingsTimerEndSoundOnly": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsTimerEndVibrationOnly": "Tylko wibracja",
+  "@settingsTimerEndVibrationOnly": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsTimerEndSilencedSound": "Ustawienia Androida wyłączyły dźwięk tych alertów. Zmienia się go w ustawieniach powiadomień Androida.",
+  "@settingsTimerEndSilencedSound": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsTimerEndSilencedVibration": "Ustawienia Androida wyłączyły wibrację tych alertów. Zmienia się ją w ustawieniach powiadomień Androida.",
+  "@settingsTimerEndSilencedVibration": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsTimerEndSilencedBoth": "Ustawienia Androida wyłączyły dźwięk i wibrację tych alertów. Zmienia się je w ustawieniach powiadomień Androida.",
+  "@settingsTimerEndSilencedBoth": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsRedoHeader": "Propozycja powtórzenia testu dodatniego",
+  "@settingsRedoHeader": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsRedoText": "Lista kontrolna w toku, otwarta ponownie po tym czasie bez zmian, proponuje powtórzenie testu dodatniego.",
+  "@settingsRedoText": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsRedoLabel": "Czas",
+  "@settingsRedoLabel": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsRedoDefault": "Domyślnie ({delay})",
+  "@settingsRedoDefault": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsRedoDefaultNotKnown": "Domyślnie",
+  "@settingsRedoDefaultNotKnown": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsRedoOff": "Wyłączona: propozycja nigdy się nie pojawia",
+  "@settingsRedoOff": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
   "levelsTitle": "Poziomy ogniw",

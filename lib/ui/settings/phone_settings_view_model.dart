@@ -1,0 +1,172 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
+import '../../data/settings/redo_offer_setting.dart';
+import '../../data/settings/settings_repository.dart';
+import '../../data/settings/timer_end_choice.dart';
+import '../../rules/redo_offer.dart' show RedoDelay;
+
+/// The view model of the two settings of the phone that decision D117 (b)
+/// adds to the settings screen, kept with the shell's settings
+/// ([SettingsRepository], never the database):
+///
+/// - what the phone does at the end of a timer ([timerEnd]; REQUIREMENTS.md,
+///   line 92; Arnaud's answer to R17): one choice among three, so that the
+///   sound and the vibration can never both be off; a change is applied at
+///   once, kept, then given to the timer alerts ([TimerEndChoiceFollower]),
+///   which set the alerts pending again on the channel of the new choice;
+///   and [silence] says what Android itself has silenced of the channel of
+///   the choice in force, read when the model loads, after each choice and
+///   at each [readSilence] (a return of the application to the front);
+/// - the delay of the offer to redo the positive check ([redoOffer];
+///   REQUIREMENTS.md, line 169; Arnaud's answer to R18): nothing set, off,
+///   or whole hours from `redoOfferSmallestHours` to `redoOfferLargestHours`;
+///   [defaultDelay] is the delay of the general rule GR3 as it applies now,
+///   to name the default, or null when it cannot be read.
+///
+/// As the theme and the language (`ShellSettings`, decision D43 (i)): a
+/// choice applies at once; its write follows the writes asked before it; a
+/// choice that could not be kept stays applied until the screen closes, and
+/// [timerEndNotKept] or [redoOfferNotKept] says so. No method throws.
+class PhoneSettingsViewModel extends ChangeNotifier {
+  /// The settings of [settings]; the timer alerts [alerts], when they follow
+  /// the choice; [defaultDelay] reads the delay of the general rule GR3 as
+  /// it applies now (null: not known).
+  PhoneSettingsViewModel({
+    required this._settings,
+    this._alerts,
+    Future<RedoDelay?> Function()? defaultDelay,
+  }) : _readDefault = defaultDelay;
+
+  final SettingsRepository _settings;
+  final TimerEndChoiceFollower? _alerts;
+  final Future<RedoDelay?> Function()? _readDefault;
+
+  bool _loaded = false;
+  bool _closed = false;
+  TimerEndChoice _timerEnd = TimerEndChoice.soundAndVibration;
+  RedoOfferSetting _redoOffer = const RedoOfferNotSet();
+  RedoDelay? _defaultDelay;
+  TimerEndSilence? _silence;
+  bool _timerEndChosen = false;
+  bool _redoOfferChosen = false;
+  bool _timerEndNotKept = false;
+  bool _redoOfferNotKept = false;
+  int _silenceReads = 0;
+  Future<void> _writes = Future<void>.value();
+
+  /// Whether the kept values were read (or their reading failed, and the
+  /// defaults apply).
+  bool get loaded => _loaded;
+
+  /// The choice of the end of a timer in force.
+  TimerEndChoice get timerEnd => _timerEnd;
+
+  /// The delay of the offer as set.
+  RedoOfferSetting get redoOffer => _redoOffer;
+
+  /// The delay of the general rule GR3 as it applies now, or null.
+  RedoDelay? get defaultDelay => _defaultDelay;
+
+  /// What Android silenced of the channel of [timerEnd], or null when it is
+  /// not known (nothing to say).
+  TimerEndSilence? get silence => _silence;
+
+  /// Whether the last choice of the end of a timer could not be kept.
+  bool get timerEndNotKept => _timerEndNotKept;
+
+  /// Whether the last delay of the offer could not be kept.
+  bool get redoOfferNotKept => _redoOfferNotKept;
+
+  /// Reads the kept values, the default delay and the state of the channel
+  /// once. A choice made before the read ends is not overwritten by it.
+  Future<void> load() async {
+    final (timerEnd, redoOffer) = await (
+      _settings.timerEndChoice(),
+      _settings.redoOfferSetting(),
+    ).wait;
+    RedoDelay? defaultDelay;
+    try {
+      defaultDelay = await _readDefault?.call();
+    } catch (_) {
+      // Not known: the default is named without a number.
+      defaultDelay = null;
+    }
+    if (_closed) return;
+    if (!_timerEndChosen) _timerEnd = timerEnd;
+    if (!_redoOfferChosen) _redoOffer = redoOffer;
+    _defaultDelay = defaultDelay;
+    _loaded = true;
+    _notify();
+    await readSilence();
+  }
+
+  /// Reads again what Android silenced of the channel of [timerEnd]. A read
+  /// that ends after a later one, or after a change of the choice, is
+  /// dropped.
+  Future<void> readSilence() async {
+    final alerts = _alerts;
+    if (alerts == null) return;
+    final number = ++_silenceReads;
+    final choice = _timerEnd;
+    final silence = await alerts.silenceOf(choice);
+    if (_closed || number != _silenceReads || choice != _timerEnd) return;
+    if (silence != _silence) {
+      _silence = silence;
+      _notify();
+    }
+  }
+
+  /// Applies [choice] at once, keeps it, gives it to the timer alerts, then
+  /// reads the state of its channel.
+  Future<void> chooseTimerEnd(TimerEndChoice choice) async {
+    _timerEndChosen = true;
+    if (choice != _timerEnd) {
+      _timerEnd = choice;
+      // What was read belongs to the channel of the choice before.
+      _silence = null;
+      _silenceReads++;
+      _notify();
+    }
+    final kept = await _write(() => _settings.setTimerEndChoice(choice));
+    if (choice == _timerEnd) {
+      _timerEndNotKept = !kept;
+      _notify();
+    }
+    await _alerts?.followTimerEndChoice(choice);
+    if (choice == _timerEnd) await readSilence();
+  }
+
+  /// Applies [setting] at once, then keeps it.
+  Future<void> chooseRedoOffer(RedoOfferSetting setting) async {
+    _redoOfferChosen = true;
+    if (setting != _redoOffer) {
+      _redoOffer = setting;
+      _notify();
+    }
+    final kept = await _write(() => _settings.setRedoOfferSetting(setting));
+    if (setting == _redoOffer) {
+      _redoOfferNotKept = !kept;
+      _notify();
+    }
+  }
+
+  /// Runs [write] once the writes asked before it have ended. The methods
+  /// of the repository never throw.
+  Future<bool> _write(Future<bool> Function() write) {
+    final kept = _writes.then((_) => write());
+    _writes = kept;
+    return kept;
+  }
+
+  void _notify() {
+    if (!_closed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _closed = true;
+    super.dispose();
+  }
+}
