@@ -278,7 +278,7 @@
   },
   "homeCellNotEntered": "Cell {position}: not entered",
   "@homeCellNotEntered": {
-    "description": "Draft, not validated by Arnaud: new wording. Kind (a). On the card of a unit, for a position where no cell is entered: a neutral line, with no colour of a level (decision D44 (f)). It says nothing of a warning (question R10 is open).",
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). On the card of a unit, for a position where no cell is entered: a neutral line, with no colour of a level (decision D44 (f)). It says nothing of a warning. Description corrected in round T2 (decision D117 (b)), the text unchanged: question R10 is answered for a unit with NONE of its cells entered, which shows the critical warning homeCellsNotEntered in place of these lines; a unit with only some of its positions entered keeps this neutral line until follow-up FU3.",
     "placeholders": {
       "position": {
         "type": "int"
@@ -296,6 +296,10 @@
   "homeReadFailed": "Your units could not be read.",
   "@homeReadFailed": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (a). On the home screen when the data opened but could not be read; the old warnings are not kept on the screen (decision D44 (e))."
+  },
+  "homeCellsNotEntered": "None of the cells of this unit is entered.",
+  "@homeCellsNotEntered": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The sentence of the critical warning (red) of a unit with NONE of its cells entered, after the word of its level (warningLine), in place of the neutral lines of its positions, on the card of the unit (home screen) and on the screen of the unit. Arnaud's answer R10, docs/step-7/questions-for-arnaud.md, line 330: \"a) yes. b) critical.\", to line 328: \"(a) Does the application warn that cells of the unit are not entered?\" (decision D117 (b), T2). Not shown for a unit with only some of its positions entered: its level is follow-up FU3. Not shown on an archived unit, where no cell is entered (decision D44 (w)). It blocks nothing and nothing of it is recorded."
   },
   "aboutTitle": "About",
   "@aboutTitle": {
@@ -718,6 +722,10 @@
   "refusalNumberNotStorable": "This number cannot be stored.",
   "@refusalNumberNotStorable": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (a). A refusal of the editor of the levels: a number that the checklist file format cannot write."
+  },
+  "refusalLevelsOutOfOrder": "With this number, the levels of this reading would be out of order.",
+  "@refusalLevelsOutOfOrder": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). Under the number typed in the editor of the levels: the number is refused, because with it the levels of one reading (one cell type and one quantity, of one side) would be strictly out of order. Arnaud's answer R11 (b), docs/step-7/questions-for-arnaud.md, line 334: \"b) no he may not\", to line 332: \"May a diver set the levels of one reading out of order, for example a warning below 8 mV while the critical level is below 9 mV?\" (decision D117 (b), T2). Two levels with the same number are not refused (follow-up FU4 (3))."
   },
   "commonGoneUnit": "This unit no longer exists.",
   "@commonGoneUnit": {
@@ -1298,6 +1306,15 @@
   "levelsStay": "Stay",
   "@levelsStay": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (a). Goes back to the dialog of a level, with the typed number."
+  },
+  "levelsSetAsideOutOfOrder": "Your number, {value}, is set aside: with it, the levels of this reading are out of order. The shipped value applies.",
+  "@levelsSetAsideOutOfOrder": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). On a level whose number the diver set before the application refused levels out of order: the number is kept, set aside, and the shipped value applies, as decision D41 (d) sets aside an edit that no longer matches the sheet (levelsSetAside). Arnaud's answer R11 (b), docs/step-7/questions-for-arnaud.md, line 334: \"b) no he may not\" (decision D117 (b), T2). {value} is the diver's number with its unit.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
   },
   "translationNotice": "This translation was not checked by a human diver.",
   "@translationNotice": {
@@ -2378,7 +2395,7 @@
   },
   "unitEnterCellAt": "Enter cell {position}",
   "@unitEnterCellAt": {
-    "description": "Draft, not validated by Arnaud: new wording. Kind (a). What the screen reader reads for the button \"Enter the cell\" (unitEnterCell) under the position {position} of a unit, read from the unit at run time: the screen repeats the button at each position with no cell (decision D56 (g)). Not drawn.",
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). What the screen reader reads for the button \"Enter the cell\" (unitEnterCell) under the position {position} of a unit, read from the unit at run time: the screen repeats the button at each position with no cell (decision D56 (g)). Drawn as the label of the button only on a unit with none of its cells entered, where the critical warning homeCellsNotEntered stands in place of the neutral lines that otherwise say the position (Arnaud's answer R10; description corrected in round T2, decision D117 (b), the text unchanged).",
     "placeholders": {
       "position": {
         "type": "int"
@@ -2393,6 +2410,10 @@
         "type": "int"
       }
     }
+  },
+  "cellSolidStateNotSupported": "A solid state sensor on this model: the only CCR model on our list that officially supports solid state sensors is the Halcyon Symbios.",
+  "@cellSolidStateNotSupported": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). The sentence of the warning (orange) shown where a solid state sensor is entered on a unit whose model does not officially support them, after the word of its level (warningLine): on the form of a cell, the change of a cell, the screen of the cell and its line on the unit and on the home screen. No shipped model supports them today, so every shipped model shows it. Its words are those of REQUIREMENTS.md, line 138: \"The only CCR model on our list that officially supports solid state sensors is the Halcyon Symbios.\" Its level and that it is shown: Arnaud's answer R9, docs/step-7/questions-for-arnaud.md, line 326: \"a) yes. b) a warning.\" (decision D117 (b), T2). It blocks nothing and nothing of it is recorded."
   },
   "unitOptionFittedOf": "{option}: fitted",
   "@unitOptionFittedOf": {

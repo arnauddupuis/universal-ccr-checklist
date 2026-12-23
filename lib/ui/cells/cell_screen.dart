@@ -11,6 +11,7 @@ import '../../l10n/app_localizations.dart';
 import '../../navigation/routes/units_routes.dart';
 import '../../startup/application_data.dart';
 import '../../widgets/cell_age/cell_age_warnings.dart';
+import '../../widgets/cell_age/unit_cell_notices.dart';
 import '../common/diver_deletions.dart';
 import '../common/draft_notice.dart';
 import '../common/notice_box.dart';
@@ -30,7 +31,9 @@ import 'cell_view_model.dart';
 ///    and when the cell is removed;
 /// 3. its dates: manufacture (YYYY-MM or YYYY-MM-DD, as entered),
 ///    installation, removal;
-/// 4. for an installed cell only, its warnings of today with the shared
+/// 4. for an installed cell only, the warning of a solid state sensor on a
+///    model that does not officially support them ([SolidStateWarning];
+///    Arnaud's answer R9), then its warnings of today with the shared
 ///    widget in the mode of the screen of a cell, which also shows each
 ///    level left open as "not decided yet" (decisions D40 (k), D44 (x)),
 ///    then the days of its age limits as the rules give them (decision D45
@@ -193,6 +196,9 @@ class _CellBody extends StatelessWidget {
             key: const Key('cellRemoved'),
             text: texts.cellRemovedOn(removal.format()),
           ),
+        // Arnaud's answer R9: on the unit it is installed on.
+        if (cell.installed && solidStateSensorWarns(cell.kind, unit))
+          const SolidStateWarning(key: Key('cellSolidState')),
         // A removed cell has no age: told by `installed`, never by a null.
         if (cell.installed && age != null) ...[
           if (CellAgeWarnings.showsAnything(age, CellAgeMode.cell)) ...[

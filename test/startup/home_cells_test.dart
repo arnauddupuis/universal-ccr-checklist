@@ -606,13 +606,20 @@ void main() {
       (units) => units.setRemovalDate(cellId, CalendarDate(2026, 12, 7)),
     );
     expect(scene.boxes().where((b) => b.text == missing), isEmpty);
-    expect(find.text(_en.homeCellNotEntered(1)), findsOneWidget);
+    // Its only cell removed, none of its cells is entered: one critical
+    // warning stands in place of the neutral lines of its positions
+    // (Arnaud's answer R10, docs/step-7/questions-for-arnaud.md, line 330).
+    expect(find.text(_en.homeCellNotEntered(1)), findsNothing);
+    scene.box(
+      _en.warningLine(_en.warningLevelCritical, _en.homeCellsNotEntered),
+    );
   });
 
-  testWidgets('present behaviour, not decided (R10): a unit whose cells are '
-      'not entered gets no warning, and a neutral line for each position', (
-    tester,
-  ) async {
+  testWidgets('R10, answered (docs/step-7/questions-for-arnaud.md, line '
+      '330: "a) yes. b) critical."): a unit whose cells are not entered, none '
+      'of them, gets ONE critical warning in place of the neutral line of '
+      'each position; a unit with some of them entered waits for FU3 '
+      '(test/ui/units/cells_not_entered_test.dart)', (tester) async {
     final scene = await _Scene.open(tester);
     await scene.write(
       (units) => units.addUnit(
@@ -622,12 +629,15 @@ void main() {
       ),
     );
     for (var p = 1; p <= scene.cellCount; p++) {
-      expect(find.text(_en.homeCellNotEntered(p)), findsOneWidget);
+      expect(find.text(_en.homeCellNotEntered(p)), findsNothing);
     }
-    expect([
-      for (final b in scene.boxes())
-        if (b.text != _en.homeDraftNotice) b.text,
-    ], isEmpty);
+    expect(
+      [
+        for (final b in scene.boxes())
+          if (b.text != _en.homeDraftNotice) b.text,
+      ],
+      [_en.warningLine(_en.warningLevelCritical, _en.homeCellsNotEntered)],
+    );
   });
 
   testWidgets('present behaviour, not decided (Q2, Q4): a solid state sensor '
@@ -655,10 +665,21 @@ void main() {
         ),
       ),
     );
-    expect([
-      for (final b in scene.boxes())
-        if (b.text != _en.homeDraftNotice) b.text,
-    ], isEmpty);
+    // No warning of its age; the one box is the warning of a solid state
+    // sensor on a model that does not officially support them (Arnaud's
+    // answer R9, docs/step-7/questions-for-arnaud.md, line 326).
+    expect(
+      [
+        for (final b in scene.boxes())
+          if (b.text != _en.homeDraftNotice) b.text,
+      ],
+      [
+        _en.warningLine(
+          _en.warningLevelWarning,
+          _en.cellSolidStateNotSupported,
+        ),
+      ],
+    );
     await scene.write(
       (units) => units.addCell(
         NewCell(

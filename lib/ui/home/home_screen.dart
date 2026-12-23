@@ -37,8 +37,12 @@ import 'home_view_model.dart';
 ///    (decision D44 (i)), each on a card that opens its screen: its name, its
 ///    model, "Default unit", the draft notice when its model is not
 ///    validated (decision D44 (d)), and under it, by position, the warnings
-///    of the age of each installed cell that has one ([CellAgeWarnings]), or
-///    a neutral line for a position with no cell (decision D44 (f));
+///    of the age of each installed cell that has one ([CellAgeWarnings]) and
+///    the warning of a solid state sensor on a model that does not support
+///    them (Arnaud's answer R9), or a neutral line for a position with no
+///    cell (decision D44 (f)); a unit with NONE of its cells entered shows
+///    one critical warning in place of those lines (Arnaud's answer R10;
+///    [UnitPositions]);
 /// 3. a button to add a unit (decision D44 (c));
 /// 4. the models and the checklists that the application ships, each of
 ///    which opens its "About" tab (decision D86 (c)).
@@ -314,7 +318,7 @@ class _UnitCard extends StatelessWidget {
           modelName,
           if (isDefault) texts.homeDefaultUnit,
           if (summary.showsDraftNotice) texts.homeDraftNotice,
-          ...UnitPositions.lines(context, unit.positions),
+          ...UnitPositions.lines(context, unit.positions, summary),
         ].join('\n'),
         onTapHint: texts.homeOpenUnit,
         onTap: open,
@@ -354,7 +358,7 @@ class _UnitCard extends StatelessWidget {
                 ),
                 if (summary.showsDraftNotice)
                   const DraftNotice(key: Key('unitDraftNotice')),
-                UnitPositions(positions: unit.positions),
+                UnitPositions(positions: unit.positions, unit: summary),
               ],
             ),
           ),

@@ -14,6 +14,7 @@ import '../common/notice_box.dart';
 import '../common/reading_body.dart';
 import '../common/refusal_texts.dart';
 import '../common/screen_bar.dart';
+import '../../widgets/cell_age/unit_cell_notices.dart';
 import '../units/units_parts.dart';
 import 'cell_parts.dart';
 import 'change_cell_view_model.dart';
@@ -22,7 +23,9 @@ import 'change_cell_view_model.dart';
 /// `UnitsRoutes.changeCell`), with its own [ChangeCellViewModel]: the cell
 /// in place, what the change records, the date of the change (today, or
 /// another past day that the diver types: REQUIREMENTS.md, line 179), the
-/// type of the new cell (the type in place proposed: decision D44 (ab)) and
+/// type of the new cell (the type in place proposed: decision D44 (ab)),
+/// with the warning of a solid state sensor chosen on a model that does not
+/// officially support them ([SolidStateWarning]; Arnaud's answer R9), and
 /// its manufacture date, optional. The form is the confirmation: it says
 /// what is written, and its one button writes it. Once the change is kept,
 /// the diver is back on the screen of the unit (decision D44 (ab)), which
@@ -203,6 +206,12 @@ class _ChangeForm extends StatelessWidget {
                 ],
               ),
             ),
+          // Arnaud's answer R9.
+          if (solidStateSensorWarns(
+            data.types.where((t) => t.id == model.typeId).firstOrNull?.kind,
+            unit,
+          ))
+            const SolidStateWarning(key: Key('changeSolidState')),
           CellManufactureField(
             key: const Key('changeMade'),
             heading: texts.cellNewManufactureLabel,

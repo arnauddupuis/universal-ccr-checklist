@@ -37,6 +37,7 @@ String refusalText(
   DiverRefusal.cellTypeNotOffered => texts.refusalCellTypeNotOffered,
   DiverRefusal.notWholeCount => texts.refusalNotWholeCount,
   DiverRefusal.numberNotStorable => texts.refusalNumberNotStorable,
+  DiverRefusal.levelsOutOfOrder => texts.refusalLevelsOutOfOrder,
 };
 
 /// What a screen says when a row that it named is gone: deleted meanwhile

@@ -79,7 +79,9 @@ final class FrozenCopiesException implements Exception {
 /// This is the one place that says which edit applies: [frozenCopiesOf]
 /// freezes these levels in a run, and a screen that shows the levels as they
 /// judge a new run reads them here (docs/step-7/seeding.md, "Which read
-/// judges a value").
+/// judges a value"). An edit that [editApplies] lets through but that puts
+/// the levels of its reading out of order ([editsOutOfOrder]) does not
+/// apply either: the shipped level does.
 List<CellLevel> appliedLevels(
   ShippedContent content,
   List<db.CellTypeLevel> stored,
@@ -90,16 +92,20 @@ List<CellLevel> appliedLevels(
     for (final level in stored)
       if (level.edited && !level.retired) level.levelKey: level,
   };
+  final outOfOrder = editsOutOfOrder(content, stored, cellTypes);
   return [
     for (final level in content.cellTypes.levels)
       switch (edits[level.id]) {
-        final edit? when editApplies(level, edit, typeKeys) => CellLevel(
-          id: level.id,
-          cellType: level.cellType,
-          quantity: level.quantity,
-          limit: _editedLimit(edit.limit),
-          questions: level.questions,
-        ),
+        final edit?
+            when editApplies(level, edit, typeKeys) &&
+                !outOfOrder.contains(level.id) =>
+          CellLevel(
+            id: level.id,
+            cellType: level.cellType,
+            quantity: level.quantity,
+            limit: _editedLimit(edit.limit),
+            questions: level.questions,
+          ),
         _ => level,
       },
   ];
@@ -156,6 +162,131 @@ bool editApplies(
     return false;
   }
   return shipped.quantity.units.any((u) => u.wire == unit);
+}
+
+/// The levels of the shipped cell types file whose edit [editApplies] lets
+/// through, but that do NOT apply: with them, the levels of one reading
+/// would be strictly out of order. Arnaud's answer R11 (b),
+/// docs/step-7/questions-for-arnaud.md, line 334, "b) no he may not", to the
+/// question of line 332: "May a diver set the levels of one reading out of
+/// order, for example a warning below 8 mV while the critical level is below
+/// 9 mV?" (decision D117 (b), T2). Such an edit is kept, set aside, never
+/// applied, as decision D41 (d) sets aside an edit that no longer matches
+/// the sheet: the shipped level applies and is what a run freezes
+/// ([appliedLevels]), and the editor says so.
+///
+/// [stored] are the levels of the database, [cellTypes] its cell types.
+/// [editing], when given, is an edit that the diver makes now: the level of
+/// the key [editing].$1 with the bound [editing].$2, which has the fields of
+/// the shipped level and stands at its shipped place (the layer moves an
+/// edit there: `editLevel`). It stands in place of what [stored] holds for
+/// that level. The editor refuses an edit whose level this returns
+/// (`DiverRefusal.levelsOutOfOrder`).
+///
+/// "The levels of one reading" are the decided bounds of one place of the
+/// file (one cell type, or every cell type) and one quantity; two of them
+/// are compared only when they have the same side and the same unit
+/// ([_outOfOrder] says which order each side asks). Two levels with the SAME
+/// number are never out of order here: whether they may be is asked of
+/// Arnaud (follow-up FU4 (3) of questions-for-arnaud.md).
+///
+/// When levels of one reading are out of order, every edit among them is set
+/// aside, and the reading is judged again with the shipped numbers of those
+/// levels, until no edit is out of order. Shipped numbers that are out of
+/// order with each other set aside no shipped level: the sheet decides them.
+Set<String> editsOutOfOrder(
+  ShippedContent content,
+  List<db.CellTypeLevel> stored,
+  List<db.CellTypeRow> cellTypes, {
+  (String, db.BoundLevel)? editing,
+}) {
+  final typeKeys = {for (final t in cellTypes) t.id: t.typeKey};
+  final shippedLevels = {for (final l in content.cellTypes.levels) l.id: l};
+  final edits = <String, db.BoundLevel>{
+    for (final level in stored)
+      if (level.edited && !level.retired)
+        if ((shippedLevels[level.levelKey], level.limit)
+            case (final shipped?, final db.BoundLevel bound)
+            when editApplies(shipped, level, typeKeys))
+          level.levelKey: bound,
+    if (editing case (final key, final bound)) key: bound,
+  };
+  // Each decided bound of the file, by its reading: its place and its
+  // quantity, as the file names them. A level whose cell type the sheet
+  // leaves open is in no reading: it is not edited (decision D45 (h)).
+  final readings = <(String?, String), List<(String, db.BoundLevel)>>{};
+  for (final level in content.cellTypes.levels) {
+    if (level.cellType case Known(:final value)) {
+      if (levelLimitOf(level.limit) case final db.BoundLevel shipped) {
+        readings.putIfAbsent((value, level.quantity.wire), () => []).add((
+          level.id,
+          shipped,
+        ));
+      }
+    }
+  }
+  final applying = {...edits.keys};
+  db.BoundLevel boundOf(String key, db.BoundLevel shipped) =>
+      applying.contains(key) ? edits[key]! : shipped;
+  while (true) {
+    final out = <String>{};
+    for (final levels in readings.values) {
+      for (var i = 0; i < levels.length; i++) {
+        for (var j = i + 1; j < levels.length; j++) {
+          final (a, shippedA) = levels[i];
+          final (b, shippedB) = levels[j];
+          if (_outOfOrder(boundOf(a, shippedA), boundOf(b, shippedB))) {
+            out.addAll([a, b].where(applying.contains));
+          }
+        }
+      }
+    }
+    if (out.isEmpty) break;
+    applying.removeAll(out);
+  }
+  return edits.keys.toSet().difference(applying);
+}
+
+/// The rank of a warning level, from the lowest: REQUIREMENTS.md, line 89,
+/// "there are three levels, info (in blue for example), warning (in orange)
+/// and critical warning (in red)".
+int _rank(db.WarningLevel level) => switch (level) {
+  db.WarningLevel.info => 0,
+  db.WarningLevel.warning => 1,
+  db.WarningLevel.critical => 2,
+};
+
+/// Whether the two bounds [a] and [b] of one reading are STRICTLY out of
+/// order. Only two bounds of the same side, of the same unit and of two
+/// different warning levels are compared:
+///
+/// - the side low, "below" (docs/content/cell-types.md: the millivolts in
+///   air of LV3 to LV5, "info when below 10 mV", "warning when below 9.5
+///   mV", "critical when below 9 mV"; the millivolts in oxygen of LV6): a
+///   value that falls meets the higher level last, so the higher level must
+///   not stand at a HIGHER number than the lower one. The example of the
+///   question, "a warning below 8 mV while the critical level is below 9
+///   mV", is out of order;
+/// - the side high, "at or above" (the ages of LV1, LV2 and LV7, "warning
+///   when at or above 12 months"): a value that grows meets the higher level
+///   last, so the higher level must not stand at a LOWER number than the
+///   lower one.
+///
+/// Equal numbers are not out of order (follow-up FU4 (3)). The percentage of
+/// the linearity is the limit of a part (WP4, "critical when below 75 %"),
+/// which no level holds as a bound and the editor does not edit: it is in no
+/// reading here.
+bool _outOfOrder(db.BoundLevel a, db.BoundLevel b) {
+  if (a.side != b.side || a.unit != b.unit) return false;
+  final rankA = _rank(a.level);
+  final rankB = _rank(b.level);
+  if (rankA == rankB) return false;
+  final (higher, lower) = rankA > rankB ? (a, b) : (b, a);
+  final compared = higher.value.compareTo(lower.value);
+  return switch (higher.side) {
+    db.LimitSide.low => compared > 0,
+    db.LimitSide.high => compared < 0,
+  };
 }
 
 /// The copies a run takes when it starts, from the shipped [content], the

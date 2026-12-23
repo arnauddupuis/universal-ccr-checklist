@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../support/app_fixtures.dart';
 import 'about_cases.dart';
+import 'cells_answers_cases.dart';
 import 'history_cases.dart';
 import 'reminder_list_cases.dart';
 import 'run_cases.dart';
@@ -29,6 +30,7 @@ final List<ScreenCase> allScreenCases = [
   ...subStepCases,
   ...aboutCases,
   ...reminderListCases,
+  ...cellsAnswersCases,
 ];
 
 /// A small phone, 360x640 dp (rule R8.13 of docs/step-5/research/uiux.md:

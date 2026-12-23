@@ -79,8 +79,11 @@ void main() {
           body: SingleChildScrollView(
             child: Builder(
               builder: (context) {
-                lines = UnitPositions.lines(context, unit.positions);
-                return UnitPositions(positions: unit.positions);
+                lines = UnitPositions.lines(context, unit.positions, unit.unit);
+                return UnitPositions(
+                  positions: unit.positions,
+                  unit: unit.unit,
+                );
               },
             ),
           ),

@@ -213,8 +213,14 @@ void main() {
     expect(stored.cellCount, larger);
     expect({for (final o in stored.options) o.key}, {option});
     expect(find.text(_en.unitCellCount(larger)), findsOneWidget);
+    // None of its cells is entered: one critical warning stands in place of
+    // the neutral lines, and each position is its button, which says the
+    // position (Arnaud's answer R10; test/ui/units/cells_not_entered_test.dart).
     for (var p = 1; p <= larger; p++) {
-      final line = find.text(_en.homeCellNotEntered(p));
+      final line = find.descendant(
+        of: find.byKey(ValueKey('enterCell:$p')),
+        matching: find.text(_en.unitEnterCellAt(p)),
+      );
       await scrollTo(tester, line);
       expect(line, findsOneWidget, reason: 'position $p');
     }

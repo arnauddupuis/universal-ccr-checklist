@@ -47,9 +47,9 @@ const String _draft =
     'the application shows a visible notice, for example "Draft, not '
     'validated: do not use it for a dive"."';
 
-/// CELL-06, the rest of its sentence, held as present behaviour only
-/// (question R9 of docs/step-7/questions-for-arnaud.md). REQUIREMENTS.md,
-/// line 138.
+/// CELL-06, the rest of its sentence, as Arnaud's answer R9 decides it
+/// (docs/step-7/questions-for-arnaud.md, line 326: "a) yes. b) a
+/// warning."). REQUIREMENTS.md, line 138.
 const String _cell06Rest =
     'REQUIREMENTS.md, line 138: "The only CCR model on our list that '
     'officially supports solid state sensors is the Halcyon Symbios. Mixing '
@@ -255,11 +255,10 @@ void main() {
       );
     });
 
-    testWidgets('CELL-06, present behaviour, not decided (question R9): '
+    testWidgets('CELL-06, decided by Arnaud\'s answer R9 (a), "a) yes": '
         'every cell type that the repository offers is offered on a unit, '
-        'whatever its model. This holds what the application does today '
-        'about the rest of line 138; it does not prove that sentence, whose '
-        'meaning for the application waits for R9. $_cell06Rest', (
+        'whatever its model. The warning of R9 (b), "b) a warning", is '
+        'proven in solid_state_warning_test.dart. $_cell06Rest', (
       tester,
     ) async {
       await _openNew(tester, fixtureCellUnits(units: [_unit5()]));

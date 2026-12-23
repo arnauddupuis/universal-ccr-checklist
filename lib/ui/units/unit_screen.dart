@@ -14,6 +14,7 @@ import '../../navigation/run_openings.dart';
 import '../../startup/application_data.dart';
 import '../../theme/warning_level_colours.dart';
 import '../../widgets/cell_age/cell_age_warnings.dart';
+import '../../widgets/cell_age/unit_cell_notices.dart';
 import '../../widgets/cell_age/unit_positions.dart';
 import '../common/cell_reminders.dart';
 import '../common/diver_deletions.dart';
@@ -47,17 +48,25 @@ import 'units_parts.dart';
 ///    ([UnitPositions]), with "Enter the cell"; a cell is a row that opens
 ///    its screen, with its dates, then its warnings ([CellAgeWarnings] in
 ///    the mode of the home screen: no level left open by a draft sheet,
-///    which the screen of a cell shows), then "Change the cell"; a neutral
-///    line under a position that holds several cells, or that is beyond the
-///    number of cells of the unit;
+///    which the screen of a cell shows), then the warning of a solid state
+///    sensor on a model that does not officially support them
+///    ([SolidStateWarning]; Arnaud's answer R9), then "Change the cell"; a
+///    neutral line under a position that holds several cells, or that is
+///    beyond the number of cells of the unit. A unit with NONE of its cells
+///    entered, not archived, shows one critical warning under the heading of
+///    the cells in place of the neutral lines of its positions
+///    ([CellsNotEnteredWarning]; Arnaud's answer R10), and each button
+///    "Enter the cell" then says its position ("Enter cell 2"), which no line
+///    says any more;
 /// 4. the cells removed from it, each opening its screen;
 /// 5. the actions, each a row of full width (decision D44 (z)): correct,
 ///    archive or bring back, and, 24 dp apart (rule R1.5), delete, offered
 ///    only when no checklist is recorded on it (decision D40 (d)).
 ///
 /// On an archived unit no cell is entered or changed (decisions D42 (e),
-/// D44 (w)). A position with no cell carries no warning and no colour:
-/// present behaviour, not decided (question R10). A refusal is said under
+/// D44 (w)). On a unit with SOME of its positions entered, a position with
+/// no cell carries no warning and no colour: its level is follow-up FU3, and
+/// nothing changes for it in this round (decision D117 (b), T2). A refusal is said under
 /// the button that caused it, in a neutral box (decision D44 (ad)). When
 /// the unit is gone, the screen says so and reads nothing more (decision
 /// D48 (d)).
@@ -138,6 +147,10 @@ class _UnitBody extends StatelessWidget {
     // deletion closes when it ends is this one, never a form opened over it
     // with what the diver typed in it (decision D58 (b)).
     final busy = running != null;
+    final noneEntered = UnitPositions.showsNoneEntered(
+      detail.today.positions,
+      unit,
+    );
     return ListView(
       padding: const EdgeInsets.symmetric(vertical: 8),
       children: [
@@ -205,12 +218,17 @@ class _UnitBody extends StatelessWidget {
         // (decision D78 (a)).
         if (!unit.archived) const ReminderPermissionNotice(),
         UnitsHeader(text: texts.unitCellsHeader),
+        // Arnaud's answer R10: one critical warning in place of the neutral
+        // lines of the positions, by the rule of the home screen.
+        if (noneEntered)
+          const CellsNotEnteredWarning(key: Key('cellsNotEntered')),
         for (final position in detail.today.positions)
           _Position(
             key: ValueKey('position:${position.position}'),
             unit: unit,
             position: position,
             busy: busy,
+            noneEntered: noneEntered,
           ),
         if (detail.removedCells.isNotEmpty) ...[
           UnitsHeader(text: texts.unitRemovedHeader),
@@ -400,18 +418,22 @@ Future<bool> confirmUnitDeletion(BuildContext context, String name) async {
 
 /// One position of the unit: its cells, or the neutral line of a position
 /// with no cell, and what can be done there; nothing opens while a write of
-/// the screen runs ([busy]).
+/// the screen runs ([busy]). On a unit with none of its cells entered
+/// ([noneEntered]), the position has no line: the critical warning above
+/// stands in place of the lines, and its button says its position.
 class _Position extends StatelessWidget {
   const _Position({
     super.key,
     required this.unit,
     required this.position,
     required this.busy,
+    required this.noneEntered,
   });
 
   final UnitSummary unit;
   final PositionToday position;
   final bool busy;
+  final bool noneEntered;
 
   @override
   Widget build(BuildContext context) {
@@ -421,13 +443,17 @@ class _Position extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (position.cells.isEmpty) ...[
-          // The line of the home screen: neutral, no warning (question R10
-          // is open; decision D44 (f)).
-          UnitPositions(positions: [position]),
+          // The line of the home screen: neutral, no warning, on a unit with
+          // some of its positions entered (follow-up FU3; decision D44 (f)).
+          if (!noneEntered)
+            UnitPositions(positions: [position], unit: unit, wholeUnit: false),
           if (!unit.archived)
             WideButton(
               key: ValueKey('enterCell:$p'),
-              label: texts.unitEnterCell,
+              // With no line above it, the button says its position.
+              label: noneEntered
+                  ? texts.unitEnterCellAt(p)
+                  : texts.unitEnterCell,
               // The button is repeated at each position (decision D56 (g)).
               semanticsLabel: texts.unitEnterCellAt(p),
               onPressed: busy
@@ -450,6 +476,9 @@ class _Position extends StatelessWidget {
                 mode: CellAgeMode.home,
                 kind: cell.cell.kind,
               ),
+            // Arnaud's answer R9.
+            if (solidStateSensorWarns(cell.cell.kind, unit))
+              SolidStateWarning(key: ValueKey('solidState:${cell.cell.id}')),
           ],
           if (position.cells.length > 1)
             NoticeBox(

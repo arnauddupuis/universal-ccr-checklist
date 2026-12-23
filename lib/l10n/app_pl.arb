@@ -204,6 +204,10 @@
   "@homeReadFailed": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
+  "homeCellsNotEntered": "Nie wprowadzono żadnego ogniwa tego rebreathera.",
+  "@homeCellsNotEntered": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
   "aboutTitle": "Informacje",
   "@aboutTitle": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
@@ -506,6 +510,10 @@
   },
   "refusalNumberNotStorable": "Tej liczby nie można zapisać.",
   "@refusalNumberNotStorable": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "refusalLevelsOutOfOrder": "Przy tej liczbie poziomy tego pomiaru byłyby w złej kolejności.",
+  "@refusalLevelsOutOfOrder": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
   "commonGoneUnit": "Ten rebreather już nie istnieje.",
@@ -926,6 +934,10 @@
   },
   "levelsStay": "Zostań",
   "@levelsStay": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsSetAsideOutOfOrder": "Twoja liczba, {value}, jest odłożona: przy niej poziomy tego pomiaru są w złej kolejności. Obowiązuje wartość dostarczona.",
+  "@levelsSetAsideOutOfOrder": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
   "translationNotice": "To tłumaczenie nie zostało sprawdzone przez żywego nurka.",
@@ -1682,6 +1694,10 @@
   },
   "cellChangeAt": "Wymień ogniwo {position}",
   "@cellChangeAt": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellSolidStateNotSupported": "Czujnik półprzewodnikowy w tym modelu: jedynym modelem CCR z naszej listy, który oficjalnie obsługuje czujniki półprzewodnikowe, jest Halcyon Symbios.",
+  "@cellSolidStateNotSupported": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
   "unitOptionFittedOf": "{option}: zamontowana",
