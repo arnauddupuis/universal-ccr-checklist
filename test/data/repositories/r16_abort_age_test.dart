@@ -152,9 +152,13 @@ class _Fx {
 }
 
 /// [warning] as one line: where, its level, its cause and its whole limit.
-String _line(int position, db.NewWarning warning) =>
-    '$position ${warning.level.storageName} ${warning.cause} '
-    '${warning.limit}';
+String _line(int position, db.NewWarning warning) {
+  final l = warning.limit;
+  return '$position ${warning.level.storageName} ${warning.cause} '
+      '${l.limitKey} ${l.side?.storageName} ${l.value} ${l.unit} '
+      '${l.numberRaisesLevel} ${l.distance} ${l.distanceRaisesLevel} '
+      '${l.source} ${l.editedByUser}';
+}
 
 /// The installation day that makes the rules give a warning of [cause]
 /// about a cell of the type [typeKey] at [runDay], searched day by day
