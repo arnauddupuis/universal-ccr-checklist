@@ -9,6 +9,7 @@
 ## Texts
 
 ### Text TX1
+- Key: disclaimerText
 - Text: "The application does not replace the manufacturer's procedures or proper rebreather training. Your life is in danger if a checklist is not completed correctly. The application warns of an out-of-range or failed item and records it; a critical warning does not prevent finishing a checklist. Whether you dive your unit or not is your responsibility."
   - Origin: PROPOSED
   - Origin: REQ "The application does not replace the manufacturer's procedures or proper rebreather training. It must say so in a disclaimer. I validate a proposal for its text."
@@ -21,6 +22,7 @@
 - Arnaud:
 
 ### Text TX2
+- Key: disclaimerDoNotShowAgain
 - Text: "Do not show anymore"
   - Origin: REQ "It is shown when the application starts, with a "Do not show anymore" checkbox, and an "Accept" button blocks the application until it is accepted."
   - Origin: ANSWER Q3
@@ -29,6 +31,7 @@
 - Arnaud:
 
 ### Text TX3
+- Key: disclaimerAccept
 - Text: "Accept"
   - Origin: REQ "It is shown when the application starts, with a "Do not show anymore" checkbox, and an "Accept" button blocks the application until it is accepted."
 - Shown: the button of the disclaimer (TX1) (REQUIREMENTS.md, line 11); it blocks the application until the diver touches it (REQUIREMENTS.md, line 11)
@@ -36,6 +39,7 @@
 - Arnaud:
 
 ### Text TX4
+- Key: closingQuestion
 - Text: "Are you certain that you correctly checked everything (need I remind you that your life depends on it)?"
   - Origin: REQ "When the diver is done, before marking the checklist as complete, we need to have a big button that forces the question "Are you certain that you correctly checked everything (need I remind you that your life depends on it)?". When the user clicks it, we mark the checklist as completed."
   - Origin: ANSWER Q4
@@ -45,6 +49,7 @@
 - Arnaud:
 
 ### Text TX5
+- Key: closingBubbleCheck
 - Text: "Always perform a bubble check."
   - Origin: REQ "When the checklist is validated, we show these 2 lines, for every CCR: "Always perform a bubble check." and "Always know your PO2!"."
   - Origin: ANSWER Q14
@@ -53,6 +58,7 @@
 - Arnaud:
 
 ### Text TX6
+- Key: closingKnowYourPo2
 - Text: "Always know your PO2!"
   - Origin: REQ "When the checklist is validated, we show these 2 lines, for every CCR: "Always perform a bubble check." and "Always know your PO2!"."
   - Origin: ANSWER Q14
@@ -61,6 +67,7 @@
 - Arnaud:
 
 ### Text TX7
+- Key: closingAbortedOutcome
 - Text: "Aborted / Do not dive"
   - Origin: REQ "A checklist can also end with an "Aborted / Do not dive" outcome."
 - Shown: the name of the outcome (REQUIREMENTS.md, line 173); a button of the final confirmation, under its list, with the same big button (TX4) (Q24); offered first when the checklist has a critical warning (REQUIREMENTS.md, line 174, and Q24); touching it does not abort at once: it opens "Abort this checklist?" (TX15) with its reason field (TX17) (Q23); shown on an aborted checklist in the list of past checklists (Q6); also when one aborted checklist is opened (Q22); the control that aborts a checklist and its second confirmation have other texts: TX14 to TX19 (Q18)
@@ -69,6 +76,7 @@
 - Arnaud:
 
 ### Text TX8
+- Key: homeDraftNotice
 - Text: "Draft, not validated: do not use it for a dive"
   - Origin: PROPOSED
   - Origin: REQ "On a unit that I have not validated yet, the application shows a visible notice, for example "Draft, not validated: do not use it for a dive"."
@@ -77,6 +85,7 @@
 - Arnaud:
 
 ### Text TX9
+- Key: translationNotice
 - Text: "This translation was not checked by a human diver."
   - Origin: PROPOSED
   - Origin: REQ "I validate the English and the French; the other languages are reviewed by independent agents, and the application says in those languages that the translation was not checked by a human diver."
@@ -109,6 +118,7 @@
 - Arnaud:
 
 ### Text TX13
+- Key: brokenPartMessage
 - Text: "This part of the screen could not be shown."
   - Origin: PROPOSED
   - Origin: ANSWER Q13
@@ -117,6 +127,7 @@
 - Arnaud:
 
 ### Text TX14
+- Key: closingAbortAction
 - Text: "Abort / Do not dive"
   - Origin: PROPOSED
   - Origin: ANSWER Q18
@@ -124,6 +135,7 @@
 - Arnaud:
 
 ### Text TX15
+- Key: closingAbortTitle
 - Text: "Abort this checklist?"
   - Origin: PROPOSED
   - Origin: ANSWER Q18
@@ -131,6 +143,7 @@
 - Arnaud:
 
 ### Text TX16
+- Key: closingAbortLine
 - Text: "It is recorded as "Aborted / Do not dive" and can no longer be changed."
   - Origin: PROPOSED
   - Origin: ANSWER Q18
@@ -139,6 +152,7 @@
 - Arnaud:
 
 ### Text TX17
+- Key: closingAbortReason
 - Text: "Reason (optional)"
   - Origin: PROPOSED
   - Origin: ANSWER Q18
@@ -146,6 +160,7 @@
 - Arnaud:
 
 ### Text TX18
+- Key: closingAbortConfirm
 - Text: "Abort / Do not dive"
   - Origin: PROPOSED
   - Origin: ANSWER Q18
@@ -154,6 +169,7 @@
 - Arnaud:
 
 ### Text TX19
+- Key: closingAbortBack
 - Text: "Back to the checklist"
   - Origin: PROPOSED
   - Origin: ANSWER Q18

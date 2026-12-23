@@ -790,7 +790,10 @@ class Generator:
     def app_texts_file(self):
         s, self.m = self.s, APP_TEXTS_ID
         texts = []
-        for b in s.by_type.get('text', []):
+        # Only the part "## Texts": the part "## Interface texts" holds the texts of lib/l10n, which the application
+        # does not read from this file, and is not carried; nor is the Key line of any block (FORMAT.md, "The
+        # application texts sheet"; decision D115 (c) (1)).
+        for b in s.texts('txpart'):
             t = {'id': f'{self.m}.{b.ident}', 'text': self.text(b.val('Text'), b.one('Text'))}
             ph = {}
             for l in b.get('Placeholder'):
