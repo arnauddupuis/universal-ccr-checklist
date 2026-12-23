@@ -5,6 +5,7 @@
 /// Pure Dart: no Flutter import.
 library;
 
+import '../../rules/cell_age.dart' show judgeCellAge;
 import '../../rules/completion.dart';
 import '../../rules/judge_run.dart';
 import '../../rules/judgement.dart';
@@ -271,8 +272,16 @@ final Set<String> ageCauses = {
 /// the age of a cell (`cellAgeFromInstallation`, Sidewinder row R10), in a
 /// row and with a hardware that apply to the unit, as the screen shows it;
 /// one per position of the run that holds exactly one cell at the date of
-/// the run ([cellsAtRunDate]), the cell the screen judged there, and whose
-/// type has a kind (the database takes a value about such a cell only).
+/// the run ([cellsAtRunDate]), the cell the screen judged there, whose type
+/// has a kind (the database takes a value about such a cell only), and
+/// ONLY when the screen showed a warning of its age there
+/// ([ageWarnedAtRunDate]: a warning of a cause of [ageCauses], judged as
+/// the screen judges it). A cell with no warning of its age, or with only
+/// the warning of a missing installation or manufacture date, gets no
+/// value: for it the abort stores what it stored before question R16 was
+/// answered (review of the round, "must" 1), and its type and position can
+/// still be corrected and the cell deleted (decisions D40 (f), D44 (ac),
+/// D45 (i)).
 /// Nothing when the run cannot be read from its own row, or when anything
 /// else fails: an abort is never stopped by the rules (decision D36 (2)).
 List<AgeValueAtAbort> cellAgesAtAbort(
@@ -287,7 +296,7 @@ List<AgeValueAtAbort> cellAgesAtAbort(
     final byId = rowsByIdOf(frozen.list);
     final kinded = {
       for (final t in cellTypes)
-        if (t.technology != null) t.id,
+        if (t.technology != null) t.id: t.typeKey,
     };
     for (final row in rowsOfList(frozen.list)) {
       if (rowApplies(row, byId, options) == false) continue;
@@ -302,7 +311,14 @@ List<AgeValueAtAbort> cellAgesAtAbort(
                   for (final c in cellsAtRunDate)
                     if (c.position == p) c,
                 ]
-                case [final cell] when kinded.contains(cell.cellTypeId))
+                case [final cell]
+                when kinded.containsKey(cell.cellTypeId) &&
+                    ageWarnedAtRunDate(
+                      cell,
+                      kinded[cell.cellTypeId]!,
+                      frozen.cellTypes,
+                      run.run,
+                    ))
               (stepKey: row.id, valueKey: value.id, cellId: cell.id),
         ];
       }
@@ -314,6 +330,34 @@ List<AgeValueAtAbort> cellAgesAtAbort(
     return const [];
   }
 }
+
+/// Whether the run screen shows, at the row of the ages of the run [run],
+/// a warning of the age of [cell], of the type [typeKey]: its age judged
+/// as the screen judges it at that row (`_cellAgeEntry` of
+/// database_runs_repository.dart: `judgeCellAge` with the cell as it is
+/// recorded, its type, the frozen cell types [cellTypes] of the run, the
+/// date of the run and the hardware options of its unit) gives a warning
+/// of a cause of [ageCauses], at any level: the warning at a limit
+/// (`cellAge`) or the information of the time before it
+/// (`cellAgeNearing`). REQUIREMENTS.md, in the sentence of the cells
+/// nearing their end of life (its wording on `main` after W1), describes
+/// the two as one warning: "We need to display a warning when the cells
+/// are nearing their end of life. [...] an info (blue) during that month,
+/// then a warning (orange) at the limit." (counting the information is a
+/// decision of the main session, docs/step-7/rules.md, 2.8). The warnings
+/// of a missing installation or manufacture date are not the age.
+bool ageWarnedAtRunDate(
+  db.CellRow cell,
+  String typeKey,
+  CellTypesFile cellTypes,
+  db.RunRow run,
+) => judgeCellAge(
+  runCellOf(cell),
+  typeKey,
+  cellTypes,
+  run.date,
+  hardwareOptions: run.unitHardwareOptions,
+).warnings.any((w) => ageCauses.contains(w.cause.wire));
 
 /// The one warning of a run that could not be judged when it was aborted:
 /// level `warning` (a choice of decision D36 (2): a row of the record must
