@@ -6,6 +6,48 @@ Started on 2026-12-05, during milestone M0. One list for every question that wai
 
 Where the labels come from: K = GitHub and tools; N = the sheets of 2026-12-04; R = the new reading of REQUIREMENTS.md ([requirements-findings.md](requirements-findings.md), which gives the quotes behind each R); U = the interface, raised by the reviewers of the first code; F = the content sheets: how they are validated, and rules that concern every unit ([FORMAT.md](../content/FORMAT.md) says how a sheet waits for one of these answers); W = sentences of REQUIREMENTS.md that are stale or unclear; J = the rules that judge a run (milestone M3, [rules.md](rules.md), "Open points").
 
+## The batch after the trip (2026-12-23)
+
+On 2026-12-23 you wrote: "the trip is over, the test went well." These are the diving questions that were kept for that moment, in one place. Nothing here is about presentation. Answer by label in the chat, or on the `Arnaud:` lines; "I do not know" is a valid answer.
+
+### First: the seven that hold a gate
+
+Each of these holds one requirement that is not proven: CHK-32 (milestone M5: R2 and R14), FIELD-43 (M6: R17, with R15), CHK-47 (M7: the question after Q15, with R16); R18 holds a setting.
+
+- **R2.** It is in Part 2 below, with its `Arnaud:` line ("Cells created for a past checklist").
+
+**R14. With R2: the type and the manufacture date of a cell created for a past checklist.** REQUIREMENTS.md says of a checklist dated in the past: "If no cell is recorded for that date, the value is recorded and the cells are created on demand (obviously the unit had cells at that time)." R2 asks which installation date such a cell gets. It also needs a cell type (the levels of its type judge the millivolts of that checklist) and it has no manufacture date: do you type the type and the dates, or does it take those of the cell installed now at that position? With R2, when the cells of a past checklist are built (after the trip).
+
+- Arnaud:
+
+**After Q15 of the sheet of the application's texts** (the two closing lines are shown for "a scanned paper list" dated "the same day as the scan"): for a picture picked from the gallery, which day is the day of the scan; which date is compared, the one written on the paper or the date field after the review; and how a past checklist typed by hand is told from a run whose date was edited. At the milestone of the import (M7 and the import milestones of the plan).
+
+- Arnaud:
+
+**R15. "Keep going" after a long absence, and the time held.** REQUIREMENTS.md says: "The time a test was really held is recorded." When a timer is left running, the application is left for a long time, and "keep going" is chosen on the way back, the whole time since the start is recorded as the time held. Is that the time a test was really held? At the gate of M6 (filed by decision D65 (o)).
+
+- Arnaud:
+
+**R16. An abort before any reading, and the age of a cell.** A checklist aborted before any reading is typed records no warning for the age of a cell, though the screen showed that warning at the first row of the readings. Should the record of such an abort carry it? At the gate of M7 (filed by decision D65 (o)).
+
+- Arnaud:
+
+**R17. What "can be modified" covers at the end of a timer.** REQUIREMENTS.md says: "End of a timer: the application shows it, vibrates and plays a sound; this behaviour can be modified in the settings." Which of the three can a diver turn off: the sound, the vibration, both, also what the screen shows? And is it enough that the application's settings open the settings of Android for its timer alerts, where the sound and the vibration are changed, or do you want switches inside the application? At the gate of M6, with the settings of the end of a timer (after the trip; decision D86).
+
+- Arnaud:
+
+**R18. The delay of the offer to redo the positive check, as a setting.** REQUIREMENTS.md says: "The offer appears after 6 hours by default (or else we might bug the cave divers, who often have a long walk to their dive site)"; the plan makes that delay a setting. (a) Is there a largest delay that a diver may set? (b) May he turn the offer off altogether? Before the setting is built (after the trip; decision D91).
+
+- Arnaud:
+
+### Then: the others, each where it already stands
+
+- In Part 1 and Part 2 below, each with its `Arnaud:` line: **W12** (a sentence for REQUIREMENTS.md on the place of the breathing hose test: yes, or your words), **R4**, **R8**, **R9**, **R10**, **R11**, **F14** (b), **R12**.
+- On the cell types sheet, [docs/content/cell-types.md](../content/cell-types.md), "Questions for Arnaud": **Q1** to **Q4**, each with its `Arnaud:` line.
+- Told to you in the chat on 2026-12-09 and not answered ([chat-2026-12-09-sidewinder.md](chat-2026-12-09-sidewinder.md)): the note R32 of the Sidewinder sheet (the sentence of the KISS checklist "This pre-dive check should be done after your unit has been assembled…") kept its place when the breathing hose test moved, and so now comes after that test. Do you want it moved too?
+
+  - Arnaud:
+
 ## Part 1: needed now (milestone M0 and the first content sheet)
 
 ### GitHub and tools
@@ -330,17 +372,17 @@ These are listed so that nothing is lost. Each is asked when its sheet or its ga
 - **F13.** If a field with a depth, a weight or a pressure in psi is kept from the KISS checklist, which unit? On the Sidewinder sheet.
 - **F15.** rEvo: "Negative test (start)" and, six lines lower, "Negative test ok?": which row carries the timer? On the rEvo sheet.
 - **J3.** You wrote: "a millivolt range printed by the model's checklist or manual does" (apply to a solid state sensor). When a diver has edited such a printed millivolt limit of a checklist, does the edited limit still apply to a solid state sensor? On the Symbios sheet, the first model with solid state sensors. Note of the main session, not part of the question: a millivolt limit of a checklist that neither its form nor its manual prints is read as not applying to a solid state sensor (REQUIREMENTS.md: "if it does not, we use the 75% threshold by default"; the domain check of M3, N7); the code still applies it today (open point O3 of rules.md), to correct with the first sheet that has such a limit.
-- **After Q15 of the sheet of the application's texts** (the two closing lines are shown for "a scanned paper list" dated "the same day as the scan"): for a picture picked from the gallery, which day is the day of the scan; which date is compared, the one written on the paper or the date field after the review; and how a past checklist typed by hand is told from a run whose date was edited. At the milestone of the import (M7 and the import milestones of the plan).
+- **After Q15 of the sheet of the application's texts.** Moved on 2026-12-23, whole, to "The batch after the trip" at the top of this file.
 - **After Q21 of the sheet of the application's texts** ("a dismissed toast never comes back"): does that still hold when the language of the phone changes to another language that no diver checked, from Spanish to German for example? At the milestone of the settings (M4). **Not asked: decided by the main session, decision D40 (m) (the toast does not come back; the change applies at once); he can overrule it on a build.**
 - **After "The application follows the language of the phone."** (REQUIREMENTS.md, "Languages"): when the language of the phone is changed while the application runs, does the application change language at once, or at its next start? The test of today proves the language at start only. At the milestone of the settings (M4). **Not asked: decided by the main session, decision D40 (m) (the toast does not come back; the change applies at once); he can overrule it on a build.**
 - **After Q22 (b) of the sheet of the application's texts** (the draft notice is shown when a past checklist of a draft unit is opened): a past checklist was run while its unit was a draft, and he has since validated the unit; is the notice still shown on that past checklist? At the milestone of the history (M7).
 - **After Q24 of that sheet** (the final confirmation: a list, the big button, "Aborted / Do not dive"): can the diver leave the final confirmation and go back to the checklist without completing or aborting, for example to correct a step that it lists? At M7.
 - **Texts of the final confirmation that are still to write**, for him to validate on that sheet (his answer to F7): the words that say that the checklist has a critical warning (REQUIREMENTS.md, line 174: "the final confirmation says so"), the headings of its lists of warnings, failed steps and skipped steps, and whether "Back to the checklist" (TX19) is right when the abort was started from the final confirmation. With the other texts of M7.
-- **R14. With R2: the type and the manufacture date of a cell created for a past checklist.** REQUIREMENTS.md says of a checklist dated in the past: "If no cell is recorded for that date, the value is recorded and the cells are created on demand (obviously the unit had cells at that time)." R2 asks which installation date such a cell gets. It also needs a cell type (the levels of its type judge the millivolts of that checklist) and it has no manufacture date: do you type the type and the dates, or does it take those of the cell installed now at that position? With R2, when the cells of a past checklist are built (after the trip).
-- **R15. "Keep going" after a long absence, and the time held.** REQUIREMENTS.md says: "The time a test was really held is recorded." When a timer is left running, the application is left for a long time, and "keep going" is chosen on the way back, the whole time since the start is recorded as the time held. Is that the time a test was really held? At the gate of M6 (filed by decision D65 (o)).
-- **R16. An abort before any reading, and the age of a cell.** A checklist aborted before any reading is typed records no warning for the age of a cell, though the screen showed that warning at the first row of the readings. Should the record of such an abort carry it? At the gate of M7 (filed by decision D65 (o)).
-- **R17. What "can be modified" covers at the end of a timer.** REQUIREMENTS.md says: "End of a timer: the application shows it, vibrates and plays a sound; this behaviour can be modified in the settings." Which of the three can a diver turn off: the sound, the vibration, both, also what the screen shows? And is it enough that the application's settings open the settings of Android for its timer alerts, where the sound and the vibration are changed, or do you want switches inside the application? At the gate of M6, with the settings of the end of a timer (after the trip; decision D86).
-- **R18. The delay of the offer to redo the positive check, as a setting.** REQUIREMENTS.md says: "The offer appears after 6 hours by default (or else we might bug the cave divers, who often have a long walk to their dive site)"; the plan makes that delay a setting. (a) Is there a largest delay that a diver may set? (b) May he turn the offer off altogether? Before the setting is built (after the trip; decision D91).
+- **R14.** Moved on 2026-12-23, whole, to "The batch after the trip" at the top of this file.
+- **R15.** Moved on 2026-12-23, whole, to "The batch after the trip" at the top of this file.
+- **R16.** Moved on 2026-12-23, whole, to "The batch after the trip" at the top of this file.
+- **R17.** Moved on 2026-12-23, whole, to "The batch after the trip" at the top of this file.
+- **R18.** Moved on 2026-12-23, whole, to "The batch after the trip" at the top of this file.
 - The 22 other points that the new reading sends to the content sheets are in [requirements-findings.md](requirements-findings.md), section 4.
 
 ## Not asked: decided by the main session
