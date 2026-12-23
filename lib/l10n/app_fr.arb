@@ -204,6 +204,10 @@
   "@homeReadFailed": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
+  "homeCellsNotEntered": "Aucune cellule de ce recycleur n'est saisie.",
+  "@homeCellsNotEntered": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
   "aboutTitle": "À propos",
   "@aboutTitle": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
@@ -506,6 +510,10 @@
   },
   "refusalNumberNotStorable": "Ce nombre ne peut pas être enregistré.",
   "@refusalNumberNotStorable": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "refusalLevelsOutOfOrder": "Avec ce nombre, les niveaux de cette mesure ne seraient plus dans l'ordre.",
+  "@refusalLevelsOutOfOrder": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
   "commonGoneUnit": "Ce recycleur n'existe plus.",
@@ -926,6 +934,10 @@
   },
   "levelsStay": "Rester",
   "@levelsStay": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "levelsSetAsideOutOfOrder": "Votre nombre, {value}, est mis de côté : avec lui, les niveaux de cette mesure ne sont pas dans l'ordre. La valeur fournie s'applique.",
+  "@levelsSetAsideOutOfOrder": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
   "translationNotice": "Cette traduction n'a pas été vérifiée par un plongeur humain.",
@@ -1682,6 +1694,10 @@
   },
   "cellChangeAt": "Changer la cellule {position}",
   "@cellChangeAt": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "cellSolidStateNotSupported": "Un capteur à état solide sur ce modèle : le seul modèle de CCR de notre liste qui prend officiellement en charge les capteurs à état solide est le Halcyon Symbios.",
+  "@cellSolidStateNotSupported": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
   "unitOptionFittedOf": "{option} : installée",

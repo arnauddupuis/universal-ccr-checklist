@@ -211,8 +211,22 @@ void main() {
       );
       final id = inAir.stored.id!;
       final shipped = _bound(inAir);
-      // TEST FIXTURE: the diver's number, invented, not the shipped one.
-      final typed = ExactDecimal.parse('8.75');
+      // TEST FIXTURE: the diver's number, not the shipped one: half way
+      // between the shipped warning and the shipped critical level of the
+      // same reading, both read from the file, cut to the decimals the
+      // dialog takes, so that the levels of the reading stay in order (an
+      // edit out of order is refused: Arnaud's answer R11 (b),
+      // docs/step-7/questions-for-arnaud.md, line 334).
+      final critical = scene.levels.firstWhere(
+        (l) =>
+            l.shipped?.quantity == inAir.shipped!.quantity &&
+            l.shipped?.cellTypeKey == inAir.shipped!.cellTypeKey &&
+            l.editable &&
+            _bound(l).level == WarningLevel.critical,
+      );
+      final typed =
+          ((shipped.value + _bound(critical).value) * ExactDecimal.parse('0.5'))
+              .cut(levelTypedDecimals);
       expect(typed, isNot(shipped.value));
       await scene.change(id, _numberOf(typed));
 

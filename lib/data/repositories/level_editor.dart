@@ -23,7 +23,7 @@ import '../../rules/cell_age.dart' show isNotWholeCalendarCount;
 import '../db/local_database.dart';
 import '../format/format_model.dart' as format;
 import '../format/format_values.dart';
-import '../seeding/frozen_copies.dart' show editApplies;
+import '../seeding/frozen_copies.dart' show editApplies, editsOutOfOrder;
 import '../seeding/seeding.dart';
 import '../seeding/shipped_content.dart';
 import 'diver_refusal.dart';
@@ -64,7 +64,9 @@ enum LevelEdit {
   /// The diver's number is kept, set aside, and does not apply: the sheet
   /// changed one of these since, or left the level or its cell type
   /// undecided, or moved it, or the installed application no longer ships
-  /// it. The shipped level applies (decisions D41 (d), D45 (h)).
+  /// it. The shipped level applies (decisions D41 (d), D45 (h)). Set aside
+  /// too while, with it, the levels of its reading would be out of order
+  /// ([EditableLevel.outOfOrder]; Arnaud's answer R11 (b)).
   setAside,
 }
 
@@ -79,6 +81,7 @@ class EditableLevel {
     required this.stored,
     required this.shipped,
     required this.edit,
+    this.outOfOrder = false,
   });
 
   /// The level as the database holds it: the diver's limit when it was
@@ -91,6 +94,13 @@ class EditableLevel {
 
   /// What the diver's edit does now.
   final LevelEdit edit;
+
+  /// Whether the edit is [LevelEdit.setAside] because, with it, the levels
+  /// of its reading would be strictly out of order (`editsOutOfOrder`;
+  /// Arnaud's answer R11 (b), docs/step-7/questions-for-arnaud.md, line
+  /// 334: "b) no he may not"), and for no other reason: the sheet still
+  /// ships its level as it was when the diver edited it. False otherwise.
+  final bool outOfOrder;
 
   /// The diver's number, when the level was edited and its limit is a
   /// bound; null otherwise.
@@ -116,14 +126,16 @@ class EditableLevel {
       other is EditableLevel &&
       other.stored == stored &&
       other.shipped == shipped &&
-      other.edit == edit;
+      other.edit == edit &&
+      other.outOfOrder == outOfOrder;
 
   @override
-  int get hashCode => Object.hash(stored, shipped, edit);
+  int get hashCode => Object.hash(stored, shipped, edit, outOfOrder);
 
   @override
   String toString() =>
-      'EditableLevel(${stored.levelKey}, ${edit.name}, shipped: $shipped)';
+      'EditableLevel(${stored.levelKey}, ${edit.name}'
+      '${outOfOrder ? ' (out of order)' : ''}, shipped: $shipped)';
 }
 
 /// One limit of a part of a worksheet definition, as the shipped cell types
@@ -232,7 +244,13 @@ abstract interface class LevelEditor {
   /// [DiverRefusal.numberNotStorable] for a number that the checklist file
   /// format cannot write (a sign, too many characters or digits);
   /// [DiverRefusal.notWholeCount] for a number of months or years that is
-  /// not whole, by the test of the rules. An [ArgumentError] only for a
+  /// not whole, by the test of the rules; [DiverRefusal.levelsOutOfOrder]
+  /// for a number that would put the levels of its reading strictly out of
+  /// order, or that brings back beside it an edit set aside with which it
+  /// is out of order (`editsOutOfOrder`; Arnaud's answer R11 (b),
+  /// docs/step-7/questions-for-arnaud.md, line 334: "b) no he may not"):
+  /// two levels with the same number are not refused (follow-up FU4 (3)).
+  /// An [ArgumentError] only for a
   /// level whose shipped limit is not a bound (the limit of a part, a
   /// tolerance): the editor gives it as not editable, and no screen calls
   /// this for it.
@@ -308,19 +326,27 @@ final class DatabaseLevelEditor implements LevelEditor {
     if (isNotWholeCalendarCount(quantity, unit, number)) {
       throw const DiverRefusedException(DiverRefusal.notWholeCount);
     }
+    final edited = BoundLevel(
+      level: limit.level,
+      side: limit.side,
+      numberRaisesLevel: limit.numberRaisesLevel,
+      value: number,
+      unit: limit.unit,
+    );
+    // Refused when, stored, the edit would be set aside at once because the
+    // levels of its reading would be out of order (Arnaud's answer R11 (b)).
+    final outOfOrder = editsOutOfOrder(
+      _content,
+      await _database.levels(),
+      await _database.cellTypes(),
+      editing: (shipped.levelKey, edited),
+    );
+    if (outOfOrder.contains(shipped.levelKey)) {
+      throw const DiverRefusedException(DiverRefusal.levelsOutOfOrder);
+    }
     await _write(
       levelId,
-      () => _database.editLevel(
-        levelId,
-        BoundLevel(
-          level: limit.level,
-          side: limit.side,
-          numberRaisesLevel: limit.numberRaisesLevel,
-          value: number,
-          unit: limit.unit,
-        ),
-        shipped: shipped,
-      ),
+      () => _database.editLevel(levelId, edited, shipped: shipped),
     );
   }
 
@@ -390,26 +416,38 @@ final class DatabaseLevelEditor implements LevelEditor {
 
   /// The views of the [stored] levels, in their order.
   Future<List<EditableLevel>> _views(List<CellTypeLevel> stored) async {
-    final typeKeys = {
-      for (final t in await _database.cellTypes()) t.id: t.typeKey,
-    };
+    final cellTypes = await _database.cellTypes();
+    final typeKeys = {for (final t in cellTypes) t.id: t.typeKey};
     final shippedLevels = {for (final l in _content.cellTypes.levels) l.id: l};
-    return [
-      for (final level in stored)
-        EditableLevel(
-          stored: level,
-          shipped: _shipped(level),
-          edit: !level.edited
-              ? LevelEdit.notEdited
-              : !level.retired &&
-                    switch (shippedLevels[level.levelKey]) {
-                      final shipped? => editApplies(shipped, level, typeKeys),
-                      null => false,
-                    }
-              ? LevelEdit.applies
-              : LevelEdit.setAside,
-        ),
-    ];
+    // Judged on every level of the database, also for the view of one: the
+    // order is that of a whole reading.
+    final outOfOrder = editsOutOfOrder(
+      _content,
+      await _database.levels(),
+      cellTypes,
+    );
+    EditableLevel view(CellTypeLevel level) {
+      final valid =
+          level.edited &&
+          !level.retired &&
+          switch (shippedLevels[level.levelKey]) {
+            final shipped? => editApplies(shipped, level, typeKeys),
+            null => false,
+          };
+      final aside = valid && outOfOrder.contains(level.levelKey);
+      return EditableLevel(
+        stored: level,
+        shipped: _shipped(level),
+        edit: !level.edited
+            ? LevelEdit.notEdited
+            : valid && !aside
+            ? LevelEdit.applies
+            : LevelEdit.setAside,
+        outOfOrder: aside,
+      );
+    }
+
+    return [for (final level in stored) view(level)];
   }
 
   ShippedLevelRow? _shipped(CellTypeLevel level) =>

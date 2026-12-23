@@ -49,6 +49,7 @@ homeCellNotEntered
 homeCellTypeNotShipped
 homeChecklistsHeader
 homeReadFailed
+homeCellsNotEntered
 aboutTitle
 aboutLoading
 aboutReadFailed
@@ -125,6 +126,7 @@ refusalModelRetired
 refusalCellTypeNotOffered
 refusalNotWholeCount
 refusalNumberNotStorable
+refusalLevelsOutOfOrder
 commonGoneUnit
 commonGoneCell
 commonGoneModel
@@ -230,6 +232,7 @@ levelsCancel
 levelsLeaveQuestion
 levelsLeave
 levelsStay
+levelsSetAsideOutOfOrder
 translationNoticeHide
 unitTitle
 unitLoading
@@ -418,6 +421,7 @@ cellDatesFromInstallationEdited
 cellDatesFromManufactureEdited
 unitEnterCellAt
 cellChangeAt
+cellSolidStateNotSupported
 unitOptionFittedOf
 unitOptionNotFittedOf
 unitSaving

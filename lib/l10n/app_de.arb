@@ -204,6 +204,10 @@
   "@homeReadFailed": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
+  "homeCellsNotEntered": "Keine Zelle dieses Geräts ist eingetragen.",
+  "@homeCellsNotEntered": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
   "aboutTitle": "Info",
   "@aboutTitle": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
@@ -506,6 +510,10 @@
   },
   "refusalNumberNotStorable": "Diese Zahl kann nicht gespeichert werden.",
   "@refusalNumberNotStorable": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "refusalLevelsOutOfOrder": "Mit dieser Zahl wären die Stufen dieser Messung nicht mehr in der richtigen Reihenfolge.",
+  "@refusalLevelsOutOfOrder": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
   "commonGoneUnit": "Dieses Gerät existiert nicht mehr.",
@@ -926,6 +934,10 @@
   },
   "levelsStay": "Bleiben",
   "@levelsStay": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsSetAsideOutOfOrder": "Ihre Zahl, {value}, ist zurückgestellt: Mit ihr sind die Stufen dieser Messung nicht in der richtigen Reihenfolge. Der mitgelieferte Wert gilt.",
+  "@levelsSetAsideOutOfOrder": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
   "translationNotice": "Diese Übersetzung wurde nicht von einem menschlichen Taucher geprüft.",
@@ -1682,6 +1694,10 @@
   },
   "cellChangeAt": "Zelle {position} wechseln",
   "@cellChangeAt": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellSolidStateNotSupported": "Ein Festkörpersensor an diesem Modell: Das einzige CCR-Modell unserer Liste, das Festkörpersensoren offiziell unterstützt, ist das Halcyon Symbios.",
+  "@cellSolidStateNotSupported": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
   "unitOptionFittedOf": "{option}: eingebaut",

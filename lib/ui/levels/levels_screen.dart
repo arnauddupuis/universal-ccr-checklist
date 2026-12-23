@@ -260,9 +260,16 @@ class _LevelRowState extends State<_LevelRow> {
               stored is BoundLevel)
             NoticeBox(
               key: const Key('levelSetAside'),
-              text: texts.levelsSetAside(
-                valueWithUnit(texts, number, stored.unit, mark),
-              ),
+              // Set aside because the levels of its reading would be out of
+              // order (Arnaud's answer R11 (b)), or because the level changed
+              // in the application since (decision D41 (d)).
+              text: level.outOfOrder
+                  ? texts.levelsSetAsideOutOfOrder(
+                      valueWithUnit(texts, number, stored.unit, mark),
+                    )
+                  : texts.levelsSetAside(
+                      valueWithUnit(texts, number, stored.unit, mark),
+                    ),
             ),
           if (level.editable)
             Padding(

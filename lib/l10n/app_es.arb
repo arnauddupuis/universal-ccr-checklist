@@ -204,6 +204,10 @@
   "@homeReadFailed": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
+  "homeCellsNotEntered": "No se ha introducido ninguna célula de este equipo.",
+  "@homeCellsNotEntered": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
   "aboutTitle": "Acerca de",
   "@aboutTitle": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
@@ -506,6 +510,10 @@
   },
   "refusalNumberNotStorable": "Este número no se puede guardar.",
   "@refusalNumberNotStorable": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "refusalLevelsOutOfOrder": "Con este número, los niveles de esta medida quedarían desordenados.",
+  "@refusalLevelsOutOfOrder": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
   "commonGoneUnit": "Este equipo ya no existe.",
@@ -926,6 +934,10 @@
   },
   "levelsStay": "Quedarse",
   "@levelsStay": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "levelsSetAsideOutOfOrder": "Su número, {value}, queda apartado: con él, los niveles de esta medida están desordenados. Se aplica el valor suministrado.",
+  "@levelsSetAsideOutOfOrder": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
   "translationNotice": "Esta traducción no ha sido revisada por un buceador humano.",
@@ -1682,6 +1694,10 @@
   },
   "cellChangeAt": "Cambiar la célula {position}",
   "@cellChangeAt": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "cellSolidStateNotSupported": "Un sensor de estado sólido en este modelo: el único modelo de CCR de nuestra lista que admite oficialmente sensores de estado sólido es el Halcyon Symbios.",
+  "@cellSolidStateNotSupported": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
   "unitOptionFittedOf": "{option}: instalada",

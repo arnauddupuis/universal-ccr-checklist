@@ -93,6 +93,13 @@ enum DiverRefusal {
   /// A number that the checklist file format cannot write (a sign, or more
   /// characters or digits than it allows), so that no run could freeze it.
   numberNotStorable,
+
+  /// A number of a level that would put the levels of its reading strictly
+  /// out of order (Arnaud's answer R11 (b), docs/step-7/questions-for-
+  /// arnaud.md, line 334: "b) no he may not"; decision D117 (b), T2; the
+  /// rule: `editsOutOfOrder`). Two levels with the same number are not
+  /// refused (follow-up FU4 (3)).
+  levelsOutOfOrder,
 }
 
 /// A write of the diver's data was refused for [refusal]; nothing was
