@@ -99,8 +99,10 @@ void main() {
     }
 
     test('a rule of the file that is undecided, or of another form (a number '
-        'with decimals), gives no offer by itself; with the diver\'s delay '
-        'there is one: the diver\'s delay is a delay of its own', () {
+        'with decimals), gives no offer by itself, and NONE with the '
+        'diver\'s delay either: the rows come back unchanged (an undecided '
+        'rule still waits for a question to Arnaud; the review of round 1 of '
+        'the answers of 2026-12-23, M3)', () {
       for (final value in <Decided<RuleValue>>[
         const Undecided('cell-types.Q99'),
         Known(NumberRuleValue(n('2.5'), FormatUnit.hours)),
@@ -109,7 +111,9 @@ void main() {
         final rows = positiveCheckRowsOf(_list(), const {}, file);
         expect(_offerAt(rows, const Duration(days: 400)), isNull);
         final checks = withDiversDelay(rows, 2, file);
-        expect(_offerAt(checks, const Duration(hours: 2)), isNotNull);
+        expect(checks, same(rows));
+        expect(_offerAt(checks, const Duration(hours: 2)), isNull);
+        expect(_offerAt(checks, const Duration(days: 400)), isNull);
       }
     });
 

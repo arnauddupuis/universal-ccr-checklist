@@ -160,29 +160,36 @@ List<PositiveCheckRow> positiveCheckRowsOf(
 /// [rows] with the delay of [wholeHours] whole hours that the diver set in
 /// the settings of the application (decision D117 (b); Arnaud's answer to
 /// R18), in the place of the delay of the general rule
-/// [redoOfferDelayRule]: the rule of [cellTypes] that it replaces is kept
-/// beside it ([RuleUsable.rule]), whatever its value (a value that is
-/// undecided or of another form included: the diver's delay is a delay of
-/// its own). When [cellTypes] has no such rule at all, [rows] are given
-/// back as they are (no offer, as before the setting). The bounds of
-/// [wholeHours] are the caller's (`RedoOfferAfterHours` of
-/// lib/data/settings/redo_offer_setting.dart): no number is written here.
+/// [redoOfferDelayRule], with that rule of [cellTypes] beside it
+/// ([RuleUsable.rule]).
+///
+/// ONLY when that rule is usable ([readRedoOfferDelay] gives
+/// [RuleUsable]). A rule that is absent, undecided (it still waits for a
+/// question to Arnaud) or of another form (a number with decimals, another
+/// unit) gives [rows] back as they are, and so NO offer, as before the
+/// setting, whatever the diver set (the review of round 1 of the answers of
+/// 2026-12-23, M3: the brief, "a decimal or absent delay of the general
+/// rule behaves as today"). The bounds of [wholeHours] are the caller's
+/// (`RedoOfferAfterHours` of lib/data/settings/redo_offer_setting.dart): no
+/// number is written here.
 List<PositiveCheckRow> withDiversDelay(
   List<PositiveCheckRow> rows,
   int wholeHours,
   CellTypesFile cellTypes,
 ) {
-  final rule = generalRuleById(cellTypes, redoOfferDelayRule);
-  if (rule == null || rows.isEmpty) return rows;
-  final delay = RedoDelay._(
-    ExactDecimal.fromInt(wholeHours),
-    RedoDelayUnit.hours,
-    Duration(hours: wholeHours),
-  );
-  return [
-    for (final row in rows)
-      PositiveCheckRow(stepKey: row.stepKey, delay: RuleUsable(delay, rule)),
-  ];
+  if (rows.isEmpty) return rows;
+  if (readRedoOfferDelay(cellTypes) case RuleUsable(:final rule)) {
+    final delay = RedoDelay._(
+      ExactDecimal.fromInt(wholeHours),
+      RedoDelayUnit.hours,
+      Duration(hours: wholeHours),
+    );
+    return [
+      for (final row in rows)
+        PositiveCheckRow(stepKey: row.stepKey, delay: RuleUsable(delay, rule)),
+    ];
+  }
+  return rows;
 }
 
 /// The offer to redo the positive check, when it is made: the row to bring

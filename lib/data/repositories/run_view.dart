@@ -272,6 +272,17 @@ final class RunView extends FormatValue {
   /// list with no such row. The delay travels with each row so that the
   /// screen reads it from the run's own copy, never from a number of its
   /// own; it is the same for every row of one run.
+  ///
+  /// With the settings of the phone (decision D117 (b); Arnaud's answer to
+  /// R18): when the diver set a delay, each row carries THAT delay, in whole
+  /// hours, with the rule GR3 of the run's file beside it, but only when
+  /// that GR3 is usable (`withDiversDelay`): with a GR3 that is absent,
+  /// undecided or of another form, the rows stay as GR3 makes them, and no
+  /// offer is made. When the diver turned the offer off, the list is EMPTY
+  /// (R18 (b): the offer never appears), whatever the list holds. When
+  /// nothing is set, the rows carry the delay of GR3, as above. Read at
+  /// each read of a run in progress; always the delay of GR3 for a closed
+  /// run, which no offer is made on.
   final List<PositiveCheckRow> positiveChecks;
 
   /// Every row, headers first, then the rows of each section, in order.

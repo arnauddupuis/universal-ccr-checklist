@@ -1145,10 +1145,12 @@ final class _ViewBuilder {
   final RedoOfferSetting redoOffer;
 
   /// The rows of the positive check that apply to the unit, with the delay
-  /// of the offer to redo it: the diver's when set, else the run's own
-  /// frozen cell types (general rule GR3; decision D86 (b)); none when the
-  /// diver turned the offer off (Arnaud's answer to R18 (b): the offer
-  /// never appears).
+  /// of the offer to redo it: the diver's when set AND the general rule GR3
+  /// of the run's own frozen cell types is usable (`withDiversDelay`; with a
+  /// GR3 that is absent, undecided or of another form the rows stay as GR3
+  /// makes them, so no offer), else the delay of that GR3 (decision
+  /// D86 (b)); none when the diver turned the offer off (Arnaud's answer to
+  /// R18 (b): the offer never appears).
   List<PositiveCheckRow> _positiveChecks() {
     final rows = positiveCheckRowsOf(
       frozen.list,
