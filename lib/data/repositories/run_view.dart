@@ -920,12 +920,17 @@ final class RunEntryChoice extends RunEntry {
 
 /// The age of the cell at the date of the run, filled by the application
 /// and never typed (a value of type `cellAgeFromInstallation`, Sidewinder
-/// row R10): nothing is stored for it. Its [installationDate], [age] and
-/// [dates] are computed at the date of the run from the cell as it is
-/// recorded TODAY, in a run in progress and in a record alike: the closing
-/// stores no installation date, so in a record they are not what the run
-/// stored and not part of its fingerprint (see [RunRecord]; decision D68
-/// (c)).
+/// row R10): no number and no text is ever stored for it. In one case only
+/// a row is stored at it: a run aborted before any value about a cell
+/// stores, for each cell whose age the screen showed a warning of, a value
+/// with no number and no text, which the recorded warning of its age points
+/// to (docs/step-7/rules.md, 2.8, "An abort before any reading";
+/// docs/step-7/database.md, "Closing a run with its warnings"). Its
+/// [installationDate], [age] and [dates] are computed at the date of the
+/// run from the cell as it is recorded TODAY, in a run in progress and in
+/// a record alike: the closing stores no installation date, so in a record
+/// they are not what the run stored and not part of its fingerprint (see
+/// [RunRecord]; decision D68 (c)).
 final class RunEntryCellAge extends RunEntry {
   /// The age of a cell.
   const RunEntryCellAge({

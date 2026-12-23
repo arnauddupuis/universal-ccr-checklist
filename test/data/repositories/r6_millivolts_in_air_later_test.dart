@@ -1,8 +1,8 @@
-// R6 of docs/step-7/questions-for-arnaud.md (line 300): "On the Sidewinder
-// the millivolts in air are still empty. Can the diver tick the steps after
-// them and fill the millivolts later? (The checklist cannot be completed
-// without them: that part is decided.)" His word of 2026-12-23 (line 302):
-// "yes".
+// R6 of docs/step-7/questions-for-arnaud.md, "An empty mandatory value":
+// "On the Sidewinder the millivolts in air are still empty. Can the diver
+// tick the steps after them and fill the millivolts later? (The checklist
+// cannot be completed without them: that part is decided.)" His word of
+// 2026-12-23: "yes".
 //
 // ONE test, on the REAL generated Sidewinder list (assets/checklists, made by
 // tools/check.sh from docs/content/sidewinder.md), through the runs
@@ -10,7 +10,7 @@
 // C1 of the linearity worksheet W1 that row R11 fills ("Fills: W1 C1, C2",
 // docs/content/sidewinder.md). It claims nothing for any other value, nor
 // for any other unit (docs/step-7/reviews/answers-2026-12-23/
-// check-of-the-readings.md, R6: "The question (line 300) is about the
+// check-of-the-readings.md, on R6: "The question [...] is about the
 // Sidewinder millivolts in air only").
 //
 // No domain value is typed: which steps are mandatory, which values stop the
