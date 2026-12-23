@@ -257,6 +257,41 @@ void main() {
       );
     });
 
+    testWidgets('the review\'s probe P3 (S1): a choice that could not be kept, '
+        'the settings closed and opened again: the screen shows THE CHOICE IN '
+        'FORCE, the one the alerts post on, with the line that it is not '
+        'kept', (tester) async {
+      final store = storeWithDisclaimerSkipped();
+      final p = _Phone();
+      await _open(tester, store: store, alerts: p.alerts);
+      store.failing = true;
+      await _tap(tester, find.byKey(const ValueKey('timerEnd:vibrationOnly')));
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byType(SettingsScreen), findsNothing);
+      store.failing = false;
+      await tester.tap(find.byKey(const Key('openSettings')));
+      await tester.pumpAndSettle();
+      expect(store.values[SettingKey.timerEnd], isNull);
+      expect(_chosen(tester), TimerEndChoice.vibrationOnly);
+      expect(
+        tester.widget<NoticeBox>(find.byKey(const Key('timerEndNotKept'))).text,
+        _en.settingsNotKept,
+      );
+      await p.alerts.scheduleEnd(
+        TimerAlert(
+          slot: 2,
+          endsAt: DateTime.utc(2030, 5, 10, 9),
+          title: _en.timerEndTitle,
+          body: 'Fixture',
+        ),
+      );
+      expect(
+        p.phone.scheduledExact.single.content.channel.id,
+        StartedTimerAlerts.channelIdOf(TimerEndChoice.vibrationOnly),
+      );
+    });
+
     for (final (state, text, what) in [
       (
         const NotificationChannelState(

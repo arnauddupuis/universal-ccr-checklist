@@ -194,6 +194,34 @@ void main() {
         expect(m.timerEnd, TimerEndChoice.vibrationOnly);
       },
     );
+
+    test('the screen opened again shows THE CHOICE IN FORCE (the review of '
+        'round 1 of the answers of 2026-12-23, S1): the choice the alerts '
+        'use, with the line that it is not kept when it differs from the one '
+        'kept', () async {
+      store = InMemorySettingsStore({SettingKey.timerEnd: 'soundOnly'});
+      alerts.timerEndInForce = TimerEndChoice.vibrationOnly;
+      final m = model();
+      await m.load();
+      expect(m.timerEnd, TimerEndChoice.vibrationOnly);
+      expect(m.timerEndNotKept, isTrue);
+      expect(alerts.calls, ['silence vibrationOnly']);
+    });
+
+    test('the alerts use the choice kept: shown, nothing said; the alerts '
+        'that have not read it yet: the one kept, nothing said', () async {
+      store = InMemorySettingsStore({SettingKey.timerEnd: 'soundOnly'});
+      alerts.timerEndInForce = TimerEndChoice.soundOnly;
+      final m = model();
+      await m.load();
+      expect(m.timerEnd, TimerEndChoice.soundOnly);
+      expect(m.timerEndNotKept, isFalse);
+      alerts.timerEndInForce = null;
+      final n = model();
+      await n.load();
+      expect(n.timerEnd, TimerEndChoice.soundOnly);
+      expect(n.timerEndNotKept, isFalse);
+    });
   });
 
   group('the delay of the offer (R18)', () {

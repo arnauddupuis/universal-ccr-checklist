@@ -638,97 +638,85 @@ final class StartedTimerAlerts
   }
 
   @override
-  Future<TimerAlertScheduled> scheduleEnd(TimerAlert alert) =>
-      _serial(() async {
-        final key = keyOf(alert.slot);
-        if (key == null || _stopped) return TimerAlertScheduled.notScheduled;
-        _askedHere.add(key);
-        try {
-          await _begin();
-          _known.add(key);
-          // A moment that has passed (a request queued before the end and run
-          // after it, the review of K15, "Should be corrected" 4; decision
-          // D108 (c)): nothing is cancelled and nothing is scheduled. The
-          // cancel would take the alert that has just rung out of the shade
-          // and cut its sound (the plugin's cancelNotification removes the
-          // posted notification: FlutterLocalNotificationsPlugin.java 23.0.4,
-          // lines 2013 to 2025), and nothing can be scheduled at a moment
-          // that has passed (Notifications.scheduleExact). What is remembered
-          // of the slot stays: an alert pending at another moment ("Run
-          // again" asked after this request) is still the one this process
-          // set, and one that has rung is no longer listed pending, which
-          // the next request reads (_stillHeld).
-          if (!alert.endsAt.isAfter(_now())) {
-            return TimerAlertScheduled.notScheduled;
-          }
-          // The channel of the choice in force now (decision D117 (b)): a
-          // field, never a read of the settings on the path of an alert.
-          final choice = _choiceNow;
-          // The same alert, already pending for the same moment, set by this
-          // process or again by its start (decision D107 (b); D108 (c)):
-          // left alone, nothing cancelled nor set again, so that a return to
-          // the front just before the end does not move its alarm (and the
-          // summary of its group) past the minimum delay that Android gives
-          // an alarm set shortly ahead (docs/step-7/trip-release-package-13
-          // .md, "SAID FIRST"; trip-release-package-14.md, P5d and P5e).
-          NotificationContent? content;
-          final held = _held.remove(key);
-          if (held != null) {
-            final opens = await _opens();
-            // A lookup of the run that failed (slower than its limit): what
-            // the alert opens is taken to be what the alert already pending
-            // opens, so that the lookup alone never sets it again (the review
-            // of K15, "Should be corrected" 2; decision D108 (c)).
-            final same = _content(
-              alert,
-              key,
-              opens ?? held.content.opens,
-              choice,
-            );
-            // The same alert, or the same on the channel of a choice made
-            // since, too near its end to be set again on time.
-            if ((held.content == same || _nearOnItsChannel(held, same)) &&
-                held.moment.isAtSameMomentAs(exactMomentOf(alert.endsAt)) &&
-                await _stillHeld(same)) {
-              _held[key] = held;
-              _reach.value = TimerAlertReach.alertsWhenLocked;
-              return TimerAlertScheduled.exact;
-            }
-            content = _content(alert, key, opens ?? opensPrefix, choice);
-          }
-          // A second call for the same slot replaces the first, also when this
-          // one schedules nothing.
-          await _notifications.cancel(key);
-          final permitted = await _notifications.isPermitted();
-          if (!permitted) {
-            _reach.value = TimerAlertReach.notificationsRefused;
-            return TimerAlertScheduled.notScheduled;
-          }
-          content ??= _content(
-            alert,
-            key,
-            await _opens() ?? opensPrefix,
-            choice,
-          );
-          switch (await _notifications.scheduleExact(content, alert.endsAt)) {
-            case ExactScheduleOutcome.scheduled:
-              _held[key] = (
-                content: content,
-                moment: exactMomentOf(alert.endsAt),
-              );
-              _reach.value = TimerAlertReach.alertsWhenLocked;
-              return TimerAlertScheduled.exact;
-            case ExactScheduleOutcome.exactAlarmsRefused:
-              _reach.value = TimerAlertReach.exactAlarmsRefused;
-              return TimerAlertScheduled.notScheduled;
-            case ExactScheduleOutcome.momentPassed:
-              return TimerAlertScheduled.notScheduled;
-          }
-        } catch (error, stackTrace) {
-          _fail(scheduleFailed, error, stackTrace);
-          return TimerAlertScheduled.notScheduled;
+  Future<TimerAlertScheduled> scheduleEnd(
+    TimerAlert alert,
+  ) => _serial(() async {
+    final key = keyOf(alert.slot);
+    if (key == null || _stopped) return TimerAlertScheduled.notScheduled;
+    _askedHere.add(key);
+    try {
+      await _begin();
+      _known.add(key);
+      // A moment that has passed (a request queued before the end and run
+      // after it, the review of K15, "Should be corrected" 4; decision
+      // D108 (c)): nothing is cancelled and nothing is scheduled. The
+      // cancel would take the alert that has just rung out of the shade
+      // and cut its sound (the plugin's cancelNotification removes the
+      // posted notification: FlutterLocalNotificationsPlugin.java 23.0.4,
+      // lines 2013 to 2025), and nothing can be scheduled at a moment
+      // that has passed (Notifications.scheduleExact). What is remembered
+      // of the slot stays: an alert pending at another moment ("Run
+      // again" asked after this request) is still the one this process
+      // set, and one that has rung is no longer listed pending, which
+      // the next request reads (_stillHeld).
+      if (!alert.endsAt.isAfter(_now())) {
+        return TimerAlertScheduled.notScheduled;
+      }
+      // The channel of the choice in force now (decision D117 (b)): a
+      // field, never a read of the settings on the path of an alert.
+      final choice = _choiceNow;
+      // The same alert, already pending for the same moment, set by this
+      // process or again by its start (decision D107 (b); D108 (c)):
+      // left alone, nothing cancelled nor set again, so that a return to
+      // the front just before the end does not move its alarm (and the
+      // summary of its group) past the minimum delay that Android gives
+      // an alarm set shortly ahead (docs/step-7/trip-release-package-13
+      // .md, "SAID FIRST"; trip-release-package-14.md, P5d and P5e).
+      NotificationContent? content;
+      final held = _held.remove(key);
+      if (held != null) {
+        final opens = await _opens();
+        // A lookup of the run that failed (slower than its limit): what
+        // the alert opens is taken to be what the alert already pending
+        // opens, so that the lookup alone never sets it again (the review
+        // of K15, "Should be corrected" 2; decision D108 (c)).
+        final same = _content(alert, key, opens ?? held.content.opens, choice);
+        // The same alert, or the same on the channel of a choice made
+        // since, too near its end to be set again on time.
+        if ((held.content == same || _nearOnItsChannel(held, same)) &&
+            held.moment.isAtSameMomentAs(exactMomentOf(alert.endsAt)) &&
+            await _stillHeld(same)) {
+          _held[key] = held;
+          _reach.value = TimerAlertReach.alertsWhenLocked;
+          return TimerAlertScheduled.exact;
         }
-      });
+        content = _content(alert, key, opens ?? opensPrefix, choice);
+      }
+      // A second call for the same slot replaces the first, also when this
+      // one schedules nothing.
+      await _notifications.cancel(key);
+      final permitted = await _notifications.isPermitted();
+      if (!permitted) {
+        _reach.value = TimerAlertReach.notificationsRefused;
+        return TimerAlertScheduled.notScheduled;
+      }
+      content ??= _content(alert, key, await _opens() ?? opensPrefix, choice);
+      switch (await _notifications.scheduleExact(content, alert.endsAt)) {
+        case ExactScheduleOutcome.scheduled:
+          _held[key] = (content: content, moment: exactMomentOf(alert.endsAt));
+          _reach.value = TimerAlertReach.alertsWhenLocked;
+          return TimerAlertScheduled.exact;
+        case ExactScheduleOutcome.exactAlarmsRefused:
+          _reach.value = TimerAlertReach.exactAlarmsRefused;
+          return TimerAlertScheduled.notScheduled;
+        case ExactScheduleOutcome.momentPassed:
+          return TimerAlertScheduled.notScheduled;
+      }
+    } catch (error, stackTrace) {
+      _fail(scheduleFailed, error, stackTrace);
+      return TimerAlertScheduled.notScheduled;
+    }
+  });
 
   @override
   Future<bool> showNow(TimerAlert alert) => _serial(() async {
@@ -913,10 +901,7 @@ final class StartedTimerAlerts
         // Too near its end, or past it: it keeps its channel (decision
         // D111 (a); D108 (c)).
         if (!held.moment.isAfter(after)) continue;
-        final outcome = await _notifications.scheduleExact(
-          wanted,
-          held.moment,
-        );
+        final outcome = await _notifications.scheduleExact(wanted, held.moment);
         if (outcome == ExactScheduleOutcome.scheduled) {
           _held[key] = (content: wanted, moment: held.moment);
         }
