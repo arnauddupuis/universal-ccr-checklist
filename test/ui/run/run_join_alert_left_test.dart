@@ -104,6 +104,7 @@ void main() {
       touches: const Stream.empty(),
       runInProgress: () async => fixtureRunId,
       log: RecordingLog(),
+      now: clock.now,
     );
     final asked = _Answers(alerts);
     await pumpJoinedScreen(
@@ -184,6 +185,7 @@ void main() {
       touches: const Stream.empty(),
       runInProgress: () async => fixtureRunId,
       log: RecordingLog(),
+      now: clock.now,
     );
     await pumpJoinedScreen(
       tester,

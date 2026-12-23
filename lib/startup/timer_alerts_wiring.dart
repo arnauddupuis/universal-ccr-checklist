@@ -9,6 +9,7 @@ import '../l10n/app_localizations.dart';
 import '../navigation/route_arguments.dart';
 import '../platform/notifications/notifications.dart';
 import '../ui/common/timer_alerts.dart';
+import '../ui/run/run_join.dart' show StaleTimerAlerts;
 
 /// The alerts of the end of a timer, wired into the application by the
 /// start-up (decisions D61 (h), D62 (e), D63 (f)): the implementation of the
@@ -62,6 +63,20 @@ import '../ui/common/timer_alerts.dart';
 ///   slot; [cancelAll] cancels every key of the timer range that the phone
 ///   lists as pending or in the shade, and those this process scheduled or
 ///   showed; never `Notifications.cancelAll`, never a cell reminder.
+/// - **What no timer may still ring for is cancelled at the join** (round
+///   K18; the review of K17, "Should be corrected" 3). [cancelStale] cancels
+///   the timer alerts that the phone lists pending, that open the run the
+///   join settles (`timer/<run>`: the key alone does not tell the run), and
+///   whose slot the join does not keep (`RunTimersJoin.keptSlots`: a timer
+///   running or past its end); never one in the shade (a notification
+///   posted is not pending any more: ScheduledNotificationReceiver.java and
+///   FlutterLocalNotificationsPlugin.java 23.0.4, lines 258 to 274, the
+///   receiver shows it, then takes its entry out of the list;
+///   docs/step-7/cell-reminders.md, section 4), never one that this process
+///   asked for and has not cancelled since, never one of another run or of
+///   no known run (`timer/`), never a cell reminder nor any other key. The
+///   summary of its group follows the cancel of the child, as at every
+///   cancel (`Notifications.cancel`).
 /// - **The touches.** A notification of a timer opens `timer/<run>`, the run
 ///   in progress when it was scheduled ([opensPrefix]); the touches that the
 ///   dispatcher of the start-up routes here are given on [runsTouched] as the
@@ -76,7 +91,8 @@ import '../ui/common/timer_alerts.dart';
 ///   closing never runs before a schedule asked earlier. No call throws: a
 ///   failure of the phone is logged once, by its type, with a fixed sentence
 ///   (decision D59 (g)), and the call says that it did nothing.
-final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
+final class StartedTimerAlerts
+    implements TimerAlerts, TimerAlertTouches, StaleTimerAlerts {
   /// The alerts over [notifications], whose timer touches come from
   /// [touches] (the dispatcher of the start-up; listened to at once).
   /// [runInProgress] gives the identifier of the run in progress, or null;
@@ -169,6 +185,14 @@ final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
   );
   late final StreamSubscription<NotificationTouch> _touches;
   final Set<NotificationKey> _known = {};
+
+  /// The keys that a request of THIS process ([scheduleEnd]) asked for and
+  /// that no cancel of this process has taken since ([cancel], [cancelAll],
+  /// [cancelStale]): never cancelled by [cancelStale], so that a timer
+  /// started while a join runs on a view read before the start keeps its
+  /// alert. A new process starts with none: an alert that its start set
+  /// again ([_begin]) was asked by the process before.
+  final Set<NotificationKey> _askedHere = {};
 
   /// What THIS process scheduled under each key, and its moment
   /// ([exactMomentOf] the end asked), while nothing since may have taken it
@@ -415,6 +439,7 @@ final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
       _serial(() async {
         final key = keyOf(alert.slot);
         if (key == null || _stopped) return TimerAlertScheduled.notScheduled;
+        _askedHere.add(key);
         try {
           await _begin();
           _known.add(key);
@@ -519,6 +544,7 @@ final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
       return;
     } finally {
       _held.remove(key);
+      _askedHere.remove(key);
     }
     try {
       await _notifications.cancel(key);
@@ -537,6 +563,7 @@ final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
       return;
     } finally {
       _held.clear();
+      _askedHere.clear();
     }
     try {
       final keys = <NotificationKey>{
@@ -554,6 +581,35 @@ final class StartedTimerAlerts implements TimerAlerts, TimerAlertTouches {
       _fail(cancelFailed, error, stackTrace);
     }
   });
+
+  @override
+  Future<void> cancelStale({required int runId, required Set<int> keptSlots}) =>
+      _serial(() async {
+        if (_stopped) return;
+        try {
+          await _begin();
+          final inShade = {
+            for (final a in await _notifications.active())
+              if (isTimerKey(a.key)) a.key,
+          };
+          final stale = [
+            for (final p in await _notifications.pending())
+              if (isTimerKey(p.key) &&
+                  runOpenedBy(p.opens) == runId &&
+                  !keptSlots.contains(p.key.value - keyBase) &&
+                  !inShade.contains(p.key) &&
+                  !_askedHere.contains(p.key))
+                p.key,
+          ];
+          for (final key in stale) {
+            _held.remove(key);
+            await _notifications.cancel(key);
+            _known.remove(key);
+          }
+        } catch (error, stackTrace) {
+          _fail(cancelFailed, error, stackTrace);
+        }
+      });
 
   @override
   Future<void> askNotifications() => _serial(() async {
