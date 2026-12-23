@@ -205,15 +205,24 @@ class SettingsRepository {
   /// store that fails and a store that does not answer within
   /// [readTimeLimit] also read as [TimerEndChoice.soundAndVibration], with a
   /// warning in the log: the behaviour of line 92 is the safe side.
-  Future<TimerEndChoice> timerEndChoice() async {
+  Future<TimerEndChoice> timerEndChoice() async =>
+      await keptTimerEndChoice() ?? TimerEndChoice.soundAndVibration;
+
+  /// What the phone does at the end of a timer as it is KEPT:
+  /// [TimerEndChoice.soundAndVibration] when none is kept, and null when it
+  /// is not known: a word that this version does not know, a value of
+  /// another type, a store that fails and a store that does not answer
+  /// within [readTimeLimit], each logged as [timerEndChoice] logs it. The
+  /// settings screen tells by it a choice that could not be kept from a
+  /// read that failed (the review of round 1b of the answers of 2026-12-23,
+  /// S1).
+  Future<TimerEndChoice?> keptTimerEndChoice() async {
     const key = SettingKey.timerEnd;
-    final word = await _readOrNull(key, () => _store.readString(key));
-    if (word == null) return TimerEndChoice.soundAndVibration;
-    final choice = TimerEndChoice.fromStorageName(word);
-    if (choice == null) {
-      _unknownWord(key);
-      return TimerEndChoice.soundAndVibration;
-    }
+    final (:read, :value) = await _readKept(key, () => _store.readString(key));
+    if (!read) return null;
+    if (value == null) return TimerEndChoice.soundAndVibration;
+    final choice = TimerEndChoice.fromStorageName(value);
+    if (choice == null) _unknownWord(key);
     return choice;
   }
 
@@ -255,9 +264,17 @@ class SettingsRepository {
   Future<T?> _readOrNull<T extends Object>(
     SettingKey key,
     Future<T?> Function() read,
+  ) async => (await _readKept(key, read)).value;
+
+  /// Reads [key] with [read] within [readTimeLimit]: [read] true and the
+  /// value (null when nothing is kept), or [read] false, with a warning that
+  /// names the key, when the read fails or comes too late.
+  Future<({bool read, T? value})> _readKept<T extends Object>(
+    SettingKey key,
+    Future<T?> Function() read,
   ) async {
     try {
-      return await read().timeout(readTimeLimit);
+      return (read: true, value: await read().timeout(readTimeLimit));
     } on TimeoutException {
       _log.log(
         LogLevel.warning,
@@ -267,7 +284,7 @@ class SettingsRepository {
           LogField.duration('limit', readTimeLimit),
         ],
       );
-      return null;
+      return (read: false, value: null);
     } catch (error, stackTrace) {
       _log.log(
         LogLevel.warning,
@@ -276,7 +293,7 @@ class SettingsRepository {
         error: error,
         stackTrace: stackTrace,
       );
-      return null;
+      return (read: false, value: null);
     }
   }
 

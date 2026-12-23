@@ -41,6 +41,9 @@ class _Alerts implements TimerEndChoiceFollower {
   TimerEndChoice? timerEndInForce;
 
   @override
+  TimerEndChoice? timerEndGivenHere;
+
+  @override
   Future<void> followTimerEndChoice(TimerEndChoice choice) async {
     calls.add('follow ${choice.name}');
   }
@@ -201,11 +204,74 @@ void main() {
         'kept', () async {
       store = InMemorySettingsStore({SettingKey.timerEnd: 'soundOnly'});
       alerts.timerEndInForce = TimerEndChoice.vibrationOnly;
+      // The choice the screen gave in this process and could not keep (the
+      // review of round 1b, S1: the line needs it).
+      alerts.timerEndGivenHere = TimerEndChoice.vibrationOnly;
       final m = model();
       await m.load();
       expect(m.timerEnd, TimerEndChoice.vibrationOnly);
       expect(m.timerEndNotKept, isTrue);
       expect(alerts.calls, ['silence vibrationOnly']);
+    });
+
+    group('the line "could not be kept" only for a choice the screen gave in '
+        'this process that differs from the value kept (the review of round '
+        '1b of the answers of 2026-12-23, S1)', () {
+      test('the read of the ALERTS failed (the default in force, no choice '
+          'given), "vibrationOnly" kept: the choice in force shown, no '
+          'line', () async {
+        store = InMemorySettingsStore({SettingKey.timerEnd: 'vibrationOnly'});
+        alerts.timerEndInForce = TimerEndChoice.soundAndVibration;
+        final m = model();
+        await m.load();
+        expect(m.timerEnd, TimerEndChoice.soundAndVibration);
+        expect(m.timerEndNotKept, isFalse);
+      });
+
+      test('the read of the SCREEN failed, the alerts read '
+          '"vibrationOnly": shown, no line', () async {
+        store = InMemorySettingsStore({SettingKey.timerEnd: 'vibrationOnly'})
+          ..failing = true;
+        alerts.timerEndInForce = TimerEndChoice.vibrationOnly;
+        final m = model();
+        await m.load();
+        expect(m.timerEnd, TimerEndChoice.vibrationOnly);
+        expect(m.timerEndNotKept, isFalse);
+      });
+
+      test('the read of the SCREEN failed while the alerts hold a choice the '
+          'screen gave: shown, no line (what is kept is not known)', () async {
+        store = InMemorySettingsStore({SettingKey.timerEnd: 'soundOnly'})
+          ..failing = true;
+        alerts
+          ..timerEndInForce = TimerEndChoice.soundOnly
+          ..timerEndGivenHere = TimerEndChoice.soundOnly;
+        final m = model();
+        await m.load();
+        expect(m.timerEnd, TimerEndChoice.soundOnly);
+        expect(m.timerEndNotKept, isFalse);
+      });
+
+      test('the read of the screen failed and the alerts have not read yet: '
+          'the default shown, no line', () async {
+        store = InMemorySettingsStore({SettingKey.timerEnd: 'soundOnly'})
+          ..failing = true;
+        final m = model();
+        await m.load();
+        expect(m.timerEnd, TimerEndChoice.soundAndVibration);
+        expect(m.timerEndNotKept, isFalse);
+      });
+
+      test('a choice given and kept: no line', () async {
+        store = InMemorySettingsStore({SettingKey.timerEnd: 'vibrationOnly'});
+        alerts
+          ..timerEndInForce = TimerEndChoice.vibrationOnly
+          ..timerEndGivenHere = TimerEndChoice.vibrationOnly;
+        final m = model();
+        await m.load();
+        expect(m.timerEnd, TimerEndChoice.vibrationOnly);
+        expect(m.timerEndNotKept, isFalse);
+      });
     });
 
     test('the alerts use the choice kept: shown, nothing said; the alerts '

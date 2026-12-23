@@ -131,6 +131,42 @@ void main() {
       },
     );
 
+    test('the value KEPT (the review of round 1b of the answers of '
+        '2026-12-23, S1): each choice, the default when nothing is kept, and '
+        'NOT KNOWN (null) when the read fails, does not answer, finds a value '
+        'of another type or a word this version does not know, each with '
+        'the one warning of timerEndChoice', () async {
+      for (final choice in TimerEndChoice.values) {
+        expect(
+          await over(
+            InMemorySettingsStore({
+              if (choice.storageName case final String word)
+                SettingKey.timerEnd: word,
+            }),
+          ).keptTimerEndChoice(),
+          choice,
+        );
+      }
+      expect(log.entries, isEmpty);
+      for (final store in <SettingsStore>[
+        InMemorySettingsStore({SettingKey.timerEnd: _unknownWord}),
+        InMemorySettingsStore({SettingKey.timerEnd: true}),
+        InMemorySettingsStore()..failing = true,
+        _SilentStore(),
+      ]) {
+        log.entries.clear();
+        expect(
+          await over(
+            store,
+            limit: const Duration(milliseconds: 10),
+          ).keptTimerEndChoice(),
+          isNull,
+        );
+        expect(log.entries.single.level, LogLevel.warning);
+        expect(_logHolds(log, _unknownWord), isFalse);
+      }
+    });
+
     test('a write that fails returns false, is logged, and what was kept '
         'stays', () async {
       final store = InMemorySettingsStore({SettingKey.timerEnd: 'soundOnly'});

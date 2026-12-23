@@ -85,13 +85,16 @@ class PhoneSettingsViewModel extends ChangeNotifier {
   /// The choice of the end of a timer shown is THE CHOICE IN FORCE (the
   /// review of round 1 of the answers of 2026-12-23, S1): the one the timer
   /// alerts use now ([TimerEndChoiceFollower.timerEndInForce]) when they
-  /// know it, else the one kept. When the two differ (a choice that could
-  /// not be kept, given in this process: it stays applied until the
-  /// application closes), [timerEndNotKept] says so, as it did when that
-  /// choice was made.
+  /// know it, else the one kept (the sound and the vibration when the read
+  /// failed). [timerEndNotKept] says that a choice could not be kept ONLY
+  /// when the alerts hold a choice that the screen gave in this process
+  /// ([TimerEndChoiceFollower.timerEndGivenHere]: it stays applied until
+  /// the application closes) and it differs from the value kept, read with
+  /// no failure; never when a read failed on either side (the review of
+  /// round 1b of the answers of 2026-12-23, S1).
   Future<void> load() async {
-    final (timerEnd, redoOffer) = await (
-      _settings.timerEndChoice(),
+    final (kept, redoOffer) = await (
+      _settings.keptTimerEndChoice(),
       _settings.redoOfferSetting(),
     ).wait;
     RedoDelay? defaultDelay;
@@ -104,8 +107,9 @@ class PhoneSettingsViewModel extends ChangeNotifier {
     if (_closed) return;
     if (!_timerEndChosen) {
       final inForce = _alerts?.timerEndInForce;
-      _timerEnd = inForce ?? timerEnd;
-      _timerEndNotKept = inForce != null && inForce != timerEnd;
+      final given = _alerts?.timerEndGivenHere;
+      _timerEnd = inForce ?? kept ?? TimerEndChoice.soundAndVibration;
+      _timerEndNotKept = given != null && kept != null && given != kept;
     }
     if (!_redoOfferChosen) _redoOffer = redoOffer;
     _defaultDelay = defaultDelay;

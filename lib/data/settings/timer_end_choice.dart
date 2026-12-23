@@ -107,6 +107,13 @@ abstract interface class TimerEndChoiceFollower {
   /// failed); null while the alerts have not read it yet. Does no I/O.
   TimerEndChoice? get timerEndInForce;
 
+  /// The choice the settings screen gave in this process, or null when it
+  /// gave none: the one the alerts hold whatever was kept. The screen says
+  /// that a choice could not be kept only when this differs from the value
+  /// kept (the review of round 1b of the answers of 2026-12-23, S1). Does
+  /// no I/O.
+  TimerEndChoice? get timerEndGivenHere;
+
   /// The diver chose [choice]: the alerts set from now on use the channel of
   /// [choice], and the alerts pending are set again on it (but one whose end
   /// is too near to be set again on time). Never throws.

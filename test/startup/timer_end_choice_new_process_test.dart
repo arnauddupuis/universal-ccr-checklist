@@ -356,6 +356,25 @@ void main() {
     }
   });
 
+  test('$_field43 What the alerts tell the settings screen (the review of '
+      'round 1b, S1): no choice given here until the screen gives one, even '
+      'when the read answered another; then that one', () async {
+    final clock = _Clock(_start());
+    final p = _Process(
+      FakeNotifications(now: clock.call, permitted: true, exactPermitted: true),
+      clock,
+      TimerEndChoice.vibrationOnly,
+    );
+    expect(p.alerts.timerEndGivenHere, isNull);
+    await p.alerts.refresh();
+    await pumpEventQueue();
+    expect(p.alerts.timerEndInForce, TimerEndChoice.vibrationOnly);
+    expect(p.alerts.timerEndGivenHere, isNull);
+    await p.alerts.followTimerEndChoice(TimerEndChoice.soundOnly);
+    expect(p.alerts.timerEndGivenHere, TimerEndChoice.soundOnly);
+    expect(p.alerts.timerEndInForce, TimerEndChoice.soundOnly);
+  });
+
   group(
     '$_field44 $_field43 A new process on PluginNotifications over a '
     'simulated Android side, the read held back',
