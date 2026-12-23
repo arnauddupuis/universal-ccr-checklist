@@ -97,14 +97,27 @@ import '../ui/run/run_join.dart' show StaleTimerAlerts;
 ///   vibration, as before; one channel that sounds and does not vibrate, one
 ///   that vibrates and does not sound), since Android fixes the sound and
 ///   the vibration of a channel when it creates it. The three channels share
-///   one group, the group of `timer-end`. When the diver changes the choice
-///   ([followTimerEndChoice]), every alert that THIS process set and still
-///   holds is set again, under its key and at its moment, on the channel of
-///   the new choice, with no cancel: the plugin replaces the entry and the
-///   alarm of a key, so it rings once. One whose moment is not further ahead
-///   than [setAgainAtStartMargin] keeps the channel it was set on, and a
-///   request of the join leaves it so: Android delays an alarm set less than
-///   about five seconds ahead (decision D111 (a)).
+///   one group, the group of `timer-end`. THE CHOICE IN FORCE IS A FIELD,
+///   and the path of an alert never reads the settings (the review of round
+///   1 of the answers of 2026-12-23, M1 and M2): the kept choice is read ONCE,
+///   started by the first call that reaches the phone (the read that
+///   [followTheForeground] starts once the binding of Flutter is
+///   initialised), and NOT awaited by any alert. Until it answers, the
+///   choice in force is the sound and the vibration (REQUIREMENTS.md, line
+///   92), so an alert asked before is set at once on `timer-end`; a read
+///   that fails, or that the settings give up on after their time limit,
+///   leaves that default, logged once. When the read answers another
+///   choice, the alerts this process holds are set again on its channel by
+///   the rule of a change below; a choice the screen gave before it answered
+///   wins over it. When the diver changes the choice
+///   ([followTimerEndChoice]), the field changes at once, and every alert
+///   that THIS process set and still holds is set again, under its key and
+///   at its moment, on the channel of the new choice, with no cancel: the
+///   plugin replaces the entry and the alarm of a key, so it rings once. One
+///   whose moment is not further ahead than [setAgainAtStartMargin] keeps
+///   the channel it was set on, and a request of the join leaves it so:
+///   Android delays an alarm set less than about five seconds ahead
+///   (decision D111 (a)).
 /// - Every call is queued behind the one before it, so that a cancel at the
 ///   closing never runs before a schedule asked earlier. No call throws: a
 ///   failure of the phone is logged once, by its type, with a fixed sentence
@@ -130,9 +143,9 @@ final class StartedTimerAlerts
   /// judged to have passed (by default the clock of the phone, the one
   /// `PluginNotifications` judges the future on). [timerEndChoice] reads the
   /// choice of the diver kept in the settings (`SettingsRepository.
-  /// timerEndChoice`), until the settings screen gives one
-  /// ([followTimerEndChoice]); by default the sound and the vibration. Does
-  /// no I/O.
+  /// timerEndChoice`): called ONCE, by the first call that reaches the
+  /// phone, and never awaited by an alert; by default the sound and the
+  /// vibration. Does no I/O.
   StartedTimerAlerts({
     required this._notifications,
     required Stream<NotificationTouch> touches,
@@ -244,31 +257,50 @@ final class StartedTimerAlerts
   /// until the application closes, as every choice of the settings).
   TimerEndChoice? _chosen;
 
-  /// The choice in force at the last alert built, the one [channel] names.
+  /// THE CHOICE IN FORCE: the channel of every alert built is the channel
+  /// of this choice. The sound and the vibration (REQUIREMENTS.md, line 92)
+  /// until the one read of the settings answers or the screen gives one.
+  /// Nothing on the path of an alert reads the settings: only
+  /// [_readTheChoiceOnce] and [followTimerEndChoice] change it.
   TimerEndChoice _choiceNow = TimerEndChoice.soundAndVibration;
 
-  /// Reads the choice in force into [_choiceNow]: the one the screen gave,
-  /// else the one the settings keep; a read that fails leaves the sound and
-  /// the vibration (REQUIREMENTS.md, line 92), logged.
-  Future<void> _readTheChoice() async {
-    final chosen = _chosen;
-    if (chosen != null) {
-      _choiceNow = chosen;
-      return;
-    }
-    try {
-      final read = await _readChoice();
-      // A choice given by the screen while the read ran wins.
-      _choiceNow = _chosen ?? read;
-    } catch (error, stackTrace) {
-      _log.log(
-        LogLevel.warning,
-        choiceReadFailed,
-        error: error,
-        stackTrace: stackTrace,
-      );
-      _choiceNow = _chosen ?? TimerEndChoice.soundAndVibration;
-    }
+  /// Whether the one read of the kept choice has been started.
+  bool _choiceReadStarted = false;
+
+  /// Whether [_choiceNow] is known: the one read answered (or failed, and the
+  /// default stays), or the screen gave a choice.
+  bool _choiceKnown = false;
+
+  /// Starts, the first time only, the one read of the kept choice, and does
+  /// NOT wait for it: the alert that is being set goes on with the choice in
+  /// force now. When the read answers a choice other than the one in force
+  /// (and the screen has given none), that choice is put in force and the
+  /// alerts this process holds are set again on its channel, by the rule of
+  /// a change ([_setAgainOnTheChoice]). A read that fails leaves the sound
+  /// and the vibration (REQUIREMENTS.md, line 92), logged once.
+  void _readTheChoiceOnce() {
+    if (_choiceReadStarted) return;
+    _choiceReadStarted = true;
+    unawaited(
+      Future<TimerEndChoice>.sync(_readChoice).then(
+        (read) {
+          if (_chosen != null || _stopped) return;
+          _choiceKnown = true;
+          if (read == _choiceNow) return;
+          _choiceNow = read;
+          unawaited(_serial(_setAgainOnTheChoice));
+        },
+        onError: (Object error, StackTrace stackTrace) {
+          _choiceKnown = true;
+          _log.log(
+            LogLevel.warning,
+            choiceReadFailed,
+            error: error,
+            stackTrace: stackTrace,
+          );
+        },
+      ),
+    );
   }
 
   final ValueNotifier<TimerAlertReach> _reach = ValueNotifier(
@@ -311,6 +343,7 @@ final class StartedTimerAlerts
   /// to read that list remembers nothing (every alert is then set again
   /// when it is asked).
   Future<void> _begin() async {
+    _readTheChoiceOnce();
     await _notifications.start();
     if (_adopted) return;
     _adopted = true;
@@ -558,12 +591,13 @@ final class StartedTimerAlerts
     TimerAlert alert,
     NotificationKey key,
     String opens,
+    TimerEndChoice choice,
   ) => NotificationContent(
     key: key,
     title: alert.title,
     body: alert.body,
     opens: opens,
-    channel: _channelOfTitle(alert.title, _choiceNow),
+    channel: _channelOfTitle(alert.title, choice),
   );
 
   /// Whether [held] differs from [wanted] by its channel alone, a channel of
@@ -627,8 +661,9 @@ final class StartedTimerAlerts
           if (!alert.endsAt.isAfter(_now())) {
             return TimerAlertScheduled.notScheduled;
           }
-          // The channel of the choice in force now (decision D117 (b)).
-          await _readTheChoice();
+          // The channel of the choice in force now (decision D117 (b)): a
+          // field, never a read of the settings on the path of an alert.
+          final choice = _choiceNow;
           // The same alert, already pending for the same moment, set by this
           // process or again by its start (decision D107 (b); D108 (c)):
           // left alone, nothing cancelled nor set again, so that a return to
@@ -644,7 +679,12 @@ final class StartedTimerAlerts
             // the alert opens is taken to be what the alert already pending
             // opens, so that the lookup alone never sets it again (the review
             // of K15, "Should be corrected" 2; decision D108 (c)).
-            final same = _content(alert, key, opens ?? held.content.opens);
+            final same = _content(
+              alert,
+              key,
+              opens ?? held.content.opens,
+              choice,
+            );
             // The same alert, or the same on the channel of a choice made
             // since, too near its end to be set again on time.
             if ((held.content == same || _nearOnItsChannel(held, same)) &&
@@ -654,7 +694,7 @@ final class StartedTimerAlerts
               _reach.value = TimerAlertReach.alertsWhenLocked;
               return TimerAlertScheduled.exact;
             }
-            content = _content(alert, key, opens ?? opensPrefix);
+            content = _content(alert, key, opens ?? opensPrefix, choice);
           }
           // A second call for the same slot replaces the first, also when this
           // one schedules nothing.
@@ -664,7 +704,12 @@ final class StartedTimerAlerts
             _reach.value = TimerAlertReach.notificationsRefused;
             return TimerAlertScheduled.notScheduled;
           }
-          content ??= _content(alert, key, await _opens() ?? opensPrefix);
+          content ??= _content(
+            alert,
+            key,
+            await _opens() ?? opensPrefix,
+            choice,
+          );
           switch (await _notifications.scheduleExact(content, alert.endsAt)) {
             case ExactScheduleOutcome.scheduled:
               _held[key] = (
@@ -694,8 +739,14 @@ final class StartedTimerAlerts
       _known.add(key);
       // Shown at once, it is no longer pending (Notifications.show).
       _held.remove(key);
-      await _readTheChoice();
-      final content = _content(alert, key, await _opens() ?? opensPrefix);
+      // The channel of the choice in force now: a field, no read.
+      final choice = _choiceNow;
+      final content = _content(
+        alert,
+        key,
+        await _opens() ?? opensPrefix,
+        choice,
+      );
       final outcome = await _notifications.show(content);
       if (outcome == ShowOutcome.notAllowed) {
         _reach.value = TimerAlertReach.notificationsRefused;
@@ -822,42 +873,57 @@ final class StartedTimerAlerts
   });
 
   @override
+  TimerEndChoice? get timerEndInForce => _choiceKnown ? _choiceNow : null;
+
+  @override
   Future<void> followTimerEndChoice(TimerEndChoice choice) {
+    if (_stopped) return Future<void>.value();
     _chosen = choice;
-    return _serial(() async {
-      if (_stopped) return;
-      _choiceNow = choice;
-      try {
-        await _begin();
-        final after = _now().add(setAgainAtStartMargin);
-        for (final MapEntry(key: key, value: held) in _held.entries.toList()) {
-          final c = held.content;
-          final wanted = NotificationContent(
-            key: key,
-            title: c.title,
-            body: c.body,
-            opens: c.opens,
-            channel: _channelOfTitle(c.title, choice),
-          );
-          if (c == wanted) continue;
-          // Too near its end: it keeps its channel (decision D111 (a)).
-          if (!held.moment.isAfter(after)) continue;
-          // Under its key, at its moment, with no cancel: the entry and the
-          // alarm of the key are replaced, and nothing rings twice. When the
-          // phone sets nothing (the exact alarms refused since, or the moment
-          // passed), the alert set before is left as it is, on its channel.
-          final outcome = await _notifications.scheduleExact(
-            wanted,
-            held.moment,
-          );
-          if (outcome == ExactScheduleOutcome.scheduled) {
-            _held[key] = (content: wanted, moment: held.moment);
-          }
+    _choiceKnown = true;
+    _choiceNow = choice;
+    return _serial(_setAgainOnTheChoice);
+  }
+
+  /// Sets again on the channel of the choice in force every alert that THIS
+  /// process set and still holds on another channel, under its key, at its
+  /// moment, with no cancel: the entry and the alarm of the key are
+  /// replaced, and nothing rings twice. One whose moment is not further
+  /// ahead than [setAgainAtStartMargin] keeps its channel (decision
+  /// D111 (a)), and so does one that has rung (its moment has passed): it
+  /// is never set again nor cancelled, so it stays in the shade (decision
+  /// D108 (c)). When the phone sets nothing (the exact alarms refused since,
+  /// or the moment passed), the alert set before is left as it is, on its
+  /// channel.
+  Future<void> _setAgainOnTheChoice() async {
+    if (_stopped) return;
+    try {
+      await _begin();
+      final choice = _choiceNow;
+      final after = _now().add(setAgainAtStartMargin);
+      for (final MapEntry(key: key, value: held) in _held.entries.toList()) {
+        final c = held.content;
+        final wanted = NotificationContent(
+          key: key,
+          title: c.title,
+          body: c.body,
+          opens: c.opens,
+          channel: _channelOfTitle(c.title, choice),
+        );
+        if (c == wanted) continue;
+        // Too near its end, or past it: it keeps its channel (decision
+        // D111 (a); D108 (c)).
+        if (!held.moment.isAfter(after)) continue;
+        final outcome = await _notifications.scheduleExact(
+          wanted,
+          held.moment,
+        );
+        if (outcome == ExactScheduleOutcome.scheduled) {
+          _held[key] = (content: wanted, moment: held.moment);
         }
-      } catch (error, stackTrace) {
-        _fail(scheduleFailed, error, stackTrace);
       }
-    });
+    } catch (error, stackTrace) {
+      _fail(scheduleFailed, error, stackTrace);
+    }
   }
 
   @override

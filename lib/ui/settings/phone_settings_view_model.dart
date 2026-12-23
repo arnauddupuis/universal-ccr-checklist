@@ -81,6 +81,14 @@ class PhoneSettingsViewModel extends ChangeNotifier {
 
   /// Reads the kept values, the default delay and the state of the channel
   /// once. A choice made before the read ends is not overwritten by it.
+  ///
+  /// The choice of the end of a timer shown is THE CHOICE IN FORCE (the
+  /// review of round 1 of the answers of 2026-12-23, S1): the one the timer
+  /// alerts use now ([TimerEndChoiceFollower.timerEndInForce]) when they
+  /// know it, else the one kept. When the two differ (a choice that could
+  /// not be kept, given in this process: it stays applied until the
+  /// application closes), [timerEndNotKept] says so, as it did when that
+  /// choice was made.
   Future<void> load() async {
     final (timerEnd, redoOffer) = await (
       _settings.timerEndChoice(),
@@ -94,7 +102,11 @@ class PhoneSettingsViewModel extends ChangeNotifier {
       defaultDelay = null;
     }
     if (_closed) return;
-    if (!_timerEndChosen) _timerEnd = timerEnd;
+    if (!_timerEndChosen) {
+      final inForce = _alerts?.timerEndInForce;
+      _timerEnd = inForce ?? timerEnd;
+      _timerEndNotKept = inForce != null && inForce != timerEnd;
+    }
     if (!_redoOfferChosen) _redoOffer = redoOffer;
     _defaultDelay = defaultDelay;
     _loaded = true;

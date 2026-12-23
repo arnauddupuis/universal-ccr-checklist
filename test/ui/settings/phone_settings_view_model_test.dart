@@ -38,6 +38,9 @@ class _Alerts implements TimerEndChoiceFollower {
   Completer<void>? holdSilence;
 
   @override
+  TimerEndChoice? timerEndInForce;
+
+  @override
   Future<void> followTimerEndChoice(TimerEndChoice choice) async {
     calls.add('follow ${choice.name}');
   }

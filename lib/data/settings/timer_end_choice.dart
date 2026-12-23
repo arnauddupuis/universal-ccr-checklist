@@ -101,6 +101,12 @@ final class TimerEndSilence {
 /// this interface when the alerts it was given are one. Alerts that are not
 /// one (`NoTimerAlerts`, the doubles of the tests) are asked nothing.
 abstract interface class TimerEndChoiceFollower {
+  /// The choice the alerts use now, once it is known: the one the screen
+  /// gave in this process (also one that could not be kept), else the one
+  /// read from the settings (the sound and the vibration when that read
+  /// failed); null while the alerts have not read it yet. Does no I/O.
+  TimerEndChoice? get timerEndInForce;
+
   /// The diver chose [choice]: the alerts set from now on use the channel of
   /// [choice], and the alerts pending are set again on it (but one whose end
   /// is too near to be set again on time). Never throws.
