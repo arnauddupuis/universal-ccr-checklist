@@ -408,6 +408,8 @@ final class StartedTimerAlerts
         description: texts.timerAlertChannelDescription,
         importance: NotificationImportance.high,
         usage: NotificationUsage.alarm,
+        sound: choice.sound,
+        vibration: choice.vibration,
       ),
       TimerEndChoice.soundOnly => NotificationChannel(
         id: soundOnlyChannelId,
@@ -415,7 +417,8 @@ final class StartedTimerAlerts
         description: texts.timerAlertChannelSoundOnlyDescription,
         importance: NotificationImportance.high,
         usage: NotificationUsage.alarm,
-        vibration: false,
+        sound: choice.sound,
+        vibration: choice.vibration,
         groupId: channelId,
       ),
       TimerEndChoice.vibrationOnly => NotificationChannel(
@@ -424,7 +427,8 @@ final class StartedTimerAlerts
         description: texts.timerAlertChannelVibrationOnlyDescription,
         importance: NotificationImportance.high,
         usage: NotificationUsage.alarm,
-        sound: false,
+        sound: choice.sound,
+        vibration: choice.vibration,
         groupId: channelId,
       ),
     };
