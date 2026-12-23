@@ -18,27 +18,27 @@ Each of these holds one requirement that is not proven: CHK-32 (milestone M5: R2
 
 **R14. With R2: the type and the manufacture date of a cell created for a past checklist.** REQUIREMENTS.md says of a checklist dated in the past: "If no cell is recorded for that date, the value is recorded and the cells are created on demand (obviously the unit had cells at that time)." R2 asks which installation date such a cell gets. It also needs a cell type (the levels of its type judge the millivolts of that checklist) and it has no manufacture date: do you type the type and the dates, or does it take those of the cell installed now at that position? With R2, when the cells of a past checklist are built (after the trip).
 
-- Arnaud:
+- Arnaud: Type the info with pre-filled data from the installed cells.
 
 **After Q15 of the sheet of the application's texts** (the two closing lines are shown for "a scanned paper list" dated "the same day as the scan"): for a picture picked from the gallery, which day is the day of the scan; which date is compared, the one written on the paper or the date field after the review; and how a past checklist typed by hand is told from a run whose date was edited. At the milestone of the import (M7 and the import milestones of the plan).
 
-- Arnaud:
+- Arnaud: the one written on paper has priority.
 
 **R15. "Keep going" after a long absence, and the time held.** REQUIREMENTS.md says: "The time a test was really held is recorded." When a timer is left running, the application is left for a long time, and "keep going" is chosen on the way back, the whole time since the start is recorded as the time held. Is that the time a test was really held? At the gate of M6 (filed by decision D65 (o)).
 
-- Arnaud:
+- Arnaud: Yes it is 
 
 **R16. An abort before any reading, and the age of a cell.** A checklist aborted before any reading is typed records no warning for the age of a cell, though the screen showed that warning at the first row of the readings. Should the record of such an abort carry it? At the gate of M7 (filed by decision D65 (o)).
 
-- Arnaud:
+- Arnaud: Yes it should carry it
 
 **R17. What "can be modified" covers at the end of a timer.** REQUIREMENTS.md says: "End of a timer: the application shows it, vibrates and plays a sound; this behaviour can be modified in the settings." Which of the three can a diver turn off: the sound, the vibration, both, also what the screen shows? And is it enough that the application's settings open the settings of Android for its timer alerts, where the sound and the vibration are changed, or do you want switches inside the application? At the gate of M6, with the settings of the end of a timer (after the trip; decision D86).
 
-- Arnaud:
+- Arnaud: either the sound or the vibrations, both cannot be OFF at the same time (but they can be ON at the same time).
 
 **R18. The delay of the offer to redo the positive check, as a setting.** REQUIREMENTS.md says: "The offer appears after 6 hours by default (or else we might bug the cave divers, who often have a long walk to their dive site)"; the plan makes that delay a setting. (a) Is there a largest delay that a diver may set? (b) May he turn the offer off altogether? Before the setting is built (after the trip; decision D91).
 
-- Arnaud:
+- Arnaud: a) Yes (up to 24h). b) Yes (it's his/her responsibility)
 
 ### Then: the others, each where it already stands
 
@@ -46,7 +46,7 @@ Each of these holds one requirement that is not proven: CHK-32 (milestone M5: R2
 - On the cell types sheet, [docs/content/cell-types.md](../content/cell-types.md), "Questions for Arnaud": **Q1** to **Q4**, each with its `Arnaud:` line.
 - Told to you in the chat on 2026-12-09 and not answered ([chat-2026-12-09-sidewinder.md](chat-2026-12-09-sidewinder.md)): the note R32 of the Sidewinder sheet (the sentence of the KISS checklist "This pre-dive check should be done after your unit has been assembled…") kept its place when the breathing hose test moved, and so now comes after that test. Do you want it moved too?
 
-  - Arnaud:
+  - Arnaud: 
 
 ## Part 1: needed now (milestone M0 and the first content sheet)
 
@@ -72,13 +72,13 @@ Each of these holds one requirement that is not proven: CHK-32 (milestone M5: R2
 
 **N2.12.** O2ptima sheet, step 15, second value: one reader saw "52.3", the other "52-3". Which mark did you write between the 2 and the 3: a dot, or something else?
 
-- Arnaud:
+- Arnaud: it is a dot (52.3)
 
 ### The first build
 
 **R1. The disclaimer in a test build.** May a build go to the testers, or to your own phone at the end of M1, with a disclaimer text that you have not validated yet? Or does every build wait for your validation of that text?
 
-- Arnaud:
+- Arnaud: yes it can (I already have requests from people on the boat)
 
 **U1. The language at first start.** REQUIREMENTS.md says "English by default". On a phone set to French, does the application start in French, or in English until you choose French in the settings? The code written today follows the phone, and falls back to English for a language we do not have.
 
@@ -86,19 +86,19 @@ Each of these holds one requirement that is not proven: CHK-32 (milestone M5: R2
 
 **U2. The time of a checklist.** The date is YYYY-MM-DD. For the time, is "14:05" (24 hours, no seconds) right in every language, English included?
 
-- Arnaud:
+- Arnaud: Yes
 
 **U3. Numbers typed with something around them.** The diver types " 10.2" with a space, or "52 mV" with the unit. Should the application accept it silently and keep 10.2 and 52, or refuse it and show a message? Today it refuses. (A second decimal mark, letters inside the number and thousands separators are always refused.)
 
-- Arnaud:
+- Arnaud: Refuse and show a message. The exception is the correclty formatted number with 2 decimal, we should just silently drop the extra decimal and accept the value.
 
 **U4. The calendar.** In our date field the date is typed and shown as YYYY-MM-DD. If the diver opens the calendar instead, the top of the calendar window shows the chosen day in the phone's style, for example "Wed, Dec 2". Is that acceptable, or must that line be YYYY-MM-DD too?
 
-- Arnaud:
+- Arnaud: it's acceptable 
 
 **U5. The colours.** The first themes are grey, with colour kept for the three warning levels (blue, orange, red). To be readable in sunlight the orange is dark, close to brown, in the light theme, and the reds are pale in the dark theme. The four themes are shown in [themes-preview.png](themes-preview.png): a sample screen in light, dark, light high contrast and dark high contrast (the texts in it are examples, not texts of the application). Is "grey, with colour only for warnings" the direction you want, and do these blues, oranges and reds read as blue, orange and red to you?
 
-- Arnaud:
+- Arnaud: 
 
 **U6. Red for a wrong entry.** Android's usual colour for "this field is wrong" (a date that does not exist, for example) is red, which is also the colour of a critical warning. Should a wrong entry get another colour, so that red only ever means "critical warning"?
 
