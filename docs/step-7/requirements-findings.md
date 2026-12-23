@@ -2,6 +2,8 @@
 
 Written on 2026-12-05, at the start of milestone M0 (step 7). Nothing here is decided. Arnaud has not answered any of it yet.
 
+Note of 2026-12-23: R1 to R6 and W1 to W4 were answered on 2026-12-23. His words are in [questions-for-arnaud.md](questions-for-arnaud.md); each item below says so.
+
 ## 1. What this is
 
 At the start of M0, REQUIREMENTS.md was read again, line by line: [requirements-reading.md](requirements-reading.md), 350 requirements. Beside that reading, agents looked for contradictions and checked the gaps found on 2026-12-02. Other agents then tried to refute each finding. This file records the outcome.
@@ -59,6 +61,7 @@ Numbered R1 to R7. These numbers do not change. Ordered by the first milestone t
   - Plan, "Three gates", title of gate 1: "nothing a diver reads is in the public release before Arnaud has validated it"
 - None of them says whether a test build may carry a text he has not validated.
 - From: gap G14 (second checker).
+- Answered on 2026-12-23: see [questions-for-arnaud.md](questions-for-arnaud.md).
 
 **R2. The installation date of cells created for a past checklist. Needed in M2.**
 
@@ -70,6 +73,7 @@ Numbered R1 to R7. These numbers do not change. Ordered by the first milestone t
   - Plan, "Answers from Arnaud", A13: "(b) If none is recorded, the value is recorded and the cells are created on demand."
 - The date changes the age warnings and the statistic of L229: "time since an O2 cell was changed (per cell)".
 - From: finding F800.10; the side point of gap G36. Merged.
+- Answered on 2026-12-23: see [questions-for-arnaud.md](questions-for-arnaud.md). The point stays open: follow-up FU1 of that file asks it again.
 
 **R3. Imperial and the depths written inside texts. Needed in M2.**
 
@@ -83,6 +87,7 @@ Numbered R1 to R7. These numbers do not change. Ordered by the first milestone t
 - Depth fields are a separate case: the KISS checklist has a blank "________feet/meter." (kiss-predive-checklist.md). Whether it becomes a field is on the Sidewinder sheet (question-map S27 and S34).
 - The answer decides the format of texts in M2: one text, or a text with an Imperial variant.
 - From: finding F800.12.
+- Answered on 2026-12-23: see [questions-for-arnaud.md](questions-for-arnaud.md).
 
 **R4. The date that judges the age of a cell in a past checklist. Needed in M3.**
 
@@ -94,6 +99,7 @@ Numbered R1 to R7. These numbers do not change. Ordered by the first milestone t
   - Plan, "Milestones", gate of M4: "Tests of each warning date, for today and for a run in the past."
 - The storage research of 2026-12-02 wrote one way ("are computed from the run's date, not from today", storage.md, "First sketch of the entities"). It was never shown to Arnaud. It is not an answer.
 - From: gap G16.
+- Answered on 2026-12-23: see [questions-for-arnaud.md](questions-for-arnaud.md). Follow-up FU2 of that file asks which date is meant.
 
 **R5. Are the words "so it is decided case by case" yours? Needed in M3.**
 
@@ -104,6 +110,7 @@ Numbered R1 to R7. These numbers do not change. Ordered by the first milestone t
   - docs/step-3/report.md, "Answers from Arnaud", follow-up 15e: "Whether a maximum is the conservative value is hard to say in general: it may depend on the actual value."
 - The words came in with the recording of the answers (commit 552198c). They are not among the seven readings he confirmed (report, end of "Follow-ups").
 - From: item D5.
+- Answered on 2026-12-23: see [questions-for-arnaud.md](questions-for-arnaud.md).
 
 **R6. An empty mandatory value: does it block the steps after it? Needed in M5.**
 
@@ -115,6 +122,7 @@ Numbered R1 to R7. These numbers do not change. Ordered by the first milestone t
   - docs/step-5/research/uiux.md, question U4, never asked to him: "only the final confirmation, or also the steps after it?"
 - The completion is answered (L84). The steps after it are not named anywhere.
 - From: gap G2.
+- Answered on 2026-12-23: see [questions-for-arnaud.md](questions-for-arnaud.md).
 
 **R7. The limits and the scope of the import. Needed before M9; asked at gate 3, after M1.**
 
@@ -137,6 +145,7 @@ This is Arnaud's own text. Each item says what is stale or unclear, and why. No 
 - Evidence: plan, "Answers from Arnaud", A16: "(b) For the three age limits."
 - The row CHK-19 of the reading repeats the word.
 - From: finding F800.20.
+- Answered on 2026-12-23: see [questions-for-arnaud.md](questions-for-arnaud.md). REQUIREMENTS.md line 179 was changed the same day.
 
 **W2. L204, "3 checklists in `input_data`".**
 
@@ -145,6 +154,7 @@ This is Arnaud's own text. Each item says what is stale or unclear, and why. No 
 - The folder holds three O2ptima PDF files; `O2ptima-Survival-Pre-Flight-Checklist.pdf` holds two lists.
 - The three lists that ship are right (L204): "All 3 ship with the O2ptima CM".
 - From: finding F800.25.
+- Answered on 2026-12-23: see [questions-for-arnaud.md](questions-for-arnaud.md). REQUIREMENTS.md line 204 was changed the same day.
 
 **W3. L143, the upper side of a printed range.**
 
@@ -153,12 +163,14 @@ This is Arnaud's own text. Each item says what is stale or unclear, and why. No 
 - No sentence of REQUIREMENTS.md names the upper side of a printed range. L103 names it only for conflicting limits: "the higher of the low ends and the lower of the high ends".
 - A test of M3 must cite a sentence (plan, "Three gates", gate 2: "Each row gives an input, the expected warning and the number of the requirement that says so.").
 - From: item D2.
+- Answered on 2026-12-23: see [questions-for-arnaud.md](questions-for-arnaud.md). Closed without a new question: nothing changes (decision D117 (a)).
 
 **W4. L210 and L211, the count of rEvo documents.**
 
 - As it is: L210 "taken from the 2 rEvo documents of `input_data`"; L211 "For the rEvo battery voltages, the two documents differ"
 - Why: L256 says "there are now three rEvo documents in `input_data`, although this file still says two." The plan sends it to the rEvo sheet ("Review", "Findings that stay open": "It is corrected with the rEvo content sheet."). The content of the change waits for S18.
 - From: item C6; finding F800.6.
+- Answered on 2026-12-23: see [questions-for-arnaud.md](questions-for-arnaud.md). REQUIREMENTS.md line 210 was changed the same day; line 211 and line 256 wait for the rEvo sheet (decision D117 (b)).
 
 ### In our own documents
 
@@ -420,7 +432,7 @@ Status of the first pass, checked by a second agent. Where they disagree, the ro
 | C3 | Pre-breathe not a scrubber test, against JJ step 21 | Answered | L93 | answered; S2 |
 | C4 | "neither modified nor deleted" against the import | Answered | L156 | answered |
 | C5 | The open points said None | Answered | L254 to L257 | answered |
-| C6 | "the 2 rEvo documents" is stale | On the rEvo sheet | L256; the 1.4 V and 3.4 V of L211 too | W4, S18 |
+| C6 | "the 2 rEvo documents" is stale | On the rEvo sheet | L256; the 1.4 V and 3.4 V of L211 too | W4 (answered on 2026-12-23 for L210), S18 |
 | T1 | "needed to move forward" against "never blocks" | Answered | L84; the steps after are G2 | answered |
 | T2 | Are all other ticks mandatory? | Answered | L85; which steps are optional is per sheet | answered; S1 |
 | T3 | No way to record a failed step | Answered | L86 | answered |
@@ -429,14 +441,14 @@ Status of the first pass, checked by a second agent. Where they disagree, the ro
 | T6 | Where the number of cells is set | Answered. The first pass said partly; the checker said answered. | Plan, "Data model": "The model says which numbers are allowed (CELL-04, CELL-05a); the worksheet and the millivolt steps take the number from the unit." The plan was validated whole (section 6). The checker also cited a sentence of HANDOFF.md that is not in that file today; this status does not rest on it. | answered; M-8 |
 | T7 | Battery "charge" against "voltage" | Answered | Plan, P17 | answered |
 | D1 | Mandatory millivolts in air and oxygen | Answered | L99 | answered |
-| D2 | Printed upper limits: only by implication | Partly answered | Confirmed by him; no sentence names it | W3 |
+| D2 | Printed upper limits: only by implication | Partly answered | Confirmed by him; no sentence names it | W3 (answered on 2026-12-23) |
 | D3 | Who drafts the merged Sidewinder checklist | Answered | Plan, "Answers from Arnaud", "Sidewinder worksheet" | answered |
 | D4 | The rEvo v0.6 card is not named | On the rEvo sheet | L256 | S18 |
-| D5 | "so it is decided case by case" was added | Open | L103 against report follow-up 15e | R5 |
+| D5 | "so it is decided case by case" was added | Open | L103 against report follow-up 15e | R5 (answered on 2026-12-23) |
 | D6 | K-22D sensors and 0.23 in air: only in the report | Open | No decision needed | M-2 |
 | D7 | The unconfirmed reading on the 3 minutes | Answered | L91 | answered |
 | G1 | Completing with unticked steps | Answered | L85; plan, P12 | answered |
-| G2 | What "mandatory" blocks | Partly answered | The completion: L84. The steps after: not said. | R6 |
+| G2 | What "mandatory" blocks | Partly answered | The completion: L84. The steps after: not said. | R6 (answered on 2026-12-23) |
 | G3 | Which values are mandatory | On every unit sheet | Question-map T6 | S1 |
 | G4 | How a failure is recorded | Answered | L86 | answered |
 | G5 | Level of limits not about cells | Answered | L88, L216 | answered |
@@ -448,9 +460,9 @@ Status of the first pass, checked by a second agent. Where they disagree, the ro
 | G11 | Timers: several, background, end | Answered | L92; plan, P16 | answered |
 | G12 | Kind of each duration | Partly answered | Rules: L91, L218, L219. Each duration: per sheet. | S4 |
 | G13 | No link between checklists | Answered | Plan, P22 | answered |
-| G14 | The disclaimer | Partly answered | When and acceptance: L11. The text: not written. | R1, S21, M-1 |
+| G14 | The disclaimer | Partly answered | When and acceptance: L11. The text: not written. | R1 (answered on 2026-12-23), S21, M-1 |
 | G15 | A required value also needs a tick | Answered | Plan, P21 | answered |
-| G16 | Header time; which date judges cell age | Partly answered | Time: plan, P2. Age: not said. | R4 |
+| G16 | Header time; which date judges cell age | Partly answered | Time: plan, P2. Age: not said. | R4 (answered on 2026-12-23; follow-up FU2) |
 | G17 | Where the number and type of cells live | Answered. The first pass said partly; the checker said answered. | Same quote and same reason as T6. Type: plan, "Data model", Cell: "Its own identity, type". | answered; M-8 |
 | G18 | What a rEvo variation is | Partly answered | Which ships: L210. What each option switches: rEvo sheet. | S16, S17 |
 | G19 | Hardware options | Partly answered | Mechanism: plan, "Data model". The list of options: rEvo sheet. | S16 |

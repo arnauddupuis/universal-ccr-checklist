@@ -72,7 +72,7 @@ A sheet writes `? (Qn)` where a value is not decided (FORMAT.md, "Texts, `?` and
 {"undecided": "sidewinder.Q22"}
 ```
 
-in place of the value, or in place of one part of a value, with the identifier of the question. The application can then show the row as not decided. What it shows is not decided by this format (question F9 of [questions-for-arnaud.md](questions-for-arnaud.md) is open).
+in place of the value, or in place of one part of a value, with the identifier of the question. The application can then show the row as not decided. What it shows is not decided by this format (question F9 of [questions-for-arnaud.md](questions-for-arnaud.md), answered on 2026-12-23: see that file).
 
 - The marker is allowed **only in a draft** (see "The sheet behind a file"). A file of a sealed sheet holds none, and neither does a file that no sheet gave. The decoder refuses a marker elsewhere.
 - The places that accept a marker are written "or undecided" in the tables below.
@@ -803,7 +803,7 @@ Every key of the tables of keys of FORMAT.md ("Tables of keys"), table by table.
 - **A public release from sealed files only** (see "The sheet behind a file", second check): the option `--sealed-only` of the generator exists; the build of the release (M12) uses it.
 - **An import that said "draft"** (M8): `LoadedModelFile.droppedSheet` keeps the state; M8 decides that such an import keeps a notice, and what an imported file may show of a manufacturer's document.
 - **Translations.** FORMAT.md: "Translations are not in these sheets. Their files are defined when the first translation is due." The format carries one entry per language; how a translation is marked as validated, or as not checked by a human diver (REQUIREMENTS.md, "Languages"), is not in version 1. Until then the generator writes only the languages that may be shown.
-- **What the application shows for an undecided value** (question F9), and what a test build shows while the cell types or texts sheet is a draft (question F8).
+- **What the application shows for an undecided value** (question F9, answered on 2026-12-23: see [questions-for-arnaud.md](questions-for-arnaud.md)), and what a test build shows while the cell types or texts sheet is a draft (question F8).
 - **The import** (M8): the largest file accepted (`maxLength`), what happens when an imported model has the identifier of a shipped model or of another imported one, and the summary shown before the user accepts (default P25).
 - **Where the default of D21 lives** (two decimals when a value gives no `maxDecimals`): in the run screen, which builds the call of the parser (M5).
 - **Variations of a model** (the rEvo): whether they are options of one model file or several model files is decided on the rEvo sheet, with the number of cells that depends on an option and the conditions on two options (items 13 and 14 above).

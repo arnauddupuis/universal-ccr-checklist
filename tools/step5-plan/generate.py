@@ -147,6 +147,9 @@ new('MC', 'PRE', 44, 45)
 # (docs/content/FORMAT.md, "Questions that concern every unit"), so MC. LIN-21 beside it is M3, whose gate is met:
 # a row of a milestone of tools/gates-done.txt needs a test, and this one has none yet.
 new('MC', 'LIN', 22)
+# Added after Arnaud's yes to W12 (docs/step-7/questions-for-arnaud.md), 2026-12-23:
+# the place of a step of the Sidewinder checklist, so MC, as PRE-44 beside it on the same line.
+new('MC', 'PRE', 46)
 
 def milestone(i, status='same'):
     if status == 'new':

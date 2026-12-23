@@ -100,8 +100,8 @@ const String _chk10 =
     'When the diver is done, before marking the checklist as complete, we '
     'need to have a big button that forces the question "Are you certain '
     'that you correctly checked everything (need I remind you that your life '
-    'depends on it)?". When the user clicks it, we mark the checklist as '
-    'completed.';
+    'depends on it)?". A first touch on it opens the final confirmation; a '
+    'second touch marks the checklist as completed.';
 
 /// CHK-11, REQUIREMENTS.md line 172.
 const String _chk11 =

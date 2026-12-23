@@ -38,7 +38,7 @@ import 'start_up_data_test.dart'
 
 const _endOfLife =
     'REQUIREMENTS.md, line 179: "We need to display a warning when the '
-    'galvanic cells are nearing their end of life. The warning is shown on '
+    'cells are nearing their end of life. The warning is shown on '
     'the home screen, during the checklist and as a notification." (the home '
     'screen: the checklist is milestone M5, the notification is the '
     'scheduler)';

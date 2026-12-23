@@ -212,7 +212,7 @@ void main() {
       'of its screen, during the checklist that of the run): a galvanic '
       'cell opened inside its month before is notified at once, at the '
       'level that L179 gives that month', () async {
-    read(endOfLife, r'when the (?<who>galvanic) cells are nearing');
+    read(endOfLife, r'when the (?<who>cells) are nearing');
     read(endOfLife, r'and as a (?<how>notification)\.');
     final during =
         levelWords[read(
