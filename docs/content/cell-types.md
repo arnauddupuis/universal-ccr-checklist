@@ -118,7 +118,8 @@
 - Holds: number, mV
 - Formula: WP1 divided by 0.21
   - Origin: REQ "Divide that number by 0.21."
-- Shown: ? (Q3)
+- Shown: 2 decimals, cut
+  - Origin: ANSWER GENERAL F19
 - Arnaud:
 
 ### Part WP3
