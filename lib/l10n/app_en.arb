@@ -3708,7 +3708,7 @@
   },
   "closingNotSaved": "Could not be saved. Nothing changed.",
   "@closingNotSaved": {
-    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Said in place when a completion, an abort or a cancel could not be saved; nothing is tried again by itself. Task C."
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Said in place when a completion, an abort or a cancel could not be saved; nothing is tried again by itself. Task C. Since the corrections of the texts wave (docs/step-7/reviews/app-texts-1/domain-check-outcome.md, item 1): in the confirmation of an abort opened from the menu of the run screen, it is said only when no timer was stopped before the abort failed; once timers were stopped, closingNotSavedTimersStopped is said in its place."
   },
   "closingRefused": "Not completed: something stops the completion. Nothing was saved.",
   "@closingRefused": {
@@ -3781,6 +3781,10 @@
   "closingCancelledNotice": "The checklist is cancelled and is not recorded.",
   "@closingCancelledNotice": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (b). The one line of a short notice on the home screen, shown after a cancel, which goes away by itself (decision D76 (d); docs/step-7/trip-device-pictures.md, point 11: the home screen appeared with nothing that said what had happened). REQUIREMENTS.md, line 168: \"a cancelled checklist is not recorded, and so it is not in the statistics.\""
+  },
+  "closingNotSavedTimersStopped": "Could not be saved: the checklist is not aborted. The timers that were running are stopped, and their time is saved.",
+  "@closingNotSavedTimersStopped": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). Said in place, in the second confirmation of an abort opened from the menu of the run screen, when the abort could not be saved AFTER the timers that were running were stopped and their time held saved (`beforeClosing`, decision D61 (h)) and their alerts taken off, so that a timer stopped never alerts. It replaces closingNotSaved (\"Nothing changed\"), which would be false then (the review of the texts wave, docs/step-7/reviews/app-texts-1/domain-check-outcome.md, item 1). It says only what the code did: the abort is not written; the timers that ran are stopped and their time held is saved, which is what the diver finds back on the checklist. A read of the run that failed before the stop counts as a timer that ran: the sentence holds also when none ran. Kept at every later touch of the same dialog that fails. No diving fact."
   },
   "redoOffer": "This checklist was last changed {delay} ago or more. The earlier ticks stay as they are. The positive check can be done again.",
   "@redoOffer": {

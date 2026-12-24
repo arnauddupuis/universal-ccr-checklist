@@ -26,7 +26,7 @@ import '../run/run_write_queue.dart' show RunsSource;
 import '../run/run_fields.dart' show runFieldDecoration;
 import '../run/run_join.dart' show RunTimersNotSaved;
 import 'closing_texts.dart';
-import 'complete_button.dart' show BeforeClosing;
+import 'complete_button.dart' show BeforeClosing, runningTimerRows;
 
 /// Opens the second confirmation of an abort of the run [runId] of the unit
 /// [unitId] (REQUIREMENTS.md, "Checklists": "The diver can abort at any
@@ -57,8 +57,15 @@ Future<void> showAbortDialog(
 /// the space of two opposed actions apart (rule R1.5).
 ///
 /// On TX18, in order: [beforeClosing] when given (the timers stopped after
-/// the second confirmation, decision D61 (h)); the alerts of the timers
-/// taken off; then the abort, with the reason when one is typed. An abort is
+/// the second confirmation, decision D61 (h)); when it stopped a timer that
+/// ran, the alerts of the timers taken off at once (a timer stopped never
+/// alerts); then the abort, with the reason when one is typed; once it is
+/// written, the alerts of the timers taken off (as after a cancel). A failed
+/// abort says "Could not be saved. Nothing changed." (TX607) only when
+/// nothing was stopped: when [beforeClosing] stopped a timer that ran, it
+/// says that the checklist is not aborted and that the timers are stopped,
+/// their time saved, which is what the diver finds back on the checklist
+/// (the review of the texts wave, domain:outcome, item 1). An abort is
 /// never refused for its reason (docs/HANDOFF.md, "Kept for later from
 /// M2"): when the reason typed could not be stored, the run IS aborted and
 /// the dialog says both. Then the screen of the unit, with one short line
@@ -113,6 +120,10 @@ class _AbortDialogState extends State<AbortDialog> {
   /// Whether this dialog aborted the run: the screen that follows says so.
   bool _aborted = false;
 
+  /// Whether a touch of this dialog stopped timers that ran: a failed abort
+  /// then says so, at that touch and at every touch after it.
+  bool _timersStopped = false;
+
   static const String _failure = 'A checklist could not be aborted';
 
   @override
@@ -133,7 +144,14 @@ class _AbortDialogState extends State<AbortDialog> {
     final route = ModalRoute.of(context);
     final alerts = closingAlertsOf(context);
     final before = widget.beforeClosing;
+    // Whether the alerts were taken off at this touch.
+    var alertsOff = false;
     if (before != null) {
+      // Whether a timer runs, read before [before] stops it: when the abort
+      // then fails, the dialog says that the timers were stopped (the review
+      // of the texts wave, domain:outcome, item 1). A read that fails counts
+      // as one that runs: the words said then hold also when none ran.
+      final stops = await _timersRun();
       try {
         await before();
       } on RunTimersNotSaved {
@@ -146,11 +164,18 @@ class _AbortDialogState extends State<AbortDialog> {
           error: error,
           stackTrace: stackTrace,
         );
-        _fail(texts.closingNotSaved);
+        _fail(_notSaved(texts));
         return;
       }
+      if (stops) {
+        // The timers are stopped and saved: their alerts go now, so that a
+        // timer stopped never alerts (as `CompleteButton` does), also when
+        // the abort then fails.
+        _timersStopped = true;
+        await cancelTimerAlerts(alerts, _log);
+        alertsOff = true;
+      }
     }
-    await cancelTimerAlerts(alerts, _log);
     final typed = _reason.text;
     final reason = typed.trim().isEmpty ? null : typed;
     final outcome = await runWrite(
@@ -171,9 +196,12 @@ class _AbortDialogState extends State<AbortDialog> {
       WriteRefused() || WriteGone() || WriteFailed() => null,
     };
     if (ended == null) {
-      _fail(texts.closingNotSaved);
+      _fail(_notSaved(texts));
       return;
     }
+    // The abort is written (or the run was closed or gone meanwhile): every
+    // alert of the timers goes, as after a cancel.
+    if (!alertsOff) await cancelTimerAlerts(alerts, _log);
     _aborted = switch (outcome) {
       WriteDone(value: RunAborted()) => true,
       _ => false,
@@ -197,6 +225,34 @@ class _AbortDialogState extends State<AbortDialog> {
       _ended = ended;
     });
   }
+
+  /// Whether a timer of the run runs now (`runningTimerRows`: started, with
+  /// no time held), so that `beforeClosing` will stop it. True when the run
+  /// could not be read (logged): the dialog then never says "Nothing
+  /// changed" after a failed abort. False for a run that is unreadable or
+  /// gone, whose timers `beforeClosing` does not touch.
+  Future<bool> _timersRun() async {
+    try {
+      return switch (await (await _runs()).run(widget.runId)) {
+        RunOpened(:final view) => runningTimerRows(view).isNotEmpty,
+        RunUnreadable() || RunGone() => false,
+      };
+    } on Object catch (error, stackTrace) {
+      _log.log(
+        LogLevel.error,
+        'A checklist could not be read before its abort',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return true;
+    }
+  }
+
+  /// What a failed abort says: that nothing changed, or, once this dialog
+  /// stopped the timers that ran, that they are stopped.
+  String _notSaved(AppLocalizations texts) => _timersStopped
+      ? texts.closingNotSavedTimersStopped
+      : texts.closingNotSaved;
 
   void _fail(String text) {
     if (!mounted) return;

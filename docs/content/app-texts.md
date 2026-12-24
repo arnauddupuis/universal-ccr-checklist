@@ -3,7 +3,7 @@
 - Sheet: application texts
 - Format: 3
 - Version: 1
-- Last numbers: TX685 Q27
+- Last numbers: TX686 Q27
 - Removed: none
 
 ## Texts
@@ -4775,7 +4775,7 @@
 - Key: closingNotSaved
 - Text: "Could not be saved. Nothing changed."
   - Origin: PROPOSED
-- Shown: Closing: a line in neutral colours, in place, when a write could not be saved: in the confirmation of an abort (also when the run screen failed before the abort for another reason than the save of the timers), in the confirmation of a cancel, and on the final confirmation when the completion could not be saved; nothing is tried again by itself
+- Shown: Closing: a line in neutral colours, in place, when a write could not be saved: in the confirmation of an abort when no timer was stopped before the abort failed (also when the run screen failed before the abort for another reason than the save of the timers; once the timers that were running were stopped, closingNotSavedTimersStopped is said in its place), in the confirmation of a cancel, and on the final confirmation when the completion could not be saved; nothing is tried again by itself
 - Arnaud:
 
 ### Text TX608
@@ -5387,6 +5387,13 @@
   - Origin: REQ "A timer is offered with the reminders, as a general tool: the diver can start it from the reminder screen, it is not tied to a step and nothing is recorded."
 - Shown: Reminder lists: the time of the timer, large, under reminderListTimerNote, wherever the timer is shown
 - Placeholder {time}: the time since the touch on reminderListTimerStart, from the clock of the phone, in whole seconds, written minutes and seconds (m:ss), or hours, minutes and seconds (h:mm:ss) from one hour; at a stop, the time at the stop; 0:00 before a start
+- Arnaud:
+
+### Text TX686
+- Key: closingNotSavedTimersStopped
+- Text: "Could not be saved: the checklist is not aborted. The timers that were running are stopped, and their time is saved."
+  - Origin: PROPOSED
+- Shown: Closing: a line in neutral colours, in place, in the confirmation of an abort opened from the menu of the run screen, when the abort could not be saved after the timers that were running were stopped, their time saved and their alerts taken off (also when the checklist could not be read just before they were stopped); said again at each later touch of the same confirmation whose abort fails; back on the checklist, the diver finds those timers stopped with their time held; nothing is tried again by itself
 - Arnaud:
 
 ## Questions for Arnaud

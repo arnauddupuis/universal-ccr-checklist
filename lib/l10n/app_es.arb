@@ -2982,6 +2982,10 @@
   "@closingCancelledNotice": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
+  "closingNotSavedTimersStopped": "No se pudo guardar: la lista de comprobación no está abortada. Los temporizadores que estaban en marcha están detenidos, y su tiempo está guardado.",
+  "@closingNotSavedTimersStopped": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
   "redoOffer": "Esta lista se modificó por última vez hace {delay} o más. Las marcas anteriores se quedan como están. La prueba positiva se puede volver a hacer.",
   "@redoOffer": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."

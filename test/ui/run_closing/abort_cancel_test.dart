@@ -40,6 +40,7 @@ import 'package:universal_ccr_checklist/ui/units/unit_screen.dart';
 import 'package:provider/provider.dart';
 
 import '../../support/fake_runs_repository.dart';
+import '../run/parts/support/parts_fixtures.dart' show Shipped;
 import 'closing_fixtures.dart';
 
 const Key _menuAbort = Key('closingMenuAbort');
@@ -142,8 +143,8 @@ void main() {
       semantics.dispose();
     });
 
-    testWidgets('TX18: beforeClosing first, then the alerts taken off, then '
-        'the abort with the reason typed; then the screen of the unit, with '
+    testWidgets('TX18: beforeClosing first, then the abort with the reason '
+        'typed, then the alerts taken off; then the screen of the unit, with '
         'no closing line (CHK-39)', (tester) async {
       final runs = fakeRunsWith(completableView());
       final alerts = await startClosing(tester, runs);
@@ -209,11 +210,16 @@ void main() {
         'kept, nothing tried again by itself', (tester) async {
       final runs = fakeRunsWith(completableView());
       runs.failures[FakeRunWrite.abort] = StateError('INVENTED failure');
-      await startOnRun(tester, runs);
+      final alerts = await startOnRun(tester, runs);
       await touchMenu(tester, _menuAbort);
       await tester.enterText(find.byKey(_reason), _typed);
       await touch(tester, _abortConfirm);
       expect(find.text(en.closingNotSaved), findsOneWidget);
+      // No timer ran: nothing was stopped, and no alert was taken off
+      // (domain:outcome of the texts wave, item 1: "Nothing changed").
+      expect(find.text(en.closingNotSavedTimersStopped), findsNothing);
+      expect(alerts.calls, isNot(contains('cancelAll')));
+      expect(runs.calls.where((c) => c.startsWith('saveTimer(')), isEmpty);
       expect(find.text(_typed), findsOneWidget);
       await tester.pump(const Duration(seconds: 5));
       expect(closings(runs), hasLength(1));
@@ -236,6 +242,98 @@ void main() {
       expect(find.text(en.closingTimersNotSaved), findsOneWidget);
       expect(closings(runs), isEmpty);
       expect(alerts.calls, isEmpty);
+    });
+
+    // The review of the texts wave, domain:outcome, item 1: before an abort
+    // that then fails, the timers that ran were stopped and their alerts
+    // taken off; "Could not be saved. Nothing changed." (TX607) was false.
+    group('a failed abort says what changed (TX607, TX686)', () {
+      testWidgets('no timer runs: the alerts are taken off only once the '
+          'abort is written, as after a cancel', (tester) async {
+        final runs = fakeRunsWith(completableView());
+        final alerts = await startClosing(tester, runs);
+        await _pumpMenu(tester, () async {});
+        await touchMenu(tester, _menuAbort);
+        final hold = runs.holdWrites = Completer<void>();
+        await touch(tester, _abortConfirm, settle: false);
+        await tester.pump();
+        expect(closings(runs), ['abort(41, null)']);
+        expect(alerts.calls, isEmpty, reason: 'the abort is not written yet');
+        hold.complete();
+        await tester.pumpAndSettle();
+        expect(alerts.calls, ['cancelAll']);
+        expect(find.byType(UnitScreen), findsOneWidget);
+      });
+
+      testWidgets('a timer ran: stopped, its alerts taken off at once; the '
+          'abort fails: TX686 in place of TX607, also at a second failure; '
+          'then written once', (tester) async {
+        final runs = fakeRunsWith(
+          sidewinderShapedView(
+            r35Timer: Shipped.read().timedView(
+              'sidewinder.R35',
+              // TEST FIXTURE, INVENTED: started five seconds ago.
+              TimerRecord(
+                startedAt: DateTime.now().toUtc().subtract(
+                  const Duration(seconds: 5),
+                ),
+                held: null,
+              ),
+            ),
+          ),
+        );
+        runs.failures[FakeRunWrite.abort] = StateError('INVENTED failure');
+        final alerts = await startClosing(tester, runs);
+        final order = <String>[];
+        await _pumpMenu(tester, () async => order.add('beforeClosing'));
+        await touchMenu(tester, _menuAbort);
+        await touch(tester, _abortConfirm);
+        expect(order, ['beforeClosing']);
+        expect(closings(runs), ['abort(41, null)']);
+        expect(alerts.calls, ['cancelAll']);
+        expect(find.text(en.closingNotSavedTimersStopped), findsOneWidget);
+        expect(find.text(en.closingNotSaved), findsNothing);
+        // A second touch that fails says it again.
+        await touch(tester, _abortConfirm);
+        expect(closings(runs), hasLength(2));
+        expect(find.text(en.closingNotSavedTimersStopped), findsOneWidget);
+        expect(find.text(en.closingNotSaved), findsNothing);
+        // Written at the third touch.
+        runs.failures.clear();
+        await touch(tester, _abortConfirm);
+        expect(closings(runs), hasLength(3));
+        expect(find.byType(UnitScreen), findsOneWidget);
+      });
+
+      testWidgets('the run cannot be read before the stop: counted as a '
+          'timer that ran (TX686, never "Nothing changed")', (tester) async {
+        final runs = fakeRunsWith(completableView());
+        runs.failures[FakeRunWrite.abort] = StateError('INVENTED failure');
+        final alerts = await startClosing(tester, runs);
+        await _pumpMenu(tester, () async {});
+        await touchMenu(tester, _menuAbort);
+        runs.readFailure = StateError('INVENTED read failure');
+        await touch(tester, _abortConfirm);
+        expect(find.text(en.closingNotSavedTimersStopped), findsOneWidget);
+        expect(find.text(en.closingNotSaved), findsNothing);
+        expect(alerts.calls, ['cancelAll']);
+      });
+
+      testWidgets('beforeClosing fails for another reason than the save of '
+          'the timers: nothing was stopped, TX607', (tester) async {
+        final runs = fakeRunsWith(completableView());
+        final alerts = await startClosing(tester, runs);
+        await _pumpMenu(
+          tester,
+          () async => throw StateError('INVENTED failure'),
+        );
+        await touchMenu(tester, _menuAbort);
+        await touch(tester, _abortConfirm);
+        expect(find.text(en.closingNotSaved), findsOneWidget);
+        expect(find.text(en.closingNotSavedTimersStopped), findsNothing);
+        expect(closings(runs), isEmpty);
+        expect(alerts.calls, isEmpty);
+      });
     });
 
     testWidgets('closed or gone meanwhile: said, with the way on', (

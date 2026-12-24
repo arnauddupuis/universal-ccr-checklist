@@ -2982,6 +2982,10 @@
   "@closingCancelledNotice": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
+  "closingNotSavedTimersStopped": "Nie udało się zapisać: lista kontrolna nie została przerwana. Minutniki, które działały, są zatrzymane, a ich czas jest zapisany.",
+  "@closingNotSavedTimersStopped": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
   "redoOffer": "Ta lista kontrolna została ostatnio zmieniona {delay} temu lub dawniej. Wcześniejsze zaznaczenia pozostają bez zmian. Test pozytywny można wykonać ponownie.",
   "@redoOffer": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."

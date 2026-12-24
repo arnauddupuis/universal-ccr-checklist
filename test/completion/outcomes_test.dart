@@ -150,6 +150,9 @@ const String field36 =
 const String field46 =
     'A pre-breathe left unticked appears in the record as skipped';
 
+/// FIELD-45, line 92.
+const String field45 = 'The time a test was really held is recorded.';
+
 /// Arnaud's answer to Q24 of docs/content/app-texts.md, which fixes the two
 /// touches: the first opens the final confirmation, the second completes.
 const String answerQ24 = '- Arnaud: "Yes." (chat, 2026-12-05)';
@@ -183,6 +186,32 @@ final class _Counting extends DatabaseRunsRepository {
   _Counting(RunsFixture fx) : super(database: fx.store, content: fx.content);
 
   int completions = 0;
+
+  /// While it is set, an abort throws it before it reaches the database
+  /// (TEST FIXTURE: a write that fails).
+  Object? abortFailure;
+
+  /// Every save of a timer WITH a time held that reached the repository:
+  /// its step and its time held.
+  final List<(String, Duration)> heldSaves = [];
+
+  @override
+  Future<AbortOutcome> abort(int runId, {String? reason}) {
+    final failure = abortFailure;
+    if (failure != null) return Future.error(failure);
+    return super.abort(runId, reason: reason);
+  }
+
+  @override
+  Future<SaveOutcome> saveTimer(
+    int runId,
+    String stepKey, {
+    required DateTime startedAt,
+    required Duration? held,
+  }) {
+    if (held != null) heldSaves.add((stepKey, held));
+    return super.saveTimer(runId, stepKey, startedAt: startedAt, held: held);
+  }
 
   @override
   Future<RunRead> run(int runId) async {
@@ -716,6 +745,101 @@ void main() {
     expect(alerts.calls.last, 'cancelAll');
     expect(find.text(en.closingBubbleCheck), findsNothing);
     expect(find.text(en.closingKnowYourPo2), findsNothing);
+  });
+
+  // The review of the texts wave, domain:outcome, item 1: before an abort
+  // that fails, the timers that ran were stopped and their alerts taken off,
+  // and the dialog said "Nothing changed" (TX607).
+  testWidgets('an abort that fails with no timer running: TX607 is true, '
+      'nothing is written and no alert is taken off', (tester) async {
+    final (fx, runs, id, alerts) = await _run(tester);
+    runs.abortFailure = StateError('INVENTED failure');
+    alerts.calls.clear();
+    await _openMenu(tester, const Key('closingMenuAbort'));
+    await _touch(
+      tester,
+      find.byKey(const Key('closingMenuAbort')),
+      until: () => _shown(AbortDialog),
+    );
+    await _touch(
+      tester,
+      find.byKey(const Key('closingAbortConfirm')),
+      until: () => find.text(en.closingNotSaved).evaluate().isNotEmpty,
+    );
+    expect(find.text(en.closingNotSaved), findsOneWidget);
+    expect(find.text(en.closingNotSavedTimersStopped), findsNothing);
+    expect(await _state(tester, fx, id), RunState.inProgress);
+    expect(runs.heldSaves, isEmpty);
+    expect(alerts.calls, isNot(contains('cancelAll')));
+  });
+
+  testWidgets('FIELD-45, line 92: "$field45" A timer running at an abort '
+      'that fails: TX686 says it is stopped (not TX607); its time held is '
+      'saved once and the checklist is still in progress, where the diver '
+      'finds the timer stopped; a second touch aborts with that one time '
+      'held', (tester) async {
+    final (fx, runs, id, alerts) = await _run(
+      tester,
+      answer: (fx, id) async {
+        // INVENTED: the timer of R35 started five seconds ago.
+        await fx.runs.saveTimer(
+          id,
+          r35,
+          startedAt: DateTime.now().toUtc().subtract(
+            const Duration(seconds: 5),
+          ),
+          held: null,
+        );
+      },
+    );
+    runs.abortFailure = StateError('INVENTED failure');
+    alerts.calls.clear();
+    await _openMenu(tester, const Key('closingMenuAbort'));
+    await _touch(
+      tester,
+      find.byKey(const Key('closingMenuAbort')),
+      until: () => _shown(AbortDialog),
+    );
+    await _touch(
+      tester,
+      find.byKey(const Key('closingAbortConfirm')),
+      until: () =>
+          find.text(en.closingNotSavedTimersStopped).evaluate().isNotEmpty,
+    );
+    expect(find.text(en.closingNotSavedTimersStopped), findsOneWidget);
+    expect(find.text(en.closingNotSaved), findsNothing);
+    expect(alerts.calls, contains('cancelAll'));
+    final stopped = await _view(tester, fx, id);
+    expect(stopped.head.state, RunState.inProgress);
+    final held = stopped.rows.singleWhere((r) => r.key == r35).timed!.record;
+    expect(held.held, isNotNull, reason: 'the timer is stopped and saved');
+    expect(runs.heldSaves, [(r35, held.held!)]);
+    // Back to the checklist: the run screen, the run in progress, the timer
+    // stopped (its record holds its time held).
+    await _touch(
+      tester,
+      find.byKey(const Key('closingAbortBack')),
+      until: () => !_shown(AbortDialog),
+    );
+    expect(find.byType(RunScreen), findsOneWidget);
+    // The second attempt is written: one time held, the one of the first.
+    runs.abortFailure = null;
+    await _openMenu(tester, const Key('closingMenuAbort'));
+    await _touch(
+      tester,
+      find.byKey(const Key('closingMenuAbort')),
+      until: () => _shown(AbortDialog),
+    );
+    await _touch(
+      tester,
+      find.byKey(const Key('closingAbortConfirm')),
+      until: () => _shown(UnitScreen),
+    );
+    final aborted = await _view(tester, fx, id);
+    expect(aborted.head.state, RunState.aborted);
+    expect(aborted.rows.singleWhere((r) => r.key == r35).timed!.record, held);
+    expect(runs.heldSaves, [(r35, held.held!)]);
+    expect(alerts.calls.last, 'cancelAll');
   });
 
   testWidgets('CHK-12 and CHK-34 from the final confirmation (TX7 opens the '
