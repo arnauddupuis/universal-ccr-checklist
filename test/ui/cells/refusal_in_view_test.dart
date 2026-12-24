@@ -477,14 +477,19 @@ void main() {
         }
 
         // The review of the round K19 continued, L4: once the box is gone
-        // (the diver types again), nothing is brought into view: the field
-        // he types in, far above the button, stays where it is. At 200%,
-        // where the list is long enough for the field to be far above.
-        if (scale == 2.0) {
-          testWidgets('the change of a cell refused, then the diver types in '
-              'its date, far above the button: the box goes, and the list '
-              'does not move to where the box was (the review of the round '
-              'K19 continued, L4)', (tester) async {
+        // (the diver types again), nothing is brought into view. The case
+        // where a scroll to the emptied box would show: the box just below
+        // the visible part and still built (within the part the list builds
+        // beyond its view), the end of the list further down than the box
+        // is tall, and the field the diver types in, just above the button,
+        // in view. Not on the phone of the device runs at 100%: the list of
+        // this screen is too short there to put the box below the view.
+        if (!(size == const Size(412, 915) && scale == 1.0))
+          testWidgets('the change of a cell refused, the box scrolled just '
+              'below the visible part, then the diver types in the date of '
+              'manufacture above the button: the box goes, and the list does '
+              'not move to where it was (the review of the round K19 continued, '
+              'L4)', (tester) async {
             _phoneAt(tester, size, scale);
             final units = fixtureCellUnits(units: [_unit5()])
               ..writeFailure = const DiverRefusedException(
@@ -500,38 +505,43 @@ void main() {
             await tester.tap(button);
             await tester.pumpAndSettle();
             _inView(tester, 'changeOutcome', _en.refusalRunInProgress);
+            final box = find.descendant(
+              of: find.byKey(const Key('changeOutcome'), skipOffstage: false),
+              matching: find.byType(NoticeBox, skipOffstage: false),
+              skipOffstage: false,
+            );
+            final view = tester.getRect(_list);
+            final position = tester.state<ScrollableState>(_list).position;
+            // INVENTED: the top of the box 60 px below the visible part.
+            position.jumpTo(
+              position.pixels - (view.bottom - tester.getRect(box).top) - 60,
+            );
+            await tester.pumpAndSettle();
             final field = find.descendant(
-              of: find.byKey(const Key('changeDate')),
+              of: find.byKey(const Key('changeMade')),
               matching: find.byType(EditableText),
             );
-            // Up from the box, until the field is in view (a list scrolled
-            // to its top and down again would build the box anew, and a box
-            // built anew is brought into view: lib/ui/cells/cell_parts.dart,
-            // SeenOutcomeNotice, initState).
-            await tester.scrollUntilVisible(field, -50, scrollable: _list);
-            await tester.pumpAndSettle();
             expect(field, findsOneWidget);
-            await tester.tap(field);
+            await tester.showKeyboard(field);
             await tester.pumpAndSettle();
-            final before = tester.state<ScrollableState>(_list).position.pixels;
+            final before = position.pixels;
+            // The box is still built, below the visible part, and the end of
+            // the list is further down than the box is tall: a scroll to the
+            // emptied box would move the list.
+            expect(box, findsOneWidget);
+            expect(tester.getRect(box).top, greaterThan(view.bottom));
+            expect(
+              position.maxScrollExtent - before,
+              greaterThan(tester.getRect(box).height),
+            );
             await tester.enterText(field, '1');
             await tester.pumpAndSettle();
+            expect(box, findsNothing, reason: 'typing takes the box away');
             expect(
-              find.descendant(
-                of: find.byKey(const Key('changeOutcome'), skipOffstage: false),
-                matching: find.byType(NoticeBox, skipOffstage: false),
-                skipOffstage: false,
-              ),
-              findsNothing,
-              reason: 'typing takes the box away',
+              tester.state<ScrollableState>(_list).position.pixels,
+              before,
             );
-            final after = tester.state<ScrollableState>(_list).position;
-            // The list is shorter by the box: a position past its new end
-            // is brought back to it (L5 of the same review), nothing more.
-            expect(after.maxScrollExtent, greaterThan(before));
-            expect(after.pixels, before);
           });
-        }
 
         for (final (refusal, text) in [
           (
