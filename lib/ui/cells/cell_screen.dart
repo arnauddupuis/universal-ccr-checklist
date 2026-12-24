@@ -47,7 +47,8 @@ import 'cell_view_model.dart';
 ///
 /// On an archived unit only the dates are corrected (decision D44 (w)). A
 /// refusal is said under the button that caused it, in a neutral box
-/// (decision D44 (ad)). When the cell is gone, the screen says so and reads
+/// (decision D44 (ad)), brought into view as it appears
+/// ([SeenOutcomeNotice]). When the cell is gone, the screen says so and reads
 /// nothing more (decision D48 (d)).
 class CellScreen extends StatelessWidget {
   /// The screen of the cell [cellId].
@@ -256,7 +257,7 @@ class _CellBody extends StatelessWidget {
               running: running == CellAction.putBack,
               runningLabel: texts.unitSaving,
             ),
-            OutcomeNotice(
+            SeenOutcomeNotice(
               key: const Key('putBackOutcome'),
               text: said(CellAction.putBack),
             ),
@@ -273,7 +274,7 @@ class _CellBody extends StatelessWidget {
             running: running == CellAction.delete,
             runningLabel: texts.unitDeleting,
           ),
-          OutcomeNotice(
+          SeenOutcomeNotice(
             key: const Key('deleteCellOutcome'),
             text: said(CellAction.delete),
           ),

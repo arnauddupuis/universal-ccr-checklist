@@ -289,7 +289,7 @@ class _CellForm extends StatelessWidget {
             running: model.busy,
             runningLabel: texts.unitSaving,
           ),
-          OutcomeNotice(
+          SeenOutcomeNotice(
             key: const Key('saveCellOutcome'),
             text: outcomeText(texts, model.outcome),
           ),

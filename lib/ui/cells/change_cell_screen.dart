@@ -231,7 +231,7 @@ class _ChangeForm extends StatelessWidget {
             running: model.busy,
             runningLabel: texts.unitSaving,
           ),
-          OutcomeNotice(
+          SeenOutcomeNotice(
             key: const Key('changeOutcome'),
             text: outcomeText(texts, model.outcome),
           ),
