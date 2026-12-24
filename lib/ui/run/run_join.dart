@@ -127,9 +127,11 @@ final class RunTimersJoin {
     // saved whose cancel never reached the phone: the process was killed
     // first; the review of K17, "Should be corrected" 3) is cancelled, when
     // the alerts of the phone can do it ([StaleTimerAlerts]).
-    if (alerts case final StaleTimerAlerts stale) {
-      await stale.cancelStale(runId: runId, keptSlots: keptSlots(view, at));
-    }
+    await cancelStaleTimerAlerts(
+      alerts,
+      runId: runId,
+      keptSlots: keptSlots(view, at),
+    );
     return asked;
   }
 

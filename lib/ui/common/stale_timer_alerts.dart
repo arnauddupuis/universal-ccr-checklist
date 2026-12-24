@@ -40,3 +40,18 @@ abstract interface class StaleTimerAlerts {
   /// not a timer alert. Never throws.
   Future<void> cancelStale({required int runId, required Set<int> keptSlots});
 }
+
+/// Asks [alerts] to cancel the stale timer alerts of the run [runId]
+/// ([StaleTimerAlerts.cancelStale] with [keptSlots]) when they can; alerts
+/// that are not [StaleTimerAlerts] are asked nothing. What the join of the
+/// run screen calls (`RunTimersJoin.settle`). Never throws when
+/// [StaleTimerAlerts.cancelStale] does not.
+Future<void> cancelStaleTimerAlerts(
+  TimerAlerts alerts, {
+  required int runId,
+  required Set<int> keptSlots,
+}) async {
+  if (alerts case final StaleTimerAlerts stale) {
+    await stale.cancelStale(runId: runId, keptSlots: keptSlots);
+  }
+}
