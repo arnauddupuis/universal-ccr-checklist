@@ -5037,9 +5037,9 @@
 
 ### Text TX643
 - Key: historyRecordUnreadable
-- Text: "This record cannot be fully read: only its outcome, its date, the warnings recorded and the check of its fingerprint are shown."
+- Text: "This record cannot be fully read: only its outcome, the reason given for an abort, its date and time, its unit and the warnings recorded are shown, with a notice when its fingerprint does not match or cannot be checked."
   - Origin: PROPOSED
-- Shown: History: in a box with no level on the record of a past checklist whose own frozen copies cannot be read, under its outcome, its date and its unit; under it only the check of the fingerprint and the warnings recorded
+- Shown: History: in a box with no level on the record of a past checklist whose own frozen copies cannot be read, under its outcome, the reason given for an abort (on an aborted checklist; or that none was given), its date and time and its unit; under it only the notice of the check of the fingerprint, when the record does not match it or it cannot be checked, and the warnings recorded
 - Arnaud:
 
 ### Text TX644

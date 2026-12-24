@@ -1898,7 +1898,7 @@
   "@historyOpenRun": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "historyRecordUnreadable": "Diese Aufzeichnung kann nicht vollständig gelesen werden: Nur ihr Ergebnis, ihr Datum, die aufgezeichneten Warnungen und die Prüfung ihres Fingerabdrucks werden angezeigt.",
+  "historyRecordUnreadable": "Diese Aufzeichnung kann nicht vollständig gelesen werden: Nur ihr Ergebnis, der angegebene Grund für einen Abbruch, ihr Datum und ihre Uhrzeit, ihr Gerät und die aufgezeichneten Warnungen werden angezeigt, mit einem Hinweis, wenn ihr Fingerabdruck nicht übereinstimmt oder nicht geprüft werden kann.",
   "@historyRecordUnreadable": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },

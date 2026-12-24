@@ -1898,7 +1898,7 @@
   "@historyOpenRun": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
-  "historyRecordUnreadable": "Cet enregistrement ne peut pas être lu en entier : seuls son issue, sa date, les avertissements enregistrés et la vérification de son empreinte sont affichés.",
+  "historyRecordUnreadable": "Cet enregistrement ne peut pas être lu en entier : seuls son issue, la raison donnée pour une interruption, sa date et son heure, son appareil et les avertissements enregistrés sont affichés, avec un avis quand son empreinte ne correspond pas ou ne peut pas être vérifiée.",
   "@historyRecordUnreadable": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },

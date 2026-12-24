@@ -2633,9 +2633,9 @@
   "@historyOpenRun": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (a). Opens the checklist in progress."
   },
-  "historyRecordUnreadable": "This record cannot be fully read: only its outcome, its date, the warnings recorded and the check of its fingerprint are shown.",
+  "historyRecordUnreadable": "This record cannot be fully read: only its outcome, the reason given for an abort, its date and time, its unit and the warnings recorded are shown, with a notice when its fingerprint does not match or cannot be checked.",
   "@historyRecordUnreadable": {
-    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A past checklist whose own frozen copies cannot be read (map of M7, W7: \"This record cannot be fully read\")."
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). A past checklist whose own frozen copies cannot be read (map of M7, W7: \"This record cannot be fully read\"). Its words were \"This record cannot be fully read: only its outcome, its date, the warnings recorded and the check of its fingerprint are shown.\": the screen also shows the unit and, on an aborted checklist, the reason given (or that none was given), and it shows the check of the fingerprint only when the record does not match it or it cannot be checked (the review of the texts wave, domain:outcome, item 6; lib/ui/history/record_screen.dart, `_unreadable`, `RecordHead` with `readable: false`, `RecordHashNotice`). The sentence now follows the screen."
   },
   "historyHashDiffers": "This record no longer matches the fingerprint stored when it was closed.",
   "@historyHashDiffers": {

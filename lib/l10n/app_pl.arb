@@ -1898,7 +1898,7 @@
   "@historyOpenRun": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "historyRecordUnreadable": "Tego zapisu nie można w pełni odczytać: pokazano tylko jego wynik, datę, zapisane ostrzeżenia i sprawdzenie jego odcisku.",
+  "historyRecordUnreadable": "Tego zapisu nie można w pełni odczytać: pokazano tylko jego wynik, podany powód przerwania, datę i godzinę, urządzenie i zapisane ostrzeżenia, z informacją, gdy jego odcisk się nie zgadza lub nie można go sprawdzić.",
   "@historyRecordUnreadable": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },

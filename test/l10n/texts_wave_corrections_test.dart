@@ -34,6 +34,13 @@ const Map<String, Map<String, String>> _before = {
     'fr': 'Une alerte à la fin du minuteur d\'une étape d\'une liste de contrôle, aussi quand le téléphone est verrouillé ou que l\'application est en arrière-plan.',
     'pl': 'Alert po zakończeniu minutnika kroku listy kontrolnej, także gdy telefon jest zablokowany lub aplikacja działa w tle.',
   },
+  'historyRecordUnreadable': {
+    'en': 'This record cannot be fully read: only its outcome, its date, the warnings recorded and the check of its fingerprint are shown.',
+    'de': 'Diese Aufzeichnung kann nicht vollständig gelesen werden: Nur ihr Ergebnis, ihr Datum, die aufgezeichneten Warnungen und die Prüfung ihres Fingerabdrucks werden angezeigt.',
+    'es': 'Este registro no se puede leer por completo: solo se muestran su resultado, su fecha, las advertencias registradas y la comprobación de su huella.',
+    'fr': 'Cet enregistrement ne peut pas être lu en entier : seuls son issue, sa date, les avertissements enregistrés et la vérification de son empreinte sont affichés.',
+    'pl': 'Tego zapisu nie można w pełni odczytać: pokazano tylko jego wynik, datę, zapisane ostrzeżenia i sprawdzenie jego odcisku.',
+  },
 };
 
 Map<String, Object?> _arb(String language) =>
