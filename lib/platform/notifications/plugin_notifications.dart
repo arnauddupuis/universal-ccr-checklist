@@ -364,7 +364,7 @@ final class PluginNotifications
         // plugin creates a channel without a sound when playSound is false
         // (`setSound(null, null)`) and without a vibration when
         // enableVibration is false (`setupNotificationChannel`,
-        // FlutterLocalNotificationsPlugin.java 23.0.4, lines 1382 to 1436).
+        // FlutterLocalNotificationsPlugin.java 23.0.4, lines 1382 to 1437).
         // audioAttributesUsage reaches the channel ONLY with a sound: with
         // playSound false the plugin calls `setSound(null, null)` and the
         // channel has no audio attributes (lines 1394 to 1407), and the
