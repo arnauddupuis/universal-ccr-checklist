@@ -569,10 +569,21 @@ void main() {
       );
     });
 
+    // How the theoretical value is shown is not a sentence of REQUIREMENTS.md:
+    // it is Arnaud's answer F19 of docs/step-7/questions-for-arnaud.md (line
+    // 372), "same => 2 decimals cut", to "The linearity is shown with 2
+    // decimals, cut. With how many decimals, cut or rounded, are the other
+    // values that the application computes shown, for example the "/ .21"
+    // column of the worksheet?" (line 370). "same" is the display of the
+    // linearity, which the sentences of L121 and L124 give: so the number and
+    // the rounding are read out of those sentences, never typed here.
     test('LIN-03 $divide the theoretical value is the reading in air divided '
-        'by the number of the sentence, its display left undecided with its '
-        'question', () {
+        'by the number of the sentence, shown as the linearity is, with the '
+        'decimals of $twoDecimals, $cutNotRounded (answer F19: "same => 2 '
+        'decimals cut")', () {
       final m = _read(divide, r'Divide that number by (?<n>\d+\.\d+)\.');
+      final d = _read(twoDecimals, r'with (?<n>\d+) decimals');
+      final c = _read(cutNotRounded, r'That value is (?<rounding>cut), not');
       final body = parts.theoretical.body;
       expect(body.filled, const Known(FilledBy.application));
       final formula = body.formula!.valueOrNull!;
@@ -580,7 +591,19 @@ void main() {
       expect(formula.divisorPart, isNull);
       expect(formula.divisorNumber, _sameNumber(_number(m)));
       _sourced(formula.sources, divide, what: 'the formula');
-      expect(body.shown, const Undecided<Shown>('cell-types.Q3'));
+      final shown = Known(
+        Shown(
+          decimals: Known(int.parse(d.namedGroup('n')!)),
+          rounding: Known(
+            Rounding.values.singleWhere(
+              (r) => r.wire == c.namedGroup('rounding'),
+            ),
+          ),
+        ),
+      );
+      expect(body.shown, shown);
+      // "same": the display of the linearity.
+      expect(body.shown, parts.linearity.body.shown);
       expect(body.limits, isEmpty);
     });
 

@@ -892,17 +892,37 @@ void main() {
       expect(t.shows, shows.toList());
     });
 
-    test('present behaviour, not decided: the theoretical value is not '
-        'shown while the sheet leaves its display open (question of the '
-        'cell types sheet; decision D61 (i)); empty when its reading is '
+    // How the theoretical value is shown: Arnaud's answer F19 of
+    // docs/step-7/questions-for-arnaud.md (line 372), "same => 2 decimals
+    // cut", to "The linearity is shown with 2 decimals, cut. With how many
+    // decimals, cut or rounded, are the other values that the application
+    // computes shown, for example the "/ .21" column of the worksheet?" (line
+    // 370). "same" is the display of the linearity: the oracle's decimals,
+    // read from the sentence of LIN-07, and its cut, of LIN-19.
+    test('the theoretical value of the shipped files is shown as the '
+        'linearity is, at the decimals of "$lin07", cut as "$lin19" (answer '
+        'F19: "same => 2 decimals cut"); empty when its reading is '
         'missing', () {
-      final question =
-          (shipped.bodyOf(shipped.theoretical).shown! as Undecided<Shown>)
-              .question;
-      final t = SwRun({1: ('10.4', '44.4'), 2: (null, '49.1')}).table();
+      quoted(lin19);
+      // INVENTED readings; the one at position 3 has an exact theoretical
+      // value whose next decimal would round it up.
+      final t = SwRun({
+        1: ('10.4', '44.4'),
+        2: (null, '49.1'),
+        3: ('12.1', '30.4'),
+      }).table();
+      for (final (position, air) in [(1, '10.4'), (3, '12.1')]) {
+        final exact = Q.read(air) / oracleDivisor;
+        final e = entryAt(t, position, shipped.theoretical) as EntryComputed;
+        expect(e.shown.scale, oracleDecimals, reason: air);
+        expect(e.shown.toString(), exact.cutTo(oracleDecimals), reason: air);
+      }
+      final unit = Q(BigInt.one, BigInt.from(10).pow(oracleDecimals));
+      final exact3 = Q.read('12.1') / oracleDivisor;
       expect(
-        entryAt(t, 1, shipped.theoretical),
-        EntryNotShown(WaitsFor(question)),
+        exact3.cutAt(unit) == exact3.roundAt(unit),
+        isFalse,
+        reason: 'the fixture of position 3 tells a cut from a rounding',
       );
       expect(entryAt(t, 2, shipped.theoretical), const EntryEmpty());
     });

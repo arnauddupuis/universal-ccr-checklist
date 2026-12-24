@@ -30,9 +30,9 @@ Generated from cell-types.md by tools/content/sheet.py view. A reading copy: the
 | Filled | by the diver | by the application | by the diver | by the application |
 | Holds | cell millivolts in air, mV, required | number, mV | cell millivolts in oxygen, mV, required | linearity, % |
 | Formula |  | WP1 divided by 0.21 |  | WP3 divided by WP2 |
-| Shown |  | ? (Q3) |  | 2 decimals, cut |
+| Shown |  | 2 decimals, cut |  | 2 decimals, cut |
 | Limits |  |  |  | critical when below 75 % |
-| Questions |  | Q3 |  |  |
+| Questions |  |  |  |  |
 | Arnaud |  |  |  |  |
 
 ## General rules
@@ -53,7 +53,7 @@ Generated from cell-types.md by tools/content/sheet.py view. A reading copy: the
 | GR12 | level of the warning that a cell has no installation date | info |  |  |  |  |
 | GR13 | level of the warning when a solid state sensor reads 0 mV in air | critical |  |  |  |  |
 
-## Questions for Arnaud: still open (3)
+## Questions for Arnaud: still open (2)
 
 ### Q2 (about CT2, LV8)
 
@@ -66,15 +66,6 @@ The 18 months from the manufacture date are written under "Galvanic cells". Does
 - Answered, and "? (Q2)" is still written in: LV8
 - Arnaud: 
 
-### Q3 (about WP2)
-
-REQUIREMENTS.md gives the decimals of the coefficient only. With how many decimals, cut or rounded, is the theoretical value in O2 shown?
-- REQ "The coefficient is shown as a percentage with 2 decimals (more is useless)."
-- REQ "Divide that number by 0.21. This gives the theoretical value in O2. (Computed by the application.)"
-- Waits for F19
-- Answered, and "? (Q3)" is still written in: WP2
-- Arnaud: 
-
 ### Q4 (about GR7, CT2)
 
 If a solid state sensor has no warning from its manufacture date (F14 b, Q2), is the info for a missing manufacture date still shown for it?
@@ -84,8 +75,9 @@ If a solid state sensor has no warning from its manufacture date (F14 b, Q2), is
 - REQ "the age limit and the 75% linearity limit always apply."
 - Arnaud: 
 
-## Questions for Arnaud: answered (1)
+## Questions for Arnaud: answered (2)
 
 | Question | About | His answer |
 |---|---|---|
 | Q1 | LV9, WP4 | a) a level that each cell carries and can be edited by the ser. b) no (it shoud be 5 years to remain consistent) (his answer to F14 in the general list) |
+| Q3 | WP2 | same => 2 decimals cut (his answer to F19 in the general list) |

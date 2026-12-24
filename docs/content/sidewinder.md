@@ -2,7 +2,7 @@
 
 - Sheet: unit
 - Format: 3
-- Last numbers: L1 S1 R51 V20 Q47 O0 B1 W1 C4 M10 N8
+- Last numbers: L1 S1 R51 V20 Q49 O0 B1 W1 C4 M10 N8
 - Removed: Q33, Q35, V13, N1, N2, V4, R39, R43, R12, V6, V7
 
 ## Sources
@@ -331,15 +331,17 @@
 
 #### R11
 - Kind: step
-- Text: "Turn on computer, note millivolts and fill in column 1 and 2 of Linearity Worksheet"
+- Text: "Turn on computer, note millivolts and fill in column 1 of Linearity Worksheet"
 - Source: changed, PROTEC S1.1
 - Printed: PROTEC S1.1 "Turn on computer, note millivolts and fill in coloumn 1 and 2 of Linearity Worksheet"
 - Source: merged, KISS S1.4
 - Printed: KISS S1.4 "The millivolt readings on my sensors is: _____; _____; _____."
 - Source: merged, KISS S2.5
 - Printed: KISS S2.5 "I have turned my displays on."
-- Why: spelling of "coloumn". The KISS item on the millivolt readings is the same step: one row with the Protec words, at this place. The KISS item "I have turned my displays on." is the same step as "Turn on computer": it is not a row of its own.
+- Why: spelling of "coloumn". The words "and 2" are left out: column 2 ("/ .21") is computed by the application, and the text no longer asks the diver to fill it; proposed words, Q48. The KISS item on the millivolt readings is the same step: one row with the Protec words, at this place. The KISS item "I have turned my displays on." is the same step as "Turn on computer": it is not a row of its own.
   - Origin: REQ "the spelling mistakes of the paper forms are corrected."
+  - Origin: ANSWER GENERAL F22
+  - Origin: PROPOSED
   - Origin: ANSWER Q12
   - Origin: ANSWER Q25
   - Origin: REQ "The style is that of Protec, and when both documents have the same step the Protec words are kept."
@@ -349,7 +351,7 @@
 - Duration: none
 - Hardware: always
 - Fills: W1 C1, C2
-- Questions: Q31
+- Questions: Q31, Q48
 - Arnaud:
 
 #### R50
@@ -844,13 +846,15 @@
 
 #### R42
 - Kind: step
-- Text: "Open mouthpiece slightly, flush with oxygen. Monitor cells for smooth, even increases. Calibrate if necessary. Fill column 3 and 4 of Linearity worksheet"
+- Text: "Open mouthpiece slightly, flush with oxygen. Monitor cells for smooth, even increases. Calibrate if necessary. Fill column 3 of Linearity worksheet"
 - Source: changed, PROTEC S1.12
 - Printed: PROTEC S1.12 "Open mouthpiece slightly, flush with oxygen. Monitor cells for smooth, even increases. Calibrate if necessary. Fill coloumn 3 and 4 of Linearity worksheet"
 - Source: merged, KISS S2.8
 - Printed: KISS S2.8 "I’ve calibrated the sensors in oxygen. I have verified the sensor readings in air."
-- Why: spelling of "coloumn". The KISS sentence "I’ve calibrated the sensors in oxygen." is the same step as the oxygen flush: one row with the Protec words only. The second sentence of the KISS item, "I have verified the sensor readings in air.", is not a row of its own.
+- Why: spelling of "coloumn". The words "and 4" are left out: column 4 ("%") is computed by the application, and the text no longer asks the diver to fill it; proposed words, Q49. The KISS sentence "I’ve calibrated the sensors in oxygen." is the same step as the oxygen flush: one row with the Protec words only. The second sentence of the KISS item, "I have verified the sensor readings in air.", is not a row of its own.
   - Origin: REQ "the spelling mistakes of the paper forms are corrected."
+  - Origin: ANSWER GENERAL F22
+  - Origin: PROPOSED
   - Origin: ANSWER Q26
   - Origin: REQ "The style is that of Protec, and when both documents have the same step the Protec words are kept."
 - Step: mandatory
@@ -859,7 +863,7 @@
 - Duration: none
 - Hardware: always
 - Fills: W1 C3, C4
-- Questions: Q31, Q24
+- Questions: Q31, Q24, Q49
 - Arnaud:
 
 #### R51
@@ -1389,3 +1393,21 @@
 - About: R34
 - Question: Where does R34 (the breathing hose positive and negative pressure test) go? Written after the fact: Arnaud said it unasked on 2026-12-09, while he tested the first build, whose step 22 is R33 and whose step 25 is R34 (docs/step-7/chat-2026-12-09-sidewinder.md).
 - Arnaud: "in the sidewinder checklist, step 25 should actually be just after step 22 (mushroom valve check verify gas circulation and breathing hose negative check verify that they are air tight)" (chat, 2026-12-09)
+
+### Q48
+- About: R11
+- Question: Column 2 ("/ .21") is computed by the application, and you answered F22 "change so that they no longer ask the diver to compute". Proposed words for R11: "Turn on computer, note millivolts and fill in column 1 of Linearity Worksheet" (the printed words with "coloumn" corrected and "and 2" left out). Ok, or which words?
+  - Quote: PRINTED PROTEC S1.1 "Turn on computer, note millivolts and fill in coloumn 1 and 2 of Linearity Worksheet"
+  - Quote: ANSWER GENERAL F22
+  - Quote: ANSWER PROTEC "Column 1 / 0.21 (result goes in column 2)"
+  - Quote: REQ "Divide that number by 0.21. This gives the theoretical value in O2. (Computed by the application.)"
+- Arnaud:
+
+### Q49
+- About: R42
+- Question: Column 4 ("%") is computed by the application, and you answered F22 "change so that they no longer ask the diver to compute". Proposed words for R42: "Open mouthpiece slightly, flush with oxygen. Monitor cells for smooth, even increases. Calibrate if necessary. Fill column 3 of Linearity worksheet" (the printed words with "coloumn" corrected and "and 4" left out). Ok, or which words?
+  - Quote: PRINTED PROTEC S1.12 "Open mouthpiece slightly, flush with oxygen. Monitor cells for smooth, even increases. Calibrate if necessary. Fill coloumn 3 and 4 of Linearity worksheet"
+  - Quote: ANSWER GENERAL F22
+  - Quote: ANSWER PROTEC "Column 3 / Column 2 (result goes in column 4)"
+  - Quote: REQ "Divide the actual millivolts by the theoretical value. This gives a coefficient that tells us how close to the theoretical value we are. (Computed by the application.)"
+- Arnaud:

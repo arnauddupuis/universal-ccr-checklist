@@ -442,11 +442,11 @@ WorksheetEntry _entry(
 /// The value [computed] of [body] as it is shown.
 ///
 /// The linearity is shown as the rule judges it: `shownForLimits`. Any
-/// other computed value is shown at the decimals of its sheet, cut; a sheet
-/// that has not decided how it is shown gives its question (the theoretical
-/// value of the Sidewinder, question Q3 of the cell types sheet: decision
-/// D61 (i)), and a value rounded, whose rounding mode no file defines, is
-/// not shown (docs/step-7/rules.md, R8, rule 5).
+/// other computed value is shown at the decimals of its sheet, cut (the
+/// theoretical value: 2 decimals, cut, Arnaud's answer F19 on the cell types
+/// sheet); a sheet that has not decided how it is shown gives its question
+/// (decision D61 (i)), and a value rounded, whose rounding mode no file
+/// defines, is not shown (docs/step-7/rules.md, R8, rule 5).
 WorksheetEntry _shown(Computed computed, PartBody body) {
   final holds = holdsQuestion(body);
   if (holds != null) return EntryNotShown(WaitsFor(holds));
