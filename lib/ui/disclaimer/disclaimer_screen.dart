@@ -28,6 +28,10 @@ import 'disclaimer_view_model.dart';
 /// "Do not show anymore" checkbox, and an "Accept" button blocks the
 /// application until it is accepted."
 ///
+/// Its text is the key `disclaimerText`: in English the text of TX1 of
+/// `docs/content/app-texts.md`, four statements, the first one the sentence
+/// above (decision D115 (c) (4)).
+///
 /// The screen listens to the [DisclaimerViewModel] and owns no state. It is
 /// shown by the `DisclaimerGate`, above the navigator of the application,
 /// so it is in no route and does not handle the system back gesture (see

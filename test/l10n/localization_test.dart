@@ -35,7 +35,8 @@ class _Expected {
   /// "backButtonTooltip".
   final String backButtonTooltip;
 
-  /// The text of the disclaimer. For English, the sentence of
+  /// The text of the disclaimer. For English, the text of TX1 of
+  /// docs/content/app-texts.md, which begins with the sentence of
   /// REQUIREMENTS.md, line 11; for the other languages, the draft
   /// translations of lib/l10n/app_<code>.arb, key "disclaimerText", copied
   /// here (not validated by Arnaud).
@@ -55,42 +56,66 @@ class _Expected {
 /// The version of the disclaimer text that the texts of [_languages] are.
 /// When a text of the disclaimer changes, change it there, raise
 /// `disclaimerTextVersion`, and set this to the new version. Test fixture.
-const int _versionOfTheseDisclaimerTexts = 1;
+const int _versionOfTheseDisclaimerTexts = 2;
 
 /// PLAT-13. REQUIREMENTS.md, "Languages": "English by default, with translations for
 /// French, Spanish, German and Polish."
 const Map<String, _Expected> _languages = <String, _Expected>{
   'en': _Expected(
     'Back',
-    requiredDisclaimerSentence,
+    // The text of TX1 of docs/content/app-texts.md (a draft: Arnaud has not
+    // validated it), whose first statement is the sentence of REQUIREMENTS.md,
+    // line 11 (INT-06, INT-07).
+    '$requiredDisclaimerSentence Your life is in danger if a checklist is '
+        'not completed correctly. The application warns of an out-of-range '
+        'or failed item and records it; a critical warning does not prevent '
+        'finishing a checklist. Whether you dive your unit or not is your '
+        'responsibility.',
     requiredDoNotShowLabel,
     requiredAcceptLabel,
   ),
   'fr': _Expected(
     'Retour',
     "L'application ne remplace pas les procédures du fabricant ni une "
-        'formation adéquate au recycleur.',
+        'formation adéquate au recycleur. Votre vie est en danger si une '
+        "checklist n'est pas complétée correctement. L'application avertit "
+        "d'un élément hors limites ou en échec et l'enregistre ; un "
+        "avertissement critique n'empêche pas de terminer une checklist. "
+        'Plonger ou non avec votre recycleur relève de votre responsabilité.',
     'Ne plus afficher',
     'Accepter',
   ),
   'es': _Expected(
     'Atrás',
     'La aplicación no sustituye los procedimientos del fabricante ni una '
-        'formación adecuada en rebreather.',
+        'formación adecuada en rebreather. Su vida está en peligro si una '
+        'lista de comprobación no se completa correctamente. La aplicación '
+        'advierte de un elemento fuera de rango o fallido y lo registra; una '
+        'advertencia crítica no impide terminar una lista de comprobación. '
+        'Bucear o no con su equipo es su responsabilidad.',
     'No volver a mostrar',
     'Aceptar',
   ),
   'de': _Expected(
     'Zurück',
     'Die Anwendung ersetzt weder die Verfahren des Herstellers noch eine '
-        'angemessene Rebreather-Ausbildung.',
+        'angemessene Rebreather-Ausbildung. Ihr Leben ist in Gefahr, wenn '
+        'eine Checkliste nicht korrekt durchgeführt wird. Die Anwendung warnt '
+        'vor einem Punkt außerhalb des Bereichs oder einem fehlgeschlagenen '
+        'Punkt und zeichnet ihn auf; eine kritische Warnung verhindert nicht, '
+        'dass eine Checkliste abgeschlossen wird. Ob Sie mit Ihrem Gerät '
+        'tauchen oder nicht, liegt in Ihrer Verantwortung.',
     'Nicht mehr anzeigen',
     'Akzeptieren',
   ),
   'pl': _Expected(
     'Wstecz',
     'Aplikacja nie zastępuje procedur producenta ani właściwego szkolenia '
-        'z obsługi rebreathera.',
+        'z obsługi rebreathera. Twoje życie jest zagrożone, jeśli lista '
+        'kontrolna nie zostanie wykonana poprawnie. Aplikacja ostrzega o '
+        'elemencie poza zakresem lub niezaliczonym i zapisuje go; ostrzeżenie '
+        'krytyczne nie uniemożliwia zakończenia listy kontrolnej. Za to, czy '
+        'nurkujesz ze swoim rebreatherem, czy nie, odpowiadasz Ty.',
     'Nie pokazuj ponownie',
     'Akceptuj',
   ),

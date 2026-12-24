@@ -4,9 +4,9 @@
   "@applicationName": {
     "description": "The name of the application, the same in every language (REQUIREMENTS.md, \"Name\")."
   },
-  "disclaimerText": "Aplikacja nie zastępuje procedur producenta ani właściwego szkolenia z obsługi rebreathera.",
+  "disclaimerText": "Aplikacja nie zastępuje procedur producenta ani właściwego szkolenia z obsługi rebreathera. Twoje życie jest zagrożone, jeśli lista kontrolna nie zostanie wykonana poprawnie. Aplikacja ostrzega o elemencie poza zakresem lub niezaliczonym i zapisuje go; ostrzeżenie krytyczne nie uniemożliwia zakończenia listy kontrolnej. Za to, czy nurkujesz ze swoim rebreatherem, czy nie, odpowiadasz Ty.",
   "@disclaimerText": {
-    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent: each of its four statements translated, nothing added; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
   "disclaimerDoNotShowAgain": "Nie pokazuj ponownie",
   "@disclaimerDoNotShowAgain": {

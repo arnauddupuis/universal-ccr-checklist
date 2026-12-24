@@ -42,13 +42,9 @@ sheet = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(sheet)
 
 # The keys whose English text differs from the Text of their block today, each with its reason. An entry is removed
-# by the round that makes the two texts the same.
-KNOWN_DIFFERENCES = {
-    # TX1 holds four statements, all kept by Arnaud (app-texts.md, Q1: "Keep all of them. I think it's enough.");
-    # the application shows the first sentence only (lib/ui/disclaimer/disclaimer_screen.dart). A code round after
-    # the sheet makes disclaimerText the text of TX1 (decision D115 (c) (4)).
-    'disclaimerText': 'TX1',
-}
+# by the round that makes the two texts the same. None today: the last one, disclaimerText (TX1), left it when the
+# English text of the disclaimer became the text of TX1 (decision D115 (c) (4)).
+KNOWN_DIFFERENCES = {}
 
 
 def arb():

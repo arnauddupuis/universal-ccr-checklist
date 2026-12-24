@@ -4,9 +4,9 @@
   "@applicationName": {
     "description": "The name of the application, the same in every language (REQUIREMENTS.md, \"Name\")."
   },
-  "disclaimerText": "L'application ne remplace pas les procédures du fabricant ni une formation adéquate au recycleur.",
+  "disclaimerText": "L'application ne remplace pas les procédures du fabricant ni une formation adéquate au recycleur. Votre vie est en danger si une checklist n'est pas complétée correctement. L'application avertit d'un élément hors limites ou en échec et l'enregistre ; un avertissement critique n'empêche pas de terminer une checklist. Plonger ou non avec votre recycleur relève de votre responsabilité.",
   "@disclaimerText": {
-    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent: each of its four statements translated, nothing added."
   },
   "disclaimerDoNotShowAgain": "Ne plus afficher",
   "@disclaimerDoNotShowAgain": {
