@@ -128,6 +128,151 @@ void _inView(WidgetTester tester, String key, String text) {
   );
 }
 
+/// Says that the box under [key] holds [text] and is drawn whole BELOW the
+/// visible part of the list: the diver would not see it.
+void _hidden(WidgetTester tester, String key, String text) {
+  // Built below the visible part (the list builds a little beyond its
+  // view): a finder that skips what is offstage would not find it.
+  final box = find.descendant(
+    of: find.byKey(Key(key), skipOffstage: false),
+    matching: find.byType(NoticeBox, skipOffstage: false),
+    skipOffstage: false,
+  );
+  expect(tester.widget<NoticeBox>(box).text, text);
+  final view = tester.getRect(_list);
+  final rect = tester.getRect(box);
+  expect(
+    rect.top >= view.bottom - 0.5,
+    isTrue,
+    reason: 'the box $rect is not below the visible list $view',
+  );
+}
+
+/// Where the box of the first refusal stands once the button is as low in
+/// the visible part as the list lets it go.
+enum _Room {
+  /// Whole below the visible part.
+  hidden,
+
+  /// Partly below it.
+  cut,
+
+  /// Whole inside it: the list is shorter than the view.
+  whole,
+}
+
+/// Says that the box under [key] holds [text] and is CUT by the bottom of
+/// the visible part of the list: its bottom is below it.
+void _cut(WidgetTester tester, String key, String text) {
+  final box = find.descendant(
+    of: find.byKey(Key(key), skipOffstage: false),
+    matching: find.byType(NoticeBox, skipOffstage: false),
+    skipOffstage: false,
+  );
+  expect(tester.widget<NoticeBox>(box).text, text);
+  final view = tester.getRect(_list);
+  final rect = tester.getRect(box);
+  expect(
+    rect.top < view.bottom && rect.bottom > view.bottom + 0.5,
+    isTrue,
+    reason: 'the box $rect is not cut by the bottom of the list $view',
+  );
+}
+
+/// One screen of the cells whose write is refused a second time with the
+/// same words: what it opens on, how it is opened, what is done before the
+/// button, the button, the question it asks first (or null), the key of
+/// what the write says, its words, and where its box stands on each phone.
+typedef _RepeatCase = ({
+  String name,
+  RecordingUnits Function() units,
+  Future<void> Function(BuildContext context) open,
+  Future<void> Function(WidgetTester tester)? before,
+  String button,
+  String? confirm,
+  String outcome,
+  String text,
+  Map<(Size, double), _Room> roomAt,
+});
+
+/// TEST FIXTURES: the four screens of the cells that draw a refusal under
+/// their button (the brief of the round K19 after its review, M1). Each
+/// names the phones ([roomAt]) on which its list, measured with these
+/// fixtures, is too short to put its button at the very bottom of the view:
+/// there the box of the first refusal is only cut, or stays whole in view
+/// (a list shorter than the view), and the case says which; on the other
+/// phones it is hidden.
+final List<_RepeatCase> _repeatCases = [
+  (
+    name: 'the screen of a cell, "Delete the cell" confirmed',
+    units: () => fixtureCellUnits(cells: [fixtureFullCellDetail()])
+      ..writeFailure = const DiverRefusedException(
+        DiverRefusal.valuesPointToCell,
+      ),
+    open: (c) => UnitsRoutes.openCell(c, 71),
+    before: null,
+    button: 'deleteCell',
+    confirm: 'confirmDeleteCell',
+    outcome: 'deleteCellOutcome',
+    text: _en.refusalValuesPointToCellDelete,
+    roomAt: <(Size, double), _Room>{},
+  ),
+  (
+    name: 'the removal of a cell',
+    units: () => fixtureCellUnits(cells: [fixtureFullCellDetail()])
+      ..writeFailure = const DiverRefusedException(DiverRefusal.runInProgress),
+    open: (c) => UnitsRoutes.openRemoveCell(c, 71),
+    before: null,
+    button: 'saveRemoval',
+    confirm: null,
+    outcome: 'removalOutcome',
+    text: _en.refusalRunInProgress,
+    roomAt: {
+      (const Size(360, 640), 1.0): _Room.cut,
+      (const Size(412, 915), 1.0): _Room.whole,
+    },
+  ),
+  (
+    name: 'the change of a cell',
+    units: () => fixtureCellUnits(units: [_unit5()])
+      ..writeFailure = const DiverRefusedException(DiverRefusal.runInProgress),
+    open: (c) => UnitsRoutes.openChangeCell(c, 5, 2),
+    before: null,
+    button: 'confirmChangeCell',
+    confirm: null,
+    outcome: 'changeOutcome',
+    text: _en.refusalRunInProgress,
+    roomAt: {(const Size(412, 915), 1.0): _Room.cut},
+  ),
+  (
+    name: 'the form of a new cell',
+    units: () =>
+        fixtureCellUnits(units: [fixtureUnitDetail(fixtureUnitWith(id: 5))])
+          ..writeFailure = const DiverRefusedException(
+            DiverRefusal.secondInstalledCell,
+          ),
+    open: (c) => UnitsRoutes.openNewCell(c, 5, 1),
+    before: (tester) =>
+        tapScrolled(tester, find.byKey(const ValueKey('type:fixture.CT'))),
+    button: 'saveCell',
+    confirm: null,
+    outcome: 'saveCellOutcome',
+    text: _en.refusalSecondInstalledCell,
+    roomAt: {(const Size(412, 915), 1.0): _Room.whole},
+  ),
+];
+
+/// Touches [button] of [c], and the question it asks first when it asks
+/// one; the write starts with the last touch. Nothing is pumped after it.
+Future<void> _write(WidgetTester tester, _RepeatCase c, Finder button) async {
+  await tester.tap(button);
+  final confirm = c.confirm;
+  if (confirm != null) {
+    await tester.pumpAndSettle();
+    await _confirm(tester, confirm);
+  }
+}
+
 /// TEST FIXTURE: the unit 5 of 3 cells installed on invented days.
 UnitDetail _unit5() {
   final unit = fixtureUnitWith(id: 5, name: 'Fixture unit five');
@@ -163,6 +308,91 @@ void main() {
           '${size.width.toInt()} x ${size.height.toInt()} at '
           '${(scale * 100).toInt()}%';
       group('on a phone of $where', () {
+        for (final c in _repeatCases) {
+          for (final held in [false, true]) {
+            final how = held
+                ? 'with the write held over several frames'
+                : 'with the write answered at once, inside one frame';
+            testWidgets('${c.name}: the same refusal a SECOND time, $how, '
+                'while its box from the first time is scrolled below the '
+                'visible part: brought into view again, whole, and '
+                'announced (the review of the round K19, M1)', (tester) async {
+              _phoneAt(tester, size, scale);
+              final semantics = tester.ensureSemantics();
+              final units = c.units();
+              await _open(tester, units, c.open);
+              await c.before?.call(tester);
+              final button = find.byKey(Key(c.button));
+              await scrollTo(tester, button);
+              await _write(tester, c, button);
+              await tester.pumpAndSettle();
+              _inView(tester, c.outcome, c.text);
+              // The button back at the very bottom of the visible part:
+              // the box of the first refusal, under it, is hidden.
+              // The button back as low in the visible part as the list
+              // lets it go: the box of the first refusal, under it, is
+              // hidden, or cut, or (a list shorter than the view) whole.
+              final room = c.roomAt[(size, scale)] ?? _Room.hidden;
+              expect(
+                await _buttonAtTheBottom(tester, button),
+                room == _Room.hidden,
+              );
+              switch (room) {
+                case _Room.hidden:
+                  _hidden(tester, c.outcome, c.text);
+                case _Room.cut:
+                  _cut(tester, c.outcome, c.text);
+                case _Room.whole:
+                  final position = tester
+                      .state<ScrollableState>(_list)
+                      .position;
+                  expect(position.maxScrollExtent, 0);
+                  _inView(tester, c.outcome, c.text);
+              }
+              final asked = units.writesAsked;
+              if (held) {
+                units.holdWrites = Completer<void>();
+                await _write(tester, c, button);
+                await tester.pump();
+                await tester.pump(const Duration(milliseconds: 500));
+                // The write runs: it was asked, and the box is gone.
+                expect(units.writesAsked, asked + 1);
+                expect(
+                  find.descendant(
+                    of: find.byKey(Key(c.outcome), skipOffstage: false),
+                    matching: find.byType(NoticeBox, skipOffstage: false),
+                    skipOffstage: false,
+                  ),
+                  findsNothing,
+                );
+                units.holdWrites!.complete();
+                units.holdWrites = null;
+              } else {
+                await _write(tester, c, button);
+                // One frame: the write was asked and already answered, so
+                // that no build saw the box empty (the case of M1).
+                await tester.pump();
+                expect(units.writesAsked, asked + 1);
+                expect(
+                  tester
+                      .widget<NoticeBox>(
+                        find.descendant(
+                          of: find.byKey(Key(c.outcome), skipOffstage: false),
+                          matching: find.byType(NoticeBox, skipOffstage: false),
+                          skipOffstage: false,
+                        ),
+                      )
+                      .text,
+                  c.text,
+                );
+              }
+              await tester.pumpAndSettle();
+              _inView(tester, c.outcome, c.text);
+              semantics.dispose();
+            });
+          }
+        }
+
         for (final (refusal, text) in [
           (
             const DiverRefusedException(DiverRefusal.valuesPointToCell),

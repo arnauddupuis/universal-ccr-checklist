@@ -291,6 +291,7 @@ class _CellForm extends StatelessWidget {
           ),
           SeenOutcomeNotice(
             key: const Key('saveCellOutcome'),
+            outcome: model.outcome,
             text: outcomeText(texts, model.outcome),
           ),
         ],

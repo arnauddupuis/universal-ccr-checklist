@@ -233,6 +233,7 @@ class _ChangeForm extends StatelessWidget {
           ),
           SeenOutcomeNotice(
             key: const Key('changeOutcome'),
+            outcome: model.outcome,
             text: outcomeText(texts, model.outcome),
           ),
         ],

@@ -18,6 +18,7 @@ import '../common/notice_box.dart';
 import '../common/reading_body.dart';
 import '../common/refusal_texts.dart';
 import '../common/screen_bar.dart';
+import '../common/write_outcome.dart';
 import '../units/units_parts.dart';
 import 'cell_parts.dart';
 import 'cell_view_model.dart';
@@ -126,6 +127,11 @@ class _CellBody extends StatelessWidget {
     final removal = cell.removalDate;
     final age = detail.age;
     final dates = detail.dates;
+    WriteOutcome<void>? outcomeOf(CellAction action) =>
+        switch (model.lastOutcome) {
+          (final a, final outcome) when a == action => outcome,
+          _ => null,
+        };
     String? said(CellAction action) => switch (model.lastOutcome) {
       (final a, final outcome) when a == action => outcomeText(
         texts,
@@ -259,6 +265,7 @@ class _CellBody extends StatelessWidget {
             ),
             SeenOutcomeNotice(
               key: const Key('putBackOutcome'),
+              outcome: outcomeOf(CellAction.putBack),
               text: said(CellAction.putBack),
             ),
           ],
@@ -276,6 +283,7 @@ class _CellBody extends StatelessWidget {
           ),
           SeenOutcomeNotice(
             key: const Key('deleteCellOutcome'),
+            outcome: outcomeOf(CellAction.delete),
             text: said(CellAction.delete),
           ),
         ],
