@@ -84,21 +84,24 @@ class PhoneSettingsViewModel extends ChangeNotifier {
   /// The delay of the general rule GR3 as it applies now, or null.
   RedoDelay? get defaultDelay => _defaultDelay;
 
-  /// What Android silenced of the channel of [timerEnd], or null when it is
-  /// not known (nothing to say).
+  /// What Android silenced of the channel of [timerEnd] (of the sound and
+  /// the vibration while [timerEndNotKnown]), or null when it is not known
+  /// (nothing to say).
   TimerEndSilence? get silence => _silence;
 
   /// Whether the last choice of the end of a timer could not be kept.
   bool get timerEndNotKept => _timerEndNotKept;
 
-  /// Whether no one choice applies to every alert of the end of a timer:
-  /// the one read of the kept choice by the timer alerts failed in this
-  /// process and the diver has not chosen since
+  /// Whether the one choice that applies to every alert of the end of a
+  /// timer is not known: the one read of the kept choice by the timer alerts
+  /// failed in this process and the diver has not chosen since
   /// ([TimerEndChoiceFollower.timerEndReadFailed]; round K20; the review of
   /// round K19, S4). The alerts that the start set again then ring on the
-  /// channel they were kept on, and a new alert on the channel of
-  /// [timerEnd], the sound and the vibration: the screen shows no choice as
-  /// chosen, and reads the state of no channel, until the diver chooses.
+  /// channel they were kept on, and a new alert on the channel of the sound
+  /// and the vibration: the screen shows no choice as chosen until the diver
+  /// chooses, and [silence] says what Android silenced of the channel of
+  /// the sound and the vibration, the channel of every new alert (round
+  /// K21; the review of round K20, S3).
   bool get timerEndNotKnown => _timerEndNotKnown;
 
   /// Whether the last delay of the offer could not be kept.
@@ -144,25 +147,24 @@ class PhoneSettingsViewModel extends ChangeNotifier {
     await readSilence();
   }
 
-  /// Reads again what Android silenced of the channel of [timerEnd]. A read
-  /// that ends after a later one, or after a change of the choice, is
-  /// dropped.
+  /// The choice whose channel [silence] reads: the one of [timerEnd], and,
+  /// while [timerEndNotKnown], the sound and the vibration, the channel of
+  /// every NEW alert ([TimerEndChoiceFollower.timerEndReadFailed]; round
+  /// K21; the review of round K20, S3): the screen then shows no choice as
+  /// chosen, and still says what Android silenced of that channel.
+  TimerEndChoice get _silenceChoice =>
+      _timerEndNotKnown ? TimerEndChoice.soundAndVibration : _timerEnd;
+
+  /// Reads again what Android silenced of the channel of [timerEnd] (of the
+  /// sound and the vibration while [timerEndNotKnown]). A read that ends
+  /// after a later one, or after a change of the choice, is dropped.
   Future<void> readSilence() async {
     final alerts = _alerts;
     if (alerts == null) return;
     final number = ++_silenceReads;
-    // No one channel is the channel of the alerts (round K20): nothing read,
-    // nothing said.
-    if (_timerEndNotKnown) {
-      if (_silence != null) {
-        _silence = null;
-        _notify();
-      }
-      return;
-    }
-    final choice = _timerEnd;
+    final choice = _silenceChoice;
     final silence = await alerts.silenceOf(choice);
-    if (_closed || number != _silenceReads || choice != _timerEnd) return;
+    if (_closed || number != _silenceReads || choice != _silenceChoice) return;
     if (silence != _silence) {
       _silence = silence;
       _notify();
@@ -172,18 +174,23 @@ class PhoneSettingsViewModel extends ChangeNotifier {
   /// Applies [choice] at once, keeps it, gives it to the timer alerts, then
   /// reads the state of its channel.
   Future<void> chooseTimerEnd(TimerEndChoice choice) async {
+    final readBefore = _silenceChoice;
     _timerEndChosen = true;
+    var changed = false;
     if (_timerEndNotKnown) {
       _timerEndNotKnown = false;
-      _notify();
+      changed = true;
     }
     if (choice != _timerEnd) {
       _timerEnd = choice;
+      changed = true;
+    }
+    if (_silenceChoice != readBefore) {
       // What was read belongs to the channel of the choice before.
       _silence = null;
       _silenceReads++;
-      _notify();
     }
+    if (changed) _notify();
     final kept = await _write(() => _settings.setTimerEndChoice(choice));
     if (choice == _timerEnd) {
       _timerEndNotKept = !kept;

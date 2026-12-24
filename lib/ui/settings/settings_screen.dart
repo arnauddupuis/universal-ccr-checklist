@@ -926,8 +926,10 @@ class _TimerEndSectionState extends State<_TimerEndSection> {
           text: texts.settingsTimerEndText,
         ),
         RadioGroup<TimerEndChoice>(
-          // None shown as chosen while no one choice applies to every alert
-          // (round K20; the review of round K19, S4).
+          // None shown as chosen while the one choice that applies to every
+          // alert is not known (round K20; the review of round K19, S4); the
+          // box below then still says what Android silenced of the channel
+          // of every new alert, the sound and the vibration (round K21).
           groupValue: model.timerEndNotKnown ? null : model.timerEnd,
           onChanged: (choice) {
             if (choice != null) unawaited(model.chooseTimerEnd(choice));
