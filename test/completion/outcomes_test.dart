@@ -341,12 +341,33 @@ Future<void> _abortWithStartInQueue(
 }
 
 /// The alerts of the phone in [calls]: the alert of a timer was asked, and
-/// every alert was taken off after the last one asked.
+/// the alert of every slot asked was taken off after it was last asked: by
+/// the cancel of its own slot (a timer that `beforeClosing` stopped before
+/// its end: the review of round K21b, S2) or by a cancel of every alert.
 void _alertsOffAfterTheLastAsked(List<String> calls) {
   final asked = calls.lastIndexWhere((c) => c.startsWith('scheduleEnd('));
   expect(asked, isNot(-1), reason: 'the start asked its alert: $calls');
-  expect(calls.lastIndexOf('cancelAll'), greaterThan(asked), reason: '$calls');
+  final slots = {
+    for (final c in calls)
+      if (c.startsWith('scheduleEnd('))
+        c.substring('scheduleEnd('.length, c.indexOf(',')),
+  };
+  for (final slot in slots) {
+    final last = calls.lastIndexWhere(
+      (c) => c.startsWith('scheduleEnd($slot,'),
+    );
+    final off = [
+      calls.lastIndexOf('cancel($slot)'),
+      calls.lastIndexOf('cancelAll'),
+    ].reduce((a, b) => a > b ? a : b);
+    expect(off, greaterThan(last), reason: 'slot $slot: $calls');
+  }
 }
+
+/// The slot of the alert of the timer of the row [key] of [view]: the
+/// number of its row.
+int _slotOf(RunView view, String key) =>
+    view.rows.singleWhere((r) => r.key == key).number!;
 
 /// A database seeded from the shipped files, the Metric setting chosen
 /// (the weight of R24 is a required value: decision D65 (f)), a Sidewinder
@@ -607,7 +628,9 @@ void main() {
     expect(find.byType(RunConfirmationScreen), findsOneWidget);
     expect(await _state(tester, fx, id), RunState.inProgress);
     expect(runs.completions, 0);
-    expect(alerts.calls, contains('cancelAll'));
+    // No alert is taken off before the completion is written (the review of
+    // round K21b, S2): the diver may still go back from the confirmation.
+    expect(alerts.calls, isNot(contains('cancelAll')));
     expect(find.byKey(const Key('closingCritical')), findsNothing);
     for (final key in before.skippedAtCompletion) {
       expect(find.byKey(ValueKey('closingSkipped.$key')), findsOneWidget);
@@ -644,6 +667,8 @@ void main() {
     expect(runs.completions, 1);
     expect(find.text(en.closingBubbleCheck), findsOneWidget);
     expect(find.text(en.closingKnowYourPo2), findsOneWidget);
+    // Once the completion is written, every alert of the timers goes.
+    expect(alerts.calls, contains('cancelAll'));
 
     final record = switch (await _ask(tester, () => fx.runs.record(id))) {
       RecordOpened(:final record) => record,
@@ -890,8 +915,11 @@ void main() {
     );
     expect(find.text(en.closingNotSavedTimersStopped), findsOneWidget);
     expect(find.text(en.closingNotSaved), findsNothing);
-    expect(alerts.calls, contains('cancelAll'));
     final stopped = await _view(tester, fx, id);
+    // The alert of the timer stopped before its end, and only it, was taken
+    // off (the review of round K21b, S2: every alert goes once the abort is
+    // written).
+    expect(alerts.calls, ['cancel(${_slotOf(stopped, r35)})']);
     expect(stopped.head.state, RunState.inProgress);
     final held = stopped.rows.singleWhere((r) => r.key == r35).timed!.record;
     expect(held.held, isNotNull, reason: 'the timer is stopped and saved');
@@ -946,9 +974,10 @@ void main() {
       expect(find.text(en.closingNotSaved), findsNothing);
       expect(runs.alertsAtAbort, hasLength(1));
       _alertsOffAfterTheLastAsked(runs.alertsAtAbort.single);
-      expect(runs.alertsAtAbort.single.last, 'cancelAll');
-      _alertsOffAfterTheLastAsked(alerts.calls);
       final view = await _view(tester, fx, id);
+      expect(runs.alertsAtAbort.single.last, 'cancel(${_slotOf(view, r35)})');
+      expect(runs.alertsAtAbort.single, isNot(contains('cancelAll')));
+      _alertsOffAfterTheLastAsked(alerts.calls);
       expect(view.head.state, RunState.inProgress);
       final record = view.rows.singleWhere((r) => r.key == r35).timed!.record;
       expect(record.held, isNotNull, reason: 'the timer is stopped and saved');
@@ -968,9 +997,12 @@ void main() {
       );
       expect(find.byType(UnitScreen), findsOneWidget);
       expect(runs.alertsAtAbort, hasLength(1));
-      expect(runs.alertsAtAbort.single.last, 'cancelAll');
-      _alertsOffAfterTheLastAsked(alerts.calls);
       final view = await _view(tester, fx, id);
+      expect(runs.alertsAtAbort.single.last, 'cancel(${_slotOf(view, r35)})');
+      _alertsOffAfterTheLastAsked(runs.alertsAtAbort.single);
+      _alertsOffAfterTheLastAsked(alerts.calls);
+      // The abort is written: every alert of the timers goes.
+      expect(alerts.calls.last, 'cancelAll');
       expect(view.head.state, RunState.aborted);
       final record = view.rows.singleWhere((r) => r.key == r35).timed!.record;
       expect(record.held, isNotNull);
@@ -1009,9 +1041,20 @@ void main() {
       expect(find.text(en.closingNotSavedTimersStopped), findsOneWidget);
       expect(find.text(en.closingNotSaved), findsNothing);
       expect(runs.alertsAtAbort, hasLength(1));
-      expect(runs.alertsAtAbort.single.last, 'cancelAll');
-      _alertsOffAfterTheLastAsked(alerts.calls);
       final view = await _view(tester, fx, id);
+      // The alerts of the two timers stopped before their end, each by its
+      // slot, before the abort (the review of round K21b, S2).
+      final atAbort = runs.alertsAtAbort.single;
+      expect(
+        atAbort.sublist(atAbort.length - 2),
+        unorderedEquals([
+          'cancel(${_slotOf(view, r35)})',
+          'cancel(${_slotOf(view, r37)})',
+        ]),
+      );
+      expect(atAbort, isNot(contains('cancelAll')));
+      _alertsOffAfterTheLastAsked(atAbort);
+      _alertsOffAfterTheLastAsked(alerts.calls);
       expect(view.head.state, RunState.inProgress);
       Duration held(String key) =>
           view.rows.singleWhere((r) => r.key == key).timed!.record.held!;
@@ -1068,8 +1111,9 @@ void main() {
     expect(find.text(en.closingNotSaved), findsNothing);
     expect(runs.alertsAtAbort, hasLength(1));
     _alertsOffAfterTheLastAsked(runs.alertsAtAbort.single);
-    expect(runs.alertsAtAbort.single.last, 'cancelAll');
     final view = await _view(tester, fx, id);
+    expect(runs.alertsAtAbort.single.last, 'cancel(${_slotOf(view, r35)})');
+    expect(runs.alertsAtAbort.single, isNot(contains('cancelAll')));
     expect(view.head.state, RunState.inProgress);
     final record = view.rows.singleWhere((r) => r.key == r35).timed!.record;
     expect(record.held, isNotNull, reason: 'the timer is stopped and saved');
@@ -1077,7 +1121,7 @@ void main() {
     expect(runs.heldSaves, [(r35, record.held!)]);
     // The abort touched again, failing again: TX686 again, nothing saved
     // again, the alerts not taken off a second time.
-    final cancels = alerts.calls.where((c) => c == 'cancelAll').length;
+    final cancels = alerts.calls.where((c) => c.startsWith('cancel')).length;
     await _touch(
       tester,
       find.byKey(const Key('closingAbortConfirm')),
@@ -1086,7 +1130,10 @@ void main() {
     await _settle(tester);
     expect(find.text(en.closingNotSavedTimersStopped), findsOneWidget);
     expect(runs.heldSaves, [(r35, record.held!)]);
-    expect(alerts.calls.where((c) => c == 'cancelAll'), hasLength(cancels));
+    expect(
+      alerts.calls.where((c) => c.startsWith('cancel')),
+      hasLength(cancels),
+    );
     final callsAfterTheAbort = List.of(alerts.calls);
     // Back to the checklist.
     await _touch(
@@ -1248,7 +1295,10 @@ void main() {
     final view = await _view(tester, fx, id);
     final timed = view.rows.singleWhere((r) => r.key == r35).timed!;
     expect(timed.record.held, isNotNull);
-    expect(alerts.calls, contains('cancelAll'));
+    // The alert of the timer stopped before its end, and only it, goes
+    // before the confirmation; every alert goes once the completion is
+    // written (the review of round K21b, S2).
+    expect(alerts.calls, ['cancel(${_slotOf(view, r35)})']);
     // What the rules say of the timer stopped short is on the confirmation.
     for (var i = 0; i < timed.judgements.length; i++) {
       expect(

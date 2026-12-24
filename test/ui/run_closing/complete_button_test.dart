@@ -97,10 +97,12 @@ void main() {
     expect(column.children.last, isA<CompleteButton>());
   });
 
-  testWidgets('its first touch waits for beforeClosing, then takes off the '
-      'alerts of the timers, then opens the final confirmation, which reads '
-      'the run only then; while that runs the button says so and a second '
-      'touch does nothing', (tester) async {
+  testWidgets('its first touch waits for beforeClosing, then opens the final '
+      'confirmation, which reads the run only then, and takes off no alert '
+      'itself (beforeClosing takes off those of the timers it stopped before '
+      'their end; every alert goes once the completion is written: the '
+      'review of round K21b, S2); while that runs the button says so and a '
+      'second touch does nothing', (tester) async {
     final runs = fakeRunsWith(completableView());
     final alerts = await startClosing(tester, runs);
     final held = Completer<void>();
@@ -122,7 +124,8 @@ void main() {
     final readsBefore = runs.reads;
     held.complete();
     await tester.pumpAndSettle();
-    expect(alerts.calls, contains('cancelAll'));
+    expect(alerts.calls, isNot(contains('cancelAll')));
+    expect(alerts.calls.where((c) => c.startsWith('cancel')), isEmpty);
     expect(find.byType(RunConfirmationScreen), findsOneWidget);
     expect(runs.reads, greaterThan(readsBefore));
     expect(closings(runs), isEmpty);

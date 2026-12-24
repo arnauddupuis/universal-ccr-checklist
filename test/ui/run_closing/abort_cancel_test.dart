@@ -265,9 +265,11 @@ void main() {
         expect(find.byType(UnitScreen), findsOneWidget);
       });
 
-      testWidgets('a timer ran: stopped, its alerts taken off at once; the '
-          'abort fails: TX686 in place of TX607, also at a second failure; '
-          'then written once', (tester) async {
+      testWidgets('a timer ran: stopped, its alert taken off at once (by '
+          'beforeClosing, as the run screen does), and no other before the '
+          'abort is written; the abort fails: TX686 in place of TX607, also '
+          'at a second failure; then written once, every alert taken '
+          'off', (tester) async {
         // TEST FIXTURE, INVENTED: started five seconds ago.
         final startedAt = DateTime.now().toUtc().subtract(
           const Duration(seconds: 5),
@@ -282,12 +284,18 @@ void main() {
         runs.failures[FakeRunWrite.abort] = StateError('INVENTED failure');
         final alerts = await startClosing(tester, runs);
         final order = <String>[];
-        // As the run screen does, beforeClosing stops the timer: the run
-        // then reads with its time held (TEST FIXTURE, INVENTED: the five
-        // seconds), so a later touch reads no timer that runs (the review
-        // of the corrections of the texts wave, S1).
+        final slot = withR35(null).rows
+            .singleWhere((r) => r.key == 'fixture.R35')
+            .number!;
+        // As the run screen does, beforeClosing stops the timer and takes
+        // off its alert (stopped before its end: the review of round K21b,
+        // S2): the run then reads with its time held (TEST FIXTURE,
+        // INVENTED: the five seconds), so a later touch reads no timer that
+        // runs (the review of the corrections of the texts wave, S1).
         await _pumpMenu(tester, () async {
           order.add('beforeClosing');
+          // Only the first touch finds the timer running.
+          if (order.length == 1) await alerts.cancel(slot);
           runs.runs[fixtureRunId] = RunOpened(
             withR35(const Duration(seconds: 5)),
           );
@@ -296,7 +304,8 @@ void main() {
         await touch(tester, _abortConfirm);
         expect(order, ['beforeClosing']);
         expect(closings(runs), ['abort(41, null)']);
-        expect(alerts.calls, ['cancelAll']);
+        // The dialog takes no alert off while the abort is not written.
+        expect(alerts.calls, ['cancel($slot)']);
         expect(find.text(en.closingNotSavedTimersStopped), findsOneWidget);
         expect(find.text(en.closingNotSaved), findsNothing);
         // A second touch that fails says it again, although it stopped
@@ -304,20 +313,24 @@ void main() {
         await touch(tester, _abortConfirm);
         expect(order, ['beforeClosing', 'beforeClosing']);
         expect(closings(runs), hasLength(2));
-        expect(alerts.calls, ['cancelAll']);
+        expect(alerts.calls, ['cancel($slot)']);
         expect(find.text(en.closingNotSavedTimersStopped), findsOneWidget);
         expect(find.text(en.closingNotSaved), findsNothing);
-        // Written at the third touch.
+        // Written at the third touch: every alert of the timers goes.
         runs.failures.clear();
         await touch(tester, _abortConfirm);
         expect(closings(runs), hasLength(3));
         expect(find.byType(UnitScreen), findsOneWidget);
+        expect(alerts.calls, ['cancel($slot)', 'cancelAll']);
       });
 
       testWidgets('a timer started but not yet saved when the abort is '
           'confirmed (the review of the corrections, M1): read as stopped '
-          'once beforeClosing returned; its alerts taken off before the '
-          'abort; TX686', (tester) async {
+          'once beforeClosing returned; the dialog takes no alert off before '
+          'the abort is written (beforeClosing does, for a timer it stopped '
+          'before its end: the review of round K21b, S2); TX686', (
+        tester,
+      ) async {
         final runs = fakeRunsWith(sidewinderShapedView());
         runs.failures[FakeRunWrite.abort] = StateError('INVENTED failure');
         final alerts = await startClosing(tester, runs);
@@ -345,15 +358,20 @@ void main() {
         await touch(tester, _abortConfirm);
         expect(order, ['beforeClosing:[]']);
         expect(closings(runs), ['abort(41, null)']);
-        expect(alerts.calls, ['cancelAll']);
+        expect(
+          alerts.calls,
+          isEmpty,
+          reason:
+              'the dialog takes no alert off before the abort is written '
+              '(the review of round K21b, S2)',
+        );
         expect(find.text(en.closingNotSavedTimersStopped), findsOneWidget);
         expect(find.text(en.closingNotSaved), findsNothing);
       });
 
       testWidgets('the run cannot be read once beforeClosing returned: '
-          'counted as a timer stopped (TX686, the alerts taken off)', (
-        tester,
-      ) async {
+          'counted as a timer stopped (TX686; no alert taken off before the '
+          'abort is written)', (tester) async {
         final runs = fakeRunsWith(completableView());
         runs.failures[FakeRunWrite.abort] = StateError('INVENTED failure');
         final alerts = await startClosing(tester, runs);
@@ -364,7 +382,13 @@ void main() {
         await touch(tester, _abortConfirm);
         expect(find.text(en.closingNotSavedTimersStopped), findsOneWidget);
         expect(find.text(en.closingNotSaved), findsNothing);
-        expect(alerts.calls, ['cancelAll']);
+        expect(
+          alerts.calls,
+          isEmpty,
+          reason:
+              'the dialog takes no alert off before the abort is written '
+              '(the review of round K21b, S2)',
+        );
       });
 
       testWidgets('the run cannot be read before the stop: counted as a '
@@ -378,7 +402,13 @@ void main() {
         await touch(tester, _abortConfirm);
         expect(find.text(en.closingNotSavedTimersStopped), findsOneWidget);
         expect(find.text(en.closingNotSaved), findsNothing);
-        expect(alerts.calls, ['cancelAll']);
+        expect(
+          alerts.calls,
+          isEmpty,
+          reason:
+              'the dialog takes no alert off before the abort is written '
+              '(the review of round K21b, S2)',
+        );
       });
 
       // The review of the corrections of the texts wave continued, S-b: the
@@ -386,7 +416,9 @@ void main() {
       // above whose later read fails, each tested ALONE here.
       testWidgets('the run read UNREADABLE before the stop, and its read '
           'FAILING once beforeClosing returned (the failure of the later read '
-          'alone): TX686, the alerts taken off', (tester) async {
+          'alone): TX686; no alert taken off before the abort is written', (
+        tester,
+      ) async {
         final runs = fakeRunsWith(completableView());
         runs.failures[FakeRunWrite.abort] = StateError('INVENTED failure');
         final alerts = await startClosing(tester, runs);
@@ -398,14 +430,19 @@ void main() {
         await touch(tester, _abortConfirm);
         expect(find.text(en.closingNotSavedTimersStopped), findsOneWidget);
         expect(find.text(en.closingNotSaved), findsNothing);
-        expect(alerts.calls, ['cancelAll']);
+        expect(
+          alerts.calls,
+          isEmpty,
+          reason:
+              'the dialog takes no alert off before the abort is written '
+              '(the review of round K21b, S2)',
+        );
       });
 
       testWidgets('the run read OPENED with no timer running before the stop, '
           'and GONE once beforeClosing returned (a run read before that the '
-          'later read no longer reads, alone): TX686, the alerts taken off', (
-        tester,
-      ) async {
+          'later read no longer reads, alone): TX686; no alert taken off '
+          'before the abort is written', (tester) async {
         final runs = fakeRunsWith(completableView());
         runs.failures[FakeRunWrite.abort] = StateError('INVENTED failure');
         final alerts = await startClosing(tester, runs);
@@ -416,7 +453,13 @@ void main() {
         await touch(tester, _abortConfirm);
         expect(find.text(en.closingNotSavedTimersStopped), findsOneWidget);
         expect(find.text(en.closingNotSaved), findsNothing);
-        expect(alerts.calls, ['cancelAll']);
+        expect(
+          alerts.calls,
+          isEmpty,
+          reason:
+              'the dialog takes no alert off before the abort is written '
+              '(the review of round K21b, S2)',
+        );
       });
 
       testWidgets('beforeClosing fails for another reason than the save of '

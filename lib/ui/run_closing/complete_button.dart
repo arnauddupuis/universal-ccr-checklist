@@ -55,12 +55,22 @@ typedef BeforeClosing = Future<void> Function();
 /// 2. it waits for [beforeClosing]; when its future completes with an
 ///    error, it opens nothing, writes nothing, and says in place that the
 ///    timers could not be saved (or that the checklist could not be read);
-///    when some saves succeeded before one failed, the alerts of the timers
-///    they stopped are taken off, those still running keep theirs (round
-///    K21); a touch tries again;
-/// 3. it takes off every alert of the timers (`TimerAlerts.cancelAll`), so
-///    that a timer it stopped never alerts;
-/// 4. it opens the final confirmation of the run.
+///    when some saves succeeded and another failed, the alerts of the timers
+///    they stopped before their end are taken off, those that reached their
+///    end or still run keep theirs (round K21; round K21b), and it says what
+///    TX687 says in place of TX611: the checklist is not closed, the timers
+///    whose time could be saved are stopped, at least one could not be
+///    saved (the review of round K21, S2; round K21b, M1); a touch tries
+///    again;
+/// 3. it opens the final confirmation of the run. [beforeClosing] took off
+///    the alert of each timer it stopped before its end, so that a timer
+///    stopped never alerts; the alert of a timer that reached its end or
+///    was kept going stays until the completion is written (the final
+///    confirmation then takes off every alert, `TimerAlerts.cancelAll`):
+///    the diver may still go back from that confirmation, the checklist
+///    then in progress, and the cancel of an alert pending late, or of one
+///    in the shade, would lose it (decision D108 (c); the review of round
+///    K21b, S2).
 ///
 /// While that runs the button shows it and a second touch does nothing
 /// (default P10 of the plan).
@@ -83,7 +93,7 @@ class CompleteButton extends StatefulWidget {
 }
 
 /// What went wrong at the last touch, said in place.
-enum _Trouble { timersNotSaved, notRead }
+enum _Trouble { timersNotSaved, timersPartlySaved, notRead }
 
 class _CompleteButtonState extends State<CompleteButton> {
   /// Whether a touch is being answered: a second touch does nothing.
@@ -136,18 +146,23 @@ class _CompleteButtonState extends State<CompleteButton> {
       try {
         await widget.beforeClosing();
       } on RunTimersNotSaved catch (error) {
-        // The timers whose save succeeded are stopped: their alerts go, those
-        // of the timers still running stay (round K21; the corrections
-        // review of the texts wave, S6).
+        // The timers whose save succeeded are stopped: the alerts of those
+        // stopped before their end go, those of the timers that reached their
+        // end or still run stay (round K21; the corrections review of the
+        // texts wave, S6; round K21b). TX611 when no save succeeded at this
+        // touch, else TX687 (the review of round K21, S2).
         await cancelStoppedTimerAlerts(alerts, error.stoppedSlots, log);
-        _say(_Trouble.timersNotSaved);
+        _say(
+          error.savedStepKeys.isEmpty
+              ? _Trouble.timersNotSaved
+              : _Trouble.timersPartlySaved,
+        );
         return;
       } on Object catch (error, stackTrace) {
         log.log(LogLevel.error, _failure, error: error, stackTrace: stackTrace);
         _say(_Trouble.notRead);
         return;
       }
-      await cancelTimerAlerts(alerts, log);
       if (!mounted) return;
       await RunClosingRoutes.openConfirmation(context, widget.runId);
     } finally {
@@ -187,6 +202,7 @@ class _CompleteButtonState extends State<CompleteButton> {
           if (trouble != null)
             ClosingTrouble(switch (trouble) {
               _Trouble.timersNotSaved => texts.closingTimersNotSaved,
+              _Trouble.timersPartlySaved => texts.closingTimersPartlySaved,
               _Trouble.notRead => texts.closingReadFailed,
             }),
         ],

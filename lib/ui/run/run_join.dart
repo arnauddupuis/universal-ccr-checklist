@@ -179,13 +179,25 @@ final class RunTimersJoin {
   /// for one kept going (`stepTimersAtClosing` with `keptGoing:` the choices
   /// of [keepGoing]). Waits for each of those saves.
   ///
+  /// When every save ended as [Saved], takes off the alert of each timer it
+  /// stopped BEFORE its end, by the slot of its row, one by one
+  /// (`TimerAlerts.cancel`, as the Stop of a timer does once its time held
+  /// is saved): a timer stopped never alerts. The alert of a timer that
+  /// reached its end (its time held written as the duration) or was kept
+  /// going (a time held above it) stays until the closing is WRITTEN, which
+  /// takes off every alert (`TimerAlerts.cancelAll`): while the closing may
+  /// still fail, or the diver may still go back from the final confirmation,
+  /// the checklist stays in progress, and the cancel of an alert still
+  /// pending late, or of one in the shade, would lose it (decision D108
+  /// (c); the review of round K21b, S2).
+  ///
   /// Completes with a [RunTimersNotSaved] error, once every save has ended,
   /// when one of them did not end as [Saved] (decision D65 (c)): the closing
   /// then opens nothing and writes nothing, and takes off the alerts of the
-  /// timers whose save succeeded ([RunTimersNotSaved.stoppedSlots]).
+  /// timers whose save succeeded and that it stopped BEFORE their end
+  /// ([RunTimersNotSaved.stoppedSlots]; round K21b).
   /// Completes with the error of the
-  /// read when the run cannot be read. Cancels no alert: the closing does
-  /// (`TimerAlerts.cancelAll`).
+  /// read when the run cannot be read.
   Future<void> beforeClosing() async {
     await queue.drained;
     final read = await (await runs()).run(runId);
@@ -214,19 +226,67 @@ final class RunTimersJoin {
         if (outcome is! WriteDone<SaveOutcome> || outcome.value is! Saved)
           writes[i].stepKey,
     ];
-    if (failed.isEmpty) return;
+    if (failed.isEmpty) {
+      await _cancelStopped({
+        for (final write in writes)
+          if (_stoppedBeforeItsEnd(view, write))
+            ?_rowOf(view, write.stepKey)?.number,
+      });
+      return;
+    }
+    final saved = [
+      for (final (i, outcome) in outcomes.indexed)
+        if (outcome is WriteDone<SaveOutcome> && outcome.value is Saved)
+          writes[i],
+    ];
     // The timers whose time held WAS saved are stopped, whatever the others
-    // did: the closing takes their alerts off (the corrections review of
-    // the texts wave, S6; round K21), by the slot of their row (a row whose
-    // number is null has no alert).
+    // did (the corrections review of the texts wave, S6; round K21). The
+    // closing takes off the alert of each one it stopped BEFORE its end, by
+    // the slot of its row (a row whose number is null has no alert). A timer
+    // that reached its end (its time held written as the duration) or was
+    // kept going (a time held above it) keeps its alert, as the join keeps it
+    // ([keptSlots]): one still pending late may still ring, and the cancel of
+    // one in the shade would take it out (decision D108 (c); the review of
+    // round K21, S1).
     throw RunTimersNotSaved(
       failed,
+      savedStepKeys: [for (final write in saved) write.stepKey],
       stoppedSlots: {
-        for (final (i, outcome) in outcomes.indexed)
-          if (outcome is WriteDone<SaveOutcome> && outcome.value is Saved)
-            ?_rowOf(view, writes[i].stepKey)?.number,
+        for (final write in saved)
+          if (_stoppedBeforeItsEnd(view, write))
+            ?_rowOf(view, write.stepKey)?.number,
       },
     );
+  }
+
+  /// Takes off the alert of each slot of [slots], in order. The alerts of
+  /// the phone say a failure of the phone in their own log and never throw
+  /// for it (lib/startup/timer_alerts_wiring.dart, `cancel`); any other
+  /// failure of one cancel is passed over, so that the next slot is still
+  /// asked and the closing goes on: its timers are stopped and saved.
+  Future<void> _cancelStopped(Set<int> slots) async {
+    for (final slot in slots.toList()..sort()) {
+      try {
+        await alerts.cancel(slot);
+      } on Object {
+        // Passed over: see above.
+      }
+    }
+  }
+
+  /// Whether [write], a time held that a closing saved, stops its timer of
+  /// [view] before its end: the time held is below the duration of its timed
+  /// row (the side on which `_mayStillRing` takes the alert off).
+  static bool _stoppedBeforeItsEnd(RunView view, TimerWrite write) {
+    final held = write.record.held;
+    for (final t in view.stepTimers) {
+      if (t.stepKey != write.stepKey) continue;
+      return switch (t.timer) {
+        final TimedRow timed => held != null && held < timed.length,
+        _ => false,
+      };
+    }
+    return false;
   }
 
   static RunRowView? _rowOf(RunView view, String key) {
@@ -241,21 +301,33 @@ final class RunTimersJoin {
 /// closing (decision D65 (c)): what the future of `beforeClosing` completes
 /// with. The closing opens nothing, writes nothing, and says in place that
 /// the timers could not be saved. The timers whose save DID succeed
-/// ([stoppedSlots]) are stopped: the closing takes their alerts off, so
-/// that a timer shown stopped never alerts; the others still run and keep
-/// theirs (round K21; the corrections review of the texts wave, S6).
+/// ([savedStepKeys]) are stopped; the closing takes off the alert of those
+/// it stopped before their end ([stoppedSlots]), so that a timer shown
+/// stopped never alerts, and leaves the alert of a timer that reached its
+/// end; the others still run and keep theirs (round K21; the corrections
+/// review of the texts wave, S6; round K21b, the review of round K21, S1).
 final class RunTimersNotSaved implements Exception {
-  /// The timers of the steps [stepKeys] were not saved; those of the slots
-  /// [stoppedSlots] were, and are stopped.
-  RunTimersNotSaved(List<String> stepKeys, {Set<int> stoppedSlots = const {}})
-    : stepKeys = List.unmodifiable(stepKeys),
-      stoppedSlots = Set.unmodifiable(stoppedSlots);
+  /// The timers of the steps [stepKeys] were not saved; those of the steps
+  /// [savedStepKeys] were, and are stopped; [stoppedSlots] are the slots of
+  /// those stopped before their end.
+  RunTimersNotSaved(
+    List<String> stepKeys, {
+    List<String> savedStepKeys = const [],
+    Set<int> stoppedSlots = const {},
+  }) : stepKeys = List.unmodifiable(stepKeys),
+       savedStepKeys = List.unmodifiable(savedStepKeys),
+       stoppedSlots = Set.unmodifiable(stoppedSlots);
 
   /// The steps whose timer was not saved.
   final List<String> stepKeys;
 
+  /// The steps whose timer the same closing saved, and so stopped: empty
+  /// when no save succeeded.
+  final List<String> savedStepKeys;
+
   /// The slots (`TimerAlert.slot`: the number of the row) of the timers
-  /// that the same closing stopped, their time held saved.
+  /// that the same closing stopped BEFORE their end, their time held saved
+  /// below their duration: the alerts it takes off.
   final Set<int> stoppedSlots;
 
   @override

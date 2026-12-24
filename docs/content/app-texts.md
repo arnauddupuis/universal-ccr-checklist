@@ -3,7 +3,7 @@
 - Sheet: application texts
 - Format: 3
 - Version: 1
-- Last numbers: TX686 Q27
+- Last numbers: TX687 Q27
 - Removed: none
 
 ## Texts
@@ -4804,7 +4804,7 @@
 - Key: closingTimersNotSaved
 - Text: "The timers could not be saved, so nothing was closed. Try again."
   - Origin: PROPOSED
-- Shown: Closing: a line in neutral colours, in place, when the time held of a timer still running could not be saved before a closing: under the big button of the run screen (TX4), and in the confirmation of an abort opened from the menu of the bar of the run screen; nothing is opened or written
+- Shown: Closing: a line in neutral colours, in place, when the time held of a timer still running could not be saved before a closing and no other save of that touch succeeded: under the big button of the run screen (TX4), and in the confirmation of an abort opened from the menu of the bar of the run screen while no earlier touch of it stopped a timer; nothing is opened, and that touch writes nothing; when a save of that touch succeeded, or an earlier touch of the confirmation stopped a timer, closingTimersPartlySaved (TX687) is said in its place
 - Arnaud:
 
 ### Text TX612
@@ -5394,6 +5394,13 @@
 - Text: "Could not be saved: the checklist is not aborted. The timers that were running are stopped, and their time is saved."
   - Origin: PROPOSED
 - Shown: Closing: a line in neutral colours, in place, in the confirmation of an abort opened from the menu of the run screen, when the abort could not be saved after the timers that were running were stopped, their time saved and their alerts taken off (also when the checklist could not be read just before they were stopped, or could not be read or was no longer found just after: what was stopped is then not known, and the alerts are taken off all the same); said again at each later touch of the same confirmation whose abort fails; back on the checklist, the diver finds those timers stopped with their time held; nothing is tried again by itself
+- Arnaud:
+
+### Text TX687
+- Key: closingTimersPartlySaved
+- Text: "The checklist is not closed. The timers whose time could be saved are stopped. At least one timer could not be saved. Try again."
+  - Origin: PROPOSED
+- Shown: Closing: a line in neutral colours, in place, when, before a closing, the time held of at least one timer still running was saved and the save of another failed: under the big button of the run screen (TX4), after that touch; in the confirmation of an abort opened from the menu of the bar of the run screen, after that touch and after each later touch of the same confirmation that fails while a timer may still run (the save of a timer failed again, or the checklist could not be read before the timers were stopped); nothing is completed or aborted; the timers whose time held was saved are stopped, and the alerts of those stopped before their end are taken off; the time held of the timer whose save failed is not changed, and that timer keeps its alert; nothing is tried again by itself
 - Arnaud:
 
 ## Questions for Arnaud

@@ -765,11 +765,13 @@ void main() {
       expect(find.byType(RunCompletedScreen), findsOneWidget);
     });
 
-    testWidgets('closed or gone meanwhile: the next read says which', (
-      tester,
-    ) async {
+    testWidgets('closed or gone meanwhile: the next read says which; every '
+        'alert of the timers is taken off then, and not before (the big '
+        'button leaves the alert of a timer past its end until the run is '
+        'closed: the review of round K21b, S2)', (tester) async {
       final runs = fakeRunsWith(completableView());
-      await _confirm(tester, runs);
+      final alerts = await _confirm(tester, runs);
+      expect(alerts.calls, isNot(contains('cancelAll')));
       runs.completeOutcome = const RunAlreadyClosed(RunState.completed);
       runs.runs[fixtureRunId] = RunOpened(
         sidewinderShapedView(state: RunState.completed),
@@ -779,6 +781,7 @@ void main() {
         find.text(en.closingAlreadyClosed(en.closingCompletedOutcome)),
         findsOneWidget,
       );
+      expect(alerts.calls, contains('cancelAll'));
     });
 
     testWidgets('R4.5, R4.8: back and the gesture of the system return to '
