@@ -33,6 +33,7 @@
 // and the store of a new process that holds another choice than the one the
 // alerts were kept on.
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show Locale;
@@ -353,6 +354,23 @@ void main() {
       }
     }
   }
+
+  test('$_field44 The start-up gives the timer alerts the reader that tells '
+      'a failure from a choice (SettingsRepository.keptTimerEndChoice), never '
+      'the one that reads a failure as the default (timerEndChoice): with the '
+      'latter, every test above would pass and the application would still '
+      'move an adopted alert after a failed read', () {
+    final startUp = File('lib/startup/start_up.dart').readAsStringSync();
+    expect(
+      RegExp(r'timerEndChoice:\s*phoneSettings\.keptTimerEndChoice\b')
+          .allMatches(startUp),
+      hasLength(1),
+    );
+    expect(
+      RegExp(r'phoneSettings\.timerEndChoice\b').hasMatch(startUp),
+      isFalse,
+    );
+  });
 
   group('$_field44 $_field43 The two guards the review of round 1c found '
       'without a test (S2)', () {
