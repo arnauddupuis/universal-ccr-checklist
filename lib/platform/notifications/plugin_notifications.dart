@@ -365,8 +365,15 @@ final class PluginNotifications
         // (`setSound(null, null)`) and without a vibration when
         // enableVibration is false (`setupNotificationChannel`,
         // FlutterLocalNotificationsPlugin.java 23.0.4, lines 1382 to 1436).
-        // What Android then does with a channel of the alarm category that
-        // has no sound, or no vibration, is NOT SOURCED: a device run says it.
+        // audioAttributesUsage reaches the channel ONLY with a sound: with
+        // playSound false the plugin calls `setSound(null, null)` and the
+        // channel has no audio attributes (lines 1394 to 1407), and the
+        // notification itself carries none (`setSound`, lines 1054 to 1066).
+        // So the channel of the vibration only vibrates with the usage
+        // "notification" (read on a device: docs/step-7/trip-release-
+        // package-18.md, result 5; round K19). What Android then does with
+        // a channel of the alarm category that has no sound, or no
+        // vibration, is NOT SOURCED: a device run says it.
         NotificationUsage.alarm => AndroidNotificationDetails(
           channel.id,
           channel.name,

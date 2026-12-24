@@ -194,11 +194,34 @@ final class StartedTimerAlerts
   /// The identifier of the channel of the alerts with the sound and no
   /// vibration ([TimerEndChoice.soundOnly]; decision D117 (b)). Never change
   /// it once a build is on a phone.
+  ///
+  /// It is kept as it is in round K19 although that round looked again at
+  /// what the channels are created with: no package given to a diver has
+  /// held it (the package on Arnaud's phone, e231f67, creates `timer-end`
+  /// only; the package 4ee1902 that created it ran on cloud devices alone,
+  /// docs/step-7/trip-release-package-18.md). From the first package given
+  /// with this channel, a change of what it is created with (its sound, its
+  /// vibration, its usage, its importance) needs a NEW identifier: Android
+  /// keeps a channel as it was first created (docs/step-7/cell-reminders.md,
+  /// section 7).
   static const String soundOnlyChannelId = 'timer-end-sound-only';
 
   /// The identifier of the channel of the alerts with the vibration and no
   /// sound ([TimerEndChoice.vibrationOnly]; decision D117 (b)). Never change
   /// it once a build is on a phone.
+  ///
+  /// Kept as it is in round K19, for the reason given at
+  /// [soundOnlyChannelId]: no package given to a diver has held it. That
+  /// round found that this channel is created with NO audio attributes, so
+  /// that the device run read its vibration with the usage "notification",
+  /// not "alarm" (trip-release-package-18.md, result 5): the plugin sets the
+  /// audio attributes of a channel only together with a sound
+  /// (`setupNotificationChannel`, FlutterLocalNotificationsPlugin.java
+  /// 23.0.4, lines 1394 to 1407: `playSound` false gives
+  /// `setSound(null, null)`), and nothing else of the plugin sets them. A
+  /// channel with no sound and the usage of an alarm cannot be created
+  /// through the plugin as it is; nothing was changed (the options are with
+  /// the main session).
   static const String vibrationOnlyChannelId = 'timer-end-vibration-only';
 
   /// The identifier of the channel of [choice].
