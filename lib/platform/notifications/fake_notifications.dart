@@ -46,7 +46,19 @@ import 'notifications.dart';
 /// [scheduledExact] and [shown]: a test reads the summaries by
 /// [summariesShown] and [summariesPending], and every posting and
 /// scheduling, children and summaries, in [postings].
-final class FakeNotifications implements Notifications {
+///
+/// The channels (decision D117 (b)): as on Android, a channel exists once a
+/// notification of it is posted, the child or the summary
+/// (`createNotification` of FlutterLocalNotificationsPlugin.java 23.0.4,
+/// lines 276 to 282), with the importance, the sound and the vibration that
+/// it was created with, and a later posting changes none of them (the
+/// channel is created only when it does not exist:
+/// `canCreateNotificationChannel`, lines 510 to 525). [channelState] reads
+/// it; a test plays the diver who changes it in the settings of Android with
+/// [changeChannelInSettings], and a phone that fails with
+/// [channelStateFails].
+final class FakeNotifications
+    implements Notifications, NotificationChannelStates {
   /// A fake; [now] is the clock it judges the future on.
   FakeNotifications({
     DateTime Function()? now,
@@ -144,6 +156,7 @@ final class FakeNotifications implements Notifications {
     again._summaryPending.addAll(_summaryPending);
     again._lost.addAll(_lost);
     again._lostSummaries.addAll(_lostSummaries);
+    again._channels.addAll(_channels);
     return again;
   }
 
@@ -352,6 +365,7 @@ final class FakeNotifications implements Notifications {
     _shown[content.key] = content;
     // The summary first, then the child, as the adapter posts them.
     _tidy();
+    _created(content.channel);
     postings.add(
       FakePosting(
         key: content.key,
@@ -457,6 +471,54 @@ final class FakeNotifications implements Notifications {
   @override
   Stream<NotificationTouch> get touches => _touches.stream;
 
+  final Map<String, NotificationChannelState> _channels = {};
+
+  /// When true, [channelState] throws, as a phone that fails.
+  bool channelStateFails = false;
+
+  /// The ids of the channels that exist on the phone, in the order they were
+  /// created.
+  List<String> get channelIds => _channels.keys.toList();
+
+  /// Creates [channel] on the phone when it does not exist yet, as Android
+  /// does at the posting of a notification of it.
+  void _created(NotificationChannel channel) => _channels.putIfAbsent(
+    channel.id,
+    () => NotificationChannelState(
+      importance: channel.importance,
+      sound: channel.sound,
+      vibration: channel.vibration,
+    ),
+  );
+
+  /// The phone as the application finds it: the channel [channelId] was
+  /// created by an earlier run of the application and has [state] now (the
+  /// diver may have changed it in the settings of Android since).
+  void givenChannel(String channelId, NotificationChannelState state) =>
+      _channels[channelId] = state;
+
+  /// The diver changes the channel [channelId] in the settings of Android:
+  /// it now has [state]. Throws a [StateError] when the channel does not
+  /// exist (Android lists only the channels created).
+  void changeChannelInSettings(
+    String channelId,
+    NotificationChannelState state,
+  ) {
+    if (!_channels.containsKey(channelId)) {
+      throw StateError('no channel $channelId exists');
+    }
+    _channels[channelId] = state;
+  }
+
+  @override
+  Future<NotificationChannelState?> channelState(String channelId) async {
+    _mustBeStarted();
+    if (channelStateFails) {
+      throw StateError('FakeNotifications: failing on purpose');
+    }
+    return _channels[channelId];
+  }
+
   /// Brings the summary of every group to what [planSummary] asks, by the
   /// children pending and shown now.
   void _tidy() {
@@ -494,6 +556,7 @@ final class FakeNotifications implements Notifications {
       if (plan.show) {
         final summary = FakeSummary(group: group, channel: channel);
         _summaryShown[group] = summary;
+        _created(channel);
         postings.add(
           FakePosting(key: summary.key, group: group, summary: true),
         );
@@ -537,7 +600,10 @@ final class FakeNotifications implements Notifications {
     for (final c in due) {
       _pending.remove(c.key);
       _exact.remove(c.key);
-      if (permitted) _shown[c.key] = c;
+      if (permitted) {
+        _shown[c.key] = c;
+        _created(c.channel);
+      }
     }
     for (final summary in _summaryPending.values.toList()) {
       if (summary.moment!.instant.isAfter(now)) continue;
@@ -548,6 +614,7 @@ final class FakeNotifications implements Notifications {
           group: summary.group,
           channel: summary.channel,
         );
+        _created(summary.channel);
       }
     }
   }
@@ -567,7 +634,10 @@ final class FakeNotifications implements Notifications {
     if (content == null) {
       throw StateError('no notification ${key.value} is pending');
     }
-    if (permitted) _shown[key] = content;
+    if (permitted) {
+      _shown[key] = content;
+      _created(content.channel);
+    }
   }
 
   /// The alarm of the pending summary of [group] rings, alone: the alarm of
@@ -590,6 +660,7 @@ final class FakeNotifications implements Notifications {
         group: group,
         channel: summary.channel,
       );
+      _created(summary.channel);
     }
   }
 

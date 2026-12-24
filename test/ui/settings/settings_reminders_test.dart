@@ -80,6 +80,21 @@ Future<void> _aRefusalTellsNothing(FakeCellReminders reminders) async {
   expect(told, isFalse, reason: 'the same status tells no one');
 }
 
+/// What a screen reader hears after the section of the reminders: the
+/// sections of the end of a timer and of the offer to redo the positive
+/// check (decision D117 (b)), nothing chosen, their channel not read.
+List<String> _readAfterTheReminders() => [
+  _en.settingsTimerEndHeader,
+  _en.settingsTimerEndText,
+  _en.settingsTimerEndHeader,
+  _en.settingsTimerEndBoth,
+  _en.settingsTimerEndSoundOnly,
+  _en.settingsTimerEndVibrationOnly,
+  _en.settingsRedoHeader,
+  _en.settingsRedoText,
+  '${_en.settingsRedoLabel}\n${_en.settingsRedoDefaultNotKnown}',
+];
+
 int _asks(FakeCellReminders reminders) =>
     reminders.calls.where((c) => c == 'askPermission').length;
 
@@ -265,6 +280,8 @@ void main() {
       _en.settingsRemindersRefused,
       _en.settingsRemindersOpenSettings,
       _en.settingsRemindersSettingsFailed,
+      // The sections that follow it since decision D117 (b).
+      ..._readAfterTheReminders(),
     ]);
     handle.dispose();
   });

@@ -1,8 +1,9 @@
 # The keys of lib/l10n/app_en.arb that no Text block of docs/content/app-texts.md names yet, one per line, in the
 # order of app_en.arb. Read by tools/content/tests/test_app_texts_tie.py (decision D115 (c)): a key listed here that a
 # block names fails, and so does a key that no block names and that is not listed here. The assembly of the wave of the
-# texts removes each key as it adds its block, until no key is left; a later key of app_en.arb gets its block in the
-# round that adds it, never a line here. Lines that start with "#" and empty lines are not keys.
+# texts removes each key as it adds its block, until no key is left. Until that assembly, a round that adds a key to
+# app_en.arb adds its line here (decision D117 (d)); after it, a new key gets its block in the round that adds it,
+# never a line here. Lines that start with "#" and empty lines are not keys.
 applicationName
 homeLoading
 homeEmpty
@@ -95,6 +96,10 @@ reminderPermissionNotNow
 reminderPermissionAsking
 timerAlertChannelName
 timerAlertChannelDescription
+timerAlertChannelSoundOnlyName
+timerAlertChannelSoundOnlyDescription
+timerAlertChannelVibrationOnlyName
+timerAlertChannelVibrationOnlyDescription
 cellManufactureDateMissing
 cellInstallationDateMissing
 cellWarningOther
@@ -171,6 +176,21 @@ settingsRemindersAsking
 settingsRemindersRefused
 settingsRemindersOpenSettings
 settingsRemindersSettingsFailed
+settingsTimerEndHeader
+settingsTimerEndText
+settingsTimerEndBoth
+settingsTimerEndSoundOnly
+settingsTimerEndVibrationOnly
+settingsTimerEndSilencedSound
+settingsTimerEndSilencedVibration
+settingsTimerEndSilencedBoth
+settingsRedoHeader
+settingsRedoText
+settingsRedoLabel
+settingsRedoDefault
+settingsRedoDefaultNotKnown
+settingsRedoOff
+settingsRedoNotKept
 levelsTitle
 levelsLoading
 levelsReadFailed

@@ -589,6 +589,22 @@
   "@timerAlertChannelDescription": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (b), a behaviour of the application, no diving fact. What the channel of the timer alerts is for, as the settings of Android show it. REQUIREMENTS.md, line 92, \"End of a timer\": \"the application shows it, vibrates and plays a sound; this behaviour can be modified in the settings. The phone also alerts when the application is in the background or the phone is locked.\" Decisions D61 (h), D63 (f)."
   },
+  "timerAlertChannelSoundOnlyName": "Timer alerts, sound only",
+  "@timerAlertChannelSoundOnlyName": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The name of the channel of the alerts of the end of a timer when the diver chose the sound only in the settings of the application, as the settings of Android show it (uiux R6.15: one channel per kind of notification, its name translated). Android fixes the sound and the vibration of a channel when it creates it, so each choice has a channel of its own (decision D117 (b); `playSound` and `enableVibration` of flutter_local_notifications 23.0.4, notification_details.dart, lines 204 to 225). Arnaud's answer to R17 (docs/step-7/questions-for-arnaud.md, line 37): \"either the sound or the vibrations, both cannot be OFF at the same time (but they can be ON at the same time).\" Named like timerAlertChannelName, in the language the application shows."
+  },
+  "timerAlertChannelSoundOnlyDescription": "The alerts at the end of the timer of a checklist step, when the settings of the application ask for the sound only.",
+  "@timerAlertChannelSoundOnlyDescription": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b), a behaviour of the application. What the channel timerAlertChannelSoundOnlyName is for, as the settings of Android show it. REQUIREMENTS.md, line 92: \"End of a timer: the application shows it, vibrates and plays a sound; this behaviour can be modified in the settings.\" Arnaud's answer to R17 (docs/step-7/questions-for-arnaud.md, line 37): \"either the sound or the vibrations, both cannot be OFF at the same time (but they can be ON at the same time).\" It never says that an alert will sound or vibrate (decision D117 (b): the application claims no rule it cannot hold; the diver can change the channel in the settings of Android, docs/step-7/k14-research.md, line 119)."
+  },
+  "timerAlertChannelVibrationOnlyName": "Timer alerts, vibration only",
+  "@timerAlertChannelVibrationOnlyName": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The name of the channel of the alerts of the end of a timer when the diver chose the vibration only in the settings of the application, as the settings of Android show it (uiux R6.15). One channel per choice (decision D117 (b)). Arnaud's answer to R17 (docs/step-7/questions-for-arnaud.md, line 37): \"either the sound or the vibrations, both cannot be OFF at the same time (but they can be ON at the same time).\""
+  },
+  "timerAlertChannelVibrationOnlyDescription": "The alerts at the end of the timer of a checklist step, when the settings of the application ask for the vibration only.",
+  "@timerAlertChannelVibrationOnlyDescription": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b), a behaviour of the application. What the channel timerAlertChannelVibrationOnlyName is for, as the settings of Android show it. REQUIREMENTS.md, line 92: \"End of a timer: the application shows it, vibrates and plays a sound; this behaviour can be modified in the settings.\" Arnaud's answer to R17 (docs/step-7/questions-for-arnaud.md, line 37): \"either the sound or the vibrations, both cannot be OFF at the same time (but they can be ON at the same time).\" It never says that an alert will sound or vibrate (decision D117 (b): the application claims no rule it cannot hold; the diver can change the channel in the settings of Android, docs/step-7/k14-research.md, line 119)."
+  },
   "cellManufactureDateMissing": "Its manufacture date is missing: the warning from the manufacture date cannot be shown.",
   "@cellManufactureDateMissing": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (b). The warning of a cell without manufacture date (cause cellManufactureDateMissing), almost word for word REQUIREMENTS.md, line 135: \"When a cell has no manufacture date, the warning from the manufacture date cannot be shown: a warning tells the user that the cell is missing its manufacture date, and it stays as long as the date is empty.\""
@@ -917,6 +933,71 @@
   "settingsRemindersSettingsFailed": "The settings of Android could not be opened; they are found in the settings of the phone, under Apps, then CCR Checklist, then Notifications.",
   "@settingsRemindersSettingsFailed": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (b). Under the row settingsRemindersOpenSettings when the phone could not be asked to open them (decisions D62 (d): \"opening the settings of Android says when nothing opened\", D78 (d)). The path names the words that Android shows: \"CCR Checklist\" (the name under the icon) and \"Notifications\" were seen on a picture of the settings of Android of the cloud device (docs/step-7/trip-device-run/pictures-d16346a/03-app-info.png, an English phone); \"Apps\" was not: the device-tester confirms it. In the other languages the words of Android are to be checked on a phone in that language."
+  },
+  "settingsTimerEndHeader": "End of a timer",
+  "@settingsTimerEndHeader": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The heading of the section of the settings on what the phone does at the end of a timer (decision D117 (b)), after the section on the cell reminders and its row of the notification settings of Android. The words of REQUIREMENTS.md, line 92: \"End of a timer: the application shows it, vibrates and plays a sound; this behaviour can be modified in the settings.\""
+  },
+  "settingsTimerEndText": "What the application asks the phone to do at the end of a timer. The sound and the vibration cannot both be turned off.",
+  "@settingsTimerEndText": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b), a behaviour of the application. The paragraph under settingsTimerEndHeader, above the three choices. REQUIREMENTS.md, line 92: \"End of a timer: the application shows it, vibrates and plays a sound; this behaviour can be modified in the settings.\" Arnaud's answer to R17 (docs/step-7/questions-for-arnaud.md, line 37): \"either the sound or the vibrations, both cannot be OFF at the same time (but they can be ON at the same time).\" It says what the application ASKS, not what the phone will do: It never says that an alert will sound or vibrate (decision D117 (b): the application claims no rule it cannot hold; the diver can change the channel in the settings of Android, docs/step-7/k14-research.md, line 119). What the screen shows at the end of a timer is not a choice: he named none (docs/step-7/reviews/answers-2026-12-23/check-of-the-readings.md, R17)."
+  },
+  "settingsTimerEndBoth": "Sound and vibration",
+  "@settingsTimerEndBoth": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The first of the three choices of settingsTimerEndHeader, the default: REQUIREMENTS.md, line 92: \"End of a timer: the application shows it, vibrates and plays a sound; this behaviour can be modified in the settings.\" Arnaud's answer to R17 (docs/step-7/questions-for-arnaud.md, line 37): \"either the sound or the vibrations, both cannot be OFF at the same time (but they can be ON at the same time).\""
+  },
+  "settingsTimerEndSoundOnly": "Sound only",
+  "@settingsTimerEndSoundOnly": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The second of the three choices of settingsTimerEndHeader: the vibration turned off. Arnaud's answer to R17 (docs/step-7/questions-for-arnaud.md, line 37): \"either the sound or the vibrations, both cannot be OFF at the same time (but they can be ON at the same time).\""
+  },
+  "settingsTimerEndVibrationOnly": "Vibration only",
+  "@settingsTimerEndVibrationOnly": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The third of the three choices of settingsTimerEndHeader: the sound turned off. Arnaud's answer to R17 (docs/step-7/questions-for-arnaud.md, line 37): \"either the sound or the vibrations, both cannot be OFF at the same time (but they can be ON at the same time).\""
+  },
+  "settingsTimerEndSilencedSound": "The settings of Android have turned off the sound of these alerts. It is changed in the notification settings of Android.",
+  "@settingsTimerEndSilencedSound": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b), a behaviour of the application. Under the three choices of settingsTimerEndHeader, when the application reads that the channel of the choice in force has no sound any more, or an importance below the default one, in the settings of Android, and the choice asks for a sound (decision D117 (b): \"the settings screen says when Android itself has silenced the alerts\"). Read from the plugin (getNotificationChannels, FlutterLocalNotificationsPlugin.java 23.0.4, lines 2431 to 2480); below the default importance Android plays no sound (docs/step-5/research/uiux.md, line 1031: \"LOW makes no sound\"; docs/step-7/k14-research.md, line 119). Nothing is shown when the channel cannot be read (it does not exist before its first alert). It never says that an alert will sound or vibrate (decision D117 (b): the application claims no rule it cannot hold; the diver can change the channel in the settings of Android, docs/step-7/k14-research.md, line 119)."
+  },
+  "settingsTimerEndSilencedVibration": "The settings of Android have turned off the vibration of these alerts. It is changed in the notification settings of Android.",
+  "@settingsTimerEndSilencedVibration": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b), a behaviour of the application. As settingsTimerEndSilencedSound, when the channel of the choice in force no longer vibrates in the settings of Android (enableVibration of the plugin, Android's shouldVibrate()) and the choice asks for a vibration. It never says that an alert will sound or vibrate (decision D117 (b): the application claims no rule it cannot hold; the diver can change the channel in the settings of Android, docs/step-7/k14-research.md, line 119)."
+  },
+  "settingsTimerEndSilencedBoth": "The settings of Android have turned off the sound and the vibration of these alerts. They are changed in the notification settings of Android.",
+  "@settingsTimerEndSilencedBoth": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b), a behaviour of the application. As settingsTimerEndSilencedSound, when both parts are turned off for the choice of the sound and the vibration. It never says that an alert will sound or vibrate (decision D117 (b): the application claims no rule it cannot hold; the diver can change the channel in the settings of Android, docs/step-7/k14-research.md, line 119)."
+  },
+  "settingsRedoHeader": "Offer to redo the positive check",
+  "@settingsRedoHeader": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The heading of the section of the settings on the delay of the offer to redo the positive check (decision D117 (b)), after the section settingsTimerEndHeader. The words of the box redoOffer and redoGoToCheck. REQUIREMENTS.md, line 169: \"We can offer to redo the positive check (the negative one is going to be false, because the unit is still full of oxygen). The offer appears after 6 hours by default (or else we might bug the cave divers, who often have a long walk to their dive site), on every checklist that has a positive check.\" The plan, P27: \"The delay before the offer to redo the positive check (6 hours) is a setting.\"; P29: \"The 6 hours of the offer to redo the positive check count from the last change made in the checklist.\""
+  },
+  "settingsRedoText": "A checklist in progress that is opened again after this delay with no change offers to redo the positive check.",
+  "@settingsRedoText": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b), a behaviour of the application. The paragraph under settingsRedoHeader, above the choice of the delay. REQUIREMENTS.md, line 169: \"We can offer to redo the positive check (the negative one is going to be false, because the unit is still full of oxygen). The offer appears after 6 hours by default (or else we might bug the cave divers, who often have a long walk to their dive site), on every checklist that has a positive check.\" The plan, P27: \"The delay before the offer to redo the positive check (6 hours) is a setting.\"; P29: \"The 6 hours of the offer to redo the positive check count from the last change made in the checklist.\" It says nothing of the negative check and gives no reason of its own."
+  },
+  "settingsRedoLabel": "Delay",
+  "@settingsRedoLabel": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The label of the list of the delays of the offer to redo the positive check: the default, each whole hour from 1 to 24 (redoHours), and off. Arnaud's answer to R18 (docs/step-7/questions-for-arnaud.md, line 41), to \"(a) Is there a largest delay that a diver may set? (b) May he turn the offer off altogether?\": \"a) Yes (up to 24h). b) Yes (it's his/her responsibility)\". The largest delay, 24 hours, is his; the smallest one, 1 hour, and the whole hours are a choice of the main session (decision D117 (b)), not his words."
+  },
+  "settingsRedoDefault": "Default ({delay})",
+  "@settingsRedoDefault": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The entry of the list settingsRedoLabel when the diver sets nothing: the delay of the general rule GR3 of the cell types file (docs/content/cell-types.md) as it applies now, the 6 hours of REQUIREMENTS.md, line 169: \"We can offer to redo the positive check (the negative one is going to be false, because the unit is still full of oxygen). The offer appears after 6 hours by default (or else we might bug the cave divers, who often have a long walk to their dive site), on every checklist that has a positive check.\" The plan, P27: \"The delay before the offer to redo the positive check (6 hours) is a setting.\"; P29: \"The 6 hours of the offer to redo the positive check count from the last change made in the checklist.\" {delay}: the delay read from the file with its unit (redoHours, timerMinutes or timerSeconds), never a number of the code. A run in progress keeps the delay of its own copy of the file.",
+    "placeholders": {
+      "delay": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsRedoDefaultNotKnown": "Default",
+  "@settingsRedoDefaultNotKnown": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). In the place of settingsRedoDefault when the delay of the general rule GR3 cannot be read now (the data not open, the rule undecided or of another form): no number is guessed."
+  },
+  "settingsRedoOff": "Off: the offer never appears",
+  "@settingsRedoOff": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The last entry of the list settingsRedoLabel: the offer is turned off altogether. Arnaud's answer to R18 (docs/step-7/questions-for-arnaud.md, line 41), to \"(a) Is there a largest delay that a diver may set? (b) May he turn the offer off altogether?\": \"a) Yes (up to 24h). b) Yes (it's his/her responsibility)\"."
+  },
+  "settingsRedoNotKept": "This delay could not be kept: the checklists still use the one kept before.",
+  "@settingsRedoNotKept": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b), a behaviour of the application. Under the list settingsRedoLabel when the delay chosen could not be written: the runs read the delay from what is kept (the runs repository reads the setting at each read of a run in progress, decision D117 (b)), so the checklists still use the delay kept before; the words of settingsNotKept (\"Applied now\") would not be true here. The list shows the choice until the screen is closed."
   },
   "levelsTitle": "Cell levels",
   "@levelsTitle": {

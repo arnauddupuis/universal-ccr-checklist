@@ -42,7 +42,10 @@ import 'notifications.dart';
 /// summary.
 ///
 /// One group per channel: the ends of the timers in one, the cell reminders
-/// in another (decision D103 (b)).
+/// in another (decision D103 (b)); the channels of the ends of the timers
+/// that differ only by their sound or their vibration share one group, the
+/// group of `timer-end` ([NotificationChannel.groupId]; decision D117 (b)).
+/// [channelId] is the id that names the group.
 @immutable
 final class NotificationGroup {
   const NotificationGroup._(this.channelId, this.summaryKey);
@@ -51,9 +54,11 @@ final class NotificationGroup {
   factory NotificationGroup.ofChannelId(String channelId) =>
       NotificationGroup._(channelId, _summaryKeyOf(channelId));
 
-  /// The group of [channel].
+  /// The group of [channel]: the group of its [NotificationChannel.groupId]
+  /// when it has one (the channels of the ends of the timers share the group
+  /// of `timer-end`: decision D117 (b)), else of its own id.
   factory NotificationGroup.of(NotificationChannel channel) =>
-      NotificationGroup.ofChannelId(channel.id);
+      NotificationGroup.ofChannelId(channel.groupId ?? channel.id);
 
   /// The group whose [key] is [groupKey], or null when [groupKey] is not
   /// the key of a group of ours (null, or a group that Android made, such
@@ -394,6 +399,12 @@ final class NotificationPayload {
             'description': c.description,
             'importance': c.importance.name,
             'usage': c.usage.name,
+            // Written only when they differ from what every channel had
+            // before decision D117, so that a payload of a channel of before
+            // is written as it was.
+            if (!c.sound) 'sound': false,
+            if (!c.vibration) 'vibration': false,
+            if (c.groupId case final String g) 'group': g,
           },
           if (summary) 's': true,
           if (m != null) 'm': m.instant.toUtc().millisecondsSinceEpoch,
@@ -421,6 +432,9 @@ final class NotificationPayload {
             c['importance']! as String,
           ),
           usage: NotificationUsage.values.byName(c['usage']! as String),
+          sound: c['sound'] as bool? ?? true,
+          vibration: c['vibration'] as bool? ?? true,
+          groupId: c['group'] as String?,
         ),
         summary: map['s'] == true,
         moment: ms == null

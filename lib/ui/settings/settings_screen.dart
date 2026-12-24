@@ -7,45 +7,91 @@ import '../../core/dates/app_day.dart';
 import '../../core/log/app_log.dart';
 import '../../data/format/format_values.dart';
 import '../../data/repositories/diver_settings_repository.dart';
+import '../../data/settings/redo_offer_setting.dart';
+import '../../data/settings/settings_repository.dart';
 import '../../data/settings/shell_choices.dart';
 import '../../data/settings/shell_settings.dart';
+import '../../data/settings/timer_end_choice.dart';
 import '../../l10n/app_localizations.dart';
 import '../../navigation/app_navigation.dart';
 import '../../navigation/routes/settings_routes.dart';
 import '../../navigation/routes/units_routes.dart';
+import '../../rules/general_rules.dart' show RuleUsable;
+import '../../rules/redo_offer.dart' show RedoDelay, readRedoOfferDelay;
 import '../../startup/application_data.dart';
 import '../../theme/field_sizes.dart';
 import '../../theme/warning_level_colours.dart';
 import '../common/cell_reminders.dart';
+import '../common/decimal_mark.dart';
 import '../common/localized_text.dart';
 import '../common/notice_box.dart';
 import '../common/reading_view_model.dart';
 import '../common/refusal_texts.dart';
 import '../common/reminder_permission_asks.dart';
 import '../common/screen_bar.dart';
+import '../common/timer_alerts.dart';
 import '../common/translation_notice.dart';
 import '../common/write_outcome.dart';
+import '../run/redo_offer_box.dart' show RedoOfferBox;
+import 'phone_settings_view_model.dart';
 import 'settings_view_model.dart';
 
-/// The settings with their view model, as the route builds them.
-Widget settingsRoute() => ChangeNotifierProvider<SettingsViewModel>(
-  create: (context) {
-    final model = SettingsViewModel(
-      diver: context.read<DiverData>(),
-      day: context.read<AppDay>(),
-      log: context.read<AppLog>(),
-    );
-    unawaited(model.start());
-    return model;
-  },
+/// The settings with their view models, as the route builds them.
+Widget settingsRoute() => MultiProvider(
+  providers: [
+    ChangeNotifierProvider<SettingsViewModel>(
+      create: (context) {
+        final model = SettingsViewModel(
+          diver: context.read<DiverData>(),
+          day: context.read<AppDay>(),
+          log: context.read<AppLog>(),
+        );
+        unawaited(model.start());
+        return model;
+      },
+    ),
+    ChangeNotifierProvider<PhoneSettingsViewModel>(
+      create: (context) {
+        final model = PhoneSettingsViewModel(
+          settings: context.read<SettingsRepository>(),
+          // The alerts of the start-up follow the choice; the others (the
+          // widget tests) are asked nothing.
+          alerts: switch (context.read<TimerAlerts>()) {
+            final TimerEndChoiceFollower alerts => alerts,
+            _ => null,
+          },
+          defaultDelay: switch (context.read<ApplicationData>()) {
+            final CellRulesData data => () => _defaultRedoDelay(data),
+            _ => null,
+          },
+        );
+        unawaited(model.load());
+        return model;
+      },
+    ),
+  ],
   child: const SettingsScreen(),
 );
+
+/// The delay of the general rule GR3 of the cell types file as it applies
+/// now (the file the next run freezes), or null when it cannot be read: the
+/// default of the offer to redo the positive check, named on the screen.
+Future<RedoDelay?> _defaultRedoDelay(CellRulesData data) async {
+  final file = await (await data.currentCellTypes()).asTheyApplyNow();
+  return switch (readRedoOfferDelay(file)) {
+    RuleUsable(:final value) => value,
+    _ => null,
+  };
+}
 
 /// The settings (REQUIREMENTS.md, line 165: "Settings with the user's name,
 /// its owned CCR units and default one (if only one unit is owned it is the
 /// default one), the possibility to select dark/light/system mode, the units
 /// (Metric / Imperial) and the language."), in the order of that sentence,
-/// then the levels of the cell types and the reminders (decision D44 (q)).
+/// then the levels of the cell types and the reminders (decision D44 (q)),
+/// then what the phone does at the end of a timer and the delay of the
+/// offer to redo the positive check (decision D117 (b)), beside the row of
+/// the notification settings of Android of the reminders, which stays.
 ///
 /// Two stores, one screen (decision D40 (b)): the name, the units, the
 /// default unit and Metric or Imperial are in the database
@@ -105,6 +151,8 @@ class SettingsScreen extends StatelessWidget {
               onTap: () => unawaited(SettingsRoutes.openLevels(context)),
             ),
             const _RemindersSection(),
+            const _TimerEndSection(),
+            const _RedoOfferSection(),
           ],
         ),
       ),
@@ -777,6 +825,194 @@ class _RemindersSectionState extends State<_RemindersSection> {
           ],
         );
       },
+    );
+  }
+}
+
+/// What the phone does at the end of a timer (decision D117 (b);
+/// REQUIREMENTS.md, line 92: "End of a timer: the application shows it,
+/// vibrates and plays a sound; this behaviour can be modified in the
+/// settings."; Arnaud's answer to R17: "either the sound or the vibrations,
+/// both cannot be OFF at the same time"): the heading, the paragraph, ONE
+/// choice among three (there is no fourth: both off cannot be chosen), and,
+/// when the application reads that the settings of Android silenced a part
+/// of what the choice in force asks for, the line that says which. Nothing
+/// is said when that cannot be read, and the screen never says that an
+/// alert will sound or vibrate. No switch for what the screen shows at the
+/// end of a timer: he named none. What Android silenced is read again each
+/// time the application comes back to the front (the diver may come back
+/// from the settings of Android).
+class _TimerEndSection extends StatefulWidget {
+  const _TimerEndSection();
+
+  @override
+  State<_TimerEndSection> createState() => _TimerEndSectionState();
+}
+
+class _TimerEndSectionState extends State<_TimerEndSection> {
+  late final AppLifecycleListener _lifecycle = AppLifecycleListener(
+    onResume: () =>
+        unawaited(context.read<PhoneSettingsViewModel>().readSilence()),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle; // listens from now on
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppLocalizations.of(context);
+    final model = context.watch<PhoneSettingsViewModel>();
+    final silence = model.silence;
+    final silenced = silence == null || !silence.any
+        ? null
+        : silence.soundOff && silence.vibrationOff
+        ? texts.settingsTimerEndSilencedBoth
+        : silence.soundOff
+        ? texts.settingsTimerEndSilencedSound
+        : texts.settingsTimerEndSilencedVibration;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _Header(text: texts.settingsTimerEndHeader),
+        _Paragraph(
+          key: const Key('timerEndText'),
+          text: texts.settingsTimerEndText,
+        ),
+        RadioGroup<TimerEndChoice>(
+          groupValue: model.timerEnd,
+          onChanged: (choice) {
+            if (choice != null) unawaited(model.chooseTimerEnd(choice));
+          },
+          child: _Choices(
+            label: texts.settingsTimerEndHeader,
+            child: Column(
+              children: [
+                for (final choice in TimerEndChoice.values)
+                  RadioListTile<TimerEndChoice>(
+                    key: ValueKey('timerEnd:${choice.name}'),
+                    value: choice,
+                    title: Text(switch (choice) {
+                      TimerEndChoice.soundAndVibration =>
+                        texts.settingsTimerEndBoth,
+                      TimerEndChoice.soundOnly =>
+                        texts.settingsTimerEndSoundOnly,
+                      TimerEndChoice.vibrationOnly =>
+                        texts.settingsTimerEndVibrationOnly,
+                    }),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        if (silenced != null)
+          NoticeBox(
+            key: const Key('timerEndSilenced'),
+            text: silenced,
+            margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+          ),
+        if (model.timerEndNotKept)
+          NoticeBox(
+            key: const Key('timerEndNotKept'),
+            text: texts.settingsNotKept,
+            margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+          ),
+      ],
+    );
+  }
+}
+
+/// The delay of the offer to redo the positive check (decision D117 (b);
+/// REQUIREMENTS.md, line 169; Arnaud's answer to R18: "a) Yes (up to 24h).
+/// b) Yes (it's his/her responsibility)"): the heading, the paragraph, and
+/// one list: the default (the delay of the general rule GR3 as it applies
+/// now, named with its number when it can be read), each whole hour from
+/// `redoOfferSmallestHours` to `redoOfferLargestHours` (the smallest delay
+/// and the whole hours are a choice of the main session, the largest is
+/// his), and off. A run in progress uses the setting as it is when it is
+/// opened again.
+class _RedoOfferSection extends StatelessWidget {
+  const _RedoOfferSection();
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppLocalizations.of(context);
+    final model = context.watch<PhoneSettingsViewModel>();
+    final byDefault = model.defaultDelay;
+    final mark = phoneDecimalMark(context);
+    String label(RedoOfferSetting setting) => switch (setting) {
+      RedoOfferNotSet() =>
+        byDefault == null
+            ? texts.settingsRedoDefaultNotKnown
+            : texts.settingsRedoDefault(
+                RedoOfferBox.delayWords(texts, byDefault, mark),
+              ),
+      RedoOfferAfterHours(:final hours) => texts.redoHours('$hours'),
+      RedoOfferOff() => texts.settingsRedoOff,
+    };
+    final settings = <RedoOfferSetting>[
+      const RedoOfferNotSet(),
+      ...RedoOfferAfterHours.all,
+      const RedoOfferOff(),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _Header(text: texts.settingsRedoHeader),
+        _Paragraph(
+          key: const Key('redoSettingText'),
+          text: texts.settingsRedoText,
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: Semantics(
+            container: true,
+            child: InputDecorator(
+              decoration: InputDecoration(
+                labelText: texts.settingsRedoLabel,
+                border: const OutlineInputBorder(),
+              ),
+              child: DropdownButtonHideUnderline(
+                child: DropdownButton<RedoOfferSetting>(
+                  key: const Key('redoSetting'),
+                  isExpanded: true,
+                  // Each entry as high as its words: at the largest text
+                  // size a fixed height would cut them.
+                  itemHeight: null,
+                  value: model.redoOffer,
+                  items: [
+                    for (final setting in settings)
+                      DropdownMenuItem<RedoOfferSetting>(
+                        key: ValueKey('redoSetting:${setting.storageWord}'),
+                        value: setting,
+                        child: Text(label(setting)),
+                      ),
+                  ],
+                  onChanged: (setting) {
+                    if (setting != null) {
+                      unawaited(model.chooseRedoOffer(setting));
+                    }
+                  },
+                ),
+              ),
+            ),
+          ),
+        ),
+        if (model.redoOfferNotKept)
+          NoticeBox(
+            key: const Key('redoSettingNotKept'),
+            text: texts.settingsRedoNotKept,
+            margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+          ),
+      ],
     );
   }
 }

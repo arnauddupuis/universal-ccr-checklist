@@ -35,7 +35,8 @@ import '../../rules/completion.dart';
 import '../../rules/judge_run.dart' show judgeRun;
 import '../../rules/judgement.dart';
 import '../../rules/limits.dart' show hardwareApplies, hardwareQuestion;
-import '../../rules/redo_offer.dart' show positiveCheckRowsOf;
+import '../../rules/redo_offer.dart'
+    show PositiveCheckRow, positiveCheckRowsOf, withDiversDelay;
 import '../../rules/run_input.dart';
 import '../../rules/timer_model.dart' show NoTimer, TimerRecord, rowTimerOf;
 import '../../rules/worksheet_table.dart';
@@ -44,6 +45,7 @@ import '../format/format_model.dart';
 import '../format/model_decoder.dart' show decodeModelFileText;
 import '../seeding/frozen_copies.dart';
 import '../seeding/shipped_content.dart';
+import '../settings/redo_offer_setting.dart';
 import 'catalogue_repository.dart' show showsDraftNoticeOf;
 import 'run_closer.dart';
 import 'run_starter.dart';
@@ -94,12 +96,24 @@ class DatabaseRunsRepository implements RunsRepository {
   /// The runs of [database], started with the shipped [content] of this
   /// start. [judge] is `judgeRun` (a test gives one that throws), and
   /// [decode] is `decodeFrozenRun` (a test counts its calls).
+  /// [redoOfferSetting] reads the delay of the offer to redo the positive
+  /// check that the diver set (`SettingsRepository.redoOfferSetting`, which
+  /// never throws; decision D117 (b)); by default nothing is set.
   DatabaseRunsRepository({
     required this._database,
     required this._content,
     this.judge = judgeRun,
     this.decode = decodeFrozenRun,
-  });
+    Future<RedoOfferSetting> Function()? redoOfferSetting,
+  }) : _redoOfferSetting = redoOfferSetting ?? _nothingSet;
+
+  static Future<RedoOfferSetting> _nothingSet() async =>
+      const RedoOfferNotSet();
+
+  /// Reads the delay of the offer to redo the positive check that the diver
+  /// set, at each read of a run in progress: a run uses the setting as it is
+  /// when it is opened again (decision D117 (b)).
+  final Future<RedoOfferSetting> Function() _redoOfferSetting;
 
   /// Where the runs are.
   final db.LocalDatabase _database;
@@ -222,6 +236,7 @@ class DatabaseRunsRepository implements RunsRepository {
       return RunUnreadable(head);
     }
     final settings = await _database.diverSettings();
+    final redoOffer = await _redoOfferSetting();
     final view = _ViewBuilder(
       head: head,
       row: row,
@@ -237,6 +252,7 @@ class DatabaseRunsRepository implements RunsRepository {
       notJudged: judgement.notJudged,
       completion: completion,
       allCells: snapshot.atClosing.cells,
+      redoOffer: redoOffer,
     ).build();
     return RunOpened(view);
   }
@@ -1121,7 +1137,36 @@ final class _ViewBuilder {
     required this.notJudged,
     required this.completion,
     this.allCells = const [],
+    this.redoOffer = const RedoOfferNotSet(),
   });
+
+  /// The delay of the offer to redo the positive check that the diver set
+  /// (decision D117 (b)); nothing set for a record.
+  final RedoOfferSetting redoOffer;
+
+  /// The rows of the positive check that apply to the unit, with the delay
+  /// of the offer to redo it: the diver's when set AND the general rule GR3
+  /// of the run's own frozen cell types is usable (`withDiversDelay`; with a
+  /// GR3 that is absent, undecided or of another form the rows stay as GR3
+  /// makes them, so no offer), else the delay of that GR3 (decision
+  /// D86 (b)); none when the diver turned the offer off (Arnaud's answer to
+  /// R18 (b): the offer never appears).
+  List<PositiveCheckRow> _positiveChecks() {
+    final rows = positiveCheckRowsOf(
+      frozen.list,
+      row.unitHardwareOptions,
+      frozen.cellTypes,
+    );
+    return switch (redoOffer) {
+      RedoOfferNotSet() => rows,
+      RedoOfferOff() => const [],
+      RedoOfferAfterHours(:final hours) => withDiversDelay(
+        rows,
+        hours,
+        frozen.cellTypes,
+      ),
+    };
+  }
 
   final RunHead head;
   final db.RunRow row;
@@ -1230,13 +1275,8 @@ final class _ViewBuilder {
           ? completion?.skippedAtCompletion ?? const []
           : const [],
       // The rows of the positive check that apply to the unit, with the
-      // delay of the offer to redo it from the run's own frozen cell types
-      // (decision D86 (b)).
-      positiveChecks: positiveCheckRowsOf(
-        frozen.list,
-        row.unitHardwareOptions,
-        frozen.cellTypes,
-      ),
+      // delay of the offer to redo it (decisions D86 (b), D117 (b)).
+      positiveChecks: _positiveChecks(),
     );
   }
 

@@ -12,11 +12,12 @@ library;
 /// written out by hand, not taken from the name of the enum value, so that
 /// renaming a value in the code never loses what a diver already chose.
 ///
-/// The settings of later milestones that belong to the phone, such as what
-/// the end of a timer does, the delay of the offer to redo the positive
-/// check or forcing full brightness, come here as keys of their own when
-/// their milestone designs them (decisions D41 (e) and D43 (f)); none is
-/// reserved before, because a storage name, once shipped, can never change.
+/// The settings of later milestones that belong to the phone come here as
+/// keys of their own when their milestone designs them (decisions D41 (e)
+/// and D43 (f)): what the end of a timer does ([timerEnd]) and the delay of
+/// the offer to redo the positive check ([redoOfferDelay]) since decision
+/// D117 (b); forcing full brightness is not reserved, because a storage
+/// name, once shipped, can never change.
 enum SettingKey {
   /// No longer read. The first code of the disclaimer kept here, as a
   /// boolean, whether the diver ticked "Do not show anymore". That choice
@@ -54,7 +55,20 @@ enum SettingKey {
   /// `"<runId>:<rowKey>"`: the run screen reopens there (REQUIREMENTS.md:
   /// "it reopens where it was left"; map of M5, C.2, item 9). Absent when
   /// no run was changed.
-  runLastChangedRow('run.lastChangedRow');
+  runLastChangedRow('run.lastChangedRow'),
+
+  /// What the phone does at the end of a timer, a text: the storage name of
+  /// a `TimerEndChoice` (`lib/data/settings/timer_end_choice.dart`). Absent
+  /// for the sound and the vibration, the default (REQUIREMENTS.md, line 92;
+  /// Arnaud's answer to R17; decision D117 (b)).
+  timerEnd('timer.end'),
+
+  /// The delay of the offer to redo the positive check, a text: the storage
+  /// word of a `RedoOfferSetting` (`lib/data/settings/
+  /// redo_offer_setting.dart`), "off" or a whole number of hours. Absent
+  /// when the diver set nothing: the run's own cell types file gives the
+  /// delay (Arnaud's answer to R18; decision D117 (b)).
+  redoOfferDelay('run.redoOfferDelay');
 
   const SettingKey(this.storageName);
 

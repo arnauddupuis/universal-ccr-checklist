@@ -148,7 +148,12 @@ enum NotificationUsage {
 /// keeps its name and its [importance] from then on: the importance is given
 /// explicitly by the caller (decision D41 (j)), and cannot be changed by the
 /// application once the channel exists on a phone. The same holds for its
-/// sound, its vibration and its [usage].
+/// sound, its vibration and its [usage] ("tied to the specified channel and
+/// cannot be changed after the channel has been created for the first
+/// time": `playSound` and `enableVibration` of AndroidNotificationDetails,
+/// flutter_local_notifications 23.0.4, notification_details.dart lines 204
+/// to 225): a channel that should sound or vibrate otherwise is ANOTHER
+/// channel, with an id of its own (decision D117 (b), R17).
 @immutable
 final class NotificationChannel {
   /// A channel; [id] is never shown, [name] and [description] are.
@@ -158,10 +163,34 @@ final class NotificationChannel {
     required this.description,
     required this.importance,
     this.usage = NotificationUsage.notification,
+    this.sound = true,
+    this.vibration = true,
+    this.groupId,
   });
 
   /// What its sound is for.
   final NotificationUsage usage;
+
+  /// Whether the application asks the channel of [usage]
+  /// [NotificationUsage.alarm] for a sound (`playSound`; true for every
+  /// channel before decision D117). A channel of the usage
+  /// [NotificationUsage.notification] takes the sound that Android gives it
+  /// by default, whatever this says.
+  final bool sound;
+
+  /// Whether the application asks the channel of [usage]
+  /// [NotificationUsage.alarm] for a vibration (`enableVibration`; true for
+  /// every channel before decision D117). A channel of the usage
+  /// [NotificationUsage.notification] takes the vibration that Android gives
+  /// it by default, whatever this says.
+  final bool vibration;
+
+  /// The id of the group of the notifications of this channel
+  /// (`NotificationGroup`), when it is not [id]: the channels of one kind of
+  /// notification that differ only by their sound or their vibration share
+  /// the group of the first (the ends of the timers stay in one group:
+  /// decision D117 (b)). Null for the group of the channel itself.
+  final String? groupId;
 
   /// The identifier of the channel. Never change it once shipped: Android
   /// would keep the old channel and create a second one.
@@ -183,10 +212,78 @@ final class NotificationChannel {
       other.name == name &&
       other.description == description &&
       other.importance == importance &&
-      other.usage == usage;
+      other.usage == usage &&
+      other.sound == sound &&
+      other.vibration == vibration &&
+      other.groupId == groupId;
 
   @override
-  int get hashCode => Object.hash(id, name, description, importance, usage);
+  int get hashCode => Object.hash(
+    id,
+    name,
+    description,
+    importance,
+    usage,
+    sound,
+    vibration,
+    groupId,
+  );
+}
+
+/// What the settings of Android hold now for a channel of the application:
+/// what the diver may have changed there since the channel was created
+/// (`getNotificationChannels` of flutter_local_notifications 23.0.4,
+/// FlutterLocalNotificationsPlugin.java lines 2412 to 2480; "the user can
+/// always customize the channel's importance level", docs/step-7/
+/// k14-research.md, line 119).
+@immutable
+final class NotificationChannelState {
+  /// The state of a channel.
+  const NotificationChannelState({
+    required this.importance,
+    required this.sound,
+    required this.vibration,
+  });
+
+  /// Its importance now.
+  final NotificationImportance importance;
+
+  /// Whether Android holds a sound for it (`playSound` of the plugin: false
+  /// when the channel's sound is null).
+  final bool sound;
+
+  /// Whether it vibrates (`enableVibration` of the plugin, Android's
+  /// `NotificationChannel.shouldVibrate()`).
+  final bool vibration;
+
+  @override
+  bool operator ==(Object other) =>
+      other is NotificationChannelState &&
+      other.importance == importance &&
+      other.sound == sound &&
+      other.vibration == vibration;
+
+  @override
+  int get hashCode => Object.hash(importance, sound, vibration);
+
+  @override
+  String toString() =>
+      'NotificationChannelState(${importance.name}, sound: $sound, '
+      'vibration: $vibration)';
+}
+
+/// The notifications of a phone that tells the state of its channels:
+/// `PluginNotifications` and `FakeNotifications` are one; a caller asks it
+/// when the notifications it was given are one (a double of the tests that
+/// is not one is asked nothing). Beside [Notifications], whose members do
+/// not change.
+abstract interface class NotificationChannelStates {
+  /// The state of the channel [channelId] in the settings of the phone now,
+  /// or null when the phone has no such channel (Android creates a channel
+  /// when the first notification of it is posted: `createNotification` of
+  /// FlutterLocalNotificationsPlugin.java 23.0.4, lines 276 to 282) or does
+  /// not tell. A failure of the phone is thrown.
+  Future<NotificationChannelState?> channelState(String channelId);
 }
 
 /// What a notification says and what a touch on it opens.
