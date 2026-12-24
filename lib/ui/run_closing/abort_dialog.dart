@@ -58,7 +58,9 @@ Future<void> showAbortDialog(
 ///
 /// On TX18, in order: [beforeClosing] when given (the timers stopped after
 /// the second confirmation, decision D61 (h)); when it stopped a timer that
-/// ran, the alerts of the timers taken off at once (a timer stopped never
+/// ran (decided from a read of the run before it and one once it returned,
+/// so that a timer started but still in the queue of writes of the screen
+/// counts), the alerts of the timers taken off at once (a timer stopped never
 /// alerts); then the abort, with the reason when one is typed; once it is
 /// written, the alerts of the timers taken off (as after a cancel). A failed
 /// abort says "Could not be saved. Nothing changed." (TX607) only when
@@ -106,6 +108,30 @@ class AbortDialog extends StatefulWidget {
 /// Where a closing that ended sends the diver.
 enum _Then { unit, home }
 
+/// The timers of a run, as one read of it gives them.
+final class _Timers {
+  /// A run read: the record of the timer of each step that has one.
+  _Timers.of(RunView view)
+    : failed = false,
+      running = runningTimerRows(view).isNotEmpty,
+      records = {for (final t in view.stepTimers) t.stepKey: t.record};
+
+  /// A run read as unreadable or gone: no timer is known.
+  const _Timers.notOpened() : failed = false, running = false, records = null;
+
+  /// A read that failed.
+  const _Timers.failed() : failed = true, running = false, records = null;
+
+  /// Whether the read failed.
+  final bool failed;
+
+  /// Whether a timer runs (started, with no time held).
+  final bool running;
+
+  /// The record of each timer, by step; null when the run was not read.
+  final Map<String, TimerRecord>? records;
+}
+
 class _AbortDialogState extends State<AbortDialog> {
   final TextEditingController _reason = TextEditingController();
   late final RunsSource _runs = closingRunsOf(context);
@@ -147,11 +173,12 @@ class _AbortDialogState extends State<AbortDialog> {
     // Whether the alerts were taken off at this touch.
     var alertsOff = false;
     if (before != null) {
-      // Whether a timer runs, read before [before] stops it: when the abort
-      // then fails, the dialog says that the timers were stopped (the review
-      // of the texts wave, domain:outcome, item 1). A read that fails counts
-      // as one that runs: the words said then hold also when none ran.
-      final stops = await _timersRun();
+      // The timers of the run, read before [before]: what the closing may
+      // stop is then known only once [before] has returned, as a timer
+      // started but still in the queue of writes of the screen is not in
+      // this read ([before] waits for that queue first, then stops it: the
+      // review of the corrections of the texts wave, M1).
+      final earlier = await _timers();
       try {
         await before();
       } on RunTimersNotSaved {
@@ -167,7 +194,11 @@ class _AbortDialogState extends State<AbortDialog> {
         _fail(_notSaved(texts));
         return;
       }
-      if (stops) {
+      // Whether [before] stopped a timer, decided from the read before it
+      // and a read after it, once the queue has drained and the timers are
+      // stopped: when the abort then fails, the dialog says that the timers
+      // were stopped (the review of the texts wave, domain:outcome, item 1).
+      if (_stopped(earlier, await _timers())) {
         // The timers are stopped and saved: their alerts go now, so that a
         // timer stopped never alerts (as `CompleteButton` does), also when
         // the abort then fails.
@@ -226,26 +257,49 @@ class _AbortDialogState extends State<AbortDialog> {
     });
   }
 
-  /// Whether a timer of the run runs now (`runningTimerRows`: started, with
-  /// no time held), so that `beforeClosing` will stop it. True when the run
-  /// could not be read (logged): the dialog then never says "Nothing
-  /// changed" after a failed abort. False for a run that is unreadable or
-  /// gone, whose timers `beforeClosing` does not touch.
-  Future<bool> _timersRun() async {
+  /// The timers of the run as it reads now; [_Timers.failed] when it could
+  /// not be read (logged).
+  Future<_Timers> _timers() async {
     try {
       return switch (await (await _runs()).run(widget.runId)) {
-        RunOpened(:final view) => runningTimerRows(view).isNotEmpty,
-        RunUnreadable() || RunGone() => false,
+        RunOpened(:final view) => _Timers.of(view),
+        RunUnreadable() || RunGone() => const _Timers.notOpened(),
       };
     } on Object catch (error, stackTrace) {
       _log.log(
         LogLevel.error,
-        'A checklist could not be read before its abort',
+        'A checklist could not be read at its abort',
         error: error,
         stackTrace: stackTrace,
       );
-      return true;
+      return const _Timers.failed();
     }
+  }
+
+  /// Whether `beforeClosing` stopped a timer, from the timers read before it
+  /// ([earlier]) and once it returned ([later]):
+  ///
+  /// - a timer that ran in [earlier] (`runningTimerRows`: started, with no
+  ///   time held) counts: `beforeClosing` stops every timer that runs;
+  /// - a timer whose record holds a time held in [later] and differs from
+  ///   its record in [earlier] counts: it ran when the queue of writes of the
+  ///   screen had drained, a start not yet saved at [earlier] included, and
+  ///   it is now stopped;
+  /// - a read that failed counts, and so does a run read in [earlier] that
+  ///   [later] no longer reads: what was stopped is then not known, and the
+  ///   safe side is to take the alerts off and never to say "Nothing
+  ///   changed" (a timer stopped never alerts; `beforeClosing` returned, so
+  ///   no timer of a run it read in progress still runs);
+  /// - otherwise nothing was stopped, also for a run that is unreadable or
+  ///   gone at both reads, whose timers `beforeClosing` does not touch.
+  static bool _stopped(_Timers earlier, _Timers later) {
+    if (earlier.failed || later.failed || earlier.running) return true;
+    final now = later.records;
+    if (now == null) return earlier.records != null;
+    final was = earlier.records ?? const <String, TimerRecord>{};
+    return now.entries.any(
+      (timer) => timer.value.held != null && was[timer.key] != timer.value,
+    );
   }
 
   /// What a failed abort says: that nothing changed, or, once this dialog

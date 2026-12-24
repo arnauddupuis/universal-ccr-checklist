@@ -268,24 +268,30 @@ void main() {
       testWidgets('a timer ran: stopped, its alerts taken off at once; the '
           'abort fails: TX686 in place of TX607, also at a second failure; '
           'then written once', (tester) async {
-        final runs = fakeRunsWith(
-          sidewinderShapedView(
-            r35Timer: Shipped.read().timedView(
-              'sidewinder.R35',
-              // TEST FIXTURE, INVENTED: started five seconds ago.
-              TimerRecord(
-                startedAt: DateTime.now().toUtc().subtract(
-                  const Duration(seconds: 5),
-                ),
-                held: null,
-              ),
-            ),
+        // TEST FIXTURE, INVENTED: started five seconds ago.
+        final startedAt = DateTime.now().toUtc().subtract(
+          const Duration(seconds: 5),
+        );
+        RunView withR35(Duration? held) => sidewinderShapedView(
+          r35Timer: Shipped.read().timedView(
+            'sidewinder.R35',
+            TimerRecord(startedAt: startedAt, held: held),
           ),
         );
+        final runs = fakeRunsWith(withR35(null));
         runs.failures[FakeRunWrite.abort] = StateError('INVENTED failure');
         final alerts = await startClosing(tester, runs);
         final order = <String>[];
-        await _pumpMenu(tester, () async => order.add('beforeClosing'));
+        // As the run screen does, beforeClosing stops the timer: the run
+        // then reads with its time held (TEST FIXTURE, INVENTED: the five
+        // seconds), so a later touch reads no timer that runs (the review
+        // of the corrections of the texts wave, S1).
+        await _pumpMenu(tester, () async {
+          order.add('beforeClosing');
+          runs.runs[fixtureRunId] = RunOpened(
+            withR35(const Duration(seconds: 5)),
+          );
+        });
         await touchMenu(tester, _menuAbort);
         await touch(tester, _abortConfirm);
         expect(order, ['beforeClosing']);
@@ -293,9 +299,12 @@ void main() {
         expect(alerts.calls, ['cancelAll']);
         expect(find.text(en.closingNotSavedTimersStopped), findsOneWidget);
         expect(find.text(en.closingNotSaved), findsNothing);
-        // A second touch that fails says it again.
+        // A second touch that fails says it again, although it stopped
+        // nothing (and took no alert off).
         await touch(tester, _abortConfirm);
+        expect(order, ['beforeClosing', 'beforeClosing']);
         expect(closings(runs), hasLength(2));
+        expect(alerts.calls, ['cancelAll']);
         expect(find.text(en.closingNotSavedTimersStopped), findsOneWidget);
         expect(find.text(en.closingNotSaved), findsNothing);
         // Written at the third touch.
@@ -303,6 +312,59 @@ void main() {
         await touch(tester, _abortConfirm);
         expect(closings(runs), hasLength(3));
         expect(find.byType(UnitScreen), findsOneWidget);
+      });
+
+      testWidgets('a timer started but not yet saved when the abort is '
+          'confirmed (the review of the corrections, M1): read as stopped '
+          'once beforeClosing returned; its alerts taken off before the '
+          'abort; TX686', (tester) async {
+        final runs = fakeRunsWith(sidewinderShapedView());
+        runs.failures[FakeRunWrite.abort] = StateError('INVENTED failure');
+        final alerts = await startClosing(tester, runs);
+        final order = <String>[];
+        // As the run screen does with a start still in its queue: the
+        // start lands, then the timer is stopped (TEST FIXTURE, INVENTED:
+        // started five seconds ago, two seconds held).
+        await _pumpMenu(tester, () async {
+          order.add('beforeClosing:${alerts.calls}');
+          runs.runs[fixtureRunId] = RunOpened(
+            sidewinderShapedView(
+              r35Timer: Shipped.read().timedView(
+                'sidewinder.R35',
+                TimerRecord(
+                  startedAt: DateTime.now().toUtc().subtract(
+                    const Duration(seconds: 5),
+                  ),
+                  held: const Duration(seconds: 2),
+                ),
+              ),
+            ),
+          );
+        });
+        await touchMenu(tester, _menuAbort);
+        await touch(tester, _abortConfirm);
+        expect(order, ['beforeClosing:[]']);
+        expect(closings(runs), ['abort(41, null)']);
+        expect(alerts.calls, ['cancelAll']);
+        expect(find.text(en.closingNotSavedTimersStopped), findsOneWidget);
+        expect(find.text(en.closingNotSaved), findsNothing);
+      });
+
+      testWidgets('the run cannot be read once beforeClosing returned: '
+          'counted as a timer stopped (TX686, the alerts taken off)', (
+        tester,
+      ) async {
+        final runs = fakeRunsWith(completableView());
+        runs.failures[FakeRunWrite.abort] = StateError('INVENTED failure');
+        final alerts = await startClosing(tester, runs);
+        await _pumpMenu(tester, () async {
+          runs.readFailure = StateError('INVENTED read failure');
+        });
+        await touchMenu(tester, _menuAbort);
+        await touch(tester, _abortConfirm);
+        expect(find.text(en.closingNotSavedTimersStopped), findsOneWidget);
+        expect(find.text(en.closingNotSaved), findsNothing);
+        expect(alerts.calls, ['cancelAll']);
       });
 
       testWidgets('the run cannot be read before the stop: counted as a '

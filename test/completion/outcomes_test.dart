@@ -49,6 +49,7 @@ import 'package:universal_ccr_checklist/data/repositories/runs_repository.dart';
 import 'package:universal_ccr_checklist/navigation/routes/run_routes.dart';
 import 'package:universal_ccr_checklist/ui/common/notice_box.dart';
 import 'package:universal_ccr_checklist/ui/home/home_screen.dart';
+import 'package:universal_ccr_checklist/ui/run/run_rows.dart' show RunRow;
 import 'package:universal_ccr_checklist/ui/run/run_screen.dart';
 import 'package:universal_ccr_checklist/ui/run/run_texts.dart'
     show judgementBox;
@@ -195,8 +196,23 @@ final class _Counting extends DatabaseRunsRepository {
   /// its step and its time held.
   final List<(String, Duration)> heldSaves = [];
 
+  /// While it is set, a save of a timer START (no time held) waits for it
+  /// before it reaches the database: a start still in the queue of writes
+  /// of the run screen (the review of the corrections of the texts wave,
+  /// M1, probe A).
+  Completer<void>? holdStarts;
+
+  /// How many saves of a timer start reached the repository.
+  int startsAsked = 0;
+
+  /// The calls of the alerts of the phone (set by the test), and what they
+  /// were when each abort was asked.
+  List<String>? alertCalls;
+  final List<List<String>> alertsAtAbort = [];
+
   @override
   Future<AbortOutcome> abort(int runId, {String? reason}) {
+    alertsAtAbort.add(List.of(alertCalls ?? const <String>[]));
     final failure = abortFailure;
     if (failure != null) return Future.error(failure);
     return super.abort(runId, reason: reason);
@@ -208,8 +224,11 @@ final class _Counting extends DatabaseRunsRepository {
     String stepKey, {
     required DateTime startedAt,
     required Duration? held,
-  }) {
+  }) async {
     if (held != null) heldSaves.add((stepKey, held));
+    if (held == null) startsAsked++;
+    final hold = holdStarts;
+    if (held == null && hold != null) await hold.future;
     return super.saveTimer(runId, stepKey, startedAt: startedAt, held: held);
   }
 
@@ -265,6 +284,67 @@ Future<void> _openMenu(WidgetTester tester, Key item) async {
 }
 
 bool _shown(Type type) => find.byType(type).evaluate().isNotEmpty;
+
+/// The list of the run screen.
+Finder get _list => find
+    .descendant(
+      of: find.byKey(const Key('runList')),
+      matching: find.byType(Scrollable),
+    )
+    .first;
+
+/// Touches "Start" of the timer of the row [key] on the run screen while
+/// [runs] holds the save of a timer start: once the save has reached the
+/// repository, it is still in the queue of writes of the screen. Returns
+/// the hold, which the test releases.
+Future<Completer<void>> _startInQueue(
+  WidgetTester tester,
+  _Counting runs,
+  String key,
+) async {
+  final hold = runs.holdStarts = Completer<void>();
+  final asked = runs.startsAsked;
+  final start = find.descendant(
+    of: find.byWidgetPredicate((w) => w is RunRow && w.row.key == key),
+    matching: find.byKey(const Key('timerStart')),
+  );
+  await tester.scrollUntilVisible(start, 200, scrollable: _list);
+  await _touch(tester, start, until: () => runs.startsAsked > asked);
+  expect(runs.startsAsked, asked + 1, reason: 'the start of $key is held');
+  return hold;
+}
+
+/// Confirms the abort from the menu of the bar while the start held by
+/// [hold] is still in the queue: the dialog reads the run and waits for the
+/// queue (nothing is aborted yet); then the start is released, and the
+/// closing runs until [until] holds.
+Future<void> _abortWithStartInQueue(
+  WidgetTester tester,
+  _Counting runs,
+  Completer<void> hold, {
+  required bool Function() until,
+}) async {
+  await _openMenu(tester, const Key('closingMenuAbort'));
+  await _touch(
+    tester,
+    find.byKey(const Key('closingMenuAbort')),
+    until: () => _shown(AbortDialog),
+  );
+  await _touch(tester, find.byKey(const Key('closingAbortConfirm')));
+  expect(runs.alertsAtAbort, isEmpty, reason: 'the queue holds the start');
+  expect(runs.heldSaves, isEmpty, reason: 'no timer stopped yet');
+  hold.complete();
+  runs.holdStarts = null;
+  await _settle(tester, until: until);
+}
+
+/// The alerts of the phone in [calls]: the alert of a timer was asked, and
+/// every alert was taken off after the last one asked.
+void _alertsOffAfterTheLastAsked(List<String> calls) {
+  final asked = calls.lastIndexWhere((c) => c.startsWith('scheduleEnd('));
+  expect(asked, isNot(-1), reason: 'the start asked its alert: $calls');
+  expect(calls.lastIndexOf('cancelAll'), greaterThan(asked), reason: '$calls');
+}
 
 /// A database seeded from the shipped files, the Metric setting chosen
 /// (the weight of R24 is a required value: decision D65 (f)), a Sidewinder
@@ -840,6 +920,104 @@ void main() {
     expect(aborted.rows.singleWhere((r) => r.key == r35).timed!.record, held);
     expect(runs.heldSaves, [(r35, held.held!)]);
     expect(alerts.calls.last, 'cancelAll');
+  });
+
+  // The review of the corrections of the texts wave, M1 (its probe A): a
+  // timer START still in the queue of writes of the screen when the abort is
+  // confirmed is stopped by the closing; it counts as a timer stopped.
+  group('a timer started but not yet saved at the abort', () {
+    testWidgets('FIELD-45, line 92: "$field45" The abort fails: TX686 (not '
+        'TX607), the alerts taken off before the abort was asked, the time '
+        'held saved once, the checklist still in progress', (tester) async {
+      final (fx, runs, id, alerts) = await _run(tester);
+      runs.alertCalls = alerts.calls;
+      runs.abortFailure = StateError('INVENTED failure');
+      final hold = await _startInQueue(tester, runs, r35);
+      await _abortWithStartInQueue(
+        tester,
+        runs,
+        hold,
+        until: () =>
+            find.text(en.closingNotSavedTimersStopped).evaluate().isNotEmpty,
+      );
+      expect(find.text(en.closingNotSavedTimersStopped), findsOneWidget);
+      expect(find.text(en.closingNotSaved), findsNothing);
+      expect(runs.alertsAtAbort, hasLength(1));
+      _alertsOffAfterTheLastAsked(runs.alertsAtAbort.single);
+      expect(runs.alertsAtAbort.single.last, 'cancelAll');
+      _alertsOffAfterTheLastAsked(alerts.calls);
+      final view = await _view(tester, fx, id);
+      expect(view.head.state, RunState.inProgress);
+      final record = view.rows.singleWhere((r) => r.key == r35).timed!.record;
+      expect(record.held, isNotNull, reason: 'the timer is stopped and saved');
+      expect(runs.heldSaves, [(r35, record.held!)]);
+    });
+
+    testWidgets('FIELD-45, line 92: "$field45" The abort is written: one '
+        'record, the time held saved once, no alert left', (tester) async {
+      final (fx, runs, id, alerts) = await _run(tester);
+      runs.alertCalls = alerts.calls;
+      final hold = await _startInQueue(tester, runs, r35);
+      await _abortWithStartInQueue(
+        tester,
+        runs,
+        hold,
+        until: () => _shown(UnitScreen),
+      );
+      expect(find.byType(UnitScreen), findsOneWidget);
+      expect(runs.alertsAtAbort, hasLength(1));
+      expect(runs.alertsAtAbort.single.last, 'cancelAll');
+      _alertsOffAfterTheLastAsked(alerts.calls);
+      final view = await _view(tester, fx, id);
+      expect(view.head.state, RunState.aborted);
+      final record = view.rows.singleWhere((r) => r.key == r35).timed!.record;
+      expect(record.held, isNotNull);
+      expect(runs.heldSaves, [(r35, record.held!)]);
+      final summaries = await _ask(tester, () => fx.runs.summaries(fx.unitId));
+      expect(summaries!.where((s) => s.head.runId == id), hasLength(1));
+    });
+
+    testWidgets('FIELD-45, line 92: "$field45" Two timers, one saved and one '
+        'still in the queue; the abort fails: TX686, each time held saved '
+        'once, the alerts taken off before the abort', (tester) async {
+      final (fx, runs, id, alerts) = await _run(
+        tester,
+        answer: (fx, id) async {
+          // INVENTED: the timer of R35 started five seconds ago.
+          await fx.runs.saveTimer(
+            id,
+            r35,
+            startedAt: DateTime.now().toUtc().subtract(
+              const Duration(seconds: 5),
+            ),
+            held: null,
+          );
+        },
+      );
+      runs.alertCalls = alerts.calls;
+      runs.abortFailure = StateError('INVENTED failure');
+      final hold = await _startInQueue(tester, runs, r37);
+      await _abortWithStartInQueue(
+        tester,
+        runs,
+        hold,
+        until: () =>
+            find.text(en.closingNotSavedTimersStopped).evaluate().isNotEmpty,
+      );
+      expect(find.text(en.closingNotSavedTimersStopped), findsOneWidget);
+      expect(find.text(en.closingNotSaved), findsNothing);
+      expect(runs.alertsAtAbort, hasLength(1));
+      expect(runs.alertsAtAbort.single.last, 'cancelAll');
+      _alertsOffAfterTheLastAsked(alerts.calls);
+      final view = await _view(tester, fx, id);
+      expect(view.head.state, RunState.inProgress);
+      Duration held(String key) =>
+          view.rows.singleWhere((r) => r.key == key).timed!.record.held!;
+      expect(
+        runs.heldSaves,
+        unorderedEquals([(r35, held(r35)), (r37, held(r37))]),
+      );
+    });
   });
 
   testWidgets('CHK-12 and CHK-34 from the final confirmation (TX7 opens the '
