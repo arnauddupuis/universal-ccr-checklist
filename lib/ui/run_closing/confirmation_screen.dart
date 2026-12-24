@@ -235,7 +235,12 @@ class _RunConfirmationScreenState extends State<RunConfirmationScreen>
       case WriteDone(value: CompletionNotJudged()):
         _after(() => _notJudged = true);
       case WriteDone(value: RunAlreadyClosed() || RunGone()):
-        // Closed or cancelled meanwhile: the next read says which.
+        // Closed or cancelled meanwhile: the next read says which. The run
+        // is no longer in progress: every alert of the timers goes, as the
+        // abort does in that case (the big button leaves the alert of a
+        // timer that reached its end until the run is closed: the review of
+        // round K21b, S2).
+        await cancelTimerAlerts(alerts, _log);
         _after(() {});
         unawaited(_model.reload());
       case WriteRefused() || WriteGone() || WriteFailed():

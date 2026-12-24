@@ -397,4 +397,72 @@ void main() {
       expect(c.pending, isEmpty);
     });
   });
+
+  group('$_field44 $_field45 A closing stops three timers and EVERY save '
+      'succeeds: beforeClosing takes off the alert of the timer stopped '
+      'BEFORE its end only; the alerts of the timers past their end stay '
+      'until the closing is written (the review of round K21b, S2)', () {
+    test('R35 stopped before its end; R37 past its end, its alert LATE '
+        '(still pending); R46 past its end, its alert rang (in the shade): '
+        'ONE cancel, for R35; R37 still rings once; R46 stays in the '
+        'shade', () async {
+      final c = await _Case.open();
+      final len35 = await c.timerOf(r35);
+      final len37 = await c.timerOf(r37);
+      final len46 = await c.timerOf(r46);
+      // INVENTED: R37 and R46 one second before their end when the join
+      // asks the alerts; R35 started one second before.
+      final start35 = _asked.subtract(const Duration(seconds: 1));
+      final start37 = _asked
+          .subtract(len37.length)
+          .add(const Duration(seconds: 1));
+      final start46 = _asked
+          .subtract(len46.length)
+          .add(const Duration(seconds: 1));
+      await c.start(r35, start35);
+      await c.start(r37, start37);
+      await c.start(r46, start46);
+      await c.settle();
+      final key35 = await c.keyOf(r35);
+      final key37 = await c.keyOf(r37);
+      final key46 = await c.keyOf(r46);
+      expect(c.pending, unorderedEquals([key35, key37, key46]));
+      // INVENTED: the phone rings R46 at its end; the alarm of R37 is late
+      // (the phone has not fired it yet).
+      final end46 = start46.add(len46.length);
+      final end37 = start37.add(len37.length);
+      expect(end37, end46, reason: 'both started their length before');
+      c.clock.at = exactMomentOf(end46);
+      c.phone.fireOne(StartedTimerAlerts.keyOf(await c.numberOf(r46))!);
+      expect(c.inShade, [key46]);
+      expect(c.pending, unorderedEquals([key35, key37]));
+      // INVENTED: the closing one second past both ends, before the screen
+      // wrote them.
+      c.clock.at = end46.add(const Duration(seconds: 1));
+      expect(c.clock.at.difference(start35), lessThan(len35.length));
+      c.recorded.calls.clear();
+      await c.join.beforeClosing();
+      expect(
+        (await c.recordOf(r35)).held,
+        allOf(isNotNull, lessThan(len35.length)),
+      );
+      expect((await c.recordOf(r37)).held, len37.length);
+      expect((await c.recordOf(r46)).held, len46.length);
+      // ONE cancel reaches the phone, for R35, stopped before its end.
+      expect(c.writes, ['cancel $key35']);
+      expect(c.inShade, [key46], reason: 'R46 stays in the shade');
+      expect(c.pending, [key37], reason: 'the late alert of R37 stays');
+      // The closing not written (an abort that fails, or the diver back
+      // from the final confirmation): the join of the screen runs again,
+      // and nothing more reaches the phone.
+      c.recorded.calls.clear();
+      await c.settle();
+      expect(c.writes, isEmpty);
+      // The late alert of R37 rings once; R35 never; R46 not again.
+      c.phone.fire();
+      c.phone.fire();
+      expect(c.inShade, unorderedEquals([key46, key37]));
+      expect(c.pending, isEmpty);
+    });
+  });
 }
