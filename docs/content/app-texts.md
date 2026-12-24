@@ -5197,7 +5197,7 @@
 - Text: "Timer alerts"
   - Origin: PROPOSED
   - Origin: REQ "The phone also alerts when the application is in the background or the phone is locked."
-- Shown: Notifications of Android: the name of the channel of the alerts of the end of a timer, in the notification settings of Android for the application, given in the language the application shows; the channel of the choice of the sound and the vibration, the default of the settings of the application
+- Shown: Notifications of Android: the name of the channel of the alerts of the end of a timer, in the notification settings of Android for the application, given when the channel is created, at the first alert on it, in the language the application shows then; a channel that already exists keeps the name it was created with (the plugin of the notifications creates a channel only when it does not exist; seen on a device: a French phone kept the English words, docs/step-7/trip-release-package-17.md, a36); the channel of the choice of the sound and the vibration, the default of the settings of the application
 - Arnaud:
 
 ### Text TX663
@@ -5393,7 +5393,7 @@
 - Key: closingNotSavedTimersStopped
 - Text: "Could not be saved: the checklist is not aborted. The timers that were running are stopped, and their time is saved."
   - Origin: PROPOSED
-- Shown: Closing: a line in neutral colours, in place, in the confirmation of an abort opened from the menu of the run screen, when the abort could not be saved after the timers that were running were stopped, their time saved and their alerts taken off (also when the checklist could not be read just before they were stopped); said again at each later touch of the same confirmation whose abort fails; back on the checklist, the diver finds those timers stopped with their time held; nothing is tried again by itself
+- Shown: Closing: a line in neutral colours, in place, in the confirmation of an abort opened from the menu of the run screen, when the abort could not be saved after the timers that were running were stopped, their time saved and their alerts taken off (also when the checklist could not be read just before they were stopped, or could not be read or was no longer found just after: what was stopped is then not known, and the alerts are taken off all the same); said again at each later touch of the same confirmation whose abort fails; back on the checklist, the diver finds those timers stopped with their time held; nothing is tried again by itself
 - Arnaud:
 
 ## Questions for Arnaud

@@ -926,7 +926,9 @@ class _TimerEndSectionState extends State<_TimerEndSection> {
           text: texts.settingsTimerEndText,
         ),
         RadioGroup<TimerEndChoice>(
-          groupValue: model.timerEnd,
+          // None shown as chosen while no one choice applies to every alert
+          // (round K20; the review of round K19, S4).
+          groupValue: model.timerEndNotKnown ? null : model.timerEnd,
           onChanged: (choice) {
             if (choice != null) unawaited(model.chooseTimerEnd(choice));
           },

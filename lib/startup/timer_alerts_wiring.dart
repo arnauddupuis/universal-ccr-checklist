@@ -25,8 +25,8 @@ import '../navigation/route_arguments.dart';
 import '../platform/notifications/notification_groups.dart'
     show NotificationGroup;
 import '../platform/notifications/notifications.dart';
+import '../ui/common/stale_timer_alerts.dart';
 import '../ui/common/timer_alerts.dart';
-import '../ui/run/run_join.dart' show StaleTimerAlerts;
 
 /// The alerts of the end of a timer, wired into the application by the
 /// start-up (decisions D61 (h), D62 (e), D63 (f)): the implementation of the
@@ -96,6 +96,14 @@ import '../ui/run/run_join.dart' show StaleTimerAlerts;
 ///   no known run (`timer/`), never a cell reminder nor any other key. The
 ///   summary of its group follows the cancel of the child, as at every
 ///   cancel (`Notifications.cancel`).
+/// - **What no run in progress may ring for is cancelled at the start**
+///   (round K20; the review of K18, S6). [cancelAlertsOfClosedRuns], ONE pass
+///   started by [followTheForeground] once the data is open, cancels the
+///   timer alerts that the phone lists pending and whose run is not the run
+///   in progress (a run closed whose process was killed before its cancel
+///   of every alert reached the phone), and those of no known run
+///   (`timer/`) only while no run is in progress; with the same "never" as
+///   the join.
 /// - **The touches.** A notification of a timer opens `timer/<run>`, the run
 ///   in progress when it was scheduled ([opensPrefix]); the touches that the
 ///   dispatcher of the start-up routes here are given on [runsTouched] as the
@@ -136,12 +144,19 @@ import '../ui/run/run_join.dart' show StaleTimerAlerts;
 ///   differs by its moment or its words is set as before. When the read
 ///   answers, every alert this process holds on the channel of another
 ///   choice is set again on the channel in force by the rule of a change
-///   below, and nothing reaches the phone when none is; a choice the screen
-///   gave before it answered wins over it. When the read FAILS or times out
+///   below, and nothing reaches the phone when none is; when one is, the
+///   rule of a change also sets again every other alert held whose content
+///   differs from the one it would ask now (for example the same channel
+///   named in another language), with no cancel (the review of round 1c,
+///   S4); a choice the screen gave before it answered wins over it. When
+///   the read FAILS or times out
 ///   (round K19; the review of round 1c of the answers of 2026-12-23, S1),
 ///   nothing is moved: such an alert stays on the channel it was kept on,
 ///   and the join leaves it so for the whole process, as while the choice
-///   is not known, until the screen gives a choice; a new alert goes on
+///   is not known, until the screen gives a choice, also through a request
+///   to the diver, the settings of the exact alarms or a read that finds a
+///   permission refused, after which the join sets it again on THAT channel
+///   (round K20; the review of round K19, S2); a new alert goes on
 ///   `timer-end`. When the
 ///   diver changes the choice
 ///   ([followTimerEndChoice]), the field changes at once, and every alert
@@ -401,10 +416,13 @@ final class StartedTimerAlerts
 
   /// The keys that a request of THIS process ([scheduleEnd]) asked for and
   /// that no cancel of this process has taken since ([cancel], [cancelAll],
-  /// [cancelStale]): never cancelled by [cancelStale], so that a timer
+  /// [cancelStale], [cancelAlertsOfClosedRuns]): never cancelled by
+  /// [cancelStale] nor by [cancelAlertsOfClosedRuns], so that a timer
   /// started while a join runs on a view read before the start keeps its
-  /// alert. A new process starts with none: an alert that its start set
-  /// again ([_begin]) was asked by the process before.
+  /// alert. A request whose cancel of the key threw (nothing of it reached
+  /// the phone) gives back what this held before it (round K20). A new
+  /// process starts with none: an alert that its start set again ([_begin])
+  /// was asked by the process before.
   final Set<NotificationKey> _askedHere = {};
 
   /// What THIS process scheduled under each key, and its moment
@@ -420,6 +438,17 @@ final class StartedTimerAlerts
   /// alone on the word of the pending list alone.
   final Map<NotificationKey, ({NotificationContent content, DateTime moment})>
   _held = {};
+
+  /// What the start of the notifications set again, as it was adopted
+  /// ([_begin]): the content, its channel included, and the moment. Kept
+  /// through the clears of [_held] (a request to the diver, the settings of
+  /// the exact alarms, a read of the phone that refuses a permission or
+  /// fails), so that the channel an alert was kept on is kept too while the
+  /// kept choice is not known or its one read failed ([_keptChannelsStay];
+  /// round K20; the review of round K19, S2). Forgotten when the key is
+  /// cancelled or shown, or set on another content.
+  final Map<NotificationKey, ({NotificationContent content, DateTime moment})>
+  _adoptedAt = {};
 
   /// Whether what the start of the notifications set again has been taken
   /// into [_held] ([_begin]).
@@ -449,6 +478,7 @@ final class StartedTimerAlerts
       if (!isTimerKey(key)) continue;
       _known.add(key);
       _held[key] = (content: s.content, moment: s.moment);
+      _adoptedAt[key] = (content: s.content, moment: s.moment);
     }
   }
 
@@ -609,12 +639,111 @@ final class StartedTimerAlerts
   }
 
   /// Reads what the phone permits now, and again each time the application
-  /// comes back to the front. The start-up calls it once, after the binding
-  /// of Flutter is initialised; a second call does nothing.
+  /// comes back to the front, and starts the ONE pass of the start that
+  /// cancels the alerts of the runs no longer in progress
+  /// ([cancelAlertsOfClosedRuns]; round K20). The start-up calls it once,
+  /// after the binding of Flutter is initialised; a second call does
+  /// nothing.
   void followTheForeground() {
     if (_lifecycle != null || _stopped) return;
     _lifecycle = AppLifecycleListener(onResume: () => unawaited(refresh()));
     unawaited(refresh());
+    unawaited(cancelAlertsOfClosedRuns());
+  }
+
+  /// The pass of the start (round K20; the review of K18, S6): a run closed
+  /// (completed, aborted or cancelled) whose process was killed after the
+  /// closing was written and before its `cancelAll` reached the phone left
+  /// the alert of a timer pending, and its alarm rang later for a checklist
+  /// that was no longer in progress (the join cancels only the alerts of
+  /// the run it shows, and only of a run in progress).
+  ///
+  /// It waits until the data is open (with no limit, as the lookup of a
+  /// touch, and OUTSIDE the queue of the calls, so that no call waits for
+  /// the opening), then, in the queue of the calls: starts the notifications
+  /// (the start sets again what it sets again: decision D111 (a)), reads the
+  /// run in progress (within [defaultRunLookupLimit]), the timer alerts in
+  /// the shade, then the pending ones, and cancels each PENDING timer alert
+  /// whose run is not the run in progress:
+  ///
+  /// - one that opens `timer/<run>` of another run than the run in progress
+  ///   (or of any run, when none is in progress);
+  /// - one that opens `timer/` (scheduled while the lookup of the run had
+  ///   failed: its run is not known) ONLY when no run is in progress: a
+  ///   timer alert is the alert of a timer of the run in progress
+  ///   (`TimerAlert.slot`: one run is in progress at a time), so with no run
+  ///   in progress no timer runs and no end is to come; while a run is in
+  ///   progress it may be that run's, and it is left (the join of its screen
+  ///   leaves it too).
+  ///
+  /// Never: an alert of the run in progress (adopted at the start or not, on
+  /// the channel it was kept on); a key that the phone shows in the shade
+  /// (the cancel would take it out and cut its sound: decision D108 (c));
+  /// a key that this process asked for and has not cancelled since; a cell
+  /// reminder, or any key that is not a timer alert; an alert whose payload
+  /// names nothing that this class writes. A lookup of the run that fails
+  /// or is slower than its limit cancels nothing (logged once, as a
+  /// warning). Never throws.
+  Future<void> cancelAlertsOfClosedRuns() async {
+    if (_stopped) return;
+    try {
+      await _dataOpened();
+    } catch (error, stackTrace) {
+      _log.log(
+        LogLevel.warning,
+        runLookupFailed,
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return;
+    }
+    await _serial(() async {
+      if (_stopped) return;
+      try {
+        await _begin();
+        final int? inProgress;
+        try {
+          inProgress = await _runInProgress().timeout(_runLookupLimit);
+        } catch (error, stackTrace) {
+          _log.log(
+            LogLevel.warning,
+            runLookupFailed,
+            error: error,
+            stackTrace: stackTrace,
+          );
+          return;
+        }
+        final inShade = {
+          for (final a in await _notifications.active())
+            if (isTimerKey(a.key)) a.key,
+        };
+        final closed = [
+          for (final p in await _notifications.pending())
+            if (isTimerKey(p.key) &&
+                !inShade.contains(p.key) &&
+                !_askedHere.contains(p.key) &&
+                _ofNoRunInProgress(p.opens, inProgress))
+              p.key,
+        ];
+        for (final key in closed) {
+          _held.remove(key);
+          _adoptedAt.remove(key);
+          await _notifications.cancel(key);
+          _known.remove(key);
+        }
+      } catch (error, stackTrace) {
+        _fail(cancelFailed, error, stackTrace);
+      }
+    });
+  }
+
+  /// Whether a timer alert that opens [opens] belongs to no run in progress,
+  /// [inProgress] being the run in progress (null: none). See
+  /// [cancelAlertsOfClosedRuns].
+  static bool _ofNoRunInProgress(String opens, int? inProgress) {
+    if (opens == opensPrefix) return inProgress == null;
+    final run = runOpenedBy(opens);
+    return run != null && run != inProgress;
   }
 
   /// Stops following the foreground and the touches, and waits for the call
@@ -761,7 +890,9 @@ final class StartedTimerAlerts
   ) => _serial(() async {
     final key = keyOf(alert.slot);
     if (key == null || _stopped) return TimerAlertScheduled.notScheduled;
-    _askedHere.add(key);
+    // Whether an earlier request of this process asked for the key, so that
+    // a cancel that throws below gives back what [_askedHere] held.
+    final askedBefore = !_askedHere.add(key);
     try {
       await _begin();
       _known.add(key);
@@ -804,9 +935,14 @@ final class StartedTimerAlerts
       // it stays so for the whole process, until the screen gives a choice
       // (round K19; the review of round 1c, S1).
       NotificationContent? content;
+      // What the lookup of the run in progress gave (null: it failed), once
+      // it was asked.
+      String? opens;
+      var looked = false;
       final held = _held.remove(key);
       if (held != null) {
-        final opens = await _opens();
+        opens = await _opens();
+        looked = true;
         // A lookup of the run that failed (slower than its limit): what
         // the alert opens is taken to be what the alert already pending
         // opens, so that the lookup alone never sets it again (the review
@@ -827,15 +963,49 @@ final class StartedTimerAlerts
       }
       // A second call for the same slot replaces the first, also when this
       // one schedules nothing.
-      await _notifications.cancel(key);
+      try {
+        await _notifications.cancel(key);
+      } catch (_) {
+        // Nothing of this request reached the phone: an entry still pending
+        // under the key is one this request did not set (an alert of a
+        // timer stopped whose cancel never reached the phone, from the
+        // process before). It is not protected from [cancelStale] on the
+        // word of this request (round K20; the review of K18, S6, probe
+        // P5b: the join left it pending).
+        if (!askedBefore) _askedHere.remove(key);
+        rethrow;
+      }
       final permitted = await _notifications.isPermitted();
       if (!permitted) {
         _reach.value = TimerAlertReach.notificationsRefused;
         return TimerAlertScheduled.notScheduled;
       }
-      content ??= _content(alert, key, await _opens() ?? opensPrefix, choice);
+      if (!looked) opens = await _opens();
+      content ??= _content(alert, key, opens ?? opensPrefix, choice);
+      // An alert that the start set again on the channel it was kept on,
+      // asked again for the same moment and words while the kept choice is
+      // not known (or its one read failed), but no longer left alone (what
+      // this process held of it was forgotten: a request to the diver, the
+      // settings of the exact alarms opened, a permission read refused or a
+      // failed read; or the phone no longer lists it): set again on THAT
+      // channel, not on the channel of the default (round K20; the review of
+      // round K19, S2: a diver who kept "vibration only" heard a sound).
+      if (keptStays) {
+        final adopted = _adoptedAt[key];
+        if (adopted != null &&
+            adopted.moment.isAtSameMomentAs(exactMomentOf(alert.endsAt)) &&
+            _ofAnotherChoice(
+              adopted.content,
+              _content(alert, key, opens ?? adopted.content.opens, choice),
+            )) {
+          content = adopted.content;
+        }
+      }
       switch (await _notifications.scheduleExact(content, alert.endsAt)) {
         case ExactScheduleOutcome.scheduled:
+          // Set on another content than the one adopted: the channel it was
+          // kept on no longer holds for it.
+          if (_adoptedAt[key]?.content != content) _adoptedAt.remove(key);
           _held[key] = (content: content, moment: exactMomentOf(alert.endsAt));
           _reach.value = TimerAlertReach.alertsWhenLocked;
           return TimerAlertScheduled.exact;
@@ -860,6 +1030,7 @@ final class StartedTimerAlerts
       _known.add(key);
       // Shown at once, it is no longer pending (Notifications.show).
       _held.remove(key);
+      _adoptedAt.remove(key);
       // The channel of the choice in force now: a field, no read.
       final choice = _choiceNow;
       final content = _content(
@@ -890,6 +1061,7 @@ final class StartedTimerAlerts
       return;
     } finally {
       _held.remove(key);
+      _adoptedAt.remove(key);
       _askedHere.remove(key);
     }
     try {
@@ -909,6 +1081,7 @@ final class StartedTimerAlerts
       return;
     } finally {
       _held.clear();
+      _adoptedAt.clear();
       _askedHere.clear();
     }
     try {
@@ -949,6 +1122,7 @@ final class StartedTimerAlerts
           ];
           for (final key in stale) {
             _held.remove(key);
+            _adoptedAt.remove(key);
             await _notifications.cancel(key);
             _known.remove(key);
           }
@@ -998,6 +1172,9 @@ final class StartedTimerAlerts
 
   @override
   TimerEndChoice? get timerEndGivenHere => _chosen;
+
+  @override
+  bool get timerEndReadFailed => _choiceReadFailed && _chosen == null;
 
   @override
   Future<void> followTimerEndChoice(TimerEndChoice choice) {

@@ -142,6 +142,19 @@ void _inView(WidgetTester tester, String key, String text) {
   );
 }
 
+/// Says that [button] is drawn whole inside the visible part of the list:
+/// the diver still sees what he touched (the review of the round K19
+/// continued, L3).
+void _buttonInView(WidgetTester tester, Finder button) {
+  final view = tester.getRect(_list);
+  final rect = tester.getRect(button);
+  expect(
+    rect.top >= view.top - 0.5 && rect.bottom <= view.bottom + 0.5,
+    isTrue,
+    reason: 'the button $rect is not inside the visible list $view',
+  );
+}
+
 /// Says that the box under [key] holds [text] and is drawn whole BELOW the
 /// visible part of the list: the diver would not see it.
 void _hidden(WidgetTester tester, String key, String text) {
@@ -230,6 +243,20 @@ final List<_RepeatCase> _repeatCases = [
     outcome: 'deleteCellOutcome',
     text: _en.refusalValuesPointToCellDelete,
     roomAt: <(Size, double), _Room>{},
+  ),
+  // The review of the round K19 continued, L2: "Put the cell back" refused
+  // a second time.
+  (
+    name: 'the screen of a cell, "Put the cell back" confirmed',
+    units: () => fixtureCellUnits(cells: [fixtureRemovedCellDetail()])
+      ..writeFailure = const DiverRefusedException(DiverRefusal.runInProgress),
+    open: (c) => UnitsRoutes.openCell(c, 77),
+    before: null,
+    button: 'putBackCell',
+    confirm: 'confirmPutBack',
+    outcome: 'putBackOutcome',
+    text: _en.refusalRunInProgress,
+    roomAt: {(const Size(412, 915), 1.0): _Room.whole},
   ),
   (
     name: 'the removal of a cell',
@@ -341,8 +368,6 @@ void main() {
               await _write(tester, c, button);
               await tester.pumpAndSettle();
               _inView(tester, c.outcome, c.text);
-              // The button back at the very bottom of the visible part:
-              // the box of the first refusal, under it, is hidden.
               // The button back as low in the visible part as the list
               // lets it go: the box of the first refusal, under it, is
               // hidden, or cut, or (a list shorter than the view) whole.
@@ -402,9 +427,121 @@ void main() {
               }
               await tester.pumpAndSettle();
               _inView(tester, c.outcome, c.text);
+              _buttonInView(tester, button);
               semantics.dispose();
             });
           }
+
+          // The review of the round K19 continued, L1: a rebuild that is not
+          // the end of a write (the data changed under the screen, and the
+          // screen read it again) does not bring the box into view again.
+          testWidgets('${c.name}: refused, then the box scrolled out of the '
+              'way and the data changed under the screen (read again): the '
+              'list does not move (the review of the round K19 continued, '
+              'L1)', (tester) async {
+            _phoneAt(tester, size, scale);
+            final units = c.units();
+            await _open(tester, units, c.open);
+            await c.before?.call(tester);
+            final button = find.byKey(Key(c.button));
+            await scrollTo(tester, button);
+            await _write(tester, c, button);
+            await tester.pumpAndSettle();
+            _inView(tester, c.outcome, c.text);
+            await _buttonAtTheBottom(tester, button);
+            final position = tester.state<ScrollableState>(_list).position;
+            final before = position.pixels;
+            for (var i = 0; i < 2; i++) {
+              units.emit(
+                DataChange({DataArea.cells, DataArea.units}, unitId: 5),
+              );
+              await tester.pumpAndSettle();
+            }
+            expect(
+              tester.state<ScrollableState>(_list).position.pixels,
+              before,
+            );
+            expect(
+              tester
+                  .widget<NoticeBox>(
+                    find.descendant(
+                      of: find.byKey(Key(c.outcome), skipOffstage: false),
+                      matching: find.byType(NoticeBox, skipOffstage: false),
+                      skipOffstage: false,
+                    ),
+                  )
+                  .text,
+              c.text,
+            );
+          });
+        }
+
+        // The review of the round K19 continued, L4: once the box is gone
+        // (the diver types again), nothing is brought into view. The case
+        // where a scroll to the emptied box would show: the box just below
+        // the visible part and still built (within the part the list builds
+        // beyond its view), the end of the list further down than the box
+        // is tall, and the field the diver types in, just above the button,
+        // in view. Not on the phone of the device runs at 100%: the list of
+        // this screen is too short there to put the box below the view.
+        if (!(size == const Size(412, 915) && scale == 1.0)) {
+          testWidgets('the change of a cell refused, the box scrolled just '
+              'below the visible part, then the diver types in the date of '
+              'manufacture above the button: the box goes, and the list does '
+              'not move to where it was (the review of the round K19 continued, '
+              'L4)', (tester) async {
+            _phoneAt(tester, size, scale);
+            final units = fixtureCellUnits(units: [_unit5()])
+              ..writeFailure = const DiverRefusedException(
+                DiverRefusal.runInProgress,
+              );
+            await _open(
+              tester,
+              units,
+              (c) => UnitsRoutes.openChangeCell(c, 5, 2),
+            );
+            final button = find.byKey(const Key('confirmChangeCell'));
+            await scrollTo(tester, button);
+            await tester.tap(button);
+            await tester.pumpAndSettle();
+            _inView(tester, 'changeOutcome', _en.refusalRunInProgress);
+            final box = find.descendant(
+              of: find.byKey(const Key('changeOutcome'), skipOffstage: false),
+              matching: find.byType(NoticeBox, skipOffstage: false),
+              skipOffstage: false,
+            );
+            final view = tester.getRect(_list);
+            final position = tester.state<ScrollableState>(_list).position;
+            // INVENTED: the top of the box 60 px below the visible part.
+            position.jumpTo(
+              position.pixels - (view.bottom - tester.getRect(box).top) - 60,
+            );
+            await tester.pumpAndSettle();
+            final field = find.descendant(
+              of: find.byKey(const Key('changeMade')),
+              matching: find.byType(EditableText),
+            );
+            expect(field, findsOneWidget);
+            await tester.showKeyboard(field);
+            await tester.pumpAndSettle();
+            final before = position.pixels;
+            // The box is still built, below the visible part, and the end of
+            // the list is further down than the box is tall: a scroll to the
+            // emptied box would move the list.
+            expect(box, findsOneWidget);
+            expect(tester.getRect(box).top, greaterThan(view.bottom));
+            expect(
+              position.maxScrollExtent - before,
+              greaterThan(tester.getRect(box).height),
+            );
+            await tester.enterText(field, '1');
+            await tester.pumpAndSettle();
+            expect(box, findsNothing, reason: 'typing takes the box away');
+            expect(
+              tester.state<ScrollableState>(_list).position.pixels,
+              before,
+            );
+          });
         }
 
         for (final (refusal, text) in [

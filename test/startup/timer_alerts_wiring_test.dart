@@ -165,6 +165,14 @@ List<String> _phoneWrites(List<String> calls) => [
       c,
 ];
 
+/// TEST FIXTURE: a channel of the timer alerts that a process before set.
+const NotificationChannel _fixtureTimerChannel = NotificationChannel(
+  id: 'fixture-timer-end',
+  name: 'Fixture',
+  description: 'Fixture',
+  importance: NotificationImportance.high,
+);
+
 /// A notification of the cell reminders: a key of the rows (TEST FIXTURE).
 NotificationContent _reminder(int key) => NotificationContent(
   key: NotificationKey(key),
@@ -1310,6 +1318,7 @@ void main() {
             runInProgress: () async => _run,
             log: RecordingLog(),
             language: () => const Locale('en'),
+            now: clock.call,
           );
           addTearDown(alerts.stop);
           final key = StartedTimerAlerts.keyOf(3)!.value;
@@ -2366,6 +2375,77 @@ void main() {
         await settleOnData(tester, until: runScreenRead);
         expect(screens, findsOneWidget);
         expect(tester.state(screens), same(state));
+      } finally {
+        ErrorHandlers.installed?.restore();
+        await _stopAll(tester, started);
+      }
+    });
+
+    testWidgets('FIELD-44 $_field44 As startApplication wires them (round '
+        'K20): a run ABORTED whose process was killed before its cancel of '
+        'every alert left the alert of a timer pending: the pass of the '
+        'start cancels it, by the lookup of the run in progress on the real '
+        'database (the review of K18, S6); and the run screen that the '
+        'application opens for the run in progress gets the REAL alerts: '
+        'its join cancels the alert of a timer of that run that no timer may '
+        'still ring for (never started), which the pass of the start leaves '
+        'to it (the review of K18, S4)', (tester) async {
+      final root = _folder();
+      final ids = await tester.runAsync(() async {
+        final first = DatabaseApplicationData(
+          location: TemporaryDatabaseLocation(root),
+          shippedFiles: GivenShippedFiles(_shipped()),
+          log: RecordingLog(),
+        );
+        final aborted = await _runInProgress(first);
+        await (await first.open()).database.abortRun(aborted.run, reason: null);
+        final running = await _runInProgress(first);
+        await first.close();
+        return (aborted: aborted.run, running: running.run);
+      });
+      final phone = FakeNotifications(permitted: true, exactPermitted: true);
+      // The phone as the process before left it: the alert of slot 1 of the
+      // aborted run, and the alert of slot 2 of the run in progress, whose
+      // timer the run does not hold as started (INVENTED: the slots, the
+      // words, five minutes ahead).
+      await tester.runAsync(() async {
+        await phone.start();
+        for (final (slot, run) in [(1, ids!.aborted), (2, ids.running)]) {
+          await phone.scheduleExact(
+            NotificationContent(
+              key: StartedTimerAlerts.keyOf(slot)!,
+              title: 'Fixture title $slot',
+              body: 'Fixture body $slot',
+              opens: '${StartedTimerAlerts.opensPrefix}$run',
+              channel: _fixtureTimerChannel,
+            ),
+            DateTime.now().add(const Duration(minutes: 5)),
+          );
+        }
+      });
+      expect(phone.scheduledExact, hasLength(2));
+      final started = startApplication(
+        logDirectory: _Logs(Directory('${root.path}/logs')),
+        settings: storeWithDisclaimerSkipped(),
+        databaseLocation: TemporaryDatabaseLocation(root),
+        shippedFiles: GivenShippedFiles(_shipped()),
+        notifications: phone,
+        console: (_) {},
+      );
+      try {
+        await started.ready;
+        await settleOnData(
+          tester,
+          until: () =>
+              started.reminders.lastReport != null &&
+              runScreenRead() &&
+              phone.scheduledExact.isEmpty,
+        );
+        final screens = find.byType(RunScreen, skipOffstage: false);
+        expect(screens, findsOneWidget);
+        expect(tester.widget<RunScreen>(screens).runId, ids!.running);
+        expect(phone.scheduledExact, isEmpty);
+        expect(phone.shown, isEmpty);
       } finally {
         ErrorHandlers.installed?.restore();
         await _stopAll(tester, started);

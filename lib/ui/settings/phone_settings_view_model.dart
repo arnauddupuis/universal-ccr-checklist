@@ -66,6 +66,7 @@ class PhoneSettingsViewModel extends ChangeNotifier {
   bool _timerEndChosen = false;
   bool _redoOfferChosen = false;
   bool _timerEndNotKept = false;
+  bool _timerEndNotKnown = false;
   bool _redoOfferNotKept = false;
   int _silenceReads = 0;
   Future<void> _writes = Future<void>.value();
@@ -89,6 +90,16 @@ class PhoneSettingsViewModel extends ChangeNotifier {
 
   /// Whether the last choice of the end of a timer could not be kept.
   bool get timerEndNotKept => _timerEndNotKept;
+
+  /// Whether no one choice applies to every alert of the end of a timer:
+  /// the one read of the kept choice by the timer alerts failed in this
+  /// process and the diver has not chosen since
+  /// ([TimerEndChoiceFollower.timerEndReadFailed]; round K20; the review of
+  /// round K19, S4). The alerts that the start set again then ring on the
+  /// channel they were kept on, and a new alert on the channel of
+  /// [timerEnd], the sound and the vibration: the screen shows no choice as
+  /// chosen, and reads the state of no channel, until the diver chooses.
+  bool get timerEndNotKnown => _timerEndNotKnown;
 
   /// Whether the last delay of the offer could not be kept.
   bool get redoOfferNotKept => _redoOfferNotKept;
@@ -124,6 +135,7 @@ class PhoneSettingsViewModel extends ChangeNotifier {
       final given = _alerts?.timerEndGivenHere;
       _timerEnd = inForce ?? kept ?? TimerEndChoice.soundAndVibration;
       _timerEndNotKept = given != null && kept != null && given != kept;
+      _timerEndNotKnown = _alerts?.timerEndReadFailed ?? false;
     }
     if (!_redoOfferChosen) _redoOffer = redoOffer;
     _defaultDelay = defaultDelay;
@@ -139,6 +151,15 @@ class PhoneSettingsViewModel extends ChangeNotifier {
     final alerts = _alerts;
     if (alerts == null) return;
     final number = ++_silenceReads;
+    // No one channel is the channel of the alerts (round K20): nothing read,
+    // nothing said.
+    if (_timerEndNotKnown) {
+      if (_silence != null) {
+        _silence = null;
+        _notify();
+      }
+      return;
+    }
     final choice = _timerEnd;
     final silence = await alerts.silenceOf(choice);
     if (_closed || number != _silenceReads || choice != _timerEnd) return;
@@ -152,6 +173,10 @@ class PhoneSettingsViewModel extends ChangeNotifier {
   /// reads the state of its channel.
   Future<void> chooseTimerEnd(TimerEndChoice choice) async {
     _timerEndChosen = true;
+    if (_timerEndNotKnown) {
+      _timerEndNotKnown = false;
+      _notify();
+    }
     if (choice != _timerEnd) {
       _timerEnd = choice;
       // What was read belongs to the channel of the choice before.

@@ -293,20 +293,22 @@ Finder get _list => find
     )
     .first;
 
-/// Touches "Start" of the timer of the row [key] on the run screen while
-/// [runs] holds the save of a timer start: once the save has reached the
-/// repository, it is still in the queue of writes of the screen. Returns
-/// the hold, which the test releases.
+/// Touches "Start" of the timer of the row [key] on the run screen (or the
+/// button [button], "Run again" for a timer stopped) while [runs] holds the
+/// save of a timer start: once the save has reached the repository, it is
+/// still in the queue of writes of the screen. Returns the hold, which the
+/// test releases.
 Future<Completer<void>> _startInQueue(
   WidgetTester tester,
   _Counting runs,
-  String key,
-) async {
+  String key, {
+  Key button = const Key('timerStart'),
+}) async {
   final hold = runs.holdStarts = Completer<void>();
   final asked = runs.startsAsked;
   final start = find.descendant(
     of: find.byWidgetPredicate((w) => w is RunRow && w.row.key == key),
-    matching: find.byKey(const Key('timerStart')),
+    matching: find.byKey(button),
   );
   await tester.scrollUntilVisible(start, 200, scrollable: _list);
   await _touch(tester, start, until: () => runs.startsAsked > asked);
@@ -1018,6 +1020,102 @@ void main() {
         unorderedEquals([(r35, held(r35)), (r37, held(r37))]),
       );
     });
+  });
+
+  // The review of the corrections of the texts wave continued, S-a (its
+  // probe P2): a "Run again" of a timer stopped, still in the queue of writes
+  // of the screen at the abort, counts as a timer stopped by the closing. A
+  // fault that counted only a timer never started before was caught by no
+  // test: the dialog then said TX607 "Nothing changed" and the alert of the
+  // timer stopped by the closing stayed pending.
+  testWidgets('FIELD-45, line 92: "$field45" A "Run again" of a timer '
+      'stopped, still in the queue at the abort; the abort fails: TX686 (not '
+      'TX607), the alerts taken off after its alert was asked and before the '
+      'abort, the time held saved once; then "Back to the checklist": the '
+      'timer is shown stopped, with "Run again", and no alert is asked '
+      'again', (tester) async {
+    final (fx, runs, id, alerts) = await _run(
+      tester,
+      answer: (fx, id) async {
+        // INVENTED: the timer of R35 run ten seconds ago and stopped after
+        // two seconds.
+        await fx.runs.saveTimer(
+          id,
+          r35,
+          startedAt: DateTime.now().toUtc().subtract(
+            const Duration(seconds: 10),
+          ),
+          held: const Duration(seconds: 2),
+        );
+      },
+    );
+    runs.alertCalls = alerts.calls;
+    runs.abortFailure = StateError('INVENTED failure');
+    final hold = await _startInQueue(
+      tester,
+      runs,
+      r35,
+      button: const Key('timerRunAgain'),
+    );
+    await _abortWithStartInQueue(
+      tester,
+      runs,
+      hold,
+      until: () =>
+          find.text(en.closingNotSavedTimersStopped).evaluate().isNotEmpty,
+    );
+    expect(find.text(en.closingNotSavedTimersStopped), findsOneWidget);
+    expect(find.text(en.closingNotSaved), findsNothing);
+    expect(runs.alertsAtAbort, hasLength(1));
+    _alertsOffAfterTheLastAsked(runs.alertsAtAbort.single);
+    expect(runs.alertsAtAbort.single.last, 'cancelAll');
+    final view = await _view(tester, fx, id);
+    expect(view.head.state, RunState.inProgress);
+    final record = view.rows.singleWhere((r) => r.key == r35).timed!.record;
+    expect(record.held, isNotNull, reason: 'the timer is stopped and saved');
+    expect(record.held, isNot(const Duration(seconds: 2)));
+    expect(runs.heldSaves, [(r35, record.held!)]);
+    // The abort touched again, failing again: TX686 again, nothing saved
+    // again, the alerts not taken off a second time.
+    final cancels = alerts.calls.where((c) => c == 'cancelAll').length;
+    await _touch(
+      tester,
+      find.byKey(const Key('closingAbortConfirm')),
+      until: () => runs.alertsAtAbort.length == 2,
+    );
+    await _settle(tester);
+    expect(find.text(en.closingNotSavedTimersStopped), findsOneWidget);
+    expect(runs.heldSaves, [(r35, record.held!)]);
+    expect(alerts.calls.where((c) => c == 'cancelAll'), hasLength(cancels));
+    final callsAfterTheAbort = List.of(alerts.calls);
+    // Back to the checklist.
+    await _touch(
+      tester,
+      find.byKey(const Key('closingAbortBack')),
+      until: () => !_shown(AbortDialog),
+    );
+    await _settle(tester);
+    final row = find.byWidgetPredicate((w) => w is RunRow && w.row.key == r35);
+    await tester.scrollUntilVisible(row, 200, scrollable: _list);
+    await tester.pump();
+    expect(
+      find.descendant(
+        of: row,
+        matching: find.byKey(const Key('timerRunAgain')),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: row, matching: find.byKey(const Key('timerStop'))),
+      findsNothing,
+    );
+    expect(
+      alerts.calls
+          .sublist(callsAfterTheAbort.length)
+          .where((c) => c.startsWith('scheduleEnd(')),
+      isEmpty,
+      reason: 'no alert asked again: ${alerts.calls}',
+    );
   });
 
   testWidgets('CHK-12 and CHK-34 from the final confirmation (TX7 opens the '

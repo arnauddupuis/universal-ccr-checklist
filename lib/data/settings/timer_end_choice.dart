@@ -79,7 +79,7 @@ enum TimerEndChoice {
 ///
 /// The parts are read from what the plugin reports of the channel
 /// (`getNotificationChannels` of flutter_local_notifications 23.0.4,
-/// FlutterLocalNotificationsPlugin.java lines 2431 to 2480): its importance
+/// FlutterLocalNotificationsPlugin.java lines 2431 to 2486): its importance
 /// (`getImportance()`, line 2439), whether it has a sound (`playSound`, false
 /// when Android holds no sound for it, lines 2440 to 2445), whether it
 /// vibrates (`enableVibration`, `shouldVibrate()`, line 2474). Nothing else
@@ -144,6 +144,16 @@ abstract interface class TimerEndChoiceFollower {
   /// read from the settings (the sound and the vibration when that read
   /// failed); null while the alerts have not read it yet. Does no I/O.
   TimerEndChoice? get timerEndInForce;
+
+  /// Whether the one read of the kept choice FAILED (it failed, timed out,
+  /// or found a word this version does not know) and the screen has given
+  /// no choice in this process (round K20; the review of round K19, S4):
+  /// the alerts that the start set again then stay on the channel they were
+  /// kept on, while a NEW alert goes on the channel of the sound and the
+  /// vibration. No one of the three choices is then the one that applies to
+  /// every alert, and the screen shows none as chosen until the diver
+  /// chooses. Does no I/O.
+  bool get timerEndReadFailed;
 
   /// The choice the settings screen gave in this process, or null when it
   /// gave none: the one the alerts hold whatever was kept. The screen says
