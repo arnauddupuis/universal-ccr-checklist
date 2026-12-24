@@ -50,7 +50,7 @@ Each of these holds one requirement that is not proven: CHK-32 (milestone M5: R2
 
 ## Follow-ups to your answers of 2026-12-23
 
-Your answers of 2026-12-23 are read one by one in [reviews/answers-2026-12-23/](reviews/answers-2026-12-23/). Nine points are left where your words do not say enough to build on. Each is one line to answer; nothing here is about presentation. What your other answers settle is being built without waiting for these.
+Your answers of 2026-12-23 are read one by one in [reviews/answers-2026-12-23/](reviews/answers-2026-12-23/). Nine points are left where your words do not say enough to build on (FU1 to FU9), and a tenth was found on 2026-12-24 (FU10, at the end of this section). Each is one line to answer; nothing here is about presentation. What your other answers settle is being built without waiting for these.
 
 **FU1 (after R2). The installation date of a cell created for a past checklist.** You wrote that the date in my example was a mistake: noted, your cells are in since June 2025. The case I meant: you type an old paper checklist, the application has no cell at a position for that date, and it creates one. By your answer to R14 you type its info, pre-filled from the installed cell. Is its installation date one of the things you type? Yes or no.
 
@@ -85,6 +85,10 @@ Your answers of 2026-12-23 are read one by one in [reviews/answers-2026-12-23/](
 - Arnaud:
 
 **FU9 (after U3). Extra decimals.** You added: "The exception is the correclty formatted number with 2 decimal, we should just silently drop the extra decimal and accept the value." Example: the field takes 2 decimals and you type 10.2399. The application keeps 10.23 (cut, not rounded) and shows no message. Is that right? Yes or no.
+
+- Arnaud:
+
+**FU10 (found while the texts were put on their sheet). A checklist that the application cannot judge or cannot read.** REQUIREMENTS.md says of a checklist with a critical warning: "The application still never blocks: the diver can complete the checklist." Today there is one case where the application does block: when it cannot judge the checklist (its rules cannot be applied to what is stored) or cannot read it, the checklist can only be aborted or cancelled, not completed, and the screen says so ("it cannot be completed": the texts TX401, TX609 and TX610 of the texts sheet). That choice was mine, not yours. In that case: a) the diver can still complete the checklist, and it is recorded with no warning judged; b) abort or cancel is the only way out, as today. a or b.
 
 - Arnaud:
 
