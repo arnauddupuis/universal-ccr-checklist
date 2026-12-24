@@ -43,11 +43,13 @@ const String packageVersionName = String.fromEnvironment('FLUTTER_BUILD_NAME');
 ///
 /// From top to bottom: the name of the application, the version name of the
 /// package when the build gives one ([packageVersionName]), the copyright
-/// notice ([copyrightNotice]), the licence, and the sentence of the
-/// disclaimer, the key `disclaimerText` of the disclaimer, reused as it is
-/// (REQUIREMENTS.md, line 11: "The application does not replace the
-/// manufacturer's procedures or proper rebreather training."). Nothing can
-/// be changed here; each line is a node of its own for a screen reader.
+/// notice ([copyrightNotice]), the licence, and the text of the disclaimer,
+/// the key `disclaimerText` of the disclaimer, reused as it is: in English
+/// the text of TX1 of `docs/content/app-texts.md`, its four statements
+/// (decision D115 (c) (4)), the first one the sentence of REQUIREMENTS.md,
+/// line 11: "The application does not replace the manufacturer's procedures
+/// or proper rebreather training.". Nothing can be changed here; each line
+/// is a node of its own for a screen reader.
 ///
 /// Built with `Scaffold`, the shared [ScreenBar] and `SafeArea` (rule R8.14
 /// of `docs/step-5/research/uiux.md`).

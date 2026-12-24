@@ -63,8 +63,9 @@ enum DisclaimerStatus {
 /// The disclaimer is skipped at start only when the diver ticked "Do not
 /// show anymore" for the text of version [textVersion]; a choice made for
 /// another version of the text, or one kept by older code as a plain yes or
-/// no, shows it again. That is the conservative behaviour, and it is not
-/// decided: question U9 of `docs/step-7/questions-for-arnaud.md`.
+/// no, shows it again: a changed text is shown again (decision D10;
+/// Arnaud's answer to U9 of `docs/step-7/questions-for-arnaud.md`: "Yes, if
+/// the disclaimer changes it should be shown again.").
 class DisclaimerViewModel extends ChangeNotifier {
   /// Creates the view model; call [load] once to read the setting.
   /// [textVersion] is the version of the text shown; tests give another one
