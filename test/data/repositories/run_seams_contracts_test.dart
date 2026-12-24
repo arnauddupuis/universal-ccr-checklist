@@ -71,10 +71,15 @@ void main() {
     (
       'M4: the second column of the worksheet, once its reading is typed',
       view,
-      'once the reading it is computed from is typed, the repository gives a '
-          'computation not done, which waits for the question '
-          '(`ComputationNotDone` with `WaitsFor` the question Q3), drawn as a '
-          'dash and ONE line under the table that its display is not decided',
+      'once the reading it is computed from is typed, the repository gives '
+          'the number as shown ([ShownNumber])',
+    ),
+    (
+      'M4: a column of the worksheet whose display is not decided',
+      view,
+      'A column whose display a sheet has not decided gives a computation '
+          'not done that waits for the question (`ComputationNotDone` with '
+          '`WaitsFor`), drawn as a dash and ONE line under the table.',
     ),
     (
       'M4: the second column of the worksheet, while its reading is missing',
