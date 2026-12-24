@@ -36,6 +36,7 @@ import 'package:universal_ccr_checklist/ui/home/home_screen.dart';
 import 'package:universal_ccr_checklist/ui/settings/settings_screen.dart';
 
 import '../../support/app_fixtures.dart';
+import '../../support/disclaimer_text.dart';
 
 final AppLocalizations _en = lookupAppLocalizations(const Locale('en'));
 
@@ -135,14 +136,19 @@ void main() {
         'aboutApplicationLicence',
         'Licensed under the Apache License, Version 2.0',
       ),
+      // The text of the disclaimer, the text of TX1 of
+      // docs/content/app-texts.md, which begins with the sentence of
       // REQUIREMENTS.md, line 11: "The application does not replace the
       // manufacturer's procedures or proper rebreather training."
-      (
-        'aboutApplicationDisclaimer',
-        "The application does not replace the manufacturer's procedures or "
-            'proper rebreather training.',
-      ),
+      ('aboutApplicationDisclaimer', disclaimerTextOfTx1()),
     ];
+    expect(
+      disclaimerTextOfTx1(),
+      startsWith(
+        "The application does not replace the manufacturer's procedures or "
+        'proper rebreather training.',
+      ),
+    );
     var above = double.negativeInfinity;
     for (final (key, text) in lines) {
       final finder = key == 'aboutApplicationName'

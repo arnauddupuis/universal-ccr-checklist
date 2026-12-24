@@ -29,10 +29,15 @@ import '../../data/settings/settings_repository.dart';
 /// next to this number: a changed text fails there, as a reminder to raise
 /// it. Nothing can check that it was raised.
 ///
-/// Showing a changed text again to a diver who ticked "Do not show anymore"
-/// is the conservative behaviour, and it is not decided: it is question U9
-/// of `docs/step-7/questions-for-arnaud.md`.
-const int disclaimerTextVersion = 1;
+/// A changed text is shown again, also to a diver who ticked "Do not show
+/// anymore" (decision D10; Arnaud's answer to U9 of
+/// `docs/step-7/questions-for-arnaud.md`: "Yes, if the disclaimer changes it
+/// should be shown again.").
+///
+/// Version 1 was the sentence of REQUIREMENTS.md, line 11, alone. Version 2
+/// is the text of TX1 of `docs/content/app-texts.md`, its four statements
+/// (decision D115 (c) (4)), and its draft translations.
+const int disclaimerTextVersion = 2;
 
 /// Where the disclaimer stands in this run of the application.
 enum DisclaimerStatus {

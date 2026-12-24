@@ -92,6 +92,8 @@ class Kinds(unittest.TestCase):
             ('android/app/src/main/kotlin/a/MainActivity.kt', '//'),
             ('lib/data/db/schema.drift', '--'),
             ('tools/workflows/a-round.js', '//'),
+            # A Dart file written by hand in a kept folder is a source file (decision D121 (d); the review of U11, S2).
+            ('test/data/db/kept/kept_file_test.dart', '//'), ('test/data/format/kept/x.dart', '//'),
         ]:
             self.assertEqual(lh.mark_of(path), mark, path)
 
@@ -99,8 +101,9 @@ class Kinds(unittest.TestCase):
         for path in [
             'lib/data/db/app_database.g.dart', 'lib/data/db/schema_versions.g.dart',
             'lib/l10n/app_localizations.dart', 'lib/l10n/app_localizations_fr.dart',
-            'test/data/db/generated/schema_v1.dart', 'test/data/db/kept/kept_file_test.dart',
-            'test/data/format/kept/x.dart',
+            'test/data/db/generated/schema_v1.dart',
+            # The kept data files: of no covered kind (decisions D30, D31).
+            'test/data/db/kept/closed_runs_v1.sqlite', 'test/data/format/kept/app-texts.json',
             'assets/checklists/sidewinder.json', 'drift_schemas/app_database/drift_schema_v1.json',
             'lib/l10n/app_en.arb', 'pubspec.yaml', 'android/app/src/main/AndroidManifest.xml',
             'linux/runner/main.cc', 'linux/CMakeLists.txt',
@@ -176,6 +179,15 @@ class Placement(unittest.TestCase):
         self.assertEqual(lh.state('-- Licensed under the Apache License\n', '//', self.notice), 'differs')
 
 
+class Shebangs(unittest.TestCase):
+    def test_only_a_line_that_starts_with_it_below_the_first_one(self):
+        self.assertEqual(lh.misplaced_shebang('#!/bin/bash\nset -e\n'), [])
+        self.assertEqual(lh.misplaced_shebang(''), [])
+        self.assertEqual(lh.misplaced_shebang('# a\n#!/bin/bash\nx\n#!/bin/sh\n'), [2, 4])
+        # Its characters inside a line, or after a space, are not a "#!" line.
+        self.assertEqual(lh.misplaced_shebang("x\ny = '#!/bin/bash'\n #!/bin/sh\n"), [])
+
+
 class Repositories(unittest.TestCase):
     """The two modes on a throwaway git repository."""
 
@@ -193,10 +205,13 @@ class Repositories(unittest.TestCase):
             'lib/data/db/schema.drift': '-- fixture\n',
             'tools/workflows/w.js': 'export const meta = {};\n',
             'android/app/build.gradle.kts': 'plugins {\n}\n',
-            # Not covered: never touched.
+            # Written by hand in a kept folder: covered.
+            'test/data/db/kept/k.dart': 'void main() {}\n',
+            # Not covered: never touched; among them the kept data files (decisions D30, D31).
             'lib/a.g.dart': '// generated fixture\n',
             'docs/z.sh': '#!/bin/bash\n',
-            'test/data/db/kept/k.dart': 'void main() {}\n',
+            'test/data/db/kept/k.sqlite': 'fixture: stands for a kept database\n',
+            'test/data/format/kept/k.json': '{"fixture": "stands for a kept file"}\n',
             'README.md': '# Fixture\n',
         }
         for path, text in self.files.items():
@@ -227,15 +242,15 @@ class Repositories(unittest.TestCase):
         self.assertEqual(sorted(out.split('\n')[:-1]), sorted(
             f'no Apache License header: {p}' for p in [
                 'android/app/build.gradle.kts', 'lib/a.dart', 'lib/data/db/schema.drift', 'lib/new.dart',
-                'tools/workflows/w.js', 'tools/x.py', 'tools/y.sh']))
+                'test/data/db/kept/k.dart', 'tools/workflows/w.js', 'tools/x.py', 'tools/y.sh']))
         for path, text in self.files.items():
             self.assertEqual(self.read(path), text, path)
 
     def test_write_adds_the_header_to_those_only_then_check_passes_and_write_changes_nothing(self):
         code, out = self.run_mode('write')
-        self.assertEqual((code, out), (0, 'header added to 7 files\n'))
+        self.assertEqual((code, out), (0, 'header added to 8 files\n'))
         covered = {'android/app/build.gradle.kts', 'lib/a.dart', 'lib/data/db/schema.drift', 'lib/new.dart',
-                   'tools/workflows/w.js', 'tools/x.py', 'tools/y.sh'}
+                   'test/data/db/kept/k.dart', 'tools/workflows/w.js', 'tools/x.py', 'tools/y.sh'}
         for path, text in self.files.items():
             if path in covered:
                 mark = lh.mark_of(path)
@@ -259,6 +274,38 @@ class Repositories(unittest.TestCase):
             self.assertEqual(code, 1, mode)
             self.assertIn('a header that is not the one of LICENSE and NOTICE (not written over): lib/a.dart', out)
             self.assertEqual(self.read('lib/a.dart'), changed)
+
+    def test_a_shebang_moved_below_the_header_is_reported_by_both_modes_and_never_moved(self):
+        """The review of U11 (docs/step-7/reviews/answers-2026-12-23/u11-review.md), S5 and its fault 3: the "#!"
+        line of a script moved below its header left "check" at exit 0."""
+        self.run_mode('write')
+        lines = self.read('tools/y.sh').split('\n')
+        self.assertEqual(lines[0], '#!/bin/bash')
+        moved = '\n'.join(lines[1:1 + len(self.notice)] + [lines[0]] + lines[1 + len(self.notice):])
+        (self.root / 'tools/y.sh').write_text(moved, encoding='utf-8')
+        self.assertEqual(lh.state(moved, '#', self.notice), 'has')
+        line = len(self.notice) + 1
+        for mode in ('check', 'write'):
+            code, out = self.run_mode(mode)
+            self.assertEqual(code, 1, mode)
+            self.assertIn(f'a "#!" line that is not the first line (line {line}): tools/y.sh', out)
+            self.assertEqual(self.read('tools/y.sh'), moved)
+        # Put back on the first line, it is no longer reported.
+        (self.root / 'tools/y.sh').write_text('\n'.join(lines), encoding='utf-8')
+        self.assertEqual(self.run_mode('check'), (0, ''))
+
+    def test_a_shebang_below_the_first_line_of_a_file_without_the_header_is_reported_too(self):
+        self.run_mode('write')
+        (self.root / 'tools/z.py').write_text('"""Doc."""\n#!/usr/bin/env python3\n', encoding='utf-8')
+        code, out = self.run_mode('check')
+        self.assertEqual(code, 1)
+        self.assertIn('no Apache License header: tools/z.py', out)
+        self.assertIn('a "#!" line that is not the first line (line 2): tools/z.py', out)
+
+    def test_a_shebang_in_a_file_that_is_not_covered_is_not_read(self):
+        self.run_mode('write')
+        (self.root / 'docs/z.sh').write_text('# fixture\n#!/bin/bash\n', encoding='utf-8')
+        self.assertEqual(self.run_mode('check'), (0, ''))
 
     def test_a_tracked_file_deleted_from_the_tree_is_skipped(self):
         self.run_mode('write')

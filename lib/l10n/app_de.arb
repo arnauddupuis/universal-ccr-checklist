@@ -4,9 +4,9 @@
   "@applicationName": {
     "description": "The name of the application, the same in every language (REQUIREMENTS.md, \"Name\")."
   },
-  "disclaimerText": "Die Anwendung ersetzt weder die Verfahren des Herstellers noch eine angemessene Rebreather-Ausbildung.",
+  "disclaimerText": "Die Anwendung ersetzt weder die Verfahren des Herstellers noch eine angemessene Rebreather-Ausbildung. Ihr Leben ist in Gefahr, wenn eine Checkliste nicht korrekt durchgeführt wird. Die Anwendung warnt vor einem Punkt außerhalb des Bereichs oder einem fehlgeschlagenen Punkt und zeichnet ihn auf; eine kritische Warnung verhindert nicht, dass eine Checkliste abgeschlossen wird. Ob Sie mit Ihrem Gerät tauchen oder nicht, liegt in Ihrer Verantwortung.",
   "@disclaimerText": {
-    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent: each of its four statements translated, nothing added; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
   "disclaimerDoNotShowAgain": "Nicht mehr anzeigen",
   "@disclaimerDoNotShowAgain": {

@@ -4,9 +4,9 @@
   "@applicationName": {
     "description": "The name of the application, the same in every language (REQUIREMENTS.md, \"Name\")."
   },
-  "disclaimerText": "La aplicación no sustituye los procedimientos del fabricante ni una formación adecuada en rebreather.",
+  "disclaimerText": "La aplicación no sustituye los procedimientos del fabricante ni una formación adecuada en rebreather. Su vida está en peligro si una lista de comprobación no se completa correctamente. La aplicación advierte de un elemento fuera de rango o fallido y lo registra; una advertencia crítica no impide terminar una lista de comprobación. Bucear o no con su equipo es su responsabilidad.",
   "@disclaimerText": {
-    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent: each of its four statements translated, nothing added; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
   "disclaimerDoNotShowAgain": "No volver a mostrar",
   "@disclaimerDoNotShowAgain": {

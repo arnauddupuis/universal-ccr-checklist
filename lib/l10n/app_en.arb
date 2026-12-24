@@ -4,9 +4,9 @@
   "@applicationName": {
     "description": "The name of the application, the same in every language (REQUIREMENTS.md, \"Name\": the application is called \"Universal CCR Checklist\")."
   },
-  "disclaimerText": "The application does not replace the manufacturer's procedures or proper rebreather training.",
+  "disclaimerText": "The application does not replace the manufacturer's procedures or proper rebreather training. Your life is in danger if a checklist is not completed correctly. The application warns of an out-of-range or failed item and records it; a critical warning does not prevent finishing a checklist. Whether you dive your unit or not is your responsibility.",
   "@disclaimerText": {
-    "description": "Draft, not validated by Arnaud. The text of the disclaimer shown at start. It is only the sentence of REQUIREMENTS.md, line 11: \"The application does not replace the manufacturer's procedures or proper rebreather training.\" Arnaud validates a proposal for the text later, on the sheet of the application's own texts (plan, gate 1)."
+    "description": "Draft, not validated by Arnaud. The text of the disclaimer shown at start. It is the text of TX1 of docs/content/app-texts.md, copied character for character: its four statements, all kept by Arnaud (question Q1 of that sheet: \"Keep all of them. I think it's enough.\"), the first one the sentence of REQUIREMENTS.md, line 11. He validates it on that sheet (plan, gate 1); tools/content/tests/test_app_texts_tie.py fails when this text and TX1 differ. A change of this text, in any language, raises disclaimerTextVersion (lib/ui/disclaimer/disclaimer_view_model.dart), so that the disclaimer is shown again."
   },
   "disclaimerDoNotShowAgain": "Do not show anymore",
   "@disclaimerDoNotShowAgain": {

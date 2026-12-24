@@ -21,12 +21,15 @@ import 'package:universal_ccr_checklist/app.dart';
 import 'package:universal_ccr_checklist/core/log/app_log.dart';
 import 'package:universal_ccr_checklist/data/settings/settings_repository.dart';
 import 'package:universal_ccr_checklist/data/settings/settings_store.dart';
+import 'package:universal_ccr_checklist/l10n/app_localizations.dart';
 import 'package:universal_ccr_checklist/navigation/app_navigation.dart';
 import 'package:universal_ccr_checklist/ui/disclaimer/disclaimer_screen.dart';
 import 'package:universal_ccr_checklist/ui/disclaimer/disclaimer_view_model.dart';
 import 'package:universal_ccr_checklist/ui/home/home_screen.dart';
 
 import '../../support/app_fixtures.dart';
+import '../../support/disclaimer_text.dart';
+import '../screen_cases/all_cases.dart' show smallPhoneAt;
 
 /// Finds the home screen on stage, where the diver could see it.
 final Finder _home = find.byType(HomeScreen);
@@ -71,8 +74,10 @@ void _expectDisclaimerShown() {
   expect(_home, findsNothing);
   // REQUIREMENTS.md, line 11: "The application does not replace the
   // manufacturer's procedures or proper rebreather training. It must say so
-  // in a disclaimer."
-  expect(find.text(requiredDisclaimerSentence), findsOneWidget);
+  // in a disclaimer." The text shown is the whole text of TX1 of the sheet,
+  // which begins with that sentence.
+  expect(find.text(disclaimerTextOfTx1()), findsOneWidget);
+  expect(disclaimerTextOfTx1(), startsWith(requiredDisclaimerSentence));
   // "with a "Do not show anymore" checkbox"
   expect(
     find.widgetWithText(CheckboxListTile, requiredDoNotShowLabel),
@@ -213,7 +218,7 @@ void main() {
 
       // The box, the text and the title do not open it.
       await tapDoNotShow(tester);
-      await tester.tap(find.text(requiredDisclaimerSentence));
+      await tester.tap(find.text(disclaimerTextOfTx1()));
       await tester.tap(find.text(applicationName));
       await tester.pumpAndSettle();
       _expectDisclaimerShown();
@@ -635,8 +640,11 @@ void main() {
       _expectDisclaimerShown();
     });
 
+    // Decision D10; Arnaud's answer to U9 of
+    // docs/step-7/questions-for-arnaud.md: "Yes, if the disclaimer changes it
+    // should be shown again."
     testWidgets('a choice kept for another text shows the disclaimer '
-        '(present behaviour, not decided: question U9)', (tester) async {
+        '(U9)', (tester) async {
       for (final version in [
         disclaimerTextVersion - 1,
         disclaimerTextVersion + 1,
@@ -676,4 +684,132 @@ void main() {
       _expectDisclaimerShown();
     });
   });
+
+  group('the text of the disclaimer is the text of TX1 of '
+      'docs/content/app-texts.md (decision D115 (c) (4))', () {
+    // INT-06 and INT-07. REQUIREMENTS.md, line 11: "The application does not
+    // replace the manufacturer's procedures or proper rebreather training. It
+    // must say so in a disclaimer. I validate a proposal for its text." The
+    // proposal is TX1, its four statements kept by Arnaud (Q1 of the sheet:
+    // "Keep all of them. I think it's enough."); it is still a draft.
+    test('the English text is the text of TX1, character for character, and '
+        'begins with the sentence of line 11', () {
+      final english = lookupAppLocalizations(const Locale('en'));
+      expect(english.disclaimerText, disclaimerTextOfTx1());
+      expect(english.disclaimerText, startsWith(requiredDisclaimerSentence));
+      // The one sentence of version 1 was not the whole text of TX1.
+      expect(disclaimerTextOfTx1(), isNot(requiredDisclaimerSentence));
+    });
+
+    // Decision D10; Arnaud's answer to U9 of
+    // docs/step-7/questions-for-arnaud.md: "Yes, if the disclaimer changes it
+    // should be shown again."
+    testWidgets('a diver who ticked "Do not show anymore" on the old text, '
+        'the one sentence, sees the new text once at the next start, and not '
+        'again once he accepts it with the box ticked', (tester) async {
+      expect(disclaimerTextVersion, isNot(_versionOfTheOneSentenceText));
+      final store = InMemorySettingsStore({
+        SettingKey.disclaimerDoNotShowForVersion: _versionOfTheOneSentenceText,
+      });
+
+      await startApp(tester, store);
+      _expectDisclaimerShown();
+      expect(find.text(requiredDisclaimerSentence), findsNothing);
+      // The box starts unticked: the old choice does not tick it.
+      expect(
+        tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).value,
+        isFalse,
+      );
+      await tapDoNotShow(tester);
+      await tapAccept(tester);
+      expect(_home, findsOneWidget);
+      expect(store.values, {
+        SettingKey.disclaimerDoNotShowForVersion: disclaimerTextVersion,
+      });
+
+      for (var start = 0; start < 2; start++) {
+        await startApp(tester, store);
+        expect(_disclaimer, findsNothing);
+        expect(_home, findsOneWidget);
+      }
+    });
+
+    testWidgets('a diver who ticked the box on the old text and accepts the '
+        'new one without ticking it sees it again at the next start', (
+      tester,
+    ) async {
+      final store = InMemorySettingsStore({
+        SettingKey.disclaimerDoNotShowForVersion: _versionOfTheOneSentenceText,
+      });
+      await startApp(tester, store);
+      _expectDisclaimerShown();
+      await tapAccept(tester);
+      expect(_home, findsOneWidget);
+      expect(store.values, isEmpty);
+
+      await startApp(tester, store);
+      _expectDisclaimerShown();
+    });
+
+    // Rule R8.13 of docs/step-5/research/uiux.md ("widget tests on a small phone size (for
+    // example 360x640 dp) with textScaleFactorTestValue = 2.0 report no
+    // overflow") and default P14 ("text follows the phone's size up to
+    // 200%").
+    for (final scale in const [1.0, 2.0]) {
+      testWidgets('on a small phone at ${(scale * 100).round()}% text size: '
+          'the whole text, at the size the phone asks, then the box and '
+          '"Accept", each reached whole by scrolling; "Accept" opens the '
+          'application', (tester) async {
+        smallPhoneAt(tester, scale);
+        await startApp(tester, InMemorySettingsStore());
+        expect(tester.takeException(), isNull);
+        _expectDisclaimerShown();
+        final text = find.text(disclaimerTextOfTx1());
+        // The text is drawn at the size the phone asks, never made smaller.
+        expect(MediaQuery.textScalerOf(tester.element(text)).scale(1), scale);
+        // Its first line is on the screen at the start.
+        final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
+        expect(tester.getRect(text).top, greaterThanOrEqualTo(0));
+        expect(tester.getRect(text).top, lessThan(screen.height));
+
+        // Scrolled down step by step, every part of the text comes on the
+        // screen: its bottom ends above the bottom of the screen.
+        final scrollable = find.descendant(
+          of: _disclaimer,
+          matching: find.byType(Scrollable),
+        );
+        for (
+          var step = 0;
+          step < 40 && tester.getRect(text).bottom > screen.height;
+          step++
+        ) {
+          await tester.drag(scrollable.first, const Offset(0, -200));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+        }
+        expect(tester.getRect(text).bottom, lessThanOrEqualTo(screen.height));
+
+        for (final control in [
+          find.widgetWithText(CheckboxListTile, requiredDoNotShowLabel),
+          find.widgetWithText(FilledButton, requiredAcceptLabel),
+        ]) {
+          await tester.ensureVisible(control);
+          await tester.pumpAndSettle();
+          final rect = tester.getRect(control);
+          expect(rect.top, greaterThanOrEqualTo(0));
+          expect(rect.bottom, lessThanOrEqualTo(screen.height));
+        }
+        await tapAccept(tester);
+        expect(_home, findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
 }
+
+/// The version of the disclaimer text when it was the sentence of
+/// REQUIREMENTS.md, line 11, alone: the version that the phones of the
+/// testers keep when they ticked "Do not show anymore" before the text of
+/// TX1 (lib/ui/disclaimer/disclaimer_view_model.dart, `disclaimerTextVersion`
+/// before decision D115 (c) (4)). Test fixture.
+const int _versionOfTheOneSentenceText = 1;
