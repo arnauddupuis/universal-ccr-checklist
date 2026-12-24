@@ -1,3 +1,17 @@
+// Copyright 2026 Arnaud Dupuis
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
 export const meta = {
   name: 'trip-round-k10',
   description: 'Wave 1 on the device: two things looked wrong (decision D88): after "Not now" at the top of a checklist an empty band of a quarter of the screen stays above the first field, and the button "Go to the positive check" looks like a disabled button. A small round: the box of the offer leaves no band when it goes by its own buttons; its two buttons take the look of the buttons of the other information box; three tests that the review of the correction found missing. One implementer, one reviewer, then one device-tester that builds the package, installs it over the package Arnaud has and photographs each point. Three agents on Opus 5.5, one after the other.',

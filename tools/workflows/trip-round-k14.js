@@ -1,3 +1,17 @@
+// Copyright 2026 Arnaud Dupuis
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
 export const meta = {
   name: 'trip-round-k14',
   description: 'The end of a timer that Android 16 silences when another notification of the application is in the shade (decisions D102 (c) and D103): every notification of the application is posted in a group of its own kind with the summary of that group, so that Android never puts it in its automatic group, which flags its members silent. One implementer, one reviewer; the device run and the package follow in the main session, when the device probe has ended. Two agents on Opus 5.5.',

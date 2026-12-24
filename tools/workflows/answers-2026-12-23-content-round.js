@@ -1,3 +1,17 @@
+// Copyright 2026 Arnaud Dupuis
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
 export const meta = {
   name: 'answers-2026-12-23-content-round',
   description: 'The content round of Arnaud\'s answers of 2026-12-23 (decision D117 (c)): F19 on the cell types sheet (Q3), F22 on the rows R11 and R42 of the Sidewinder sheet. One content-drafter, one implementer for the tests that follow and the whole check, one domain-checker, one after the other in one worktree. Three agents.',

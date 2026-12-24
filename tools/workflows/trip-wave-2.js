@@ -1,3 +1,17 @@
+// Copyright 2026 Arnaud Dupuis
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
 export const meta = {
   name: 'trip-wave-2',
   description: 'The trip build (M5, M6, M7), wave 2: the runs repository (R), the run screen (S), the timer and worksheet parts (P), the timer alerts (A): four implementers at the same time, each in its own new worktree, each read by its reviewers as soon as it ends. All on Opus 5.5.',

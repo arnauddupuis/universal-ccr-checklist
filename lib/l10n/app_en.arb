@@ -359,6 +359,23 @@
   "@aboutOpenHint": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (a). What a touch on the row of a list on the home screen does, said by the screen reader with the row (the hint of its tap, as homeOpenUnit): it opens the About tab of the list (decision D86 (c)). REQUIREMENTS.md, line 223: \"Versions are our own for every checklist: we do not use the manufacturer's versioning. The version is only shown in an \"About\" or \"Info\" tab of the checklist. That tab also names the manufacturer's document and revision the checklist was made from.\""
   },
+  "aboutApplicationTitle": "About",
+  "@aboutApplicationTitle": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The title, in its bar, of the About screen of the application, opened from the last row of the settings (settingsAboutLink); not the About tab of a list (aboutTitle). Arnaud's answer to question U11 (docs/step-7/questions-for-arnaud.md, 2026-12-23), to \"Where must the notice appear (the \"About\" screen, a NOTICE file, both), with which year, and does every source file get the Apache header?\": \"both, starting 2026, yes for the Apache header\"."
+  },
+  "aboutApplicationVersion": "Application version {version}",
+  "@aboutApplicationVersion": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). On the About screen of the application, under its name: the version name of the package ({version}: as the build gives it, for example 1.0.0, written as it is); the line is left out when the build gives none. It is not the version of a list, which only the About tab of a list shows (REQUIREMENTS.md, line 223: \"The version is only shown in an \"About\" or \"Info\" tab of the checklist.\"), so it never starts with the words of aboutVersion.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutApplicationLicence": "Licensed under the Apache License, Version 2.0",
+  "@aboutApplicationLicence": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). On the About screen of the application, under the copyright notice (which is no text of these files: one constant, the line of the file NOTICE, never translated). REQUIREMENTS.md, line 34: \"License: Apache 2.0. The copyright owner is Arnaud Dupuis.\" The name of the licence, \"Apache License, Version 2.0\" (the title of the file LICENSE), is not translated. Between \"Version\" and \"2.0\" a no-break space (U+00A0): the name is never cut between them at the end of a line, and the line is never read as the version line of a list (aboutVersion), which the test of PRE-22b looks for as its words, a space and a digit. Arnaud's answer to question U11 (docs/step-7/questions-for-arnaud.md, 2026-12-23), to \"Where must the notice appear (the \"About\" screen, a NOTICE file, both), with which year, and does every source file get the Apache header?\": \"both, starting 2026, yes for the Apache header\"."
+  },
   "commonTryAgain": "Try again",
   "@commonTryAgain": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (a). The button that reads the data again after a failed read, on every screen."
@@ -1006,6 +1023,10 @@
   "settingsRedoNotKept": "This delay could not be kept: the checklists still use the one kept before.",
   "@settingsRedoNotKept": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (b), a behaviour of the application. Under the list settingsRedoLabel when the delay chosen could not be written: the runs read the delay from what is kept (the runs repository reads the setting at each read of a run in progress, decision D117 (b)), so the checklists still use the delay kept before; the words of settingsNotKept (\"Applied now\") would not be true here. The list shows the choice until the screen is closed."
+  },
+  "settingsAboutLink": "About",
+  "@settingsAboutLink": {
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The last row of the settings, which opens the About screen of the application (aboutApplicationTitle), not the About tab of a list. Arnaud's answer to question U11 (docs/step-7/questions-for-arnaud.md, 2026-12-23), to \"Where must the notice appear (the \"About\" screen, a NOTICE file, both), with which year, and does every source file get the Apache header?\": \"both, starting 2026, yes for the Apache header\"."
   },
   "levelsTitle": "Cell levels",
   "@levelsTitle": {

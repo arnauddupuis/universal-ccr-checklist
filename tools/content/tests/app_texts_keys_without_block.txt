@@ -63,6 +63,9 @@ aboutRevisionNotDecided
 aboutDocumentNotDecided
 aboutNoDocument
 aboutOpenHint
+aboutApplicationTitle
+aboutApplicationVersion
+aboutApplicationLicence
 commonTryAgain
 warningLevelInfo
 warningLevelWarning
@@ -193,6 +196,7 @@ settingsRedoDefault
 settingsRedoDefaultNotKnown
 settingsRedoOff
 settingsRedoNotKept
+settingsAboutLink
 levelsTitle
 levelsLoading
 levelsReadFailed

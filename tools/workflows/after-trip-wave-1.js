@@ -1,3 +1,17 @@
+// Copyright 2026 Arnaud Dupuis
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
 export const meta = {
   name: 'after-trip-wave-1',
   description: 'Milestones M5 and M7, what the trip build left out, wave 1 (decision D86): three tasks in three worktrees, each with its reviewer: A, the rows of the run (a sub-step that has a tick can be ticked; the fourth cell of a unit); B, the offer to redo the positive check when a checklist is opened again after a long pause; D, the "About" screen of a list (its version, the documents it was made from). Three implementers, three reviewers and one domain-checker, on Opus 5.5.',

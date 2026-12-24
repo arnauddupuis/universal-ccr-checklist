@@ -1,3 +1,17 @@
+// Copyright 2026 Arnaud Dupuis
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
 export const meta = {
   name: 'after-trip-wave-1-corrections',
   description: 'Wave 1 of what M4 to M7 still owe, its one correction round (decision D87): task D (the About screen): the two source tests that make the whole check fail under load get a timeout, and two small points of its review; task B (the offer to redo the positive check): the list keeps its place when the box goes, "Go to the positive check" brings the whole row into view, the tests no longer depend on the clock of the machine. A second implementer in the worktree of each task, then a reviewer on each correction. Four agents on Opus 5.5.',

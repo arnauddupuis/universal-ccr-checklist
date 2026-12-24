@@ -1,3 +1,17 @@
+// Copyright 2026 Arnaud Dupuis
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
 export const meta = {
   name: 'trip-wave-3',
   description: 'The trip build (M5, M6, M7), wave 3: the join of the parts into the run screen (G), the closing screens (C), the entry points on the home screen and the screen of a unit (E), the history (H): each in its own new worktree, each read by its reviewers as soon as it ends; the tasks of a launch are given by args.tasks (G, E and H first; C once G is merged). All on Opus 5.5.',

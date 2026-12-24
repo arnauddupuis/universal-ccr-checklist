@@ -1,3 +1,17 @@
+// Copyright 2026 Arnaud Dupuis
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
 export const meta = {
   name: 'after-trip-wave-2-g',
   description: 'What the reviews of the rounds and waves of 2026-12-09 left (decision D93), in two parts that touch no file in common: G1, the run screen and what it stores (tests that were missing, the hours and minutes read back strictly, the button of a timer that keeps its place, the names of a sub-step); G2, the reminder lists, the About screen and older tests (a retired reminder list, the Reset of the free timer away from its Stop, the guard of the version, the procedure of a device test). Two implementers and two reviewers, on Opus 5.5.',

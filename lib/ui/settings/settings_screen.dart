@@ -1,3 +1,17 @@
+// Copyright 2026 Arnaud Dupuis
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -91,7 +105,8 @@ Future<RedoDelay?> _defaultRedoDelay(CellRulesData data) async {
 /// then the levels of the cell types and the reminders (decision D44 (q)),
 /// then what the phone does at the end of a timer and the delay of the
 /// offer to redo the positive check (decision D117 (b)), beside the row of
-/// the notification settings of Android of the reminders, which stays.
+/// the notification settings of Android of the reminders, which stays; last,
+/// the row that opens the About screen of the application (question U11).
 ///
 /// Two stores, one screen (decision D40 (b)): the name, the units, the
 /// default unit and Metric or Imperial are in the database
@@ -153,6 +168,17 @@ class SettingsScreen extends StatelessWidget {
             const _RemindersSection(),
             const _TimerEndSection(),
             const _RedoOfferSection(),
+            // The last row: the About screen of the application, with its
+            // copyright notice (Arnaud's answer to question U11).
+            const SizedBox(height: 16),
+            ListTile(
+              key: const Key('openApplicationAbout'),
+              title: Text(texts.settingsAboutLink),
+              trailing: const ExcludeSemantics(
+                child: Icon(Icons.chevron_right),
+              ),
+              onTap: () => unawaited(SettingsRoutes.openAbout(context)),
+            ),
           ],
         ),
       ),

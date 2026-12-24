@@ -1,3 +1,17 @@
+// Copyright 2026 Arnaud Dupuis
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
 // The section "Cell age reminders" of the settings (lib/ui/settings,
 // _RemindersSection; decision D78 (c), (d)) on the reminders played by the
 // test (FakeCellReminders) and invented settings held in memory: the line of
@@ -82,7 +96,9 @@ Future<void> _aRefusalTellsNothing(FakeCellReminders reminders) async {
 
 /// What a screen reader hears after the section of the reminders: the
 /// sections of the end of a timer and of the offer to redo the positive
-/// check (decision D117 (b)), nothing chosen, their channel not read.
+/// check (decision D117 (b)), nothing chosen, their channel not read; then
+/// the last row, which opens the About screen of the application (question
+/// U11).
 List<String> _readAfterTheReminders() => [
   _en.settingsTimerEndHeader,
   _en.settingsTimerEndText,
@@ -93,6 +109,7 @@ List<String> _readAfterTheReminders() => [
   _en.settingsRedoHeader,
   _en.settingsRedoText,
   '${_en.settingsRedoLabel}\n${_en.settingsRedoDefaultNotKnown}',
+  _en.settingsAboutLink,
 ];
 
 int _asks(FakeCellReminders reminders) =>
