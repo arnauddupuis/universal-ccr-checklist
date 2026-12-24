@@ -70,9 +70,13 @@ abstract interface class TimerAlerts {
 
 /// What the phone can do at the end of a timer.
 enum TimerAlertReach {
-  /// This build alerts through nothing of the phone: the timer shows its
-  /// end on the screen only, and the screen says that the phone will not
-  /// alert when it is locked or the application is in the background.
+  /// What the phone does at the end of a timer is not known: this build
+  /// alerts through nothing of the phone ([NoTimerAlerts]), or the first
+  /// read of the permissions of the phone has not answered yet, or it
+  /// failed (lib/startup/timer_alerts_wiring.dart). The screen says that the
+  /// application does not know whether the phone will sound, vibrate or
+  /// alert at the end of a timer, and that the end is shown on the screen
+  /// (timerReachNotAvailable).
   notAvailable,
 
   /// The diver has not permitted notifications: no alert outside the

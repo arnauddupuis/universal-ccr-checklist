@@ -600,7 +600,7 @@
   },
   "timerAlertChannelName": "Timer alerts",
   "@timerAlertChannelName": {
-    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The name of the channel of the alerts of the end of a timer, as the settings of Android show it (uiux R6.15: one channel per kind of notification, its name translated). Given in the language the application shows, as the name of the channel of the cell reminders (one rule for the two channels: decision D65 (p); task K3 of the trip build, item 9, where it was the language of the phone). The anchor of task A of the trip build: its keys go directly after this one."
+    "description": "Draft, not validated by Arnaud: new wording. Kind (a). The name of the channel of the alerts of the end of a timer, as the settings of Android show it (uiux R6.15: one channel per kind of notification, its name translated). Given in the language the application shows when the channel is created, as the name of the channel of the cell reminders (one rule for the two channels: decision D65 (p); task K3 of the trip build, item 9, where it was the language of the phone). A channel that already exists keeps the name it was created with: the plugin creates a channel only when it does not exist (flutter_local_notifications 23.0.4, FlutterLocalNotificationsPlugin.java, lines 510 to 529, `channelAction` createIfNotExists by default, notification_details.dart line 144), and a phone switched to French kept the English name (docs/step-7/trip-release-package-17.md, a36). The anchor of task A of the trip build: its keys go directly after this one."
   },
   "timerAlertChannelDescription": "The alerts at the end of the timer of a checklist step.",
   "@timerAlertChannelDescription": {
