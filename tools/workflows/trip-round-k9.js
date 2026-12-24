@@ -1,3 +1,17 @@
+// Copyright 2026 Arnaud Dupuis
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
 export const meta = {
   name: 'trip-round-k9',
   description: 'The trip build while Arnaud tests it: a very small round on the boxes of a line of the worksheet: the warnings of a value are drawn before what is said about the cell, as the rules order them and as before the round K8; what cannot be judged for an unknown cell type waits like a value; two tests that the review of K8 found missing. One implementer, one reviewer, then one device-tester that builds the package and photographs a critical warning of the linearity. Three agents on Opus 5.5, one after the other.',

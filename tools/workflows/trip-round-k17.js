@@ -1,3 +1,17 @@
+// Copyright 2026 Arnaud Dupuis
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
 export const meta = {
   name: 'trip-round-k17',
   description: 'Two things for one later package (decisions D108 (c) and D92 (c)): the alert of a timer that comes late when the application was NOT RUNNING and is opened less than five seconds before the end; and a version code that grows with each package, so that Android refuses an older package over a newer one. One implementer, one reviewer, then one device-tester that builds the package with the new build script, installs it over the package before and times the cases. Three agents on Opus 5.5.',

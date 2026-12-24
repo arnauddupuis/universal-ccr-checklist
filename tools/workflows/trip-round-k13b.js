@@ -1,3 +1,17 @@
+// Copyright 2026 Arnaud Dupuis
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
 export const meta = {
   name: 'trip-round-k13b',
   description: 'The round K13 continued in its worktree (decision D101): the row of the cell ages of a checklist says the same words as the home screen ("Nearing its end of life" for a galvanic cell from its installation date, "Nearing an age limit" otherwise): the line of a run learns the kind of its cell from the frozen cell types of the run. One implementer in the worktree of K13; then one reviewer and one domain-checker together; then one device-tester that builds the package, installs it over the package Arnaud has and photographs the warnings of a cell. Four agents on Opus 5.5.',

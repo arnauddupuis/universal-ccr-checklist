@@ -1,3 +1,17 @@
+// Copyright 2026 Arnaud Dupuis
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
 export const meta = {
   name: 'trip-wave-4',
   description: 'The trip build (M5, M6, M7), wave 4: THE ONE CORRECTION ROUND, cut by the owner of the files (K1 the repository and the layer, K2 the run screen, K3 the timer and worksheet parts and the timer alerts, K4 the closing screens, the entry points and the history), and X, the integration test of the outcomes (one completed, one aborted, one cancelled): five implementers at the same time, each in its own new worktree, each read by ONE reviewer as soon as it ends (decision D67 (d)); the tasks of a launch are given by args.tasks. All on Opus 5.5.',

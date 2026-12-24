@@ -1,3 +1,17 @@
+// Copyright 2026 Arnaud Dupuis
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
 export const meta = {
   name: 'trip-round-k5-part-2',
   description: 'The trip build, the correction round after the look on a device, second part: one implementer continues in the worktree of the round with what the pictures showed (decision D73 (b) to (f)), one reviewer reads the whole branch, then one device-tester builds the new package from the reviewed commit and photographs the corrected screens. Three agents on Opus 5.5, one after the other.',

@@ -1,3 +1,17 @@
+// Copyright 2026 Arnaud Dupuis
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
 export const meta = {
   name: 'trip-round-k6',
   description: 'The trip build while Arnaud tests it: a small round on what a diver meets on the phone (the list that jumps when a menu closes, "Required" under a filled field, the repeated percent sign, a word after an abort and a cancel, a line that says the phone will alert, the icon of the application, a screen reader on an empty cell of the worksheet). One implementer, one reviewer, then one device-tester that builds the package and photographs each point. Three agents on Opus 5.5, one after the other.',

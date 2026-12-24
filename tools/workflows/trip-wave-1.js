@@ -1,3 +1,17 @@
+// Copyright 2026 Arnaud Dupuis
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
 export const meta = {
   name: 'trip-wave-1',
   description: 'The trip build (M5, M6, M7), wave 1: the layer and the completion rules (two implementers one after the other), the timer model, the worksheet table, the seams, each in its own worktree and each read by reviewers as soon as it ends; and a device probe of the timer alarm (one implementer, then one device tester). All on Opus 5.5.',

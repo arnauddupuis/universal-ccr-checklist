@@ -1,3 +1,17 @@
+// Copyright 2026 Arnaud Dupuis
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
 export const meta = {
   name: 'm4-gate-review',
   description: 'Milestone M4 (units, cells, settings, the reminders of the age of the cells): the review of its gate on main (decision D99). Two reviewers that did not write the code, each with half of its 32 requirements and its own faults; one domain-checker on every value and text a diver reads on its screens; one device-tester that runs the device test of the gate (the reminder pending after a start and after a restart of the device) on the commit of the gate. Four agents on Opus 5.5; the three readers together, the device at the same time.',

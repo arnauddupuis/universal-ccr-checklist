@@ -1,3 +1,17 @@
+// Copyright 2026 Arnaud Dupuis
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
 export const meta = {
   name: 'trip-round-k17b',
   description: 'The round K17 continued in its worktree (decision D111): at its start the layer of the notifications sets again only the exact alarms that are more than a margin ahead; a nearer one is not touched nor adopted, so that an alarm still pending rings on time. One implementer in the worktree of K17, one reviewer, then one device-tester on the three cases that decide. Three agents on Opus 5.5.',

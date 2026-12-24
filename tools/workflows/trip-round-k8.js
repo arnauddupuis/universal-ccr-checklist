@@ -1,3 +1,17 @@
+// Copyright 2026 Arnaud Dupuis
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
 export const meta = {
   name: 'trip-round-k8',
   description: 'The trip build while Arnaud tests it: a small round on what the device and the reviews of the rounds K6 and K7 left: the list no longer moves when a field of the worksheet takes or loses the focus; the line after an abort or a cancel no longer covers the bottom of the screen; the focus released on the touch of the calendar only; one wording for the reminders in the settings; the line "Android did not allow" only after a refusal; the tests that the reviews found missing. One implementer, one reviewer, then one device-tester that builds the package and photographs each point. Three agents on Opus 5.5, one after the other.',

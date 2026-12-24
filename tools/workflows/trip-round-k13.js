@@ -1,3 +1,17 @@
+// Copyright 2026 Arnaud Dupuis
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
 export const meta = {
   name: 'trip-round-k13',
   description: 'What the review of the gate of M4 leaves (decision D100 (c)): the words "Nearing its end of life" are said of age limits that no source calls an end of life (the limit from the manufacture date; a solid state sensor): they take the neutral words of the notification, "Nearing an age limit"; and the tests that the reviews found missing. One implementer; then one reviewer and one domain-checker together; then one device-tester that builds the package, installs it over the package Arnaud has and photographs the warnings of a cell. Four agents on Opus 5.5.',

@@ -1,3 +1,17 @@
+// Copyright 2026 Arnaud Dupuis
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
 export const meta = {
   name: 'trip-round-k11',
   description: 'What is owed before the next package (decisions D94 (b) and D95): since task G every button of a timed step is drawn at the same place, so a second touch, or a touch made just as a timer ends, lands on the button that took the place of the first ("Stop" then "Run again": the time held is overwritten). A small round: the buttons of a timed step take no press for one second after the button at the first place changes; the room of "Reset" of the free timer stays once shown; the guard of the version; the tests that the two reviews of task G name. One implementer, one reviewer, then one device-tester that builds the package, installs it over the package Arnaud has and photographs task G and this round. Three agents on Opus 5.5, one after the other.',

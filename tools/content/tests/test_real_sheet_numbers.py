@@ -1,3 +1,17 @@
+# Copyright 2026 Arnaud Dupuis
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
 """Every number and every word of a limit, a level, a duration, a formula, a "Shown", a general rule and the Kind of a
 cell type of each REAL sheet of docs/content is in the file that tools/content/generate.py writes for it, at the place of its
 identifier; and the file holds no such number that the sheet does not write. Run from the repository root:

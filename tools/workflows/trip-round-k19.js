@@ -1,3 +1,17 @@
+// Copyright 2026 Arnaud Dupuis
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
 export const meta = {
   name: 'trip-round-k19',
   description: 'Round K19, what the device run of 2026-12-23 found before the package goes to Arnaud: the refusal to delete a cell brought into view; the vibration-only channel given the usage of an alarm; the settings screen saying every state in which Android changed the chosen channel; a failed read of the kept choice no longer moving adopted alerts. One implementer in a worktree, one reviewer. Two agents.',

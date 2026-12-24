@@ -1,3 +1,17 @@
+// Copyright 2026 Arnaud Dupuis
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
 export const meta = {
   name: 'after-trip-wave-2-f',
   description: 'Milestone M5, what the trip build left out, wave 2, task F (decision D91): the hours and minutes of row R22 of the Sidewinder list ("Note surface interval before this dive") can be entered, saved, shown in a record and counted by the completion; stored as a whole number of minutes. One implementer, then a reviewer and a domain-checker, on Opus 5.5.',

@@ -1,3 +1,17 @@
+// Copyright 2026 Arnaud Dupuis
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
 export const meta = {
   name: 'trip-wave-4-continue',
   description: 'The trip build, wave 4 (the one correction round and the test of the outcomes), after the usage limit cut its five implementers on 2026-12-08: each task of args.tasks is finished in its worktree by an implementer that continues the one that was cut (it reads the commits, runs the check, goes through the list item by item), then read by ONE reviewer. All on Opus 5.5.',
