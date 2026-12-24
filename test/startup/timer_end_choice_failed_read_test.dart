@@ -450,4 +450,54 @@ void main() {
       _ringsOnceOn(next, alert.endsAt, 'timer-end');
     });
   });
+
+  group('$_field44 $_field43 The guard the review of round K19 found without '
+      'a test (S1)', () {
+    test('after the one read FAILED and then a choice given on the settings '
+        'screen, an alert held on the channel of another choice far ahead '
+        '(its move to the choice given failed on the phone) is set again at '
+        'the join on the channel of the choice given, and rings once there '
+        '(the review of round K19, S1)', () async {
+      final (before, alert) = await _processBefore(
+        TimerEndChoice.vibrationOnly,
+      );
+      before.clock.now = alert.endsAt.subtract(_farAtRestart);
+      final next = _Process(
+        before.phone.restarted(),
+        before.clock,
+        TimerEndChoice.vibrationOnly,
+        read: _Read.fails,
+      );
+      await next.alerts.refresh();
+      await next.letTheReadEnd();
+      expect(next.warnings, 1, reason: 'the read failed, logged once');
+      expect(next.changes, isEmpty, reason: 'the failed read moved nothing');
+      // The move that the choice of the screen asks fails on the phone,
+      // once.
+      var failOnce = true;
+      next.recorder.beforeCall = (call) async {
+        if (failOnce && call == 'scheduleExact ${_key()}') {
+          failOnce = false;
+          throw StateError('fixture: the phone fails');
+        }
+      };
+      await next.alerts.followTimerEndChoice(TimerEndChoice.soundOnly);
+      expect(next.alerts.timerEndInForce, TimerEndChoice.soundOnly);
+      expect(failOnce, isFalse, reason: 'the move was tried and failed');
+      expect(
+        next.phone.scheduledExact.single.content.channel.id,
+        'timer-end-vibration-only',
+      );
+      final changes = List.of(next.changes);
+      expect(
+        await next.alerts.scheduleEnd(_again(alert)),
+        TimerAlertScheduled.exact,
+      );
+      expect(next.changes.sublist(changes.length), [
+        'cancel ${_key()}',
+        'scheduleExact ${_key()}',
+      ]);
+      _ringsOnceOn(next, alert.endsAt, 'timer-end-sound-only');
+    });
+  });
 }
