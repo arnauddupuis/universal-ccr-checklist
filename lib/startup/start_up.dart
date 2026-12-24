@@ -197,7 +197,9 @@ StartedApplication startApplication({
     runInProgress: () async =>
         (await (await data.open()).database.runInProgress())?.id,
     log: log,
-    timerEndChoice: phoneSettings.timerEndChoice,
+    // The read that tells a failure (null) from a choice: a read that fails
+    // must not move the alerts a new process adopted (round K19).
+    timerEndChoice: phoneSettings.keptTimerEndChoice,
   );
   followOnePermission(reminders, timerAlerts);
   final handlers = runWithErrorHandlers(
