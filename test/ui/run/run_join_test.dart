@@ -501,6 +501,9 @@ void main() {
         await frameFor(tester);
         expect(error, isA<RunTimersNotSaved>());
         expect((error! as RunTimersNotSaved).stepKeys, [r37, r46]);
+        // Round K21: no save was kept, so no timer is stopped and no alert
+        // is to be taken off.
+        expect((error as RunTimersNotSaved).stoppedSlots, isEmpty);
         expect(timerSavesOf(runs.calls, r37), hasLength(1));
         expect(timerSavesOf(runs.calls, r46), hasLength(1));
       });

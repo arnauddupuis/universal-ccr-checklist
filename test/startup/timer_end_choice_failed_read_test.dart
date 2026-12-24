@@ -496,6 +496,18 @@ void main() {
           p.phone.permitted = true;
           await p.alerts.refresh();
         },
+        // Round K21 (the review of round K20, S1): the fourth way of the
+        // wiring, a read of the phone that THROWS (the catch of `_read`,
+        // which forgets what this process holds), had no test.
+        'a read of the phone that THREW, then read again': (p) async {
+          p.recorder.afterIsPermitted = () =>
+              throw StateError('fixture: the phone fails');
+          await p.alerts.refresh();
+          expect(p.alerts.reach.value, TimerAlertReach.notAvailable);
+          p.recorder.afterIsPermitted = null;
+          await p.alerts.refresh();
+          expect(p.alerts.reach.value, TimerAlertReach.alertsWhenLocked);
+        },
       };
       for (final MapEntry(key: what, value: clear) in clears.entries) {
         test('$_field44 $_field43 After $how, "${kept.name}" kept, the one '

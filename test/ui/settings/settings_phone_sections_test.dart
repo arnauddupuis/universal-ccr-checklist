@@ -260,10 +260,11 @@ void main() {
     testWidgets('round K20 (the review of round K19, S4): the one read of the '
         'kept choice by the timer alerts FAILED in this process: no choice '
         'is shown as chosen (the alerts set again at the start ring on the '
-        'channel they were kept on, a new one on "timer-end"), and nothing '
-        'is said of a channel, also one that Android silenced; once the '
-        'diver chooses, the choice is shown and the alerts post on its '
-        'channel', (tester) async {
+        'channel they were kept on, a new one on "timer-end"); what Android '
+        'silenced of "timer-end", the channel of every new alert, is still '
+        'said (round K21; the review of round K20, S3); once the diver '
+        'chooses, the choice is shown, what is said is of its channel, and '
+        'the alerts post on its channel', (tester) async {
       final phone = FakeNotifications(
         now: () => DateTime.utc(2030, 5, 10, 8),
         permitted: true,
@@ -299,10 +300,12 @@ void main() {
       await _open(tester, store: store, alerts: alerts);
       expect(find.byType(RadioListTile<TimerEndChoice>), findsNWidgets(3));
       expect(_chosen(tester), isNull);
-      expect(_silenced, findsNothing);
+      expect(_silencedText(tester), _en.settingsTimerEndSilencedSound);
       expect(find.byKey(const Key('timerEndNotKept')), findsNothing);
       await _tap(tester, find.byKey(const ValueKey('timerEnd:vibrationOnly')));
       expect(_chosen(tester), TimerEndChoice.vibrationOnly);
+      // The channel of "vibration only" does not exist yet: nothing is said.
+      expect(_silenced, findsNothing);
       expect(alerts.timerEndReadFailed, isFalse);
       await alerts.scheduleEnd(
         TimerAlert(

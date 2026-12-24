@@ -262,6 +262,61 @@ void main() {
         expect([for (final c in next.shown) c.key.value], [_key(3)]);
         expect(next.scheduled, hasLength(1));
       });
+
+      // Round K21 (the review of round K20, S2): in the fake phone a key
+      // that has rung is no longer pending, so the cases above pass with or
+      // without the guard of the shade. Here a key is BOTH: its alert rang
+      // and is in the shade, then the same key was scheduled again (a "Run
+      // again" of that timer), then the run closed and the process was
+      // killed before its cancel. The pass leaves the key: a cancel would
+      // take the notification out of the shade and cut its sound (decision
+      // D108 (c): never the shade). The cost, which the review notes and
+      // that rule chose: in exactly this case the alarm of a closed
+      // checklist stays pending, and rings later.
+      test('FIELD-44 $_field44 A key both PENDING and in the SHADE (rang, '
+          'then scheduled again, then its run closed): the pass leaves it, '
+          'in the shade and pending (decision D108 (c)); so, in this one '
+          'case, the alarm of the closed checklist rings later', () async {
+        final clock = _Clock(_start());
+        final before = await _processBefore(clock, {
+          1: ('timer/$_closed', const Duration(minutes: 5)),
+          3: ('timer/$_closed', const Duration(seconds: 1)),
+        }, shade: 3);
+        // The same key scheduled again, while its first alert is in the
+        // shade.
+        final again = clock.now.add(const Duration(minutes: 4));
+        expect(
+          await before.scheduleExact(_alertOf(3, 'timer/$_closed'), again),
+          ExactScheduleOutcome.scheduled,
+        );
+        final next = forceStopped ? before.forceStopped() : before.restarted();
+        final recorded = RecordingNotifications(next);
+        final alerts = _wiring(
+          recorded,
+          clock,
+          RecordingLog(),
+          runInProgress: () async => _inProgress,
+        );
+        expect(
+          {for (final n in next.scheduledExact) n.content.key.value},
+          {_key(1), _key(3)},
+        );
+        await alerts.cancelAlertsOfClosedRuns();
+        expect(_phoneWrites(recorded.calls), ['cancel ${_key(1)}']);
+        expect(
+          [for (final n in next.scheduledExact) n.content.key.value],
+          [_key(3)],
+        );
+        expect([for (final c in next.shown) c.key.value], [_key(3)]);
+        clock.now = exactMomentOf(again);
+        next.fire();
+        expect(
+          next.shown.where((c) => c.key.value == _key(3)),
+          isNotEmpty,
+          reason: 'the alarm left rings at its moment',
+        );
+        expect(next.scheduledExact, isEmpty);
+      });
     });
   }
 

@@ -691,4 +691,61 @@ void main() {
       });
     }
   }
+
+  // Round K21 (the report of round K20, "A sentence the code proved false"):
+  // a box that leaves the built part of the list and is built again by a
+  // scroll was brought into view again, as at the end of a write, and the
+  // list jumped to it under the diver's finger. The box is brought into view
+  // at the end of a write only, never because the list built it again.
+  group('on the phone of the device runs, 412 x 915 at 200%', () {
+    // TEST FIXTURES: the screens whose list, measured with these fixtures,
+    // is too short there for the box to leave the built part of the list
+    // (the list builds a little beyond its view): their box stays built,
+    // and the list must not move either.
+    const tooShort = {'the removal of a cell'};
+    for (final c in _repeatCases) {
+      final stillBuilt = tooShort.contains(c.name);
+      testWidgets('${c.name}: refused (the box brought into view), then the '
+          'list scrolled to its top, where the box is ${stillBuilt ? 'still built (a list too short)' : 'no longer built'}, then '
+          'scrolled back down slowly past it: the list goes where the finger '
+          'takes it and never jumps to the box (round K21)', (tester) async {
+        _phoneAt(tester, const Size(412, 915), 2.0);
+        final units = c.units();
+        await _open(tester, units, c.open);
+        await c.before?.call(tester);
+        final button = find.byKey(Key(c.button));
+        await scrollTo(tester, button);
+        await _write(tester, c, button);
+        await tester.pumpAndSettle();
+        _inView(tester, c.outcome, c.text);
+        final position = tester.state<ScrollableState>(_list).position;
+        final end = position.pixels;
+        position.jumpTo(0);
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(Key(c.outcome), skipOffstage: false),
+          stillBuilt ? findsOneWidget : findsNothing,
+          reason: 'whether the box is still built at the top of the list',
+        );
+        // INVENTED: steps of 20 px, one frame and its post-frame work each.
+        var at = 0.0;
+        var builtAgain = false;
+        while (at < end) {
+          at = (at + 20).clamp(0, end);
+          position.jumpTo(at);
+          await tester.pump();
+          await tester.pump();
+          builtAgain |= find
+              .byKey(Key(c.outcome), skipOffstage: false)
+              .evaluate()
+              .isNotEmpty;
+          expect(position.pixels, at, reason: 'the list jumped');
+        }
+        expect(builtAgain, isTrue, reason: 'the box was built at the end');
+        await tester.pumpAndSettle();
+        expect(position.pixels, end);
+        _inView(tester, c.outcome, c.text);
+      });
+    }
+  });
 }

@@ -297,9 +297,11 @@ void main() {
 
     group('round K20 (the review of round K19, S4): the one read of the '
         'ALERTS failed, no choice given in this process', () {
-      test('no one choice applies to every alert: none is said to be the '
-          'one, and the state of no channel is read; once the diver chooses, '
-          'that choice is the one, and its channel is read', () async {
+      test('no one choice is known to apply to every alert: none is said to '
+          'be the one; the state of the channel of every NEW alert, the sound '
+          'and the vibration, is still read and said (round K21; the review '
+          'of round K20, S3); once the diver chooses, that choice is the one, '
+          'and its channel is read', () async {
         store = InMemorySettingsStore({SettingKey.timerEnd: 'vibrationOnly'});
         alerts
           ..timerEndInForce = TimerEndChoice.soundAndVibration
@@ -308,11 +310,15 @@ void main() {
         final m = model();
         await m.load();
         expect(m.timerEndNotKnown, isTrue);
-        expect(m.silence, isNull);
-        expect(alerts.calls, isEmpty);
+        expect(m.silence, _soundOff);
+        expect(alerts.calls, ['silence soundAndVibration']);
         await m.readSilence();
-        expect(m.silence, isNull);
-        expect(alerts.calls, isEmpty);
+        expect(m.silence, _soundOff);
+        expect(alerts.calls, [
+          'silence soundAndVibration',
+          'silence soundAndVibration',
+        ]);
+        alerts.calls.clear();
         await m.chooseTimerEnd(TimerEndChoice.soundAndVibration);
         expect(m.timerEndNotKnown, isFalse);
         expect(m.timerEnd, TimerEndChoice.soundAndVibration);
@@ -321,6 +327,27 @@ void main() {
           'silence soundAndVibration',
         ]);
         expect(m.silence, _soundOff);
+      });
+
+      test('the read of the alerts failed, the timer alerts not yet holding '
+          'the default as the choice in force (a double that says so): the '
+          'channel read is still the one of the sound and the vibration, '
+          'never the one kept (round K21)', () async {
+        store = InMemorySettingsStore({SettingKey.timerEnd: 'vibrationOnly'});
+        alerts
+          ..timerEndReadFailed = true
+          ..silences[TimerEndChoice.soundAndVibration] = _soundOff;
+        final m = model();
+        await m.load();
+        expect(m.timerEndNotKnown, isTrue);
+        expect(alerts.calls, ['silence soundAndVibration']);
+        expect(m.silence, _soundOff);
+        // The diver chooses the one kept: its own channel is read, what was
+        // said of the other is gone.
+        alerts.calls.clear();
+        await m.chooseTimerEnd(TimerEndChoice.vibrationOnly);
+        expect(alerts.calls, ['follow vibrationOnly', 'silence vibrationOnly']);
+        expect(m.silence, isNull);
       });
 
       test('the read of the alerts answered (no failure): a choice is the '

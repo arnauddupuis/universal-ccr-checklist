@@ -63,6 +63,33 @@ Future<void> cancelTimerAlerts(TimerAlerts alerts, AppLog log) async {
   }
 }
 
+/// Takes off the alerts of the timers that a closing stopped before one of
+/// its saves failed ([stoppedSlots], `RunTimersNotSaved.stoppedSlots`), one
+/// by one (`TimerAlerts.cancel`, as the Stop of a timer does once its time
+/// held is saved): those timers are stopped, their time held saved, and a
+/// timer stopped never alerts; a timer whose save failed still runs and
+/// keeps its alert (round K21; the corrections review of the texts wave,
+/// S6). A failure of the phone is logged by its type, and the next slot is
+/// still asked.
+Future<void> cancelStoppedTimerAlerts(
+  TimerAlerts alerts,
+  Set<int> stoppedSlots,
+  AppLog log,
+) async {
+  for (final slot in stoppedSlots.toList()..sort()) {
+    try {
+      await alerts.cancel(slot);
+    } on Object catch (error, stackTrace) {
+      log.log(
+        LogLevel.error,
+        'The alert of a stopped timer could not be taken off',
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+  }
+}
+
 /// The name of the outcome of a closed run: "Completed", or "Aborted / Do
 /// not dive" (TX7).
 String outcomeWord(AppLocalizations texts, RunState state) => switch (state) {

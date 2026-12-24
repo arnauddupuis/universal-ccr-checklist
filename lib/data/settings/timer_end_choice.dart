@@ -150,9 +150,12 @@ abstract interface class TimerEndChoiceFollower {
   /// no choice in this process (round K20; the review of round K19, S4):
   /// the alerts that the start set again then stay on the channel they were
   /// kept on, while a NEW alert goes on the channel of the sound and the
-  /// vibration. No one of the three choices is then the one that applies to
-  /// every alert, and the screen shows none as chosen until the diver
-  /// chooses. Does no I/O.
+  /// vibration. No one of the three choices may then apply to every alert
+  /// (when no alert was set again on the channel of another choice, the
+  /// sound and the vibration does), so the screen shows none as chosen
+  /// until the diver chooses; it still says what Android silenced of the
+  /// channel of the sound and the vibration, the channel of every new alert
+  /// (round K21; the review of round K20, S3). Does no I/O.
   bool get timerEndReadFailed;
 
   /// The choice the settings screen gave in this process, or null when it

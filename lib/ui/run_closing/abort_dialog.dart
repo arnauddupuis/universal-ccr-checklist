@@ -62,7 +62,12 @@ Future<void> showAbortDialog(
 /// so that a timer started but still in the queue of writes of the screen
 /// counts), the alerts of the timers taken off at once (a timer stopped never
 /// alerts); then the abort, with the reason when one is typed; once it is
-/// written, the alerts of the timers taken off (as after a cancel). A failed
+/// written, the alerts of the timers taken off (as after a cancel). When a
+/// save of [beforeClosing] fails, nothing is aborted and the dialog says
+/// that the timers could not be saved and that nothing was closed (TX611);
+/// when other saves succeeded first, the alerts of the timers they stopped
+/// are taken off, and those of the timers still running stay (round K21;
+/// the corrections review of the texts wave, S6). A failed
 /// abort says "Could not be saved. Nothing changed." (TX607) only when
 /// nothing was stopped: when [beforeClosing] stopped a timer that ran, it
 /// says that the checklist is not aborted and that the timers are stopped,
@@ -181,7 +186,12 @@ class _AbortDialogState extends State<AbortDialog> {
       final earlier = await _timers();
       try {
         await before();
-      } on RunTimersNotSaved {
+      } on RunTimersNotSaved catch (error) {
+        // The timers whose save succeeded are stopped: their alerts go, those
+        // of the timers still running stay (round K21; the corrections
+        // review of the texts wave, S6). Nothing is aborted: TX611 says that
+        // the timers could not be saved and that nothing was closed.
+        await cancelStoppedTimerAlerts(alerts, error.stoppedSlots, _log);
         _fail(texts.closingTimersNotSaved);
         return;
       } on Object catch (error, stackTrace) {
