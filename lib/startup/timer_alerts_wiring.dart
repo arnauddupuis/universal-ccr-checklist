@@ -25,8 +25,8 @@ import '../navigation/route_arguments.dart';
 import '../platform/notifications/notification_groups.dart'
     show NotificationGroup;
 import '../platform/notifications/notifications.dart';
+import '../ui/common/stale_timer_alerts.dart';
 import '../ui/common/timer_alerts.dart';
-import '../ui/run/run_join.dart' show StaleTimerAlerts;
 
 /// The alerts of the end of a timer, wired into the application by the
 /// start-up (decisions D61 (h), D62 (e), D63 (f)): the implementation of the

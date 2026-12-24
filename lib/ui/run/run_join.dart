@@ -16,10 +16,13 @@ import 'dart:async';
 
 import '../../core/time/clock.dart';
 import '../../data/repositories/runs_repository.dart';
+import '../common/stale_timer_alerts.dart';
 import '../common/timer_alerts.dart';
 import '../common/write_outcome.dart';
 import 'run_row_parts.dart';
 import 'run_write_queue.dart';
+
+export '../common/stale_timer_alerts.dart' show StaleTimerAlerts;
 
 /// The timers of ONE screen of a run, joined to the run screen (task G of
 /// the trip build; docs/step-7/reviews/m5/map-m6.md, section D, "T-join";
@@ -149,6 +152,15 @@ final class RunTimersJoin {
           if (_mayStillRing(timerPhase(timed, t.record, at), timed)) number,
   };
 
+  // [keptSlots] asks `timerPhase` WITHOUT the "keep going" choices of the
+  // screen, so two of these cases never occur there (the review of K18,
+  // S3): `TimerKeepingGoing` (a timer kept going reads as `TimerReached`,
+  // its end written or not, and is kept by that case), and `TimerStopped`
+  // with a time held EQUAL to the duration (`timerPhase` reads it as
+  // `TimerReached(recorded: true)`). They are kept for the switch to name
+  // every phase, on the side that keeps the alert: a timer stopped AFTER
+  // its end (kept going, then stopped: a time held above the duration) is
+  // kept by `held >= timed.length`, as its alert may still be pending late.
   static bool _mayStillRing(TimerPhase phase, TimedRow timed) =>
       switch (phase) {
         TimerRunning() || TimerReached() || TimerKeepingGoing() => true,
@@ -207,24 +219,6 @@ final class RunTimersJoin {
     }
     return null;
   }
-}
-
-/// The alerts of the phone that can cancel, at the join, the timer alerts of
-/// a run that no timer of it may still ring for (round K18; the review of
-/// K17, "Should be corrected" 3: a Stop saved, the process killed before
-/// its cancel, leaves an alarm pending, which since K17 the start of a new
-/// process may also set again). Added beside [TimerAlerts], whose members
-/// it does not change: the start-up gives the same object as both
-/// (`StartedTimerAlerts`); alerts that are not one ([NoTimerAlerts], a
-/// double of the tests) are asked nothing more.
-abstract interface class StaleTimerAlerts {
-  /// Cancels every timer alert that the phone lists PENDING, that opens the
-  /// run [runId], and whose slot is not in [keptSlots]; never one that the
-  /// phone shows in the shade, never one that this process asked for and has
-  /// not cancelled since (a timer started while the join ran), never an
-  /// alert of another run or of no known run, never a notification that is
-  /// not a timer alert. Never throws.
-  Future<void> cancelStale({required int runId, required Set<int> keptSlots});
 }
 
 /// The time held of a timer still running could not be saved before a

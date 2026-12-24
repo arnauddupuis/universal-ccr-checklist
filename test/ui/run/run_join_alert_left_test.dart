@@ -421,6 +421,59 @@ void main() {
     });
   }
 
+  // The review of K18, S2: every join test above has R46 running, so a join
+  // that asked `cancelStale` only while a timer runs was caught by none.
+  testWidgets('FIELD-44 $_field44 A Stop saved, the process killed before '
+      'its cancel, and NO timer of the run running any more: the join of the '
+      'new process still cancels that alert (the review of K18, S2), and '
+      'nothing rings at its old end', (tester) async {
+    final r37timer = timerOf(shipped, r37);
+    // INVENTED: started a second before the screen opens, stopped half a
+    // second later (saved), its cancel lost.
+    final start = t0.subtract(const Duration(seconds: 1));
+    final clock = FixtureClock(start);
+    final phone = FakeNotifications(
+      now: clock.now,
+      permitted: true,
+      exactPermitted: true,
+    );
+    final before = _wiringOver(phone, clock);
+    final staleEnd = start.add(r37timer.length);
+    await tester.runAsync(() async {
+      expect(
+        await before.scheduleEnd(expectedAlert(shipped, r37, staleEnd)),
+        TimerAlertScheduled.exact,
+      );
+      await before.stop();
+    });
+    final staleKey = StartedTimerAlerts.keyOf(shipped.numberOf(r37))!;
+    final started = startTimer(r37timer, TimerRecord.none, start)!;
+    final stopped = stopTimer(
+      r37timer,
+      started,
+      start.add(const Duration(milliseconds: 500)),
+    )!;
+    final runs = fakeRunsWith(timedRunView(shipped, records: {r37: stopped}));
+    clock.at = t0;
+    final next = phone.restarted();
+    final recorded = RecordingNotifications(next);
+    final alerts = _wiringOver(recorded, clock);
+    await pumpJoinedScreen(
+      tester,
+      () async => runs,
+      clock: clock,
+      alerts: alerts,
+    );
+    await frameFor(tester, frames: 3);
+    expect(_phoneWrites(recorded.calls), ['cancel ${staleKey.value}']);
+    expect(next.scheduledExact, isEmpty);
+    clock.at = staleEnd.add(const Duration(seconds: 1));
+    next.fire();
+    expect(next.shown, isEmpty);
+    unawaited(alerts.stop());
+    await tester.pump();
+  });
+
   testWidgets('FIELD-44 $_field44 A timer that ENDED (not stopped): its '
       'notification already in the shade stays there, its sound not cut; and '
       'after a force-stop, opened after its end, an alert of an ended timer '
