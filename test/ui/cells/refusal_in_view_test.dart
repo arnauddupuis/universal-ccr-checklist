@@ -748,4 +748,81 @@ void main() {
       });
     }
   });
+
+  // The review of round K21, S4: a box built for the FIRST time with an
+  // outcome not yet brought into view (the write ended while the list was
+  // scrolled away, so the box was not built) is brought into view as it is
+  // built (`_SeenOutcomeNoticeState.initState`), once; built again later by
+  // a scroll, it is not brought into view again (round K21).
+  group('on the phone of the device runs, 412 x 915 at 200%, the write ending '
+      'while its box is not built (the review of round K21, S4)', () {
+    // TEST FIXTURES: the screens whose list is too short there for the box
+    // to leave the built part of the list (as in the group above).
+    const tooShort = {'the removal of a cell'};
+    for (final c in _repeatCases) {
+      if (tooShort.contains(c.name)) continue;
+      testWidgets('${c.name}: the write held, the list scrolled to its top '
+          '(the box not built), the write answered there: the list does not '
+          'move; scrolled down slowly, the box is brought into view ONCE as '
+          'it is first built; scrolled away and back down slowly, the list '
+          'never jumps to it again', (tester) async {
+        _phoneAt(tester, const Size(412, 915), 2.0);
+        final units = c.units();
+        await _open(tester, units, c.open);
+        await c.before?.call(tester);
+        final button = find.byKey(Key(c.button));
+        await scrollTo(tester, button);
+        final asked = units.writesAsked;
+        units.holdWrites = Completer<void>();
+        await _write(tester, c, button);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(units.writesAsked, asked + 1, reason: 'the write runs');
+        final position = tester.state<ScrollableState>(_list).position;
+        position.jumpTo(0);
+        await tester.pumpAndSettle();
+        final box = find.byKey(Key(c.outcome), skipOffstage: false);
+        expect(box, findsNothing, reason: 'the box is not built at the top');
+        // The write is answered while the box is not built.
+        units.holdWrites!.complete();
+        units.holdWrites = null;
+        await tester.pumpAndSettle();
+        expect(position.pixels, 0, reason: 'nothing built moved the list');
+        expect(box, findsNothing);
+        // INVENTED: steps of 20 px, one frame and its post-frame work each.
+        // At the step where the box is first built, the list moves to it
+        // (it is brought into view); never at another step.
+        var at = 0.0;
+        var jumps = 0;
+        while (box.evaluate().isEmpty) {
+          expect(at, lessThan(position.maxScrollExtent), reason: 'never built');
+          at = (at + 20).clamp(0, position.maxScrollExtent);
+          position.jumpTo(at);
+          await tester.pump();
+          await tester.pump();
+          if (position.pixels != at) jumps++;
+        }
+        expect(jumps, 1, reason: 'brought into view once, as it was built');
+        await tester.pumpAndSettle();
+        _inView(tester, c.outcome, c.text);
+        // Away and back: built again by the scroll, never brought into view
+        // again.
+        final end = position.pixels;
+        position.jumpTo(0);
+        await tester.pumpAndSettle();
+        expect(box, findsNothing);
+        at = 0.0;
+        while (at < end) {
+          at = (at + 20).clamp(0, end);
+          position.jumpTo(at);
+          await tester.pump();
+          await tester.pump();
+          expect(position.pixels, at, reason: 'the list jumped');
+        }
+        await tester.pumpAndSettle();
+        expect(position.pixels, end);
+        _inView(tester, c.outcome, c.text);
+      });
+    }
+  });
 }
