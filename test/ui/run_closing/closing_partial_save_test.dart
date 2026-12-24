@@ -21,6 +21,13 @@
 // (the join leaves it: this process asked for it). The second still runs:
 // its alert stays, and rings once at its end.
 //
+// What the dialog and the big button say (round K21b; the review of round
+// K21, S2 and S3): when no save succeeded, TX611 (closingTimersNotSaved,
+// "nothing was closed"); when one succeeded and another failed, TX687
+// (closingTimersPartlySaved), as TX611 does not say that a timer was
+// stopped; and once a touch of the abort dialog stopped a timer, a later
+// failure of the same dialog never says "Nothing changed" (TX607).
+//
 // Driven through the screens of the application (RunRoutes.openRun, the
 // menu of the bar, the dialog, the big button) on the REAL runs repository
 // over a database seeded from the shipped files
@@ -80,14 +87,32 @@ final class _RealData extends FixedApplicationData {
 }
 
 /// The real repository of [fx] whose save of the time held of the step
-/// [failing] fails (TEST FIXTURE: a write that fails), every save of a time
-/// held written down; each run it gives the screens last changed now (as in
+/// [failing] (and of each step of [alsoFailing]) fails (TEST FIXTURE: a
+/// write that fails), every save of a time held written down; each run it
+/// gives the screens last changed now (as in
 /// test/completion/outcomes_test.dart: no offer to redo the positive check).
+/// While [failReads] is set, a read of the run fails, and while [failAbort]
+/// is set, an abort fails (TEST FIXTURES too).
 final class _Failing extends DatabaseRunsRepository {
   _Failing(RunsFixture fx) : super(database: fx.store, content: fx.content);
 
   /// The step whose save of a time held fails, or null.
   String? failing;
+
+  /// The other steps whose save of a time held fails.
+  final Set<String> alsoFailing = {};
+
+  /// Whether a read of the run fails.
+  bool failReads = false;
+
+  /// How many reads of the run failed.
+  int readsFailed = 0;
+
+  /// Whether an abort fails.
+  bool failAbort = false;
+
+  /// How many aborts failed.
+  int abortsFailed = 0;
 
   /// Every save of a timer WITH a time held asked: its step, and whether it
   /// reached the database.
@@ -101,7 +126,7 @@ final class _Failing extends DatabaseRunsRepository {
     required Duration? held,
   }) {
     if (held != null) {
-      final fails = stepKey == failing;
+      final fails = stepKey == failing || alsoFailing.contains(stepKey);
       heldSaves.add((stepKey, !fails));
       if (fails) return Future.error(StateError('INVENTED failure'));
     }
@@ -110,8 +135,21 @@ final class _Failing extends DatabaseRunsRepository {
 
   @override
   Future<RunRead> run(int runId) async {
+    if (failReads) {
+      readsFailed++;
+      throw StateError('INVENTED failure of a read');
+    }
     final read = await super.run(runId);
     return read is RunOpened ? RunOpened(changedAt(read, systemNow())) : read;
+  }
+
+  @override
+  Future<AbortOutcome> abort(int runId, {String? reason}) {
+    if (failAbort) {
+      abortsFailed++;
+      return Future.error(StateError('INVENTED failure of an abort'));
+    }
+    return super.abort(runId, reason: reason);
   }
 }
 
@@ -348,14 +386,16 @@ void _onlyTheRunningOneRings(_Case c) {
 void main() {
   group('$_field44 $_field45 Two timers run; the closing stops both, the '
       'save of the first succeeds and the save of the second FAILS', () {
-    testWidgets('the abort: TX611 (nothing closed); the first is stopped '
+    testWidgets('the abort: TX687 (not closed, some stopped, one still '
+        'runs), not TX611; the first is stopped '
         'with its time held saved once and NO alert pending for it; the '
         'second still runs, keeps its alert, and rings once at its end, the '
         'first never', (tester) async {
       final c = await _start(tester);
       c.runs.failing = r46;
-      await _abort(tester, until: () => _says(en.closingTimersNotSaved));
-      expect(find.text(en.closingTimersNotSaved), findsOneWidget);
+      await _abort(tester, until: () => _says(en.closingTimersPartlySaved));
+      expect(find.text(en.closingTimersPartlySaved), findsOneWidget);
+      expect(find.text(en.closingTimersNotSaved), findsNothing);
       expect(find.text(en.closingNotSaved), findsNothing);
       expect(find.text(en.closingNotSavedTimersStopped), findsNothing);
       await _afterThePartialFailure(tester, c);
@@ -376,7 +416,7 @@ void main() {
         'rings', (tester) async {
       final c = await _start(tester);
       c.runs.failing = r46;
-      await _abort(tester, until: () => _says(en.closingTimersNotSaved));
+      await _abort(tester, until: () => _says(en.closingTimersPartlySaved));
       await _afterThePartialFailure(tester, c);
       final first = _record(await _view(tester, c), r35);
       c.runs.failing = null;
@@ -396,8 +436,9 @@ void main() {
       expect(c.phone.shown, isEmpty);
     });
 
-    testWidgets('the big button ("Stop the timer and continue"): TX611 under '
-        'it, the final confirmation not opened; the first is stopped and its '
+    testWidgets('the big button ("Stop the timer and continue"): TX687 under '
+        'it, not TX611, the final confirmation not opened; the first is '
+        'stopped and its '
         'alert gone; the second still runs, keeps its alert, and rings once '
         'at its end', (tester) async {
       final c = await _start(tester);
@@ -410,12 +451,198 @@ void main() {
       await _touch(
         tester,
         find.byKey(const Key('closingTimersStop')),
-        until: () => _says(en.closingTimersNotSaved),
+        until: () => _says(en.closingTimersPartlySaved),
       );
-      expect(find.text(en.closingTimersNotSaved), findsOneWidget);
+      expect(find.text(en.closingTimersPartlySaved), findsOneWidget);
+      expect(find.text(en.closingTimersNotSaved), findsNothing);
       expect(find.byType(RunConfirmationScreen), findsNothing);
       await _afterThePartialFailure(tester, c);
       _onlyTheRunningOneRings(c);
+    });
+  });
+
+  group('$_field44 $_field45 What the abort dialog and the big button say '
+      'when the saves of the timers fail (round K21b; the review of round '
+      'K21, S2 and S3)', () {
+    /// The case right after a closing whose saves ALL failed: nothing
+    /// stopped, nothing cancelled, both timers still run with their alert.
+    Future<void> nothingStopped(WidgetTester tester, _Case c) async {
+      final view = await _view(tester, c);
+      expect(view.head.state, RunState.inProgress);
+      expect(_record(view, r35).held, isNull);
+      expect(_record(view, r46).held, isNull);
+      expect(c.writes, isEmpty);
+      expect(c.pending, unorderedEquals([c.keyOf(r35), c.keyOf(r46)]));
+    }
+
+    testWidgets('the abort, NO save succeeding (both fail): TX611, whose '
+        'sentence is then true (no timer stopped, nothing closed), never '
+        'TX687; nothing is cancelled', (tester) async {
+      final c = await _start(tester);
+      c.runs.failing = r35;
+      c.runs.alsoFailing.add(r46);
+      await _abort(tester, until: () => _says(en.closingTimersNotSaved));
+      expect(find.text(en.closingTimersNotSaved), findsOneWidget);
+      expect(find.text(en.closingTimersPartlySaved), findsNothing);
+      expect(find.text(en.closingNotSaved), findsNothing);
+      expect(c.runs.heldSaves, unorderedEquals([(r35, false), (r46, false)]));
+      await nothingStopped(tester, c);
+    });
+
+    testWidgets('the big button, NO save succeeding (both fail): TX611 under '
+        'it, never TX687; nothing is cancelled', (tester) async {
+      final c = await _start(tester);
+      c.runs.failing = r35;
+      c.runs.alsoFailing.add(r46);
+      await _touch(
+        tester,
+        find.byKey(const Key('closingComplete')),
+        until: () => _shown(RunningTimersDialog),
+      );
+      await _touch(
+        tester,
+        find.byKey(const Key('closingTimersStop')),
+        until: () => _says(en.closingTimersNotSaved),
+      );
+      expect(find.text(en.closingTimersNotSaved), findsOneWidget);
+      expect(find.text(en.closingTimersPartlySaved), findsNothing);
+      expect(find.byType(RunConfirmationScreen), findsNothing);
+      await nothingStopped(tester, c);
+    });
+
+    testWidgets('the abort after a partial failure, touched again while the '
+        'checklist cannot be read: TX687 again (R46 still runs), never '
+        '"Nothing changed" (TX607); nothing more reaches the phone', (
+      tester,
+    ) async {
+      final c = await _start(tester);
+      c.runs.failing = r46;
+      await _abort(tester, until: () => _says(en.closingTimersPartlySaved));
+      await _afterThePartialFailure(tester, c);
+      c.runs.failReads = true;
+      await _abort(
+        tester,
+        until: () =>
+            c.runs.readsFailed >= 2 &&
+            (_says(en.closingTimersPartlySaved) || _says(en.closingNotSaved)),
+      );
+      c.runs.failReads = false;
+      expect(c.runs.readsFailed, greaterThanOrEqualTo(2));
+      expect(find.text(en.closingTimersPartlySaved), findsOneWidget);
+      expect(find.text(en.closingNotSaved), findsNothing);
+      expect(find.text(en.closingNotSavedTimersStopped), findsNothing);
+      expect(find.text(en.closingTimersNotSaved), findsNothing);
+      await _afterThePartialFailure(tester, c);
+    });
+
+    testWidgets('the abort after a partial failure, touched again when the '
+        'save fails AGAIN and none succeeds: TX687 (R35 stopped by the first '
+        'touch, R46 still runs), never TX611', (tester) async {
+      final c = await _start(tester);
+      c.runs.failing = r46;
+      await _abort(tester, until: () => _says(en.closingTimersPartlySaved));
+      await _afterThePartialFailure(tester, c);
+      await _abort(
+        tester,
+        until: () =>
+            c.runs.heldSaves.length == 3 &&
+            (_says(en.closingTimersPartlySaved) ||
+                _says(en.closingTimersNotSaved)),
+      );
+      expect(
+        c.runs.heldSaves,
+        unorderedEquals([(r35, true), (r46, false), (r46, false)]),
+      );
+      expect(find.text(en.closingTimersPartlySaved), findsOneWidget);
+      expect(find.text(en.closingTimersNotSaved), findsNothing);
+      expect(c.writes, ['cancel ${c.keyOf(r35)}']);
+    });
+
+    testWidgets('the abort after a partial failure; R46 then reaches its end '
+        'and its end is written (as the part of its row writes it); touched '
+        'again, nothing is left to stop and the ABORT fails: TX686 (the '
+        'timers that ran are stopped), never "Nothing changed" (TX607)', (
+      tester,
+    ) async {
+      final c = await _start(tester);
+      c.runs.failing = r46;
+      await _abort(tester, until: () => _says(en.closingTimersPartlySaved));
+      await _afterThePartialFailure(tester, c);
+      final view = await _view(tester, c);
+      final record = _record(view, r46);
+      final timed =
+          view.rows.singleWhere((r) => r.key == r46).timed!.timer as TimedRow;
+      // TEST FIXTURE: the end of R46 written as `settleTimer` gives it.
+      expect(
+        await _ask(
+          tester,
+          () => c.fx.runs.saveTimer(
+            c.id,
+            r46,
+            startedAt: record.startedAt!,
+            held: timed.length,
+          ),
+        ),
+        const Saved(),
+      );
+      c.runs.failing = null;
+      c.runs.failAbort = true;
+      await _abort(
+        tester,
+        until: () =>
+            c.runs.abortsFailed == 1 &&
+            (_says(en.closingNotSavedTimersStopped) ||
+                _says(en.closingNotSaved) ||
+                _says(en.closingTimersPartlySaved)) &&
+            find.text(en.closingWorking).evaluate().isEmpty,
+      );
+      expect(c.runs.abortsFailed, 1);
+      expect(find.text(en.closingNotSavedTimersStopped), findsOneWidget);
+      expect(find.text(en.closingNotSaved), findsNothing);
+      expect(find.text(en.closingTimersPartlySaved), findsNothing);
+      final after = await _view(tester, c);
+      expect(after.head.state, RunState.inProgress);
+      // Nothing more was saved or cancelled: R46's alert, of a timer that
+      // reached its end, stays.
+      expect(c.runs.heldSaves, unorderedEquals([(r35, true), (r46, false)]));
+      expect(c.writes, ['cancel ${c.keyOf(r35)}']);
+      expect(c.pending, [c.keyOf(r46)]);
+    });
+
+    testWidgets('the big button after a partial failure, touched again with '
+        'the save succeeding: the final confirmation opens; R35 keeps its '
+        'ONE time held, R46 is stopped; no alert is left', (tester) async {
+      final c = await _start(tester);
+      c.runs.failing = r46;
+      await _touch(
+        tester,
+        find.byKey(const Key('closingComplete')),
+        until: () => _shown(RunningTimersDialog),
+      );
+      await _touch(
+        tester,
+        find.byKey(const Key('closingTimersStop')),
+        until: () => _says(en.closingTimersPartlySaved),
+      );
+      await _afterThePartialFailure(tester, c);
+      final first = _record(await _view(tester, c), r35);
+      c.runs.failing = null;
+      await _touch(
+        tester,
+        find.byKey(const Key('closingComplete')),
+        until: () => _shown(RunningTimersDialog),
+      );
+      await _touch(
+        tester,
+        find.byKey(const Key('closingTimersStop')),
+        until: () => _shown(RunConfirmationScreen),
+      );
+      expect(find.byType(RunConfirmationScreen), findsOneWidget);
+      final view = await _view(tester, c);
+      expect(view.head.state, RunState.inProgress);
+      expect(_record(view, r35), first);
+      expect(_record(view, r46).held, isNotNull);
+      expect(c.pending, isEmpty);
     });
   });
 }

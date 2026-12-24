@@ -63,16 +63,24 @@ Future<void> showAbortDialog(
 /// counts), the alerts of the timers taken off at once (a timer stopped never
 /// alerts); then the abort, with the reason when one is typed; once it is
 /// written, the alerts of the timers taken off (as after a cancel). When a
-/// save of [beforeClosing] fails, nothing is aborted and the dialog says
-/// that the timers could not be saved and that nothing was closed (TX611);
-/// when other saves succeeded first, the alerts of the timers they stopped
-/// are taken off, and those of the timers still running stay (round K21;
-/// the corrections review of the texts wave, S6). A failed
+/// save of [beforeClosing] fails, nothing is aborted. When no save
+/// succeeded, the dialog says that the timers could not be saved and that
+/// nothing was closed (TX611). When other saves succeeded, the timers they
+/// saved are stopped: the alerts of those stopped before their end are taken
+/// off, those of the timers that reached their end or still run stay (round
+/// K21; the corrections review of the texts wave, S6; round K21b), and the
+/// dialog says that the checklist is not closed, that the timers whose time
+/// could be saved are stopped, and that at least one could not be saved and
+/// still runs (closingTimersPartlySaved, TX687; the review of round K21, S2
+/// and S3); it says so again at every later touch that fails while a timer
+/// may still run. A failed
 /// abort says "Could not be saved. Nothing changed." (TX607) only when
-/// nothing was stopped: when [beforeClosing] stopped a timer that ran, it
-/// says that the checklist is not aborted and that the timers are stopped,
-/// their time saved, which is what the diver finds back on the checklist
-/// (the review of the texts wave, domain:outcome, item 1). An abort is
+/// nothing was stopped by any touch of the dialog: when [beforeClosing]
+/// stopped a timer that ran, or returned with no timer running after an
+/// earlier touch stopped some, it says that the checklist is not aborted
+/// and that the timers are stopped, their time saved, which is what the
+/// diver finds back on the checklist (the review of the texts wave,
+/// domain:outcome, item 1). An abort is
 /// never refused for its reason (docs/HANDOFF.md, "Kept for later from
 /// M2"): when the reason typed could not be stored, the run IS aborted and
 /// the dialog says both. Then the screen of the unit, with one short line
@@ -151,9 +159,16 @@ class _AbortDialogState extends State<AbortDialog> {
   /// Whether this dialog aborted the run: the screen that follows says so.
   bool _aborted = false;
 
-  /// Whether a touch of this dialog stopped timers that ran: a failed abort
-  /// then says so, at that touch and at every touch after it.
+  /// Whether a touch of this dialog stopped timers that ran, and none runs
+  /// any more: a failed abort then says so, at that touch and at every
+  /// touch after it.
   bool _timersStopped = false;
+
+  /// Whether a touch of this dialog stopped timers whose save succeeded
+  /// while the save of another failed (round K21b; the review of round K21,
+  /// S3): some timers are stopped, and one may still run. A later failure
+  /// then never says "Nothing changed".
+  bool _partlyStopped = false;
 
   static const String _failure = 'A checklist could not be aborted';
 
@@ -187,12 +202,21 @@ class _AbortDialogState extends State<AbortDialog> {
       try {
         await before();
       } on RunTimersNotSaved catch (error) {
-        // The timers whose save succeeded are stopped: their alerts go, those
-        // of the timers still running stay (round K21; the corrections
-        // review of the texts wave, S6). Nothing is aborted: TX611 says that
-        // the timers could not be saved and that nothing was closed.
+        // The timers whose save succeeded are stopped: the alerts of those
+        // stopped before their end go, those of the timers that reached their
+        // end or still run stay (round K21; the corrections review of the
+        // texts wave, S6; round K21b). Nothing is aborted. TX611 says that
+        // the timers could not be saved and that nothing was closed: true
+        // only when no timer was stopped, at this touch or an earlier one;
+        // otherwise TX687 says what was stopped and that one still runs (the
+        // review of round K21, S2 and S3).
         await cancelStoppedTimerAlerts(alerts, error.stoppedSlots, _log);
-        _fail(texts.closingTimersNotSaved);
+        if (error.savedStepKeys.isNotEmpty) _partlyStopped = true;
+        _fail(
+          _partlyStopped || _timersStopped
+              ? texts.closingTimersPartlySaved
+              : texts.closingTimersNotSaved,
+        );
         return;
       } on Object catch (error, stackTrace) {
         _log.log(
@@ -216,6 +240,13 @@ class _AbortDialogState extends State<AbortDialog> {
         await cancelTimerAlerts(alerts, _log);
         alertsOff = true;
       }
+      // [before] returned, so no timer of the run runs any more; when an
+      // earlier touch stopped some (and one then still ran, which ended
+      // since or is stopped now), a failed abort says that the timers are
+      // stopped, never "Nothing changed" (the review of round K21, S3). The
+      // alerts of the timers that ended by themselves stay (decision D108
+      // (c)): those of the timers stopped earlier went at that touch.
+      if (_partlyStopped) _timersStopped = true;
     }
     final typed = _reason.text;
     final reason = typed.trim().isEmpty ? null : typed;
@@ -312,10 +343,14 @@ class _AbortDialogState extends State<AbortDialog> {
     );
   }
 
-  /// What a failed abort says: that nothing changed, or, once this dialog
-  /// stopped the timers that ran, that they are stopped.
+  /// What a failed abort says: that nothing changed; once this dialog
+  /// stopped the timers that ran and none runs any more, that they are
+  /// stopped (TX686); once a touch stopped some while one may still run,
+  /// what TX687 says (the review of round K21, S3).
   String _notSaved(AppLocalizations texts) => _timersStopped
       ? texts.closingNotSavedTimersStopped
+      : _partlyStopped
+      ? texts.closingTimersPartlySaved
       : texts.closingNotSaved;
 
   void _fail(String text) {
