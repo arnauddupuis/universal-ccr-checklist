@@ -48,6 +48,13 @@ const Map<String, Map<String, String>> _before = {
     'fr': 'Les réglages d\'Android n\'ont pas pu être ouverts ; ils se trouvent dans les paramètres du téléphone, sous Applications, puis CCR Checklist, puis Notifications.',
     'pl': 'Nie udało się otworzyć ustawień Androida; znajdują się w ustawieniach telefonu, w sekcji Aplikacje, następnie CCR Checklist, następnie Powiadomienia.',
   },
+  'timerReachNotAvailable': {
+    'en': 'The phone will not sound, vibrate or alert at the end of a timer: this version shows the end on this screen only.',
+    'de': 'Das Telefon wird am Ende eines Timers weder klingeln noch vibrieren noch alarmieren: Diese Version zeigt das Ende nur auf diesem Bildschirm.',
+    'es': 'El teléfono no sonará, no vibrará ni avisará al final de un temporizador: esta versión muestra el final solo en esta pantalla.',
+    'fr': 'Le téléphone ne sonnera pas, ne vibrera pas et n\'alertera pas à la fin d\'un minuteur : cette version montre la fin sur cet écran seulement.',
+    'pl': 'Telefon nie zadzwoni, nie zawibruje ani nie zaalarmuje na końcu minutnika: ta wersja pokazuje koniec tylko na tym ekranie.',
+  },
 };
 
 Map<String, Object?> _arb(String language) =>

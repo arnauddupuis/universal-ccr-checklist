@@ -4233,10 +4233,10 @@
 
 ### Text TX541
 - Key: timerReachNotAvailable
-- Text: "The phone will not sound, vibrate or alert at the end of a timer: this version shows the end on this screen only."
+- Text: "The application does not know whether the phone will sound, vibrate or alert at the end of a timer; the end is shown on this screen."
   - Origin: PROPOSED
   - Origin: REQ "The phone also alerts when the application is in the background or the phone is locked."
-- Shown: Timers: a neutral box at the bottom of the timer of a timed step, on the run screen while the checklist is in progress, when this build alerts through nothing of the phone; never in a closed checklist or a record
+- Shown: Timers: a neutral box at the bottom of the timer of a timed step, on the run screen while the checklist is in progress, when the application does not know what the phone can do at the end of a timer: until its first read of the permissions of the phone answers, after such a read that failed (a later read, when the application comes back to the front, replaces it), and in a build that alerts through nothing of the phone; never in a closed checklist or a record
 - Arnaud:
 
 ### Text TX542

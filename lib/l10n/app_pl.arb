@@ -1528,7 +1528,7 @@
   "@timerNotJudged": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "timerReachNotAvailable": "Telefon nie zadzwoni, nie zawibruje ani nie zaalarmuje na końcu minutnika: ta wersja pokazuje koniec tylko na tym ekranie.",
+  "timerReachNotAvailable": "Aplikacja nie wie, czy telefon zadzwoni, zawibruje lub zaalarmuje na końcu minutnika; koniec jest pokazywany na tym ekranie.",
   "@timerReachNotAvailable": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },

@@ -1528,7 +1528,7 @@
   "@timerNotJudged": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "timerReachNotAvailable": "El teléfono no sonará, no vibrará ni avisará al final de un temporizador: esta versión muestra el final solo en esta pantalla.",
+  "timerReachNotAvailable": "La aplicación no sabe si el teléfono sonará, vibrará o avisará al final de un temporizador; el final se muestra en esta pantalla.",
   "@timerReachNotAvailable": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },

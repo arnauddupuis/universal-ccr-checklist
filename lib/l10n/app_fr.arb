@@ -1528,7 +1528,7 @@
   "@timerNotJudged": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
-  "timerReachNotAvailable": "Le téléphone ne sonnera pas, ne vibrera pas et n'alertera pas à la fin d'un minuteur : cette version montre la fin sur cet écran seulement.",
+  "timerReachNotAvailable": "L'application ne sait pas si le téléphone sonnera, vibrera ou alertera à la fin d'un minuteur ; la fin est montrée sur cet écran.",
   "@timerReachNotAvailable": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },

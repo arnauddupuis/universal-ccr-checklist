@@ -2091,9 +2091,9 @@
   "@timerNotJudged": {
     "description": "Draft, not validated by Arnaud: new wording. Kind (a). The time held could not be judged, for a reason: a neutral box."
   },
-  "timerReachNotAvailable": "The phone will not sound, vibrate or alert at the end of a timer: this version shows the end on this screen only.",
+  "timerReachNotAvailable": "The application does not know whether the phone will sound, vibrate or alert at the end of a timer; the end is shown on this screen.",
   "@timerReachNotAvailable": {
-    "description": "Draft, not validated by Arnaud: new wording. Kind (b). Under a timer when this build alerts through nothing of the phone (TimerAlertReach.notAvailable): said always, in plain words (decision D63 (f))."
+    "description": "Draft, not validated by Arnaud: new wording. Kind (b). Under a timer when the reach of the alerts is TimerAlertReach.notAvailable (decision D63 (f): said always, in plain words). Its words were \"The phone will not sound, vibrate or alert at the end of a timer: this version shows the end on this screen only.\", true only of a build that alerts through nothing of the phone (NoTimerAlerts, lib/ui/common/timer_alerts.dart: the default of the frame and of the widget tests). The application that alerts gives the same reach while its first read of the permissions of the phone has not answered (lib/startup/timer_alerts_wiring.dart, `_reach` starts as notAvailable) and after a read that FAILED (same file, `_read`: reach = notAvailable), when the phone may well alert (the review of the texts wave, domain:outcome, item 8). A state of its own would change the enum TimerAlertReach of lib/ui/common/timer_alerts.dart, a seam that is not changed: so the one text is made true of every case. It says only what the application knows: it does not know what the phone will do at the end, and the end is shown on this screen (the timer of the step)."
   },
   "timerReachNotificationsRefused": "The phone will not sound, vibrate or alert at the end of a timer, also when it is locked or the application is in the background: notifications are not allowed.",
   "@timerReachNotificationsRefused": {

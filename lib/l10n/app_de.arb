@@ -1528,7 +1528,7 @@
   "@timerNotJudged": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "timerReachNotAvailable": "Das Telefon wird am Ende eines Timers weder klingeln noch vibrieren noch alarmieren: Diese Version zeigt das Ende nur auf diesem Bildschirm.",
+  "timerReachNotAvailable": "Die Anwendung weiß nicht, ob das Telefon am Ende eines Timers klingeln, vibrieren oder alarmieren wird; das Ende wird auf diesem Bildschirm gezeigt.",
   "@timerReachNotAvailable": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
