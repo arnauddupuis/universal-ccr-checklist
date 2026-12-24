@@ -4284,8 +4284,8 @@
   - Origin: REQ "When a checklist is reopened after a long pause, the earlier ticks stay as they are, and it reopens where it was left."
   - Origin: REQ "We can offer to redo the positive check (the negative one is going to be false, because the unit is still full of oxygen)."
   - Origin: REQ "The offer appears after 6 hours by default (or else we might bug the cave divers, who often have a long walk to their dive site), on every checklist that has a positive check."
-- Shown: Timers: the sentence of the box of the offer to redo the positive check, in the colours of an info, at the top of the run screen above the list, read by a screen reader as it appears; shown when the run screen opens on a checklist in progress, or the application comes back to the front with it, and the last change made in the checklist is the delay of the general rule GR3 of the cell types file ago or more; it goes at either of its buttons (TX548, TX549) and at a change made in the checklist
-- Placeholder {delay}: the delay of the general rule GR3 read from the cell types file frozen with the checklist, its number with its unit, in the words of TX519, TX520 or TX550
+- Shown: Timers: the sentence of the box of the offer to redo the positive check, in the colours of an info, at the top of the run screen above the list, read by a screen reader as it appears; shown when the run screen opens on a checklist in progress that has a positive check that applies to the unit, or the application comes back to the front with it, and the last change made in the checklist is the delay ago or more: the delay the diver set on Settings, in whole hours, when he set one, else the delay of the general rule GR3 of the cell types file frozen with the checklist; in both cases only when that rule GR3 can be read; never when the diver turned the offer off on Settings; it goes at either of its buttons (TX548, TX549) and at a change made in the checklist
+- Placeholder {delay}: the delay the diver set on Settings, its whole number of hours in the words of TX550, when he set one; else the delay of the general rule GR3 read from the cell types file frozen with the checklist, its number with its unit, in the words of TX519, TX520 or TX550
 - Arnaud:
 
 ### Text TX548
@@ -4308,8 +4308,8 @@
 - Text: "{number} h"
   - Origin: PROPOSED
   - Origin: REQ "The offer appears after 6 hours by default (or else we might bug the cave divers, who often have a long walk to their dive site), on every checklist that has a positive check."
-- Shown: Timers: inside the sentence of TX547, when the delay of the general rule GR3 of the cell types file is in hours; also on Settings, as each choice in whole hours of the delay of the offer to redo the positive check, and in its default choice when that delay is in hours
-- Placeholder {number}: in the offer, and in the default choice on Settings, the number of hours of the general rule GR3 as the cell types file gives it, with all its decimals, never rounded, and the decimal mark of the phone's region; in the other choices on Settings, a whole number of hours of that choice
+- Shown: Timers: inside the sentence of TX547, when its delay is in hours: always when it is the delay the diver set on Settings, and when the delay of the general rule GR3 of the cell types file is in hours; also on Settings, as each choice in whole hours of the delay of the offer to redo the positive check, and in its default choice when the delay of GR3 is in hours
+- Placeholder {number}: in the offer: the whole number of hours that the diver set on Settings, when he set one, else the number of hours of the general rule GR3 as the cell types file gives it, with all its decimals, never rounded, and the decimal mark of the phone's region; in the default choice on Settings, the number of hours of GR3 as the cell types file gives it, written the same way; in the other choices on Settings, a whole number of hours of that choice
 - Arnaud:
 
 ### Text TX551
@@ -4381,7 +4381,7 @@
 - Text: "{value} mV"
   - Origin: PROPOSED
 - Shown: Worksheet: a computed number of a column whose unit in the checklist file is millivolts, in its cell; on the run screen and in a record of History
-- Placeholder {value}: the computed number as the rules give it, with all its decimals, never rounded, and the decimal mark of the phone's region
+- Placeholder {value}: the computed number as the rules give it to be shown: already cut to the decimals that the cell types file gives its part (its Shown line, "2 decimals, cut" for the parts of the shipped file that the worksheet computes); written with every decimal of that value, never rounded, and the decimal mark of the phone's region
 - Arnaud:
 
 ### Text TX560
@@ -4390,7 +4390,7 @@
   - Origin: PROPOSED
   - Origin: REQ "The coefficient is shown as a percentage with 2 decimals (more is useless)."
 - Shown: Worksheet: a computed number of a column whose unit in the checklist file is the percent, in its cell; on the run screen and in a record of History
-- Placeholder {value}: the computed number as the rules give it, with all its decimals, never rounded, and the decimal mark of the phone's region
+- Placeholder {value}: the computed number as the rules give it to be shown: already cut to the decimals that the cell types file gives its part (its Shown line, "2 decimals, cut" for the parts of the shipped file that the worksheet computes); written with every decimal of that value, never rounded, and the decimal mark of the phone's region
 - Arnaud:
 
 ### Text TX561
