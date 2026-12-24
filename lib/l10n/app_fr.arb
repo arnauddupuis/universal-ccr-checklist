@@ -256,6 +256,18 @@
   "@aboutOpenHint": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
+  "aboutApplicationTitle": "À propos",
+  "@aboutApplicationTitle": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "aboutApplicationVersion": "Version de l'application {version}",
+  "@aboutApplicationVersion": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "aboutApplicationLicence": "Sous licence Apache License, Version 2.0",
+  "@aboutApplicationLicence": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent. The name of the licence, \"Apache License, Version 2.0\", is not translated; a no-break space between \"Version\" and \"2.0\", as in English."
+  },
   "commonTryAgain": "Réessayer",
   "@commonTryAgain": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
@@ -774,6 +786,10 @@
   },
   "settingsRedoNotKept": "Ce délai n'a pas pu être gardé : les listes de contrôle utilisent toujours celui gardé avant.",
   "@settingsRedoNotKept": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "settingsAboutLink": "À propos",
+  "@settingsAboutLink": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
   "levelsTitle": "Niveaux des cellules",

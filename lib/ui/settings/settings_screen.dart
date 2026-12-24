@@ -105,7 +105,8 @@ Future<RedoDelay?> _defaultRedoDelay(CellRulesData data) async {
 /// then the levels of the cell types and the reminders (decision D44 (q)),
 /// then what the phone does at the end of a timer and the delay of the
 /// offer to redo the positive check (decision D117 (b)), beside the row of
-/// the notification settings of Android of the reminders, which stays.
+/// the notification settings of Android of the reminders, which stays; last,
+/// the row that opens the About screen of the application (question U11).
 ///
 /// Two stores, one screen (decision D40 (b)): the name, the units, the
 /// default unit and Metric or Imperial are in the database
@@ -167,6 +168,17 @@ class SettingsScreen extends StatelessWidget {
             const _RemindersSection(),
             const _TimerEndSection(),
             const _RedoOfferSection(),
+            // The last row: the About screen of the application, with its
+            // copyright notice (Arnaud's answer to question U11).
+            const SizedBox(height: 16),
+            ListTile(
+              key: const Key('openApplicationAbout'),
+              title: Text(texts.settingsAboutLink),
+              trailing: const ExcludeSemantics(
+                child: Icon(Icons.chevron_right),
+              ),
+              onTap: () => unawaited(SettingsRoutes.openAbout(context)),
+            ),
           ],
         ),
       ),

@@ -236,6 +236,8 @@ List<String> _readFromTheTheme() {
     '# ${_en.settingsRedoHeader}',
     _en.settingsRedoText,
     '${_en.settingsRedoLabel}\n${_en.settingsRedoDefaultNotKnown}',
+    // The last row: the About screen of the application (question U11).
+    _en.settingsAboutLink,
   ];
 }
 

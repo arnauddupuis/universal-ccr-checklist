@@ -12,14 +12,22 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// The cases of the settings and of the editor of the levels (task H):
+// The cases of the settings, of the editor of the levels (task H) and of the
+// About screen of the application (question U11):
 // test/ui/screen_cases/screen_case.dart says what a case is. The data is
 // INVENTED (test/support/, test/ui/levels/level_fixtures.dart).
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart'
-    show Key, Locale, Scrollable, ScrollableState, ValueKey;
+    show
+        Key,
+        Locale,
+        MaterialPageRoute,
+        Navigator,
+        Scrollable,
+        ScrollableState,
+        ValueKey;
 import 'package:universal_ccr_checklist/data/format/format_model.dart'
     show CellTypesFile;
 import 'package:universal_ccr_checklist/data/repositories/current_cell_types.dart';
@@ -35,6 +43,7 @@ import 'package:universal_ccr_checklist/data/repositories/units_repository.dart'
     show CalendarDate;
 import 'package:universal_ccr_checklist/navigation/routes/settings_routes.dart';
 import 'package:universal_ccr_checklist/startup/application_data.dart';
+import 'package:universal_ccr_checklist/ui/about/application_about_screen.dart';
 import 'package:universal_ccr_checklist/ui/common/cell_reminders.dart';
 import 'package:universal_ccr_checklist/ui/home/home_screen.dart';
 import 'package:universal_ccr_checklist/ui/levels/levels_screen.dart';
@@ -405,5 +414,36 @@ final List<ScreenCase> settingsCases = [
       return data;
     },
     open: _openLevels,
+  ),
+  ScreenCase(
+    name:
+        'the About screen of the application, from the last row of the '
+        'settings',
+    screen: ApplicationAboutScreen,
+    data: _twoUnits,
+    open: (tester) async {
+      await _openSettings(tester);
+      final row = find.byKey(const Key('openApplicationAbout'));
+      await _scrollTo(tester, row);
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+    },
+  ),
+  ScreenCase(
+    name:
+        'the About screen of the application, a build that gives no '
+        'version name',
+    screen: ApplicationAboutScreen,
+    data: _twoUnits,
+    open: (tester) async {
+      unawaited(
+        Navigator.of(tester.element(find.byType(HomeScreen))).push(
+          MaterialPageRoute<void>(
+            builder: (_) => const ApplicationAboutScreen(versionName: ''),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    },
   ),
 ];

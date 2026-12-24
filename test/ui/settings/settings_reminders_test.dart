@@ -96,7 +96,9 @@ Future<void> _aRefusalTellsNothing(FakeCellReminders reminders) async {
 
 /// What a screen reader hears after the section of the reminders: the
 /// sections of the end of a timer and of the offer to redo the positive
-/// check (decision D117 (b)), nothing chosen, their channel not read.
+/// check (decision D117 (b)), nothing chosen, their channel not read; then
+/// the last row, which opens the About screen of the application (question
+/// U11).
 List<String> _readAfterTheReminders() => [
   _en.settingsTimerEndHeader,
   _en.settingsTimerEndText,
@@ -107,6 +109,7 @@ List<String> _readAfterTheReminders() => [
   _en.settingsRedoHeader,
   _en.settingsRedoText,
   '${_en.settingsRedoLabel}\n${_en.settingsRedoDefaultNotKnown}',
+  _en.settingsAboutLink,
 ];
 
 int _asks(FakeCellReminders reminders) =>

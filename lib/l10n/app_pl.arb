@@ -256,6 +256,18 @@
   "@aboutOpenHint": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
+  "aboutApplicationTitle": "O aplikacji",
+  "@aboutApplicationTitle": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "aboutApplicationVersion": "Wersja aplikacji {version}",
+  "@aboutApplicationVersion": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "aboutApplicationLicence": "Na licencji Apache License, Version 2.0",
+  "@aboutApplicationLicence": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). The name of the licence, \"Apache License, Version 2.0\", is not translated; a no-break space between \"Version\" and \"2.0\", as in English."
+  },
   "commonTryAgain": "Spróbuj ponownie",
   "@commonTryAgain": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
@@ -774,6 +786,10 @@
   },
   "settingsRedoNotKept": "Nie udało się zachować tego czasu: listy kontrolne nadal używają poprzednio zachowanego.",
   "@settingsRedoNotKept": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsAboutLink": "O aplikacji",
+  "@settingsAboutLink": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
   "levelsTitle": "Poziomy ogniw",

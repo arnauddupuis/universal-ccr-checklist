@@ -63,6 +63,7 @@ const Map<String, Type> _takes = {
   HomeRoutes.home: Null,
   SettingsRoutes.settings: Null,
   SettingsRoutes.levels: LevelsRoute,
+  SettingsRoutes.about: Null,
   UnitsRoutes.newUnit: Null,
   UnitsRoutes.unit: UnitRoute,
   UnitsRoutes.unitEdit: UnitRoute,

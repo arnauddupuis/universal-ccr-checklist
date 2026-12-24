@@ -256,6 +256,18 @@
   "@aboutOpenHint": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
+  "aboutApplicationTitle": "Info",
+  "@aboutApplicationTitle": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "aboutApplicationVersion": "Version der Anwendung {version}",
+  "@aboutApplicationVersion": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "aboutApplicationLicence": "Lizenziert unter der Apache License, Version 2.0",
+  "@aboutApplicationLicence": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\"). The name of the licence, \"Apache License, Version 2.0\", is not translated; a no-break space between \"Version\" and \"2.0\", as in English."
+  },
   "commonTryAgain": "Erneut versuchen",
   "@commonTryAgain": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
@@ -774,6 +786,10 @@
   },
   "settingsRedoNotKept": "Diese Frist konnte nicht gespeichert werden: Die Checklisten verwenden weiter die zuvor gespeicherte.",
   "@settingsRedoNotKept": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsAboutLink": "Info",
+  "@settingsAboutLink": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
   "levelsTitle": "Zellstufen",
