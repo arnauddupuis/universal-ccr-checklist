@@ -181,7 +181,9 @@ final class RunTimersJoin {
   ///
   /// Completes with a [RunTimersNotSaved] error, once every save has ended,
   /// when one of them did not end as [Saved] (decision D65 (c)): the closing
-  /// then opens nothing and writes nothing. Completes with the error of the
+  /// then opens nothing and writes nothing, and takes off the alerts of the
+  /// timers whose save succeeded ([RunTimersNotSaved.stoppedSlots]).
+  /// Completes with the error of the
   /// read when the run cannot be read. Cancels no alert: the closing does
   /// (`TimerAlerts.cancelAll`).
   Future<void> beforeClosing() async {
@@ -212,7 +214,19 @@ final class RunTimersJoin {
         if (outcome is! WriteDone<SaveOutcome> || outcome.value is! Saved)
           writes[i].stepKey,
     ];
-    if (failed.isNotEmpty) throw RunTimersNotSaved(failed);
+    if (failed.isEmpty) return;
+    // The timers whose time held WAS saved are stopped, whatever the others
+    // did: the closing takes their alerts off (the corrections review of
+    // the texts wave, S6; round K21), by the slot of their row (a row whose
+    // number is null has no alert).
+    throw RunTimersNotSaved(
+      failed,
+      stoppedSlots: {
+        for (final (i, outcome) in outcomes.indexed)
+          if (outcome is WriteDone<SaveOutcome> && outcome.value is Saved)
+            ?_rowOf(view, writes[i].stepKey)?.number,
+      },
+    );
   }
 
   static RunRowView? _rowOf(RunView view, String key) {
@@ -226,14 +240,23 @@ final class RunTimersJoin {
 /// The time held of a timer still running could not be saved before a
 /// closing (decision D65 (c)): what the future of `beforeClosing` completes
 /// with. The closing opens nothing, writes nothing, and says in place that
-/// the timers could not be saved.
+/// the timers could not be saved. The timers whose save DID succeed
+/// ([stoppedSlots]) are stopped: the closing takes their alerts off, so
+/// that a timer shown stopped never alerts; the others still run and keep
+/// theirs (round K21; the corrections review of the texts wave, S6).
 final class RunTimersNotSaved implements Exception {
-  /// The timers of the steps [stepKeys] were not saved.
-  RunTimersNotSaved(List<String> stepKeys)
-    : stepKeys = List.unmodifiable(stepKeys);
+  /// The timers of the steps [stepKeys] were not saved; those of the slots
+  /// [stoppedSlots] were, and are stopped.
+  RunTimersNotSaved(List<String> stepKeys, {Set<int> stoppedSlots = const {}})
+    : stepKeys = List.unmodifiable(stepKeys),
+      stoppedSlots = Set.unmodifiable(stoppedSlots);
 
   /// The steps whose timer was not saved.
   final List<String> stepKeys;
+
+  /// The slots (`TimerAlert.slot`: the number of the row) of the timers
+  /// that the same closing stopped, their time held saved.
+  final Set<int> stoppedSlots;
 
   @override
   String toString() => 'RunTimersNotSaved(${stepKeys.join(', ')})';

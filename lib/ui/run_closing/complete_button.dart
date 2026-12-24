@@ -55,7 +55,9 @@ typedef BeforeClosing = Future<void> Function();
 /// 2. it waits for [beforeClosing]; when its future completes with an
 ///    error, it opens nothing, writes nothing, and says in place that the
 ///    timers could not be saved (or that the checklist could not be read);
-///    a touch tries again;
+///    when some saves succeeded before one failed, the alerts of the timers
+///    they stopped are taken off, those still running keep theirs (round
+///    K21); a touch tries again;
 /// 3. it takes off every alert of the timers (`TimerAlerts.cancelAll`), so
 ///    that a timer it stopped never alerts;
 /// 4. it opens the final confirmation of the run.
@@ -133,7 +135,11 @@ class _CompleteButtonState extends State<CompleteButton> {
       setState(() => _working = true);
       try {
         await widget.beforeClosing();
-      } on RunTimersNotSaved {
+      } on RunTimersNotSaved catch (error) {
+        // The timers whose save succeeded are stopped: their alerts go, those
+        // of the timers still running stay (round K21; the corrections
+        // review of the texts wave, S6).
+        await cancelStoppedTimerAlerts(alerts, error.stoppedSlots, log);
         _say(_Trouble.timersNotSaved);
         return;
       } on Object catch (error, stackTrace) {
