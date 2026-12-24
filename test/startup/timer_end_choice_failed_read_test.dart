@@ -465,6 +465,110 @@ void main() {
     });
   });
 
+  // ROUND K20 (the review of round K19, S2): after the failed read, asking
+  // for the notification permission, opening the settings of the exact
+  // alarms, or a read of the phone that finds a permission refused, made
+  // the wiring forget the alert it had adopted; the next join then cancelled
+  // it and set it again on "timer-end", so that a diver who kept "vibration
+  // only" heard a sound. The channel it was kept on is kept through them.
+  for (final kept in [TimerEndChoice.vibrationOnly, TimerEndChoice.soundOnly]) {
+    final keptId = StartedTimerAlerts.channelIdOf(kept);
+    for (final forceStopped in [false, true]) {
+      final how = forceStopped ? 'a force-stop' : 'a swipe from the recents';
+      final clears = <String, Future<void> Function(_Process)>{
+        'the permission of the notifications asked': (p) =>
+            p.alerts.askNotifications(),
+        'the settings of the exact alarms opened': (p) =>
+            p.alerts.openExactAlarmSettings(),
+        'a read of the phone that found the exact alarms refused, then '
+            'given back': (p) async {
+          p.phone.exactPermitted = false;
+          await p.alerts.refresh();
+          expect(p.alerts.reach.value, TimerAlertReach.exactAlarmsRefused);
+          p.phone.exactPermitted = true;
+          await p.alerts.refresh();
+        },
+        'a read of the phone that found the notifications refused, then '
+            'given back': (p) async {
+          p.phone.permitted = false;
+          await p.alerts.refresh();
+          expect(p.alerts.reach.value, TimerAlertReach.notificationsRefused);
+          p.phone.permitted = true;
+          await p.alerts.refresh();
+        },
+      };
+      for (final MapEntry(key: what, value: clear) in clears.entries) {
+        test('$_field44 $_field43 After $how, "${kept.name}" kept, the one '
+            'read FAILED, then $what: the join sets the adopted alert again '
+            'on "$keptId", the channel it was kept on, never on "timer-end"; '
+            'it rings once there (round K20; the review of round K19, '
+            'S2)', () async {
+          final (before, alert) = await _processBefore(kept);
+          before.clock.now = alert.endsAt.subtract(_farAtRestart);
+          final phone = forceStopped
+              ? before.phone.forceStopped()
+              : before.phone.restarted();
+          final next = _Process(phone, before.clock, kept, read: _Read.fails);
+          await next.alerts.refresh();
+          await next.letTheReadEnd();
+          expect(next.warnings, 1, reason: 'the read failed, logged once');
+          expect(
+            await next.alerts.scheduleEnd(_again(alert)),
+            TimerAlertScheduled.exact,
+          );
+          expect(next.changes, isEmpty, reason: 'left alone, as in K19');
+          await clear(next);
+          expect(
+            await next.alerts.scheduleEnd(_again(alert)),
+            TimerAlertScheduled.exact,
+          );
+          // What the wiring held was forgotten: the alert is set again, as
+          // after every such clear (K15), on the channel it was kept on.
+          expect(next.changes, ['cancel ${_key()}', 'scheduleExact ${_key()}']);
+          expect(next.phone.scheduledExact.single.content.channel.id, keptId);
+          // A join after it: nothing more.
+          expect(
+            await next.alerts.scheduleEnd(_again(alert)),
+            TimerAlertScheduled.exact,
+          );
+          expect(next.changes, hasLength(2));
+          // A NEW alert still goes on the default channel (line 92).
+          final fresh = _alert(
+            alert.endsAt.add(const Duration(minutes: 1)),
+            slot: 2,
+            body: 'Fixture body 2',
+          );
+          expect(
+            await next.alerts.scheduleEnd(fresh),
+            TimerAlertScheduled.exact,
+          );
+          _ringsOnceOn(next, alert.endsAt, keptId);
+          _ringsOnceOn(next, fresh.endsAt, 'timer-end', slot: 2);
+        });
+      }
+    }
+  }
+
+  test('$_field44 $_field43 After the failed read and a clear, a timer '
+      'started AGAIN (another moment) is set on the channel in force, as '
+      'before: the channel it was kept on held for its old end only', () async {
+    final (before, alert) = await _processBefore(TimerEndChoice.vibrationOnly);
+    before.clock.now = alert.endsAt.subtract(_farAtRestart);
+    final next = _Process(
+      before.phone.restarted(),
+      before.clock,
+      TimerEndChoice.vibrationOnly,
+      read: _Read.fails,
+    );
+    await next.alerts.refresh();
+    await next.letTheReadEnd();
+    await next.alerts.askNotifications();
+    final again = _alert(alert.endsAt.add(const Duration(seconds: 30)));
+    expect(await next.alerts.scheduleEnd(again), TimerAlertScheduled.exact);
+    expect(next.changes, ['cancel ${_key()}', 'scheduleExact ${_key()}']);
+    _ringsOnceOn(next, again.endsAt, 'timer-end');
+  });
+
   group('$_field44 $_field43 The guard the review of round K19 found without '
       'a test (S1)', () {
     test('after the one read FAILED and then a choice given on the settings '

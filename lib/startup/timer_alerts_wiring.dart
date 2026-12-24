@@ -432,6 +432,17 @@ final class StartedTimerAlerts
   final Map<NotificationKey, ({NotificationContent content, DateTime moment})>
   _held = {};
 
+  /// What the start of the notifications set again, as it was adopted
+  /// ([_begin]): the content, its channel included, and the moment. Kept
+  /// through the clears of [_held] (a request to the diver, the settings of
+  /// the exact alarms, a read of the phone that refuses a permission or
+  /// fails), so that the channel an alert was kept on is kept too while the
+  /// kept choice is not known or its one read failed ([_keptChannelsStay];
+  /// round K20; the review of round K19, S2). Forgotten when the key is
+  /// cancelled or shown, or set on another content.
+  final Map<NotificationKey, ({NotificationContent content, DateTime moment})>
+  _adoptedAt = {};
+
   /// Whether what the start of the notifications set again has been taken
   /// into [_held] ([_begin]).
   bool _adopted = false;
@@ -460,6 +471,7 @@ final class StartedTimerAlerts
       if (!isTimerKey(key)) continue;
       _known.add(key);
       _held[key] = (content: s.content, moment: s.moment);
+      _adoptedAt[key] = (content: s.content, moment: s.moment);
     }
   }
 
@@ -708,6 +720,7 @@ final class StartedTimerAlerts
         ];
         for (final key in closed) {
           _held.remove(key);
+          _adoptedAt.remove(key);
           await _notifications.cancel(key);
           _known.remove(key);
         }
@@ -915,9 +928,14 @@ final class StartedTimerAlerts
       // it stays so for the whole process, until the screen gives a choice
       // (round K19; the review of round 1c, S1).
       NotificationContent? content;
+      // What the lookup of the run in progress gave (null: it failed), once
+      // it was asked.
+      String? opens;
+      var looked = false;
       final held = _held.remove(key);
       if (held != null) {
-        final opens = await _opens();
+        opens = await _opens();
+        looked = true;
         // A lookup of the run that failed (slower than its limit): what
         // the alert opens is taken to be what the alert already pending
         // opens, so that the lookup alone never sets it again (the review
@@ -955,9 +973,32 @@ final class StartedTimerAlerts
         _reach.value = TimerAlertReach.notificationsRefused;
         return TimerAlertScheduled.notScheduled;
       }
-      content ??= _content(alert, key, await _opens() ?? opensPrefix, choice);
+      if (!looked) opens = await _opens();
+      content ??= _content(alert, key, opens ?? opensPrefix, choice);
+      // An alert that the start set again on the channel it was kept on,
+      // asked again for the same moment and words while the kept choice is
+      // not known (or its one read failed), but no longer left alone (what
+      // this process held of it was forgotten: a request to the diver, the
+      // settings of the exact alarms opened, a permission read refused or a
+      // failed read; or the phone no longer lists it): set again on THAT
+      // channel, not on the channel of the default (round K20; the review of
+      // round K19, S2: a diver who kept "vibration only" heard a sound).
+      if (keptStays) {
+        final adopted = _adoptedAt[key];
+        if (adopted != null &&
+            adopted.moment.isAtSameMomentAs(exactMomentOf(alert.endsAt)) &&
+            _ofAnotherChoice(
+              adopted.content,
+              _content(alert, key, opens ?? adopted.content.opens, choice),
+            )) {
+          content = adopted.content;
+        }
+      }
       switch (await _notifications.scheduleExact(content, alert.endsAt)) {
         case ExactScheduleOutcome.scheduled:
+          // Set on another content than the one adopted: the channel it was
+          // kept on no longer holds for it.
+          if (_adoptedAt[key]?.content != content) _adoptedAt.remove(key);
           _held[key] = (content: content, moment: exactMomentOf(alert.endsAt));
           _reach.value = TimerAlertReach.alertsWhenLocked;
           return TimerAlertScheduled.exact;
@@ -982,6 +1023,7 @@ final class StartedTimerAlerts
       _known.add(key);
       // Shown at once, it is no longer pending (Notifications.show).
       _held.remove(key);
+      _adoptedAt.remove(key);
       // The channel of the choice in force now: a field, no read.
       final choice = _choiceNow;
       final content = _content(
@@ -1012,6 +1054,7 @@ final class StartedTimerAlerts
       return;
     } finally {
       _held.remove(key);
+      _adoptedAt.remove(key);
       _askedHere.remove(key);
     }
     try {
@@ -1031,6 +1074,7 @@ final class StartedTimerAlerts
       return;
     } finally {
       _held.clear();
+      _adoptedAt.clear();
       _askedHere.clear();
     }
     try {
@@ -1071,6 +1115,7 @@ final class StartedTimerAlerts
           ];
           for (final key in stale) {
             _held.remove(key);
+            _adoptedAt.remove(key);
             await _notifications.cancel(key);
             _known.remove(key);
           }
