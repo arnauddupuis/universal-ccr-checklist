@@ -144,12 +144,19 @@ import '../ui/common/timer_alerts.dart';
 ///   differs by its moment or its words is set as before. When the read
 ///   answers, every alert this process holds on the channel of another
 ///   choice is set again on the channel in force by the rule of a change
-///   below, and nothing reaches the phone when none is; a choice the screen
-///   gave before it answered wins over it. When the read FAILS or times out
+///   below, and nothing reaches the phone when none is; when one is, the
+///   rule of a change also sets again every other alert held whose content
+///   differs from the one it would ask now (for example the same channel
+///   named in another language), with no cancel (the review of round 1c,
+///   S4); a choice the screen gave before it answered wins over it. When
+///   the read FAILS or times out
 ///   (round K19; the review of round 1c of the answers of 2026-12-23, S1),
 ///   nothing is moved: such an alert stays on the channel it was kept on,
 ///   and the join leaves it so for the whole process, as while the choice
-///   is not known, until the screen gives a choice; a new alert goes on
+///   is not known, until the screen gives a choice, also through a request
+///   to the diver, the settings of the exact alarms or a read that finds a
+///   permission refused, after which the join sets it again on THAT channel
+///   (round K20; the review of round K19, S2); a new alert goes on
 ///   `timer-end`. When the
 ///   diver changes the choice
 ///   ([followTimerEndChoice]), the field changes at once, and every alert

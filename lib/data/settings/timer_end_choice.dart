@@ -79,7 +79,7 @@ enum TimerEndChoice {
 ///
 /// The parts are read from what the plugin reports of the channel
 /// (`getNotificationChannels` of flutter_local_notifications 23.0.4,
-/// FlutterLocalNotificationsPlugin.java lines 2431 to 2480): its importance
+/// FlutterLocalNotificationsPlugin.java lines 2431 to 2486): its importance
 /// (`getImportance()`, line 2439), whether it has a sound (`playSound`, false
 /// when Android holds no sound for it, lines 2440 to 2445), whether it
 /// vibrates (`enableVibration`, `shouldVibrate()`, line 2474). Nothing else

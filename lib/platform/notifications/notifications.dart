@@ -247,7 +247,7 @@ final class NotificationChannel {
 /// What the settings of Android hold now for a channel of the application:
 /// what the diver may have changed there since the channel was created
 /// (`getNotificationChannels` of flutter_local_notifications 23.0.4,
-/// FlutterLocalNotificationsPlugin.java lines 2412 to 2480; "the user can
+/// FlutterLocalNotificationsPlugin.java lines 2412 to 2486; "the user can
 /// always customize the channel's importance level", docs/step-7/
 /// k14-research.md, line 119).
 @immutable

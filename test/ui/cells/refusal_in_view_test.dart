@@ -368,8 +368,6 @@ void main() {
               await _write(tester, c, button);
               await tester.pumpAndSettle();
               _inView(tester, c.outcome, c.text);
-              // The button back at the very bottom of the visible part:
-              // the box of the first refusal, under it, is hidden.
               // The button back as low in the visible part as the list
               // lets it go: the box of the first refusal, under it, is
               // hidden, or cut, or (a list shorter than the view) whole.

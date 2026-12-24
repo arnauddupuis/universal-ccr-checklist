@@ -616,7 +616,7 @@ final class PluginNotifications
 
   /// The state of the channel [channelId] as the plugin reads it from
   /// Android (`getNotificationChannels`, FlutterLocalNotificationsPlugin.java
-  /// 23.0.4, lines 2412 to 2480: the importance, `playSound` false when the
+  /// 23.0.4, lines 2412 to 2486: the importance, `playSound` false when the
   /// channel has no sound, `enableVibration` from `shouldVibrate()`); null
   /// when Android lists no channel of that id, or gives no list (before
   /// Android 8.0 the list is empty: platform_flutter_local_notifications.dart,
