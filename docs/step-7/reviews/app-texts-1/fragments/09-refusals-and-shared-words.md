@@ -114,7 +114,7 @@
 - Key: refusalModelRetired
 - Text: "This model is no longer shipped by the application."
   - Origin: PROPOSED
-- Shown: Refusals and shared words: in a neutral box under the button of TX226 or TX250 (Units), when the creation or the correction of a unit is refused because the installed application no longer ships the model
+- Shown: Refusals and shared words: in a neutral box under the button of TX226 (Units), when the creation of a unit is refused because the installed application no longer ships the model chosen; the correction of a unit does not raise it
 - Arnaud:
 
 ### Text TX386

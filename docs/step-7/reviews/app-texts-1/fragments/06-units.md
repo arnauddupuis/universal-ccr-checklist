@@ -316,7 +316,7 @@
 - Key: unitArchivedTitle
 - Text: "Archived units"
   - Origin: PROPOSED
-- Shown: Units: the title at the top of the list of the archived units, opened from the settings
+- Shown: Units: the title at the top of the list of the archived units, opened from the settings by the row of TX92 (settingsArchivedUnits)
 - Arnaud:
 
 ### Text TX247
