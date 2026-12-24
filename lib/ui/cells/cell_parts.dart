@@ -340,10 +340,12 @@ class CellLine extends StatelessWidget {
 /// gives a new outcome object (`runWrite`), so that the same refusal given
 /// a second time is brought into view again, also when the write ends
 /// before the next frame and no build ever saw the box empty (the review of
-/// the round K19, M1).
+/// the round K19, M1). An outcome is brought into view once: a box that
+/// leaves the built part of the list and is built again by a scroll is not
+/// brought into view again (round K21).
 class SeenOutcomeNotice extends StatefulWidget {
-  /// Says [text], when it is not null, and brings it into view when it
-  /// appears or when a new [outcome] says it.
+  /// Says [text], when it is not null, and brings it into view when a new
+  /// [outcome] says it.
   const SeenOutcomeNotice({
     super.key,
     required this.outcome,
@@ -362,18 +364,43 @@ class SeenOutcomeNotice extends StatefulWidget {
 }
 
 class _SeenOutcomeNoticeState extends State<SeenOutcomeNotice> {
+  /// The outcomes already brought into view, by identity, kept beyond the
+  /// state of one box: a box that leaves the built part of its list and is
+  /// built again by a scroll gets a new state for the SAME outcome, and is
+  /// not brought into view again (round K21; the report of round K20: the
+  /// list jumped to the box under the diver's finger). An entry goes with
+  /// its outcome.
+  static final Expando<bool> _broughtIntoView = Expando('broughtIntoView');
+
   @override
   void initState() {
     super.initState();
-    if (widget.text != null) _bringIntoView();
+    if (widget.text != null) _bringIntoViewOnce();
   }
 
   @override
   void didUpdateWidget(SeenOutcomeNotice oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.text != null && !identical(widget.outcome, oldWidget.outcome)) {
-      _bringIntoView();
+      _bringIntoViewOnce();
     }
+  }
+
+  /// Brings the box into view for an outcome not yet brought into view: at
+  /// the end of a write, never when the list only builds the box again. An
+  /// outcome that an [Expando] cannot hold (null, a number, a string, a
+  /// boolean, a record) is brought into view as before round K21.
+  void _bringIntoViewOnce() {
+    final outcome = widget.outcome;
+    if (outcome != null &&
+        outcome is! num &&
+        outcome is! String &&
+        outcome is! bool &&
+        outcome is! Record) {
+      if (_broughtIntoView[outcome] ?? false) return;
+      _broughtIntoView[outcome] = true;
+    }
+    _bringIntoView();
   }
 
   void _bringIntoView() {
