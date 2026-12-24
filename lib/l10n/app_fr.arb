@@ -396,7 +396,7 @@
   "@timerAlertChannelName": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
-  "timerAlertChannelDescription": "Une alerte à la fin du minuteur d'une étape d'une liste de contrôle, aussi quand le téléphone est verrouillé ou que l'application est en arrière-plan.",
+  "timerAlertChannelDescription": "Les alertes à la fin du minuteur d'une étape d'une liste de contrôle.",
   "@timerAlertChannelDescription": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },

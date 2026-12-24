@@ -396,7 +396,7 @@
   "@timerAlertChannelName": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "timerAlertChannelDescription": "Una alerta al final del temporizador de un paso de una lista de comprobación, también cuando el teléfono está bloqueado o la aplicación está en segundo plano.",
+  "timerAlertChannelDescription": "Las alertas al final del temporizador de un paso de una lista de comprobación.",
   "@timerAlertChannelDescription": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },

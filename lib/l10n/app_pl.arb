@@ -396,7 +396,7 @@
   "@timerAlertChannelName": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "timerAlertChannelDescription": "Alert po zakończeniu minutnika kroku listy kontrolnej, także gdy telefon jest zablokowany lub aplikacja działa w tle.",
+  "timerAlertChannelDescription": "Alerty na końcu minutnika kroku listy kontrolnej.",
   "@timerAlertChannelDescription": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },

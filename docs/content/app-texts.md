@@ -5202,11 +5202,11 @@
 
 ### Text TX663
 - Key: timerAlertChannelDescription
-- Text: "An alert at the end of the timer of a checklist step, also when the phone is locked or the application is in the background."
+- Text: "The alerts at the end of the timer of a checklist step."
   - Origin: PROPOSED
   - Origin: REQ "the application shows it, vibrates and plays a sound; this behaviour can be modified in the settings."
   - Origin: REQ "The phone also alerts when the application is in the background or the phone is locked."
-- Shown: Notifications of Android: the description of the channel of the alerts of the end of a timer, in the notification settings of Android for the application, given in the language the application shows; the channel of the choice of the sound and the vibration, the default of the settings of the application
+- Shown: Notifications of Android: the description of the channel of the alerts of the end of a timer, in the notification settings of Android for the application; the channel of the choice of the sound and the vibration, the default of the settings of the application; given when the channel is created, at the first alert on it, in the language the application shows then; a channel that already exists keeps the name and the description it was created with (the plugin of the notifications creates a channel only when it does not exist; seen on a device: a French phone kept the English words, docs/step-7/trip-release-package-17.md, a36), so a phone where an earlier version created it keeps the earlier words
 - Arnaud:
 
 ### Text TX664

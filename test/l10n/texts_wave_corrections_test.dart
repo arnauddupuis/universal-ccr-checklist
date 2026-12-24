@@ -1,0 +1,54 @@
+// Copyright 2026 Arnaud Dupuis
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// The texts that the corrections of the texts wave changed (the reviews
+// docs/step-7/reviews/app-texts-1/domain-check-outcome.md, items 1, 3, 6, 7
+// and 8): each said more than the code does. The words of today are drafts
+// (Arnaud reads them on docs/content/app-texts.md): this test does not hold
+// them. It holds only that no language is back to the wording each text had
+// BEFORE its correction. TEST FIXTURES: those old wordings, copied by a
+// script from `git show c6f94c6:lib/l10n/app_<language>.arb`; never a text of
+// the application.
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+/// The wording of each text before its correction, by language.
+const Map<String, Map<String, String>> _before = {
+  'timerAlertChannelDescription': {
+    'en': 'An alert at the end of the timer of a checklist step, also when the phone is locked or the application is in the background.',
+    'de': 'Ein Alarm am Ende des Timers eines Schritts einer Checkliste, auch wenn das Telefon gesperrt ist oder die Anwendung im Hintergrund läuft.',
+    'es': 'Una alerta al final del temporizador de un paso de una lista de comprobación, también cuando el teléfono está bloqueado o la aplicación está en segundo plano.',
+    'fr': 'Une alerte à la fin du minuteur d\'une étape d\'une liste de contrôle, aussi quand le téléphone est verrouillé ou que l\'application est en arrière-plan.',
+    'pl': 'Alert po zakończeniu minutnika kroku listy kontrolnej, także gdy telefon jest zablokowany lub aplikacja działa w tle.',
+  },
+};
+
+Map<String, Object?> _arb(String language) =>
+    jsonDecode(File('lib/l10n/app_$language.arb').readAsStringSync())
+        as Map<String, Object?>;
+
+void main() {
+  for (final MapEntry(key: key, value: byLanguage) in _before.entries) {
+    for (final MapEntry(key: language, value: old) in byLanguage.entries) {
+      test('$language: $key is not back to its wording before the '
+          'corrections of the texts wave', () {
+        final now = _arb(language)[key];
+        expect(now, isA<String>(), reason: '$key in app_$language.arb');
+        expect(now, isNot(old));
+      });
+    }
+  }
+}
