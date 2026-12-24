@@ -381,6 +381,44 @@ void main() {
         expect(alerts.calls, ['cancelAll']);
       });
 
+      // The review of the corrections of the texts wave continued, S-b: the
+      // two conditions of `_stopped` that each hid the other in the one test
+      // above whose later read fails, each tested ALONE here.
+      testWidgets('the run read UNREADABLE before the stop, and its read '
+          'FAILING once beforeClosing returned (the failure of the later read '
+          'alone): TX686, the alerts taken off', (tester) async {
+        final runs = fakeRunsWith(completableView());
+        runs.failures[FakeRunWrite.abort] = StateError('INVENTED failure');
+        final alerts = await startClosing(tester, runs);
+        await _pumpMenu(tester, () async {
+          runs.readFailure = StateError('INVENTED read failure');
+        });
+        await touchMenu(tester, _menuAbort);
+        runs.runs[fixtureRunId] = RunUnreadable(fixtureHead());
+        await touch(tester, _abortConfirm);
+        expect(find.text(en.closingNotSavedTimersStopped), findsOneWidget);
+        expect(find.text(en.closingNotSaved), findsNothing);
+        expect(alerts.calls, ['cancelAll']);
+      });
+
+      testWidgets('the run read OPENED with no timer running before the stop, '
+          'and GONE once beforeClosing returned (a run read before that the '
+          'later read no longer reads, alone): TX686, the alerts taken off', (
+        tester,
+      ) async {
+        final runs = fakeRunsWith(completableView());
+        runs.failures[FakeRunWrite.abort] = StateError('INVENTED failure');
+        final alerts = await startClosing(tester, runs);
+        await _pumpMenu(tester, () async {
+          runs.runs.remove(fixtureRunId);
+        });
+        await touchMenu(tester, _menuAbort);
+        await touch(tester, _abortConfirm);
+        expect(find.text(en.closingNotSavedTimersStopped), findsOneWidget);
+        expect(find.text(en.closingNotSaved), findsNothing);
+        expect(alerts.calls, ['cancelAll']);
+      });
+
       testWidgets('beforeClosing fails for another reason than the save of '
           'the timers: nothing was stopped, TX607', (tester) async {
         final runs = fakeRunsWith(completableView());
