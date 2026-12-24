@@ -1310,6 +1310,7 @@ void main() {
             runInProgress: () async => _run,
             log: RecordingLog(),
             language: () => const Locale('en'),
+            now: clock.call,
           );
           addTearDown(alerts.stop);
           final key = StartedTimerAlerts.keyOf(3)!.value;
