@@ -1,0 +1,2866 @@
+{
+ "made_by": "the main session, by script, 2026-12-24, from lib/l10n/app_en.arb and tools/content/tests/app_texts_keys_without_block.txt at the commit of this file",
+ "first_number": 20,
+ "fragments": [
+  {
+   "fragment": "01",
+   "name": "start",
+   "file": "docs/step-7/reviews/app-texts-1/fragments/01-start.md",
+   "count": 3,
+   "first": "TX20",
+   "last": "TX22",
+   "blocks": [
+    {
+     "tx": "TX20",
+     "key": "applicationName"
+    },
+    {
+     "tx": "TX21",
+     "key": "dataFailureTitle"
+    },
+    {
+     "tx": "TX22",
+     "key": "dataFailureText"
+    }
+   ]
+  },
+  {
+   "fragment": "02",
+   "name": "home",
+   "file": "docs/step-7/reviews/app-texts-1/fragments/02-home.md",
+   "count": 45,
+   "first": "TX23",
+   "last": "TX67",
+   "blocks": [
+    {
+     "tx": "TX23",
+     "key": "homeLoading"
+    },
+    {
+     "tx": "TX24",
+     "key": "homeEmpty"
+    },
+    {
+     "tx": "TX25",
+     "key": "homeNameNotDecided"
+    },
+    {
+     "tx": "TX26",
+     "key": "homeTitleNotDecided"
+    },
+    {
+     "tx": "TX27",
+     "key": "homeKindChecklist"
+    },
+    {
+     "tx": "TX28",
+     "key": "homeKindReminder"
+    },
+    {
+     "tx": "TX29",
+     "key": "homeKindNotDecided"
+    },
+    {
+     "tx": "TX30",
+     "key": "homeOpenSettings"
+    },
+    {
+     "tx": "TX31",
+     "key": "homeTitle"
+    },
+    {
+     "tx": "TX32",
+     "key": "homeUnitsHeader"
+    },
+    {
+     "tx": "TX33",
+     "key": "homeNoUnit"
+    },
+    {
+     "tx": "TX34",
+     "key": "homeAddUnit"
+    },
+    {
+     "tx": "TX35",
+     "key": "runStartHeader"
+    },
+    {
+     "tx": "TX36",
+     "key": "runStartList"
+    },
+    {
+     "tx": "TX37",
+     "key": "runStartListOn"
+    },
+    {
+     "tx": "TX38",
+     "key": "runStartStarting"
+    },
+    {
+     "tx": "TX39",
+     "key": "runStartInProgress"
+    },
+    {
+     "tx": "TX40",
+     "key": "runStartContinue"
+    },
+    {
+     "tx": "TX41",
+     "key": "runStartInProgressHere"
+    },
+    {
+     "tx": "TX42",
+     "key": "runStartInProgressElsewhere"
+    },
+    {
+     "tx": "TX43",
+     "key": "runStartOpenInProgress"
+    },
+    {
+     "tx": "TX44",
+     "key": "runStartRefusedInProgress"
+    },
+    {
+     "tx": "TX45",
+     "key": "runStartRefusedCells"
+    },
+    {
+     "tx": "TX46",
+     "key": "runStartCellNone"
+    },
+    {
+     "tx": "TX47",
+     "key": "runStartCellSeveral"
+    },
+    {
+     "tx": "TX48",
+     "key": "runStartCellOther"
+    },
+    {
+     "tx": "TX49",
+     "key": "runStartOpenUnit"
+    },
+    {
+     "tx": "TX50",
+     "key": "runStartShowCells"
+    },
+    {
+     "tx": "TX51",
+     "key": "runStartRefusedArchived"
+    },
+    {
+     "tx": "TX52",
+     "key": "runStartRefusedRetired"
+    },
+    {
+     "tx": "TX53",
+     "key": "runStartRefusedGone"
+    },
+    {
+     "tx": "TX54",
+     "key": "runStartNone"
+    },
+    {
+     "tx": "TX55",
+     "key": "runStartReadFailed"
+    },
+    {
+     "tx": "TX56",
+     "key": "runStartUnitsWhy"
+    },
+    {
+     "tx": "TX57",
+     "key": "runStartPastChecklists"
+    },
+    {
+     "tx": "TX58",
+     "key": "homeDefaultUnit"
+    },
+    {
+     "tx": "TX59",
+     "key": "homeOpenUnit"
+    },
+    {
+     "tx": "TX60",
+     "key": "homeModelNotReadable"
+    },
+    {
+     "tx": "TX61",
+     "key": "homeCellLine"
+    },
+    {
+     "tx": "TX62",
+     "key": "homeCellNotEntered"
+    },
+    {
+     "tx": "TX63",
+     "key": "homeCellTypeNotShipped"
+    },
+    {
+     "tx": "TX64",
+     "key": "homeChecklistsHeader"
+    },
+    {
+     "tx": "TX65",
+     "key": "homeReadFailed"
+    },
+    {
+     "tx": "TX66",
+     "key": "homeCellsNotEntered"
+    },
+    {
+     "tx": "TX67",
+     "key": "translationNoticeHide"
+    }
+   ]
+  },
+  {
+   "fragment": "03",
+   "name": "about",
+   "file": "docs/step-7/reviews/app-texts-1/fragments/03-about.md",
+   "count": 15,
+   "first": "TX68",
+   "last": "TX82",
+   "blocks": [
+    {
+     "tx": "TX68",
+     "key": "aboutTitle"
+    },
+    {
+     "tx": "TX69",
+     "key": "aboutLoading"
+    },
+    {
+     "tx": "TX70",
+     "key": "aboutReadFailed"
+    },
+    {
+     "tx": "TX71",
+     "key": "aboutGone"
+    },
+    {
+     "tx": "TX72",
+     "key": "aboutVersion"
+    },
+    {
+     "tx": "TX73",
+     "key": "aboutMadeFromHeader"
+    },
+    {
+     "tx": "TX74",
+     "key": "aboutRevision"
+    },
+    {
+     "tx": "TX75",
+     "key": "aboutNoRevision"
+    },
+    {
+     "tx": "TX76",
+     "key": "aboutRevisionNotDecided"
+    },
+    {
+     "tx": "TX77",
+     "key": "aboutDocumentNotDecided"
+    },
+    {
+     "tx": "TX78",
+     "key": "aboutNoDocument"
+    },
+    {
+     "tx": "TX79",
+     "key": "aboutOpenHint"
+    },
+    {
+     "tx": "TX80",
+     "key": "aboutApplicationTitle"
+    },
+    {
+     "tx": "TX81",
+     "key": "aboutApplicationVersion"
+    },
+    {
+     "tx": "TX82",
+     "key": "aboutApplicationLicence"
+    }
+   ]
+  },
+  {
+   "fragment": "04",
+   "name": "settings",
+   "file": "docs/step-7/reviews/app-texts-1/fragments/04-settings.md",
+   "count": 58,
+   "first": "TX83",
+   "last": "TX140",
+   "blocks": [
+    {
+     "tx": "TX83",
+     "key": "settingsTitle"
+    },
+    {
+     "tx": "TX84",
+     "key": "settingsLoading"
+    },
+    {
+     "tx": "TX85",
+     "key": "settingsReadFailed"
+    },
+    {
+     "tx": "TX86",
+     "key": "settingsNameHeader"
+    },
+    {
+     "tx": "TX87",
+     "key": "settingsNameLabel"
+    },
+    {
+     "tx": "TX88",
+     "key": "settingsNameOptional"
+    },
+    {
+     "tx": "TX89",
+     "key": "settingsUnitsHeader"
+    },
+    {
+     "tx": "TX90",
+     "key": "settingsNoUnit"
+    },
+    {
+     "tx": "TX91",
+     "key": "settingsAddUnit"
+    },
+    {
+     "tx": "TX92",
+     "key": "settingsArchivedUnits"
+    },
+    {
+     "tx": "TX93",
+     "key": "settingsDefaultHeader"
+    },
+    {
+     "tx": "TX94",
+     "key": "settingsDefaultOnly"
+    },
+    {
+     "tx": "TX95",
+     "key": "settingsDefaultNoneChosen"
+    },
+    {
+     "tx": "TX96",
+     "key": "settingsThemeHeader"
+    },
+    {
+     "tx": "TX97",
+     "key": "settingsThemePhone"
+    },
+    {
+     "tx": "TX98",
+     "key": "settingsThemeLight"
+    },
+    {
+     "tx": "TX99",
+     "key": "settingsThemeDark"
+    },
+    {
+     "tx": "TX100",
+     "key": "settingsNotKept"
+    },
+    {
+     "tx": "TX101",
+     "key": "settingsMeasurementHeader"
+    },
+    {
+     "tx": "TX102",
+     "key": "settingsMetric"
+    },
+    {
+     "tx": "TX103",
+     "key": "settingsImperial"
+    },
+    {
+     "tx": "TX104",
+     "key": "settingsMeasurementNotChosen"
+    },
+    {
+     "tx": "TX105",
+     "key": "settingsMeasurementNote"
+    },
+    {
+     "tx": "TX106",
+     "key": "settingsLanguageHeader"
+    },
+    {
+     "tx": "TX107",
+     "key": "settingsLanguagePhone"
+    },
+    {
+     "tx": "TX108",
+     "key": "settingsLanguageEnglish"
+    },
+    {
+     "tx": "TX109",
+     "key": "settingsLanguageFrench"
+    },
+    {
+     "tx": "TX110",
+     "key": "settingsLanguageSpanish"
+    },
+    {
+     "tx": "TX111",
+     "key": "settingsLanguageGerman"
+    },
+    {
+     "tx": "TX112",
+     "key": "settingsLanguagePolish"
+    },
+    {
+     "tx": "TX113",
+     "key": "settingsLevelsLink"
+    },
+    {
+     "tx": "TX114",
+     "key": "settingsRemindersHeader"
+    },
+    {
+     "tx": "TX115",
+     "key": "settingsRemindersText"
+    },
+    {
+     "tx": "TX116",
+     "key": "settingsRemindersAllowed"
+    },
+    {
+     "tx": "TX117",
+     "key": "settingsRemindersNotAllowed"
+    },
+    {
+     "tx": "TX118",
+     "key": "settingsRemindersAllow"
+    },
+    {
+     "tx": "TX119",
+     "key": "settingsRemindersAsking"
+    },
+    {
+     "tx": "TX120",
+     "key": "settingsRemindersRefused"
+    },
+    {
+     "tx": "TX121",
+     "key": "settingsRemindersOpenSettings"
+    },
+    {
+     "tx": "TX122",
+     "key": "settingsRemindersSettingsFailed"
+    },
+    {
+     "tx": "TX123",
+     "key": "settingsTimerEndHeader"
+    },
+    {
+     "tx": "TX124",
+     "key": "settingsTimerEndText"
+    },
+    {
+     "tx": "TX125",
+     "key": "settingsTimerEndBoth"
+    },
+    {
+     "tx": "TX126",
+     "key": "settingsTimerEndSoundOnly"
+    },
+    {
+     "tx": "TX127",
+     "key": "settingsTimerEndVibrationOnly"
+    },
+    {
+     "tx": "TX128",
+     "key": "settingsTimerEndSilencedSound"
+    },
+    {
+     "tx": "TX129",
+     "key": "settingsTimerEndSilencedVibration"
+    },
+    {
+     "tx": "TX130",
+     "key": "settingsTimerEndSilencedBoth"
+    },
+    {
+     "tx": "TX131",
+     "key": "settingsTimerEndSoundGiven"
+    },
+    {
+     "tx": "TX132",
+     "key": "settingsTimerEndImportanceLowered"
+    },
+    {
+     "tx": "TX133",
+     "key": "settingsRedoHeader"
+    },
+    {
+     "tx": "TX134",
+     "key": "settingsRedoText"
+    },
+    {
+     "tx": "TX135",
+     "key": "settingsRedoLabel"
+    },
+    {
+     "tx": "TX136",
+     "key": "settingsRedoDefault"
+    },
+    {
+     "tx": "TX137",
+     "key": "settingsRedoDefaultNotKnown"
+    },
+    {
+     "tx": "TX138",
+     "key": "settingsRedoOff"
+    },
+    {
+     "tx": "TX139",
+     "key": "settingsRedoNotKept"
+    },
+    {
+     "tx": "TX140",
+     "key": "settingsAboutLink"
+    }
+   ]
+  },
+  {
+   "fragment": "05",
+   "name": "levels",
+   "file": "docs/step-7/reviews/app-texts-1/fragments/05-levels.md",
+   "count": 62,
+   "first": "TX141",
+   "last": "TX202",
+   "blocks": [
+    {
+     "tx": "TX141",
+     "key": "levelsTitle"
+    },
+    {
+     "tx": "TX142",
+     "key": "levelsLoading"
+    },
+    {
+     "tx": "TX143",
+     "key": "levelsReadFailed"
+    },
+    {
+     "tx": "TX144",
+     "key": "levelsNone"
+    },
+    {
+     "tx": "TX145",
+     "key": "levelsIntro"
+    },
+    {
+     "tx": "TX146",
+     "key": "levelsGroupAll"
+    },
+    {
+     "tx": "TX147",
+     "key": "levelsGroupTypeNotDecided"
+    },
+    {
+     "tx": "TX148",
+     "key": "levelsGroupNotShipped"
+    },
+    {
+     "tx": "TX149",
+     "key": "levelsQuantityAgeFromInstallation"
+    },
+    {
+     "tx": "TX150",
+     "key": "levelsQuantityAgeFromManufacture"
+    },
+    {
+     "tx": "TX151",
+     "key": "levelsQuantityMillivoltsInAir"
+    },
+    {
+     "tx": "TX152",
+     "key": "levelsQuantityMillivoltsInOxygen"
+    },
+    {
+     "tx": "TX153",
+     "key": "levelsQuantityLinearity"
+    },
+    {
+     "tx": "TX154",
+     "key": "levelsQuantityUnknown"
+    },
+    {
+     "tx": "TX155",
+     "key": "levelsAtOrAbove"
+    },
+    {
+     "tx": "TX156",
+     "key": "levelsAbove"
+    },
+    {
+     "tx": "TX157",
+     "key": "levelsAtOrBelow"
+    },
+    {
+     "tx": "TX158",
+     "key": "levelsBelow"
+    },
+    {
+     "tx": "TX159",
+     "key": "levelsAtOrAboveMonths"
+    },
+    {
+     "tx": "TX160",
+     "key": "levelsAboveMonths"
+    },
+    {
+     "tx": "TX161",
+     "key": "levelsAtOrBelowMonths"
+    },
+    {
+     "tx": "TX162",
+     "key": "levelsBelowMonths"
+    },
+    {
+     "tx": "TX163",
+     "key": "levelsAtOrAboveYears"
+    },
+    {
+     "tx": "TX164",
+     "key": "levelsAboveYears"
+    },
+    {
+     "tx": "TX165",
+     "key": "levelsAtOrBelowYears"
+    },
+    {
+     "tx": "TX166",
+     "key": "levelsBelowYears"
+    },
+    {
+     "tx": "TX167",
+     "key": "levelsFartherThan"
+    },
+    {
+     "tx": "TX168",
+     "key": "levelsAtOrFartherThan"
+    },
+    {
+     "tx": "TX169",
+     "key": "levelsValueMillivolts"
+    },
+    {
+     "tx": "TX170",
+     "key": "levelsValuePercent"
+    },
+    {
+     "tx": "TX171",
+     "key": "levelsValueOther"
+    },
+    {
+     "tx": "TX172",
+     "key": "levelsNotDecided"
+    },
+    {
+     "tx": "TX173",
+     "key": "levelsPartLimitNotDecided"
+    },
+    {
+     "tx": "TX174",
+     "key": "levelsPartLimitNotShown"
+    },
+    {
+     "tx": "TX175",
+     "key": "levelsPartNotEditable"
+    },
+    {
+     "tx": "TX176",
+     "key": "levelsChanged"
+    },
+    {
+     "tx": "TX177",
+     "key": "levelsShippedValue"
+    },
+    {
+     "tx": "TX178",
+     "key": "levelsSetAside"
+    },
+    {
+     "tx": "TX179",
+     "key": "levelsChange"
+    },
+    {
+     "tx": "TX180",
+     "key": "levelsChangeLabel"
+    },
+    {
+     "tx": "TX181",
+     "key": "levelsBackToShipped"
+    },
+    {
+     "tx": "TX182",
+     "key": "levelsBackToShippedLabel"
+    },
+    {
+     "tx": "TX183",
+     "key": "levelsNumberLabel"
+    },
+    {
+     "tx": "TX184",
+     "key": "levelsNumberLabelMonths"
+    },
+    {
+     "tx": "TX185",
+     "key": "levelsNumberLabelYears"
+    },
+    {
+     "tx": "TX186",
+     "key": "levelsNumberLabelMillivolts"
+    },
+    {
+     "tx": "TX187",
+     "key": "levelsNumberLabelPercent"
+    },
+    {
+     "tx": "TX188",
+     "key": "levelsNumberLabelOther"
+    },
+    {
+     "tx": "TX189",
+     "key": "levelsSuffixMonths"
+    },
+    {
+     "tx": "TX190",
+     "key": "levelsSuffixYears"
+    },
+    {
+     "tx": "TX191",
+     "key": "levelsSuffixMillivolts"
+    },
+    {
+     "tx": "TX192",
+     "key": "levelsSuffixPercent"
+    },
+    {
+     "tx": "TX193",
+     "key": "levelsNumberEmpty"
+    },
+    {
+     "tx": "TX194",
+     "key": "levelsNumberInvalid"
+    },
+    {
+     "tx": "TX195",
+     "key": "levelsNumberTooManyDecimals"
+    },
+    {
+     "tx": "TX196",
+     "key": "levelsSave"
+    },
+    {
+     "tx": "TX197",
+     "key": "levelsSaving"
+    },
+    {
+     "tx": "TX198",
+     "key": "levelsCancel"
+    },
+    {
+     "tx": "TX199",
+     "key": "levelsLeaveQuestion"
+    },
+    {
+     "tx": "TX200",
+     "key": "levelsLeave"
+    },
+    {
+     "tx": "TX201",
+     "key": "levelsStay"
+    },
+    {
+     "tx": "TX202",
+     "key": "levelsSetAsideOutOfOrder"
+    }
+   ]
+  },
+  {
+   "fragment": "06",
+   "name": "units",
+   "file": "docs/step-7/reviews/app-texts-1/fragments/06-units.md",
+   "count": 55,
+   "first": "TX203",
+   "last": "TX257",
+   "blocks": [
+    {
+     "tx": "TX203",
+     "key": "reminderPermissionText"
+    },
+    {
+     "tx": "TX204",
+     "key": "reminderPermissionAllow"
+    },
+    {
+     "tx": "TX205",
+     "key": "reminderPermissionNotNow"
+    },
+    {
+     "tx": "TX206",
+     "key": "reminderPermissionAsking"
+    },
+    {
+     "tx": "TX207",
+     "key": "unitTitle"
+    },
+    {
+     "tx": "TX208",
+     "key": "unitLoading"
+    },
+    {
+     "tx": "TX209",
+     "key": "unitFormLeaveQuestion"
+    },
+    {
+     "tx": "TX210",
+     "key": "unitFormLeave"
+    },
+    {
+     "tx": "TX211",
+     "key": "unitFormStay"
+    },
+    {
+     "tx": "TX212",
+     "key": "unitModelLabel"
+    },
+    {
+     "tx": "TX213",
+     "key": "unitNoModel"
+    },
+    {
+     "tx": "TX214",
+     "key": "unitModelsReadFailed"
+    },
+    {
+     "tx": "TX215",
+     "key": "unitCellsNotDecided"
+    },
+    {
+     "tx": "TX216",
+     "key": "unitNameLabel"
+    },
+    {
+     "tx": "TX217",
+     "key": "unitCellCountLabel"
+    },
+    {
+     "tx": "TX218",
+     "key": "unitCellCount"
+    },
+    {
+     "tx": "TX219",
+     "key": "unitOptionsLabel"
+    },
+    {
+     "tx": "TX220",
+     "key": "unitOptionFitted"
+    },
+    {
+     "tx": "TX221",
+     "key": "unitOptionNotFitted"
+    },
+    {
+     "tx": "TX222",
+     "key": "unitOptionNameUnknown"
+    },
+    {
+     "tx": "TX223",
+     "key": "unitChooseModel"
+    },
+    {
+     "tx": "TX224",
+     "key": "unitChooseCount"
+    },
+    {
+     "tx": "TX225",
+     "key": "unitChooseOption"
+    },
+    {
+     "tx": "TX226",
+     "key": "unitCreate"
+    },
+    {
+     "tx": "TX227",
+     "key": "unitReadFailed"
+    },
+    {
+     "tx": "TX228",
+     "key": "unitModelRetired"
+    },
+    {
+     "tx": "TX229",
+     "key": "unitArchivedNotice"
+    },
+    {
+     "tx": "TX230",
+     "key": "unitInProgressNotice"
+    },
+    {
+     "tx": "TX231",
+     "key": "unitOptionsLine"
+    },
+    {
+     "tx": "TX232",
+     "key": "unitCellsHeader"
+    },
+    {
+     "tx": "TX233",
+     "key": "unitEnterCell"
+    },
+    {
+     "tx": "TX234",
+     "key": "unitOpenCell"
+    },
+    {
+     "tx": "TX235",
+     "key": "unitPositionSeveralCells"
+    },
+    {
+     "tx": "TX236",
+     "key": "unitPositionBeyondCount"
+    },
+    {
+     "tx": "TX237",
+     "key": "unitRemovedHeader"
+    },
+    {
+     "tx": "TX238",
+     "key": "unitCorrect"
+    },
+    {
+     "tx": "TX239",
+     "key": "unitArchive"
+    },
+    {
+     "tx": "TX240",
+     "key": "unitUnarchive"
+    },
+    {
+     "tx": "TX241",
+     "key": "unitDelete"
+    },
+    {
+     "tx": "TX242",
+     "key": "unitDeleteNotOffered"
+    },
+    {
+     "tx": "TX243",
+     "key": "unitDeleteQuestion"
+    },
+    {
+     "tx": "TX244",
+     "key": "unitDeleteIrreversible"
+    },
+    {
+     "tx": "TX245",
+     "key": "unitDeleteKeep"
+    },
+    {
+     "tx": "TX246",
+     "key": "unitArchivedTitle"
+    },
+    {
+     "tx": "TX247",
+     "key": "unitNoArchived"
+    },
+    {
+     "tx": "TX248",
+     "key": "unitArchivedOn"
+    },
+    {
+     "tx": "TX249",
+     "key": "unitArchivedReadFailed"
+    },
+    {
+     "tx": "TX250",
+     "key": "unitSave"
+    },
+    {
+     "tx": "TX251",
+     "key": "unitEditArchivedNotice"
+    },
+    {
+     "tx": "TX252",
+     "key": "unitCountBelowCell"
+    },
+    {
+     "tx": "TX253",
+     "key": "unitEnterCellAt"
+    },
+    {
+     "tx": "TX254",
+     "key": "unitOptionFittedOf"
+    },
+    {
+     "tx": "TX255",
+     "key": "unitOptionNotFittedOf"
+    },
+    {
+     "tx": "TX256",
+     "key": "unitSaving"
+    },
+    {
+     "tx": "TX257",
+     "key": "unitDeleting"
+    }
+   ]
+  },
+  {
+   "fragment": "07",
+   "name": "cells",
+   "file": "docs/step-7/reviews/app-texts-1/fragments/07-cells.md",
+   "count": 80,
+   "first": "TX258",
+   "last": "TX337",
+   "blocks": [
+    {
+     "tx": "TX258",
+     "key": "cellChange"
+    },
+    {
+     "tx": "TX259",
+     "key": "cellMadeOn"
+    },
+    {
+     "tx": "TX260",
+     "key": "cellMadeUnknown"
+    },
+    {
+     "tx": "TX261",
+     "key": "cellInstalledOn"
+    },
+    {
+     "tx": "TX262",
+     "key": "cellInstalledUnknown"
+    },
+    {
+     "tx": "TX263",
+     "key": "cellRemovedOn"
+    },
+    {
+     "tx": "TX264",
+     "key": "cellTitle"
+    },
+    {
+     "tx": "TX265",
+     "key": "cellNewTitle"
+    },
+    {
+     "tx": "TX266",
+     "key": "cellReadFailed"
+    },
+    {
+     "tx": "TX267",
+     "key": "cellOfUnit"
+    },
+    {
+     "tx": "TX268",
+     "key": "cellKindGalvanic"
+    },
+    {
+     "tx": "TX269",
+     "key": "cellKindSolidState"
+    },
+    {
+     "tx": "TX270",
+     "key": "cellKindNotDecided"
+    },
+    {
+     "tx": "TX271",
+     "key": "cellArchivedUnitNotice"
+    },
+    {
+     "tx": "TX272",
+     "key": "cellRemovedNotice"
+    },
+    {
+     "tx": "TX273",
+     "key": "cellDatesHeader"
+    },
+    {
+     "tx": "TX274",
+     "key": "cellDatesFromInstallation"
+    },
+    {
+     "tx": "TX275",
+     "key": "cellDatesFromManufacture"
+    },
+    {
+     "tx": "TX276",
+     "key": "cellDatesFrom"
+    },
+    {
+     "tx": "TX277",
+     "key": "cellDatesAtLeastFrom"
+    },
+    {
+     "tx": "TX278",
+     "key": "cellDatesDayNotDecided"
+    },
+    {
+     "tx": "TX279",
+     "key": "cellDatesLevelNotDecided"
+    },
+    {
+     "tx": "TX280",
+     "key": "cellDatesNoDay"
+    },
+    {
+     "tx": "TX281",
+     "key": "cellDatesUntil"
+    },
+    {
+     "tx": "TX282",
+     "key": "cellDatesEveryDay"
+    },
+    {
+     "tx": "TX283",
+     "key": "cellDatesNoInstallation"
+    },
+    {
+     "tx": "TX284",
+     "key": "cellDatesNoManufacture"
+    },
+    {
+     "tx": "TX285",
+     "key": "cellDatesNotRead"
+    },
+    {
+     "tx": "TX286",
+     "key": "cellCorrect"
+    },
+    {
+     "tx": "TX287",
+     "key": "cellRemove"
+    },
+    {
+     "tx": "TX288",
+     "key": "cellCorrectRemoval"
+    },
+    {
+     "tx": "TX289",
+     "key": "cellNotRemoved"
+    },
+    {
+     "tx": "TX290",
+     "key": "cellNotRemovedQuestion"
+    },
+    {
+     "tx": "TX291",
+     "key": "cellNotRemovedText"
+    },
+    {
+     "tx": "TX292",
+     "key": "cellNotRemovedKeep"
+    },
+    {
+     "tx": "TX293",
+     "key": "cellDelete"
+    },
+    {
+     "tx": "TX294",
+     "key": "cellDeleteOnlyMistake"
+    },
+    {
+     "tx": "TX295",
+     "key": "cellDeleteQuestion"
+    },
+    {
+     "tx": "TX296",
+     "key": "cellDeleteIrreversible"
+    },
+    {
+     "tx": "TX297",
+     "key": "cellDeleteKeep"
+    },
+    {
+     "tx": "TX298",
+     "key": "cellPositionLine"
+    },
+    {
+     "tx": "TX299",
+     "key": "cellPositionLabel"
+    },
+    {
+     "tx": "TX300",
+     "key": "cellTypeLabel"
+    },
+    {
+     "tx": "TX301",
+     "key": "cellNoTypeOffered"
+    },
+    {
+     "tx": "TX302",
+     "key": "cellChooseType"
+    },
+    {
+     "tx": "TX303",
+     "key": "cellManufactureLabel"
+    },
+    {
+     "tx": "TX304",
+     "key": "cellManufactureHint"
+    },
+    {
+     "tx": "TX305",
+     "key": "cellInstallationLabel"
+    },
+    {
+     "tx": "TX306",
+     "key": "cellDateHint"
+    },
+    {
+     "tx": "TX307",
+     "key": "cellDateFieldLabel"
+    },
+    {
+     "tx": "TX308",
+     "key": "cellDateCalendar"
+    },
+    {
+     "tx": "TX309",
+     "key": "cellDateErrorEmpty"
+    },
+    {
+     "tx": "TX310",
+     "key": "cellDateErrorShape"
+    },
+    {
+     "tx": "TX311",
+     "key": "cellDateErrorYear"
+    },
+    {
+     "tx": "TX312",
+     "key": "cellDateErrorMonth"
+    },
+    {
+     "tx": "TX313",
+     "key": "cellDateErrorDay"
+    },
+    {
+     "tx": "TX314",
+     "key": "cellDateErrorBefore"
+    },
+    {
+     "tx": "TX315",
+     "key": "cellDateErrorAfterToday"
+    },
+    {
+     "tx": "TX316",
+     "key": "cellManufactureErrorShape"
+    },
+    {
+     "tx": "TX317",
+     "key": "cellManufactureAfterInstallation"
+    },
+    {
+     "tx": "TX318",
+     "key": "cellManufactureAfterChange"
+    },
+    {
+     "tx": "TX319",
+     "key": "cellSave"
+    },
+    {
+     "tx": "TX320",
+     "key": "cellRecordedBefore"
+    },
+    {
+     "tx": "TX321",
+     "key": "cellRecordsUnchanged"
+    },
+    {
+     "tx": "TX322",
+     "key": "cellSaveNewDate"
+    },
+    {
+     "tx": "TX323",
+     "key": "cellInPlace"
+    },
+    {
+     "tx": "TX324",
+     "key": "cellChangeExplanation"
+    },
+    {
+     "tx": "TX325",
+     "key": "cellChangeDateLabel"
+    },
+    {
+     "tx": "TX326",
+     "key": "cellNewTypeLabel"
+    },
+    {
+     "tx": "TX327",
+     "key": "cellNewManufactureLabel"
+    },
+    {
+     "tx": "TX328",
+     "key": "cellChangeNoCell"
+    },
+    {
+     "tx": "TX329",
+     "key": "cellRemovalLabel"
+    },
+    {
+     "tx": "TX330",
+     "key": "cellRemoveExplanation"
+    },
+    {
+     "tx": "TX331",
+     "key": "cellSaveRemovalDate"
+    },
+    {
+     "tx": "TX332",
+     "key": "cellDateFieldSpoken"
+    },
+    {
+     "tx": "TX333",
+     "key": "cellMadeOnDay"
+    },
+    {
+     "tx": "TX334",
+     "key": "cellDatesFromInstallationEdited"
+    },
+    {
+     "tx": "TX335",
+     "key": "cellDatesFromManufactureEdited"
+    },
+    {
+     "tx": "TX336",
+     "key": "cellChangeAt"
+    },
+    {
+     "tx": "TX337",
+     "key": "cellSolidStateNotSupported"
+    }
+   ]
+  },
+  {
+   "fragment": "08",
+   "name": "cell-age-and-warning-lines",
+   "file": "docs/step-7/reviews/app-texts-1/fragments/08-cell-age-and-warning-lines.md",
+   "count": 31,
+   "first": "TX338",
+   "last": "TX368",
+   "blocks": [
+    {
+     "tx": "TX338",
+     "key": "warningLevelInfo"
+    },
+    {
+     "tx": "TX339",
+     "key": "warningLevelWarning"
+    },
+    {
+     "tx": "TX340",
+     "key": "warningLevelCritical"
+    },
+    {
+     "tx": "TX341",
+     "key": "warningLine"
+    },
+    {
+     "tx": "TX342",
+     "key": "warningAtLeastLine"
+    },
+    {
+     "tx": "TX343",
+     "key": "ageMonths"
+    },
+    {
+     "tx": "TX344",
+     "key": "ageYears"
+    },
+    {
+     "tx": "TX345",
+     "key": "cellAgeNearingInstallation"
+    },
+    {
+     "tx": "TX346",
+     "key": "cellAgeNearingInstallationNoDate"
+    },
+    {
+     "tx": "TX347",
+     "key": "cellAgeNearingNoLimit"
+    },
+    {
+     "tx": "TX348",
+     "key": "cellAgeNearingLimitInstallation"
+    },
+    {
+     "tx": "TX349",
+     "key": "cellAgeNearingLimitManufacture"
+    },
+    {
+     "tx": "TX350",
+     "key": "cellAgeNearingLimitInstallationNoDate"
+    },
+    {
+     "tx": "TX351",
+     "key": "cellAgeNearingLimitManufactureNoDate"
+    },
+    {
+     "tx": "TX352",
+     "key": "cellAgeNearingLimitNoLimit"
+    },
+    {
+     "tx": "TX353",
+     "key": "cellAgeReachedInstallation"
+    },
+    {
+     "tx": "TX354",
+     "key": "cellAgeReachedManufacture"
+    },
+    {
+     "tx": "TX355",
+     "key": "cellAgeReachedNoLimit"
+    },
+    {
+     "tx": "TX356",
+     "key": "cellManufactureDateMissing"
+    },
+    {
+     "tx": "TX357",
+     "key": "cellInstallationDateMissing"
+    },
+    {
+     "tx": "TX358",
+     "key": "cellWarningOther"
+    },
+    {
+     "tx": "TX359",
+     "key": "cellEditedLevel"
+    },
+    {
+     "tx": "TX360",
+     "key": "cellAgeCannotBeJudgedAll"
+    },
+    {
+     "tx": "TX361",
+     "key": "cellAgeCannotBeJudged"
+    },
+    {
+     "tx": "TX362",
+     "key": "cannotJudgeCellTypeUnknown"
+    },
+    {
+     "tx": "TX363",
+     "key": "cannotJudgeManufactureDateNotADate"
+    },
+    {
+     "tx": "TX364",
+     "key": "cannotJudgeAgeLimit"
+    },
+    {
+     "tx": "TX365",
+     "key": "cannotJudgeGeneralRule"
+    },
+    {
+     "tx": "TX366",
+     "key": "cannotJudgeOther"
+    },
+    {
+     "tx": "TX367",
+     "key": "cellNotDecidedYet"
+    },
+    {
+     "tx": "TX368",
+     "key": "cellAgeHeader"
+    }
+   ]
+  },
+  {
+   "fragment": "09",
+   "name": "refusals-and-shared-words",
+   "file": "docs/step-7/reviews/app-texts-1/fragments/09-refusals-and-shared-words.md",
+   "count": 26,
+   "first": "TX369",
+   "last": "TX394",
+   "blocks": [
+    {
+     "tx": "TX369",
+     "key": "commonTryAgain"
+    },
+    {
+     "tx": "TX370",
+     "key": "refusalRunInProgress"
+    },
+    {
+     "tx": "TX371",
+     "key": "refusalValuesPointToCell"
+    },
+    {
+     "tx": "TX372",
+     "key": "refusalValuesPointToCellDelete"
+    },
+    {
+     "tx": "TX373",
+     "key": "refusalRecordedRuns"
+    },
+    {
+     "tx": "TX374",
+     "key": "refusalArchivedUnit"
+    },
+    {
+     "tx": "TX375",
+     "key": "refusalSecondInstalledCell"
+    },
+    {
+     "tx": "TX376",
+     "key": "refusalCellBeyondCount"
+    },
+    {
+     "tx": "TX377",
+     "key": "refusalRemovalBeforeInstallation"
+    },
+    {
+     "tx": "TX378",
+     "key": "refusalCellsOverlap"
+    },
+    {
+     "tx": "TX379",
+     "key": "refusalLevelNotShipped"
+    },
+    {
+     "tx": "TX380",
+     "key": "refusalLevelNotDecided"
+    },
+    {
+     "tx": "TX381",
+     "key": "refusalEmptyName"
+    },
+    {
+     "tx": "TX382",
+     "key": "refusalTextNotStorable"
+    },
+    {
+     "tx": "TX383",
+     "key": "refusalCellCountNotAllowed"
+    },
+    {
+     "tx": "TX384",
+     "key": "refusalOptionNotOfModel"
+    },
+    {
+     "tx": "TX385",
+     "key": "refusalModelRetired"
+    },
+    {
+     "tx": "TX386",
+     "key": "refusalCellTypeNotOffered"
+    },
+    {
+     "tx": "TX387",
+     "key": "refusalNotWholeCount"
+    },
+    {
+     "tx": "TX388",
+     "key": "refusalNumberNotStorable"
+    },
+    {
+     "tx": "TX389",
+     "key": "refusalLevelsOutOfOrder"
+    },
+    {
+     "tx": "TX390",
+     "key": "commonGoneUnit"
+    },
+    {
+     "tx": "TX391",
+     "key": "commonGoneCell"
+    },
+    {
+     "tx": "TX392",
+     "key": "commonGoneModel"
+    },
+    {
+     "tx": "TX393",
+     "key": "commonGoneLevel"
+    },
+    {
+     "tx": "TX394",
+     "key": "commonWriteFailed"
+    }
+   ]
+  },
+  {
+   "fragment": "10",
+   "name": "run",
+   "file": "docs/step-7/reviews/app-texts-1/fragments/10-run.md",
+   "count": 115,
+   "first": "TX395",
+   "last": "TX509",
+   "blocks": [
+    {
+     "tx": "TX395",
+     "key": "runTitle"
+    },
+    {
+     "tx": "TX396",
+     "key": "runUnitsSettingNotChosen"
+    },
+    {
+     "tx": "TX397",
+     "key": "runOpenSettings"
+    },
+    {
+     "tx": "TX398",
+     "key": "runLoading"
+    },
+    {
+     "tx": "TX399",
+     "key": "runReadFailed"
+    },
+    {
+     "tx": "TX400",
+     "key": "runGone"
+    },
+    {
+     "tx": "TX401",
+     "key": "runUnreadableInProgress"
+    },
+    {
+     "tx": "TX402",
+     "key": "runUnreadableClosed"
+    },
+    {
+     "tx": "TX403",
+     "key": "runClosedCompleted"
+    },
+    {
+     "tx": "TX404",
+     "key": "runClosedAborted"
+    },
+    {
+     "tx": "TX405",
+     "key": "runProgress"
+    },
+    {
+     "tx": "TX406",
+     "key": "runProgressSpoken"
+    },
+    {
+     "tx": "TX407",
+     "key": "runNumbered"
+    },
+    {
+     "tx": "TX408",
+     "key": "runReminder"
+    },
+    {
+     "tx": "TX409",
+     "key": "runReminderNumbered"
+    },
+    {
+     "tx": "TX410",
+     "key": "runBoxPass"
+    },
+    {
+     "tx": "TX411",
+     "key": "runBoxClear"
+    },
+    {
+     "tx": "TX412",
+     "key": "runBoxSaving"
+    },
+    {
+     "tx": "TX413",
+     "key": "runOtherAnswers"
+    },
+    {
+     "tx": "TX414",
+     "key": "runOtherAnswersTitle"
+    },
+    {
+     "tx": "TX415",
+     "key": "runAnswerFailed"
+    },
+    {
+     "tx": "TX416",
+     "key": "runAnswerSkipped"
+    },
+    {
+     "tx": "TX417",
+     "key": "runAnswerClear"
+    },
+    {
+     "tx": "TX418",
+     "key": "runStateNotAnswered"
+    },
+    {
+     "tx": "TX419",
+     "key": "runStatePassed"
+    },
+    {
+     "tx": "TX420",
+     "key": "runStateFailed"
+    },
+    {
+     "tx": "TX421",
+     "key": "runStateSkipped"
+    },
+    {
+     "tx": "TX422",
+     "key": "runStepStateOptional"
+    },
+    {
+     "tx": "TX423",
+     "key": "runTickNotDecided"
+    },
+    {
+     "tx": "TX424",
+     "key": "runKindNotDecided"
+    },
+    {
+     "tx": "TX425",
+     "key": "runAppliesNotDecided"
+    },
+    {
+     "tx": "TX426",
+     "key": "runValuesNotDecided"
+    },
+    {
+     "tx": "TX427",
+     "key": "runSectionTitleNotDecided"
+    },
+    {
+     "tx": "TX428",
+     "key": "runNotDecidedYet"
+    },
+    {
+     "tx": "TX429",
+     "key": "runNotJudged"
+    },
+    {
+     "tx": "TX430",
+     "key": "runReasonNoCell"
+    },
+    {
+     "tx": "TX431",
+     "key": "runReasonZeroDivisor"
+    },
+    {
+     "tx": "TX432",
+     "key": "runWarningAtLeast"
+    },
+    {
+     "tx": "TX433",
+     "key": "runWarningAbove"
+    },
+    {
+     "tx": "TX434",
+     "key": "runWarningAtOrAbove"
+    },
+    {
+     "tx": "TX435",
+     "key": "runWarningBelow"
+    },
+    {
+     "tx": "TX436",
+     "key": "runWarningAtOrBelow"
+    },
+    {
+     "tx": "TX437",
+     "key": "runWarningOutsideLimit"
+    },
+    {
+     "tx": "TX438",
+     "key": "runWarningAnswersRule"
+    },
+    {
+     "tx": "TX439",
+     "key": "runWarningFailedStep"
+    },
+    {
+     "tx": "TX440",
+     "key": "runWarningTimedTestStopped"
+    },
+    {
+     "tx": "TX441",
+     "key": "runWarningSolidStateZero"
+    },
+    {
+     "tx": "TX442",
+     "key": "runWarningNotJudgedAtClosing"
+    },
+    {
+     "tx": "TX443",
+     "key": "runNumberWithUnit"
+    },
+    {
+     "tx": "TX444",
+     "key": "runLabelledValue"
+    },
+    {
+     "tx": "TX445",
+     "key": "runNoValue"
+    },
+    {
+     "tx": "TX446",
+     "key": "runUnitMetres"
+    },
+    {
+     "tx": "TX447",
+     "key": "runUnitFeet"
+    },
+    {
+     "tx": "TX448",
+     "key": "runUnitKilograms"
+    },
+    {
+     "tx": "TX449",
+     "key": "runUnitPounds"
+    },
+    {
+     "tx": "TX450",
+     "key": "runUnitMonths"
+    },
+    {
+     "tx": "TX451",
+     "key": "runUnitYears"
+    },
+    {
+     "tx": "TX452",
+     "key": "runUnitNotDecided"
+    },
+    {
+     "tx": "TX453",
+     "key": "runRequired"
+    },
+    {
+     "tx": "TX454",
+     "key": "runOptional"
+    },
+    {
+     "tx": "TX455",
+     "key": "runRequiredNotDecided"
+    },
+    {
+     "tx": "TX456",
+     "key": "runMissing"
+    },
+    {
+     "tx": "TX457",
+     "key": "runNotANumber"
+    },
+    {
+     "tx": "TX458",
+     "key": "runNotSaved"
+    },
+    {
+     "tx": "TX459",
+     "key": "runNotSavedNotStorable"
+    },
+    {
+     "tx": "TX460",
+     "key": "runNotSavedClosed"
+    },
+    {
+     "tx": "TX461",
+     "key": "runValueTypeNotDecided"
+    },
+    {
+     "tx": "TX462",
+     "key": "runCannotBeTyped"
+    },
+    {
+     "tx": "TX463",
+     "key": "runValueLabel"
+    },
+    {
+     "tx": "TX464",
+     "key": "runCellValue"
+    },
+    {
+     "tx": "TX465",
+     "key": "runStepValueSpoken"
+    },
+    {
+     "tx": "TX466",
+     "key": "runCellNone"
+    },
+    {
+     "tx": "TX467",
+     "key": "runCellSeveral"
+    },
+    {
+     "tx": "TX468",
+     "key": "runCellTakesNoValue"
+    },
+    {
+     "tx": "TX469",
+     "key": "runNothingToEnter"
+    },
+    {
+     "tx": "TX470",
+     "key": "runCellAge"
+    },
+    {
+     "tx": "TX471",
+     "key": "runCellAgeNotCounted"
+    },
+    {
+     "tx": "TX472",
+     "key": "runCellAgeNoDate"
+    },
+    {
+     "tx": "TX473",
+     "key": "runDurationSeconds"
+    },
+    {
+     "tx": "TX474",
+     "key": "runDurationMinutes"
+    },
+    {
+     "tx": "TX475",
+     "key": "runDurationHoursUnit"
+    },
+    {
+     "tx": "TX476",
+     "key": "runDurationMinutesUnit"
+    },
+    {
+     "tx": "TX477",
+     "key": "runDurationHoursWord"
+    },
+    {
+     "tx": "TX478",
+     "key": "runDurationMinutesWord"
+    },
+    {
+     "tx": "TX479",
+     "key": "runDurationShown"
+    },
+    {
+     "tx": "TX480",
+     "key": "runDurationSpoken"
+    },
+    {
+     "tx": "TX481",
+     "key": "runDurationMinutesRange"
+    },
+    {
+     "tx": "TX482",
+     "key": "runDurationNotReadable"
+    },
+    {
+     "tx": "TX483",
+     "key": "runTimerMinimum"
+    },
+    {
+     "tx": "TX484",
+     "key": "runTimerMaximum"
+    },
+    {
+     "tx": "TX485",
+     "key": "runTimerKeepGoingOffered"
+    },
+    {
+     "tx": "TX486",
+     "key": "runTimerKeepGoingNotOffered"
+    },
+    {
+     "tx": "TX487",
+     "key": "runTimerKeepGoingNotGiven"
+    },
+    {
+     "tx": "TX488",
+     "key": "runTimerKeepGoingNotDecided"
+    },
+    {
+     "tx": "TX489",
+     "key": "runTimerYourself"
+    },
+    {
+     "tx": "TX490",
+     "key": "runTimerNotDecided"
+    },
+    {
+     "tx": "TX491",
+     "key": "runTimerNotSupported"
+    },
+    {
+     "tx": "TX492",
+     "key": "runTimerHeld"
+    },
+    {
+     "tx": "TX493",
+     "key": "runTimerNotStopped"
+    },
+    {
+     "tx": "TX494",
+     "key": "runPrinted"
+    },
+    {
+     "tx": "TX495",
+     "key": "runWorksheetNotDone"
+    },
+    {
+     "tx": "TX496",
+     "key": "runTimeLabel"
+    },
+    {
+     "tx": "TX497",
+     "key": "runTimeErrorShape"
+    },
+    {
+     "tx": "TX498",
+     "key": "runTimeErrorHour"
+    },
+    {
+     "tx": "TX499",
+     "key": "runTimeErrorMinute"
+    },
+    {
+     "tx": "TX500",
+     "key": "runDateCalendar"
+    },
+    {
+     "tx": "TX501",
+     "key": "runDateAndTime"
+    },
+    {
+     "tx": "TX502",
+     "key": "runDateRefused"
+    },
+    {
+     "tx": "TX503",
+     "key": "runOpenUnit"
+    },
+    {
+     "tx": "TX504",
+     "key": "runNotesLabel"
+    },
+    {
+     "tx": "TX505",
+     "key": "runTooManyDecimals"
+    },
+    {
+     "tx": "TX506",
+     "key": "runBoxReadOnly"
+    },
+    {
+     "tx": "TX507",
+     "key": "runCellAgesFromToday"
+    },
+    {
+     "tx": "TX508",
+     "key": "runRequiredOnceTicked"
+    },
+    {
+     "tx": "TX509",
+     "key": "runSubStepOtherAnswers"
+    }
+   ]
+  },
+  {
+   "fragment": "11",
+   "name": "timers-and-redo-offer",
+   "file": "docs/step-7/reviews/app-texts-1/fragments/11-timers-and-redo-offer.md",
+   "count": 41,
+   "first": "TX510",
+   "last": "TX550",
+   "blocks": [
+    {
+     "tx": "TX510",
+     "key": "timerStart"
+    },
+    {
+     "tx": "TX511",
+     "key": "timerStartOf"
+    },
+    {
+     "tx": "TX512",
+     "key": "timerStop"
+    },
+    {
+     "tx": "TX513",
+     "key": "timerStopOf"
+    },
+    {
+     "tx": "TX514",
+     "key": "timerKeepGoing"
+    },
+    {
+     "tx": "TX515",
+     "key": "timerKeepGoingOf"
+    },
+    {
+     "tx": "TX516",
+     "key": "timerRunAgain"
+    },
+    {
+     "tx": "TX517",
+     "key": "timerRunAgainOf"
+    },
+    {
+     "tx": "TX518",
+     "key": "timerSaving"
+    },
+    {
+     "tx": "TX519",
+     "key": "timerSeconds"
+    },
+    {
+     "tx": "TX520",
+     "key": "timerMinutes"
+    },
+    {
+     "tx": "TX521",
+     "key": "timerDurationMinimum"
+    },
+    {
+     "tx": "TX522",
+     "key": "timerDurationMaximum"
+    },
+    {
+     "tx": "TX523",
+     "key": "timerDurationDefault"
+    },
+    {
+     "tx": "TX524",
+     "key": "timerKeepGoingNotDecided"
+    },
+    {
+     "tx": "TX525",
+     "key": "timerNotDecided"
+    },
+    {
+     "tx": "TX526",
+     "key": "timerCannotBeRead"
+    },
+    {
+     "tx": "TX527",
+     "key": "timerNotSupportedRoles"
+    },
+    {
+     "tx": "TX528",
+     "key": "timerNotSupportedPrecision"
+    },
+    {
+     "tx": "TX529",
+     "key": "timerNotSupportedTooLong"
+    },
+    {
+     "tx": "TX530",
+     "key": "timerLeft"
+    },
+    {
+     "tx": "TX531",
+     "key": "timerKeepingGoing"
+    },
+    {
+     "tx": "TX532",
+     "key": "timerReached"
+    },
+    {
+     "tx": "TX533",
+     "key": "timerHeldOf"
+    },
+    {
+     "tx": "TX534",
+     "key": "timerNotRun"
+    },
+    {
+     "tx": "TX535",
+     "key": "timerNoTimeHeld"
+    },
+    {
+     "tx": "TX536",
+     "key": "timerClockMovedBack"
+    },
+    {
+     "tx": "TX537",
+     "key": "timerStoppedEarly"
+    },
+    {
+     "tx": "TX538",
+     "key": "timerWarningOther"
+    },
+    {
+     "tx": "TX539",
+     "key": "timerNotJudgedQuestion"
+    },
+    {
+     "tx": "TX540",
+     "key": "timerNotJudged"
+    },
+    {
+     "tx": "TX541",
+     "key": "timerReachNotAvailable"
+    },
+    {
+     "tx": "TX542",
+     "key": "timerReachNotificationsRefused"
+    },
+    {
+     "tx": "TX543",
+     "key": "timerReachExactAlarmsRefused"
+    },
+    {
+     "tx": "TX544",
+     "key": "timerAllowNotifications"
+    },
+    {
+     "tx": "TX545",
+     "key": "timerAllowExactAlarms"
+    },
+    {
+     "tx": "TX546",
+     "key": "timerReachAlertsWhenLocked"
+    },
+    {
+     "tx": "TX547",
+     "key": "redoOffer"
+    },
+    {
+     "tx": "TX548",
+     "key": "redoGoToCheck"
+    },
+    {
+     "tx": "TX549",
+     "key": "redoNotNow"
+    },
+    {
+     "tx": "TX550",
+     "key": "redoHours"
+    }
+   ]
+  },
+  {
+   "fragment": "12",
+   "name": "worksheet",
+   "file": "docs/step-7/reviews/app-texts-1/fragments/12-worksheet.md",
+   "count": 21,
+   "first": "TX551",
+   "last": "TX571",
+   "blocks": [
+    {
+     "tx": "TX551",
+     "key": "worksheetCellHeader"
+    },
+    {
+     "tx": "TX552",
+     "key": "worksheetCellName"
+    },
+    {
+     "tx": "TX553",
+     "key": "worksheetFieldLabel"
+    },
+    {
+     "tx": "TX554",
+     "key": "worksheetValueLabel"
+    },
+    {
+     "tx": "TX555",
+     "key": "worksheetEmptyLabel"
+    },
+    {
+     "tx": "TX556",
+     "key": "worksheetNotShownLabel"
+    },
+    {
+     "tx": "TX557",
+     "key": "worksheetNoField"
+    },
+    {
+     "tx": "TX558",
+     "key": "worksheetDash"
+    },
+    {
+     "tx": "TX559",
+     "key": "worksheetValueMillivolts"
+    },
+    {
+     "tx": "TX560",
+     "key": "worksheetValuePercent"
+    },
+    {
+     "tx": "TX561",
+     "key": "worksheetValueOther"
+    },
+    {
+     "tx": "TX562",
+     "key": "worksheetUnitNotDecided"
+    },
+    {
+     "tx": "TX563",
+     "key": "worksheetTextNotDecided"
+    },
+    {
+     "tx": "TX564",
+     "key": "worksheetColumnNotDecided"
+    },
+    {
+     "tx": "TX565",
+     "key": "worksheetZeroDivisor"
+    },
+    {
+     "tx": "TX566",
+     "key": "worksheetNotComputed"
+    },
+    {
+     "tx": "TX567",
+     "key": "worksheetNoCell"
+    },
+    {
+     "tx": "TX568",
+     "key": "worksheetCellsAtPosition"
+    },
+    {
+     "tx": "TX569",
+     "key": "worksheetCellNotDecided"
+    },
+    {
+     "tx": "TX570",
+     "key": "worksheetCellTakesNoValue"
+    },
+    {
+     "tx": "TX571",
+     "key": "worksheetColumnHeading"
+    }
+   ]
+  },
+  {
+   "fragment": "13",
+   "name": "closing",
+   "file": "docs/step-7/reviews/app-texts-1/fragments/13-closing.md",
+   "count": 54,
+   "first": "TX572",
+   "last": "TX625",
+   "blocks": [
+    {
+     "tx": "TX572",
+     "key": "closingMenu"
+    },
+    {
+     "tx": "TX573",
+     "key": "closingCancelAction"
+    },
+    {
+     "tx": "TX574",
+     "key": "closingCancelTitle"
+    },
+    {
+     "tx": "TX575",
+     "key": "closingCancelLine"
+    },
+    {
+     "tx": "TX576",
+     "key": "closingCancelConfirm"
+    },
+    {
+     "tx": "TX577",
+     "key": "closingCancelBack"
+    },
+    {
+     "tx": "TX578",
+     "key": "closingConfirmTitle"
+    },
+    {
+     "tx": "TX579",
+     "key": "closingLoading"
+    },
+    {
+     "tx": "TX580",
+     "key": "closingReadFailed"
+    },
+    {
+     "tx": "TX581",
+     "key": "closingGone"
+    },
+    {
+     "tx": "TX582",
+     "key": "closingGoHome"
+    },
+    {
+     "tx": "TX583",
+     "key": "closingGoToUnit"
+    },
+    {
+     "tx": "TX584",
+     "key": "closingCompletedOutcome"
+    },
+    {
+     "tx": "TX585",
+     "key": "closingAlreadyClosed"
+    },
+    {
+     "tx": "TX586",
+     "key": "closingUnitLine"
+    },
+    {
+     "tx": "TX587",
+     "key": "closingHasCritical"
+    },
+    {
+     "tx": "TX588",
+     "key": "closingBlockersHeading"
+    },
+    {
+     "tx": "TX589",
+     "key": "closingBlockersSentence"
+    },
+    {
+     "tx": "TX590",
+     "key": "closingStepLine"
+    },
+    {
+     "tx": "TX591",
+     "key": "closingBlockerNotAnswered"
+    },
+    {
+     "tx": "TX592",
+     "key": "closingBlockerSkipped"
+    },
+    {
+     "tx": "TX593",
+     "key": "closingBlockerMissing"
+    },
+    {
+     "tx": "TX594",
+     "key": "closingBlockerMissingCell"
+    },
+    {
+     "tx": "TX595",
+     "key": "closingBlockerMissingCellNoLabel"
+    },
+    {
+     "tx": "TX596",
+     "key": "closingBlockerMissingNoLabel"
+    },
+    {
+     "tx": "TX597",
+     "key": "closingBlockerNotDecided"
+    },
+    {
+     "tx": "TX598",
+     "key": "closingWarningsHeading"
+    },
+    {
+     "tx": "TX599",
+     "key": "closingFailedHeading"
+    },
+    {
+     "tx": "TX600",
+     "key": "closingSkippedHeading"
+    },
+    {
+     "tx": "TX601",
+     "key": "closingSkippedNote"
+    },
+    {
+     "tx": "TX602",
+     "key": "closingNone"
+    },
+    {
+     "tx": "TX603",
+     "key": "closingWholeChecklist"
+    },
+    {
+     "tx": "TX604",
+     "key": "closingAtCell"
+    },
+    {
+     "tx": "TX605",
+     "key": "closingNoChangeAfter"
+    },
+    {
+     "tx": "TX606",
+     "key": "closingWorking"
+    },
+    {
+     "tx": "TX607",
+     "key": "closingNotSaved"
+    },
+    {
+     "tx": "TX608",
+     "key": "closingRefused"
+    },
+    {
+     "tx": "TX609",
+     "key": "closingNotJudged"
+    },
+    {
+     "tx": "TX610",
+     "key": "closingUnreadable"
+    },
+    {
+     "tx": "TX611",
+     "key": "closingTimersNotSaved"
+    },
+    {
+     "tx": "TX612",
+     "key": "closingTimersRunningTitle"
+    },
+    {
+     "tx": "TX613",
+     "key": "closingTimersRunningLine"
+    },
+    {
+     "tx": "TX614",
+     "key": "closingTimersStop"
+    },
+    {
+     "tx": "TX615",
+     "key": "closingTimersBack"
+    },
+    {
+     "tx": "TX616",
+     "key": "closingAborted"
+    },
+    {
+     "tx": "TX617",
+     "key": "closingAbortedReasonNotKept"
+    },
+    {
+     "tx": "TX618",
+     "key": "closingCompletedTitle"
+    },
+    {
+     "tx": "TX619",
+     "key": "closingNotCompleted"
+    },
+    {
+     "tx": "TX620",
+     "key": "closingDone"
+    },
+    {
+     "tx": "TX621",
+     "key": "closingNotJudgedHeading"
+    },
+    {
+     "tx": "TX622",
+     "key": "closingBlockerHint"
+    },
+    {
+     "tx": "TX623",
+     "key": "closingSkippedOnceUnblocked"
+    },
+    {
+     "tx": "TX624",
+     "key": "closingAbortedNotice"
+    },
+    {
+     "tx": "TX625",
+     "key": "closingCancelledNotice"
+    }
+   ]
+  },
+  {
+   "fragment": "14",
+   "name": "history",
+   "file": "docs/step-7/reviews/app-texts-1/fragments/14-history.md",
+   "count": 28,
+   "first": "TX626",
+   "last": "TX653",
+   "blocks": [
+    {
+     "tx": "TX626",
+     "key": "historyTitle"
+    },
+    {
+     "tx": "TX627",
+     "key": "historyLoading"
+    },
+    {
+     "tx": "TX628",
+     "key": "historyReadFailed"
+    },
+    {
+     "tx": "TX629",
+     "key": "historyUnitGone"
+    },
+    {
+     "tx": "TX630",
+     "key": "historyEmpty"
+    },
+    {
+     "tx": "TX631",
+     "key": "historyOutcomeCompleted"
+    },
+    {
+     "tx": "TX632",
+     "key": "historyOutcomeAborted"
+    },
+    {
+     "tx": "TX633",
+     "key": "historyOutcomeInProgress"
+    },
+    {
+     "tx": "TX634",
+     "key": "historyWarningsRecorded"
+    },
+    {
+     "tx": "TX635",
+     "key": "historyCriticalRecorded"
+    },
+    {
+     "tx": "TX636",
+     "key": "historyListUnreadable"
+    },
+    {
+     "tx": "TX637",
+     "key": "historyRecordTitle"
+    },
+    {
+     "tx": "TX638",
+     "key": "historyRecordLoading"
+    },
+    {
+     "tx": "TX639",
+     "key": "historyRecordReadFailed"
+    },
+    {
+     "tx": "TX640",
+     "key": "historyRecordGone"
+    },
+    {
+     "tx": "TX641",
+     "key": "historyRecordInProgress"
+    },
+    {
+     "tx": "TX642",
+     "key": "historyOpenRun"
+    },
+    {
+     "tx": "TX643",
+     "key": "historyRecordUnreadable"
+    },
+    {
+     "tx": "TX644",
+     "key": "historyHashDiffers"
+    },
+    {
+     "tx": "TX645",
+     "key": "historyHashNotChecked"
+    },
+    {
+     "tx": "TX646",
+     "key": "historyNotJudgedAtAbort"
+    },
+    {
+     "tx": "TX647",
+     "key": "historyAbortReason"
+    },
+    {
+     "tx": "TX648",
+     "key": "historyNoAbortReason"
+    },
+    {
+     "tx": "TX649",
+     "key": "historyDateLabel"
+    },
+    {
+     "tx": "TX650",
+     "key": "historyUnitLabel"
+    },
+    {
+     "tx": "TX651",
+     "key": "historyDiverLabel"
+    },
+    {
+     "tx": "TX652",
+     "key": "historyLocationLabel"
+    },
+    {
+     "tx": "TX653",
+     "key": "historyBuddyLabel"
+    }
+   ]
+  },
+  {
+   "fragment": "15",
+   "name": "android-notifications",
+   "file": "docs/step-7/reviews/app-texts-1/fragments/15-android-notifications.md",
+   "count": 16,
+   "first": "TX654",
+   "last": "TX669",
+   "blocks": [
+    {
+     "tx": "TX654",
+     "key": "reminderChannelName"
+    },
+    {
+     "tx": "TX655",
+     "key": "reminderChannelDescription"
+    },
+    {
+     "tx": "TX656",
+     "key": "reminderTitle"
+    },
+    {
+     "tx": "TX657",
+     "key": "reminderNearingInstallation"
+    },
+    {
+     "tx": "TX658",
+     "key": "reminderNearingManufacture"
+    },
+    {
+     "tx": "TX659",
+     "key": "reminderNearingInstallationNoDate"
+    },
+    {
+     "tx": "TX660",
+     "key": "reminderNearingManufactureNoDate"
+    },
+    {
+     "tx": "TX661",
+     "key": "reminderEditedLine"
+    },
+    {
+     "tx": "TX662",
+     "key": "timerAlertChannelName"
+    },
+    {
+     "tx": "TX663",
+     "key": "timerAlertChannelDescription"
+    },
+    {
+     "tx": "TX664",
+     "key": "timerAlertChannelSoundOnlyName"
+    },
+    {
+     "tx": "TX665",
+     "key": "timerAlertChannelSoundOnlyDescription"
+    },
+    {
+     "tx": "TX666",
+     "key": "timerAlertChannelVibrationOnlyName"
+    },
+    {
+     "tx": "TX667",
+     "key": "timerAlertChannelVibrationOnlyDescription"
+    },
+    {
+     "tx": "TX668",
+     "key": "timerEndTitle"
+    },
+    {
+     "tx": "TX669",
+     "key": "timerEndBody"
+    }
+   ]
+  },
+  {
+   "fragment": "16",
+   "name": "reminder-lists",
+   "file": "docs/step-7/reviews/app-texts-1/fragments/16-reminder-lists.md",
+   "count": 16,
+   "first": "TX670",
+   "last": "TX685",
+   "blocks": [
+    {
+     "tx": "TX670",
+     "key": "reminderListScreenTitle"
+    },
+    {
+     "tx": "TX671",
+     "key": "reminderListLoading"
+    },
+    {
+     "tx": "TX672",
+     "key": "reminderListReadFailed"
+    },
+    {
+     "tx": "TX673",
+     "key": "reminderListGone"
+    },
+    {
+     "tx": "TX674",
+     "key": "reminderListSectionNotDecided"
+    },
+    {
+     "tx": "TX675",
+     "key": "reminderListTextNotDecided"
+    },
+    {
+     "tx": "TX676",
+     "key": "reminderListNumbered"
+    },
+    {
+     "tx": "TX677",
+     "key": "reminderListAppliesNotDecided"
+    },
+    {
+     "tx": "TX678",
+     "key": "reminderListsHeader"
+    },
+    {
+     "tx": "TX679",
+     "key": "reminderListsReadFailed"
+    },
+    {
+     "tx": "TX680",
+     "key": "reminderListTimerHeader"
+    },
+    {
+     "tx": "TX681",
+     "key": "reminderListTimerNote"
+    },
+    {
+     "tx": "TX682",
+     "key": "reminderListTimerStart"
+    },
+    {
+     "tx": "TX683",
+     "key": "reminderListTimerStop"
+    },
+    {
+     "tx": "TX684",
+     "key": "reminderListTimerReset"
+    },
+    {
+     "tx": "TX685",
+     "key": "reminderListTimerElapsed"
+    }
+   ]
+  }
+ ],
+ "tasks": {
+  "T1": [
+   "01",
+   "02",
+   "03"
+  ],
+  "T2": [
+   "04",
+   "05"
+  ],
+  "T3": [
+   "06",
+   "09"
+  ],
+  "T4": [
+   "07"
+  ],
+  "T5": [
+   "08",
+   "15"
+  ],
+  "T6": [
+   "10"
+  ],
+  "T7": [
+   "11",
+   "12"
+  ],
+  "T8": [
+   "13",
+   "14",
+   "16"
+  ]
+ },
+ "last_number": 685,
+ "total": 666
+}
