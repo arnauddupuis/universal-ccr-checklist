@@ -251,18 +251,30 @@ Future<RunView> _view(WidgetTester tester, _Case c) async =>
 TimerRecord _record(RunView view, String row) =>
     view.rows.singleWhere((r) => r.key == row).timed!.record;
 
-Future<_Case> _start(WidgetTester tester) async {
+/// [r46EndsIn], when given: R46 is started so that its end comes that long
+/// after now (its duration read from the view), R35 five seconds ago.
+Future<_Case> _start(WidgetTester tester, {Duration? r46EndsIn}) async {
   final fx = (await tester.runAsync(RunsFixture.open))!;
   await tester.runAsync(
     () => fx.store.setMeasurementSystem(db.MeasurementSystem.metric),
   );
   final id = (await tester.runAsync(fx.start))!;
-  // INVENTED: both timers started five seconds ago.
-  final started = DateTime.now().toUtc().subtract(const Duration(seconds: 5));
+  // INVENTED: both timers started five seconds ago (R46, when [r46EndsIn]
+  // is given, so that it ends that long from now).
+  final now = DateTime.now().toUtc();
+  final started = now.subtract(const Duration(seconds: 5));
   await tester.runAsync(() async {
+    final opened = await fx.view(id);
     for (final row in [r35, r46]) {
+      final length =
+          (opened.rows.singleWhere((r) => r.key == row).timed!.timer
+                  as TimedRow)
+              .length;
+      final at = row == r46 && r46EndsIn != null
+          ? now.subtract(length).add(r46EndsIn)
+          : started;
       expect(
-        await fx.runs.saveTimer(id, row, startedAt: started, held: null),
+        await fx.runs.saveTimer(id, row, startedAt: at, held: null),
         const Saved(),
       );
     }
@@ -643,6 +655,75 @@ void main() {
       expect(_record(view, r35), first);
       expect(_record(view, r46).held, isNotNull);
       expect(c.pending, isEmpty);
+    });
+  });
+
+  group('$_field44 $_field45 The saves of R46 fail and R46 passes its end '
+      'BEFORE the closing (the review of round K21b, M1, its probe UP5)', () {
+    testWidgets('the abort: R35 is saved and R46 is not; TX687, never TX611; '
+        'R46 still shows that its time is reached, its time held is not '
+        'changed, its alert stays; R35 is stopped and its alert gone', (
+      tester,
+    ) async {
+      // INVENTED: R46 ends eight seconds after it is opened.
+      final c = await _start(tester, r46EndsIn: const Duration(seconds: 8));
+      c.runs.failing = r46;
+      // What the row of a timer past its end says, from the texts of the
+      // application ("Time reached: {time}.", without its time).
+      final reached = en.timerReached('\u0000').split('\u0000').first;
+      expect(reached, isNotEmpty);
+      Finder reachedRow() => find.textContaining(reached, skipOffstage: false);
+      // Real time passes until R46 is past its end on the screen, and the
+      // screen's own write of its end has failed.
+      for (var i = 0; i < 300; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)),
+        );
+        await tester.pump(const Duration(milliseconds: 200));
+        if (reachedRow().evaluate().isNotEmpty &&
+            c.runs.heldSaves.contains((r46, false))) {
+          break;
+        }
+      }
+      expect(reachedRow(), findsOneWidget);
+      expect(c.runs.heldSaves, contains((r46, false)));
+      expect(c.runs.heldSaves, isNot(contains((r46, true))));
+      expect(_record(await _view(tester, c), r46).held, isNull);
+      final savesBefore = c.runs.heldSaves.length;
+      c.recorded.calls.clear();
+
+      await _abort(
+        tester,
+        until: () =>
+            _says(en.closingTimersPartlySaved) ||
+            _says(en.closingTimersNotSaved),
+      );
+      expect(find.text(en.closingTimersPartlySaved), findsOneWidget);
+      expect(find.text(en.closingTimersNotSaved), findsNothing);
+      expect(find.text(en.closingNotSaved), findsNothing);
+      expect(find.text(en.closingNotSavedTimersStopped), findsNothing);
+      // The closing saved R35 once and failed to write the end of R46
+      // (the screen may also try it again: every such write failed).
+      final closing = c.runs.heldSaves.sublist(savesBefore);
+      expect(closing.where((s) => s == (r35, true)), hasLength(1));
+      expect(closing, contains((r46, false)));
+      expect(closing, everyElement(isIn([(r35, true), (r46, false)])));
+      final view = await _view(tester, c);
+      expect(view.head.state, RunState.inProgress);
+      expect(_record(view, r35).held, isNotNull, reason: 'R35 is stopped');
+      expect(
+        _record(view, r46).held,
+        isNull,
+        reason: 'the time held of R46 is not changed',
+      );
+      // The row of R46, under the dialog, still shows its end.
+      expect(reachedRow(), findsOneWidget);
+      // R35, stopped before its end, loses its alert; R46, past its end,
+      // keeps its own (decision D108 (c)).
+      expect(c.writes, contains('cancel ${c.keyOf(r35)}'));
+      expect(c.writes, isNot(contains('cancel ${c.keyOf(r46)}')));
+      expect(c.pending, contains(c.keyOf(r46)));
+      expect(c.pending, isNot(contains(c.keyOf(r35))));
     });
   });
 }

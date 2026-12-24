@@ -2986,7 +2986,7 @@
   "@closingNotSavedTimersStopped": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
-  "closingTimersPartlySaved": "La checklist n'est pas close. Les minuteurs dont le temps a pu être enregistré sont arrêtés. Au moins un minuteur n'a pas pu être enregistré et tourne encore. Réessayez.",
+  "closingTimersPartlySaved": "La checklist n'est pas close. Les minuteurs dont le temps a pu être enregistré sont arrêtés. Au moins un minuteur n'a pas pu être enregistré. Réessayez.",
   "@closingTimersPartlySaved": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },

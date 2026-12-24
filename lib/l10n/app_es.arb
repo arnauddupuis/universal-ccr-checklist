@@ -2986,7 +2986,7 @@
   "@closingNotSavedTimersStopped": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "closingTimersPartlySaved": "La lista de comprobación no está cerrada. Los temporizadores cuyo tiempo se pudo guardar están detenidos. Al menos un temporizador no se pudo guardar y sigue en marcha. Inténtelo de nuevo.",
+  "closingTimersPartlySaved": "La lista de comprobación no está cerrada. Los temporizadores cuyo tiempo se pudo guardar están detenidos. Al menos un temporizador no se pudo guardar. Inténtelo de nuevo.",
   "@closingTimersPartlySaved": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },

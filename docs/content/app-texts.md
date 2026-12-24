@@ -5398,9 +5398,9 @@
 
 ### Text TX687
 - Key: closingTimersPartlySaved
-- Text: "The checklist is not closed. The timers whose time could be saved are stopped. At least one timer could not be saved and is still running. Try again."
+- Text: "The checklist is not closed. The timers whose time could be saved are stopped. At least one timer could not be saved. Try again."
   - Origin: PROPOSED
-- Shown: Closing: a line in neutral colours, in place, when, before a closing, the time held of at least one timer still running was saved and the save of another failed: under the big button of the run screen (TX4), after that touch; in the confirmation of an abort opened from the menu of the bar of the run screen, after that touch and after each later touch of the same confirmation that fails while a timer may still run (the save of a timer failed again, or the checklist could not be read before the timers were stopped); nothing is completed or aborted; the timers whose time held was saved are stopped, and the alerts of those stopped before their end are taken off; the timer whose save failed has no time held and keeps its alert; nothing is tried again by itself
+- Shown: Closing: a line in neutral colours, in place, when, before a closing, the time held of at least one timer still running was saved and the save of another failed: under the big button of the run screen (TX4), after that touch; in the confirmation of an abort opened from the menu of the bar of the run screen, after that touch and after each later touch of the same confirmation that fails while a timer may still run (the save of a timer failed again, or the checklist could not be read before the timers were stopped); nothing is completed or aborted; the timers whose time held was saved are stopped, and the alerts of those stopped before their end are taken off; the time held of the timer whose save failed is not changed, and that timer keeps its alert; nothing is tried again by itself
 - Arnaud:
 
 ## Questions for Arnaud
