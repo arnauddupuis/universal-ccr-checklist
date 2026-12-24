@@ -145,6 +145,16 @@ abstract interface class TimerEndChoiceFollower {
   /// failed); null while the alerts have not read it yet. Does no I/O.
   TimerEndChoice? get timerEndInForce;
 
+  /// Whether the one read of the kept choice FAILED (it failed, timed out,
+  /// or found a word this version does not know) and the screen has given
+  /// no choice in this process (round K20; the review of round K19, S4):
+  /// the alerts that the start set again then stay on the channel they were
+  /// kept on, while a NEW alert goes on the channel of the sound and the
+  /// vibration. No one of the three choices is then the one that applies to
+  /// every alert, and the screen shows none as chosen until the diver
+  /// chooses. Does no I/O.
+  bool get timerEndReadFailed;
+
   /// The choice the settings screen gave in this process, or null when it
   /// gave none: the one the alerts hold whatever was kept. The screen says
   /// that a choice could not be kept only when this differs from the value

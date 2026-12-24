@@ -1167,6 +1167,9 @@ final class StartedTimerAlerts
   TimerEndChoice? get timerEndGivenHere => _chosen;
 
   @override
+  bool get timerEndReadFailed => _choiceReadFailed && _chosen == null;
+
+  @override
   Future<void> followTimerEndChoice(TimerEndChoice choice) {
     if (_stopped) return Future<void>.value();
     _chosen = choice;

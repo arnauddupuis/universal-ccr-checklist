@@ -58,6 +58,9 @@ class _Alerts implements TimerEndChoiceFollower {
   TimerEndChoice? timerEndGivenHere;
 
   @override
+  bool timerEndReadFailed = false;
+
+  @override
   Future<void> followTimerEndChoice(TimerEndChoice choice) async {
     calls.add('follow ${choice.name}');
   }
@@ -236,10 +239,14 @@ void main() {
           'line', () async {
         store = InMemorySettingsStore({SettingKey.timerEnd: 'vibrationOnly'});
         alerts.timerEndInForce = TimerEndChoice.soundAndVibration;
+        alerts.timerEndReadFailed = true;
         final m = model();
         await m.load();
         expect(m.timerEnd, TimerEndChoice.soundAndVibration);
         expect(m.timerEndNotKept, isFalse);
+        // Round K20 (the review of round K19, S4): no one choice applies to
+        // every alert.
+        expect(m.timerEndNotKnown, isTrue);
       });
 
       test('the read of the SCREEN failed, the alerts read '
@@ -285,6 +292,46 @@ void main() {
         await m.load();
         expect(m.timerEnd, TimerEndChoice.vibrationOnly);
         expect(m.timerEndNotKept, isFalse);
+      });
+    });
+
+    group('round K20 (the review of round K19, S4): the one read of the '
+        'ALERTS failed, no choice given in this process', () {
+      test('no one choice applies to every alert: none is said to be the '
+          'one, and the state of no channel is read; once the diver chooses, '
+          'that choice is the one, and its channel is read', () async {
+        store = InMemorySettingsStore({SettingKey.timerEnd: 'vibrationOnly'});
+        alerts
+          ..timerEndInForce = TimerEndChoice.soundAndVibration
+          ..timerEndReadFailed = true
+          ..silences[TimerEndChoice.soundAndVibration] = _soundOff;
+        final m = model();
+        await m.load();
+        expect(m.timerEndNotKnown, isTrue);
+        expect(m.silence, isNull);
+        expect(alerts.calls, isEmpty);
+        await m.readSilence();
+        expect(m.silence, isNull);
+        expect(alerts.calls, isEmpty);
+        await m.chooseTimerEnd(TimerEndChoice.soundAndVibration);
+        expect(m.timerEndNotKnown, isFalse);
+        expect(m.timerEnd, TimerEndChoice.soundAndVibration);
+        expect(alerts.calls, [
+          'follow soundAndVibration',
+          'silence soundAndVibration',
+        ]);
+        expect(m.silence, _soundOff);
+      });
+
+      test('the read of the alerts answered (no failure): a choice is the '
+          'one, as before', () async {
+        store = InMemorySettingsStore({SettingKey.timerEnd: 'soundOnly'});
+        alerts.timerEndInForce = TimerEndChoice.soundOnly;
+        final m = model();
+        await m.load();
+        expect(m.timerEndNotKnown, isFalse);
+        expect(m.timerEnd, TimerEndChoice.soundOnly);
+        expect(alerts.calls, ['silence soundOnly']);
       });
     });
 

@@ -257,6 +257,67 @@ void main() {
       expect(_chosen(tester), TimerEndChoice.vibrationOnly);
     });
 
+    testWidgets('round K20 (the review of round K19, S4): the one read of the '
+        'kept choice by the timer alerts FAILED in this process: no choice '
+        'is shown as chosen (the alerts set again at the start ring on the '
+        'channel they were kept on, a new one on "timer-end"), and nothing '
+        'is said of a channel, also one that Android silenced; once the '
+        'diver chooses, the choice is shown and the alerts post on its '
+        'channel', (tester) async {
+      final phone = FakeNotifications(
+        now: () => DateTime.utc(2030, 5, 10, 8),
+        permitted: true,
+        exactPermitted: true,
+      );
+      final alerts = StartedTimerAlerts(
+        notifications: phone,
+        touches: const Stream.empty(),
+        runInProgress: () async => null,
+        log: RecordingLog(),
+        language: () => const Locale('en'),
+        now: () => DateTime.utc(2030, 5, 10, 8),
+        // The read that failed: what SettingsRepository.keptTimerEndChoice
+        // answers then.
+        timerEndChoice: () async => null,
+      );
+      addTearDown(() => unawaited(alerts.stop()));
+      // The channel of the sound and the vibration exists, its sound turned
+      // off in the settings of Android.
+      phone.givenChannel(
+        StartedTimerAlerts.channelId,
+        const NotificationChannelState(
+          importance: NotificationImportance.high,
+          sound: false,
+          vibration: true,
+        ),
+      );
+      final store = storeWithDisclaimerSkipped();
+      await store.writeString(SettingKey.timerEnd, 'vibrationOnly');
+      await alerts.refresh();
+      await tester.pump();
+      expect(alerts.timerEndReadFailed, isTrue);
+      await _open(tester, store: store, alerts: alerts);
+      expect(find.byType(RadioListTile<TimerEndChoice>), findsNWidgets(3));
+      expect(_chosen(tester), isNull);
+      expect(_silenced, findsNothing);
+      expect(find.byKey(const Key('timerEndNotKept')), findsNothing);
+      await _tap(tester, find.byKey(const ValueKey('timerEnd:vibrationOnly')));
+      expect(_chosen(tester), TimerEndChoice.vibrationOnly);
+      expect(alerts.timerEndReadFailed, isFalse);
+      await alerts.scheduleEnd(
+        TimerAlert(
+          slot: 2,
+          endsAt: DateTime.utc(2030, 5, 10, 9),
+          title: _en.timerEndTitle,
+          body: 'Fixture',
+        ),
+      );
+      expect(
+        phone.scheduledExact.single.content.channel.id,
+        StartedTimerAlerts.channelIdOf(TimerEndChoice.vibrationOnly),
+      );
+    });
+
     testWidgets('a choice that could not be kept stays applied and says so', (
       tester,
     ) async {
