@@ -484,7 +484,7 @@ void main() {
         // is tall, and the field the diver types in, just above the button,
         // in view. Not on the phone of the device runs at 100%: the list of
         // this screen is too short there to put the box below the view.
-        if (!(size == const Size(412, 915) && scale == 1.0))
+        if (!(size == const Size(412, 915) && scale == 1.0)) {
           testWidgets('the change of a cell refused, the box scrolled just '
               'below the visible part, then the diver types in the date of '
               'manufacture above the button: the box goes, and the list does '
@@ -542,6 +542,7 @@ void main() {
               before,
             );
           });
+        }
 
         for (final (refusal, text) in [
           (
