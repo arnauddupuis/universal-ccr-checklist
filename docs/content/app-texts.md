@@ -973,7 +973,7 @@
 
 ### Text TX122
 - Key: settingsRemindersSettingsFailed
-- Text: "The settings of Android could not be opened; they are found in the settings of the phone, under Apps, then CCR Checklist, then Notifications."
+- Text: "The notification settings of Android for this application could not be opened; they are found in the settings of the phone."
   - Origin: PROPOSED
 - Shown: Settings: in a box under the row settingsRemindersOpenSettings, when the last touch on that row opened nothing
 - Arnaud:

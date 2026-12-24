@@ -41,6 +41,13 @@ const Map<String, Map<String, String>> _before = {
     'fr': 'Cet enregistrement ne peut pas être lu en entier : seuls son issue, sa date, les avertissements enregistrés et la vérification de son empreinte sont affichés.',
     'pl': 'Tego zapisu nie można w pełni odczytać: pokazano tylko jego wynik, datę, zapisane ostrzeżenia i sprawdzenie jego odcisku.',
   },
+  'settingsRemindersSettingsFailed': {
+    'en': 'The settings of Android could not be opened; they are found in the settings of the phone, under Apps, then CCR Checklist, then Notifications.',
+    'de': 'Die Einstellungen von Android konnten nicht geöffnet werden; sie befinden sich in den Einstellungen des Telefons unter Apps, dann CCR Checklist, dann Benachrichtigungen.',
+    'es': 'No se pudieron abrir los ajustes de Android; se encuentran en los ajustes del teléfono, en Aplicaciones, luego CCR Checklist, luego Notificaciones.',
+    'fr': 'Les réglages d\'Android n\'ont pas pu être ouverts ; ils se trouvent dans les paramètres du téléphone, sous Applications, puis CCR Checklist, puis Notifications.',
+    'pl': 'Nie udało się otworzyć ustawień Androida; znajdują się w ustawieniach telefonu, w sekcji Aplikacje, następnie CCR Checklist, następnie Powiadomienia.',
+  },
 };
 
 Map<String, Object?> _arb(String language) =>

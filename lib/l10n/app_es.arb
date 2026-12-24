@@ -716,7 +716,7 @@
   "@settingsRemindersOpenSettings": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "settingsRemindersSettingsFailed": "No se pudieron abrir los ajustes de Android; se encuentran en los ajustes del teléfono, en Aplicaciones, luego CCR Checklist, luego Notificaciones.",
+  "settingsRemindersSettingsFailed": "No se pudieron abrir los ajustes de notificaciones de Android para esta aplicación; se encuentran en los ajustes del teléfono.",
   "@settingsRemindersSettingsFailed": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
