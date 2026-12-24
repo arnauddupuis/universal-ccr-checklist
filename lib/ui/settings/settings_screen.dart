@@ -836,7 +836,9 @@ class _RemindersSectionState extends State<_RemindersSection> {
 /// both cannot be OFF at the same time"): the heading, the paragraph, ONE
 /// choice among three (there is no fourth: both off cannot be chosen), and,
 /// when the application reads that the settings of Android silenced a part
-/// of what the choice in force asks for, the line that says which. Nothing
+/// of what the choice in force asks for, gave a sound to the vibration only
+/// or lowered the importance of its channel, the line that says each (round
+/// K19). Nothing
 /// is said when that cannot be read, and the screen never says that an
 /// alert will sound or vibrate. No switch for what the screen shows at the
 /// end of a timer: he named none. What Android silenced is read again each
@@ -872,13 +874,23 @@ class _TimerEndSectionState extends State<_TimerEndSection> {
     final texts = AppLocalizations.of(context);
     final model = context.watch<PhoneSettingsViewModel>();
     final silence = model.silence;
-    final silenced = silence == null || !silence.any
-        ? null
-        : silence.soundOff && silence.vibrationOff
-        ? texts.settingsTimerEndSilencedBoth
-        : silence.soundOff
-        ? texts.settingsTimerEndSilencedSound
-        : texts.settingsTimerEndSilencedVibration;
+    // One sentence for each state that is true, in the one grey line, one
+    // under the other (round K19): the sound or the vibration turned off
+    // (one sentence when both are), a sound given to the vibration only,
+    // the importance lowered.
+    final lines = [
+      if (silence != null) ...[
+        if (silence.soundOff && silence.vibrationOff)
+          texts.settingsTimerEndSilencedBoth
+        else if (silence.soundOff)
+          texts.settingsTimerEndSilencedSound
+        else if (silence.vibrationOff)
+          texts.settingsTimerEndSilencedVibration,
+        if (silence.soundGiven) texts.settingsTimerEndSoundGiven,
+        if (silence.importanceLowered) texts.settingsTimerEndImportanceLowered,
+      ],
+    ];
+    final silenced = lines.isEmpty ? null : lines.join('\n');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

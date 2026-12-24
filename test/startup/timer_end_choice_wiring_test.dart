@@ -416,7 +416,11 @@ void main() {
               sound: true,
               vibration: true,
             ),
-            const TimerEndSilence(soundOff: true, vibrationOff: false),
+            const TimerEndSilence(
+              soundOff: true,
+              vibrationOff: false,
+              importanceLowered: true,
+            ),
           ),
           (
             const NotificationChannelState(
@@ -424,7 +428,11 @@ void main() {
               sound: false,
               vibration: false,
             ),
-            const TimerEndSilence(soundOff: true, vibrationOff: true),
+            const TimerEndSilence(
+              soundOff: true,
+              vibrationOff: true,
+              importanceLowered: true,
+            ),
           ),
         ]) {
           w.phone.changeChannelInSettings('timer-end', state);
@@ -446,11 +454,19 @@ void main() {
       );
       expect(
         StartedTimerAlerts.silenceIn(TimerEndChoice.soundOnly, off),
-        const TimerEndSilence(soundOff: true, vibrationOff: false),
+        const TimerEndSilence(
+          soundOff: true,
+          vibrationOff: false,
+          importanceLowered: true,
+        ),
       );
       expect(
         StartedTimerAlerts.silenceIn(TimerEndChoice.vibrationOnly, off),
-        const TimerEndSilence(soundOff: false, vibrationOff: true),
+        const TimerEndSilence(
+          soundOff: false,
+          vibrationOff: true,
+          importanceLowered: true,
+        ),
       );
       // A channel of the vibration only has no sound by its creation: that
       // is not "silenced by Android".

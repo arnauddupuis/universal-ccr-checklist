@@ -508,25 +508,35 @@ final class StartedTimerAlerts
     };
   }
 
-  /// What Android silenced of [choice], from the [state] of its channel:
+  /// What Android changed of [choice], from the [state] of its channel:
   /// the sound when the channel has no sound any more, or an importance
   /// below the default one (below it Android plays no sound: "LOW makes no
   /// sound", docs/step-5/research/uiux.md, line 1031; "the reminders no
   /// longer sound", docs/step-7/k14-research.md, line 119, from
   /// `NotificationAttentionHelper.java` lines 442 to 445); the vibration
   /// when the channel no longer vibrates. Only the parts that [choice] asks
-  /// for. What a channel of an importance below the default does with its
-  /// vibration, and whether a channel of the importance "none" is shown at
-  /// all, are NOT SOURCED: nothing is said of them.
+  /// for. Then (round K19; docs/step-7/trip-release-package-18.md, result
+  /// 6): a sound GIVEN, when [choice] asks for none (the vibration only)
+  /// and the channel has a sound at an importance at which Android plays
+  /// one (the default or above, by the same sources); and the importance
+  /// LOWERED, when it is below the one the channel of [choice] is created
+  /// with (high, at which Android's table says that it "appears on screen":
+  /// docs/step-5/research/uiux.md, finding F6.29). What a channel of an
+  /// importance below the default does with its vibration, and whether a
+  /// channel of the importance "none" is shown at all, are NOT SOURCED:
+  /// nothing is said of them beyond its importance.
   static TimerEndSilence silenceIn(
     TimerEndChoice choice,
     NotificationChannelState state,
   ) {
     final quiet =
         state.importance.index < NotificationImportance.defaultImportance.index;
+    final created = _channelIn(const Locale('en'), choice).importance;
     return TimerEndSilence(
       soundOff: choice.sound && (!state.sound || quiet),
       vibrationOff: choice.vibration && !state.vibration,
+      soundGiven: !choice.sound && state.sound && !quiet,
+      importanceLowered: state.importance.index < created.index,
     );
   }
 

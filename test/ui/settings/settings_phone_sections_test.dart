@@ -317,8 +317,10 @@ void main() {
           sound: true,
           vibration: false,
         ),
-        _en.settingsTimerEndSilencedBoth,
-        'the sound (an importance below the default) and the vibration',
+        '${_en.settingsTimerEndSilencedBoth}\n'
+            '${_en.settingsTimerEndImportanceLowered}',
+        'the sound (an importance below the default) and the vibration, and '
+            'lowered its importance',
       ),
     ]) {
       testWidgets('the settings of Android turned off $what of the channel '

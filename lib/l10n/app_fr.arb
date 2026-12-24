@@ -740,6 +740,14 @@
   "@settingsTimerEndSilencedBoth": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
+  "settingsTimerEndSoundGiven": "Les réglages d'Android ont donné un son à ces alertes, choisies en vibration seule. Il se change dans les réglages des notifications d'Android.",
+  "@settingsTimerEndSoundGiven": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "settingsTimerEndImportanceLowered": "Les réglages d'Android ont baissé l'importance de ces alertes sous le niveau auquel Android les affiche par-dessus l'écran. Elle se change dans les réglages des notifications d'Android.",
+  "@settingsTimerEndImportanceLowered": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
   "settingsRedoHeader": "Proposition de refaire le test positif",
   "@settingsRedoHeader": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."

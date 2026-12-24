@@ -184,6 +184,8 @@ settingsTimerEndVibrationOnly
 settingsTimerEndSilencedSound
 settingsTimerEndSilencedVibration
 settingsTimerEndSilencedBoth
+settingsTimerEndSoundGiven
+settingsTimerEndImportanceLowered
 settingsRedoHeader
 settingsRedoText
 settingsRedoLabel

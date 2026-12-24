@@ -740,6 +740,14 @@
   "@settingsTimerEndSilencedBoth": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
+  "settingsTimerEndSoundGiven": "Los ajustes de Android han dado un sonido a estas alertas, elegidas como solo vibración. Se cambia en los ajustes de notificaciones de Android.",
+  "@settingsTimerEndSoundGiven": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsTimerEndImportanceLowered": "Los ajustes de Android han bajado la importancia de estas alertas por debajo del nivel en el que Android las muestra sobre la pantalla. Se cambia en los ajustes de notificaciones de Android.",
+  "@settingsTimerEndImportanceLowered": {
+    "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
   "settingsRedoHeader": "Propuesta de repetir la prueba positiva",
   "@settingsRedoHeader": {
     "description": "Draft, not validated by Arnaud. Spanish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."

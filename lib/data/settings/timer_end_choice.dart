@@ -59,18 +59,25 @@ enum TimerEndChoice {
 }
 
 /// What the application read of the state of the channel of a choice in the
-/// settings of Android: what Android itself has silenced of what the choice
-/// asks for. The application never says that an alert WILL sound or vibrate:
-/// only that Android turned off a part of it.
+/// settings of Android: what Android itself has changed there of what the
+/// choice asks for. The application never says that an alert WILL sound or
+/// vibrate: only what Android changed.
 ///
 /// The parts are read from what the plugin reports of the channel
 /// (`getNotificationChannels` of flutter_local_notifications 23.0.4,
-/// FlutterLocalNotificationsPlugin.java lines 2431 to 2480): its importance,
-/// whether it has a sound (`playSound`, false when Android holds no sound
-/// for it), whether it vibrates (`enableVibration`, `shouldVibrate()`).
+/// FlutterLocalNotificationsPlugin.java lines 2431 to 2480): its importance
+/// (`getImportance()`, line 2439), whether it has a sound (`playSound`, false
+/// when Android holds no sound for it, lines 2440 to 2445), whether it
+/// vibrates (`enableVibration`, `shouldVibrate()`, line 2474). Nothing else
+/// of the channel is read.
 final class TimerEndSilence {
-  /// What Android silenced of a choice.
-  const TimerEndSilence({required this.soundOff, required this.vibrationOff});
+  /// What Android changed of a choice.
+  const TimerEndSilence({
+    required this.soundOff,
+    required this.vibrationOff,
+    this.soundGiven = false,
+    this.importanceLowered = false,
+  });
 
   /// Android turned off the sound that the choice asks for.
   final bool soundOff;
@@ -78,21 +85,38 @@ final class TimerEndSilence {
   /// Android turned off the vibration that the choice asks for.
   final bool vibrationOff;
 
-  /// Whether Android silenced any part of what the choice asks for.
-  bool get any => soundOff || vibrationOff;
+  /// Android gave a sound to the channel of a choice that asks for none
+  /// (the vibration only): on a device, "Silent" then "Default" on
+  /// Android's screen of that channel gave it the default notification
+  /// sound (docs/step-7/trip-release-package-18.md, result 6).
+  final bool soundGiven;
+
+  /// Android lowered the importance of the channel below the one it is
+  /// created with (high: "Makes a sound and appears on screen", Android's
+  /// table, docs/step-5/research/uiux.md, finding F6.29): on a device,
+  /// "Silent" then "Default" left it at the default importance
+  /// (trip-release-package-18.md, result 6).
+  final bool importanceLowered;
+
+  /// Whether Android changed any part of what the choice asks for.
+  bool get any => soundOff || vibrationOff || soundGiven || importanceLowered;
 
   @override
   bool operator ==(Object other) =>
       other is TimerEndSilence &&
       other.soundOff == soundOff &&
-      other.vibrationOff == vibrationOff;
+      other.vibrationOff == vibrationOff &&
+      other.soundGiven == soundGiven &&
+      other.importanceLowered == importanceLowered;
 
   @override
-  int get hashCode => Object.hash(soundOff, vibrationOff);
+  int get hashCode =>
+      Object.hash(soundOff, vibrationOff, soundGiven, importanceLowered);
 
   @override
   String toString() =>
-      'TimerEndSilence(soundOff: $soundOff, vibrationOff: $vibrationOff)';
+      'TimerEndSilence(soundOff: $soundOff, vibrationOff: $vibrationOff, '
+      'soundGiven: $soundGiven, importanceLowered: $importanceLowered)';
 }
 
 /// The timer alerts as the settings screen reaches them: the start-up gives
