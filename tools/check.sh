@@ -59,7 +59,12 @@ only "$GRADLE" 'compileSdk[[:space:]]*=' 'compileSdk = 37'
 only "$MANIFEST" 'android:label=' 'android:label="CCR Checklist"'                            # PLAT-25
 only "$MANIFEST" 'android:enableOnBackInvokedCallback=' 'android:enableOnBackInvokedCallback="true"'
 grep -q "Apache License" LICENSE                                                             # PLAT-06
-grep -q "Copyright Arnaud Dupuis" README.md              # PLAT-29 (where the notice must appear: question U11)
+grep -q "Copyright Arnaud Dupuis" README.md              # PLAT-29
+# Where the notice appears, with which year: Arnaud's answer to question U11 (docs/step-7/questions-for-arnaud.md,
+# 2026-12-23), "both, starting 2026, yes for the Apache header": the NOTICE file, whose copyright line the
+# About screen of the application shows (test/ui/about/application_about_screen_test.dart) and the header of
+# every source file repeats (the step below).
+only NOTICE 'Copyright ' 'Copyright 2026 Arnaud Dupuis'                                      # PLAT-29
 test ! -e ios                                             # PLAT-01: no ios folder until the port starts
 # PLAT-07, offline first ("Only the Google Drive backup needs a network", and the first version has no Drive
 # sign-in): the manifest of the release asks for no network permission. The debug and profile manifests
@@ -82,6 +87,14 @@ if grep -q 'android.permission.INTERNET' "$MANIFEST"; then echo "the manifest of
 [ "$(grep -c 'com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver"' "$MANIFEST")" = 1 ]
 if grep -q '<service\|<provider\|<activity-alias' "$MANIFEST"; then echo "the manifest of the release declares a component that this script does not know"; false; fi
 [ "$(grep -c 'android:exported="true"' "$MANIFEST")" = 1 ]
+
+step "the Apache header in every source file (question U11: \"yes for the Apache header\")"
+# The part of PLAT-29 that Arnaud's answer to U11 settles: every source file carries the notice of the
+# appendix of LICENSE with the copyright line of NOTICE. The tests of the script, then its "check" mode, which
+# lists every covered file without the header (the kinds covered and left out are in the script) and fails.
+# Run before the tests, which plant files of their own under lib/ for a while.
+python3 -I -B -m unittest discover -s tools/tests
+python3 -I -B tools/license_headers.py check                                                # PLAT-29
 
 step "the tools the plan names: Flutter 3.50.1 and Dart 3.14.0"
 "$F" --version --machine | python3 -I -c 'import json,sys; d=json.load(sys.stdin); v=(d["frameworkVersion"], d["dartSdkVersion"]); print(*v); sys.exit(0 if v==("3.50.1", "3.14.0") else 1)'   # PLAT-01
