@@ -740,6 +740,14 @@
   "@settingsTimerEndSilencedBoth": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
+  "settingsTimerEndSoundGiven": "Die Einstellungen von Android haben diesen Alarmen, die als nur Vibration gewählt wurden, einen Ton gegeben. Er wird in den Benachrichtigungseinstellungen von Android geändert.",
+  "@settingsTimerEndSoundGiven": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "settingsTimerEndImportanceLowered": "Die Einstellungen von Android haben die Wichtigkeit dieser Alarme unter die Stufe gesenkt, auf der Android sie über dem Bildschirm anzeigt. Sie wird in den Benachrichtigungseinstellungen von Android geändert.",
+  "@settingsTimerEndImportanceLowered": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
   "settingsRedoHeader": "Angebot, den Positivtest zu wiederholen",
   "@settingsRedoHeader": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."

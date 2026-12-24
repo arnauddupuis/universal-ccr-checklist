@@ -108,7 +108,8 @@ import '../ui/run/run_join.dart' show StaleTimerAlerts;
 ///   choice in force is the sound and the vibration (REQUIREMENTS.md, line
 ///   92), so an alert asked before is set at once on `timer-end`; a read
 ///   that fails, or that the settings give up on after their time limit,
-///   leaves that default, logged once. IN A NEW PROCESS (after a swipe from
+///   leaves that default for every new alert, logged once, and moves
+///   nothing (round K19, below). IN A NEW PROCESS (after a swipe from
 ///   the recents or a force-stop) the start sets the alarms again on the
 ///   channel each alert was kept on, the channel of the choice of the
 ///   process before, and the alerts take them as theirs (D108 (c)): while
@@ -119,10 +120,15 @@ import '../ui/run/run_join.dart' show StaleTimerAlerts;
 ///   alone, however far ahead, with nothing cancelled nor set again (the
 ///   review of round 1b of the answers of 2026-12-23, M1). An alert that
 ///   differs by its moment or its words is set as before. When the read
-///   answers (or fails, and the default stays), every alert this process
-///   holds on the channel of another choice is set again on the channel in
-///   force by the rule of a change below, and nothing reaches the phone
-///   when none is; a choice the screen gave before it answered wins over it. When the
+///   answers, every alert this process holds on the channel of another
+///   choice is set again on the channel in force by the rule of a change
+///   below, and nothing reaches the phone when none is; a choice the screen
+///   gave before it answered wins over it. When the read FAILS or times out
+///   (round K19; the review of round 1c of the answers of 2026-12-23, S1),
+///   nothing is moved: such an alert stays on the channel it was kept on,
+///   and the join leaves it so for the whole process, as while the choice
+///   is not known, until the screen gives a choice; a new alert goes on
+///   `timer-end`. When the
 ///   diver changes the choice
 ///   ([followTimerEndChoice]), the field changes at once, and every alert
 ///   that THIS process set and still holds is set again, under its key and
@@ -157,8 +163,10 @@ final class StartedTimerAlerts
   /// judged to have passed (by default the clock of the phone, the one
   /// `PluginNotifications` judges the future on). [timerEndChoice] reads the
   /// choice of the diver kept in the settings (`SettingsRepository.
-  /// timerEndChoice`): called ONCE, by the first call that reaches the
-  /// phone, and never awaited by an alert; by default the sound and the
+  /// keptTimerEndChoice`, which answers null when the read failed or timed
+  /// out, having logged it): called ONCE, by the first call that reaches the
+  /// phone, and never awaited by an alert; a null, or a read that throws,
+  /// is a read that FAILED (round K19); by default the sound and the
   /// vibration. Does no I/O.
   StartedTimerAlerts({
     required this._notifications,
@@ -168,7 +176,7 @@ final class StartedTimerAlerts
     Future<void> Function()? dataOpened,
     Locale Function()? language,
     DateTime Function()? now,
-    Future<TimerEndChoice> Function()? timerEndChoice,
+    Future<TimerEndChoice?> Function()? timerEndChoice,
     this._runLookupLimit = defaultRunLookupLimit,
   }) : _dataOpened = dataOpened ?? _alreadyOpen,
        _language = language ?? _phoneLanguage,
@@ -194,11 +202,34 @@ final class StartedTimerAlerts
   /// The identifier of the channel of the alerts with the sound and no
   /// vibration ([TimerEndChoice.soundOnly]; decision D117 (b)). Never change
   /// it once a build is on a phone.
+  ///
+  /// It is kept as it is in round K19 although that round looked again at
+  /// what the channels are created with: no package given to a diver has
+  /// held it (the package on Arnaud's phone, e231f67, creates `timer-end`
+  /// only; the package 4ee1902 that created it ran on cloud devices alone,
+  /// docs/step-7/trip-release-package-18.md). From the first package given
+  /// with this channel, a change of what it is created with (its sound, its
+  /// vibration, its usage, its importance) needs a NEW identifier: Android
+  /// keeps a channel as it was first created (docs/step-7/cell-reminders.md,
+  /// section 7).
   static const String soundOnlyChannelId = 'timer-end-sound-only';
 
   /// The identifier of the channel of the alerts with the vibration and no
   /// sound ([TimerEndChoice.vibrationOnly]; decision D117 (b)). Never change
   /// it once a build is on a phone.
+  ///
+  /// Kept as it is in round K19, for the reason given at
+  /// [soundOnlyChannelId]: no package given to a diver has held it. That
+  /// round found that this channel is created with NO audio attributes, so
+  /// that the device run read its vibration with the usage "notification",
+  /// not "alarm" (trip-release-package-18.md, result 5): the plugin sets the
+  /// audio attributes of a channel only together with a sound
+  /// (`setupNotificationChannel`, FlutterLocalNotificationsPlugin.java
+  /// 23.0.4, lines 1394 to 1407: `playSound` false gives
+  /// `setSound(null, null)`), and nothing else of the plugin sets them. A
+  /// channel with no sound and the usage of an alarm cannot be created
+  /// through the plugin as it is; nothing was changed (the options are with
+  /// the main session).
   static const String vibrationOnlyChannelId = 'timer-end-vibration-only';
 
   /// The identifier of the channel of [choice].
@@ -264,12 +295,30 @@ final class StartedTimerAlerts
   final Locale Function() _language;
   final DateTime Function() _now;
   final Duration _runLookupLimit;
-  final Future<TimerEndChoice> Function() _readChoice;
+  final Future<TimerEndChoice?> Function() _readChoice;
 
   /// The choice the settings screen gave in this process, which wins over
   /// what the settings keep (a choice that could not be kept stays applied
   /// until the application closes, as every choice of the settings).
   TimerEndChoice? _chosen;
+
+  /// Whether the one read of the kept choice FAILED (or timed out, or found
+  /// a word this version does not know): the choice kept is then not known
+  /// for the whole process (round K19; the review of round 1c of the
+  /// answers of 2026-12-23, S1).
+  bool _choiceReadFailed = false;
+
+  /// Whether an alert that this process holds on the channel of another
+  /// choice (one that the start set again on the channel it was kept on)
+  /// stays there, left alone by a request of the join that differs from it
+  /// by that channel alone: while the choice is not known, and, after the
+  /// one read FAILED, for the whole process until the screen gives a choice
+  /// (round K19: the read that fails no longer moves an adopted alert to
+  /// the default channel, which made an alert kept as "vibration only"
+  /// sound). A new alert still goes on the channel of [_choiceNow], the
+  /// sound and the vibration (REQUIREMENTS.md, line 92).
+  bool get _keptChannelsStay =>
+      !_choiceKnown || (_choiceReadFailed && _chosen == null);
 
   /// THE CHOICE IN FORCE: the channel of every alert built is the channel
   /// of this choice. The sound and the vibration (REQUIREMENTS.md, line 92)
@@ -282,7 +331,8 @@ final class StartedTimerAlerts
   bool _choiceReadStarted = false;
 
   /// Whether [_choiceNow] is known: the one read answered (or failed, and the
-  /// default stays), or the screen gave a choice.
+  /// default stays for every new alert: [_choiceReadFailed]), or the screen
+  /// gave a choice.
   bool _choiceKnown = false;
 
   /// Starts, the first time only, the one read of the kept choice, and does
@@ -293,29 +343,37 @@ final class StartedTimerAlerts
   /// sound and the vibration, or one that the start set again on the
   /// channel it was kept on and that the join left alone) is set again on
   /// the channel in force by the rule of a change ([_followTheChoiceKnown]).
-  /// A read that fails leaves the sound and the vibration (REQUIREMENTS.md,
-  /// line 92), logged once, and the same rule follows.
+  /// A read that fails (a null: the settings logged it; or a read that
+  /// throws, logged here once) leaves the sound and the vibration in force
+  /// for every NEW alert (REQUIREMENTS.md, line 92), and moves NOTHING: an
+  /// alert that the start set again on the channel it was kept on stays
+  /// there, and the join leaves it so ([_keptChannelsStay]; round K19; the
+  /// review of round 1c of the answers of 2026-12-23, S1).
   void _readTheChoiceOnce() {
     if (_choiceReadStarted) return;
     _choiceReadStarted = true;
     unawaited(
-      Future<TimerEndChoice>.sync(_readChoice).then(
+      Future<TimerEndChoice?>.sync(_readChoice).then(
         (read) {
           if (_chosen != null || _stopped) return;
           _choiceKnown = true;
+          if (read == null) {
+            _choiceReadFailed = true;
+            return;
+          }
           _choiceNow = read;
           unawaited(_serial(_followTheChoiceKnown));
         },
         onError: (Object error, StackTrace stackTrace) {
           if (_chosen != null || _stopped) return;
           _choiceKnown = true;
+          _choiceReadFailed = true;
           _log.log(
             LogLevel.warning,
             choiceReadFailed,
             error: error,
             stackTrace: stackTrace,
           );
-          unawaited(_serial(_followTheChoiceKnown));
         },
       ),
     );
@@ -485,25 +543,35 @@ final class StartedTimerAlerts
     };
   }
 
-  /// What Android silenced of [choice], from the [state] of its channel:
+  /// What Android changed of [choice], from the [state] of its channel:
   /// the sound when the channel has no sound any more, or an importance
   /// below the default one (below it Android plays no sound: "LOW makes no
   /// sound", docs/step-5/research/uiux.md, line 1031; "the reminders no
   /// longer sound", docs/step-7/k14-research.md, line 119, from
   /// `NotificationAttentionHelper.java` lines 442 to 445); the vibration
   /// when the channel no longer vibrates. Only the parts that [choice] asks
-  /// for. What a channel of an importance below the default does with its
-  /// vibration, and whether a channel of the importance "none" is shown at
-  /// all, are NOT SOURCED: nothing is said of them.
+  /// for. Then (round K19; docs/step-7/trip-release-package-18.md, result
+  /// 6): a sound GIVEN, when [choice] asks for none (the vibration only)
+  /// and the channel has a sound at an importance at which Android plays
+  /// one (the default or above, by the same sources); and the importance
+  /// LOWERED, when it is below the one the channel of [choice] is created
+  /// with (high, at which Android's table says that it "appears on screen":
+  /// docs/step-5/research/uiux.md, finding F6.29). What a channel of an
+  /// importance below the default does with its vibration, and whether a
+  /// channel of the importance "none" is shown at all, are NOT SOURCED:
+  /// nothing is said of them beyond its importance.
   static TimerEndSilence silenceIn(
     TimerEndChoice choice,
     NotificationChannelState state,
   ) {
     final quiet =
         state.importance.index < NotificationImportance.defaultImportance.index;
+    final created = _channelIn(const Locale('en'), choice).importance;
     return TimerEndSilence(
       soundOff: choice.sound && (!state.sound || quiet),
       vibrationOff: choice.vibration && !state.vibration,
+      soundGiven: !choice.sound && state.sound && !quiet,
+      importanceLowered: state.importance.index < created.index,
     );
   }
 
@@ -701,9 +769,10 @@ final class StartedTimerAlerts
       // The channel of the choice in force now (decision D117 (b)): a
       // field, never a read of the settings on the path of an alert.
       final choice = _choiceNow;
-      // Whether that choice is known (the one read answered or failed, or
-      // the screen gave one), taken with it.
-      final known = _choiceKnown;
+      // Whether an alert kept on the channel of another choice stays there
+      // (the choice not known yet, or its one read failed: round K19),
+      // taken with it.
+      final keptStays = _keptChannelsStay;
       // The same alert, already pending for the same moment, set by this
       // process or again by its start (decision D107 (b); D108 (c)):
       // left alone, nothing cancelled nor set again, so that a return to
@@ -717,7 +786,9 @@ final class StartedTimerAlerts
       // start set it again on the channel of the choice kept, which the
       // one read has not given yet (the review of round 1b of the answers
       // of 2026-12-23, M1). When the read answers, the rule of a change
-      // moves it, or not ([_followTheChoiceKnown]).
+      // moves it, or not ([_followTheChoiceKnown]). When the read FAILS,
+      // it stays so for the whole process, until the screen gives a choice
+      // (round K19; the review of round 1c, S1).
       NotificationContent? content;
       final held = _held.remove(key);
       if (held != null) {
@@ -730,7 +801,7 @@ final class StartedTimerAlerts
         // The same alert, or the same on the channel of a choice made
         // since, too near its end to be set again on time.
         if ((held.content == same ||
-                (!known && _ofAnotherChoice(held.content, same)) ||
+                (keptStays && _ofAnotherChoice(held.content, same)) ||
                 _nearOnItsChannel(held, same)) &&
             held.moment.isAtSameMomentAs(exactMomentOf(alert.endsAt)) &&
             await _stillHeld(same)) {

@@ -18,6 +18,7 @@ import '../common/notice_box.dart';
 import '../common/reading_body.dart';
 import '../common/refusal_texts.dart';
 import '../common/screen_bar.dart';
+import '../common/write_outcome.dart';
 import '../units/units_parts.dart';
 import 'cell_parts.dart';
 import 'cell_view_model.dart';
@@ -47,7 +48,8 @@ import 'cell_view_model.dart';
 ///
 /// On an archived unit only the dates are corrected (decision D44 (w)). A
 /// refusal is said under the button that caused it, in a neutral box
-/// (decision D44 (ad)). When the cell is gone, the screen says so and reads
+/// (decision D44 (ad)), brought into view as it appears
+/// ([SeenOutcomeNotice]). When the cell is gone, the screen says so and reads
 /// nothing more (decision D48 (d)).
 class CellScreen extends StatelessWidget {
   /// The screen of the cell [cellId].
@@ -125,6 +127,11 @@ class _CellBody extends StatelessWidget {
     final removal = cell.removalDate;
     final age = detail.age;
     final dates = detail.dates;
+    WriteOutcome<void>? outcomeOf(CellAction action) =>
+        switch (model.lastOutcome) {
+          (final a, final outcome) when a == action => outcome,
+          _ => null,
+        };
     String? said(CellAction action) => switch (model.lastOutcome) {
       (final a, final outcome) when a == action => outcomeText(
         texts,
@@ -256,8 +263,9 @@ class _CellBody extends StatelessWidget {
               running: running == CellAction.putBack,
               runningLabel: texts.unitSaving,
             ),
-            OutcomeNotice(
+            SeenOutcomeNotice(
               key: const Key('putBackOutcome'),
+              outcome: outcomeOf(CellAction.putBack),
               text: said(CellAction.putBack),
             ),
           ],
@@ -273,8 +281,9 @@ class _CellBody extends StatelessWidget {
             running: running == CellAction.delete,
             runningLabel: texts.unitDeleting,
           ),
-          OutcomeNotice(
+          SeenOutcomeNotice(
             key: const Key('deleteCellOutcome'),
+            outcome: outcomeOf(CellAction.delete),
             text: said(CellAction.delete),
           ),
         ],

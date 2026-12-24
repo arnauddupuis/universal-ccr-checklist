@@ -154,8 +154,9 @@ class _RemoveForm extends StatelessWidget {
             running: model.busy,
             runningLabel: texts.unitSaving,
           ),
-          OutcomeNotice(
+          SeenOutcomeNotice(
             key: const Key('removalOutcome'),
+            outcome: model.outcome,
             text: outcomeText(texts, model.outcome),
           ),
         ],

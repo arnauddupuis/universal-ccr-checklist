@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/format/format_model.dart' show CellKind;
@@ -302,4 +304,76 @@ class CellLine extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
     child: Text(text, style: style ?? Theme.of(context).textTheme.bodyLarge),
   );
+}
+
+/// What a write of a screen of the cells said under the button that caused
+/// it ([OutcomeNotice]: a neutral box, a live region that a screen reader
+/// announces as it appears), BROUGHT INTO VIEW at the end of every write
+/// that says something: drawn under a button near the end of a list, it would otherwise
+/// fall below the visible part of the screen, and after the diver confirms
+/// nothing visible would change (on a device, the refusal to delete a cell
+/// that recorded checklists point to started below the navigation bar:
+/// docs/step-7/trip-release-package-17.md, result 4).
+///
+/// It is scrolled to after the frame that draws it, at once, with no slow
+/// animation, by `Scrollable.ensureVisible`, as the other screens bring a
+/// part into view (the unit screen, the levels, the run screen); only as far
+/// as needed for its bottom to show, so that the button above it stays in
+/// view where the screen has room for both.
+///
+/// A write is told from the one before by its [outcome], compared by
+/// identity, not by its words: each write of the view models of the cells
+/// gives a new outcome object (`runWrite`), so that the same refusal given
+/// a second time is brought into view again, also when the write ends
+/// before the next frame and no build ever saw the box empty (the review of
+/// the round K19, M1).
+class SeenOutcomeNotice extends StatefulWidget {
+  /// Says [text], when it is not null, and brings it into view when it
+  /// appears or when a new [outcome] says it.
+  const SeenOutcomeNotice({
+    super.key,
+    required this.outcome,
+    required this.text,
+  });
+
+  /// How the write whose words are [text] ended (a `WriteOutcome`), or
+  /// null; a new object for each write.
+  final Object? outcome;
+
+  /// What the write said, or null.
+  final String? text;
+
+  @override
+  State<SeenOutcomeNotice> createState() => _SeenOutcomeNoticeState();
+}
+
+class _SeenOutcomeNoticeState extends State<SeenOutcomeNotice> {
+  @override
+  void initState() {
+    super.initState();
+    if (widget.text != null) _bringIntoView();
+  }
+
+  @override
+  void didUpdateWidget(SeenOutcomeNotice oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.text != null && !identical(widget.outcome, oldWidget.outcome)) {
+      _bringIntoView();
+    }
+  }
+
+  void _bringIntoView() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(
+        Scrollable.ensureVisible(
+          context,
+          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+        ),
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => OutcomeNotice(text: widget.text);
 }
