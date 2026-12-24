@@ -14,6 +14,7 @@
 
 import 'dart:async';
 
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -767,6 +768,10 @@ void main() {
         final text = find.text(disclaimerTextOfTx1());
         // The text is drawn at the size the phone asks, never made smaller.
         expect(MediaQuery.textScalerOf(tester.element(text)).scale(1), scale);
+        // The WHOLE text is laid out: no limit of lines, no ellipsis, nothing
+        // cut (the review of the preparation of the texts wave, S2: a text
+        // cut to 3 lines with an ellipsis passed this test).
+        _expectNotCut(tester, text);
         // Its first line is on the screen at the start.
         final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
         expect(tester.getRect(text).top, greaterThanOrEqualTo(0));
@@ -805,6 +810,89 @@ void main() {
       });
     }
   });
+
+  // PLAT-35. REQUIREMENTS.md, "Languages": "I validate the English and the
+  // French; the other languages are reviewed by independent agents, and the
+  // application says in those languages that the translation was not
+  // checked by a human diver." Decision D122 (e): the disclaimer itself says
+  // it, above its text, before the home screen does.
+  group('PLAT-35, REQUIREMENTS.md line 38: "$_languagesSentence" on the '
+      'disclaimer', () {
+    for (final language in const ['en', 'fr', 'es', 'de', 'pl']) {
+      final says = const {'es', 'de', 'pl'}.contains(language);
+      for (final scale in const [1.0, 2.0]) {
+        testWidgets('$language at ${(scale * 100).round()}% on a small phone: '
+            '${says ? 'the notice above the text' : 'no notice'}; the whole '
+            'text, not cut; "Accept" reached whole and it opens the '
+            'application', (tester) async {
+          smallPhoneAt(tester, scale);
+          tester.platformDispatcher.localesTestValue = [Locale(language)];
+          addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+          final texts = lookupAppLocalizations(Locale(language));
+          await startApp(tester, InMemorySettingsStore());
+          expect(tester.takeException(), isNull);
+          expect(_disclaimer, findsOneWidget);
+          final notice = find.byKey(const Key('disclaimerTranslationNotice'));
+          final text = find.text(texts.disclaimerText);
+          expect(text, findsOneWidget);
+          _expectNotCut(tester, text);
+          final screen =
+              tester.view.physicalSize / tester.view.devicePixelRatio;
+          if (says) {
+            expect(notice, findsOneWidget);
+            expect(
+              find.descendant(
+                of: notice,
+                matching: find.text(texts.translationNotice),
+              ),
+              findsOneWidget,
+            );
+            // Above the four sentences, and on the screen when it opens.
+            expect(
+              tester.getRect(notice).bottom,
+              lessThanOrEqualTo(tester.getRect(text).top),
+            );
+            expect(tester.getRect(notice).top, greaterThanOrEqualTo(0));
+            expect(tester.getRect(notice).top, lessThan(screen.height));
+            _expectNotCut(tester, find.text(texts.translationNotice));
+          } else {
+            expect(notice, findsNothing);
+            expect(find.text(texts.translationNotice), findsNothing);
+          }
+          final accept = find.descendant(
+            of: _disclaimer,
+            matching: find.byType(FilledButton),
+          );
+          await tester.ensureVisible(accept);
+          await tester.pumpAndSettle();
+          final rect = tester.getRect(accept);
+          expect(rect.top, greaterThanOrEqualTo(0));
+          expect(rect.bottom, lessThanOrEqualTo(screen.height));
+          await tester.tap(accept);
+          await tester.pumpAndSettle();
+          expect(_home, findsOneWidget);
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+  });
+}
+
+/// REQUIREMENTS.md, line 38 ("Languages"), the sentence of PLAT-35.
+const String _languagesSentence =
+    'the application says in those languages that the translation was not '
+    'checked by a human diver.';
+
+/// Checks that the paragraph of [text] is laid out whole: no limit of lines,
+/// no ellipsis or fade, and nothing beyond its last line.
+void _expectNotCut(WidgetTester tester, Finder text) {
+  final paragraph = tester.renderObject<RenderParagraph>(text);
+  expect(paragraph.maxLines, isNull);
+  expect(paragraph.overflow, TextOverflow.clip);
+  expect(paragraph.didExceedMaxLines, isFalse);
+  final widget = tester.widget<Text>(text);
+  expect(widget.maxLines, isNull);
+  expect(widget.overflow, isNull);
 }
 
 /// The version of the disclaimer text when it was the sentence of

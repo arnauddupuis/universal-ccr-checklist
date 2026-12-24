@@ -3,7 +3,7 @@
 - Sheet: application texts
 - Format: 3
 - Version: 1
-- Last numbers: TX685 Q27
+- Last numbers: TX686 Q27
 - Removed: none
 
 ## Texts
@@ -89,7 +89,7 @@
 - Text: "This translation was not checked by a human diver."
   - Origin: PROPOSED
   - Origin: REQ "I validate the English and the French; the other languages are reviewed by independent agents, and the application says in those languages that the translation was not checked by a human diver."
-- Shown: only in Spanish, German and Polish (plan, A29 c); the application follows the language of the phone (REQUIREMENTS.md, line 38, and Q17); when the diver selects the language: a line of text under the choice, in the colour of the info level (Q8, Q17); when the language of the phone is used: a toast that the diver can dismiss, on the main screen (Q8); the toast is blue (Q21); once dismissed, it never comes back (Q21)
+- Shown: only in Spanish, German and Polish (plan, A29 c); the application follows the language of the phone (REQUIREMENTS.md, line 38, and Q17); when the diver selects the language: a line of text under the choice, in the colour of the info level (Q8, Q17); when the language of the phone is used: a toast that the diver can dismiss, on the main screen (Q8); the toast is blue (Q21); once dismissed, it never comes back (Q21); also on the disclaimer, above its text, in Spanish, German and Polish, with no button (decision D122 (e) of the main session)
 - History: 2026-12-05, the Shown line was rewritten with his answer to Q8 and the part still open is written with the number of Q17, Arnaud: "A warning when the user select the language. If we use its phone language, a dismissible toast inside the application on the main screen."
 - Arnaud:
 
@@ -973,7 +973,7 @@
 
 ### Text TX122
 - Key: settingsRemindersSettingsFailed
-- Text: "The settings of Android could not be opened; they are found in the settings of the phone, under Apps, then CCR Checklist, then Notifications."
+- Text: "The notification settings of Android for this application could not be opened; they are found in the settings of the phone."
   - Origin: PROPOSED
 - Shown: Settings: in a box under the row settingsRemindersOpenSettings, when the last touch on that row opened nothing
 - Arnaud:
@@ -4233,10 +4233,10 @@
 
 ### Text TX541
 - Key: timerReachNotAvailable
-- Text: "The phone will not sound, vibrate or alert at the end of a timer: this version shows the end on this screen only."
+- Text: "The application does not know whether the phone will sound, vibrate or alert at the end of a timer; the end is shown on this screen."
   - Origin: PROPOSED
   - Origin: REQ "The phone also alerts when the application is in the background or the phone is locked."
-- Shown: Timers: a neutral box at the bottom of the timer of a timed step, on the run screen while the checklist is in progress, when this build alerts through nothing of the phone; never in a closed checklist or a record
+- Shown: Timers: a neutral box at the bottom of the timer of a timed step, on the run screen while the checklist is in progress, when the application does not know what the phone can do at the end of a timer: until its first read of the permissions of the phone answers, after such a read that failed (a later read, when the application comes back to the front, replaces it), and in a build that alerts through nothing of the phone; never in a closed checklist or a record
 - Arnaud:
 
 ### Text TX542
@@ -4284,8 +4284,8 @@
   - Origin: REQ "When a checklist is reopened after a long pause, the earlier ticks stay as they are, and it reopens where it was left."
   - Origin: REQ "We can offer to redo the positive check (the negative one is going to be false, because the unit is still full of oxygen)."
   - Origin: REQ "The offer appears after 6 hours by default (or else we might bug the cave divers, who often have a long walk to their dive site), on every checklist that has a positive check."
-- Shown: Timers: the sentence of the box of the offer to redo the positive check, in the colours of an info, at the top of the run screen above the list, read by a screen reader as it appears; shown when the run screen opens on a checklist in progress, or the application comes back to the front with it, and the last change made in the checklist is the delay of the general rule GR3 of the cell types file ago or more; it goes at either of its buttons (TX548, TX549) and at a change made in the checklist
-- Placeholder {delay}: the delay of the general rule GR3 read from the cell types file frozen with the checklist, its number with its unit, in the words of TX519, TX520 or TX550
+- Shown: Timers: the sentence of the box of the offer to redo the positive check, in the colours of an info, at the top of the run screen above the list, read by a screen reader as it appears; shown when the run screen opens on a checklist in progress that has a positive check that applies to the unit, or the application comes back to the front with it, and the last change made in the checklist is the delay ago or more: the delay the diver set on Settings, in whole hours, when he set one, else the delay of the general rule GR3 of the cell types file frozen with the checklist; in both cases only when that rule GR3 can be read; never when the diver turned the offer off on Settings; it goes at either of its buttons (TX548, TX549) and at a change made in the checklist
+- Placeholder {delay}: the delay the diver set on Settings, its whole number of hours in the words of TX550, when he set one; else the delay of the general rule GR3 read from the cell types file frozen with the checklist, its number with its unit, in the words of TX519, TX520 or TX550
 - Arnaud:
 
 ### Text TX548
@@ -4308,8 +4308,8 @@
 - Text: "{number} h"
   - Origin: PROPOSED
   - Origin: REQ "The offer appears after 6 hours by default (or else we might bug the cave divers, who often have a long walk to their dive site), on every checklist that has a positive check."
-- Shown: Timers: inside the sentence of TX547, when the delay of the general rule GR3 of the cell types file is in hours; also on Settings, as each choice in whole hours of the delay of the offer to redo the positive check, and in its default choice when that delay is in hours
-- Placeholder {number}: in the offer, and in the default choice on Settings, the number of hours of the general rule GR3 as the cell types file gives it, with all its decimals, never rounded, and the decimal mark of the phone's region; in the other choices on Settings, a whole number of hours of that choice
+- Shown: Timers: inside the sentence of TX547, when its delay is in hours: always when it is the delay the diver set on Settings, and when the delay of the general rule GR3 of the cell types file is in hours; also on Settings, as each choice in whole hours of the delay of the offer to redo the positive check, and in its default choice when the delay of GR3 is in hours
+- Placeholder {number}: in the offer: the whole number of hours that the diver set on Settings, when he set one, else the number of hours of the general rule GR3 as the cell types file gives it, with all its decimals, never rounded, and the decimal mark of the phone's region; in the default choice on Settings, the number of hours of GR3 as the cell types file gives it, written the same way; in the other choices on Settings, a whole number of hours of that choice
 - Arnaud:
 
 ### Text TX551
@@ -4381,7 +4381,7 @@
 - Text: "{value} mV"
   - Origin: PROPOSED
 - Shown: Worksheet: a computed number of a column whose unit in the checklist file is millivolts, in its cell; on the run screen and in a record of History
-- Placeholder {value}: the computed number as the rules give it, with all its decimals, never rounded, and the decimal mark of the phone's region
+- Placeholder {value}: the computed number as the rules give it to be shown: already cut to the decimals that the cell types file gives its part (its Shown line, "2 decimals, cut" for the parts of the shipped file that the worksheet computes); written with every decimal of that value, never rounded, and the decimal mark of the phone's region
 - Arnaud:
 
 ### Text TX560
@@ -4390,7 +4390,7 @@
   - Origin: PROPOSED
   - Origin: REQ "The coefficient is shown as a percentage with 2 decimals (more is useless)."
 - Shown: Worksheet: a computed number of a column whose unit in the checklist file is the percent, in its cell; on the run screen and in a record of History
-- Placeholder {value}: the computed number as the rules give it, with all its decimals, never rounded, and the decimal mark of the phone's region
+- Placeholder {value}: the computed number as the rules give it to be shown: already cut to the decimals that the cell types file gives its part (its Shown line, "2 decimals, cut" for the parts of the shipped file that the worksheet computes); written with every decimal of that value, never rounded, and the decimal mark of the phone's region
 - Arnaud:
 
 ### Text TX561
@@ -4775,7 +4775,7 @@
 - Key: closingNotSaved
 - Text: "Could not be saved. Nothing changed."
   - Origin: PROPOSED
-- Shown: Closing: a line in neutral colours, in place, when a write could not be saved: in the confirmation of an abort (also when the run screen failed before the abort for another reason than the save of the timers), in the confirmation of a cancel, and on the final confirmation when the completion could not be saved; nothing is tried again by itself
+- Shown: Closing: a line in neutral colours, in place, when a write could not be saved: in the confirmation of an abort when no timer was stopped before the abort failed (also when the run screen failed before the abort for another reason than the save of the timers; once the timers that were running were stopped, closingNotSavedTimersStopped is said in its place), in the confirmation of a cancel, and on the final confirmation when the completion could not be saved; nothing is tried again by itself
 - Arnaud:
 
 ### Text TX608
@@ -5037,9 +5037,9 @@
 
 ### Text TX643
 - Key: historyRecordUnreadable
-- Text: "This record cannot be fully read: only its outcome, its date, the warnings recorded and the check of its fingerprint are shown."
+- Text: "This record cannot be fully read: only its outcome, the reason given for an abort, its date and time, its unit and the warnings recorded are shown, with a notice when its fingerprint does not match or cannot be checked."
   - Origin: PROPOSED
-- Shown: History: in a box with no level on the record of a past checklist whose own frozen copies cannot be read, under its outcome, its date and its unit; under it only the check of the fingerprint and the warnings recorded
+- Shown: History: in a box with no level on the record of a past checklist whose own frozen copies cannot be read, under its outcome, the reason given for an abort (on an aborted checklist; or that none was given), its date and time and its unit; under it only the notice of the check of the fingerprint, when the record does not match it or it cannot be checked, and the warnings recorded
 - Arnaud:
 
 ### Text TX644
@@ -5202,11 +5202,11 @@
 
 ### Text TX663
 - Key: timerAlertChannelDescription
-- Text: "An alert at the end of the timer of a checklist step, also when the phone is locked or the application is in the background."
+- Text: "The alerts at the end of the timer of a checklist step."
   - Origin: PROPOSED
   - Origin: REQ "the application shows it, vibrates and plays a sound; this behaviour can be modified in the settings."
   - Origin: REQ "The phone also alerts when the application is in the background or the phone is locked."
-- Shown: Notifications of Android: the description of the channel of the alerts of the end of a timer, in the notification settings of Android for the application, given in the language the application shows; the channel of the choice of the sound and the vibration, the default of the settings of the application
+- Shown: Notifications of Android: the description of the channel of the alerts of the end of a timer, in the notification settings of Android for the application; the channel of the choice of the sound and the vibration, the default of the settings of the application; given when the channel is created, at the first alert on it, in the language the application shows then; a channel that already exists keeps the name and the description it was created with (the plugin of the notifications creates a channel only when it does not exist; seen on a device: a French phone kept the English words, docs/step-7/trip-release-package-17.md, a36), so a phone where an earlier version created it keeps the earlier words
 - Arnaud:
 
 ### Text TX664
@@ -5387,6 +5387,13 @@
   - Origin: REQ "A timer is offered with the reminders, as a general tool: the diver can start it from the reminder screen, it is not tied to a step and nothing is recorded."
 - Shown: Reminder lists: the time of the timer, large, under reminderListTimerNote, wherever the timer is shown
 - Placeholder {time}: the time since the touch on reminderListTimerStart, from the clock of the phone, in whole seconds, written minutes and seconds (m:ss), or hours, minutes and seconds (h:mm:ss) from one hour; at a stop, the time at the stop; 0:00 before a start
+- Arnaud:
+
+### Text TX686
+- Key: closingNotSavedTimersStopped
+- Text: "Could not be saved: the checklist is not aborted. The timers that were running are stopped, and their time is saved."
+  - Origin: PROPOSED
+- Shown: Closing: a line in neutral colours, in place, in the confirmation of an abort opened from the menu of the run screen, when the abort could not be saved after the timers that were running were stopped, their time saved and their alerts taken off (also when the checklist could not be read just before they were stopped); said again at each later touch of the same confirmation whose abort fails; back on the checklist, the diver finds those timers stopped with their time held; nothing is tried again by itself
 - Arnaud:
 
 ## Questions for Arnaud

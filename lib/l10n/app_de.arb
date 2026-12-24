@@ -396,7 +396,7 @@
   "@timerAlertChannelName": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "timerAlertChannelDescription": "Ein Alarm am Ende des Timers eines Schritts einer Checkliste, auch wenn das Telefon gesperrt ist oder die Anwendung im Hintergrund läuft.",
+  "timerAlertChannelDescription": "Die Alarme am Ende des Timers eines Schritts einer Checkliste.",
   "@timerAlertChannelDescription": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
@@ -716,7 +716,7 @@
   "@settingsRemindersOpenSettings": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "settingsRemindersSettingsFailed": "Die Einstellungen von Android konnten nicht geöffnet werden; sie befinden sich in den Einstellungen des Telefons unter Apps, dann CCR Checklist, dann Benachrichtigungen.",
+  "settingsRemindersSettingsFailed": "Die Einstellungen der Benachrichtigungen von Android für diese Anwendung konnten nicht geöffnet werden; sie befinden sich in den Einstellungen des Telefons.",
   "@settingsRemindersSettingsFailed": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
@@ -1528,7 +1528,7 @@
   "@timerNotJudged": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "timerReachNotAvailable": "Das Telefon wird am Ende eines Timers weder klingeln noch vibrieren noch alarmieren: Diese Version zeigt das Ende nur auf diesem Bildschirm.",
+  "timerReachNotAvailable": "Die Anwendung weiß nicht, ob das Telefon am Ende eines Timers klingeln, vibrieren oder alarmieren wird; das Ende wird auf diesem Bildschirm gezeigt.",
   "@timerReachNotAvailable": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
@@ -1898,7 +1898,7 @@
   "@historyOpenRun": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "historyRecordUnreadable": "Diese Aufzeichnung kann nicht vollständig gelesen werden: Nur ihr Ergebnis, ihr Datum, die aufgezeichneten Warnungen und die Prüfung ihres Fingerabdrucks werden angezeigt.",
+  "historyRecordUnreadable": "Diese Aufzeichnung kann nicht vollständig gelesen werden: Nur ihr Ergebnis, der angegebene Grund für einen Abbruch, ihr Datum und ihre Uhrzeit, ihr Gerät und die aufgezeichneten Warnungen werden angezeigt, mit einem Hinweis, wenn ihr Fingerabdruck nicht übereinstimmt oder nicht geprüft werden kann.",
   "@historyRecordUnreadable": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
@@ -2980,6 +2980,10 @@
   },
   "closingCancelledNotice": "Die Checkliste ist verworfen und wird nicht gespeichert.",
   "@closingCancelledNotice": {
+    "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingNotSavedTimersStopped": "Konnte nicht gespeichert werden: Die Checkliste ist nicht abgebrochen. Die Timer, die liefen, sind angehalten, und ihre Zeit ist gespeichert.",
+  "@closingNotSavedTimersStopped": {
     "description": "Draft, not validated by Arnaud. German translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
   "redoOffer": "Diese Checkliste wurde zuletzt vor {delay} oder mehr geändert. Die bisherigen Häkchen bleiben, wie sie sind. Der Positivtest kann erneut gemacht werden.",

@@ -396,7 +396,7 @@
   "@timerAlertChannelName": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "timerAlertChannelDescription": "Alert po zakończeniu minutnika kroku listy kontrolnej, także gdy telefon jest zablokowany lub aplikacja działa w tle.",
+  "timerAlertChannelDescription": "Alerty na końcu minutnika kroku listy kontrolnej.",
   "@timerAlertChannelDescription": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
@@ -716,7 +716,7 @@
   "@settingsRemindersOpenSettings": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "settingsRemindersSettingsFailed": "Nie udało się otworzyć ustawień Androida; znajdują się w ustawieniach telefonu, w sekcji Aplikacje, następnie CCR Checklist, następnie Powiadomienia.",
+  "settingsRemindersSettingsFailed": "Nie udało się otworzyć ustawień powiadomień Androida dla tej aplikacji; znajdują się w ustawieniach telefonu.",
   "@settingsRemindersSettingsFailed": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
@@ -1528,7 +1528,7 @@
   "@timerNotJudged": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "timerReachNotAvailable": "Telefon nie zadzwoni, nie zawibruje ani nie zaalarmuje na końcu minutnika: ta wersja pokazuje koniec tylko na tym ekranie.",
+  "timerReachNotAvailable": "Aplikacja nie wie, czy telefon zadzwoni, zawibruje lub zaalarmuje na końcu minutnika; koniec jest pokazywany na tym ekranie.",
   "@timerReachNotAvailable": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
@@ -1898,7 +1898,7 @@
   "@historyOpenRun": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
-  "historyRecordUnreadable": "Tego zapisu nie można w pełni odczytać: pokazano tylko jego wynik, datę, zapisane ostrzeżenia i sprawdzenie jego odcisku.",
+  "historyRecordUnreadable": "Tego zapisu nie można w pełni odczytać: pokazano tylko jego wynik, podany powód przerwania, datę i godzinę, urządzenie i zapisane ostrzeżenia, z informacją, gdy jego odcisk się nie zgadza lub nie można go sprawdzić.",
   "@historyRecordUnreadable": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
@@ -2980,6 +2980,10 @@
   },
   "closingCancelledNotice": "Lista kontrolna została anulowana i nie jest zapisywana.",
   "@closingCancelledNotice": {
+    "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
+  },
+  "closingNotSavedTimersStopped": "Nie udało się zapisać: lista kontrolna nie została przerwana. Minutniki, które działały, są zatrzymane, a ich czas jest zapisany.",
+  "@closingNotSavedTimersStopped": {
     "description": "Draft, not validated by Arnaud. Polish translation of the English text of the same key, made by the implementing agent; to be reviewed by independent agents (plan, gate 1, \"Translations\")."
   },
   "redoOffer": "Ta lista kontrolna została ostatnio zmieniona {delay} temu lub dawniej. Wcześniejsze zaznaczenia pozostają bez zmian. Test pozytywny można wykonać ponownie.",

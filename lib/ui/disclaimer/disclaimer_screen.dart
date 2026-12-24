@@ -17,7 +17,10 @@ import 'package:provider/provider.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../theme/field_sizes.dart';
+import '../../theme/warning_level_colours.dart';
+import '../common/notice_box.dart';
 import '../common/screen_bar.dart';
+import '../common/translation_notice.dart';
 import 'disclaimer_view_model.dart';
 
 /// The disclaimer, shown when the application starts.
@@ -31,6 +34,16 @@ import 'disclaimer_view_model.dart';
 /// Its text is the key `disclaimerText`: in English the text of TX1 of
 /// `docs/content/app-texts.md`, four statements, the first one the sentence
 /// above (decision D115 (c) (4)).
+///
+/// In Spanish, German and Polish (`translationNoticeLanguages`), the notice
+/// that the translation was not checked by a human diver, the key
+/// `translationNotice` of the home screen, stands above the text, in the
+/// colours of an info, with no button: the disclaimer is read and accepted
+/// before the home screen says it (decision D122 (e); REQUIREMENTS.md,
+/// "Languages": "the application says in those languages that the
+/// translation was not checked by a human diver"). Not in English, not in
+/// French. It follows the language the application shows, whether it is
+/// the phone's or the one chosen in the settings.
 ///
 /// The screen listens to the [DisclaimerViewModel] and owns no state. It is
 /// shown by the `DisclaimerGate`, above the navigator of the application,
@@ -63,6 +76,15 @@ class DisclaimerScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (saysTranslationNotChecked(
+                Localizations.localeOf(context).languageCode,
+              ))
+                NoticeBox(
+                  key: const Key('disclaimerTranslationNotice'),
+                  style: theme.extension<WarningLevelColours>()?.info,
+                  text: texts.translationNotice,
+                  margin: EdgeInsets.only(bottom: sizes.touchTargetSpacing * 2),
+                ),
               Text(texts.disclaimerText, style: theme.textTheme.bodyLarge),
               SizedBox(height: sizes.touchTargetSpacing * 2),
               CheckboxListTile(

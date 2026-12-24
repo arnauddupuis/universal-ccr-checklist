@@ -625,6 +625,45 @@ void main() {
     }
   });
 
+  // The review of the texts wave, domain:outcome, item 6: the sentence left
+  // out the unit and the reason of an abort, which the screen shows. What
+  // the head of a record that cannot be read shows, in order, is what the
+  // sentence names; the check of the fingerprint is shown only when it does
+  // not match or cannot be checked.
+  for (final state in [RunState.aborted, RunState.completed]) {
+    testWidgets('a record that cannot be fully read ($state): its head shows '
+        'what historyRecordUnreadable names, and the check of the '
+        'fingerprint only when it does not match', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final head = closedHead(
+        fixtureHead(),
+        state,
+        abortReason: state == RunState.aborted ? fixtureAbortReason : null,
+      );
+      await showRecord(
+        tester,
+        RecordUnreadable(head, recorded: const [], hash: RunHashCheck.matches),
+      );
+      expect(find.text(en.historyRecordUnreadable), findsOneWidget);
+      expect(readLabels(tester, find.byType(RecordHead)), [
+        if (state == RunState.aborted) ...[
+          en.historyOutcomeAborted,
+          en.historyAbortReason(fixtureAbortReason),
+        ] else
+          en.historyOutcomeCompleted,
+        en.runLabelledValue(
+          en.historyDateLabel,
+          en.runDateAndTime(head.date.format(), head.time!.format()),
+        ),
+        en.runLabelledValue(en.historyUnitLabel, head.unitName),
+      ]);
+      for (final key in ['recordHashDiffers', 'recordHashNotChecked']) {
+        expect(find.byKey(Key(key)), findsNothing, reason: key);
+      }
+      semantics.dispose();
+    });
+  }
+
   testWidgets('loading, then a read that fails with "Try again", which reads '
       'again', (tester) async {
     final runs = FakeRunsRepository()

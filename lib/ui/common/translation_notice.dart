@@ -24,8 +24,9 @@
 ///
 /// Held here, beside the home screen that shows the notice, for every screen
 /// that shows it (decision D43 (g)): the home screen when the application
-/// follows the language of the phone (decision D44 (k)), and the settings
-/// under the choice of a language (decision D44 (p)).
+/// follows the language of the phone (decision D44 (k)), the settings
+/// under the choice of a language (decision D44 (p)), and the disclaimer,
+/// above its text (decision D122 (e)).
 const Set<String> translationNoticeLanguages = {'es', 'de', 'pl'};
 
 /// Whether the application says, in the language [languageCode], that its

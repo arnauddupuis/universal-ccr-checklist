@@ -396,7 +396,7 @@
   "@timerAlertChannelName": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
-  "timerAlertChannelDescription": "Une alerte à la fin du minuteur d'une étape d'une liste de contrôle, aussi quand le téléphone est verrouillé ou que l'application est en arrière-plan.",
+  "timerAlertChannelDescription": "Les alertes à la fin du minuteur d'une étape d'une liste de contrôle.",
   "@timerAlertChannelDescription": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
@@ -716,7 +716,7 @@
   "@settingsRemindersOpenSettings": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
-  "settingsRemindersSettingsFailed": "Les réglages d'Android n'ont pas pu être ouverts ; ils se trouvent dans les paramètres du téléphone, sous Applications, puis CCR Checklist, puis Notifications.",
+  "settingsRemindersSettingsFailed": "Les réglages des notifications d'Android pour cette application n'ont pas pu être ouverts ; ils se trouvent dans les paramètres du téléphone.",
   "@settingsRemindersSettingsFailed": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
@@ -1528,7 +1528,7 @@
   "@timerNotJudged": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
-  "timerReachNotAvailable": "Le téléphone ne sonnera pas, ne vibrera pas et n'alertera pas à la fin d'un minuteur : cette version montre la fin sur cet écran seulement.",
+  "timerReachNotAvailable": "L'application ne sait pas si le téléphone sonnera, vibrera ou alertera à la fin d'un minuteur ; la fin est montrée sur cet écran.",
   "@timerReachNotAvailable": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
@@ -1898,7 +1898,7 @@
   "@historyOpenRun": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
-  "historyRecordUnreadable": "Cet enregistrement ne peut pas être lu en entier : seuls son issue, sa date, les avertissements enregistrés et la vérification de son empreinte sont affichés.",
+  "historyRecordUnreadable": "Cet enregistrement ne peut pas être lu en entier : seuls son issue, la raison donnée pour une interruption, sa date et son heure, son appareil et les avertissements enregistrés sont affichés, avec un avis quand son empreinte ne correspond pas ou ne peut pas être vérifiée.",
   "@historyRecordUnreadable": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
@@ -2980,6 +2980,10 @@
   },
   "closingCancelledNotice": "La checklist est annulée et n'est pas enregistrée.",
   "@closingCancelledNotice": {
+    "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
+  },
+  "closingNotSavedTimersStopped": "N'a pas pu être enregistré : la checklist n'est pas abandonnée. Les minuteurs qui tournaient sont arrêtés, et leur temps est enregistré.",
+  "@closingNotSavedTimersStopped": {
     "description": "Draft, not validated by Arnaud. French translation of the English text of the same key, made by the implementing agent."
   },
   "redoOffer": "Cette checklist a été modifiée pour la dernière fois il y a {delay} ou plus. Les coches déjà faites restent telles quelles. Le test positif peut être refait.",
