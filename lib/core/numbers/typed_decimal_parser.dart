@@ -59,7 +59,8 @@ enum TypedDecimalRefusal {
   /// path.
   tooLarge,
 
-  /// More decimals than the caller allows.
+  /// More decimals than the caller allows. A caller that cuts the extra
+  /// decimals does so with [cutExtraDecimals] before it parses.
   tooManyDecimals,
 
   /// A negative value where the caller refuses them.
@@ -113,11 +114,13 @@ class TypedDecimalResult {
 /// mV"), is an invalid character here. The caller decides what to trim
 /// before calling it.
 ///
-/// This is not decided. The research rule R3.15 of
-/// `docs/step-5/research/uiux.md` would drop spaces at both ends and a unit
-/// typed after the number, without any message; the parser refuses them
-/// until Arnaud answers question U3 of
-/// `docs/step-7/questions-for-arnaud.md`.
+/// Arnaud answered question U3 of `docs/step-7/questions-for-arnaud.md`
+/// (a number typed with a space or a unit around it): "Refuse and show a
+/// message." The research rule R3.15 of `docs/step-5/research/uiux.md`,
+/// which would drop them without any message, is therefore not followed.
+/// The exception of his answer, extra decimals cut from a correctly
+/// formatted number, is [cutExtraDecimals], which a caller applies before
+/// this parser where it wants it.
 ///
 /// [maxIntegerDigits] and [maxDecimals] are the caller's, never constants of
 /// this file. With them, the caller can check once, with
@@ -197,4 +200,44 @@ TypedDecimalResult parseTypedDecimal(
       negative: negative,
     ),
   );
+}
+
+/// [text] cut to [maxDecimals] decimals, when it is a number that
+/// [parseTypedDecimal] refuses ONLY because it has more decimals than
+/// [maxDecimals]; null for any other text, which the caller leaves as it is.
+///
+/// The cut keeps the characters as typed, the decimal mark included: the
+/// extra digits are dropped, never rounded ("10.2399" gives "10.23",
+/// "9,999" gives "9,99"). With no decimal allowed, the mark goes too ("12.5"
+/// gives "12"). A text that the cut would not make acceptable (a space, a
+/// unit, a `+`, a `-` where [allowNegative] is false, a second mark, too many
+/// digits before the mark) gives null.
+///
+/// Where it is applied is the caller's: Arnaud's answer U3 of
+/// `docs/step-7/questions-for-arnaud.md` names "the correclty formatted
+/// number with 2 decimal", and his "yes" to FU9 the field that takes 2
+/// decimals; this function itself knows no number of decimals.
+///
+/// Throws an [ArgumentError] in the cases of [parseTypedDecimal].
+String? cutExtraDecimals(
+  String text, {
+  required int maxIntegerDigits,
+  required int maxDecimals,
+  required bool allowNegative,
+}) {
+  TypedDecimalResult parse(String t) => parseTypedDecimal(
+    t,
+    maxIntegerDigits: maxIntegerDigits,
+    maxDecimals: maxDecimals,
+    allowNegative: allowNegative,
+  );
+  if (parse(text).refusal != TypedDecimalRefusal.tooManyDecimals) return null;
+  // Refused for its decimals only: it holds exactly one mark.
+  var mark = text.indexOf('.');
+  if (mark < 0) mark = text.indexOf(',');
+  final cut = text.substring(
+    0,
+    maxDecimals == 0 ? mark : mark + 1 + maxDecimals,
+  );
+  return parse(cut).isAccepted ? cut : null;
 }

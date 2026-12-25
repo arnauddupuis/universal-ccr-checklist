@@ -308,4 +308,73 @@ void main() {
       }
     });
   });
+
+  // Arnaud's answer U3 (docs/step-7/questions-for-arnaud.md): "Refuse and
+  // show a message. The exception is the correclty formatted number with 2
+  // decimal, we should just silently drop the extra decimal and accept the
+  // value."; his "yes" to FU9 there: "the field takes 2 decimals and you
+  // type 10.2399. The application keeps 10.23 (cut, not rounded)". The
+  // numbers below are his example and INVENTED test fixtures; the number of
+  // decimals is the caller's (here 2, as in his example).
+  group('cutExtraDecimals (U3, FU9)', () {
+    String? cut(
+      String text, {
+      int maxDecimals = 2,
+      bool allowNegative = false,
+      int maxIntegerDigits = testMaxIntegerDigits,
+    }) => cutExtraDecimals(
+      text,
+      maxIntegerDigits: maxIntegerDigits,
+      maxDecimals: maxDecimals,
+      allowNegative: allowNegative,
+    );
+
+    test('FU9: 10.2399 is cut to 10.23, and the cut text is accepted', () {
+      expect(cut('10.2399'), '10.23');
+      expect(parse('10.23', maxDecimals: 2).value, ExactDecimal.parse('10.23'));
+    });
+
+    test('cut, never rounded: 9.999 gives 9.99; the comma stays a comma', () {
+      expect(cut('9.999'), '9.99');
+      expect(cut('9,999'), '9,99');
+      expect(cut('0.005'), '0.00');
+      expect(cut('-9.999', allowNegative: true), '-9.99');
+    });
+
+    test('a text the field already takes, or that is not a number yet, is '
+        'left as it is (null)', () {
+      for (final text in ['', '10', '10.2', '10.23', '10,23', '10.', ',5']) {
+        expect(cut(text), isNull, reason: text);
+      }
+    });
+
+    test('U3: a number with something around it is not cut (it stays '
+        'refused, with its message)', () {
+      for (final text in [
+        ' 10.2399',
+        '10.2399 ',
+        '10.2399mV',
+        '10.2399 mV',
+        '+10.2399',
+        '1.0.2399',
+        '1,000.2399',
+        '10.2a99',
+      ]) {
+        expect(cut(text), isNull, reason: text);
+      }
+    });
+
+    test('a refusal that comes before the decimals is not cut: too many '
+        'digits before the mark; a sign where none is allowed', () {
+      expect(cut('1234567.123'), isNull);
+      expect(cut('-9.999'), isNull);
+    });
+
+    test('the number of decimals is the caller\'s: with none, the mark goes '
+        'too; with one, one is kept', () {
+      expect(cut('12.5', maxDecimals: 0), '12');
+      expect(cut('1.25', maxDecimals: 1), '1.2');
+      expect(cut('1.25', maxDecimals: 3), isNull);
+    });
+  });
 }

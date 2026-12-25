@@ -40,6 +40,20 @@ const int runFieldIntegerDigits = 9;
 /// The decimals a number takes when its value gives none (decision D21).
 const int runFieldDefaultDecimals = 2;
 
+/// The number of decimals of a field of a run that cuts the extra decimals
+/// of a correctly formatted number, silently, in place of refusing it.
+///
+/// It is NOT [runFieldDefaultDecimals], an engineering rule (decision D21):
+/// it is Arnaud's words. His answer U3 of
+/// docs/step-7/questions-for-arnaud.md: "Refuse and show a message. The
+/// exception is the correclty formatted number with 2 decimal, we should
+/// just silently drop the extra decimal and accept the value."; and his
+/// "yes" to FU9 there ("the field takes 2 decimals and you type 10.2399. The
+/// application keeps 10.23 (cut, not rounded) and shows no message."). A
+/// field that takes another number of decimals (a checklist file may say
+/// so) refuses as before: his words name 2 only.
+const int runFieldDecimalsCutSilently = 2;
+
 /// Saves what a field holds, and gives how the save ended.
 typedef RunFieldSave<T> = Future<WriteOutcome<SaveOutcome>> Function(T value);
 
@@ -372,10 +386,25 @@ class _RunNumberFieldState extends State<RunNumberField> {
     allowNegative: !widget.refusesMinus,
   );
 
+  /// Whether the field cuts the extra decimals of a correctly formatted
+  /// number as it is typed ([runFieldDecimalsCutSilently]).
+  bool get _cutsExtraDecimals => _maxDecimals == runFieldDecimalsCutSilently;
+
+  /// [text] with its extra decimals cut, or null to leave it as it is.
+  String? _cut(String text) => cutExtraDecimals(
+    text,
+    maxIntegerDigits: runFieldIntegerDigits,
+    maxDecimals: _maxDecimals,
+    allowNegative: !widget.refusesMinus,
+  );
+
   /// Why [text], kept as typed, is not a number: more decimals than the
   /// field takes is said as such (docs/step-7/reviews/m5/
   /// wave-2-review-s-state.md, "Should" 7); anything else is "not a number
-  /// yet". Both are counted as missing.
+  /// yet". Both are counted as missing. In a field that cuts the extra
+  /// decimals ([_cutsExtraDecimals]), a typed number never holds more than
+  /// it takes; "too many decimals" is then said only of a text kept as typed
+  /// before the cut existed, which is stored with no number.
   String _notANumberText(AppLocalizations texts, String text) =>
       switch (_parse(text).refusal) {
         TypedDecimalRefusal.tooManyDecimals => texts.runTooManyDecimals(
@@ -536,6 +565,9 @@ class _RunNumberFieldState extends State<RunNumberField> {
               enableSuggestions: false,
               inputFormatters: [
                 if (widget.refusesMinus) FilteringTextInputFormatter.deny('-'),
+                // The cut happens as the diver types, before the save: what
+                // the field shows is always what is saved and judged.
+                if (_cutsExtraDecimals) _CutExtraDecimals(_cut),
               ],
               onChanged: _changed,
               onSubmitted: (_) => focusNextField(_focus),
@@ -566,6 +598,37 @@ class _RunNumberFieldState extends State<RunNumberField> {
         if (!focused && !widget.bare)
           RunJudgements(judgements: slot.judgements),
       ],
+    );
+  }
+}
+
+/// Cuts the extra decimals of a correctly formatted number as the diver
+/// types or pastes it, with no message ([runFieldDecimalsCutSilently]): the
+/// field then holds the number that is saved, never the longer one. Any
+/// other text goes through as typed, and the field says what it says today.
+class _CutExtraDecimals extends TextInputFormatter {
+  _CutExtraDecimals(this._cut);
+
+  /// The text cut, or null to leave it.
+  final String? Function(String text) _cut;
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final cut = _cut(newValue.text);
+    if (cut == null) return newValue;
+    int within(int offset) => offset > cut.length ? cut.length : offset;
+    final selection = newValue.selection;
+    return TextEditingValue(
+      text: cut,
+      selection: selection.isValid
+          ? selection.copyWith(
+              baseOffset: within(selection.baseOffset),
+              extentOffset: within(selection.extentOffset),
+            )
+          : TextSelection.collapsed(offset: cut.length),
     );
   }
 }
