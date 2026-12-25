@@ -1102,6 +1102,53 @@ void main() {
     },
   );
 
+  test('FU2 (his "a", docs/step-7/questions-for-arnaud.md line 61: for a '
+      'paper checklist typed today and dated in the past, the age of a cell '
+      'is judged on the date written on the checklist), at an ABORT (kept by '
+      'decision D118 (c): no test pinned it): a run whose date is changed to '
+      'the day its cells were installed records no warning of their age, '
+      'though the same cells are past their limit on the day the run was '
+      'started and on the day the test runs', () async {
+    // TEST FIXTURE, INVENTED: every cell installed long ago.
+    final longAgo = CalendarDate(2000, 1, 15);
+    final fx = await _open((p, fx) => longAgo);
+    final id = await fx.start();
+    // What the fixture is for: at the day the run was started, and on the
+    // day this test runs, the screen and the rules give the age of every
+    // cell at its limit.
+    final atStart = _ageOnly(_shownAtR10(await fx.view(id), id));
+    expect([for (final l in atStart) l.substring(0, 1)], ['1', '2', '3']);
+    expect(
+      atStart.every((l) => l.contains(' ${WarningCause.cellAge.wire} ')),
+      isTrue,
+      reason: '$atStart',
+    );
+    final today = CalendarDate.fromDateTime(DateTime.now());
+    expect(
+      judgeCellAge(
+        rules.RunCell(cellId: 1, position: 1, installationDate: longAgo),
+        fx.galvanic,
+        fx.content.cellTypes,
+        today,
+      ).warnings.map((w) => w.cause),
+      contains(WarningCause.cellAge),
+    );
+
+    // The date of the run: the day the cells were installed.
+    expect(await fx.runs.saveDateTime(id, longAgo, runTime), const Saved());
+    final view = await fx.view(id);
+    expect(view.head.date, longAgo);
+    expect(_ageOnly(_shownAtR10(view, id)), isEmpty);
+
+    expect(await fx.runs.abort(id), const RunAborted(reasonKept: true));
+    expect(await fx.cellValues(id), isEmpty);
+    expect(await fx.recordedAtR10(id), isEmpty);
+    expect([
+      for (final w in await fx.store.warningsOf(id)) w.cause,
+    ], isNot(contains(WarningCause.cellAge.wire)));
+    expect((await fx.record(id)).hash, RunHashCheck.matches);
+  });
+
   test('R16 and FU7: "before any reading" means NO VALUE OF THE RUN ABOUT A '
       'CELL, whether it holds a number or not. A reading typed and then '
       'cleared leaves its row, empty, about its cell: the abort is then an '

@@ -34,9 +34,15 @@
 //
 // "Today" is an input of the rules (judgeCellAge with the date of the day,
 // docs/step-7/rules.md, 2.9): each day below stands for a today. The
-// judgement of a run dated in the past rests on question R4 of
-// docs/step-7/questions-for-arnaud.md, which Arnaud has not answered: its
-// test records the present behaviour and names no requirement.
+// judgement of a run dated in the past is DECIDED by his answer to the
+// follow-up FU2 of docs/step-7/questions-for-arnaud.md (line 59: "For a
+// paper checklist that you type today and that is dated 2026-03-15, the
+// application judges: a) the age of the cell on 2026-03-15, the date written
+// on the checklist; b) the age of the cell on the day you type it. a or
+// b."; his words, line 61: "a"), which settles his R4: the age is judged at
+// the date of the run. Its tests name no requirement: REQUIREMENTS.md has
+// no sentence that says which day is used (docs/step-7/reviews/
+// answers-2026-12-25/check-of-the-readings.md, FU2).
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:universal_ccr_checklist/core/dates/calendar_date.dart';
@@ -704,7 +710,8 @@ void main() {
       ];
     }
 
-    test('present behaviour, not decided (R4): a run is judged at its own '
+    test('decided by FU2 (his "a", questions-for-arnaud.md line 61: the age '
+        'on the date written on the checklist): a run is judged at its own '
         'date, not at the date it is typed: a run dated before the month '
         'before the limit of its cell records no age warning, though the '
         'same cell is past its limit on the day the run is typed', () {
@@ -725,8 +732,8 @@ void main() {
       );
     });
 
-    test('present behaviour, not decided (R4): a run dated inside the month '
-        'before the limit records the warning of that month, and a run dated '
+    test('decided by FU2 (his "a", questions-for-arnaud.md line 61): a run '
+        'dated inside the month before the limit records the warning of that month, and a run dated '
         'on the limit day records the warning of the limit, each at its own '
         'date, whatever the day it is typed', () {
       final schedule =

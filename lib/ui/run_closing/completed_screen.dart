@@ -42,8 +42,10 @@ import 'closing_view_model.dart';
 ///
 /// The lines are shown only for a run that its read says COMPLETED: never
 /// after an abort (REQUIREMENTS.md, line 173: "The two lines above are not
-/// shown after an abort."). Every run of this build is run in the
-/// application (map of M7, O10), so they are shown after each completion.
+/// shown after an abort."), and not for a past checklist typed by hand
+/// ([closingLinesShownFor]; REQUIREMENTS.md, line 172: "They are not shown
+/// when a scanned sheet or a past checklist typed by hand is validated: it
+/// is a past sheet.").
 ///
 /// Under the lines, the reminder lists that follow the completed list, in
 /// place ([RemindersAfterCompletion]; REQUIREMENTS.md, line 100: "It is
@@ -125,6 +127,7 @@ class _RunCompletedScreenState extends State<RunCompletedScreen> {
                     runId: widget.runId,
                     unitId: head.unitId,
                     now: widget.now,
+                    linesShown: closingLinesShownFor(head),
                   )
                 : _NotCompleted(
                     text: texts.closingNotCompleted,
@@ -137,9 +140,25 @@ class _RunCompletedScreenState extends State<RunCompletedScreen> {
   }
 }
 
+/// Whether the two closing lines, TX5 and TX6, are shown when the run of
+/// [head] is validated. REQUIREMENTS.md, line 172: "They are not shown
+/// when a scanned sheet or a past checklist typed by hand is validated: it
+/// is a past sheet." A past checklist typed by hand is a run whose date is
+/// an earlier day than the day it was started (his answer "a" to FU8 of
+/// docs/step-7/questions-for-arnaud.md, line 85, and decision D131 (c); the
+/// layer decides it at each save of the date, `RunOrigin.ofRunInProgress`):
+/// not shown for it. A run whose date is not an earlier day shows them,
+/// also when it was started one evening and completed the next morning. A
+/// scanned sheet is not built (milestone M9, with the exception of line
+/// 172 for a list dated the same day as the scan): nothing is decided for
+/// it here.
+bool closingLinesShownFor(RunHead head) =>
+    head.howEntered != HowEntered.typedByHand;
+
 /// The two closing lines, TX5 and TX6, large, in the normal colour of the
-/// text, then the reminder lists that follow the completed list, shown in
-/// place with their timer ([RemindersAfterCompletion]; nothing when none
+/// text (unless [linesShown] is false: a past checklist typed by hand,
+/// [closingLinesShownFor]), then the reminder lists that follow the
+/// completed list, shown in place with their timer ([RemindersAfterCompletion]; nothing when none
 /// follows it), then "Done", which goes to the screen of the unit [unitId]
 /// (the home screen when it is not known).
 class ClosingLines extends StatelessWidget {
@@ -150,6 +169,7 @@ class ClosingLines extends StatelessWidget {
     required this.runId,
     required this.unitId,
     this.now = systemNow,
+    this.linesShown = true,
   });
 
   /// The run.
@@ -160,6 +180,13 @@ class ClosingLines extends StatelessWidget {
 
   /// The clock of the timer of the reminder lists.
   final Now now;
+
+  /// Whether TX5 and TX6 are shown ([closingLinesShownFor]). The reminder
+  /// lists that follow are shown either way: whether they are shown after
+  /// a past checklist typed by hand is follow-up FU18 (b) of
+  /// docs/step-7/questions-for-arnaud.md, not answered, so they stay as
+  /// they were.
+  final bool linesShown;
 
   @override
   Widget build(BuildContext context) {
@@ -174,17 +201,19 @@ class ClosingLines extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            texts.closingBubbleCheck,
-            key: const Key('closingBubbleCheck'),
-            style: large,
-          ),
-          const SizedBox(height: 24),
-          Text(
-            texts.closingKnowYourPo2,
-            key: const Key('closingKnowYourPo2'),
-            style: large,
-          ),
+          if (linesShown) ...[
+            Text(
+              texts.closingBubbleCheck,
+              key: const Key('closingBubbleCheck'),
+              style: large,
+            ),
+            const SizedBox(height: 24),
+            Text(
+              texts.closingKnowYourPo2,
+              key: const Key('closingKnowYourPo2'),
+              style: large,
+            ),
+          ],
           // The reminder lists that follow the completed list, in place,
           // under the closing lines; nothing when none follows it.
           RemindersAfterCompletion(runId: runId, now: now),

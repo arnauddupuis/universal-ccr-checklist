@@ -837,6 +837,11 @@ class DatabaseRunsRepository implements RunsRepository {
       listLanguage: frozen?.model.file.defaultLanguage,
       lastChangedAt: row.lastChangedAt,
       abortReason: row.status == db.RunStatus.aborted ? row.abortReason : null,
+      howEntered: switch (row.origin) {
+        db.RunOrigin.app => HowEntered.inApplication,
+        db.RunOrigin.typed => HowEntered.typedByHand,
+        db.RunOrigin.scanned => HowEntered.scanned,
+      },
     );
   }
 

@@ -244,6 +244,7 @@ class FakeRunsRepository implements RunsRepository {
       listLanguage: head.listLanguage,
       lastChangedAt: head.lastChangedAt,
       abortReason: abortReason,
+      howEntered: head.howEntered,
     );
     runs[runId] = switch (read) {
       RunOpened(:final view) => RunOpened(

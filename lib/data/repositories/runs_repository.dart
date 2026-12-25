@@ -177,6 +177,12 @@ abstract interface class RunsRepository {
   /// when a position of the unit would not have exactly one cell at [date]
   /// (decision D61 (a)), or would have another cell than the one its typed
   /// values point to: no value ever moves to another cell.
+  ///
+  /// The run is "a past checklist typed by hand" exactly when [date] is an
+  /// earlier day than the day it was started (REQUIREMENTS.md, line 172;
+  /// his "a" to FU8, docs/step-7/questions-for-arnaud.md line 85; decision
+  /// D131 (c)), written in the transaction that writes the date: the last
+  /// date saved decides.
   Future<SaveOutcome> saveDateTime(
     int runId,
     CalendarDate date,
@@ -270,7 +276,10 @@ abstract interface class RunsRepository {
   /// Refused, with nothing written: something stops it
   /// ([CompletionRefused], with every blocker and its place, the same as
   /// [RunView.blockers]); the run cannot be judged ([CompletionNotJudged]:
-  /// a completion is never recorded unjudged, decision D36 (2)); the run
+  /// a completion is never recorded unjudged, decision D36 (2), decided by
+  /// Arnaud since: his answer "b" (line 93) to FU10 of
+  /// docs/step-7/questions-for-arnaud.md (line 91, "b) abort or cancel is
+  /// the only way out, as today")); the run
   /// closed or gone meanwhile. The steps it records as skipped are those of
   /// [RunView.skippedAtCompletion] on the same state of the run.
   Future<CompleteOutcome> complete(int runId);
@@ -528,7 +537,9 @@ final class RunOpened extends FormatValue implements RunRead {
 /// [RunState.inProgress]**, with the cancel and never a completion (decision
 /// D65 (b); a completion of it gives [CompletionNotJudged]); a closed run
 /// that reads as unreadable offers no control at all (an abort of it gives
-/// [RunAlreadyClosed]).
+/// [RunAlreadyClosed]). That no completion is offered for it is decided by
+/// Arnaud since 2026-12-25: his answer "b" to FU10 of
+/// docs/step-7/questions-for-arnaud.md, line 93.
 final class RunUnreadable extends FormatValue implements RunRead {
   /// [head].
   const RunUnreadable(this.head);

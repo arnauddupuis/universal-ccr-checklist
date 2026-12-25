@@ -315,7 +315,9 @@ void main() {
   });
 
   test('a run that could be completed but that the rules cannot judge is not '
-      'completed, and stays in progress with nothing written', () async {
+      'completed, and stays in progress with nothing written (abort or '
+      'cancel is the only way out: his answer "b" to FU10 of '
+      'docs/step-7/questions-for-arnaud.md, line 93)', () async {
     final fx = await _metric();
     final id = await fx.start();
     await _fill(fx, id);

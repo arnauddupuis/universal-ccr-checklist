@@ -218,6 +218,7 @@ RunView changedAt(RunRead read, DateTime at) {
       listLanguage: head.listLanguage,
       lastChangedAt: at.toUtc(),
       abortReason: head.abortReason,
+      howEntered: head.howEntered,
     ),
   );
 }

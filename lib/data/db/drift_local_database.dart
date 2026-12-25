@@ -939,13 +939,44 @@ class DriftLocalDatabase implements LocalDatabase {
         runId,
         // A field of the run, and what a list of the runs shows and orders.
         areas: const {DataArea.runs, DataArea.runContent},
-        () => _updateRun(
-          runId,
-          RunsCompanion(
-            runDate: Value(date.format()),
-            runTime: Value(time?.format()),
-          ),
-        ),
+        () async {
+          // The moment the run was started and its origin, read in the
+          // transaction that writes the date: the origin follows the date
+          // (REQUIREMENTS.md, line 172; his answer "a" to FU8;
+          // RunOrigin.ofRunInProgress). No column of a frozen copy is read.
+          final runs = _db.runs;
+          final row =
+              await (_db.selectOnly(runs)
+                    ..addColumns([runs.startedAt, runs.origin])
+                    ..where(runs.id.equals(runId)))
+                  .getSingleOrNull();
+          if (row == null) throw StateError('no run $runId');
+          final origin = _enum(
+            RunOrigin.values,
+            (v) => v.storageName,
+            row.read(runs.origin)!,
+          );
+          await _updateRun(
+            runId,
+            RunsCompanion(
+              runDate: Value(date.format()),
+              runTime: Value(time?.format()),
+              // A scanned run keeps its origin (the import is not built).
+              origin: origin == RunOrigin.scanned
+                  ? const Value.absent()
+                  : Value(
+                      RunOrigin.ofRunInProgress(
+                        date: date,
+                        // The day of the start in the local time of the
+                        // phone now, as the diver reads a day.
+                        startedAt: DateTime.fromMillisecondsSinceEpoch(
+                          row.read(runs.startedAt)!,
+                        ),
+                      ).storageName,
+                    ),
+            ),
+          );
+        },
       );
 
   /// Writes [change] on the run [runId] and marks it as changed now.

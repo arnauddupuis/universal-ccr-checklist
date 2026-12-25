@@ -110,6 +110,22 @@ enum RunState {
   aborted,
 }
 
+/// How a run was entered (the origin of a run, plan, "Data model": Run).
+enum HowEntered {
+  /// Run in the application.
+  inApplication,
+
+  /// A past checklist typed by hand (REQUIREMENTS.md, line 172): since his
+  /// answer to FU8 of docs/step-7/questions-for-arnaud.md ("a": "as soon as
+  /// you change its date to an earlier day"), a run whose date is an earlier
+  /// day than the day it was started (decision D131 (c);
+  /// `RunOrigin.ofRunInProgress`).
+  typedByHand,
+
+  /// A paper checklist scanned (milestone M9; nothing makes one yet).
+  scanned,
+}
+
 /// What every screen shows of a run without its rows: the run in progress
 /// on home and on the screen of a unit, a line of the history, the top of
 /// the run screen and of the record.
@@ -126,6 +142,7 @@ final class RunHead extends FormatValue {
     required this.listLanguage,
     required this.lastChangedAt,
     this.abortReason,
+    this.howEntered = HowEntered.inApplication,
   });
 
   /// The run.
@@ -166,6 +183,12 @@ final class RunHead extends FormatValue {
   /// or kept, and for a run that was not aborted.
   final String? abortReason;
 
+  /// How the run was entered: in the application, or a past checklist
+  /// typed by hand while its date is an earlier day than the day it was
+  /// started (his answer to FU8; the closing lines are then not shown,
+  /// REQUIREMENTS.md line 172).
+  final HowEntered howEntered;
+
   @override
   List<Object?> get props => [
     runId,
@@ -178,6 +201,7 @@ final class RunHead extends FormatValue {
     listLanguage,
     lastChangedAt,
     abortReason,
+    howEntered,
   ];
 }
 
