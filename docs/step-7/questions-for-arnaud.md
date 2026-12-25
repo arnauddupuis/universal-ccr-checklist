@@ -54,47 +54,47 @@ Your answers of 2026-12-23 are read one by one in [reviews/answers-2026-12-23/](
 
 **FU1 (after R2). The installation date of a cell created for a past checklist.** You wrote that the date in my example was a mistake: noted, your cells are in since June 2025. The case I meant: you type an old paper checklist, the application has no cell at a position for that date, and it creates one. By your answer to R14 you type its info, pre-filled from the installed cell. Is its installation date one of the things you type? Yes or no.
 
-- Arnaud:
+- Arnaud: yes
 
 **FU2 (after R4). Which age is judged on a past checklist.** You answered "yes it does". My example gave no manufacture date, so I cannot tell which rule you had in mind. For a paper checklist that you type today and that is dated 2026-03-15, the application judges: a) the age of the cell on 2026-03-15, the date written on the checklist; b) the age of the cell on the day you type it. a or b.
 
-- Arnaud:
+- Arnaud: a
 
 **FU3 (after R10). A unit with only some of its cells entered.** You answered "a) yes. b) critical." For a unit with two of its three cells entered: critical too, or a lower level?
 
-- Arnaud:
+- Arnaud: warning
 
 **FU4 (after R11). The numbers a diver may type for a level.** You answered "a) yes" to "does the application refuse some numbers, or warn". (1) Is a bad number refused, or accepted with a warning? (2) Which numbers are bad: is 0 bad (0 mV, 0 months), and is there a largest age, in months for a galvanic cell and in years for a solid state sensor? (3) May two levels of one reading have the same number, for example a warning below 9 mV and a critical level below 9 mV?
 
-- Arnaud:
+- Arnaud: 1) Accepted with a warning. 2) 0 is bad (0 mV is a completely dead cell), no largest age (age for cells is more an indicator than a definitive value, the mV range and speed of increase are the real important data). 3) No, a critical level must be lesser than the warning level (worst case if warning is set to 9 mV, critical has to be set to 8.9 mV).
 
 **FU5 (after R12). A solid state sensor on a Sidewinder, below 9 mV in air.** You answered "warning". On the Sidewinder sheet (Q45) you chose red above 13 mV in air, because the page of the KISS manual that gives 9 to 13 mV says "If even just one of these 3 items doesn't comply, DO NOT DIVE!!!!". Below 9 mV in air, for a solid state sensor: a) orange, as you answered; b) red, as above 13 mV. a or b.
 
-- Arnaud:
+- Arnaud: b (that point is moot because the Sidewinder does not support solid state cells and any such modifications is not supported by the app)
 
 **FU6 (after F14). The 75% and the manufacture date of a solid state sensor.** (a) You wrote "a level that each cell carries"; my question said "each cell type". Is the 75% a level of each cell type (one for galvanic cells, one for solid state sensors), or a number on each single cell of a unit? (b) You wrote "no (it shoud be 5 years to remain consistent)". For a solid state sensor: a) a warning at 5 years from its manufacture date, beside the 5 years from installation; b) no warning from the manufacture date at all. a or b.
 
-- Arnaud:
+- Arnaud: (a) each cell type (my mistake sorry). (b) b
 
 **FU7 (after R16). An abort after some readings.** You answered that the record of a checklist aborted before any reading carries the age warning of a cell. For a checklist aborted after some readings are typed: does its record also carry the age warning of the cells that have no reading yet? Yes or no.
 
-- Arnaud:
+- Arnaud: yes
 
 **FU8 (after the question that followed Q15). A past checklist typed by hand.** You answered "the one written on paper has priority". One part is left. REQUIREMENTS.md says that the two closing lines ("Always perform a bubble check." and "Always know your PO2!") "are not shown when a scanned sheet or a past checklist typed by hand is validated", and that a past checklist is added by hand by changing the date. A checklist can also be started the evening before a dive and completed the next morning. When is a checklist "a past checklist typed by hand": a) as soon as you change its date to an earlier day; b) something else, in your words.
 
-- Arnaud:
+- Arnaud: a
 
 **FU9 (after U3). Extra decimals.** You added: "The exception is the correclty formatted number with 2 decimal, we should just silently drop the extra decimal and accept the value." Example: the field takes 2 decimals and you type 10.2399. The application keeps 10.23 (cut, not rounded) and shows no message. Is that right? Yes or no.
 
-- Arnaud:
+- Arnaud: yes
 
 **FU10 (found while the texts were put on their sheet). A checklist that the application cannot judge or cannot read.** REQUIREMENTS.md says of a checklist with a critical warning: "The application still never blocks: the diver can complete the checklist." Today there is one case where the application does block: when it cannot judge the checklist (its rules cannot be applied to what is stored) or cannot read it, the checklist can only be aborted or cancelled, not completed, and the screen says so ("it cannot be completed": the texts TX401, TX609 and TX610 of the texts sheet). That choice was mine, not yours. In that case: a) the diver can still complete the checklist, and it is recorded with no warning judged; b) abort or cancel is the only way out, as today. a or b.
 
-- Arnaud:
+- Arnaud: b
 
 **FU11 (seen on the device run of 2026-12-24). A timer stopped by an abort.** REQUIREMENTS.md says: "A timed test stopped before its duration is recorded and is a warning". When you abort a checklist while a timer is running, the application stops that timer, and the record of the aborted checklist then carries, on that step, the time held and "Critical warning: The test was stopped before its duration." (critical for the negative and the positive check), though you did not stop the test yourself: the abort did. Is that what the record of an aborted checklist should say: a) yes, as today; b) the time held is recorded, with no warning for a timer that the abort stopped.
 
-- Arnaud:
+- Arnaud: b (the checklist was aborted, so we don't know if the timed check would have completed. The fact that the diver abort the checklist is a strong indication that he knows that his CCR is not safe to dive).
 
 ## Sentences for REQUIREMENTS.md from your answers of 2026-12-23 (W13 to W38)
 
@@ -102,7 +102,7 @@ The five sentences you said yes to or worded are in REQUIREMENTS.md since 2026-1
 
 One answer is enough: "all yes", or "all yes but W.. and W..", with your words for those.
 
-- Arnaud:
+- Arnaud: all yes
 
 ## Part 1: needed now (milestone M0 and the first content sheet)
 
