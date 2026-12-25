@@ -35,9 +35,11 @@ import '../../rules/redo_offer.dart' show RedoDelay;
 ///   at each [readSilence] (a return of the application to the front);
 /// - the delay of the offer to redo the positive check ([redoOffer];
 ///   REQUIREMENTS.md, line 169; Arnaud's answer to R18): nothing set, off,
-///   or whole hours from `redoOfferSmallestHours` to `redoOfferLargestHours`;
-///   [defaultDelay] is the delay of the general rule GR3 as it applies now,
-///   to name the default, or null when it cannot be read.
+///   or whole hours from `redoOfferSmallestHours` to the largest delay, the
+///   general rule GR14 as it applies now ([redoOfferHours]: none when that
+///   rule cannot be read, and a kept number of hours then reads as nothing
+///   set); [defaultDelay] is the delay of the general rule GR3 as it applies
+///   now, to name the default, or null when it cannot be read.
 ///
 /// As the theme and the language (`ShellSettings`, decision D43 (i)): a
 /// choice applies at once; its write follows the writes asked before it; a
@@ -46,22 +48,29 @@ import '../../rules/redo_offer.dart' show RedoDelay;
 class PhoneSettingsViewModel extends ChangeNotifier {
   /// The settings of [settings]; the timer alerts [alerts], when they follow
   /// the choice; [defaultDelay] reads the delay of the general rule GR3 as
-  /// it applies now (null: not known).
+  /// it applies now (null: not known); [largestHours] reads the largest
+  /// delay a diver may set, the general rule GR14 as it applies now, in
+  /// whole hours (null, or no reader: not known, and no numbered delay is
+  /// offered).
   PhoneSettingsViewModel({
     required this._settings,
     this._alerts,
     Future<RedoDelay?> Function()? defaultDelay,
-  }) : _readDefault = defaultDelay;
+    Future<int?> Function()? largestHours,
+  }) : _readDefault = defaultDelay,
+       _readLargest = largestHours;
 
   final SettingsRepository _settings;
   final TimerEndChoiceFollower? _alerts;
   final Future<RedoDelay?> Function()? _readDefault;
+  final Future<int?> Function()? _readLargest;
 
   bool _loaded = false;
   bool _closed = false;
   TimerEndChoice _timerEnd = TimerEndChoice.soundAndVibration;
   RedoOfferSetting _redoOffer = const RedoOfferNotSet();
   RedoDelay? _defaultDelay;
+  int? _largestHours;
   TimerEndSilence? _silence;
   bool _timerEndChosen = false;
   bool _redoOfferChosen = false;
@@ -83,6 +92,12 @@ class PhoneSettingsViewModel extends ChangeNotifier {
 
   /// The delay of the general rule GR3 as it applies now, or null.
   RedoDelay? get defaultDelay => _defaultDelay;
+
+  /// The numbered delays a diver may set, from the smallest to the largest
+  /// delay read when the model loaded (the general rule GR14 as it applies
+  /// now); none before the load, and none when that rule cannot be read.
+  List<RedoOfferAfterHours> get redoOfferHours =>
+      RedoOfferAfterHours.upTo(_largestHours);
 
   /// What Android silenced of the channel of [timerEnd] (of the sound and
   /// the vibration while [timerEndNotKnown]), or null when it is not known
@@ -121,9 +136,16 @@ class PhoneSettingsViewModel extends ChangeNotifier {
   /// no failure; never when a read failed on either side (the review of
   /// round 1b of the answers of 2026-12-23, S1).
   Future<void> load() async {
+    int? largestHours;
+    try {
+      largestHours = await _readLargest?.call();
+    } catch (_) {
+      // Not known: no numbered delay is offered nor applied.
+      largestHours = null;
+    }
     final (kept, redoOffer) = await (
       _settings.keptTimerEndChoice(),
-      _settings.redoOfferSetting(),
+      _settings.redoOfferSetting(largestHours: largestHours),
     ).wait;
     RedoDelay? defaultDelay;
     try {
@@ -142,6 +164,7 @@ class PhoneSettingsViewModel extends ChangeNotifier {
     }
     if (!_redoOfferChosen) _redoOffer = redoOffer;
     _defaultDelay = defaultDelay;
+    _largestHours = largestHours;
     _loaded = true;
     _notify();
     await readSilence();

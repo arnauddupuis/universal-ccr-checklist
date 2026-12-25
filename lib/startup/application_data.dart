@@ -176,9 +176,11 @@ class DatabaseApplicationData
   /// The data in the folders of [location], seeded from [shippedFiles],
   /// logging to [log]. [now] gives the time of each change of the database
   /// (tests give a fixed clock). [redoOfferSetting] reads the delay of the
-  /// offer to redo the positive check that the diver set
-  /// (`SettingsRepository.redoOfferSetting`; decision D117 (b)); by default
-  /// nothing is set, and the run's own cell types file gives the delay.
+  /// offer to redo the positive check that the diver set, within the
+  /// largest delay it is given (`SettingsRepository.redoOfferSetting`;
+  /// decision D117 (b)); the runs repository gives it the general rule GR14
+  /// of the cell types file as it applies now. By default nothing is set,
+  /// and the run's own cell types file gives the delay.
   DatabaseApplicationData({
     required this.location,
     required this.shippedFiles,
@@ -188,8 +190,9 @@ class DatabaseApplicationData
   });
 
   /// Reads the delay of the offer to redo the positive check that the diver
-  /// set, or null for nothing set.
-  final Future<RedoOfferSetting> Function()? redoOfferSetting;
+  /// set, within the largest delay given (null: it cannot be read), or null
+  /// for nothing set.
+  final Future<RedoOfferSetting> Function(int? largestHours)? redoOfferSetting;
 
   /// Where the database lives.
   final DatabaseLocation location;
@@ -297,6 +300,7 @@ class DatabaseApplicationData
           database: database,
           content: content,
           redoOfferSetting: redoOfferSetting,
+          cellTypesNow: currentCellTypes,
         ),
       );
     } catch (error, stackTrace) {

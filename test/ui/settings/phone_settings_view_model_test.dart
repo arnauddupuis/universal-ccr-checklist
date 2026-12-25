@@ -23,8 +23,8 @@
 // 24h). b) Yes (it's his/her responsibility)".
 //
 // TEST FIXTURES, INVENTED: the timer alerts played by the test, the
-// silences they report, the default delay (read from the shipped cell types
-// file when one is needed) and the errors.
+// silences they report, the default delay and the largest delay (each read
+// from the shipped cell types file when one is needed) and the errors.
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -83,6 +83,10 @@ void main() {
   late InMemorySettingsStore store;
   late _Alerts alerts;
   late List<String> order;
+  // The largest delay of the shipped file (general rule GR14), as the
+  // settings screen reads it.
+  final largest =
+      (readRedoOfferLargestHours(shippedCellTypes()) as RuleUsable<int>).value;
 
   setUp(() {
     store = InMemorySettingsStore();
@@ -93,11 +97,14 @@ void main() {
   PhoneSettingsViewModel model({
     bool withAlerts = true,
     Future<RedoDelay?> Function()? defaultDelay,
+    Future<int?> Function()? largestHours,
+    bool withLargest = true,
   }) {
     final m = PhoneSettingsViewModel(
       settings: SettingsRepository(store: store, log: RecordingLog()),
       alerts: withAlerts ? alerts : null,
       defaultDelay: defaultDelay,
+      largestHours: withLargest ? (largestHours ?? () async => largest) : null,
     );
     addTearDown(m.dispose);
     m.addListener(() => order.add('notify'));
@@ -108,7 +115,7 @@ void main() {
       'default delay and the silence of the channel of the choice', () async {
     store = InMemorySettingsStore({
       SettingKey.timerEnd: 'vibrationOnly',
-      SettingKey.redoOfferDelay: '24',
+      SettingKey.redoOfferDelay: '$largest',
     });
     alerts.silences[TimerEndChoice.vibrationOnly] = const TimerEndSilence(
       soundOff: false,
@@ -120,10 +127,15 @@ void main() {
     expect(m.loaded, isFalse);
     expect(m.timerEnd, TimerEndChoice.soundAndVibration);
     expect(m.redoOffer, const RedoOfferNotSet());
+    expect(m.redoOfferHours, isEmpty);
     await m.load();
     expect(m.loaded, isTrue);
     expect(m.timerEnd, TimerEndChoice.vibrationOnly);
-    expect(m.redoOffer, RedoOfferAfterHours.ofHours(24));
+    expect(
+      m.redoOffer,
+      RedoOfferAfterHours.ofHours(largest, largestHours: largest),
+    );
+    expect(m.redoOfferHours, RedoOfferAfterHours.upTo(largest));
     expect(m.defaultDelay, shipped);
     expect(m.silence!.vibrationOff, isTrue);
     expect(alerts.calls, ['silence vibrationOnly']);
@@ -379,13 +391,56 @@ void main() {
   });
 
   group('the delay of the offer (R18)', () {
-    test('each setting applied at once and kept: 1 h, 24 h, off, nothing '
-        'set', () async {
+    test('the numbered delays offered: each whole hour from the smallest to '
+        'the largest delay read (the general rule GR14 as it applies now), '
+        'and that read follows the number given', () async {
+      final m = model();
+      await m.load();
+      final hours = m.redoOfferHours;
+      expect(hours.first.hours, redoOfferSmallestHours);
+      expect(hours.last.hours, largest);
+      expect(hours, hasLength(largest - redoOfferSmallestHours + 1));
+      // TEST FIXTURE, INVENTED: another largest delay.
+      const fixtureLargest = 3;
+      final n = model(largestHours: () async => fixtureLargest);
+      await n.load();
+      expect(n.redoOfferHours.map((h) => h.hours), [1, 2, 3]);
+    });
+
+    test('the largest delay not known (no reader, a reader that fails, a '
+        'rule that cannot be read): no numbered delay offered, a kept number '
+        'of hours shown as nothing set and left kept; "off" kept is shown; '
+        'every choice still made', () async {
+      for (final (withLargest, reader) in <(bool, Future<int?> Function()?)>[
+        (false, null),
+        (true, () async => throw StateError('fixture')),
+        (true, () async => null),
+      ]) {
+        store = InMemorySettingsStore({SettingKey.redoOfferDelay: '6'});
+        final m = model(withLargest: withLargest, largestHours: reader);
+        await m.load();
+        expect(m.redoOfferHours, isEmpty);
+        expect(m.redoOffer, const RedoOfferNotSet());
+        expect(store.values, {SettingKey.redoOfferDelay: '6'});
+        store = InMemorySettingsStore({SettingKey.redoOfferDelay: 'off'});
+        final n = model(withLargest: withLargest, largestHours: reader);
+        await n.load();
+        expect(n.redoOffer, const RedoOfferOff());
+        await n.chooseRedoOffer(const RedoOfferNotSet());
+        expect(store.values, isEmpty);
+      }
+    });
+
+    test('each setting applied at once and kept: 1 h, the largest delay, '
+        'off, nothing set', () async {
       final m = model();
       await m.load();
       for (final setting in <RedoOfferSetting>[
-        RedoOfferAfterHours.ofHours(redoOfferSmallestHours)!,
-        RedoOfferAfterHours.ofHours(redoOfferLargestHours)!,
+        RedoOfferAfterHours.ofHours(
+          redoOfferSmallestHours,
+          largestHours: largest,
+        )!,
+        RedoOfferAfterHours.ofHours(largest, largestHours: largest)!,
         const RedoOfferOff(),
         const RedoOfferNotSet(),
       ]) {
@@ -416,9 +471,15 @@ void main() {
     test('the writes reach the store in the order of the choices', () async {
       final m = model();
       await m.load();
-      unawaited(m.chooseRedoOffer(RedoOfferAfterHours.ofHours(3)!));
+      unawaited(
+        m.chooseRedoOffer(
+          RedoOfferAfterHours.ofHours(3, largestHours: largest)!,
+        ),
+      );
       unawaited(m.chooseRedoOffer(const RedoOfferOff()));
-      await m.chooseRedoOffer(RedoOfferAfterHours.ofHours(5)!);
+      await m.chooseRedoOffer(
+        RedoOfferAfterHours.ofHours(5, largestHours: largest)!,
+      );
       expect(store.values[SettingKey.redoOfferDelay], '5');
     });
   });

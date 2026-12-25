@@ -27,15 +27,16 @@
 /// Three kinds of setting ([RedoOfferSetting]): nothing set (the delay of the
 /// general rule GR3 of the run's own cell types file, as before this
 /// setting: docs/content/cell-types.md), off (the offer never appears), or a
-/// number of WHOLE HOURS from [redoOfferSmallestHours] to
-/// [redoOfferLargestHours]. Pure Dart, no text a diver reads.
+/// number of WHOLE HOURS from [redoOfferSmallestHours] to the largest delay
+/// that the content gives. Pure Dart, no text a diver reads.
+///
+/// THE LARGEST DELAY IS NOT IN THE CODE: it is the general rule GR14 of the
+/// cell types file as it applies now (docs/content/cell-types.md, "General
+/// rule GR14", whose origin is Arnaud's answer to R18 (a); decision D117
+/// (c)), read by `readRedoOfferLargestHours` of lib/rules/redo_offer.dart
+/// and handed here as `largestHours`. When it cannot be read (null), no
+/// numbered delay is made nor read back: nothing is guessed.
 library;
-
-/// The largest delay a diver may set, in hours: Arnaud's answer to R18 (a),
-/// docs/step-7/questions-for-arnaud.md, line 41: "Yes (up to 24h)". The
-/// content round puts it on the cell types sheet as a general rule (decision
-/// D117 (c)); until then it is this one constant.
-const int redoOfferLargestHours = 24;
 
 /// The smallest delay a diver may set, in hours, and the step of the
 /// setting, a whole hour: a CHOICE OF THE MAIN SESSION (decision D117 (b),
@@ -49,14 +50,39 @@ sealed class RedoOfferSetting {
   const RedoOfferSetting();
 
   /// The setting kept as [word] (see [storageWord]), or null when [word] is
-  /// not one this version writes (a later version, a number out of the
-  /// bounds, anything else).
-  static RedoOfferSetting? fromStorageWord(String word) {
+  /// not one this version reads: a later version, a number of hours outside
+  /// [redoOfferSmallestHours] to [largestHours], ANY number of hours when
+  /// [largestHours] is null (the largest delay of the content cannot be
+  /// read), anything else.
+  static RedoOfferSetting? fromStorageWord(
+    String word, {
+    required int? largestHours,
+  }) {
     if (word == RedoOfferOff.word) return const RedoOfferOff();
-    // Digits only, no sign, no zero in front: the form [storageWord] writes.
-    if (!RegExp(r'^[1-9][0-9]?$').hasMatch(word)) return null;
-    return RedoOfferAfterHours.ofHours(int.parse(word));
+    if (!isHoursWord(word) || largestHours == null) return null;
+    final hours = int.tryParse(word);
+    if (hours == null) return null;
+    return RedoOfferAfterHours.ofHours(hours, largestHours: largestHours);
   }
+
+  /// Whether [word] has the form in which [storageWord] writes a number of
+  /// hours: digits only, no sign, no zero in front. Its bounds are not
+  /// looked at.
+  static bool isHoursWord(String word) =>
+      RegExp(r'^[1-9][0-9]*$').hasMatch(word);
+
+  /// This setting, or [RedoOfferNotSet] for a number of hours that is not
+  /// from [redoOfferSmallestHours] to [largestHours], or when [largestHours]
+  /// is null (the largest delay of the content cannot be read): a delay
+  /// above the largest one is never applied (R18 (a)).
+  RedoOfferSetting within(int? largestHours) => switch (this) {
+    RedoOfferAfterHours(:final hours)
+        when largestHours == null ||
+            RedoOfferAfterHours.ofHours(hours, largestHours: largestHours) ==
+                null =>
+      const RedoOfferNotSet(),
+    _ => this,
+  };
 
   /// The word this setting is kept as, or null for [RedoOfferNotSet], which
   /// is kept as an absent value. Never change the form: a diver's setting
@@ -105,23 +131,26 @@ final class RedoOfferOff extends RedoOfferSetting {
   String toString() => 'RedoOfferOff()';
 }
 
-/// A delay of [hours] whole hours, from [redoOfferSmallestHours] to
-/// [redoOfferLargestHours].
+/// A delay of [hours] whole hours, from [redoOfferSmallestHours] to the
+/// largest delay that the content gives.
 final class RedoOfferAfterHours extends RedoOfferSetting {
   const RedoOfferAfterHours._(this.hours);
 
   /// The delay of [hours] whole hours, or null when [hours] is outside
-  /// [redoOfferSmallestHours] to [redoOfferLargestHours]: a delay above the
-  /// largest one is never accepted (R18 (a)).
-  static RedoOfferAfterHours? ofHours(int hours) =>
-      hours < redoOfferSmallestHours || hours > redoOfferLargestHours
+  /// [redoOfferSmallestHours] to [largestHours]: a delay above the largest
+  /// one is never accepted (R18 (a)).
+  static RedoOfferAfterHours? ofHours(int hours, {required int largestHours}) =>
+      hours < redoOfferSmallestHours || hours > largestHours
       ? null
       : RedoOfferAfterHours._(hours);
 
-  /// Every delay a diver may set, from the smallest to the largest.
-  static List<RedoOfferAfterHours> get all => [
-    for (var h = redoOfferSmallestHours; h <= redoOfferLargestHours; h++)
-      RedoOfferAfterHours._(h),
+  /// Every delay a diver may set, from the smallest to [largestHours]; none
+  /// when [largestHours] is null (the largest delay of the content cannot
+  /// be read).
+  static List<RedoOfferAfterHours> upTo(int? largestHours) => [
+    if (largestHours != null)
+      for (var h = redoOfferSmallestHours; h <= largestHours; h++)
+        RedoOfferAfterHours._(h),
   ];
 
   /// The number of whole hours.

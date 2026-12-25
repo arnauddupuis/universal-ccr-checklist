@@ -187,7 +187,8 @@ StartedApplication startApplication({
     shippedFiles: shippedFiles ?? AssetShippedFiles(rootBundle),
     log: log,
     now: databaseClock,
-    redoOfferSetting: phoneSettings.redoOfferSetting,
+    redoOfferSetting: (largestHours) =>
+        phoneSettings.redoOfferSetting(largestHours: largestHours),
   );
   // ONE instance of the notifications for the process, shared by the cell
   // reminders and the timer alerts, and ONE listener of its touches, from

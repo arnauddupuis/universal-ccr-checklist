@@ -30,7 +30,8 @@
 //
 // TEST FIXTURES, INVENTED: the data, the instants, the titles of the alerts
 // posted to create a channel, the states of a channel "set" in the settings
-// of Android. The default delay is read from the shipped cell types file.
+// of Android, the shipped cell types file with GR14 taken out. The default
+// delay and the largest delay are read from the shipped cell types file.
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -65,16 +66,53 @@ const String _field43 =
 /// R18, his words.
 const String _r18 = 'R18: "a) Yes (up to 24h). b) Yes"';
 
-/// TEST FIXTURE: the cell types as they apply now, the shipped file.
+/// TEST FIXTURE: the cell types as they apply now, the shipped file, or
+/// that file without its general rule GR14 when [withoutLargest].
 class _ShippedNow implements CurrentCellTypes {
+  _ShippedNow({this.withoutLargest = false});
+
+  final bool withoutLargest;
+
   @override
-  Future<CellTypesFile> asTheyApplyNow() async => shippedCellTypes();
+  Future<CellTypesFile> asTheyApplyNow() async {
+    final file = shippedCellTypes();
+    if (!withoutLargest) return file;
+    return CellTypesFile(
+      defaultLanguage: file.defaultLanguage,
+      sheet: file.sheet,
+      version: file.version,
+      cellTypes: file.cellTypes,
+      levels: file.levels,
+      definitions: file.definitions,
+      generalRules: [
+        for (final g in file.generalRules)
+          if (g.id != redoOfferLargestDelayRule) g,
+      ],
+    );
+  }
 }
 
 /// TEST FIXTURE: the invented data, with the cell types of the rules.
 class _DataWithRules extends FixedApplicationData implements CellRulesData {
+  _DataWithRules({this.withoutLargest = false});
+
+  final bool withoutLargest;
+
   @override
-  Future<CurrentCellTypes> currentCellTypes() async => _ShippedNow();
+  Future<CurrentCellTypes> currentCellTypes() async =>
+      _ShippedNow(withoutLargest: withoutLargest);
+}
+
+/// The largest delay of the shipped file (general rule GR14), as the
+/// settings screen reads it.
+final int _largest =
+    (readRedoOfferLargestHours(shippedCellTypes()) as RuleUsable<int>).value;
+
+/// The default named with the delay of GR3 of the shipped file.
+String _shippedDefault() {
+  final shipped =
+      (readRedoOfferDelay(shippedCellTypes()) as RuleUsable<RedoDelay>).value;
+  return _en.settingsRedoDefault(_en.redoHours(shipped.number.toString()));
 }
 
 /// The timer alerts of the start-up over a fake phone.
@@ -459,30 +497,24 @@ void main() {
     testWidgets('the default named with the delay of the cell types file as '
         'it applies now, when it can be read', (tester) async {
       await _open(tester, data: _DataWithRules());
-      final shipped = (readRedoOfferDelay(
-        shippedCellTypes(),
-      ) as RuleUsable<RedoDelay>).value;
-      expect(
-        _shownDelay(tester),
-        _en.settingsRedoDefault(_en.redoHours(shipped.number.toString())),
-      );
+      expect(_shownDelay(tester), _shippedDefault());
     });
 
     testWidgets('$_r18: the list holds the default, each whole hour from 1 '
-        'to 24 and off, nothing above 24; each one chosen is applied and '
-        'kept', (tester) async {
+        'to the largest delay of the content (GR14) and off, nothing above '
+        'it; each one chosen is applied and kept', (tester) async {
       final store = storeWithDisclaimerSkipped();
-      await _open(tester, store: store);
-      expect(_shownDelay(tester), _en.settingsRedoDefaultNotKnown);
+      await _open(tester, store: store, data: _DataWithRules());
+      expect(_shownDelay(tester), _shippedDefault());
       await _tap(tester, _dropdown);
-      for (final word in ['null', '1', '6', '24', 'off']) {
+      for (final word in ['null', '1', '6', '$_largest', 'off']) {
         expect(
           find.byKey(ValueKey('redoSetting:$word')),
           findsWidgets,
           reason: word,
         );
       }
-      expect(find.byKey(const ValueKey('redoSetting:25')), findsNothing);
+      expect(find.byKey(ValueKey('redoSetting:${_largest + 1}')), findsNothing);
       expect(find.byKey(const ValueKey('redoSetting:0')), findsNothing);
       expect(
         tester
@@ -491,20 +523,20 @@ void main() {
             .map((i) => i.key),
         [
           const ValueKey('redoSetting:null'),
-          for (var h = 1; h <= 24; h++) ValueKey('redoSetting:$h'),
+          for (var h = 1; h <= _largest; h++) ValueKey('redoSetting:$h'),
           const ValueKey('redoSetting:off'),
         ],
       );
       // The menu closed, then each entry picked.
       await tester.tapAt(Offset.zero);
       await tester.pumpAndSettle();
-      await _pick(tester, '24');
-      expect(store.values[SettingKey.redoOfferDelay], '24');
-      expect(_shownDelay(tester), _en.redoHours('24'));
+      await _pick(tester, '$_largest');
+      expect(store.values[SettingKey.redoOfferDelay], '$_largest');
+      expect(_shownDelay(tester), _en.redoHours('$_largest'));
       for (final (word, kept, shown) in [
         ('off', 'off', _en.settingsRedoOff),
         ('1', '1', _en.redoHours('1')),
-        ('null', null, _en.settingsRedoDefaultNotKnown),
+        ('null', null, _shippedDefault()),
       ]) {
         await _pick(tester, word);
         expect(store.values[SettingKey.redoOfferDelay], kept);
@@ -516,7 +548,7 @@ void main() {
         'that could not be kept stays applied and says so', (tester) async {
       final store = storeWithDisclaimerSkipped();
       await store.writeString(SettingKey.redoOfferDelay, 'off');
-      await _open(tester, store: store);
+      await _open(tester, store: store, data: _DataWithRules());
       expect(_shownDelay(tester), _en.settingsRedoOff);
       store.failing = true;
       await _pick(tester, '3');
@@ -528,6 +560,43 @@ void main() {
         _en.settingsRedoNotKept,
       );
     });
+
+    for (final (name, data, shown)
+        in <(String, ApplicationData Function(), String Function())>[
+          (
+            'the cell types file as it applies now without GR14',
+            () => _DataWithRules(withoutLargest: true),
+            _shippedDefault,
+          ),
+          (
+            'data that give no cell types file',
+            FixedApplicationData.new,
+            () => _en.settingsRedoDefaultNotKnown,
+          ),
+        ]) {
+      testWidgets('$_r18: $name: the list holds the default and off, no '
+          'whole hour; a kept number of hours is shown as the default and '
+          'stays kept; off can be chosen', (tester) async {
+        final store = storeWithDisclaimerSkipped();
+        await store.writeString(SettingKey.redoOfferDelay, '6');
+        await _open(tester, store: store, data: data());
+        expect(
+          tester
+              .widget<DropdownButton<Object?>>(_dropdown)
+              .items!
+              .map((i) => i.key),
+          [
+            const ValueKey('redoSetting:null'),
+            const ValueKey('redoSetting:off'),
+          ],
+        );
+        expect(_shownDelay(tester), shown());
+        expect(store.values[SettingKey.redoOfferDelay], '6');
+        await _pick(tester, 'off');
+        expect(store.values[SettingKey.redoOfferDelay], 'off');
+        expect(_shownDelay(tester), _en.settingsRedoOff);
+      });
+    }
   });
 
   for (final scale in const [1.0, 2.0]) {
