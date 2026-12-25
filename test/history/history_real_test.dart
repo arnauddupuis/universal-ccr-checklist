@@ -46,6 +46,8 @@ import '../support/app_fixtures.dart';
 import '../support/fake_runs_repository.dart';
 import '../support/units_fixtures.dart' show fixtureUnitDetail, fixtureUnitWith;
 import 'history_fixtures.dart' show openHistory, openRecord;
+import '../ui/run/run_no_field_label_test.dart'
+    show drawnTexts, expectNoIdentifier, field60, identifiersOf, spokenTexts;
 import 'no_change_test.dart' show controls, spokenControls;
 
 // CHK-16, REQUIREMENTS.md line 178.
@@ -456,6 +458,26 @@ void main() {
       expect(controls(tester), isEmpty, reason: '$id');
       expect(spokenControls(tester), isEmpty, reason: '$id');
       expect(fake.calls, isEmpty);
+    }
+    semantics.dispose();
+  });
+
+  // FIELD-60, his "all yes" of 2026-12-25 to W19 (from his answer F6): the
+  // label of line 76 is the internal name of a field, its identifier in the
+  // checklist file (test/ui/run/run_no_field_label_test.dart says why).
+  testWidgets('FIELD-60, REQUIREMENTS.md line 76: "$field60" (what the record '
+      'shows): the completed and the aborted records of the shipped '
+      'Sidewinder list draw no internal name of a field, and give none to a '
+      'screen reader', (tester) async {
+    expectQuoted(field60);
+    final semantics = tester.ensureSemantics();
+    for (final (id, record) in [(completedId, after), (abortedId, aborted)]) {
+      await _show(tester, records: {id: RecordOpened(record)});
+      await openRecord(tester, id);
+      expect(find.byType(RecordScreen), findsOneWidget);
+      final ids = identifiersOf(record.view);
+      expectNoIdentifier(drawnTexts(find.byKey(const Key('recordList'))), ids);
+      expectNoIdentifier(spokenTexts(tester), ids);
     }
     semantics.dispose();
   });
