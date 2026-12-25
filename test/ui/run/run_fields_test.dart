@@ -175,8 +175,16 @@ void main() {
       expect(tester.widget<TextField>(field).controller!.text, '9,');
     });
 
-    for (final typed in [' 10.2', '52 mV']) {
-      testWidgets('FIELD-67, "$_field67": "$typed", one of its two examples, '
+    // The two examples of the sentence, and two more numbers with something
+    // around them that the examples do not show: a space AFTER the number,
+    // and a unit with no space (review 1 of round H, Must 3).
+    for (final (typed, which) in [
+      (' 10.2', 'one of its two examples'),
+      ('52 mV', 'one of its two examples'),
+      ('10.2 ', 'a space after the number'),
+      ('52mV', 'a unit with no space'),
+    ]) {
+      testWidgets('FIELD-67, "$_field67": "$typed", $which, '
           'typed in a field of a value and in a millivolt field of the '
           'worksheet, is refused: no number is saved, only the text as typed, '
           'which the field keeps; once the field is left, the message says it '
