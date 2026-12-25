@@ -46,19 +46,67 @@ void main() {
 
     // INVENTED: an earlier time of the same day.
     expect(
-      await fx.runs.saveDateTime(id, runDay, ClockTime(6, 0)),
+      await fx.runs.saveDateTime(
+        id,
+        runDay,
+        ClockTime(6, 0),
+        settledFrom: runDay,
+      ),
       const Saved(),
     );
     expect((await fx.view(id)).head.howEntered, HowEntered.inApplication);
     expect((await fx.store.run(id))!.origin, db.RunOrigin.app);
 
     final earlier = _shift(runDay, -1);
-    expect(await fx.runs.saveDateTime(id, earlier, runTime), const Saved());
+    expect(
+      await fx.runs.saveDateTime(id, earlier, runTime, settledFrom: runDay),
+      const Saved(),
+    );
     final head = (await fx.view(id)).head;
     expect(head.date, earlier);
     expect(head.howEntered, HowEntered.typedByHand);
+    // The origin is part of what makes two heads equal (the review of round
+    // B of his answers of 2026-12-25, S2).
+    expect(
+      head,
+      isNot(
+        RunHead(
+          runId: head.runId,
+          unitId: head.unitId,
+          unitName: head.unitName,
+          state: head.state,
+          date: head.date,
+          time: head.time,
+          listTitle: head.listTitle,
+          listLanguage: head.listLanguage,
+          lastChangedAt: head.lastChangedAt,
+          abortReason: head.abortReason,
+        ),
+      ),
+    );
     expect((await fx.runs.inProgress())!.howEntered, HowEntered.typedByHand);
     expect((await fx.store.run(id))!.origin, db.RunOrigin.typed);
+  });
+
+  test('CHK-47, REQUIREMENTS.md line 172: "They are not shown when a scanned '
+      'sheet or a past checklist typed by hand is validated: it is a past '
+      'sheet." A date saved without the date it was settled from (a date '
+      'the text of the field passes through while the diver types) is '
+      'saved, and leaves the run entered in the application, also an '
+      'earlier day (the review of round B of his answers of 2026-12-25, '
+      'M1)', () async {
+    final fx = await RunsFixture.open();
+    final id = await fx.start();
+    final earlier = _shift(runDay, -1);
+    expect(await fx.runs.saveDateTime(id, earlier, runTime), const Saved());
+    expect((await fx.view(id)).head.date, earlier);
+    expect((await fx.view(id)).head.howEntered, HowEntered.inApplication);
+    expect((await fx.store.run(id))!.origin, db.RunOrigin.app);
+    expect(
+      await fx.runs.saveDateTime(id, runDay, runTime, settledFrom: runDay),
+      const Saved(),
+    );
+    expect((await fx.view(id)).head.howEntered, HowEntered.inApplication);
   });
 
   test('a change of date that the repository refuses (a day at which no cell '
@@ -67,7 +115,12 @@ void main() {
     final fx = await RunsFixture.open();
     final id = await fx.start();
     expect(
-      await fx.runs.saveDateTime(id, _shift(installedDay, -1), null),
+      await fx.runs.saveDateTime(
+        id,
+        _shift(installedDay, -1),
+        null,
+        settledFrom: runDay,
+      ),
       isA<RefusedCellsAtDate>(),
     );
     final row = (await fx.store.run(id))!;
@@ -81,14 +134,35 @@ void main() {
       'stays typed (follow-up FU18 (a), not answered)', () async {
     final fx = await RunsFixture.open();
     final id = await fx.start(day: _shift(runDay, -2));
-    expect(await fx.runs.saveDateTime(id, runDay, runTime), const Saved());
+    expect(
+      await fx.runs.saveDateTime(
+        id,
+        runDay,
+        runTime,
+        settledFrom: _shift(runDay, -2),
+      ),
+      const Saved(),
+    );
     expect((await fx.view(id)).head.howEntered, HowEntered.inApplication);
     expect(
-      await fx.runs.saveDateTime(id, _shift(runDay, -1), runTime),
+      await fx.runs.saveDateTime(
+        id,
+        _shift(runDay, -1),
+        runTime,
+        settledFrom: runDay,
+      ),
       const Saved(),
     );
     expect((await fx.view(id)).head.howEntered, HowEntered.typedByHand);
-    expect(await fx.runs.saveDateTime(id, runDay, runTime), const Saved());
+    expect(
+      await fx.runs.saveDateTime(
+        id,
+        runDay,
+        runTime,
+        settledFrom: _shift(runDay, -1),
+      ),
+      const Saved(),
+    );
     expect((await fx.view(id)).head.howEntered, HowEntered.typedByHand);
   });
 
@@ -96,7 +170,12 @@ void main() {
       'fingerprint matches', () async {
     final fx = await RunsFixture.open();
     final id = await fx.start();
-    await fx.runs.saveDateTime(id, _shift(runDay, -1), runTime);
+    await fx.runs.saveDateTime(
+      id,
+      _shift(runDay, -1),
+      runTime,
+      settledFrom: runDay,
+    );
     expect(await fx.runs.abort(id), isA<RunAborted>());
     final read = await fx.runs.record(id);
     expect(read, isA<RecordOpened>());

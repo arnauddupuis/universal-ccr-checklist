@@ -220,6 +220,10 @@ void main() {
       'run entered in the application; a scanned sheet is not built (M9) '
       'and nothing is decided for it here', () {
     RunHead head(HowEntered how) => _entered(sidewinderShapedView(), how).head;
+    // M9 (the import of a scanned sheet) must decide HowEntered.scanned here
+    // (review S6): REQUIREMENTS.md line 172 hides the lines for "a scanned
+    // sheet"; "The exception is a scanned paper list dated the same day as
+    // the scan."
     expect(closingLinesShownFor(head(HowEntered.typedByHand)), isFalse);
     expect(closingLinesShownFor(head(HowEntered.inApplication)), isTrue);
   });

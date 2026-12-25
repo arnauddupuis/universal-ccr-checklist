@@ -160,7 +160,8 @@ void main() {
       expect(find.byType(UnitScreen), findsOneWidget);
     });
 
-    testWidgets('decisions D63 (c), D65 (b), and his answer "b" to FU10 of docs/step-7/questions-for-arnaud.md, line 93: a run in '
+    testWidgets('decisions D63 (c), D65 (b), and his answer "b" to FU10 of '
+        'docs/step-7/questions-for-arnaud.md, line 93: a run in '
         'progress that cannot be read offers the abort and never a '
         'completion; a closed one offers nothing', (tester) async {
       final runs = FakeRunsRepository()

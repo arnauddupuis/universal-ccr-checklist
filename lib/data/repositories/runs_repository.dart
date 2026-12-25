@@ -177,11 +177,20 @@ abstract interface class RunsRepository {
   /// when a position of the unit would not have exactly one cell at [date]
   /// (decision D61 (a)), or would have another cell than the one its typed
   /// values point to: no value ever moves to another cell.
+  ///
+  /// [settledFrom] is given once the diver settles on [date] (a date picked,
+  /// the field left, the checklist closed): the date the run had when that
+  /// change began. The run then becomes "a past checklist typed by hand"
+  /// when [date] is an earlier day (REQUIREMENTS.md, line 172; his "a" to
+  /// FU8, docs/step-7/questions-for-arnaud.md line 85), in the transaction
+  /// that writes the date. Without it, [date] can be a date the text only
+  /// passes through while the diver types: the origin is not touched.
   Future<SaveOutcome> saveDateTime(
     int runId,
     CalendarDate date,
-    ClockTime? time,
-  );
+    ClockTime? time, {
+    CalendarDate? settledFrom,
+  });
 
   /// Saves the state of the step [stepKey]: passed, failed, skipped, or back
   /// to not answered. It never refuses a later step for an earlier one
@@ -271,9 +280,9 @@ abstract interface class RunsRepository {
   /// ([CompletionRefused], with every blocker and its place, the same as
   /// [RunView.blockers]); the run cannot be judged ([CompletionNotJudged]:
   /// a completion is never recorded unjudged, decision D36 (2), decided by
-  /// Arnaud since: his answer "b" to FU10 of
-  /// docs/step-7/questions-for-arnaud.md, line 93: "abort or cancel is the
-  /// only way out, as today"); the run
+  /// Arnaud since: his answer "b" (line 93) to FU10 of
+  /// docs/step-7/questions-for-arnaud.md (line 91, "b) abort or cancel is
+  /// the only way out, as today")); the run
   /// closed or gone meanwhile. The steps it records as skipped are those of
   /// [RunView.skippedAtCompletion] on the same state of the run.
   Future<CompleteOutcome> complete(int runId);

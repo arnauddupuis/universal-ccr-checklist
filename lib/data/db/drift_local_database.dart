@@ -937,33 +937,40 @@ class DriftLocalDatabase implements LocalDatabase {
   Future<void> saveRunDateTime(
     int runId,
     CalendarDate date,
-    ClockTime? time,
-  ) => _writeOfRun(
+    ClockTime? time, {
+    CalendarDate? settledFrom,
+  }) => _writeOfRun(
     runId,
     // A field of the run, and what a list of the runs shows and orders.
     areas: const {DataArea.runs, DataArea.runContent},
     () async {
-      // The date it had and its origin, read in the transaction that
-      // writes the new ones (REQUIREMENTS.md, line 172; his answer to
-      // FU8: RunOrigin.afterDateChange). No column of a frozen copy is read.
-      final runs = _db.runs;
-      final row =
-          await (_db.selectOnly(runs)
-                ..addColumns([runs.runDate, runs.origin])
-                ..where(runs.id.equals(runId)))
-              .getSingleOrNull();
-      if (row == null) throw StateError('no run $runId');
-      final origin = _enum(
-        RunOrigin.values,
-        (v) => v.storageName,
-        row.read(runs.origin)!,
-      ).afterDateChange(before: _date(row.read(runs.runDate)!), after: date);
+      var origin = const Value<String>.absent();
+      if (settledFrom != null) {
+        // The origin, read in the transaction that writes the date, and
+        // decided from the date the run had when the diver began to change
+        // it (REQUIREMENTS.md, line 172; his answer to FU8:
+        // RunOrigin.afterDateChange). No column of a frozen copy is read.
+        final runs = _db.runs;
+        final row =
+            await (_db.selectOnly(runs)
+                  ..addColumns([runs.origin])
+                  ..where(runs.id.equals(runId)))
+                .getSingleOrNull();
+        if (row == null) throw StateError('no run $runId');
+        origin = Value(
+          _enum(
+            RunOrigin.values,
+            (v) => v.storageName,
+            row.read(runs.origin)!,
+          ).afterDateChange(before: settledFrom, after: date).storageName,
+        );
+      }
       await _updateRun(
         runId,
         RunsCompanion(
           runDate: Value(date.format()),
           runTime: Value(time?.format()),
-          origin: Value(origin.storageName),
+          origin: origin,
         ),
       );
     },

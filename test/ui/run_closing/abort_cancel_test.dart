@@ -593,7 +593,8 @@ void main() {
   });
 
   group('the menu offers only what the run allows', () {
-    testWidgets('decision D65 (b) and his answer "b" to FU10 of docs/step-7/questions-for-arnaud.md, line 93: a run in progress '
+    testWidgets('decision D65 (b) and his answer "b" to FU10 of '
+        'docs/step-7/questions-for-arnaud.md, line 93: a run in progress '
         'that cannot be read offers the abort AND the cancel', (tester) async {
       final runs = FakeRunsRepository()
         ..runs[fixtureRunId] = RunUnreadable(fixtureHead());

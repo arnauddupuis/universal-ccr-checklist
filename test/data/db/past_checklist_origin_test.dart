@@ -20,7 +20,10 @@
 // change its date to an earlier day; b) something else, in your words."; his
 // words, line 85: "a". The layer writes the origin `typed` that the schema
 // already holds (lib/data/db/schema.drift, `runs.origin`) in the transaction
-// that writes the date; no schema change.
+// that writes the date the diver settles on (`settledFrom`: the date the run
+// had when that change began); a date saved without it, one the text of the
+// field passes through while the diver types, leaves the origin (the review
+// of round B of his answers of 2026-12-25, M1); no schema change.
 //
 // Not settled by his words, and held here as it is built: a date changed
 // back, or to a later day, keeps the run typed (follow-up FU18 (a) asks
@@ -105,14 +108,24 @@ void main() {
       expect(await _origin(db, runId), RunOrigin.app);
 
       // An earlier time of the same day.
-      await db.saveRunDateTime(runId, _started, ClockTime(1, 0));
+      await db.saveRunDateTime(
+        runId,
+        _started,
+        ClockTime(1, 0),
+        settledFrom: _started,
+      );
       expect(await _origin(db, runId), RunOrigin.app);
       // A later day.
       final later = CalendarDate(2026, 1, 3);
-      await db.saveRunDateTime(runId, later, null);
+      await db.saveRunDateTime(runId, later, null, settledFrom: _started);
       expect(await _origin(db, runId), RunOrigin.app);
       // Back to the day it started: earlier than the day it had (the 3rd).
-      await db.saveRunDateTime(runId, _started, ClockTime(3, 4));
+      await db.saveRunDateTime(
+        runId,
+        _started,
+        ClockTime(3, 4),
+        settledFrom: later,
+      );
       expect(await _origin(db, runId), RunOrigin.typed);
 
       final run = (await db.run(runId))!;
@@ -121,9 +134,14 @@ void main() {
       expect(run.status, RunStatus.inProgress);
 
       // FU18 (a), not answered: it stays typed.
-      await db.saveRunDateTime(runId, later, null);
+      await db.saveRunDateTime(runId, later, null, settledFrom: _started);
       expect(await _origin(db, runId), RunOrigin.typed);
-      await db.saveRunDateTime(runId, CalendarDate(2026, 1, 1), null);
+      await db.saveRunDateTime(
+        runId,
+        CalendarDate(2026, 1, 1),
+        null,
+        settledFrom: later,
+      );
       expect(await _origin(db, runId), RunOrigin.typed);
     });
 
@@ -133,7 +151,12 @@ void main() {
       addTearDown(db.close);
       final s = await seed(db);
       final runId = await startInventedRun(db, s);
-      await db.saveRunDateTime(runId, _started, ClockTime(21, 0));
+      await db.saveRunDateTime(
+        runId,
+        _started,
+        ClockTime(21, 0),
+        settledFrom: _started,
+      );
       await db.completeRun(runId);
       expect(await _origin(db, runId), RunOrigin.app);
       expect(await db.verifyRunHash(runId), isNull);
@@ -148,7 +171,7 @@ void main() {
       final s = await seed(db);
       final runId = await startInventedRun(db, s);
       final earlier = CalendarDate(2025, 12, 31);
-      await db.saveRunDateTime(runId, earlier, null);
+      await db.saveRunDateTime(runId, earlier, null, settledFrom: _started);
       await db.abortRun(runId, reason: null);
       expect(await _origin(db, runId), RunOrigin.typed);
       expect(await db.verifyRunHash(runId), isNull);
@@ -176,6 +199,50 @@ void main() {
         db.saveRunDateTime(999, _started, null),
         throwsStateError,
       );
+      await expectLater(
+        db.saveRunDateTime(999, _started, null, settledFrom: _started),
+        throwsStateError,
+      );
+    });
+
+    test('CHK-47, REQUIREMENTS.md line 172: "They are not shown when a '
+        'scanned sheet or a past checklist typed by hand is validated: it is '
+        'a past sheet." Only a date the diver settles on decides (the review '
+        'of round B of his answers of 2026-12-25, M1): the dates the text of '
+        'the field passes through are saved and leave the origin; a settled '
+        'date is compared with the date the run had when the change began, '
+        'not with the date stored just before', () async {
+      final db = await openIn(testFolder());
+      addTearDown(db.close);
+      final s = await seed(db);
+      final runId = await startInventedRun(db, s);
+      final first = CalendarDate(2026, 1, 1);
+      final third = CalendarDate(2026, 1, 3);
+
+      // From the 2nd to the 3rd, the day typed first: the 1st on the way.
+      await db.saveRunDateTime(runId, first, null);
+      expect((await db.run(runId))!.date, first);
+      expect(await _origin(db, runId), RunOrigin.app);
+      await db.saveRunDateTime(runId, third, null);
+      expect(await _origin(db, runId), RunOrigin.app);
+      await db.saveRunDateTime(runId, third, null, settledFrom: _started);
+      expect(await _origin(db, runId), RunOrigin.app);
+      expect((await db.run(runId))!.date, third);
+
+      // From the 3rd, typed on through the 1st, settled on the 2nd: later
+      // than the date stored just before, earlier than the 3rd.
+      await db.saveRunDateTime(runId, first, null);
+      expect(await _origin(db, runId), RunOrigin.app);
+      await db.saveRunDateTime(
+        runId,
+        _started,
+        ClockTime(7, 0),
+        settledFrom: third,
+      );
+      expect(await _origin(db, runId), RunOrigin.typed);
+      final run = (await db.run(runId))!;
+      expect(run.date, _started);
+      expect(run.time, ClockTime(7, 0));
     });
   });
 }

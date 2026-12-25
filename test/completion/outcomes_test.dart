@@ -49,7 +49,8 @@ import 'package:universal_ccr_checklist/data/repositories/runs_repository.dart';
 import 'package:universal_ccr_checklist/navigation/routes/run_routes.dart';
 import 'package:universal_ccr_checklist/ui/common/notice_box.dart';
 import 'package:universal_ccr_checklist/ui/home/home_screen.dart';
-import 'package:universal_ccr_checklist/ui/run/run_rows.dart' show RunRow;
+import 'package:universal_ccr_checklist/ui/run/run_rows.dart'
+    show RunDateTime, RunRow;
 import 'package:universal_ccr_checklist/ui/run/run_screen.dart';
 import 'package:universal_ccr_checklist/ui/run/run_texts.dart'
     show judgementBox;
@@ -712,7 +713,10 @@ void main() {
     final (fx, runs, id, _) = await _run(
       tester,
       answer: (fx, id) async {
-        expect(await fx.runs.saveDateTime(id, earlier, runTime), const Saved());
+        expect(
+          await fx.runs.saveDateTime(id, earlier, runTime, settledFrom: runDay),
+          const Saved(),
+        );
         await _fill(fx, id);
       },
     );
@@ -782,6 +786,107 @@ void main() {
     expect(row.origin, db.RunOrigin.app);
     expect(row.date, runDay);
     expect(row.time, ClockTime(21, 0));
+  });
+
+  group('CHK-47, the date typed in the field of the run screen (the review '
+      'of round B of his answers of 2026-12-25, M1)', () {
+    /// The date of the run on the run screen: the field that shows the day
+    /// of the run when the screen opens, found by its element, which stays
+    /// while its text changes.
+    Finder date() {
+      final element = find
+          .byWidgetPredicate(
+            (w) => w is TextField && w.controller?.text == runDay.format(),
+          )
+          .evaluate()
+          .single;
+      return find.byElementPredicate((e) => e == element);
+    }
+
+    /// Types [texts] one after the other in [field], the database answering
+    /// after each.
+    Future<void> type(
+      WidgetTester tester,
+      Finder field,
+      List<String> texts,
+    ) async {
+      await tester.ensureVisible(field);
+      await tester.pump();
+      for (final text in texts) {
+        await tester.enterText(field, text);
+        // The date is saved and read back: the screen holds it, and so
+        // does the field.
+        await _settle(
+          tester,
+          until: () =>
+              tester
+                      .widget<RunDateTime>(find.byType(RunDateTime))
+                      .rows
+                      .view
+                      .head
+                      .date
+                      .format() ==
+                  text &&
+              tester.widget<TextField>(field).controller!.text == text,
+        );
+        expect(tester.widget<TextField>(field).controller!.text, text);
+      }
+    }
+
+    /// Completes the run with the two touches; the field typed in still has
+    /// the focus.
+    Future<void> complete(WidgetTester tester, Finder after) async {
+      await _touch(
+        tester,
+        find.byKey(const Key('closingComplete')),
+        until: () => find.byKey(_big).evaluate().isNotEmpty,
+      );
+      await _touch(
+        tester,
+        find.byKey(_big),
+        until: () => after.evaluate().isNotEmpty,
+      );
+    }
+
+    testWidgets('CHK-11, line 172: "$chk11" and CHK-47, line 172: "$chk47" '
+        'A typo in the date corrected at once passes through an earlier day '
+        '(the day before, then the day of the run again, INVENTED): that is '
+        'not a change of the date to an earlier day (his "a" to FU8), the '
+        'run completed shows the two lines and is recorded as made in the '
+        'application, on its day', (tester) async {
+      final (fx, runs, id, _) = await _run(tester, answer: _fill);
+      final field = date();
+      final before = CalendarDate(runDay.year, runDay.month, runDay.day - 1);
+      await type(tester, field, [before.format(), runDay.format()]);
+      await complete(tester, find.text(en.closingBubbleCheck));
+      expect(runs.completions, 1);
+      expect(find.text(en.closingBubbleCheck), findsOneWidget);
+      expect(find.text(en.closingKnowYourPo2), findsOneWidget);
+      final row = await _ask(tester, () => fx.store.run(id));
+      expect(row!.status, db.RunStatus.completed);
+      expect(row.date, runDay);
+      expect(row.origin, db.RunOrigin.app);
+    });
+
+    testWidgets('CHK-47, line 172: "$chk47" The date typed on the day before '
+        '(INVENTED) and the run completed with the field still in hand: the '
+        'completion settles that date first (his "a" to FU8), the screen '
+        'after the completion shows neither line, and the run is recorded '
+        'typed by hand on that day', (tester) async {
+      final (fx, runs, id, _) = await _run(tester, answer: _fill);
+      final field = date();
+      final before = CalendarDate(runDay.year, runDay.month, runDay.day - 1);
+      await type(tester, field, [before.format()]);
+      await complete(tester, find.byKey(const Key('closingDone')));
+      expect(runs.completions, 1);
+      expect(find.byType(RunCompletedScreen), findsOneWidget);
+      expect(find.text(en.closingBubbleCheck), findsNothing);
+      expect(find.text(en.closingKnowYourPo2), findsNothing);
+      final row = await _ask(tester, () => fx.store.run(id));
+      expect(row!.status, db.RunStatus.completed);
+      expect(row.date, before);
+      expect(row.origin, db.RunOrigin.typed);
+    });
   });
 
   testWidgets('CHK-13, line 174: "$chk13" and FIELD-07, line 89: '

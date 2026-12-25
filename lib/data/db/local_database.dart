@@ -152,9 +152,11 @@ enum RunOrigin {
   final String storageName;
 
   /// THE ONE FUNCTION that decides how a run in progress of this origin is
-  /// entered once its date is changed from [before] to [after]:
-  /// [LocalDatabase.saveRunDateTime] writes what it gives, in the
-  /// transaction that writes the date.
+  /// entered once the diver settles its date on [after] from [before], the
+  /// date it had when that change began: [LocalDatabase.saveRunDateTime]
+  /// writes what it gives, in the transaction that writes the date (a date
+  /// the text of the field only passes through while the diver types
+  /// decides nothing).
   ///
   /// REQUIREMENTS.md, line 172: "They are not shown when a scanned sheet or
   /// a past checklist typed by hand is validated: it is a past sheet."
@@ -2454,12 +2456,26 @@ abstract interface class LocalDatabase {
   /// when there is no such run.
   Future<void> saveRunText(int runId, RunTextField field, String? text);
 
-  /// Saves the date and the time of a run in progress and, in the same
-  /// transaction, its origin as [RunOrigin.afterDateChange] gives it from the
-  /// date it had and [date]: a run whose date moves to an earlier day is
-  /// "a past checklist typed by hand" (REQUIREMENTS.md, line 172; his
-  /// answer to FU8). Throws as [saveRunText].
-  Future<void> saveRunDateTime(int runId, CalendarDate date, ClockTime? time);
+  /// Saves the date and the time of a run in progress. Throws as
+  /// [saveRunText].
+  ///
+  /// Without [settledFrom], [date] may be a date the text of the field only
+  /// passes through while the diver types (lib/widgets/date_field/
+  /// date_field.dart, `onChanged`: "A caller must never tie anything
+  /// irreversible to one call"): the origin of the run is not touched.
+  ///
+  /// With [settledFrom], the diver settled on [date] (a date picked, the
+  /// field left, the checklist closed) and the run had [settledFrom] when
+  /// that change of its date began: in the same transaction, its origin
+  /// becomes what [RunOrigin.afterDateChange] gives from [settledFrom] to
+  /// [date]. A run whose date moves to an earlier day is "a past checklist
+  /// typed by hand" (REQUIREMENTS.md, line 172; his answer to FU8).
+  Future<void> saveRunDateTime(
+    int runId,
+    CalendarDate date,
+    ClockTime? time, {
+    CalendarDate? settledFrom,
+  });
 
   /// Saves the state of one step: one transaction. Throws as [saveRunText].
   Future<void> saveStepState(int runId, String stepKey, StepState state);
