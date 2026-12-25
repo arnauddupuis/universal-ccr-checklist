@@ -91,6 +91,15 @@ Future<void> _leave(WidgetTester tester) async {
 }
 
 const RunUnit _percent = RunUnitOfFile(FormatUnit.percent);
+
+// FIELD-67: the sentence of his "all yes" of 2026-12-25 to W27, from his
+// answer U3 (docs/step-7/reviews/answers-2026-12-23/proposed-sentences.md,
+// W27), written at the end of line 78 of REQUIREMENTS.md by round A. The
+// two texts typed below are the two examples of the sentence.
+final String _field67 = quoteOf(
+  'L78: "A number typed with something around it (a space, as in " 10.2", '
+  'or a unit, as in "52 mV") is refused and a message is shown."',
+);
 const RunUnit _millivolts = RunUnitOfFile(FormatUnit.millivolts);
 
 void main() {
@@ -165,6 +174,36 @@ void main() {
       );
       expect(tester.widget<TextField>(field).controller!.text, '9,');
     });
+
+    for (final typed in [' 10.2', '52 mV']) {
+      testWidgets('FIELD-67, "$_field67": "$typed", one of its two examples, '
+          'typed in a field of a value and in a millivolt field of the '
+          'worksheet, is refused: no number is saved, only the text as typed, '
+          'which the field keeps; once the field is left, the message says it '
+          'is not a number', (tester) async {
+        final runs = fakeRunsWith(sidewinderShapedView());
+        await pumpRunScreen(tester, runs);
+        for (final field in [
+          _numberField('fixture.V8'),
+          _field(_en.runCellValue('1', 'Fixture typed one')),
+        ]) {
+          runs.calls.clear();
+          await _type(tester, field, typed);
+          expect(tester.widget<TextField>(field).controller!.text, typed);
+          expect(runs.calls, isNotEmpty);
+          for (final call in runs.calls) {
+            expect(call, contains(', null, $typed, '));
+          }
+          expect(find.text(_en.runNotANumber), findsNothing);
+          await _leave(tester);
+          expect(tester.widget<TextField>(field).controller!.text, typed);
+          expect(find.text(_en.runNotANumber), findsOneWidget);
+          // The next field typed: the message stays under this one only.
+          await _type(tester, field, '');
+          await _leave(tester);
+        }
+      });
+    }
 
     testWidgets('the decimal mark of the phone\'s region: a stored number is '
         'shown with a comma on a French phone and a point on an English one, '
