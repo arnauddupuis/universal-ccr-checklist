@@ -84,8 +84,8 @@ bool _inAir(RunValueTarget target) =>
 void main() {
   test('FIELD-61 L84 "$field61"; R6 (his "yes"), FIELD-30 L84 "$field30": '
       'on the real Sidewinder list, while the millivolts in air (C1 at R11) '
-      'are empty, every '
-      'mandatory step after R11 is ticked and kept; the checklist cannot be '
+      'are empty, every step after R11 that takes a tick (mandatory and '
+      'optional) is ticked and kept; the checklist cannot be '
       'completed without the millivolts in air, at every position; they are '
       'filled later, and the checklist completes', () async {
     expectQuoted(field30);
@@ -104,13 +104,23 @@ void main() {
       expect(inAir(view, p).entry, const RunEntryEmpty(), reason: 'C1 $p');
     }
 
-    // The mandatory steps after R11, in the order of the list.
+    // Every step after R11 that takes a tick, mandatory AND optional, in
+    // the order of the list: the sentence says "the steps after them"
+    // (review 1 of round H, Must 2). A sub-step without a tick of its
+    // own (Tick.none) has no box and is never ticked.
     final keys = [for (final r in view.rows) r.key];
     final after = [
       for (final r in view.rows.skip(keys.indexOf(r11) + 1))
-        if (r.step?.tick == const Known(Tick.mandatory)) r.key,
+        if (r.step?.tick == const Known(Tick.mandatory) ||
+            r.step?.tick == const Known(Tick.optional))
+          r.key,
     ];
     expect(after, isNotEmpty);
+    // The shipped list has optional steps after R11: they are ticked too.
+    expect([
+      for (final key in after)
+        if (rowOf(view, key).step!.tick == const Known(Tick.optional)) key,
+    ], isNotEmpty);
     for (final key in after) {
       expect(
         await fx.runs.saveStepState(id, key, AnswerState.passed),

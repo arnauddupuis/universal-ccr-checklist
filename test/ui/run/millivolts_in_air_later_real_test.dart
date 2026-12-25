@@ -75,8 +75,9 @@ void main() {
         : 'nothing ticked';
     testWidgets('FIELD-61, REQUIREMENTS.md line 84: "$field61": on the run '
         'screen of the real Sidewinder list, $state, the millivolts in air '
-        '(C1 at R11) empty: a touch on the box of each mandatory step after '
-        'R11 sends its tick to the repository', (tester) async {
+        '(C1 at R11) empty: a touch on the box of each step after R11 that '
+        'takes a tick (mandatory and optional) sends its tick to the '
+        'repository', (tester) async {
       expectQuoted(field61);
       tester.view.physicalSize = const Size(412, 915);
       tester.view.devicePixelRatio = 1;
@@ -110,13 +111,23 @@ void main() {
         hasLength(ticked ? sheet.lines.length : 0),
       );
 
-      // The mandatory steps after R11, in the order of the list.
+      // Every step after R11 that takes a tick, mandatory AND optional, in
+      // the order of the list: the sentence says "the steps after them"
+      // (review 1 of round H, Must 2). A sub-step without a tick of its
+      // own (Tick.none) has no box and is never ticked.
       final keys = [for (final r in view.rows) r.key];
       final after = [
         for (final r in view.rows.skip(keys.indexOf(r11) + 1))
-          if (r.step?.tick == const Known(Tick.mandatory)) r.key,
+          if (r.step?.tick == const Known(Tick.mandatory) ||
+              r.step?.tick == const Known(Tick.optional))
+            r.key,
       ];
       expect(after, isNotEmpty);
+      // The shipped list has optional steps after R11: they are ticked too.
+      expect([
+        for (final key in after)
+          if (rowOf(view, key).step!.tick == const Known(Tick.optional)) key,
+      ], isNotEmpty);
 
       final runs = fakeRunsWith(view);
       await startOnRun(tester, runs);
