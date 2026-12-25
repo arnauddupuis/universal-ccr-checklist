@@ -247,7 +247,7 @@
 - What: largest delay that a diver may set, in the settings, for the offer to redo the positive check, whose delay by default is GR3
 - Value: 24 h
   - Origin: ANSWER GENERAL R18
-- Arnaud:
+- Arnaud: ok (chat, 2026-12-25)
 
 ## Questions for Arnaud
 

@@ -112,27 +112,11 @@ Questions: Q30, Q40. Arnaud:
 | N5 | KISS other "53" | no |  |  |
 | N6 | KISS other "54" | no |  |  |
 
-## Questions for Arnaud: still open (2)
+## Questions for Arnaud: still open (0)
 
-### Q48 (about R11)
+None.
 
-Column 2 ("/ .21") is computed by the application, and you answered F22 "change so that they no longer ask the diver to compute". Proposed words for R11: "Turn on computer, note millivolts and fill in column 1 of Linearity Worksheet" (the printed words with "coloumn" corrected and "and 2" left out). Ok, or which words?
-- PRINTED PROTEC S1.1 "Turn on computer, note millivolts and fill in coloumn 1 and 2 of Linearity Worksheet"
-- ANSWER GENERAL F22
-- ANSWER PROTEC "Column 1 / 0.21 (result goes in column 2)"
-- REQ "Divide that number by 0.21. This gives the theoretical value in O2. (Computed by the application.)"
-- Arnaud: 
-
-### Q49 (about R42)
-
-Column 4 ("%") is computed by the application, and you answered F22 "change so that they no longer ask the diver to compute". Proposed words for R42: "Open mouthpiece slightly, flush with oxygen. Monitor cells for smooth, even increases. Calibrate if necessary. Fill column 3 of Linearity worksheet" (the printed words with "coloumn" corrected and "and 4" left out). Ok, or which words?
-- PRINTED PROTEC S1.12 "Open mouthpiece slightly, flush with oxygen. Monitor cells for smooth, even increases. Calibrate if necessary. Fill coloumn 3 and 4 of Linearity worksheet"
-- ANSWER GENERAL F22
-- ANSWER PROTEC "Column 3 / Column 2 (result goes in column 4)"
-- REQ "Divide the actual millivolts by the theoretical value. This gives a coefficient that tells us how close to the theoretical value we are. (Computed by the application.)"
-- Arnaud: 
-
-## Questions for Arnaud: answered (45)
+## Questions for Arnaud: answered (47)
 
 | Question | About | His answer |
 |---|---|---|
@@ -181,3 +165,5 @@ Column 4 ("%") is computed by the application, and you answered F22 "change so t
 | Q45 | C1 | b (I understand why they say that, it's the safe way of doing it). |
 | Q46 | C1, C3 | No (greater than these values) |
 | Q47 | R34 | "in the sidewinder checklist, step 25 should actually be just after step 22 (mushroom valve check verify gas circulation and breathing hose negative check verify that they are air tight)" (chat, 2026-12-09) |
+| Q48 | R11 | ok |
+| Q49 | R42 | ok |

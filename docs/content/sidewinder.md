@@ -1401,7 +1401,7 @@
   - Quote: ANSWER GENERAL F22
   - Quote: ANSWER PROTEC "Column 1 / 0.21 (result goes in column 2)"
   - Quote: REQ "Divide that number by 0.21. This gives the theoretical value in O2. (Computed by the application.)"
-- Arnaud:
+- Arnaud: ok
 
 ### Q49
 - About: R42
@@ -1410,4 +1410,4 @@
   - Quote: ANSWER GENERAL F22
   - Quote: ANSWER PROTEC "Column 3 / Column 2 (result goes in column 4)"
   - Quote: REQ "Divide the actual millivolts by the theoretical value. This gives a coefficient that tells us how close to the theoretical value we are. (Computed by the application.)"
-- Arnaud:
+- Arnaud: ok

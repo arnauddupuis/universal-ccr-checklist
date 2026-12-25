@@ -52,7 +52,7 @@ Generated from cell-types.md by tools/content/sheet.py view. A reading copy: the
 | GR11 | level of a positive check or a negative check whose time defined by the checklist is not reached | critical |  |  |  |  |
 | GR12 | level of the warning that a cell has no installation date | info |  |  |  |  |
 | GR13 | level of the warning when a solid state sensor reads 0 mV in air | critical |  |  |  |  |
-| GR14 | largest delay that a diver may set, in the settings, for the offer to redo the positive check, whose delay by default is GR3 | 24 h |  |  |  |  |
+| GR14 | largest delay that a diver may set, in the settings, for the offer to redo the positive check, whose delay by default is GR3 | 24 h |  |  |  | ok (chat, 2026-12-25) |
 
 ## Questions for Arnaud: still open (2)
 

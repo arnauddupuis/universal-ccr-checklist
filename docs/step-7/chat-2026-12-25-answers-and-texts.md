@@ -34,6 +34,12 @@ A few minutes later, after the main session had answered what Q48 and Q49 are:
 where are the words for the sidewinder?
 ```
 
+At about 10:40, after the main session had said where Q48 and Q49 are (lines 1397 and 1406 of `docs/content/sidewinder.md`) and that an "ok" in the chat is enough for them and for GR14:
+
+```
+Q48 ok, Q49 ok, GR14 ok (I answered "ok" in sidewinder.md too)
+```
+
 ## What he wrote in the file
 
 Twelve `Arnaud:` lines of `docs/step-7/questions-for-arnaud.md`, each replaced in place (no line added or removed): FU1 "yes"; FU2 "a"; FU3 "warning"; FU4 "1) Accepted with a warning. 2) 0 is bad (0 mV is a completely dead cell), no largest age (age for cells is more an indicator than a definitive value, the mV range and speed of increase are the real important data). 3) No, a critical level must be lesser than the warning level (worst case if warning is set to 9 mV, critical has to be set to 8.9 mV)."; FU5 "b (that point is moot because the Sidewinder does not support solid state cells and any such modifications is not supported by the app)"; FU6 "(a) each cell type (my mistake sorry). (b) b"; FU7 "yes"; FU8 "a"; FU9 "yes"; FU10 "b"; FU11 "b (the checklist was aborted, so we don't know if the timed check would have completed. The fact that the diver abort the checklist is a strong indication that he knows that his CCR is not safe to dive)."; the line for W13 to W38 "all yes". The file is the record; these are copied here only so that the day reads whole.
@@ -42,5 +48,5 @@ Twelve `Arnaud:` lines of `docs/step-7/questions-for-arnaud.md`, each replaced i
 
 - The push: `tools/git-push-perso.sh origin main`, `origin/main` = `b4a6edb`.
 - His file was committed by name with this chat file, the three sheets checked (`sheet.py check`, exit 0 for the three) and their reading copies written again (unchanged).
-- He was told what Q48 and Q49 are (the proposed words of the rows R11 and R42 of the Sidewinder sheet, lines 1397 and 1406 of `docs/content/sidewinder.md`, their `Arnaud:` lines 1404 and 1413) and that an "ok" in the chat is enough for them and for GR14. At the time of this commit he had not answered those three.
+- He was told what Q48 and Q49 are (the proposed words of the rows R11 and R42 of the Sidewinder sheet, lines 1397 and 1406 of `docs/content/sidewinder.md`, their `Arnaud:` lines 1404 and 1413) and that an "ok" in the chat is enough for them and for GR14. He answered the three a little later (the message above): he wrote `ok` himself on the `Arnaud:` lines of Q48 and Q49 of the Sidewinder sheet, and the main session copied `ok (chat, 2026-12-25)` onto the block GR14 of the cell types sheet (his answer F12: an ok of the chat counts).
 - What follows from his answers and from his word on the texts sheet is in `docs/step-7/decisions.md`, from D130 on.
