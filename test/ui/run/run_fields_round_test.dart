@@ -261,24 +261,26 @@ void main() {
   });
 
   group('too many decimals (wave-2-review-s-state.md, "Should" 7)', () {
-    testWidgets('a number with more decimals than the field takes is kept as '
-        'typed and says "too many decimals", with the most the field takes; '
-        'a text that is not a number yet still says "not a number yet"', (
-      tester,
-    ) async {
-      final runs = fakeRunsWith(sidewinderShapedView());
-      await pumpRunScreen(tester, runs);
-      final field = _numberField('fixture.V8');
+    testWidgets('a text kept as typed with more decimals than the field '
+        'takes (stored before the cut of FU9 existed) says "too many '
+        'decimals", with the most the field takes; a text that is not a '
+        'number yet still says "not a number yet"', (tester) async {
       // INVENTED: the field takes the application's own count of decimals
-      // (the view gives none: decision D21).
+      // (the view gives none: decision D21). Typed today, such a number is
+      // cut (run_fields_cut_decimals_test.dart); a run in progress may still
+      // hold a text stored before.
       final most = runFieldDefaultDecimals;
       final typed = '9.${'1' * (most + 1)}';
-      await _type(tester, field, typed);
-      await _leave(tester);
+      final runs = fakeRunsWith(
+        sidewinderShapedView(entries: {'fixture.V8': RunEntryTyping(typed)}),
+      );
+      await pumpRunScreen(tester, runs);
+      final field = _numberField('fixture.V8');
+      await tester.ensureVisible(field);
+      await tester.pumpAndSettle();
       expect(_text(tester, field), typed);
       expect(find.text(_en.runTooManyDecimals('$most')), findsOneWidget);
       expect(find.text(_en.runNotANumber), findsNothing);
-      expect(runs.calls.last, contains(', null, $typed, '));
       await _type(tester, field, '9,');
       await _leave(tester);
       expect(find.text(_en.runNotANumber), findsOneWidget);
