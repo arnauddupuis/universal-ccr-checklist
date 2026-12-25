@@ -164,6 +164,17 @@ new('MC', 'LIN', 22)
 # Added after Arnaud's yes to W12 (docs/step-7/questions-for-arnaud.md), 2026-12-23:
 # the place of a step of the Sidewinder checklist, so MC, as PRE-44 beside it on the same line.
 new('MC', 'PRE', 46)
+# Added after Arnaud's "all yes" to W13 to W38 (docs/step-7/questions-for-arnaud.md), 2026-12-25; W30 is held
+# (decision D130 (d)). The milestone of each: the one of the rows beside it on its line where the sentence is
+# the same kind of requirement; content of a sheet is MC; what a diver does or sees on the run screen is M5,
+# timers and the worksheet M6, completion and the record M7, the import M9. A row under M0 or M4 (gate met) is
+# named by the test that already proves it: INT-15 and INT-16 in test/ui/disclaimer/disclaimer_test.dart,
+# PLAT-38 in test/core/dates/clock_time_test.dart, CELL-35 in test/data/repositories/level_order_test.dart,
+# CELL-36 in test/data/repositories/level_editor_test.dart, CELL-37 in test/ui/units/cells_not_entered_test.dart.
+new('MC', 'INT', 14); new('M0', 'INT', 15, 16); new('MC', 'PLAT', 37); new('M0', 'PLAT', 38)
+new('M5', 'FIELD', 60, 61, 67); new('MC', 'FIELD', 62, 64, 65, 66, 68); new('M6', 'FIELD', 63)
+new('MC', 'LIN', 23); new('M6', 'LIN', 24); new('M4', 'CELL', 35, 36, 37)
+new('M7', 'CHK', 50, 52); new('M9', 'CHK', 51); new('MC', 'PRE', 47)
 
 def milestone(i, status='same'):
     if status == 'new':

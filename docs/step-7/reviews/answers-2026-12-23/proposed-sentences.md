@@ -1,5 +1,7 @@
 <!-- Written on 2026-12-23 by a documenter (decision D117 (b), T4). Nothing here is in REQUIREMENTS.md: each sentence waits for Arnaud's yes, or his own words. -->
 
+> Note of 2026-12-25: answered ("all yes"): see `docs/step-7/questions-for-arnaud.md`. W13 to W38 were written into REQUIREMENTS.md on 2026-12-25, except W30, which is held until follow-up FU12 is answered (decision D130 (d)).
+
 # Sentences proposed for REQUIREMENTS.md, from the answers of 2026-12-23
 
 These sentences come from the four maps of this folder. Where `check-of-the-readings.md` gives a narrower wording, the narrower wording is used. None of them is in REQUIREMENTS.md. Each waits for your yes, or your own words.
@@ -226,12 +228,12 @@ Eleven entries are marked optional: for them the map says that REQUIREMENTS.md d
 
 These sentences are NOT proposed now. Each one depends on a follow-up that you have not answered yet (`questions-for-arnaud.md`, "Follow-ups to your answers of 2026-12-23").
 
-1. **R14, FU1.** The map proposes: "The diver types the type and the dates of such a cell, in a form pre-filled with the data of the installed cells." FU1 asks whether the installation date is one of the things you type.
-2. **R4, FU2.** The map proposes a sentence only after your answer to FU2.
-3. **R10, FU3.** The level for a unit with only some of its cells entered.
-4. **R11 (a), FU4.** Which numbers of a level are refused, and whether two levels may have the same number.
-5. **R12, FU5.** The map proposes: "For a solid state sensor on a Sidewinder, a reading below 9 mV in air, or below 35 mV in oxygen, is a warning (orange)." FU5 asks about the air side.
-6. **F14, FU6.** The map proposes "The 75% of the linearity is a level that each cell type carries and that the user can edit." and "The warning at 18 months from the manufacture date does not apply to a solid state sensor." FU6 asks about "each cell" and the 5 years.
-7. **R16, FU7.** An abort after some readings.
-8. **The question after Q15, FU8.** When a checklist is "a past checklist typed by hand".
-9. **U3, FU9.** The extra decimals of a number.
+1. **R14, FU1.** The map proposes: "The diver types the type and the dates of such a cell, in a form pre-filled with the data of the installed cells." FU1 asks whether the installation date is one of the things you type. Note: FU1 answered on 2026-12-25: see `questions-for-arnaud.md`. Proposed as W46 in `../answers-2026-12-25/proposed-sentences.md`; the removal date waits for FU13.
+2. **R4, FU2.** The map proposes a sentence only after your answer to FU2. Note: FU2 answered on 2026-12-25: see `questions-for-arnaud.md`. Proposed as W47 in `../answers-2026-12-25/proposed-sentences.md`.
+3. **R10, FU3.** The level for a unit with only some of its cells entered. Note: FU3 answered on 2026-12-25: see `questions-for-arnaud.md`. Proposed as W41 in `../answers-2026-12-25/proposed-sentences.md` (two of three cells); other counts wait for FU14.
+4. **R11 (a), FU4.** Which numbers of a level are refused, and whether two levels may have the same number. Note: FU4 answered on 2026-12-25: see `questions-for-arnaud.md`. Proposed as W43 and W44 in `../answers-2026-12-25/proposed-sentences.md`; what is left waits for FU15.
+5. **R12, FU5.** The map proposes: "For a solid state sensor on a Sidewinder, a reading below 9 mV in air, or below 35 mV in oxygen, is a warning (orange)." FU5 asks about the air side. Note: FU5 answered on 2026-12-25: see `questions-for-arnaud.md`. Not proposed: it waits for FU12 (`../answers-2026-12-25/proposed-sentences.md`, "Wait for a follow-up").
+6. **F14, FU6.** The map proposes "The 75% of the linearity is a level that each cell type carries and that the user can edit." and "The warning at 18 months from the manufacture date does not apply to a solid state sensor." FU6 asks about "each cell" and the 5 years. Note: FU6 answered on 2026-12-25: see `questions-for-arnaud.md`. Proposed as W42 and W45 in `../answers-2026-12-25/proposed-sentences.md`; Q4 of the cell types sheet waits for FU16.
+7. **R16, FU7.** An abort after some readings. Note: FU7 answered on 2026-12-25: see `questions-for-arnaud.md`. Proposed as W49 in `../answers-2026-12-25/proposed-sentences.md`; the missing-date infos wait for FU17.
+8. **The question after Q15, FU8.** When a checklist is "a past checklist typed by hand". Note: FU8 answered on 2026-12-25: see `questions-for-arnaud.md`. Proposed as W48 in `../answers-2026-12-25/proposed-sentences.md`; what is left waits for FU18.
+9. **U3, FU9.** The extra decimals of a number. Note: FU9 answered on 2026-12-25: see `questions-for-arnaud.md`. Proposed as W39 in `../answers-2026-12-25/proposed-sentences.md`.

@@ -16,8 +16,9 @@
 // lib/ui/settings/phone_settings_view_model.dart): what it reads, what a
 // choice does, in which order, and what it says when a write fails.
 //
-// FIELD-43, REQUIREMENTS.md, line 92: "this behaviour can be modified in the
-// settings"; Arnaud's answer to R17: "either the sound or the vibrations,
+// FIELD-43, REQUIREMENTS.md, line 92: "In the settings the diver can turn
+// off either the sound or the vibration; both cannot be off at the same time
+// (both can be on)"; Arnaud's answer to R17: "either the sound or the vibrations,
 // both cannot be OFF at the same time (but they can be ON at the same
 // time)." REQUIREMENTS.md, line 169, and his answer to R18: "a) Yes (up to
 // 24h). b) Yes (it's his/her responsibility)".
@@ -41,8 +42,9 @@ import '../../support/app_fixtures.dart';
 
 /// FIELD-43, its sentence.
 const String _field43 =
-    'FIELD-43, REQUIREMENTS.md, line 92: "this behaviour can be modified in '
-    'the settings"';
+    'FIELD-43, REQUIREMENTS.md, line 92: "In the settings the diver can turn '
+    'off either the sound or the vibration; both cannot be off at the same '
+    'time (both can be on)"';
 
 /// TEST FIXTURE: timer alerts that record what they are given and answer
 /// the silence a test sets.

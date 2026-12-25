@@ -19,8 +19,9 @@
 // at 100% and 200% text size.
 //
 // FIELD-43, REQUIREMENTS.md, line 92: "End of a timer: the application shows
-// it, vibrates and plays a sound; this behaviour can be modified in the
-// settings." Arnaud's answer to R17 (docs/step-7/questions-for-arnaud.md,
+// it, vibrates and plays a sound. In the settings the diver can turn off
+// either the sound or the vibration; both cannot be off at the same time
+// (both can be on)." Arnaud's answer to R17 (docs/step-7/questions-for-arnaud.md,
 // line 37): "either the sound or the vibrations, both cannot be OFF at the
 // same time (but they can be ON at the same time)." REQUIREMENTS.md, line
 // 169: "The offer appears after 6 hours by default (or else we might bug the
@@ -60,8 +61,10 @@ final AppLocalizations _en = lookupAppLocalizations(const Locale('en'));
 
 /// FIELD-43, its sentence and his answer.
 const String _field43 =
-    'FIELD-43, REQUIREMENTS.md, line 92: "this behaviour can be modified in '
-    'the settings"; R17: "both cannot be OFF at the same time"';
+    'FIELD-43, REQUIREMENTS.md, line 92: "In the settings the diver can turn '
+    'off either the sound or the vibration; both cannot be off at the same '
+    'time (both can be on)"; '
+    'R17: "both cannot be OFF at the same time"';
 
 /// R18, his words.
 const String _r18 = 'R18: "a) Yes (up to 24h). b) Yes"';

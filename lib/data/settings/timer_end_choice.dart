@@ -17,8 +17,9 @@
 /// timer alerts about it.
 ///
 /// REQUIREMENTS.md, line 92: "End of a timer: the application shows it,
-/// vibrates and plays a sound; this behaviour can be modified in the
-/// settings." Arnaud's answer to R17 (docs/step-7/questions-for-arnaud.md,
+/// vibrates and plays a sound. In the settings the diver can turn off
+/// either the sound or the vibration; both cannot be off at the same time
+/// (both can be on)." Arnaud's answer to R17 (docs/step-7/questions-for-arnaud.md,
 /// line 37): "either the sound or the vibrations, both cannot be OFF at the
 /// same time (but they can be ON at the same time)." So ONE choice among
 /// three, and no fourth: "both off" cannot be chosen, by construction

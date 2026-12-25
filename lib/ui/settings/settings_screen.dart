@@ -874,8 +874,9 @@ class _RemindersSectionState extends State<_RemindersSection> {
 
 /// What the phone does at the end of a timer (decision D117 (b);
 /// REQUIREMENTS.md, line 92: "End of a timer: the application shows it,
-/// vibrates and plays a sound; this behaviour can be modified in the
-/// settings."; Arnaud's answer to R17: "either the sound or the vibrations,
+/// vibrates and plays a sound. In the settings the diver can turn off
+/// either the sound or the vibration; both cannot be off at the same time
+/// (both can be on)."; Arnaud's answer to R17: "either the sound or the vibrations,
 /// both cannot be OFF at the same time"): the heading, the paragraph, ONE
 /// choice among three (there is no fourth: both off cannot be chosen), and,
 /// when the application reads that the settings of Android silenced a part

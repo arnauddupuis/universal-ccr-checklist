@@ -12,6 +12,10 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// CELL-35. REQUIREMENTS.md, line 142: "A diver may not set the levels of
+// one reading out of order, for example a warning below 8 mV while the
+// critical level is below 9 mV."
+//
 // The levels of one reading kept in order by the editor of the levels:
 // Arnaud's answer R11 (b) (docs/step-7/questions-for-arnaud.md, line 334:
 // "b) no he may not", to the question of line 332: "May a diver set the

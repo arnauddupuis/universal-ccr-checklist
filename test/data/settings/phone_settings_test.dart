@@ -17,8 +17,9 @@
 // redo_offer_setting.dart, settings_repository.dart):
 //
 // - FIELD-43, REQUIREMENTS.md, line 92: "End of a timer: the application
-//   shows it, vibrates and plays a sound; this behaviour can be modified in
-//   the settings." Arnaud's answer to R17 (docs/step-7/
+//   shows it, vibrates and plays a sound. In the settings the diver can
+//   turn off either the sound or the vibration; both cannot be off at the
+//   same time (both can be on)." Arnaud's answer to R17 (docs/step-7/
 //   questions-for-arnaud.md, line 37): "either the sound or the vibrations,
 //   both cannot be OFF at the same time (but they can be ON at the same
 //   time)."
@@ -50,8 +51,10 @@ import '../../support/app_fixtures.dart';
 
 /// FIELD-43, its sentence and his answer.
 const String _field43 =
-    'FIELD-43, REQUIREMENTS.md, line 92: "this behaviour can be modified in '
-    'the settings"; R17: "both cannot be OFF at the same time (but they can '
+    'FIELD-43, REQUIREMENTS.md, line 92: "In the settings the diver can turn '
+    'off either the sound or the vibration; both cannot be off at the same '
+    'time (both can be on)"; '
+    'R17: "both cannot be OFF at the same time (but they can '
     'be ON at the same time)"';
 
 /// R18 (a), his words.

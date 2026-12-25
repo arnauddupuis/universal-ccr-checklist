@@ -115,8 +115,9 @@ import '../ui/common/timer_alerts.dart';
 ///   the front (the diver may have changed a permission in the settings of
 ///   the phone), at each [refresh], and by each schedule.
 /// - **The choice of the diver** (decision D117 (b); REQUIREMENTS.md, line
-///   92: "this behaviour can be modified in the settings"; Arnaud's answer to
-///   R17). An alert is posted on the channel of the [TimerEndChoice] in
+///   92: "In the settings the diver can turn off either the sound or the
+///   vibration; both cannot be off at the same time (both can be on)";
+///   Arnaud's answer to R17). An alert is posted on the channel of the [TimerEndChoice] in
 ///   force WHEN IT IS SET ([channelIdOf]: `timer-end` for the sound and the
 ///   vibration, as before; one channel that sounds and does not vibrate, one
 ///   that vibrates and does not sound), since Android fixes the sound and

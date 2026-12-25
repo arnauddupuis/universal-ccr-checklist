@@ -15,9 +15,10 @@
 // Every time in this file is a test fixture, not a shipped value.
 //
 // The time of a run is editable (plan, default P2: "The date and the time of a
-// run are both editable until it is completed."). REQUIREMENTS.md gives no
-// format for a time of day: HH:MM on 24 hours is the format under test here,
-// and it is listed as a question for Arnaud.
+// run are both editable until it is completed."). PLAT-38. REQUIREMENTS.md,
+// line 39: "The time of a checklist is written on 24 hours, with no seconds,
+// in every language, English included: for example "14:05"." HH:MM on 24
+// hours is the format under test here.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:universal_ccr_checklist/core/dates/clock_time.dart';
 import 'package:universal_ccr_checklist/core/dates/parse_result.dart';

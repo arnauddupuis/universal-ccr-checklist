@@ -736,6 +736,8 @@ void main() {
       expect(listed, [for (final l in sorted) l['id']]);
     });
 
+    // CELL-36. REQUIREMENTS.md, line 142: "The age limits are counted in
+    // whole months or whole years."
     test('a number of months or years that is not whole is refused, by the '
         'test of the rules, and nothing is written; a whole number, written '
         'with or without zero decimals, is taken; a level in millivolts '
