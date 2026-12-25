@@ -49,6 +49,13 @@ import 'judgement.dart';
 /// checklist (docs/content/cell-types.md, "General rule GR3").
 const String redoOfferDelayRule = 'cell-types.GR3';
 
+/// The largest delay that a diver may set, in the settings of the
+/// application, for the offer to redo the positive check
+/// (docs/content/cell-types.md, "General rule GR14"; its origin is
+/// Arnaud's answer to R18 (a), docs/step-7/questions-for-arnaud.md, line
+/// 41: "Yes (up to 24h)"; decision D117 (c)).
+const String redoOfferLargestDelayRule = 'cell-types.GR14';
+
 /// The units in which the delay of [redoOfferDelayRule] can be read: the
 /// units of a time of the closed list of the format (docs/content/FORMAT.md,
 /// "Values and their limits") that a [Duration] holds.
@@ -126,6 +133,52 @@ RedoDelay? _delayOf(RuleValue value) {
   return RedoDelay._(number, unit, length);
 }
 
+/// The general rule [redoOfferLargestDelayRule] of [file], read as a number
+/// of WHOLE HOURS: the one reader of the largest delay a diver may set.
+///
+/// Usable ONLY in the form the setting counts in: a whole number of one or
+/// more in the unit `h` (the setting offers whole hours: decision D117 (b)),
+/// that a [Duration] of hours can hold. Absent: not usable, the general rule
+/// is missing; undecided: not usable, with its question; another form (no
+/// unit, another unit, even one of time, zero, a number with decimals that
+/// are not zero, a number too large): not usable, of another form. No unit
+/// is converted, and never a default: the caller then offers no numbered
+/// delay and applies none.
+///
+/// The file to give is the cell types file AS IT APPLIES NOW (the shipped
+/// general rules: `CurrentCellTypes.asTheyApplyNow`), never the frozen file
+/// of a run: a run started before this rule was shipped holds none.
+RuleRead<int> readRedoOfferLargestHours(CellTypesFile file) {
+  final rule = generalRuleById(file, redoOfferLargestDelayRule);
+  if (rule == null) {
+    return const RuleNotUsable(Because(NotJudgedReason.generalRuleMissing));
+  }
+  final value = rule.value;
+  if (value is Undecided<RuleValue>) {
+    return RuleNotUsable(WaitsFor(value.question));
+  }
+  final hours = _wholeHoursOf(value.valueOrNull!);
+  if (hours == null) {
+    return const RuleNotUsable(Because(NotJudgedReason.generalRuleForm));
+  }
+  return RuleUsable(hours, rule);
+}
+
+int? _wholeHoursOf(RuleValue value) {
+  if (value is! NumberRuleValue || value.unit != FormatUnit.hours) {
+    return null;
+  }
+  final number = value.number;
+  if (number.isZero || number.isNegative) return null;
+  final whole = wholeNumber(number);
+  if (whole == null || !whole.isValidInt) return null;
+  final count = whole.toInt();
+  final length = Duration(hours: count);
+  // A count so large that the microseconds of the [Duration] wrap around.
+  if (length.isNegative || length.inMicroseconds < count) return null;
+  return count;
+}
+
 /// A row of the run's list that has the role of the positive check and
 /// applies to the unit of the run, with the delay of the offer to redo it,
 /// as the run's own frozen cell types file gives it.
@@ -184,8 +237,10 @@ List<PositiveCheckRow> positiveCheckRowsOf(
 /// setting, whatever the diver set (the review of round 1 of the answers of
 /// 2026-12-23, M3: the brief, "a decimal or absent delay of the general
 /// rule behaves as today"). The bounds of [wholeHours] are the caller's
-/// (`RedoOfferAfterHours` of lib/data/settings/redo_offer_setting.dart): no
-/// number is written here.
+/// (`RedoOfferAfterHours` of lib/data/settings/redo_offer_setting.dart, at
+/// most the largest delay of [readRedoOfferLargestHours] read from the cell
+/// types file as it applies now, never from [cellTypes], the run's frozen
+/// file): no number is written here.
 List<PositiveCheckRow> withDiversDelay(
   List<PositiveCheckRow> rows,
   int wholeHours,

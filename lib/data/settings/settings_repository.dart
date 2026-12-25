@@ -60,6 +60,11 @@ class SettingsRepository {
   /// How long a read may take before it counts as failed.
   final Duration readTimeLimit;
 
+  /// Whether the warning that a kept delay is not applied, because the
+  /// largest delay cannot be read, was written: once per repository (one
+  /// per process in the application), not at every read of a run.
+  bool _largestNotReadWarned = false;
+
   /// The version of the disclaimer text for which the diver ticked "Do not
   /// show anymore", or null.
   ///
@@ -249,18 +254,44 @@ class SettingsRepository {
   /// The delay of the offer to redo the positive check as the diver set it;
   /// [RedoOfferNotSet] when none is kept.
   ///
-  /// A word that this version does not know (a delay above
-  /// `redoOfferLargestHours` included), a value of another type, a store
-  /// that fails and a store that does not answer within [readTimeLimit] also
-  /// read as [RedoOfferNotSet], with a warning in the log: the run's own
-  /// cell types file then gives the delay, as before the setting existed.
-  Future<RedoOfferSetting> redoOfferSetting() async {
+  /// [largestHours] is the largest delay a diver may set, read by the caller
+  /// from the cell types file as it applies now (general rule GR14:
+  /// `readRedoOfferLargestHours` of lib/rules/redo_offer.dart), or null when
+  /// it cannot be read. A kept number of hours is then NOT APPLIED: it reads
+  /// as [RedoOfferNotSet], with a warning in the log (once per repository:
+  /// the runs read the setting at every read of a run in progress), and the
+  /// kept word is left as it is, so that the diver's delay is back once the
+  /// rule can be read again (nothing is guessed in its place).
+  ///
+  /// A word that this version does not know (a delay above [largestHours]
+  /// included), a value of another type, a store that fails and a store
+  /// that does not answer within [readTimeLimit] also read as
+  /// [RedoOfferNotSet], with a warning in the log: the run's own cell types
+  /// file then gives the delay, as before the setting existed.
+  Future<RedoOfferSetting> redoOfferSetting({
+    required int? largestHours,
+  }) async {
     const key = SettingKey.redoOfferDelay;
     final word = await _readOrNull(key, () => _store.readString(key));
     if (word == null) return const RedoOfferNotSet();
-    final setting = RedoOfferSetting.fromStorageWord(word);
+    final setting = RedoOfferSetting.fromStorageWord(
+      word,
+      largestHours: largestHours,
+    );
     if (setting == null) {
-      _unknownWord(key);
+      if (largestHours == null && RedoOfferSetting.isHoursWord(word)) {
+        if (_largestNotReadWarned) return const RedoOfferNotSet();
+        _largestNotReadWarned = true;
+        _log.log(
+          LogLevel.warning,
+          // The word is not logged: it is a choice of the diver (app_log.dart).
+          'The largest delay of the content cannot be read; the kept delay '
+          'is not applied and its default is used',
+          fields: [LogField.kind('setting', key)],
+        );
+      } else {
+        _unknownWord(key);
+      }
       return const RedoOfferNotSet();
     }
     return setting;

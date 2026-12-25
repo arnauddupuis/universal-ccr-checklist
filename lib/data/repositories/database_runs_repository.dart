@@ -43,14 +43,20 @@
 /// and [_poundInKilograms]), which no file of the application gives.
 library;
 
+import '../../core/log/app_log.dart';
 import '../../rules/calendar.dart' show CalendarCount, addCount;
 import '../../rules/cell_age.dart' show ageLimitDates, judgeCellAge;
 import '../../rules/completion.dart';
 import '../../rules/judge_run.dart' show judgeRun;
 import '../../rules/judgement.dart';
 import '../../rules/limits.dart' show hardwareApplies, hardwareQuestion;
+import '../../rules/general_rules.dart' show RuleNotUsable, RuleUsable;
 import '../../rules/redo_offer.dart'
-    show PositiveCheckRow, positiveCheckRowsOf, withDiversDelay;
+    show
+        PositiveCheckRow,
+        positiveCheckRowsOf,
+        readRedoOfferLargestHours,
+        withDiversDelay;
 import '../../rules/run_input.dart';
 import '../../rules/timer_model.dart' show NoTimer, TimerRecord, rowTimerOf;
 import '../../rules/worksheet_table.dart';
@@ -111,23 +117,69 @@ class DatabaseRunsRepository implements RunsRepository {
   /// start. [judge] is `judgeRun` (a test gives one that throws), and
   /// [decode] is `decodeFrozenRun` (a test counts its calls).
   /// [redoOfferSetting] reads the delay of the offer to redo the positive
-  /// check that the diver set (`SettingsRepository.redoOfferSetting`, which
-  /// never throws; decision D117 (b)); by default nothing is set.
+  /// check that the diver set, within the largest delay it is given
+  /// (`SettingsRepository.redoOfferSetting`, which never throws; decision
+  /// D117 (b)); by default nothing is set. [log] gets one warning when the
+  /// largest delay of [content] cannot be read (none when null).
   DatabaseRunsRepository({
     required this._database,
     required this._content,
     this.judge = judgeRun,
     this.decode = decodeFrozenRun,
-    Future<RedoOfferSetting> Function()? redoOfferSetting,
+    Future<RedoOfferSetting> Function(int? largestHours)? redoOfferSetting,
+    this._log,
   }) : _redoOfferSetting = redoOfferSetting ?? _nothingSet;
 
-  static Future<RedoOfferSetting> _nothingSet() async =>
+  static Future<RedoOfferSetting> _nothingSet(int? largestHours) async =>
       const RedoOfferNotSet();
 
   /// Reads the delay of the offer to redo the positive check that the diver
   /// set, at each read of a run in progress: a run uses the setting as it is
   /// when it is opened again (decision D117 (b)).
-  final Future<RedoOfferSetting> Function() _redoOfferSetting;
+  final Future<RedoOfferSetting> Function(int? largestHours) _redoOfferSetting;
+
+  /// Where the one warning on the largest delay goes, or null.
+  final AppLog? _log;
+
+  /// The largest delay a diver may set, in whole hours: the general rule
+  /// GR14 of the SHIPPED cell types file of [_content]
+  /// (`readRedoOfferLargestHours`), read once, when first needed; null when
+  /// it cannot be read (absent, undecided or of another form), with one
+  /// warning in the log that gives the reason of the reader: no number is
+  /// guessed, a delay set is not applied, "off" still is.
+  ///
+  /// The shipped general rules ARE the general rules as they apply now:
+  /// `CurrentCellTypes.asTheyApplyNow` (current_cell_types.dart) builds its
+  /// file with `frozenCopiesOf`, which copies `generalRules:
+  /// shipped.generalRules` from the shipped file unchanged
+  /// (lib/data/seeding/frozen_copies.dart, frozenCopiesOf, line 333); only
+  /// the levels take the diver's edits. THE DAY A GENERAL RULE CAN BE EDITED
+  /// IN THE DATABASE, this must read the file as it applies now instead
+  /// (test/data/repositories/runs_repository_redo_setting_test.dart holds
+  /// the two equal). Never the frozen file of a run: a run started before
+  /// GR14 was shipped holds none.
+  late final int? _largestRedoHours = _readLargestRedoHours();
+
+  int? _readLargestRedoHours() {
+    switch (readRedoOfferLargestHours(_content.cellTypes)) {
+      case RuleUsable(:final value):
+        return value;
+      case RuleNotUsable(:final why):
+        _log?.log(
+          LogLevel.warning,
+          'The largest delay of the offer to redo the positive check cannot '
+          'be read from the shipped content; a delay the diver set is not '
+          'applied',
+          fields: [
+            switch (why) {
+              Because(:final reason) => LogField.kind('reason', reason),
+              WaitsFor() => LogField.flag('waitsForQuestion', true),
+            },
+          ],
+        );
+        return null;
+    }
+  }
 
   /// Where the runs are.
   final db.LocalDatabase _database;
@@ -250,7 +302,11 @@ class DatabaseRunsRepository implements RunsRepository {
       return RunUnreadable(head);
     }
     final settings = await _database.diverSettings();
-    final redoOffer = await _redoOfferSetting();
+    final largestRedoHours = _largestRedoHours;
+    // Bounded again here: a delay above the largest one, or any delay when
+    // the largest cannot be read, is never applied (R18 (a)).
+    final redoOffer = (await _redoOfferSetting(largestRedoHours))
+        .within(largestRedoHours);
     final view = _ViewBuilder(
       head: head,
       row: row,
@@ -1155,7 +1211,9 @@ final class _ViewBuilder {
   });
 
   /// The delay of the offer to redo the positive check that the diver set
-  /// (decision D117 (b)); nothing set for a record.
+  /// (decision D117 (b)), already bounded by the general rule GR14 of the
+  /// cell types file as it applies now (nothing set when that rule cannot
+  /// be read); nothing set for a record.
   final RedoOfferSetting redoOffer;
 
   /// The rows of the positive check that apply to the unit, with the delay

@@ -290,6 +290,11 @@ final class RunView extends FormatValue {
   /// With the settings of the phone (decision D117 (b); Arnaud's answer to
   /// R18): when the diver set a delay, each row carries THAT delay, in whole
   /// hours, with the rule GR3 of the run's file beside it, but only when
+  /// the delay is within the largest one, the general rule GR14 of the cell
+  /// types file AS IT APPLIES NOW (never the run's frozen file, which a run
+  /// started before GR14 was shipped does not hold; when GR14 cannot be
+  /// read, the delay set is not applied and the rows carry the delay of
+  /// GR3, as when nothing is set), and only when
   /// that GR3 is usable (`withDiversDelay`): with a GR3 that is absent,
   /// undecided or of another form, the rows stay as GR3 makes them, and no
   /// offer is made. When the diver turned the offer off, the list is EMPTY

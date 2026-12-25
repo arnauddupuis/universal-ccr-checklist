@@ -36,13 +36,18 @@
 // by the dictionaries below (English to the format: "below" is the low
 // side, "a critical warning" the level critical...), never into numbers.
 
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:universal_ccr_checklist/core/numbers/exact_decimal.dart';
 import 'package:universal_ccr_checklist/data/format/format_model.dart';
 import 'package:universal_ccr_checklist/data/format/format_values.dart';
 import 'package:universal_ccr_checklist/rules/computed.dart';
+import 'package:universal_ccr_checklist/rules/general_rules.dart'
+    show RuleUsable;
 import 'package:universal_ccr_checklist/rules/judge_run.dart';
 import 'package:universal_ccr_checklist/rules/judgement.dart';
+import 'package:universal_ccr_checklist/rules/redo_offer.dart';
 
 import 'support/shipped.dart';
 import 'support/trial.dart';
@@ -908,6 +913,80 @@ void main() {
         ),
       );
       _sourced(rule.sources, redoAfter);
+    });
+
+    // The largest delay that a diver may set for the offer to redo the
+    // positive check is not a sentence of REQUIREMENTS.md: it is Arnaud's
+    // answer to R18 (a) of docs/step-7/questions-for-arnaud.md (question on
+    // line 39, his answer on line 41: "a) Yes (up to 24h). b) Yes (it's
+    // his/her responsibility)"), put on the cell types sheet as the general
+    // rule GR14 (decision D117 (c)). The number and the unit are read out
+    // of his answer and out of the block of the sheet at test time, never
+    // typed here, and the shipped file must hold the same, with his answer
+    // as its source. Its question names no requirement.
+    claimedRules.add(redoOfferLargestDelayRule);
+    test('R18 (a), "Yes (up to ...h)": the largest delay a diver may set for '
+        'the offer to redo the positive check is, in the shipped file, the '
+        'number and unit of his answer (questions-for-arnaud.md, line 41) '
+        'and of the block GR14 of docs/content/cell-types.md, read by the '
+        'one reader of the application', () {
+      // A pattern holds no number of its own: digits after letters are names
+      // (GR3, R18), and what it reads is in the files.
+      bool holdsNoNumber(String pattern) => !pattern
+          .replaceAll(r'\d', '')
+          .replaceAll(RegExp('[A-Za-z]+[0-9]+'), '')
+          .contains(RegExp('[0-9]'));
+      final questions = File('docs/step-7/questions-for-arnaud.md')
+          .readAsLinesSync();
+      expect(
+        questions[38],
+        startsWith(
+          '**R18. The delay of the offer to redo the positive check, as a '
+          'setting.**',
+        ),
+        reason: 'line 39 is the question R18',
+      );
+      expect(
+        questions[38],
+        contains('(a) Is there a largest delay that a diver may set?'),
+      );
+      const answerPattern =
+          r'^- Arnaud: a\) Yes \(up to (?<n>\d+)(?<unit>h)\)\. b\) Yes';
+      expect(holdsNoNumber(answerPattern), isTrue);
+      final answer = RegExp(answerPattern).firstMatch(questions[40]);
+      expect(answer, isNotNull, reason: 'line 41 is his answer to R18');
+      final sheet = File('docs/content/cell-types.md').readAsStringSync();
+      const blockPattern =
+          r'\n### General rule GR14\n- What: largest delay that a diver may '
+          r'set, in the settings, for the offer to redo the positive check, '
+          r'whose delay by default is GR3\n- Value: (?<n>\d+) (?<unit>h)\n'
+          r'  - Origin: ANSWER GENERAL R18\n';
+      expect(holdsNoNumber(blockPattern), isTrue);
+      final block = RegExp(blockPattern).firstMatch(sheet);
+      expect(block, isNotNull, reason: 'the block GR14 of the sheet');
+      expect(block!.namedGroup('n'), answer!.namedGroup('n'));
+      expect(block.namedGroup('unit'), answer.namedGroup('unit'));
+      final rule = ruleById(redoOfferLargestDelayRule);
+      final unit = FormatUnit.values.singleWhere(
+        (u) => u.wire == answer.namedGroup('unit'),
+      );
+      expect(unit, _units['hours']);
+      expect(
+        rule.value,
+        Known<RuleValue>(NumberRuleValue(_number(answer), unit)),
+      );
+      expect(
+        rule.sources.any(
+          (s) => s.kind == SourceKind.arnaud && s.reference == 'GENERAL R18',
+        ),
+        isTrue,
+        reason: 'the shipped rule gives his answer R18 as its source',
+      );
+      // The application reads that number, in whole hours.
+      expect(
+        readRedoOfferLargestHours(file),
+        RuleUsable(int.parse(answer.namedGroup('n')!), rule),
+      );
     });
   });
 

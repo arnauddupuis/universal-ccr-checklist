@@ -954,6 +954,37 @@ void main() {
     }
   }
 
+  // The largest delay a diver may set for the offer to redo the positive
+  // check (decision D117 (c): lib/rules/redo_offer.dart): the one reader
+  // gives the number of the file, and follows it one step up and down.
+  void probeLargestRedoHours(GeneralRule rule) {
+    final value = rule.value.valueOrNull! as NumberRuleValue;
+    int largestOf(CellTypesFile f) =>
+        (readRedoOfferLargestHours(f) as RuleUsable<int>).value;
+    final shipped = largestOf(file);
+    expect(shipped, wholeNumber(value.number)!.toInt());
+    for (final number in [
+      value.number + _step(value.number),
+      value.number - _step(value.number),
+    ]) {
+      final f = _copy(
+        file,
+        rules: [
+          for (final g in file.generalRules)
+            g.id == rule.id
+                ? _withRule(
+                    g,
+                    value: Known(NumberRuleValue(number, value.unit)),
+                  )
+                : g,
+        ],
+      );
+      final changed = largestOf(f);
+      expect(changed, isNot(shipped), reason: '$number');
+      expect(changed, wholeNumber(number)!.toInt(), reason: '$number');
+    }
+  }
+
   group('each general rule of the shipped file', () {
     for (final rule in file.generalRules) {
       test('${rule.id}: the judgement moves with it', () {
@@ -1077,6 +1108,8 @@ void main() {
               ),
               WarningCause.solidStateReadsZero,
             );
+          case 'cell-types.GR14':
+            probeLargestRedoHours(rule);
           default:
             fail(
               'no probe for ${rule.id}: write one, or say which '

@@ -28,9 +28,13 @@
 //   Arnaud's answer to R18 (questions-for-arnaud.md, line 41): "a) Yes (up
 //   to 24h). b) Yes (it's his/her responsibility)".
 //
+// The largest delay a diver may set is read from the shipped cell types
+// file (general rule GR14), never typed here.
+//
 // TEST FIXTURES, INVENTED: the words of a later version, the errors of the
-// store and the time limit of a read.
+// store, the time limit of a read, and a second largest delay.
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:universal_ccr_checklist/core/log/app_log.dart';
@@ -38,7 +42,10 @@ import 'package:universal_ccr_checklist/data/settings/redo_offer_setting.dart';
 import 'package:universal_ccr_checklist/data/settings/settings_repository.dart';
 import 'package:universal_ccr_checklist/data/settings/settings_store.dart';
 import 'package:universal_ccr_checklist/data/settings/timer_end_choice.dart';
+import 'package:universal_ccr_checklist/rules/general_rules.dart';
+import 'package:universal_ccr_checklist/rules/redo_offer.dart';
 
+import '../../rules/support/shipped.dart';
 import '../../support/app_fixtures.dart';
 
 /// FIELD-43, its sentence and his answer.
@@ -196,27 +203,71 @@ void main() {
   });
 
   group('the delay of the offer to redo the positive check', () {
-    test('$_r18: the largest delay is 24 hours, the smallest 1 hour (a '
-        'choice of the main session, decision D117 (b)), in whole hours', () {
-      expect(redoOfferLargestHours, 24);
+    // The largest delay is read from the shipped cell types file (general
+    // rule GR14), as the application reads it: never typed here.
+    // test/rules/shipped_levels_test.dart ties it to the sheet and to his
+    // answer.
+    final largest = (readRedoOfferLargestHours(
+      shippedCellTypes(),
+    ) as RuleUsable<int>).value;
+
+    /// TEST FIXTURE, INVENTED: another largest delay, to show that the
+    /// bound follows the number given and holds none of its own.
+    const fixtureLargest = 3;
+
+    test('$_r18: the delays run from the smallest, 1 hour (a choice of the '
+        'main session, decision D117 (b)), to the largest delay given, the '
+        'general rule GR14 of the content, in whole hours', () {
       expect(redoOfferSmallestHours, 1);
-      final all = RedoOfferAfterHours.all;
-      expect(all.first.hours, redoOfferSmallestHours);
-      expect(all.last.hours, redoOfferLargestHours);
-      expect(all, hasLength(redoOfferLargestHours));
-      for (final (i, setting) in all.indexed) {
-        expect(setting.hours, redoOfferSmallestHours + i);
-        expect(setting.length, Duration(hours: setting.hours));
+      for (final top in [largest, fixtureLargest]) {
+        final all = RedoOfferAfterHours.upTo(top);
+        expect(all.first.hours, redoOfferSmallestHours);
+        expect(all.last.hours, top);
+        expect(all, hasLength(top));
+        for (final (i, setting) in all.indexed) {
+          expect(setting.hours, redoOfferSmallestHours + i);
+          expect(setting.length, Duration(hours: setting.hours));
+        }
       }
     });
 
-    test('$_r18: a delay above 24 hours, and one under 1 hour, are never '
-        'made, nor read back', () {
-      expect(RedoOfferAfterHours.ofHours(redoOfferLargestHours + 1), isNull);
-      expect(RedoOfferAfterHours.ofHours(redoOfferSmallestHours - 1), isNull);
-      expect(RedoOfferAfterHours.ofHours(-1), isNull);
+    test('$_r18: when the largest delay cannot be read, no numbered delay is '
+        'made, listed or read back; "off" still is', () {
+      expect(RedoOfferAfterHours.upTo(null), isEmpty);
+      for (final h in [redoOfferSmallestHours, largest]) {
+        expect(
+          RedoOfferSetting.fromStorageWord('$h', largestHours: null),
+          isNull,
+        );
+        expect(
+          RedoOfferAfterHours.ofHours(h, largestHours: largest)!.within(null),
+          const RedoOfferNotSet(),
+        );
+      }
+      expect(
+        RedoOfferSetting.fromStorageWord('off', largestHours: null),
+        const RedoOfferOff(),
+      );
+      expect(const RedoOfferOff().within(null), const RedoOfferOff());
+      expect(const RedoOfferNotSet().within(null), const RedoOfferNotSet());
+    });
+
+    test('$_r18: a delay above the largest one, and one under 1 hour, are '
+        'never made, nor read back, nor applied', () {
+      expect(
+        RedoOfferAfterHours.ofHours(largest + 1, largestHours: largest),
+        isNull,
+      );
+      expect(
+        RedoOfferAfterHours.ofHours(
+          redoOfferSmallestHours - 1,
+          largestHours: largest,
+        ),
+        isNull,
+      );
+      expect(RedoOfferAfterHours.ofHours(-1, largestHours: largest), isNull);
       for (final word in [
-        '25',
+        '${largest + 1}',
         '0',
         '00',
         '06',
@@ -225,8 +276,34 @@ void main() {
         '6h',
         '',
         'OFF',
+        '99999999999999999999999',
       ]) {
-        expect(RedoOfferSetting.fromStorageWord(word), isNull, reason: word);
+        expect(
+          RedoOfferSetting.fromStorageWord(word, largestHours: largest),
+          isNull,
+          reason: word,
+        );
+      }
+      // A delay made under a larger bound is not applied under a smaller.
+      final top = RedoOfferAfterHours.ofHours(largest, largestHours: largest)!;
+      expect(top.within(largest), top);
+      expect(top.within(fixtureLargest), const RedoOfferNotSet());
+      expect(
+        RedoOfferSetting.fromStorageWord(
+          '${fixtureLargest + 1}',
+          largestHours: fixtureLargest,
+        ),
+        isNull,
+      );
+    });
+
+    test('the form of a number of hours: digits, no sign, no zero in front, '
+        'whatever its bounds', () {
+      for (final word in ['1', '6', '12', '25', '100']) {
+        expect(RedoOfferSetting.isHoursWord(word), isTrue, reason: word);
+      }
+      for (final word in ['0', '06', '-6', '6.5', '6h', '', 'off', ' 6']) {
+        expect(RedoOfferSetting.isHoursWord(word), isFalse, reason: word);
       }
     });
 
@@ -234,19 +311,41 @@ void main() {
         'hours; each read back', () {
       expect(const RedoOfferNotSet().storageWord, isNull);
       expect(const RedoOfferOff().storageWord, 'off');
-      expect(RedoOfferAfterHours.ofHours(6)!.storageWord, '6');
-      expect(RedoOfferAfterHours.ofHours(24)!.storageWord, '24');
-      expect(RedoOfferSetting.fromStorageWord('off'), const RedoOfferOff());
-      for (final setting in RedoOfferAfterHours.all) {
-        expect(RedoOfferSetting.fromStorageWord(setting.storageWord!), setting);
+      expect(
+        RedoOfferAfterHours.ofHours(6, largestHours: largest)!.storageWord,
+        '6',
+      );
+      expect(
+        RedoOfferAfterHours.ofHours(
+          largest,
+          largestHours: largest,
+        )!.storageWord,
+        '$largest',
+      );
+      expect(
+        RedoOfferSetting.fromStorageWord('off', largestHours: largest),
+        const RedoOfferOff(),
+      );
+      for (final setting in RedoOfferAfterHours.upTo(largest)) {
+        expect(
+          RedoOfferSetting.fromStorageWord(
+            setting.storageWord!,
+            largestHours: largest,
+          ),
+          setting,
+        );
       }
     });
 
-    test('nothing kept reads as nothing set, with nothing logged', () async {
-      expect(
-        await over(InMemorySettingsStore()).redoOfferSetting(),
-        const RedoOfferNotSet(),
-      );
+    test('nothing kept reads as nothing set, with nothing logged, whether '
+        'the largest delay is known or not', () async {
+      for (final top in [largest, null]) {
+        expect(
+          await over(InMemorySettingsStore())
+              .redoOfferSetting(largestHours: top),
+          const RedoOfferNotSet(),
+        );
+      }
       expect(log.entries, isEmpty);
     });
 
@@ -256,13 +355,16 @@ void main() {
         final store = InMemorySettingsStore();
         final settings = over(store);
         for (final setting in <RedoOfferSetting>[
-          RedoOfferAfterHours.ofHours(1)!,
-          RedoOfferAfterHours.ofHours(24)!,
+          RedoOfferAfterHours.ofHours(1, largestHours: largest)!,
+          RedoOfferAfterHours.ofHours(largest, largestHours: largest)!,
           const RedoOfferOff(),
           const RedoOfferNotSet(),
         ]) {
           expect(await settings.setRedoOfferSetting(setting), isTrue);
-          expect(await settings.redoOfferSetting(), setting);
+          expect(
+            await settings.redoOfferSetting(largestHours: largest),
+            setting,
+          );
           expect(store.values, {
             if (setting.storageWord case final String word)
               SettingKey.redoOfferDelay: word,
@@ -272,27 +374,113 @@ void main() {
       },
     );
 
-    test('$_r18: a delay above 24 hours kept by anything else, a word this '
-        'version does not know, a value of another type, a store that fails '
-        'and a store that does not answer read as nothing set, with a '
+    test('$_r18: a kept delay is NOT APPLIED while the largest delay cannot '
+        'be read: it reads as nothing set, with a warning that does not '
+        'hold the word, and the word stays kept, so that the delay is back '
+        'once the largest delay can be read; "off" is applied', () async {
+      final store = InMemorySettingsStore({SettingKey.redoOfferDelay: '6'});
+      final settings = over(store);
+      expect(
+        await settings.redoOfferSetting(largestHours: null),
+        const RedoOfferNotSet(),
+      );
+      expect(log.entries.single.level, LogLevel.warning);
+      expect(log.entries.single.message, contains('largest delay'));
+      expect(_logHolds(log, '6'), isFalse);
+      expect(store.values, {SettingKey.redoOfferDelay: '6'});
+      // Once per repository: the runs read the setting at every read of a
+      // run in progress, and the log does not get the line each time.
+      for (var i = 0; i < 3; i++) {
+        expect(
+          await settings.redoOfferSetting(largestHours: null),
+          const RedoOfferNotSet(),
+        );
+      }
+      expect(log.entries, hasLength(1));
+      log.entries.clear();
+      expect(
+        await settings.redoOfferSetting(largestHours: largest),
+        RedoOfferAfterHours.ofHours(6, largestHours: largest),
+      );
+      expect(log.entries, isEmpty);
+      await settings.setRedoOfferSetting(const RedoOfferOff());
+      expect(
+        await settings.redoOfferSetting(largestHours: null),
+        const RedoOfferOff(),
+      );
+      expect(log.entries, isEmpty);
+    });
+
+    test('$_r18: a delay above the largest one kept by anything else, a word '
+        'this version does not know, a value of another type, a store that '
+        'fails and a store that does not answer read as nothing set, with a '
         'warning that does not hold the word', () async {
-      for (final store in <SettingsStore>[
-        InMemorySettingsStore({SettingKey.redoOfferDelay: '25'}),
-        InMemorySettingsStore({SettingKey.redoOfferDelay: _unknownWord}),
-        InMemorySettingsStore({SettingKey.redoOfferDelay: 6}),
-        InMemorySettingsStore()..failing = true,
-        _SilentStore(),
+      for (final (store, top) in <(SettingsStore, int)>[
+        (
+          InMemorySettingsStore({SettingKey.redoOfferDelay: '${largest + 1}'}),
+          largest,
+        ),
+        (
+          InMemorySettingsStore({SettingKey.redoOfferDelay: '$largest'}),
+          fixtureLargest,
+        ),
+        (
+          InMemorySettingsStore({SettingKey.redoOfferDelay: _unknownWord}),
+          largest,
+        ),
+        (InMemorySettingsStore({SettingKey.redoOfferDelay: 6}), largest),
+        (InMemorySettingsStore()..failing = true, largest),
+        (_SilentStore(), largest),
       ]) {
         log.entries.clear();
         expect(
           await over(
             store,
             limit: const Duration(milliseconds: 10),
-          ).redoOfferSetting(),
+          ).redoOfferSetting(largestHours: top),
           const RedoOfferNotSet(),
         );
         expect(log.entries.single.level, LogLevel.warning);
+        expect(log.entries.single.message, isNot(contains('largest delay')));
         expect(_logHolds(log, _unknownWord), isFalse);
+      }
+    });
+
+    test('$_r18: the largest delay is not in the code: no constant holds it, '
+        'and the files that bound the setting hold its number nowhere but in '
+        'their comments (the source of the code, read as text)', () {
+      final shown = '$largest';
+      final number = RegExp('(?<![0-9A-Za-z_.])$shown(?![0-9])');
+      for (final path in [
+        'lib/data/settings/redo_offer_setting.dart',
+        'lib/data/settings/settings_repository.dart',
+        'lib/rules/redo_offer.dart',
+        'lib/ui/settings/phone_settings_view_model.dart',
+        'lib/data/repositories/database_runs_repository.dart',
+      ]) {
+        final code = [
+          for (final line in File(path).readAsLinesSync())
+            line.replaceFirst(RegExp('//.*'), ''),
+        ].join('\n');
+        expect(code, isNot(contains(number)), reason: path);
+      }
+      final setting = File('lib/data/settings/redo_offer_setting.dart')
+          .readAsStringSync();
+      expect(
+        RegExp(
+          r'^const int (\w+)',
+          multiLine: true,
+        ).allMatches(setting).map((m) => m.group(1)),
+        ['redoOfferSmallestHours'],
+        reason: 'the one constant of a number is the smallest delay',
+      );
+      for (final f in Directory('lib').listSync(recursive: true)) {
+        if (f is! File || !f.path.endsWith('.dart')) continue;
+        expect(
+          f.readAsStringSync(),
+          isNot(contains('redoOfferLargestHours')),
+          reason: f.path,
+        );
       }
     });
 

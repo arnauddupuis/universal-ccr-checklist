@@ -100,6 +100,29 @@ class StartedApplication {
   final NotificationTouchRoutes touches;
 }
 
+/// The data of the application as [startApplication] builds it, in the
+/// folders of [location], seeded from [shippedFiles], logging to [log],
+/// with the clock [now]: its runs read the delay of the offer to redo the
+/// positive check that the diver set through [phoneSettings], handed the
+/// largest delay of the shipped content (general rule GR14; decision D117
+/// (b), (c)). One function, so that a test reaches the very wiring that the
+/// application runs (test/startup/redo_offer_wiring_test.dart; the review
+/// of the R18 content round, M1).
+DatabaseApplicationData startedApplicationData({
+  required DatabaseLocation location,
+  required ShippedFileSource shippedFiles,
+  required AppLog log,
+  required SettingsRepository phoneSettings,
+  DateTime Function()? now,
+}) => DatabaseApplicationData(
+  location: location,
+  shippedFiles: shippedFiles,
+  log: log,
+  now: now,
+  redoOfferSetting: (largestHours) =>
+      phoneSettings.redoOfferSetting(largestHours: largestHours),
+);
+
 /// Starts the application: the log, the error handlers, then the
 /// application on [settings], with its database in the folders that
 /// [databaseLocation] gives, seeded from [shippedFiles] (the assets of the
@@ -182,12 +205,12 @@ StartedApplication startApplication({
     log: log,
     readTimeLimit: settingsReadTimeLimit,
   );
-  final data = DatabaseApplicationData(
+  final data = startedApplicationData(
     location: databaseLocation,
     shippedFiles: shippedFiles ?? AssetShippedFiles(rootBundle),
     log: log,
     now: databaseClock,
-    redoOfferSetting: phoneSettings.redoOfferSetting,
+    phoneSettings: phoneSettings,
   );
   // ONE instance of the notifications for the process, shared by the cell
   // reminders and the timer alerts, and ONE listener of its touches, from

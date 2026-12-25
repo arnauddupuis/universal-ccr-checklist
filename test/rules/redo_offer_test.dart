@@ -63,6 +63,22 @@ CellTypesFile _withDelay(Decided<RuleValue>? value) {
   return trial.cellTypes();
 }
 
+/// The invented file F with the general rule GR14 = [value] (absent when
+/// null).
+CellTypesFile _withLargest(Decided<RuleValue>? value) {
+  final trial = Trial();
+  trial.generalRules.remove(redoOfferLargestDelayRule);
+  if (value != null) {
+    trial.generalRules[redoOfferLargestDelayRule] = GeneralRule(
+      id: redoOfferLargestDelayRule,
+      what: 'an invented rule',
+      value: value,
+      sources: src(SourceKind.arnaud),
+    );
+  }
+  return trial.cellTypes();
+}
+
 /// The invented list with [rows].
 ChecklistList _list(List<ChecklistRow> rows) => ChecklistList(
   id: 'trial.L1',
@@ -354,6 +370,112 @@ void main() {
         ),
       ]);
       expect(positiveCheckRowsOf(list, const {}, file), isEmpty);
+    });
+  });
+
+  group('R18 (a), "Yes (up to 24h)" (docs/step-7/questions-for-arnaud.md, '
+      'line 41): the largest delay a diver may set is the general rule GR14, '
+      'read in whole hours by one reader; nothing is guessed', () {
+    test('the shipped file: usable, the number of its rule, in hours', () {
+      final file = shippedCellTypes();
+      final rule = generalRuleById(file, redoOfferLargestDelayRule)!;
+      final value = rule.value.valueOrNull! as NumberRuleValue;
+      expect(value.unit, FormatUnit.hours);
+      expect(
+        readRedoOfferLargestHours(file),
+        RuleUsable(wholeNumber(value.number)!.toInt(), rule),
+      );
+    });
+
+    // TEST FIXTURES, INVENTED: the numbers 11 and 11.0, which are not the
+    // shipped one, so that a number written in the code fails.
+    test('an invented file: its own number, a whole number of hours, also '
+        'written with zero decimals', () {
+      for (final text in ['11', '11.0']) {
+        final file = _withLargest(
+          Known(NumberRuleValue(n(text), FormatUnit.hours)),
+        );
+        expect(
+          (readRedoOfferLargestHours(file) as RuleUsable<int>).value,
+          11,
+          reason: text,
+        );
+      }
+    });
+
+    final cases = <String, (CellTypesFile, Why)>{
+      'absent': (
+        _withLargest(null),
+        const Because(NotJudgedReason.generalRuleMissing),
+      ),
+      'undecided': (
+        _withLargest(const Undecided('cell-types.Q99')),
+        const WaitsFor('cell-types.Q99'),
+      ),
+      'with no unit': (
+        _withLargest(Known(NumberRuleValue(n('7')))),
+        const Because(NotJudgedReason.generalRuleForm),
+      ),
+      // No unit is converted: the setting counts in whole hours.
+      'in minutes': (
+        _withLargest(Known(NumberRuleValue(n('420'), FormatUnit.minutes))),
+        const Because(NotJudgedReason.generalRuleForm),
+      ),
+      'in seconds': (
+        _withLargest(Known(NumberRuleValue(n('7'), FormatUnit.seconds))),
+        const Because(NotJudgedReason.generalRuleForm),
+      ),
+      'in months': (
+        _withLargest(Known(NumberRuleValue(n('7'), FormatUnit.months))),
+        const Because(NotJudgedReason.generalRuleForm),
+      ),
+      'with decimals': (
+        _withLargest(Known(NumberRuleValue(n('2.5'), FormatUnit.hours))),
+        const Because(NotJudgedReason.generalRuleForm),
+      ),
+      'zero': (
+        _withLargest(Known(NumberRuleValue(n('0'), FormatUnit.hours))),
+        const Because(NotJudgedReason.generalRuleForm),
+      ),
+      'too large for a duration': (
+        _withLargest(
+          Known(NumberRuleValue(n('9223372036854775807'), FormatUnit.hours)),
+        ),
+        const Because(NotJudgedReason.generalRuleForm),
+      ),
+      'a level': (
+        _withLargest(const Known(LevelRuleValue(WarningLevel.info))),
+        const Because(NotJudgedReason.generalRuleForm),
+      ),
+    };
+    for (final MapEntry(key: name, value: (file, why)) in cases.entries) {
+      test('not usable: $name', () {
+        expect(readRedoOfferLargestHours(file), RuleNotUsable<int>(why));
+      });
+    }
+
+    test('the rule of the delay by default (GR3) is not the largest delay: '
+        'the shipped file without GR14 has no largest delay, and its GR3 '
+        'is still read', () {
+      final shipped = shippedCellTypes();
+      final file = CellTypesFile(
+        defaultLanguage: shipped.defaultLanguage,
+        sheet: shipped.sheet,
+        version: shipped.version,
+        cellTypes: shipped.cellTypes,
+        levels: shipped.levels,
+        definitions: shipped.definitions,
+        generalRules: [
+          for (final g in shipped.generalRules)
+            if (g.id != redoOfferLargestDelayRule) g,
+        ],
+      );
+      expect(readRedoOfferDelay(file), readRedoOfferDelay(shipped));
+      expect(readRedoOfferDelay(file), isA<RuleUsable<RedoDelay>>());
+      expect(
+        readRedoOfferLargestHours(file),
+        const RuleNotUsable<int>(Because(NotJudgedReason.generalRuleMissing)),
+      );
     });
   });
 }

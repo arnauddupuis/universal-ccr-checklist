@@ -31,7 +31,8 @@ import '../../navigation/app_navigation.dart';
 import '../../navigation/routes/settings_routes.dart';
 import '../../navigation/routes/units_routes.dart';
 import '../../rules/general_rules.dart' show RuleUsable;
-import '../../rules/redo_offer.dart' show RedoDelay, readRedoOfferDelay;
+import '../../rules/redo_offer.dart'
+    show RedoDelay, readRedoOfferDelay, readRedoOfferLargestHours;
 import '../../startup/application_data.dart';
 import '../../theme/field_sizes.dart';
 import '../../theme/warning_level_colours.dart';
@@ -78,6 +79,10 @@ Widget settingsRoute() => MultiProvider(
             final CellRulesData data => () => _defaultRedoDelay(data),
             _ => null,
           },
+          largestHours: switch (context.read<ApplicationData>()) {
+            final CellRulesData data => () => _largestRedoHours(data),
+            _ => null,
+          },
         );
         unawaited(model.load());
         return model;
@@ -93,6 +98,18 @@ Widget settingsRoute() => MultiProvider(
 Future<RedoDelay?> _defaultRedoDelay(CellRulesData data) async {
   final file = await (await data.currentCellTypes()).asTheyApplyNow();
   return switch (readRedoOfferDelay(file)) {
+    RuleUsable(:final value) => value,
+    _ => null,
+  };
+}
+
+/// The largest delay a diver may set for the offer to redo the positive
+/// check, in whole hours: the general rule GR14 of the cell types file as it
+/// applies now (the same file as [_defaultRedoDelay]), or null when it
+/// cannot be read: then no numbered delay is offered.
+Future<int?> _largestRedoHours(CellRulesData data) async {
+  final file = await (await data.currentCellTypes()).asTheyApplyNow();
+  return switch (readRedoOfferLargestHours(file)) {
     RuleUsable(:final value) => value,
     _ => null,
   };
@@ -977,10 +994,12 @@ class _TimerEndSectionState extends State<_TimerEndSection> {
 /// b) Yes (it's his/her responsibility)"): the heading, the paragraph, and
 /// one list: the default (the delay of the general rule GR3 as it applies
 /// now, named with its number when it can be read), each whole hour from
-/// `redoOfferSmallestHours` to `redoOfferLargestHours` (the smallest delay
-/// and the whole hours are a choice of the main session, the largest is
-/// his), and off. A run in progress uses the setting as it is when it is
-/// opened again.
+/// `redoOfferSmallestHours` to the largest delay, the general rule GR14 of
+/// the cell types file as it applies now (the smallest delay and the whole
+/// hours are a choice of the main session; the largest is on the sheet,
+/// from his answer; when GR14 cannot be read no whole hour is listed), and
+/// off. A run in progress uses the setting as it is when it is opened
+/// again.
 class _RedoOfferSection extends StatelessWidget {
   const _RedoOfferSection();
 
@@ -1002,7 +1021,7 @@ class _RedoOfferSection extends StatelessWidget {
     };
     final settings = <RedoOfferSetting>[
       const RedoOfferNotSet(),
-      ...RedoOfferAfterHours.all,
+      ...model.redoOfferHours,
       const RedoOfferOff(),
     ];
     return Column(
