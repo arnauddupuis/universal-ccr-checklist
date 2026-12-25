@@ -30,17 +30,23 @@
 //
 // TEST FIXTURES, INVENTED: the kept delay of 3 hours (which must differ
 // from the delay of GR3), the unit and its cells, the folders.
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:universal_ccr_checklist/core/errors/error_handlers.dart';
 import 'package:universal_ccr_checklist/data/db/local_database.dart' as db;
 import 'package:universal_ccr_checklist/data/format/format_model.dart'
     show CellKind;
 import 'package:universal_ccr_checklist/data/repositories/runs_repository.dart';
 import 'package:universal_ccr_checklist/data/settings/settings_repository.dart';
 import 'package:universal_ccr_checklist/data/settings/settings_store.dart';
+import 'package:universal_ccr_checklist/platform/notifications/fake_notifications.dart';
 import 'package:universal_ccr_checklist/rules/general_rules.dart';
 import 'package:universal_ccr_checklist/rules/redo_offer.dart';
+import 'package:universal_ccr_checklist/startup/application_data.dart';
+import 'package:universal_ccr_checklist/startup/log_directory.dart';
 import 'package:universal_ccr_checklist/startup/start_up.dart';
 
 import '../data/repositories/runs_repository_support.dart'
@@ -49,6 +55,7 @@ import '../data/seeding/support.dart' show GivenShippedFiles;
 import '../rules/support/shipped.dart';
 import '../support/app_fixtures.dart';
 import 'application_data_test.dart' show TemporaryDatabaseLocation;
+import 'start_up_data_test.dart' show settleOnData;
 
 /// R18, his words.
 const String _r18 =
@@ -61,6 +68,42 @@ Directory _folder() {
   final dir = Directory.systemTemp.createTempSync('redo_offer_wiring');
   addTearDown(() => dir.deleteSync(recursive: true));
   return dir;
+}
+
+/// Test fixture: a log directory given by the test.
+class _Logs implements LogDirectory {
+  _Logs(this.directory);
+
+  final Directory directory;
+
+  @override
+  Future<Directory> find() async => directory;
+}
+
+/// Runs [work] in the zone of the widgets, where the running application
+/// runs, and lets real time pass between the frames until it ends (a call
+/// that waits for the application would never end inside `runAsync`: the
+/// pattern of test/startup/timer_alerts_wiring_test.dart, `_settled`).
+Future<T> _settled<T>(WidgetTester tester, Future<T> Function() work) async {
+  var done = false;
+  late T value;
+  Object? failure;
+  unawaited(
+    work().then<void>(
+      (v) {
+        value = v;
+        done = true;
+      },
+      onError: (Object error) {
+        failure = error;
+        done = true;
+      },
+    ),
+  );
+  await settleOnData(tester, until: () => done);
+  expect(done, isTrue);
+  if (failure != null) throw failure!;
+  return value;
 }
 
 /// Builds the data as the start-up does, with [kept] as the kept delay in
@@ -79,6 +122,15 @@ Future<List<RuleRead<RedoDelay>>> _delaysOfARun(String kept) async {
     ),
   );
   addTearDown(data.close);
+  return _delaysOfARunOn(data);
+}
+
+/// Starts the Sidewinder list on an invented unit of [data] through its own
+/// runs repository, and returns the delays of the rows of the positive
+/// check of that run in progress, as the run screen gets them.
+Future<List<RuleRead<RedoDelay>>> _delaysOfARunOn(
+  DatabaseApplicationData data,
+) async {
   final opened = await data.open();
   final database = opened.database;
   final model = (await database.models()).singleWhere(
@@ -148,6 +200,59 @@ void main() {
     expect(delays, isNotEmpty);
     for (final delay in delays) {
       expect((delay as RuleUsable<RedoDelay>).value, shippedDelay);
+    }
+  });
+
+  testWidgets('$_r18: the application started by startApplication ITSELF, a '
+      'delay of $_keptHours h kept in the settings of the phone: the rows of '
+      'the positive check of a run in progress carry $_keptHours h (the '
+      'review of the R18 content round, N1: startApplication building its '
+      'data without the reader of the setting)', (tester) async {
+    expect(shippedDelay.length, isNot(const Duration(hours: _keptHours)));
+    expect(_keptHours, lessThanOrEqualTo(largest));
+    final root = _folder();
+    final store = storeWithDisclaimerSkipped();
+    await store.writeString(SettingKey.redoOfferDelay, '$_keptHours');
+    final started = startApplication(
+      logDirectory: _Logs(Directory('${root.path}/logs')),
+      settings: store,
+      databaseLocation: TemporaryDatabaseLocation(root),
+      shippedFiles: GivenShippedFiles(shippedFiles()),
+      notifications: FakeNotifications(permitted: true, exactPermitted: true),
+      console: (_) {},
+    );
+    try {
+      await started.ready;
+      await settleOnData(
+        tester,
+        until: () =>
+            started.reminders.lastReport != null &&
+            find.byType(CircularProgressIndicator).evaluate().isEmpty,
+      );
+      final delays = await _settled(
+        tester,
+        () => _delaysOfARunOn(started.data),
+      );
+      expect(delays, isNotEmpty);
+      for (final delay in delays) {
+        final value = (delay as RuleUsable<RedoDelay>).value;
+        expect(value.unit, RedoDelayUnit.hours);
+        expect(value.length, const Duration(hours: _keptHours));
+      }
+    } finally {
+      ErrorHandlers.installed?.restore();
+      await tester.pumpWidget(const SizedBox.shrink());
+      await settleOnData(tester);
+      var done = false;
+      unawaited(
+        Future.wait([
+          started.reminders.stop(),
+          started.timerAlerts.stop(),
+          started.touches.stop(),
+        ]).whenComplete(() => done = true),
+      );
+      await settleOnData(tester, until: () => done);
+      await tester.runAsync(started.data.close);
     }
   });
 }
