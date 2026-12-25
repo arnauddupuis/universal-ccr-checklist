@@ -40,7 +40,7 @@ const field45 = 'L92: "The time a test was really held is recorded."';
 // W23), written on line 92 of REQUIREMENTS.md by round A.
 const field63 =
     'L92: "When a timer is left running, the application is left for a long '
-    'time and \"keep going\" is chosen on the way back, the whole time since '
+    'time and "keep going" is chosen on the way back, the whole time since '
     'the start is the time held."';
 
 /// TEST FIXTURE, INVENTED: how long after the end the diver acts.
