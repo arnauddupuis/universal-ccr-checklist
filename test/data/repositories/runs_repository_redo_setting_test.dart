@@ -35,8 +35,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:universal_ccr_checklist/data/format/format_model.dart'
-    show CellTypesFile;
+import 'package:universal_ccr_checklist/core/log/app_log.dart';
 import 'package:universal_ccr_checklist/data/repositories/current_cell_types.dart';
 import 'package:universal_ccr_checklist/data/repositories/database_runs_repository.dart';
 import 'package:universal_ccr_checklist/data/repositories/runs_repository.dart';
@@ -48,6 +47,7 @@ import 'package:universal_ccr_checklist/rules/general_rules.dart';
 import 'package:universal_ccr_checklist/rules/redo_offer.dart';
 
 import '../../rules/support/shipped.dart';
+import '../../support/app_fixtures.dart' show RecordingLog;
 import 'runs_repository_support.dart';
 
 /// CHK-29, its sentence.
@@ -61,35 +61,41 @@ const String _r18 =
 
 /// TEST FIXTURE: the shipped files with the general rule GR14 taken out of
 /// the cell types file, as a version before GR14 was shipped had them.
-List<ShippedFile> _filesWithoutLargest() => [
+List<ShippedFile> _filesWithoutLargest() => _filesWithLargest((rules, i) {
+  rules.removeAt(i);
+});
+
+/// TEST FIXTURE: the shipped files with the general rule GR14 in minutes, a
+/// form that the reader does not take.
+List<ShippedFile> _filesWithLargestInMinutes() => _filesWithLargest((rules, i) {
+  final rule = rules[i]! as Map<String, Object?>;
+  (rule['value']! as Map<String, Object?>)['unit'] = 'min';
+});
+
+/// The shipped files with GR14 of the cell types file changed by [change]
+/// (given the list of the general rules and the index of GR14).
+List<ShippedFile> _filesWithLargest(
+  void Function(List<Object?> rules, int index) change,
+) => [
   for (final f in shippedFiles())
     if (f.name == 'cell-types.json')
-      ShippedFile(f.name, utf8.encode(_withoutLargest(utf8.decode(f.bytes))))
+      ShippedFile(f.name, utf8.encode(_changed(utf8.decode(f.bytes), change)))
     else
       f,
 ];
 
-String _withoutLargest(String text) {
+String _changed(
+  String text,
+  void Function(List<Object?> rules, int index) change,
+) {
   final json = jsonDecode(text) as Map<String, Object?>;
   final rules = json['generalRules']! as List<Object?>;
-  final before = rules.length;
-  rules.removeWhere(
+  final i = rules.indexWhere(
     (r) => (r! as Map<String, Object?>)['id'] == redoOfferLargestDelayRule,
   );
-  expect(rules, hasLength(before - 1), reason: 'the shipped file holds GR14');
+  expect(i, isNonNegative, reason: 'the shipped file holds GR14');
+  change(rules, i);
   return const JsonEncoder.withIndent('  ').convert(json);
-}
-
-/// TEST FIXTURE: the cell types as they apply now, as given.
-class _Now implements CurrentCellTypes {
-  _Now(this.file);
-
-  /// The file, or null for a file that cannot be built.
-  final CellTypesFile? file;
-
-  @override
-  Future<CellTypesFile> asTheyApplyNow() async =>
-      file ?? (throw StateError('fixture: cannot be built'));
 }
 
 void main() {
@@ -114,12 +120,12 @@ void main() {
     return setting;
   }
 
-  DatabaseRunsRepository repository({CurrentCellTypes? now}) =>
+  DatabaseRunsRepository repository({ShippedContent? content, AppLog? log}) =>
       DatabaseRunsRepository(
         database: fx.store,
-        content: fx.content,
+        content: content ?? fx.content,
         redoOfferSetting: reader,
-        cellTypesNow: now,
+        log: log,
       );
 
   Future<RunView> read() async {
@@ -237,25 +243,72 @@ void main() {
       expect(offerAt(view, length)!.delay.length, length);
     });
 
-    test('the cell types file as it applies now without GR14, or that cannot '
-        'be built: the reader is given no largest delay, and a delay set is '
-        'NOT applied: the rows carry the delay of GR3 of the run, as when '
-        'nothing is set; "off" is still applied', () async {
-      final nothingSet = (await read()).positiveChecks;
-      final old = decodeShippedFiles(_filesWithoutLargest());
-      for (final now in [_Now(old.cellTypes), _Now(null)]) {
-        setting = RedoOfferAfterHours.ofHours(
-          redoOfferSmallestHours,
-          largestHours: largest,
-        )!;
-        final view = (await repository(now: now).run(runId) as RunOpened).view;
-        expect(givenLargest, isNull);
-        expect(view.positiveChecks, nothingSet);
-        expect(offerAt(view, const Duration(hours: 2)), isNull);
-        setting = const RedoOfferOff();
-        final off = (await repository(now: now).run(runId) as RunOpened).view;
-        expect(off.positiveChecks, isEmpty);
-      }
+    test(
+      'the shipped content of the repository without GR14, or with a '
+      'GR14 of a form the reader does not take: the reader is given no '
+      'largest delay, and a delay set is NOT applied: the rows carry the '
+      'delay of GR3 of the run, as when nothing is set; "off" is still '
+      'applied; the log says so ONCE, with the reason of the reader',
+      () async {
+        final nothingSet = (await read()).positiveChecks;
+        for (final (files, reason) in [
+          (_filesWithoutLargest(), NotJudgedReason.generalRuleMissing),
+          (_filesWithLargestInMinutes(), NotJudgedReason.generalRuleForm),
+        ]) {
+          final content = decodeShippedFiles(files);
+          final log = RecordingLog();
+          final repo = repository(content: content, log: log);
+          setting = RedoOfferAfterHours.ofHours(
+            redoOfferSmallestHours,
+            largestHours: largest,
+          )!;
+          final view = (await repo.run(runId) as RunOpened).view;
+          expect(givenLargest, isNull);
+          expect(view.positiveChecks, nothingSet);
+          expect(offerAt(view, const Duration(hours: 2)), isNull);
+          setting = const RedoOfferOff();
+          final off = (await repo.run(runId) as RunOpened).view;
+          expect(off.positiveChecks, isEmpty);
+          // Read three times, written once.
+          await repo.run(runId);
+          expect(log.entries, hasLength(1), reason: '$reason');
+          expect(log.entries.single.level, LogLevel.warning);
+          expect(log.entries.single.fields.map((f) => (f.name, f.text)), [
+            ('reason', reason.name),
+          ]);
+        }
+      },
+    );
+
+    test(
+      'with the shipped content, nothing is logged on the largest delay',
+      () async {
+        final log = RecordingLog();
+        final repo = repository(log: log);
+        setting = RedoOfferAfterHours.ofHours(largest, largestHours: largest)!;
+        await repo.run(runId);
+        await repo.run(runId);
+        expect(givenLargest, largest);
+        expect(log.entries, isEmpty);
+      },
+    );
+
+    test('THE GUARD of the shipped read: the general rules of the cell types '
+        'file as it applies now (CurrentCellTypes.asTheyApplyNow) are the '
+        'shipped ones, GR14 included; the day '
+        'a general rule can be edited in the database, this fails and the '
+        'repository must read the file as it applies now', () async {
+      final now = DatabaseCurrentCellTypes(
+        database: fx.store,
+        content: fx.content,
+      );
+      final applied = await now.asTheyApplyNow();
+      expect(applied.generalRules, fx.content.cellTypes.generalRules);
+      expect(
+        readRedoOfferLargestHours(applied),
+        readRedoOfferLargestHours(fx.content.cellTypes),
+      );
+      expect(readRedoOfferLargestHours(applied), isA<RuleUsable<int>>());
     });
 
     test('a delay above the largest delay as it applies now is not applied, '

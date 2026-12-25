@@ -388,6 +388,15 @@ void main() {
       expect(log.entries.single.message, contains('largest delay'));
       expect(_logHolds(log, '6'), isFalse);
       expect(store.values, {SettingKey.redoOfferDelay: '6'});
+      // Once per repository: the runs read the setting at every read of a
+      // run in progress, and the log does not get the line each time.
+      for (var i = 0; i < 3; i++) {
+        expect(
+          await settings.redoOfferSetting(largestHours: null),
+          const RedoOfferNotSet(),
+        );
+      }
+      expect(log.entries, hasLength(1));
       log.entries.clear();
       expect(
         await settings.redoOfferSetting(largestHours: largest),

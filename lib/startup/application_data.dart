@@ -179,7 +179,7 @@ class DatabaseApplicationData
   /// offer to redo the positive check that the diver set, within the
   /// largest delay it is given (`SettingsRepository.redoOfferSetting`;
   /// decision D117 (b)); the runs repository gives it the general rule GR14
-  /// of the cell types file as it applies now. By default nothing is set,
+  /// of the shipped cell types file. By default nothing is set,
   /// and the run's own cell types file gives the delay.
   DatabaseApplicationData({
     required this.location,
@@ -300,7 +300,7 @@ class DatabaseApplicationData
           database: database,
           content: content,
           redoOfferSetting: redoOfferSetting,
-          cellTypesNow: currentCellTypes,
+          log: log,
         ),
       );
     } catch (error, stackTrace) {

@@ -122,8 +122,12 @@ class PhoneSettingsViewModel extends ChangeNotifier {
   /// Whether the last delay of the offer could not be kept.
   bool get redoOfferNotKept => _redoOfferNotKept;
 
-  /// Reads the kept values, the default delay and the state of the channel
-  /// once. A choice made before the read ends is not overwritten by it.
+  /// Reads the largest delay a diver may set first (the general rule GR14
+  /// as it applies now: [redoOfferHours] follows it, and the kept delay is
+  /// read within it, so that a kept number of hours reads as nothing set
+  /// when it cannot be read), then the kept values, the default delay and
+  /// the state of the channel, once. A choice made before the read ends is
+  /// not overwritten by it.
   ///
   /// The choice of the end of a timer shown is THE CHOICE IN FORCE (the
   /// review of round 1 of the answers of 2026-12-23, S1): the one the timer
