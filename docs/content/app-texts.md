@@ -844,7 +844,8 @@
 - Key: settingsMeasurementNote
 - Text: "In this version every pressure is typed and shown in bar, also in Imperial: the Imperial setting only changes depths to feet and weights to pounds (lb). PO2 is always in bar."
   - Origin: PROPOSED
-  - Origin: REQ "In the first version every pressure is typed and shown in bar, also in Imperial: the Imperial setting only changes depths to feet and weights to pounds (lb). PO2 is always in bar, even for people using imperial units."
+  - Origin: REQ "In the first version every pressure is typed and shown in bar, also in Imperial: the Imperial setting only changes depths to feet and weights to pounds (lb)."
+  - Origin: REQ "PO2 is always in bar, even for people using imperial units."
 - Shown: Settings: under the two choices of the section settingsMeasurementHeader, always, whatever the choice
 - Arnaud: ok (chat, 2026-12-25)
 
@@ -981,7 +982,7 @@
 ### Text TX123
 - Key: settingsTimerEndHeader
 - Text: "End of a timer"
-  - Origin: REQ "End of a timer:** the application shows it, vibrates and plays a sound; this behaviour can be modified in the settings."
+  - Origin: REQ "End of a timer:** the application shows it, vibrates and plays a sound. In the settings the diver can turn off either the sound or the vibration; both cannot be off at the same time (both can be on)."
 - Shown: Settings: the heading of the section on what the phone does at the end of a timer, after the section on the reminders; also what a screen reader reads as the label of the group of its three choices
 - Arnaud: ok (chat, 2026-12-25)
 
@@ -989,7 +990,7 @@
 - Key: settingsTimerEndText
 - Text: "What the application asks the phone to do at the end of a timer. The sound and the vibration cannot both be turned off."
   - Origin: PROPOSED
-  - Origin: REQ "End of a timer:** the application shows it, vibrates and plays a sound; this behaviour can be modified in the settings."
+  - Origin: REQ "End of a timer:** the application shows it, vibrates and plays a sound. In the settings the diver can turn off either the sound or the vibration; both cannot be off at the same time (both can be on)."
   - Origin: ANSWER GENERAL R17
 - Shown: Settings: the paragraph under the heading settingsTimerEndHeader, above its three choices, always shown
 - Arnaud: ok (chat, 2026-12-25)
@@ -998,7 +999,7 @@
 - Key: settingsTimerEndBoth
 - Text: "Sound and vibration"
   - Origin: PROPOSED
-  - Origin: REQ "End of a timer:** the application shows it, vibrates and plays a sound; this behaviour can be modified in the settings."
+  - Origin: REQ "End of a timer:** the application shows it, vibrates and plays a sound. In the settings the diver can turn off either the sound or the vibration; both cannot be off at the same time (both can be on)."
   - Origin: ANSWER GENERAL R17
 - Shown: Settings: the first of the three choices of the end of a timer, the one in force when the diver has chosen none
 - Arnaud: ok (chat, 2026-12-25)
@@ -1007,7 +1008,7 @@
 - Key: settingsTimerEndSoundOnly
 - Text: "Sound only"
   - Origin: PROPOSED
-  - Origin: REQ "End of a timer:** the application shows it, vibrates and plays a sound; this behaviour can be modified in the settings."
+  - Origin: REQ "End of a timer:** the application shows it, vibrates and plays a sound. In the settings the diver can turn off either the sound or the vibration; both cannot be off at the same time (both can be on)."
   - Origin: ANSWER GENERAL R17
 - Shown: Settings: the second of the three choices of the end of a timer
 - Arnaud: ok (chat, 2026-12-25)
@@ -1016,7 +1017,7 @@
 - Key: settingsTimerEndVibrationOnly
 - Text: "Vibration only"
   - Origin: PROPOSED
-  - Origin: REQ "End of a timer:** the application shows it, vibrates and plays a sound; this behaviour can be modified in the settings."
+  - Origin: REQ "End of a timer:** the application shows it, vibrates and plays a sound. In the settings the diver can turn off either the sound or the vibration; both cannot be off at the same time (both can be on)."
   - Origin: ANSWER GENERAL R17
 - Shown: Settings: the third of the three choices of the end of a timer
 - Arnaud: ok (chat, 2026-12-25)
@@ -4165,7 +4166,7 @@
 - Key: timerReached
 - Text: "Time reached: {time}."
   - Origin: PROPOSED
-  - Origin: REQ "**End of a timer:** the application shows it, vibrates and plays a sound; this behaviour can be modified in the settings."
+  - Origin: REQ "**End of a timer:** the application shows it, vibrates and plays a sound. In the settings the diver can turn off either the sound or the vibration; both cannot be off at the same time (both can be on)."
 - Shown: Timers: under the buttons, on the run screen while the checklist is in progress, once the timer reached its end; read by a screen reader as it appears
 - Placeholder {time}: the duration of the timer, as minutes and seconds, m:ss, or hours, minutes and seconds, h:mm:ss, from one hour
 - Arnaud: ok (chat, 2026-12-25)
@@ -5204,7 +5205,7 @@
 - Key: timerAlertChannelDescription
 - Text: "The alerts at the end of the timer of a checklist step."
   - Origin: PROPOSED
-  - Origin: REQ "the application shows it, vibrates and plays a sound; this behaviour can be modified in the settings."
+  - Origin: REQ "the application shows it, vibrates and plays a sound. In the settings the diver can turn off either the sound or the vibration; both cannot be off at the same time (both can be on)."
   - Origin: REQ "The phone also alerts when the application is in the background or the phone is locked."
 - Shown: Notifications of Android: the description of the channel of the alerts of the end of a timer, in the notification settings of Android for the application; the channel of the choice of the sound and the vibration, the default of the settings of the application; given when the channel is created, at the first alert on it, in the language the application shows then; a channel that already exists keeps the name and the description it was created with (the plugin of the notifications creates a channel only when it does not exist; seen on a device: a French phone kept the English words, docs/step-7/trip-release-package-17.md, a36), so a phone where an earlier version created it keeps the earlier words
 - Arnaud: ok (chat, 2026-12-25)
@@ -5213,7 +5214,7 @@
 - Key: timerAlertChannelSoundOnlyName
 - Text: "Timer alerts, sound only"
   - Origin: PROPOSED
-  - Origin: REQ "the application shows it, vibrates and plays a sound; this behaviour can be modified in the settings."
+  - Origin: REQ "the application shows it, vibrates and plays a sound. In the settings the diver can turn off either the sound or the vibration; both cannot be off at the same time (both can be on)."
   - Origin: ANSWER GENERAL R17
 - Shown: Notifications of Android: the name of the channel of the alerts of the end of a timer, in the notification settings of Android for the application, given in the language the application shows; the channel used when the settings of the application ask for the sound only
 - Arnaud: ok (chat, 2026-12-25)
@@ -5222,7 +5223,7 @@
 - Key: timerAlertChannelSoundOnlyDescription
 - Text: "The alerts at the end of the timer of a checklist step, when the settings of the application ask for the sound only."
   - Origin: PROPOSED
-  - Origin: REQ "the application shows it, vibrates and plays a sound; this behaviour can be modified in the settings."
+  - Origin: REQ "the application shows it, vibrates and plays a sound. In the settings the diver can turn off either the sound or the vibration; both cannot be off at the same time (both can be on)."
   - Origin: ANSWER GENERAL R17
 - Shown: Notifications of Android: the description of the channel of the alerts of the end of a timer, in the notification settings of Android for the application, given in the language the application shows; the channel used when the settings of the application ask for the sound only
 - Arnaud: ok (chat, 2026-12-25)
@@ -5231,7 +5232,7 @@
 - Key: timerAlertChannelVibrationOnlyName
 - Text: "Timer alerts, vibration only"
   - Origin: PROPOSED
-  - Origin: REQ "the application shows it, vibrates and plays a sound; this behaviour can be modified in the settings."
+  - Origin: REQ "the application shows it, vibrates and plays a sound. In the settings the diver can turn off either the sound or the vibration; both cannot be off at the same time (both can be on)."
   - Origin: ANSWER GENERAL R17
 - Shown: Notifications of Android: the name of the channel of the alerts of the end of a timer, in the notification settings of Android for the application, given in the language the application shows; the channel used when the settings of the application ask for the vibration only
 - Arnaud: ok (chat, 2026-12-25)
@@ -5240,7 +5241,7 @@
 - Key: timerAlertChannelVibrationOnlyDescription
 - Text: "The alerts at the end of the timer of a checklist step, when the settings of the application ask for the vibration only."
   - Origin: PROPOSED
-  - Origin: REQ "the application shows it, vibrates and plays a sound; this behaviour can be modified in the settings."
+  - Origin: REQ "the application shows it, vibrates and plays a sound. In the settings the diver can turn off either the sound or the vibration; both cannot be off at the same time (both can be on)."
   - Origin: ANSWER GENERAL R17
 - Shown: Notifications of Android: the description of the channel of the alerts of the end of a timer, in the notification settings of Android for the application, given in the language the application shows; the channel used when the settings of the application ask for the vibration only
 - Arnaud: ok (chat, 2026-12-25)
@@ -5249,7 +5250,7 @@
 - Key: timerEndTitle
 - Text: "End of a timer"
   - Origin: PROPOSED
-  - Origin: REQ "the application shows it, vibrates and plays a sound; this behaviour can be modified in the settings."
+  - Origin: REQ "the application shows it, vibrates and plays a sound. In the settings the diver can turn off either the sound or the vibration; both cannot be off at the same time (both can be on)."
   - Origin: REQ "The phone also alerts when the application is in the background or the phone is locked."
 - Shown: Notifications of Android: the title of the alert of the phone at the end of the timer of a numbered step of a checklist: set with the phone when the timer starts, by the part of the timed step and again by the Run screen when it opens or comes back to the front, and posted at the end of the timer, also when the application is in the background or the phone is locked, on the channel of the choice of the settings of the application; nothing is set when the phone does not permit the notifications or the alarms at an exact time; not written as a line of the Run screen
 - Arnaud: ok (chat, 2026-12-25)
@@ -5258,7 +5259,7 @@
 - Key: timerEndBody
 - Text: "Step {number}: {duration} reached."
   - Origin: PROPOSED
-  - Origin: REQ "the application shows it, vibrates and plays a sound; this behaviour can be modified in the settings."
+  - Origin: REQ "the application shows it, vibrates and plays a sound. In the settings the diver can turn off either the sound or the vibration; both cannot be off at the same time (both can be on)."
   - Origin: REQ "The phone also alerts when the application is in the background or the phone is locked."
 - Shown: Notifications of Android: the text of the alert of the phone at the end of the timer of a numbered step of a checklist: set with the phone when the timer starts, by the part of the timed step and again by the Run screen when it opens or comes back to the front, and posted at the end of the timer, also when the application is in the background or the phone is locked, on the channel of the choice of the settings of the application; nothing is set when the phone does not permit the notifications or the alarms at an exact time; not written as a line of the Run screen
 - Placeholder {number}: the number of the row of the timed step, as the checklist numbers its rows

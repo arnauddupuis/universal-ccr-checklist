@@ -271,6 +271,14 @@ void main() {
       expect(store.values, isEmpty);
     });
 
+    // INT-16. REQUIREMENTS.md, line 11: "When Android has stopped the
+    // application, or has closed only its screen, the application starts
+    // again from its first screen when the diver comes back: the disclaimer
+    // is then shown again if "Do not show anymore" was not ticked." This
+    // test proves the part of the application: a new start with the box
+    // unticked shows the disclaimer again. That Android starts the
+    // application again from its first screen in both cases was seen on a
+    // device (docs/step-7/m0-device-run.md, steps 7 and 9).
     testWidgets('"Accept" with the box unticked: the application opens, '
         'nothing is kept, and the disclaimer is shown again at the next '
         'start', (tester) async {
@@ -641,7 +649,9 @@ void main() {
       _expectDisclaimerShown();
     });
 
-    // Decision D10; Arnaud's answer to U9 of
+    // INT-15. REQUIREMENTS.md, line 11: "When the text of the disclaimer
+    // changes, it is shown again, also to a diver who ticked "Do not show
+    // anymore"." Decision D10; Arnaud's answer to U9 of
     // docs/step-7/questions-for-arnaud.md: "Yes, if the disclaimer changes it
     // should be shown again."
     testWidgets('a choice kept for another text shows the disclaimer '

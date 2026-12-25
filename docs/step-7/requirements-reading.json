@@ -118,6 +118,33 @@
    "note": "New on 2026-12-05 (W6, point 1, from U10)."
   },
   {
+   "id": "INT-14",
+   "text": "A build may go to the testers, or to Arnaud's own phone, with a disclaimer text that he has not validated yet.",
+   "quotes": [
+    "A build may go to the testers, or to my own phone, with a disclaimer text that I have not validated yet."
+   ],
+   "status": "new",
+   "note": "New on 2026-12-25 (his \"all yes\" of 2026-12-25 to W13 to W38 of docs/step-7/questions-for-arnaud.md, the sentences of docs/step-7/reviews/answers-2026-12-23/proposed-sentences.md, W13, from R1): written on line 11, right after INT-08 (\"I validate a proposal for its text.\")."
+  },
+  {
+   "id": "INT-15",
+   "text": "When the text of the disclaimer changes, it is shown again, also to a diver who ticked \"Do not show anymore\".",
+   "quotes": [
+    "When the text of the disclaimer changes, it is shown again, also to a diver who ticked \"Do not show anymore\"."
+   ],
+   "status": "new",
+   "note": "New on 2026-12-25 (his \"all yes\" of 2026-12-25 to W13 to W38 of docs/step-7/questions-for-arnaud.md, the sentences of docs/step-7/reviews/answers-2026-12-23/proposed-sentences.md, W14, from U9): written at the end of line 11."
+  },
+  {
+   "id": "INT-16",
+   "text": "When Android has stopped the application, or has closed only its screen, the application starts again from its first screen when the diver comes back: the disclaimer is then shown again if \"Do not show anymore\" was not ticked.",
+   "quotes": [
+    "When Android has stopped the application, or has closed only its screen, the application starts again from its first screen when the diver comes back: the disclaimer is then shown again if \"Do not show anymore\" was not ticked."
+   ],
+   "status": "new",
+   "note": "New on 2026-12-25 (his \"all yes\" of 2026-12-25 to W13 to W38 of docs/step-7/questions-for-arnaud.md, the sentences of docs/step-7/reviews/answers-2026-12-23/proposed-sentences.md, W15, from U13 and U14): written at the end of line 11, after INT-15."
+  },
+  {
    "id": "STEP-01",
    "text": "Step 1: analyse the checklists of `input_data/checklists_templates` (FX CCR, JJ, Optima CM, rEvo, Sidewinder, Symbios CM) to document what a CCR checklist is, the similitudes, the differences and the type of data expected for each field.",
    "quotes": [
@@ -470,12 +497,13 @@
   },
   {
    "id": "PLAT-29",
-   "text": "The copyright owner is Arnaud Dupuis.",
+   "text": "The copyright owner is Arnaud Dupuis. The copyright notice appears on the \"About\" screen and in a NOTICE file, with the year starting at 2026; every source file gets the Apache header.",
    "quotes": [
-    "The copyright owner is Arnaud Dupuis."
+    "The copyright owner is Arnaud Dupuis.",
+    "The copyright notice appears on the \"About\" screen and in a NOTICE file, with the year starting at 2026. Every source file gets the Apache header."
    ],
    "status": "new",
-   "note": "New: the copyright owner."
+   "note": "New: the copyright owner. Extended on 2026-12-25 (his \"all yes\" of 2026-12-25 to W13 to W38 of docs/step-7/questions-for-arnaud.md, the sentences of docs/step-7/reviews/answers-2026-12-23/proposed-sentences.md, W16, from U11): the sentence on the copyright notice and the Apache header is added after it on the same line; the tests of PLAT-29 already prove it (the About screen and NOTICE: test/ui/about/application_about_screen_test.dart; the header: tools/check.sh)."
   },
   {
    "id": "PLAT-30",
@@ -539,6 +567,24 @@
    ],
    "status": "new",
    "note": "New on 2026-12-05 (W6, point 5, from U1). It does not say which language is shown on a phone set to a language that the application does not have: that question of W6 is not answered."
+  },
+  {
+   "id": "PLAT-37",
+   "text": "With the Imperial setting, the reminder \"a bubble check before 3 m\" is shown in feet.",
+   "quotes": [
+    "With the Imperial setting, the reminder \"a bubble check before 3 m\" is shown in feet."
+   ],
+   "status": "new",
+   "note": "New on 2026-12-25 (his \"all yes\" of 2026-12-25 to W13 to W38 of docs/step-7/questions-for-arnaud.md, the sentences of docs/step-7/reviews/answers-2026-12-23/proposed-sentences.md, W17, from R3): written on line 37, right after PLAT-31."
+  },
+  {
+   "id": "PLAT-38",
+   "text": "The time of a checklist is written on 24 hours, with no seconds, in every language, English included: for example \"14:05\".",
+   "quotes": [
+    "The time of a checklist is written on 24 hours, with no seconds, in every language, English included: for example \"14:05\"."
+   ],
+   "status": "new",
+   "note": "New on 2026-12-25 (his \"all yes\" of 2026-12-25 to W13 to W38 of docs/step-7/questions-for-arnaud.md, the sentences of docs/step-7/reviews/answers-2026-12-23/proposed-sentences.md, W18, from U2): written at the end of line 39, after PLAT-14."
   },
   {
    "id": "TOOL-01",
@@ -1131,12 +1177,12 @@
   },
   {
    "id": "FIELD-43",
-   "text": "The behaviour at the end of a timer can be modified in the settings.",
+   "text": "In the settings the diver can turn off either the sound or the vibration at the end of a timer; both cannot be off at the same time (both can be on).",
    "quotes": [
-    "this behaviour can be modified in the settings."
+    "In the settings the diver can turn off either the sound or the vibration; both cannot be off at the same time (both can be on)."
    ],
    "status": "new",
-   "note": "New: a setting for the end of a timer."
+   "note": "New: a setting for the end of a timer. Changed on 2026-12-25 (his \"all yes\" of 2026-12-25 to W13 to W38 of docs/step-7/questions-for-arnaud.md, the sentences of docs/step-7/reviews/answers-2026-12-23/proposed-sentences.md, W22, from R17): \"this behaviour can be modified in the settings.\" became \"In the settings the diver can turn off either the sound or the vibration; both cannot be off at the same time (both can be on).\""
   },
   {
    "id": "FIELD-44",
@@ -1281,6 +1327,87 @@
    ],
    "status": "new",
    "note": "New on 2026-12-07 (his yes to W10 (b) of docs/step-7/questions-for-arnaud.md; docs/step-7/chat-2026-12-07-sidewinder.md)."
+  },
+  {
+   "id": "FIELD-60",
+   "text": "The label of a field is internal, for us to identify the field: the diver never sees it.",
+   "quotes": [
+    "The label is internal, for us to identify the field: the diver never sees it."
+   ],
+   "status": "new",
+   "note": "New on 2026-12-25 (his \"all yes\" of 2026-12-25 to W13 to W38 of docs/step-7/questions-for-arnaud.md, the sentences of docs/step-7/reviews/answers-2026-12-23/proposed-sentences.md, W19, from F6): written at the end of line 76, the line of the label (the entry gave no place)."
+  },
+  {
+   "id": "FIELD-61",
+   "text": "On the Sidewinder, while the millivolts in air are empty, the diver can tick the steps after them and fill the millivolts later.",
+   "quotes": [
+    "On the Sidewinder, while the millivolts in air are empty, the diver can tick the steps after them and fill the millivolts later."
+   ],
+   "status": "new",
+   "note": "New on 2026-12-25 (his \"all yes\" of 2026-12-25 to W13 to W38 of docs/step-7/questions-for-arnaud.md, the sentences of docs/step-7/reviews/answers-2026-12-23/proposed-sentences.md, W20, from R6): written at the end of line 84."
+  },
+  {
+   "id": "FIELD-62",
+   "text": "The marks of the paper forms (the `**` and square brackets of the rEvo form, the `***` of the O2ptima form, the bullets of the FX CCR) are not shown: the diver sees only the text without the marks.",
+   "quotes": [
+    "The marks of the paper forms (the `**` and square brackets of the rEvo form, the `***` of the O2ptima form, the bullets of the FX CCR) are not shown: the diver sees only the text without the marks."
+   ],
+   "status": "new",
+   "note": "New on 2026-12-25 (his \"all yes\" of 2026-12-25 to W13 to W38 of docs/step-7/questions-for-arnaud.md, the sentences of docs/step-7/reviews/answers-2026-12-23/proposed-sentences.md, W21, from F18): written at the end of line 90, the line that names these marks (the entry gave no place)."
+  },
+  {
+   "id": "FIELD-63",
+   "text": "When a timer is left running, the application is left for a long time and \"keep going\" is chosen on the way back, the whole time since the start is the time held.",
+   "quotes": [
+    "When a timer is left running, the application is left for a long time and \"keep going\" is chosen on the way back, the whole time since the start is the time held."
+   ],
+   "status": "new",
+   "note": "New on 2026-12-25 (his \"all yes\" of 2026-12-25 to W13 to W38 of docs/step-7/questions-for-arnaud.md, the sentences of docs/step-7/reviews/answers-2026-12-23/proposed-sentences.md, W23, from R15): written on line 92, right after FIELD-45."
+  },
+  {
+   "id": "FIELD-64",
+   "text": "On the FX CCR, the lettered sub-steps have no tick of their own: only the step has a tick, as on the form.",
+   "quotes": [
+    "On the FX CCR, the lettered sub-steps have no tick of their own: only the step has a tick, as on the form."
+   ],
+   "status": "new",
+   "note": "New on 2026-12-25 (his \"all yes\" of 2026-12-25 to W13 to W38 of docs/step-7/questions-for-arnaud.md, the sentences of docs/step-7/reviews/answers-2026-12-23/proposed-sentences.md, W24, from F1): written at the end of line 96, after FIELD-16."
+  },
+  {
+   "id": "FIELD-65",
+   "text": "Every pre-configured checklist gets \"Dive Location\" and \"Dive Buddy\", as optional fields, also when its form prints neither.",
+   "quotes": [
+    "Every pre-configured checklist gets both, as optional fields, also when its form prints neither."
+   ],
+   "status": "new",
+   "note": "New on 2026-12-25 (his \"all yes\" of 2026-12-25 to W13 to W38 of docs/step-7/questions-for-arnaud.md, the sentences of docs/step-7/reviews/answers-2026-12-23/proposed-sentences.md, W25, from F24): written at the end of line 101, after FIELD-22."
+  },
+  {
+   "id": "FIELD-66",
+   "text": "A step that prints a state to check and no number (\"the cylinder is full\", \"it maintains full pressure\", \"stable\") is only words to confirm with the tick, with no warning.",
+   "quotes": [
+    "A step that prints a state to check and no number (\"the cylinder is full\", \"it maintains full pressure\", \"stable\") is only words to confirm with the tick, with no warning."
+   ],
+   "status": "new",
+   "note": "New on 2026-12-25 (his \"all yes\" of 2026-12-25 to W13 to W38 of docs/step-7/questions-for-arnaud.md, the sentences of docs/step-7/reviews/answers-2026-12-23/proposed-sentences.md, W26, from F21): written at the end of line 98, the line of \"Every step is a tick\" (the entry gave no line)."
+  },
+  {
+   "id": "FIELD-67",
+   "text": "A number typed with something around it (a space, as in \" 10.2\", or a unit, as in \"52 mV\") is refused and a message is shown.",
+   "quotes": [
+    "A number typed with something around it (a space, as in \" 10.2\", or a unit, as in \"52 mV\") is refused and a message is shown."
+   ],
+   "status": "new",
+   "note": "New on 2026-12-25 (his \"all yes\" of 2026-12-25 to W13 to W38 of docs/step-7/questions-for-arnaud.md, the sentences of docs/step-7/reviews/answers-2026-12-23/proposed-sentences.md, W27, from U3): written at the end of line 78, the line of the answer and its type (the entry gave no line)."
+  },
+  {
+   "id": "FIELD-68",
+   "text": "The logos and the page numbers that the forms print are left out of the application, on every unit.",
+   "quotes": [
+    "The logos and the page numbers that the forms print are left out of the application, on every unit."
+   ],
+   "status": "new",
+   "note": "New on 2026-12-25 (his \"all yes\" of 2026-12-25 to W13 to W38 of docs/step-7/questions-for-arnaud.md, the sentences of docs/step-7/reviews/answers-2026-12-23/proposed-sentences.md, W38, from F23): written at the end of line 105, the line of the wording of the paper forms (the entry gave no line)."
   },
   {
    "id": "LIN-01",
@@ -1480,6 +1607,24 @@
    ],
    "status": "new",
    "note": "New on 2026-12-07 (his answer \"Rule a\" to F25 and his yes to W11 of docs/step-7/questions-for-arnaud.md; docs/step-7/chat-2026-12-07-sidewinder.md): how a printed limit is read, beside the edge of the tolerance of the FX CCR tables (LIN-21)."
+  },
+  {
+   "id": "LIN-23",
+   "text": "Printed words that tell the diver to fill a column that the application computes itself are changed so that they no longer ask the diver to compute.",
+   "quotes": [
+    "Printed words that tell the diver to fill a column that the application computes itself are changed so that they no longer ask the diver to compute."
+   ],
+   "status": "new",
+   "note": "New on 2026-12-25 (his \"all yes\" of 2026-12-25 to W13 to W38 of docs/step-7/questions-for-arnaud.md, the sentences of docs/step-7/reviews/answers-2026-12-23/proposed-sentences.md, W28, from F22): written at the end of line 116, the last of the two lines the entry names (the entry gave no place)."
+  },
+  {
+   "id": "LIN-24",
+   "text": "The other values that the application computes, for example the \"/ .21\" column of the worksheet, are shown the same way: 2 decimals, cut.",
+   "quotes": [
+    "The other values that the application computes, for example the \"/ .21\" column of the worksheet, are shown the same way: 2 decimals, cut."
+   ],
+   "status": "new",
+   "note": "New on 2026-12-25 (his \"all yes\" of 2026-12-25 to W13 to W38 of docs/step-7/questions-for-arnaud.md, the sentences of docs/step-7/reviews/answers-2026-12-23/proposed-sentences.md, W29, from F19): written at the end of line 121, after LIN-07."
   },
   {
    "id": "CELL-01",
@@ -1854,6 +1999,33 @@
    ],
    "status": "new",
    "note": "New on 2026-12-06 (his answers to J1, J2 and J4 of docs/step-7/questions-for-arnaud.md; docs/step-7/chat-2026-12-06-m3-rules.md)."
+  },
+  {
+   "id": "CELL-35",
+   "text": "A diver may not set the levels of one reading out of order, for example a warning below 8 mV while the critical level is below 9 mV.",
+   "quotes": [
+    "A diver may not set the levels of one reading out of order, for example a warning below 8 mV while the critical level is below 9 mV."
+   ],
+   "status": "new",
+   "note": "New on 2026-12-25 (his \"all yes\" of 2026-12-25 to W13 to W38 of docs/step-7/questions-for-arnaud.md, the sentences of docs/step-7/reviews/answers-2026-12-23/proposed-sentences.md, W31, from R11 (b)): written at the end of line 142, after the list of lines 139 to 142."
+  },
+  {
+   "id": "CELL-36",
+   "text": "The age limits are counted in whole months or whole years.",
+   "quotes": [
+    "The age limits are counted in whole months or whole years."
+   ],
+   "status": "new",
+   "note": "New on 2026-12-25 (his \"all yes\" of 2026-12-25 to W13 to W38 of docs/step-7/questions-for-arnaud.md, the sentences of docs/step-7/reviews/answers-2026-12-23/proposed-sentences.md, W32, from R11 (c)): written at the end of line 142, right after CELL-35."
+  },
+  {
+   "id": "CELL-37",
+   "text": "When none of the cells of a unit are entered, the application warns that cells of the unit are not entered: it is a critical warning (red).",
+   "quotes": [
+    "When none of the cells of a unit are entered, the application warns that cells of the unit are not entered: it is a critical warning (red)."
+   ],
+   "status": "new",
+   "note": "New on 2026-12-25 (his \"all yes\" of 2026-12-25 to W13 to W38 of docs/step-7/questions-for-arnaud.md, the sentences of docs/step-7/reviews/answers-2026-12-23/proposed-sentences.md, W33, from R10): written at the end of line 137, the line of the number of cells of a unit (the entry gave no line)."
   },
   {
    "id": "BAK-01",
@@ -2404,6 +2576,33 @@
    ],
    "status": "new",
    "note": "New on 2026-12-05 (W6, point 4, from Q11 and Q15 of the sheet of the application's texts)."
+  },
+  {
+   "id": "CHK-50",
+   "text": "The delay of the offer to redo the positive check is a setting: the diver can set it up to 24 hours, and can turn the offer off altogether (it is his or her responsibility).",
+   "quotes": [
+    "The delay is a setting: the diver can set it up to 24 hours, and can turn the offer off altogether (it is his or her responsibility)."
+   ],
+   "status": "new",
+   "note": "New on 2026-12-25 (his \"all yes\" of 2026-12-25 to W13 to W38 of docs/step-7/questions-for-arnaud.md, the sentences of docs/step-7/reviews/answers-2026-12-23/proposed-sentences.md, W34, from R18): written at the end of line 169."
+  },
+  {
+   "id": "CHK-51",
+   "text": "For a scanned paper list, the date that is compared with the day of the scan is the one written on the paper: it has priority.",
+   "quotes": [
+    "The date that is compared is the one written on the paper: it has priority."
+   ],
+   "status": "new",
+   "note": "New on 2026-12-25 (his \"all yes\" of 2026-12-25 to W13 to W38 of docs/step-7/questions-for-arnaud.md, the sentences of docs/step-7/reviews/answers-2026-12-23/proposed-sentences.md, W35, from the question after Q15 of the texts sheet): written on line 172, right after CHK-49."
+  },
+  {
+   "id": "CHK-52",
+   "text": "A checklist aborted before any reading is typed still records the warning for the age of a cell that the screen showed.",
+   "quotes": [
+    "A checklist aborted before any reading is typed still records the warning for the age of a cell that the screen showed."
+   ],
+   "status": "new",
+   "note": "New on 2026-12-25 (his \"all yes\" of 2026-12-25 to W13 to W38 of docs/step-7/questions-for-arnaud.md, the sentences of docs/step-7/reviews/answers-2026-12-23/proposed-sentences.md, W36, from R16): written at the end of line 173."
   },
   {
    "id": "IMP-01",
@@ -3138,6 +3337,15 @@
    "note": "New on 2026-12-23 (his yes to W12 of docs/step-7/questions-for-arnaud.md): right after PRE-44, on the same line."
   },
   {
+   "id": "PRE-47",
+   "text": "A version is a whole number (1, 2, 3…) that goes up by one each time a validated checklist changes, a corrected word included.",
+   "quotes": [
+    "A version is a whole number (1, 2, 3…) that goes up by one each time a validated checklist changes, a corrected word included."
+   ],
+   "status": "new",
+   "note": "New on 2026-12-25 (his \"all yes\" of 2026-12-25 to W13 to W38 of docs/step-7/questions-for-arnaud.md, the sentences of docs/step-7/reviews/answers-2026-12-23/proposed-sentences.md, W37, from F10): written at the end of line 223."
+  },
+  {
    "id": "STAT-01",
    "text": "O2 cells millivolt evolution over time, per cell.",
    "quotes": [
@@ -3365,5 +3573,5 @@
    "reason": "It only introduces the list of the project steps, as on 2026-12-02."
   }
  ],
- "requirements_sha256": "09d9645ef947ff41a776a01ea0a595d8e406da2922df2554c047c6b0b0e34547"
+ "requirements_sha256": "bcb25505e80fceca858175a72fcbddf1286326d697dad73d01f9e4aa0d6e5aa8"
 }

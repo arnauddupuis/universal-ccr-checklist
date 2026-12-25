@@ -31,8 +31,9 @@
 // cancel it nor move it to a channel other than the one in force.
 //
 // FIELD-43, REQUIREMENTS.md, line 92: "End of a timer: the application shows
-// it, vibrates and plays a sound; this behaviour can be modified in the
-// settings." Arnaud's answer to R17 (docs/step-7/questions-for-arnaud.md,
+// it, vibrates and plays a sound. In the settings the diver can turn off
+// either the sound or the vibration; both cannot be off at the same time
+// (both can be on)." Arnaud's answer to R17 (docs/step-7/questions-for-arnaud.md,
 // line 37): "either the sound or the vibrations, both cannot be OFF at the
 // same time (but they can be ON at the same time)."
 //
@@ -75,8 +76,9 @@ const String _field44 =
     'FIELD-44, REQUIREMENTS.md, line 92: "The phone also alerts when the '
     'application is in the background or the phone is locked."';
 const String _field43 =
-    'FIELD-43, REQUIREMENTS.md, line 92: "this behaviour can be modified in '
-    'the settings"';
+    'FIELD-43, REQUIREMENTS.md, line 92: "In the settings the diver can turn '
+    'off either the sound or the vibration; both cannot be off at the same '
+    'time (both can be on)"';
 
 /// TEST FIXTURE: the moment of the clock at the start of each test.
 DateTime _start() => DateTime.utc(2030, 5, 10, 8, 0, 0, 250);

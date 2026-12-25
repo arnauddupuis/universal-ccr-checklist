@@ -12,6 +12,10 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// CELL-37. REQUIREMENTS.md, line 137: "When none of the cells of a unit are
+// entered, the application warns that cells of the unit are not entered: it
+// is a critical warning (red)."
+//
 // The critical warning of a unit with none of its cells entered: Arnaud's
 // answer R10 (docs/step-7/questions-for-arnaud.md, line 330: "a) yes. b)
 // critical.", to the question of line 328; decision D117 (b), T2), on
