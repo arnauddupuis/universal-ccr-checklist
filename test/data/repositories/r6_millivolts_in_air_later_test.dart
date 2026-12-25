@@ -38,6 +38,14 @@ import 'package:universal_ccr_checklist/data/repositories/runs_repository.dart';
 
 import 'runs_repository_support.dart';
 
+// FIELD-61: the sentence of his "all yes" of 2026-12-25 to W20, from his
+// answer R6 (docs/step-7/reviews/answers-2026-12-23/proposed-sentences.md,
+// W20), written at the end of line 84 of REQUIREMENTS.md by round A. The
+// screen half: test/ui/run/millivolts_in_air_later_real_test.dart.
+const field61 =
+    'On the Sidewinder, while the millivolts in air are empty, the diver can '
+    'tick the steps after them and fill the millivolts later.';
+
 // FIELD-30
 const field30 =
     'a checklist cannot be completed while a mandatory value is missing.';
@@ -74,12 +82,14 @@ bool _inAir(RunValueTarget target) =>
     target.stepKey == r11 && target.valueKey == c1;
 
 void main() {
-  test('R6 (his "yes"), FIELD-30 L84 "$field30": on the real Sidewinder '
-      'list, while the millivolts in air (C1 at R11) are empty, every '
+  test('FIELD-61 L84 "$field61"; R6 (his "yes"), FIELD-30 L84 "$field30": '
+      'on the real Sidewinder list, while the millivolts in air (C1 at R11) '
+      'are empty, every '
       'mandatory step after R11 is ticked and kept; the checklist cannot be '
       'completed without the millivolts in air, at every position; they are '
       'filled later, and the checklist completes', () async {
     expectQuoted(field30);
+    expectQuoted(field61);
     final fx = await RunsFixture.open();
     // The weight of R24 is required, and takes a number only once the
     // setting is chosen.
