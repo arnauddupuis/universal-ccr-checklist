@@ -36,20 +36,31 @@ import 'complete_button.dart' show BeforeClosing, runningTimerRows;
 /// (TX7) open the SAME dialog (Arnaud's answer Q23; whether it is the same
 /// whole is Q26, open). [beforeClosing] is what the run screen does before
 /// an abort (the timers stopped and saved); null from the final
-/// confirmation, whose big button already called it.
+/// confirmation, whose big button already called it. [beforeAbort], when
+/// given with it, is called in its place (see [AbortDialog.beforeAbort]).
 Future<void> showAbortDialog(
   BuildContext context, {
   required int runId,
   required int unitId,
   BeforeClosing? beforeClosing,
+  BeforeAbort? beforeAbort,
 }) => showDialog<void>(
   context: context,
   // A touch outside aborts nothing and keeps what is typed (rule R4.5 of
   // docs/step-5/research/uiux.md).
   barrierDismissible: false,
-  builder: (_) =>
-      AbortDialog(runId: runId, unitId: unitId, beforeClosing: beforeClosing),
+  builder: (_) => AbortDialog(
+    runId: runId,
+    unitId: unitId,
+    beforeClosing: beforeClosing,
+    beforeAbort: beforeAbort,
+  ),
 );
+
+/// What the run screen does before an abort, as [BeforeClosing] does
+/// (`RunTimersJoin.beforeClosing`), completing with the steps whose running
+/// timer it stopped, their time held saved (follow-up FU11).
+typedef BeforeAbort = Future<Set<String>> Function();
 
 /// The second confirmation of an abort: its title (TX15), its line (TX16),
 /// the field of the reason (TX17, optional), then "Abort / Do not dive"
@@ -109,6 +120,7 @@ class AbortDialog extends StatefulWidget {
     required this.runId,
     required this.unitId,
     this.beforeClosing,
+    this.beforeAbort,
   });
 
   /// The run.
@@ -119,6 +131,27 @@ class AbortDialog extends StatefulWidget {
 
   /// What the run screen does before an abort, or null.
   final BeforeClosing? beforeClosing;
+
+  /// When given with [beforeClosing], what the dialog calls in its place:
+  /// the same stop of the timers, which also says which steps it stopped.
+  /// Those steps, and those of a [RunTimersNotSaved] that this dialog met
+  /// ([RunTimersNotSaved.savedStepKeys]), at any of its touches, are the
+  /// timers that THE ABORT stopped: the abort is asked with them
+  /// (`RunsRepository.abortWithStoppedTimers`), so that the record carries
+  /// their time held with no warning that the test was stopped before its
+  /// duration (follow-up FU11 of docs/step-7/questions-for-arnaud.md, line
+  /// 95, option b: "the time held is recorded, with no warning for a timer
+  /// that the abort stopped."; his answer, line 97: "b"). The dialog
+  /// remembers them across its own touches only: nothing is stored, so a
+  /// timer that this dialog stopped before an abort that failed, followed
+  /// by "Back to the checklist" and a later abort, is no longer known as
+  /// stopped by an abort, and its warning is recorded (REQUIREMENTS.md, line
+  /// 92: "A timed test stopped before its duration is recorded and is a
+  /// warning"). A timer that the diver stopped himself, or that the big
+  /// button stopped before the final confirmation (whose dialog has no
+  /// [beforeClosing]), is never among them and keeps its warning. Without
+  /// [beforeAbort], only the steps of a [RunTimersNotSaved] are known.
+  final BeforeAbort? beforeAbort;
 
   @override
   State<AbortDialog> createState() => _AbortDialogState();
@@ -176,6 +209,10 @@ class _AbortDialogState extends State<AbortDialog> {
   /// then never says "Nothing changed".
   bool _partlyStopped = false;
 
+  /// The steps whose running timer a touch of this dialog stopped, their
+  /// time held saved ([AbortDialog.beforeAbort]).
+  final Set<String> _stoppedByThisDialog = {};
+
   static const String _failure = 'A checklist could not be aborted';
 
   @override
@@ -204,8 +241,14 @@ class _AbortDialogState extends State<AbortDialog> {
       // review of the corrections of the texts wave, M1).
       final earlier = await _timers();
       try {
-        await before();
+        final stopping = widget.beforeAbort;
+        if (stopping != null) {
+          _stoppedByThisDialog.addAll(await stopping());
+        } else {
+          await before();
+        }
       } on RunTimersNotSaved catch (error) {
+        _stoppedByThisDialog.addAll(error.savedStepKeys);
         // The timers whose save succeeded are stopped: the alerts of those
         // stopped before their end go, those of the timers that reached their
         // end or still run stay (round K21; the corrections review of the
@@ -250,8 +293,15 @@ class _AbortDialogState extends State<AbortDialog> {
     }
     final typed = _reason.text;
     final reason = typed.trim().isEmpty ? null : typed;
+    final stopped = Set<String>.of(_stoppedByThisDialog);
     final outcome = await runWrite(
-      () async => (await _runs()).abort(widget.runId, reason: reason),
+      () async => stopped.isEmpty
+          ? (await _runs()).abort(widget.runId, reason: reason)
+          : (await _runs()).abortWithStoppedTimers(
+              widget.runId,
+              reason: reason,
+              stoppedByAbort: stopped,
+            ),
       log: _log,
       failure: _failure,
     );

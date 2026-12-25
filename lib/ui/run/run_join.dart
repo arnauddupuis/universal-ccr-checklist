@@ -198,7 +198,14 @@ final class RunTimersJoin {
   /// ([RunTimersNotSaved.stoppedSlots]; round K21b).
   /// Completes with the error of the
   /// read when the run cannot be read.
-  Future<void> beforeClosing() async {
+  ///
+  /// When every save ended as [Saved], completes with the steps whose
+  /// running timer it stopped, its time held saved (none when no timer ran,
+  /// or the run is not in progress or not read): what an abort passes on as
+  /// the timers that the ABORT stopped (follow-up FU11 of
+  /// docs/step-7/questions-for-arnaud.md, his answer "b"; the abort dialog,
+  /// `RunsRepository.abortWithStoppedTimers`). A completion does not use it.
+  Future<Set<String>> beforeClosing() async {
     await queue.drained;
     final read = await (await runs()).run(runId);
     final view = switch (read) {
@@ -207,7 +214,9 @@ final class RunTimersJoin {
       // the closing reads the run itself and says what it finds.
       RunUnreadable() || RunGone() => null,
     };
-    if (view == null || view.head.state != RunState.inProgress) return;
+    if (view == null || view.head.state != RunState.inProgress) {
+      return const {};
+    }
     final writes = stepTimersAtClosing(
       view.stepTimers,
       now(),
@@ -232,7 +241,7 @@ final class RunTimersJoin {
           if (_stoppedBeforeItsEnd(view, write))
             ?_rowOf(view, write.stepKey)?.number,
       });
-      return;
+      return {for (final write in writes) write.stepKey};
     }
     final saved = [
       for (final (i, outcome) in outcomes.indexed)

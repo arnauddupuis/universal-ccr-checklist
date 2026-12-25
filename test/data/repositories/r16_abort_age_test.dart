@@ -24,11 +24,18 @@
 // the content sheets), through the runs repository on a real database
 // file: what the run screen shows at row R10 (the age of each cell, judged
 // at the date of the run with the run's frozen cell types) is compared with
-// what the abort records and what the record shows. Not built, and held
-// here: an abort after a reading (follow-up FU7 of
-// docs/step-7/questions-for-arnaud.md, not answered), the warnings of a
-// missing installation or manufacture date (the same follow-up), and a
-// completion (it cannot be completed without the readings of its cells).
+// what the abort records and what the record shows.
+//
+// FU7 of docs/step-7/questions-for-arnaud.md (line 79): "For a checklist
+// aborted after some readings are typed: does its record also carry the age
+// warning of the cells that have no reading yet? Yes or no." His words of
+// 2026-12-25 (line 81): "yes" (decision D130 (e), round E). So an abort
+// AFTER some readings records the same age warning for each cell that NO
+// value of the run is about; a cell with a reading (one typed then cleared
+// included) is judged through its own values, as before, once. Not built,
+// and held here: the warnings of a missing installation or manufacture date
+// (follow-up FU17, not answered), and a completion (it cannot be completed
+// without the readings of its cells).
 //
 // No domain value is typed: every level and every date limit comes from the
 // shipped cell types file, through the rules. TEST FIXTURES, INVENTED (named
@@ -72,6 +79,10 @@ const chk33 = 'The diver can abort at any moment.';
 const chk37 =
     'An aborted checklist is kept in the history and is immutable like a '
     'completed one.';
+// CHK-52
+const chk52 =
+    'A checklist aborted before any reading is typed still records the '
+    'warning for the age of a cell that the screen showed.';
 // FIELD-30
 const field30 =
     'a checklist cannot be completed while a mandatory value is missing.';
@@ -385,6 +396,23 @@ Future<void> _abortAsBeforeR16(_Fx fx, int id) => fx.store.abortRun(
   warnings: (run) => warningsAtAbort(run),
 );
 
+/// Types [number] as the reading in air (row R11, column C1) of the cell at
+/// [position] of the run [id], as the screen does (TEST FIXTURE, INVENTED:
+/// the number is given by the caller).
+Future<void> _typeReading(_Fx fx, int id, int position, String number) async {
+  final sheet = sheetOf(await fx.view(id), r11, w1);
+  expect(
+    await fx.runs.saveNumber(
+      id,
+      typedSlot(sheet, c1, position).target!,
+      number: ExactDecimal.parse(number),
+      typedText: null,
+      typedIn: sheet.columns.singleWhere((c) => c.columnId == c1).spec.unit,
+    ),
+    const Saved(),
+  );
+}
+
 /// The identifier of the shipped cell type, with a kind, that is not the
 /// type of the cells of the fixture: what a correction of the type gives.
 Future<int> _otherKindedType(_Fx fx) async => (await fx.store.cellTypes())
@@ -418,14 +446,16 @@ Future<void> _deleteAndCorrect(
 }
 
 void main() {
-  test('R16 (his "Yes it should carry it"), CHK-33 "$chk33", CHK-37 '
+  test('CHK-52, REQUIREMENTS.md line 173: "$chk52" R16 (his "Yes it should '
+      'carry it"), CHK-33 "$chk33", CHK-37 '
       '"$chk37": a Sidewinder checklist ABORTED BEFORE ANY READING IS TYPED '
       'records, for each cell, the warning of its age that the run screen '
       'showed at row R10, at the same level, with the same cause and limit, '
       'pointing to R10 about that cell, once; the warnings of a missing date '
-      'that the screen showed beside it are not recorded (FU7); the record '
+      'that the screen showed beside it are not recorded (FU17); the record '
       'shows them at R10 and matches its fingerprint, also after the file is '
       'reopened', () async {
+    expectQuoted(chk52);
     expectQuoted(chk33);
     expectQuoted(chk37);
     final fx = await _open(_threeAges);
@@ -532,7 +562,7 @@ void main() {
 
   test(
     'R16, a cell with no installation date: the screen shows that the date '
-    'is missing, which is not the warning of the age (follow-up FU7 asks '
+    'is missing, which is not the warning of the age (follow-up FU17 asks '
     'it): nothing is recorded for it; the other cells record their age',
     () async {
       final fx = await _open(
@@ -558,49 +588,160 @@ void main() {
     },
   );
 
-  test('FU7 (not answered, nothing built): a checklist aborted AFTER a '
-      'reading of one cell records what it recorded before this round: the '
-      'cells with no reading get no warning of their age and no value at '
-      'R10', () async {
+  test('FU7 (docs/step-7/questions-for-arnaud.md, line 79: "For a checklist '
+      'aborted after some readings are typed: does its record also carry the '
+      'age warning of the cells that have no reading yet? Yes or no."; his '
+      'words, line 81: "yes"): a checklist aborted AFTER a reading of one '
+      'cell records, for each cell with NO reading, the warning of its age '
+      'that the run screen showed at R10, at the same level, with the same '
+      'cause and limit, about one value with no number at R10; the cell with '
+      'the reading gets no value at R10 and is judged through its reading '
+      'exactly as the abort judged it before this round, once; the warnings '
+      'of a missing date of the cells with no reading are not added (FU17); '
+      'nothing else changes; the record shows them at R10 and matches its '
+      'fingerprint, also after the file is reopened', () async {
     final fx = await _open(_threeAges);
     final id = await fx.start();
     // TEST FIXTURE, INVENTED: one reading in air, of the young cell 3.
-    var view = await fx.view(id);
-    final slot = typedSlot(sheetOf(view, r11, w1), c1, 3);
+    await _typeReading(fx, id, 3, '10.5');
+    final view = await fx.view(id);
+    final shown = _shownAtR10(view, id);
+    final expected = _ageOnly(shown);
+    // What the fixture is for: the screen still shows the age of cells 1
+    // and 2 at R10, and beside them the warning of a missing manufacture
+    // date, which is not the age.
     expect(
-      await fx.runs.saveNumber(
-        id,
-        slot.target!,
-        number: ExactDecimal.parse('10.5'),
-        typedText: null,
-        typedIn: sheetOf(
-          view,
-          r11,
-          w1,
-        ).columns.singleWhere((c) => c.columnId == c1).spec.unit,
-      ),
-      const Saved(),
+      [for (final l in expected) l.substring(0, 1)],
+      ['1', '2'],
+      reason: '$shown',
     );
-    view = await fx.view(id);
-    expect(_ageOnly(_shownAtR10(view, id)), isNotEmpty);
+    expect(
+      _causesShownAtR10(view),
+      contains(WarningCause.cellManufactureDateMissing.wire),
+    );
+
+    expect(await fx.runs.abort(id), const RunAborted(reasonKept: true));
+    expect(await fx.recordedAtR10(id), expected);
+    expect([
+      for (final l in await fx.recordedAtR10(id)) l.split(' ')[2],
+    ], everyElement(isIn(ageCauses)));
+    // One value with no number at R10 for each of cells 1 and 2, none for
+    // cell 3, which has its reading.
+    expect(await fx.cellValues(id), [
+      '$r11 $c1 3 10.5 null',
+      for (final p in [1, 2]) '$r10 $v5 $p null null',
+    ]);
+
+    // The same run aborted as before this round (no value at R10 after a
+    // reading): what is recorded about the reading of cell 3 is the same,
+    // and so is everything but R10.
+    final before = await _open(_threeAges);
+    final old = await before.start();
+    await _typeReading(before, old, 3, '10.5');
+    await _abortAsBeforeR16(before, old);
+    List<String> aboutTheReading(List<String> content) => [
+      for (final line in content)
+        if (line.startsWith('warning $r11 ')) line,
+    ];
+    List<String> butR10(List<String> content) => [
+      for (final line in content)
+        if (!line.contains(' $r10 ')) line,
+    ];
+    final now = await _closedContent(fx, id);
+    final then = await _closedContent(before, old);
+    expect(aboutTheReading(now), isNotEmpty, reason: '$now');
+    expect(aboutTheReading(now), aboutTheReading(then));
+    expect(butR10(now), butR10(then));
+
+    expect(await fx.store.verifyRunHash(id), isNull);
+    final record = await fx.record(id);
+    expect(record.hash, RunHashCheck.matches);
+    expect(record.view.head.state, RunState.aborted);
+    final atR10 = [
+      for (final slot in valueOf(record.view, r10, v5).slots)
+        for (final j in slot.judgements)
+          if (j
+              case RunWarningAt(:final warning) ||
+                  RunWarningAtLeast(:final warning))
+            _line(slot.position!.position, newWarningOf(id, warning)),
+    ];
+    expect(atR10, expected);
+
+    await fx.reopen();
+    expect(await fx.recordedAtR10(id), expected);
+    expect(await fx.store.verifyRunHash(id), isNull);
+    expect((await fx.record(id)).hash, RunHashCheck.matches);
+  });
+
+  test('FU7, a cell with a reading is judged once, through its reading: the '
+      'reading is of the OLD cell 1, whose age the screen warns of; the abort '
+      'stores no value at R10 about it, records about it exactly what the '
+      'abort recorded before this round, and records at R10 the age of cell '
+      '2 only, which has no reading', () async {
+    final fx = await _open(_threeAges);
+    final id = await fx.start();
+    // TEST FIXTURE, INVENTED: one reading in air, of the old cell 1.
+    await _typeReading(fx, id, 1, '10.5');
+    final expected = _ageOnly(_shownAtR10(await fx.view(id), id));
+    expect([for (final l in expected) l.substring(0, 1)], ['1', '2']);
     await fx.runs.abort(id);
-    expect(await fx.recordedAtR10(id), isEmpty);
-    final values = await fx.store.valuesOf(id);
-    expect(values.where((v) => v.stepKey == r10), isEmpty);
-    final aboutCells1And2 = {
-      for (final v in values)
-        if (v.subject case db.CellSubject(:final cellId)
-            when cellId != fx.cells[2])
-          v.id,
-    };
-    expect(aboutCells1And2, isEmpty);
+    expect(await fx.cellValues(id), [
+      '$r11 $c1 1 10.5 null',
+      '$r10 $v5 2 null null',
+    ]);
+    expect(await fx.recordedAtR10(id), [expected.last]);
+    // About cell 1: what the abort recorded before this round, once.
+    final before = await _open(_threeAges);
+    final old = await before.start();
+    await _typeReading(before, old, 1, '10.5');
+    await _abortAsBeforeR16(before, old);
+    List<String> butR10(List<String> content) => [
+      for (final line in content)
+        if (!line.contains(' $r10 ')) line,
+    ];
+    final now = butR10(await _closedContent(fx, id));
+    expect(now, butR10(await _closedContent(before, old)));
     expect(
-      [
-        for (final w in await fx.store.warningsOf(id))
-          if (w.answerValueId != null) w.answerValueId,
-      ].where(aboutCells1And2.contains),
-      isEmpty,
+      now.where((l) => l.contains(' ${WarningCause.cellAge.wire} ')),
+      hasLength(1),
+      reason: '$now',
     );
+    expect(await fx.store.verifyRunHash(id), isNull);
+  });
+
+  test('FU7, the guard of R16 holds after a reading too: a position that '
+      'holds two cells at the date of the run (written behind the layer, '
+      'which refuses it; the screen judges no age there) gets no value; the '
+      'cell with a reading gets none; the other cell records the age the '
+      'screen showed (TEST FIXTURE, INVENTED: the removal day of the second '
+      'cell)', () async {
+    final fx = await _open(
+      (p, _) => p == 3 ? installedDay : CalendarDate(2000, 1, 15),
+    );
+    final id = await fx.start();
+    final type = (await fx.store.cell(fx.cells.first))!.cellTypeId;
+    final tool = raw.sqlite3.open(databaseFile(fx.dir).path);
+    addTearDown(tool.close);
+    tool.execute(
+      'INSERT INTO cells (unit_id, cell_type_id, position, removal_date) '
+      'VALUES (?, ?, 1, ?)',
+      [fx.unitId, type, '2027-01-15'],
+    );
+    // TEST FIXTURE, INVENTED: one reading in air, of the young cell 3.
+    await _typeReading(fx, id, 3, '10.5');
+    final view = await fx.view(id);
+    expect(
+      valueOf(view, r10, v5).slots.first.position,
+      isA<RunCellsAtPosition>(),
+    );
+    final expected = _ageOnly(_shownAtR10(view, id));
+    expect([for (final l in expected) l.substring(0, 1)], ['2']);
+    await fx.runs.abort(id);
+    expect(await fx.cellValues(id), [
+      '$r11 $c1 3 10.5 null',
+      '$r10 $v5 2 null null',
+    ]);
+    expect(await fx.recordedAtR10(id), expected);
   });
 
   test(
@@ -785,10 +926,11 @@ void main() {
     expect(await fx.store.verifyRunHash(id), isNull);
   });
 
-  test('cellAgesAtAbort gives nothing when a value is about a cell, when the '
-      'run cannot be read from its own row, or when a position holds no '
-      'cell or a cell whose type has no kind; otherwise one value at R10 per '
-      'position whose cell the screen warned of', () async {
+  test('cellAgesAtAbort gives nothing about a cell that a value of the run '
+      'is about (FU7: such a cell has a reading), nothing when the run cannot '
+      'be read from its own row, or when a position holds no cell or a cell '
+      'whose type has no kind; otherwise one value at R10 per position whose '
+      'cell the screen warned of', () async {
     final fx = await _open(_threeAges);
     final id = await fx.start();
     final snapshot = (await fx.store.runSnapshot(id))!;
@@ -833,17 +975,29 @@ void main() {
       cells: snapshot.atClosing.cells,
     );
     expect(cellAgesAtAbort(broken, snapshot.cellsAtRunDate, types), isEmpty);
-    // A value about a cell: nothing.
+    // A value about cell 1 (FU7): cell 2 only. INVENTED: the reading.
     await fx.store.saveValue(
       id,
       r11,
       c1,
-      subject: db.CellSubject(fx.cells.last),
+      subject: db.CellSubject(fx.cells.first),
       number: ExactDecimal.parse('10.5'),
     );
     final after = (await fx.store.runSnapshot(id))!;
+    expect(cellAgesAtAbort(after.atClosing, after.cellsAtRunDate, types), [
+      (stepKey: r10, valueKey: v5, cellId: fx.cells[1]),
+    ]);
+    // And a value about cell 2, with no number: nothing.
+    await fx.store.saveValue(
+      id,
+      r11,
+      c1,
+      subject: db.CellSubject(fx.cells[1]),
+      number: null,
+    );
+    final both = (await fx.store.runSnapshot(id))!;
     expect(
-      cellAgesAtAbort(after.atClosing, after.cellsAtRunDate, types),
+      cellAgesAtAbort(both.atClosing, both.cellsAtRunDate, types),
       isEmpty,
     );
   });
@@ -1151,13 +1305,13 @@ void main() {
 
   test('R16 and FU7: "before any reading" means NO VALUE OF THE RUN ABOUT A '
       'CELL, whether it holds a number or not. A reading typed and then '
-      'cleared leaves its row, empty, about its cell: the abort is then an '
-      'abort after a reading (follow-up FU7 of '
-      'docs/step-7/questions-for-arnaud.md, "An abort after some readings", '
-      'asked of him, not answered): as before this round, no value at R10 '
-      'and no warning of the age of the other cells, and about the cell of '
-      'the cleared row what the rules give for it (here the warning of its '
-      'missing manufacture date)', () async {
+      'cleared leaves its row, empty, about its cell: that cell has a '
+      'reading, and the abort is an abort after a reading (follow-up FU7 of '
+      'docs/step-7/questions-for-arnaud.md, his words "yes"): the cell of '
+      'the cleared row gets no value at R10 and, about its row, what the '
+      'rules give for it (here the warning of its missing manufacture '
+      'date), as before; the other cells, with no reading, record the age '
+      'the screen showed at R10', () async {
     final fx = await _open(_threeAges);
     final id = await fx.start();
     // TEST FIXTURE, INVENTED: a reading in air of the young cell 3, typed
@@ -1193,16 +1347,27 @@ void main() {
       [for (final l in _ageOnly(_shownAtR10(view, id))) l.substring(0, 1)],
       ['1', '2'],
     );
+    final expected = _ageOnly(_shownAtR10(view, id));
     await fx.runs.abort(id);
-    expect(await fx.cellValues(id), ['$r11 $c1 3 null null']);
-    expect(await fx.recordedAtR10(id), isEmpty);
-    final cleared = (await fx.store.valuesOf(id)).single;
+    expect(await fx.cellValues(id), [
+      '$r11 $c1 3 null null',
+      for (final p in [1, 2]) '$r10 $v5 $p null null',
+    ]);
+    expect(await fx.recordedAtR10(id), expected);
+    final values = await fx.store.valuesOf(id);
+    final cleared = values.singleWhere((v) => v.stepKey == r11);
+    final atR10 = {
+      for (final v in values)
+        if (v.stepKey == r10) v.id,
+    };
     expect(
       [
         for (final w in await fx.store.warningsOf(id))
-          if (w.answerValueId != null) '${w.answerValueId} ${w.cause}',
+          if (w.answerValueId != null && !atR10.contains(w.answerValueId))
+            '${w.answerValueId} ${w.cause}',
       ],
       ['${cleared.id} ${WarningCause.cellManufactureDateMissing.wire}'],
     );
+    expect(await fx.store.verifyRunHash(id), isNull);
   });
 }

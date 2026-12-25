@@ -294,6 +294,22 @@ abstract interface class RunsRepository {
   /// Refused only when the run is closed or gone meanwhile.
   Future<AbortOutcome> abort(int runId, {String? reason});
 
+  /// As [abort], for an abort that stopped the running timers of the steps
+  /// [stoppedByAbort] itself (the screen saved their time held just before
+  /// it, `beforeClosing`): their time held is recorded with no warning that
+  /// the test was stopped before its duration (follow-up FU11 of
+  /// docs/step-7/questions-for-arnaud.md, his answer "b": "the time held is
+  /// recorded, with no warning for a timer that the abort stopped"). The
+  /// timers that the diver stopped himself are not given and keep their
+  /// warning. Nothing about the steps is stored: an abort that fails
+  /// carries nothing to a later one. It goes through [abort], with the same
+  /// outcomes.
+  Future<AbortOutcome> abortWithStoppedTimers(
+    int runId, {
+    String? reason,
+    required Set<String> stoppedByAbort,
+  });
+
   /// Cancels the run in progress: it is deleted with everything in it, and
   /// not recorded (REQUIREMENTS.md: "a cancelled checklist is not recorded,
   /// and so it is not in the statistics"). Refused for a closed run.

@@ -818,7 +818,13 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
         // of the trip build, the screen cases of the shipped Sidewinder).
         actions: [
           if (inProgress)
-            RunClosingMenu(runId: widget.runId, beforeClosing: _beforeClosing),
+            RunClosingMenu(
+              runId: widget.runId,
+              beforeClosing: _beforeClosing,
+              // The same stop, saying which timers the abort stopped
+              // (follow-up FU11: no warning for those in its record).
+              beforeAbort: _join.beforeClosing,
+            ),
         ],
       ),
       // The application is drawn edge to edge (Android 16): the list ends

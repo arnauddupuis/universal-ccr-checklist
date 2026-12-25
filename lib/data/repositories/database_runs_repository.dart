@@ -43,6 +43,8 @@
 /// and [_poundInKilograms]), which no file of the application gives.
 library;
 
+import 'dart:async' show Zone, runZoned;
+
 import '../../core/log/app_log.dart';
 import '../../rules/calendar.dart' show CalendarCount, addCount;
 import '../../rules/cell_age.dart' show ageLimitDates, judgeCellAge;
@@ -617,13 +619,14 @@ class DatabaseRunsRepository implements RunsRepository {
   @override
   Future<AbortOutcome> abort(int runId, {String? reason}) async {
     final given = reason == null || reason.isEmpty ? null : reason;
+    final stopped = _stoppedByAbortOf(runId);
     try {
-      await _closer.abort(runId, reason: given);
+      await _closer.abort(runId, reason: given, stoppedByAbort: stopped);
       return const RunAborted(reasonKept: true);
     } on AbortReasonRefusedException {
       // Never refused for its reason: aborted without it, and said so.
       try {
-        await _closer.abort(runId);
+        await _closer.abort(runId, stoppedByAbort: stopped);
       } catch (_) {
         final closed = await _closedOr<AbortOutcome>(runId);
         if (closed != null) return closed;
@@ -636,6 +639,35 @@ class DatabaseRunsRepository implements RunsRepository {
       rethrow;
     }
   }
+
+  /// Runs [abort] with [stoppedByAbort] given to the closing as the steps
+  /// whose timer the abort stopped (follow-up FU11). They travel in a value
+  /// of the zone of this one call, keyed by the run, and are read by
+  /// [abort] when it starts: [abort] keeps its signature, so that whatever
+  /// stands in its place (a subclass that counts or fails the aborts) is
+  /// still called, and nothing is kept once the call has ended.
+  @override
+  Future<AbortOutcome> abortWithStoppedTimers(
+    int runId, {
+    String? reason,
+    required Set<String> stoppedByAbort,
+  }) => runZoned(
+    () => abort(runId, reason: reason),
+    zoneValues: {
+      _stoppedByAbortKey: (runId, Set<String>.unmodifiable(stoppedByAbort)),
+    },
+  );
+
+  /// The key of the zone value of [abortWithStoppedTimers].
+  static final Object _stoppedByAbortKey = Object();
+
+  /// The steps that [abortWithStoppedTimers] gave for the run [runId] in
+  /// the zone of this call; none outside it, or for another run.
+  static Set<String> _stoppedByAbortOf(int runId) =>
+      switch (Zone.current[_stoppedByAbortKey]) {
+        (final int run, final Set<String> steps) when run == runId => steps,
+        _ => const {},
+      };
 
   @override
   Future<CancelOutcome> cancel(int runId) async {

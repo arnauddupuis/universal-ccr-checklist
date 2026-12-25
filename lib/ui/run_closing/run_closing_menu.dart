@@ -47,6 +47,7 @@ class RunClosingMenu extends StatefulWidget {
     super.key,
     required this.runId,
     required this.beforeClosing,
+    this.beforeAbort,
   });
 
   /// The run.
@@ -54,6 +55,10 @@ class RunClosingMenu extends StatefulWidget {
 
   /// What the run screen does before an abort.
   final BeforeClosing beforeClosing;
+
+  /// The same, saying which steps' timers it stopped, called in place of
+  /// [beforeClosing] when given (`AbortDialog.beforeAbort`; follow-up FU11).
+  final BeforeAbort? beforeAbort;
 
   @override
   State<RunClosingMenu> createState() => _RunClosingMenuState();
@@ -122,6 +127,7 @@ class _RunClosingMenuState extends State<RunClosingMenu> {
           runId: widget.runId,
           unitId: unitId,
           beforeClosing: widget.beforeClosing,
+          beforeAbort: widget.beforeAbort,
         );
       case RunClosingChoice.cancel:
         await showCancelDialog(context, runId: widget.runId, unitId: unitId);
