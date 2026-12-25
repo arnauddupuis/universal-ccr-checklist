@@ -150,6 +150,38 @@ enum RunOrigin {
 
   /// The text stored in the database. Never change it.
   final String storageName;
+
+  /// THE ONE FUNCTION that decides how a run in progress of this origin is
+  /// entered once its date is changed from [before] to [after]:
+  /// [LocalDatabase.saveRunDateTime] writes what it gives, in the
+  /// transaction that writes the date.
+  ///
+  /// REQUIREMENTS.md, line 172: "They are not shown when a scanned sheet or
+  /// a past checklist typed by hand is validated: it is a past sheet."
+  /// Follow-up FU8 of docs/step-7/questions-for-arnaud.md (line 83) asked
+  /// when a checklist is "a past checklist typed by hand": "a) as soon as
+  /// you change its date to an earlier day; b) something else, in your
+  /// words."; his words, line 85: "a". So a run made in the application
+  /// whose date moves to an earlier calendar day than the day it had before
+  /// that change becomes [RunOrigin.typed]. An earlier time of the same day
+  /// is not an earlier day, and neither is a later day: the origin stays.
+  ///
+  /// NOT SETTLED BY HIS WORDS: a run that is already [RunOrigin.typed]
+  /// STAYS typed whatever its date becomes afterwards (changed back to the
+  /// day it was started, or to a later day), as his "as soon as" reads;
+  /// follow-up FU18 (a) of docs/step-7/questions-for-arnaud.md asks him
+  /// ("You change the date of a checklist to an earlier day, then back to
+  /// the day you started it: is it still "a past checklist typed by
+  /// hand"?"). Only this function changes if he answers otherwise. A
+  /// [RunOrigin.scanned] run is never made by a change of date (the import
+  /// of a scanned sheet is not built): it stays as it is.
+  RunOrigin afterDateChange({
+    required CalendarDate before,
+    required CalendarDate after,
+  }) => switch (this) {
+    RunOrigin.app when after.isBefore(before) => RunOrigin.typed,
+    _ => this,
+  };
 }
 
 /// The four states of a step (plan, "Data model": Answer).
@@ -2422,8 +2454,11 @@ abstract interface class LocalDatabase {
   /// when there is no such run.
   Future<void> saveRunText(int runId, RunTextField field, String? text);
 
-  /// Saves the date and the time of a run in progress. Throws as
-  /// [saveRunText].
+  /// Saves the date and the time of a run in progress and, in the same
+  /// transaction, its origin as [RunOrigin.afterDateChange] gives it from the
+  /// date it had and [date]: a run whose date moves to an earlier day is
+  /// "a past checklist typed by hand" (REQUIREMENTS.md, line 172; his
+  /// answer to FU8). Throws as [saveRunText].
   Future<void> saveRunDateTime(int runId, CalendarDate date, ClockTime? time);
 
   /// Saves the state of one step: one transaction. Throws as [saveRunText].

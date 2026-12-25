@@ -934,19 +934,40 @@ class DriftLocalDatabase implements LocalDatabase {
       });
 
   @override
-  Future<void> saveRunDateTime(int runId, CalendarDate date, ClockTime? time) =>
-      _writeOfRun(
+  Future<void> saveRunDateTime(
+    int runId,
+    CalendarDate date,
+    ClockTime? time,
+  ) => _writeOfRun(
+    runId,
+    // A field of the run, and what a list of the runs shows and orders.
+    areas: const {DataArea.runs, DataArea.runContent},
+    () async {
+      // The date it had and its origin, read in the transaction that
+      // writes the new ones (REQUIREMENTS.md, line 172; his answer to
+      // FU8: RunOrigin.afterDateChange). No column of a frozen copy is read.
+      final runs = _db.runs;
+      final row =
+          await (_db.selectOnly(runs)
+                ..addColumns([runs.runDate, runs.origin])
+                ..where(runs.id.equals(runId)))
+              .getSingleOrNull();
+      if (row == null) throw StateError('no run $runId');
+      final origin = _enum(
+        RunOrigin.values,
+        (v) => v.storageName,
+        row.read(runs.origin)!,
+      ).afterDateChange(before: _date(row.read(runs.runDate)!), after: date);
+      await _updateRun(
         runId,
-        // A field of the run, and what a list of the runs shows and orders.
-        areas: const {DataArea.runs, DataArea.runContent},
-        () => _updateRun(
-          runId,
-          RunsCompanion(
-            runDate: Value(date.format()),
-            runTime: Value(time?.format()),
-          ),
+        RunsCompanion(
+          runDate: Value(date.format()),
+          runTime: Value(time?.format()),
+          origin: Value(origin.storageName),
         ),
       );
+    },
+  );
 
   /// Writes [change] on the run [runId] and marks it as changed now.
   Future<void> _updateRun(int runId, RunsCompanion change) async {

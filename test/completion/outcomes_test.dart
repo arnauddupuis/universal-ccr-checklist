@@ -88,6 +88,14 @@ const String chk11 =
     'When the checklist is validated, we show these 2 lines, for every CCR: '
     '"Always perform a bubble check." and "Always know your PO2!".';
 
+/// CHK-47, REQUIREMENTS.md line 172. When a checklist is "a past
+/// checklist typed by hand": follow-up FU8 of
+/// docs/step-7/questions-for-arnaud.md (line 83), "a) as soon as you change
+/// its date to an earlier day"; his words, line 85: "a".
+const String chk47 =
+    'They are not shown when a scanned sheet or a past checklist typed by '
+    'hand is validated: it is a past sheet.';
+
 /// CHK-12, REQUIREMENTS.md line 173.
 const String chk12 =
     'A checklist can also end with an "Aborted / Do not dive" outcome.';
@@ -571,6 +579,7 @@ void main() {
     for (final sentence in [
       chk10,
       chk11,
+      chk47,
       chk12,
       chk33,
       chk34,
@@ -689,6 +698,90 @@ void main() {
       [for (final r in recorded) _recordedPair(r)]..sort(),
       [for (final w in _warningsShown(before)) _pairOf(w)]..sort(),
     );
+  });
+
+  testWidgets('CHK-47, line 172: "$chk47" A run whose date the diver '
+      'changed to an earlier day (his "a" to FU8), filled and completed '
+      'through the screens on the real repository: the screen after the '
+      'completion shows neither of the two closing lines, and "Done"; the '
+      'run is recorded typed by hand, its fingerprint matches', (tester) async {
+    // INVENTED: the day before the day of the run, after the cells were
+    // installed.
+    final earlier = CalendarDate(runDay.year, runDay.month, runDay.day - 1);
+    expect(earlier.isAfter(installedDay), isTrue);
+    final (fx, runs, id, _) = await _run(
+      tester,
+      answer: (fx, id) async {
+        expect(await fx.runs.saveDateTime(id, earlier, runTime), const Saved());
+        await _fill(fx, id);
+      },
+    );
+    expect(
+      (await _view(tester, fx, id)).head.howEntered,
+      HowEntered.typedByHand,
+    );
+    await _touch(
+      tester,
+      find.byKey(const Key('closingComplete')),
+      until: () => find.byKey(_big).evaluate().isNotEmpty,
+    );
+    await _touch(
+      tester,
+      find.byKey(_big),
+      until: () => find.byKey(const Key('closingDone')).evaluate().isNotEmpty,
+    );
+    expect(runs.completions, 1);
+    expect(find.byType(RunCompletedScreen), findsOneWidget);
+    expect(find.byKey(const Key('closingDone')), findsOneWidget);
+    expect(find.text(en.closingBubbleCheck), findsNothing);
+    expect(find.text(en.closingKnowYourPo2), findsNothing);
+    final record = switch (await _ask(tester, () => fx.runs.record(id))) {
+      RecordOpened(:final record) => record,
+      final other => fail('$other'),
+    };
+    expect(record.view.head.state, RunState.completed);
+    expect(record.view.head.howEntered, HowEntered.typedByHand);
+    expect(record.hash, RunHashCheck.matches);
+    final row = await _ask(tester, () => fx.store.run(id));
+    expect(row!.origin, db.RunOrigin.typed);
+  });
+
+  testWidgets('CHK-11, line 172: "$chk11" and CHK-47 (its other side, FU8): '
+      'a run whose date is never moved to an earlier day is not a past '
+      'checklist typed by hand, also when it was started one evening and is '
+      'completed the next morning: dated the day of the run at 21:00 '
+      '(INVENTED), completed with the clock of the phone at 10:00 the next '
+      'day, it shows the two lines and is recorded as made in the '
+      'application', (tester) async {
+    final (fx, runs, id, _) = await _run(
+      tester,
+      answer: (fx, id) async {
+        // INVENTED: the evening of the day of the run.
+        expect(
+          await fx.runs.saveDateTime(id, runDay, ClockTime(21, 0)),
+          const Saved(),
+        );
+        await _fill(fx, id);
+      },
+    );
+    await _touch(
+      tester,
+      find.byKey(const Key('closingComplete')),
+      until: () => find.byKey(_big).evaluate().isNotEmpty,
+    );
+    await _touch(
+      tester,
+      find.byKey(_big),
+      until: () => find.text(en.closingBubbleCheck).evaluate().isNotEmpty,
+    );
+    expect(runs.completions, 1);
+    expect(find.text(en.closingBubbleCheck), findsOneWidget);
+    expect(find.text(en.closingKnowYourPo2), findsOneWidget);
+    final row = await _ask(tester, () => fx.store.run(id));
+    expect(row!.status, db.RunStatus.completed);
+    expect(row.origin, db.RunOrigin.app);
+    expect(row.date, runDay);
+    expect(row.time, ClockTime(21, 0));
   });
 
   testWidgets('CHK-13, line 174: "$chk13" and FIELD-07, line 89: '

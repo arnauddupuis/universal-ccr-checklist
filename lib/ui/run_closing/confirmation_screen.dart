@@ -34,7 +34,7 @@ import '../run/run_write_queue.dart' show RunsSource;
 import 'abort_dialog.dart';
 import 'closing_texts.dart';
 import 'closing_view_model.dart';
-import 'completed_screen.dart' show ClosingLines;
+import 'completed_screen.dart' show ClosingLines, closingLinesShownFor;
 
 /// The final confirmation of a run (REQUIREMENTS.md, "Checklists", line
 /// 171: "a big button that forces the question"; line 174: "When a
@@ -233,6 +233,8 @@ class _RunConfirmationScreenState extends State<RunConfirmationScreen>
       case WriteDone(value: CompletionRefused(:final blockers)):
         _after(() => _refused = blockers);
       case WriteDone(value: CompletionNotJudged()):
+        // Not completed: abort or cancel is the only way out (his answer
+        // "b" to FU10 of docs/step-7/questions-for-arnaud.md, line 93).
         _after(() => _notJudged = true);
       case WriteDone(value: RunAlreadyClosed() || RunGone()):
         // Closed or cancelled meanwhile: the next read says which. The run
@@ -280,7 +282,11 @@ class _RunConfirmationScreenState extends State<RunConfirmationScreen>
         // it (decision D72 (d)).
         body: SafeArea(
           child: _completed
-              ? ClosingLines(runId: widget.runId, unitId: _unitOf(state))
+              ? ClosingLines(
+                  runId: widget.runId,
+                  unitId: _unitOf(state),
+                  linesShown: _linesShown(state),
+                )
               : switch (state) {
                   ScreenGone() => _Ended(
                     text: texts.closingGone,
@@ -307,6 +313,9 @@ class _RunConfirmationScreenState extends State<RunConfirmationScreen>
                           onRow: _openRow,
                         ),
                       RunOpened(:final view) => _closed(context, view.head),
+                      // The abort, never a completion (his answer "b"
+                      // to FU10 of docs/step-7/questions-for-arnaud.md,
+                      // line 93).
                       RunUnreadable(:final head)
                           when head.state == RunState.inProgress =>
                         _Ended(
@@ -335,6 +344,19 @@ class _RunConfirmationScreenState extends State<RunConfirmationScreen>
     ScreenReady(data: RunOpened(:final view)) => view.head.unitId,
     ScreenReady(data: RunUnreadable(:final head)) => head.unitId,
     _ => null,
+  };
+
+  /// Whether the closing lines are shown in place for the run read in
+  /// [state] ([closingLinesShownFor]: not for a past checklist typed by
+  /// hand, REQUIREMENTS.md line 172), as the last read of this screen says
+  /// how the run was entered (a completion changes neither its date nor its
+  /// origin); with no read, as before.
+  static bool _linesShown(ScreenState<RunRead> state) => switch (state) {
+    ScreenReady(data: RunOpened(:final view)) => closingLinesShownFor(
+      view.head,
+    ),
+    ScreenReady(data: RunUnreadable(:final head)) => closingLinesShownFor(head),
+    _ => true,
   };
 
   /// A run closed meanwhile: said, with its outcome, and the way to its
