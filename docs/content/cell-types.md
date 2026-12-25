@@ -3,7 +3,7 @@
 - Sheet: cell types
 - Format: 3
 - Version: 1
-- Last numbers: CT2 LV9 WD1 WP4 GR13 Q4
+- Last numbers: CT2 LV9 WD1 WP4 GR14 Q4
 - Removed: none
 
 ## Cell types
@@ -241,6 +241,12 @@
 - What: level of the warning when a solid state sensor reads 0 mV in air
 - Value: critical
   - Origin: REQ "When a solid state sensor reads 0 mV in air, it is a critical warning: the potential causes are multiple (lack of power, faulty wiring, sensor failure, reversed polarity, etc.) but are all life threatening."
+- Arnaud:
+
+### General rule GR14
+- What: largest delay that a diver may set, in the settings, for the offer to redo the positive check, whose delay by default is GR3
+- Value: 24 h
+  - Origin: ANSWER GENERAL R18
 - Arnaud:
 
 ## Questions for Arnaud
