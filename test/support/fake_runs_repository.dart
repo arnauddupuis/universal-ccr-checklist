@@ -508,6 +508,22 @@ class FakeRunsRepository implements RunsRepository {
     () => abortOutcome ?? _abort(runId, reason),
   );
 
+  /// The steps given to each [abortWithStoppedTimers], in order (follow-up
+  /// FU11: the timers that the abort itself stopped).
+  final List<Set<String>> abortStops = [];
+
+  /// Records [stoppedByAbort] in [abortStops], then aborts as [abort] does,
+  /// through it (its call is recorded in [calls] as an abort's).
+  @override
+  Future<AbortOutcome> abortWithStoppedTimers(
+    int runId, {
+    String? reason,
+    required Set<String> stoppedByAbort,
+  }) {
+    abortStops.add(Set.of(stoppedByAbort));
+    return abort(runId, reason: reason);
+  }
+
   AbortOutcome _abort(int runId, String? reason) {
     if (_closedOrGone(runId) case final AbortOutcome refused) return refused;
     _close(runId, RunState.aborted, abortReason: reason);

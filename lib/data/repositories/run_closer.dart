@@ -143,7 +143,18 @@ class RunCloser {
   /// warnings of the age alone. What one attempt chose
   /// is never carried to another: an abort that fails writes nothing, and
   /// the next one chooses again.
-  Future<void> abort(int runId, {String? reason}) async {
+  ///
+  /// [stoppedByAbort] are the steps whose running timer THE ABORT itself
+  /// stopped (the screen saved their time held just before it): their time
+  /// held is recorded as saved, with no warning that the test was stopped
+  /// before its duration ([warningsAtAbort]; follow-up FU11 of
+  /// docs/step-7/questions-for-arnaud.md, his answer "b"). Empty, every
+  /// warning of the rules is recorded, as before.
+  Future<void> abort(
+    int runId, {
+    String? reason,
+    Set<String> stoppedByAbort = const {},
+  }) async {
     var stored = const <AgeValueAtAbort>[];
     List<AgeValueAtAbort> ages(
       db.RunAtClosing run,
@@ -155,8 +166,12 @@ class RunCloser {
         runId,
         reason: reason,
         emptyValues: ages,
-        warnings: (run) =>
-            warningsAtAbort(run, judge: judge, emptyValues: stored),
+        warnings: (run) => warningsAtAbort(
+          run,
+          judge: judge,
+          emptyValues: stored,
+          stoppedByAbort: stoppedByAbort,
+        ),
       );
     } on ArgumentError catch (e) {
       if (e.name == 'reason') throw AbortReasonRefusedException(runId);
@@ -228,12 +243,33 @@ List<db.NewWarning> warningsAtClosing(
 /// and follow-up FU7 asked about "the age warning" too; nothing else that
 /// the same judgement gives (the warnings of a missing date wait for
 /// follow-up FU17 of docs/step-7/questions-for-arnaud.md).
+///
+/// About a step of [stoppedByAbort] (a step whose running timer the abort
+/// itself stopped), the warning that the test was stopped before its
+/// duration (`timedTestStopped`, at any level: the critical one of the
+/// negative and the positive check included) is not kept: its time held is
+/// recorded with no warning. Follow-up FU11 of
+/// docs/step-7/questions-for-arnaud.md, line 95: "Is that what the record
+/// of an aborted checklist should say: a) yes, as today; b) the time held
+/// is recorded, with no warning for a timer that the abort stopped."; his
+/// words, line 97: "b (the checklist was aborted, so we don't know if the
+/// timed check would have completed. The fact that the diver abort the
+/// checklist is a strong indication that he knows that his CCR is not safe
+/// to dive)." A timer that the diver stopped himself is not in
+/// [stoppedByAbort] and keeps its warning (REQUIREMENTS.md, line 92: "A
+/// timed test stopped before its duration is recorded and is a warning");
+/// a completion never calls this function.
 List<db.NewWarning> warningsAtAbort(
   db.RunAtClosing run, {
   RunJudge judge = judgeRun,
   List<AgeValueAtAbort> emptyValues = const [],
+  Set<String> stoppedByAbort = const {},
 }) {
   try {
+    final stoppedAnswers = {
+      for (final a in run.answers)
+        if (stoppedByAbort.contains(a.stepKey)) a.id,
+    };
     final anchors = {
       for (final v in run.values)
         if (v.subject case db.CellSubject(:final cellId)
@@ -246,7 +282,10 @@ List<db.NewWarning> warningsAtAbort(
     };
     return [
       for (final w in warningsAtClosing(run, judge: judge))
-        if (!anchors.contains(w.answerValueId) || ageCauses.contains(w.cause))
+        if ((!anchors.contains(w.answerValueId) ||
+                ageCauses.contains(w.cause)) &&
+            !(w.cause == WarningCause.timedTestStopped.wire &&
+                stoppedAnswers.contains(w.answerId)))
           w,
     ];
   } catch (_) {
