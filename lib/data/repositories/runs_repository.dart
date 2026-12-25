@@ -270,7 +270,10 @@ abstract interface class RunsRepository {
   /// Refused, with nothing written: something stops it
   /// ([CompletionRefused], with every blocker and its place, the same as
   /// [RunView.blockers]); the run cannot be judged ([CompletionNotJudged]:
-  /// a completion is never recorded unjudged, decision D36 (2)); the run
+  /// a completion is never recorded unjudged, decision D36 (2), decided by
+  /// Arnaud since: his answer "b" to FU10 of
+  /// docs/step-7/questions-for-arnaud.md, line 93: "abort or cancel is the
+  /// only way out, as today"); the run
   /// closed or gone meanwhile. The steps it records as skipped are those of
   /// [RunView.skippedAtCompletion] on the same state of the run.
   Future<CompleteOutcome> complete(int runId);
@@ -528,7 +531,9 @@ final class RunOpened extends FormatValue implements RunRead {
 /// [RunState.inProgress]**, with the cancel and never a completion (decision
 /// D65 (b); a completion of it gives [CompletionNotJudged]); a closed run
 /// that reads as unreadable offers no control at all (an abort of it gives
-/// [RunAlreadyClosed]).
+/// [RunAlreadyClosed]). That no completion is offered for it is decided by
+/// Arnaud since 2026-12-25: his answer "b" to FU10 of
+/// docs/step-7/questions-for-arnaud.md, line 93.
 final class RunUnreadable extends FormatValue implements RunRead {
   /// [head].
   const RunUnreadable(this.head);

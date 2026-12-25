@@ -160,9 +160,9 @@ void main() {
       expect(find.byType(UnitScreen), findsOneWidget);
     });
 
-    testWidgets('decisions D63 (c), D65 (b): a run in progress that cannot '
-        'be read offers the abort and never a completion; a closed one '
-        'offers nothing', (tester) async {
+    testWidgets('decisions D63 (c), D65 (b), and his answer "b" to FU10 of docs/step-7/questions-for-arnaud.md, line 93: a run in '
+        'progress that cannot be read offers the abort and never a '
+        'completion; a closed one offers nothing', (tester) async {
       final runs = FakeRunsRepository()
         ..runs[fixtureRunId] = RunUnreadable(fixtureHead());
       await startClosing(tester, runs);
@@ -739,8 +739,9 @@ void main() {
       expect(find.byKey(const ValueKey('closingBlocker.1')), findsNothing);
     });
 
-    testWidgets('not judged (CompletionNotJudged, decision D36 (2)): said, '
-        'no completion, the abort offered', (tester) async {
+    testWidgets('not judged (CompletionNotJudged, decision D36 (2), and '
+        'his answer "b" to FU10 of docs/step-7/questions-for-arnaud.md, '
+        'line 93): said, no completion, the abort offered', (tester) async {
       final runs = fakeRunsWith(completableView());
       await _confirm(tester, runs);
       runs.completeOutcome = const CompletionNotJudged();
