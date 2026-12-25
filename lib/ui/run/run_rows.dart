@@ -851,18 +851,6 @@ class RunDateTime extends StatefulWidget {
   State<RunDateTime> createState() => _RunDateTimeState();
 }
 
-/// The date of a run is saved at each keystroke that gives a valid date
-/// (decision D34), but only a date the diver SETTLES on can make the run "a
-/// past checklist typed by hand" (REQUIREMENTS.md, line 172; his "a" to FU8,
-/// docs/step-7/questions-for-arnaud.md line 85: "as soon as you change its
-/// date to an earlier day"): the field reports every valid date its text
-/// passes through, and "A caller must never tie anything irreversible to
-/// one call" (lib/widgets/date_field/date_field.dart, `onChanged`). The
-/// diver settles on a date by picking it in the calendar, or by leaving the
-/// text of the date (another field, the calendar, the completion or the
-/// abort, which take the focus first, or the screen left). The date it is
-/// compared with is the date the run had when that change began (the
-/// review of round B of his answers of 2026-12-25, M1).
 class _RunDateTimeState extends State<RunDateTime> {
   late CalendarDate _date = widget.rows.view.head.date;
   late ClockTime? _time = widget.rows.view.head.time;
@@ -870,95 +858,20 @@ class _RunDateTimeState extends State<RunDateTime> {
   RunSaveTrouble? _trouble;
   int _asked = 0;
 
-  /// The date the run holds: the last date a save kept, or the last read.
-  late CalendarDate _stored = widget.rows.view.head.date;
-
-  /// While the diver types a date: the date the run had when that typing
-  /// began, or null when no typed change is open.
-  CalendarDate? _typedFrom;
-
-  /// Has the focus while the text of the date or its calendar button has
-  /// it.
-  final FocusNode _dateFocus = FocusNode(
-    canRequestFocus: false,
-    skipTraversal: true,
-  );
-
-  @override
-  void initState() {
-    super.initState();
-    _dateFocus.addListener(_dateFocusChanged);
-  }
-
   @override
   void didUpdateWidget(RunDateTime old) {
     super.didUpdateWidget(old);
     final head = widget.rows.view.head;
-    if (old.rows.view.head.date != head.date) {
-      _date = head.date;
-      _stored = head.date;
-    }
+    if (old.rows.view.head.date != head.date) _date = head.date;
     if (old.rows.view.head.time != head.time) _time = head.time;
   }
 
-  @override
-  void dispose() {
-    _dateFocus.removeListener(_dateFocusChanged);
-    // The screen goes while a typed date is still open: it is settled here,
-    // straight in the queue (the screen is not told of a change while it is
-    // taken down).
-    final from = _typedFrom;
-    _typedFrom = null;
-    if (from != null && _date.isBefore(from)) {
-      final date = _date;
-      final time = _time;
-      unawaited(
-        widget.rows.queue.save(
-          (runs, runId) =>
-              runs.saveDateTime(runId, date, time, settledFrom: from),
-        ),
-      );
-    }
-    _dateFocus.dispose();
-    super.dispose();
-  }
-
-  /// Whether the diver is typing in the text of the date: it has the focus.
-  bool get _typing {
-    final context = FocusManager.instance.primaryFocus?.context;
-    return _dateFocus.hasFocus &&
-        context != null &&
-        context.mounted &&
-        context.findAncestorStateOfType<EditableTextState>() != null;
-  }
-
-  void _dateFocusChanged() {
-    if (!_dateFocus.hasFocus) _settleTyped();
-  }
-
-  /// The typed date open, if any, is the date the diver settles on. Only an
-  /// earlier day can change the origin (RunOrigin.afterDateChange): any
-  /// other date is already saved and needs no write.
-  void _settleTyped() {
-    final from = _typedFrom;
-    _typedFrom = null;
-    if (from != null && _date.isBefore(from)) {
-      unawaited(_save(_date, _time, settledFrom: from));
-    }
-  }
-
-  Future<void> _save(
-    CalendarDate date,
-    ClockTime? time, {
-    CalendarDate? settledFrom,
-  }) async {
+  Future<void> _save(CalendarDate date, ClockTime? time) async {
     final asked = ++_asked;
     final outcome = await widget.rows.save(
       widget.row.key,
-      (runs, runId) =>
-          runs.saveDateTime(runId, date, time, settledFrom: settledFrom),
+      (runs, runId) => runs.saveDateTime(runId, date, time),
     );
-    if (outcome case WriteDone(value: Saved())) _stored = date;
     if (!mounted || asked != _asked) return;
     setState(() {
       _refused = switch (outcome) {
@@ -972,16 +885,7 @@ class _RunDateTimeState extends State<RunDateTime> {
   void _dateChanged(DateFieldResult result) {
     if (result case Parsed(value: final CalendarDate date)) {
       _date = date;
-      if (_typing) {
-        // A date the text passes through: saved, decides nothing yet.
-        _typedFrom ??= _stored;
-        unawaited(_save(date, _time));
-      } else {
-        // A date picked in the calendar: the diver settles on it.
-        final from = _typedFrom ?? _stored;
-        _typedFrom = null;
-        unawaited(_save(date, _time, settledFrom: from));
-      }
+      unawaited(_save(date, _time));
     }
   }
 
@@ -1037,20 +941,17 @@ class _RunDateTimeState extends State<RunDateTime> {
         // keeps the keyboard of the field the diver was in (decision D80
         // (c); docs/step-7/reviews/m5/round-k6-review.md, "Should" 3). A
         // touch on the date field itself moves the focus there, as before.
-        Focus(
-          focusNode: _dateFocus,
-          child: CalendarDateField(
-            value: head.date,
-            onChanged: _dateChanged,
-            allowEmpty: false,
-            label: widget.label,
-            hint: widget.label,
-            errorMessage: (error) => cellDateError(texts, error),
-            calendarButtonLabel: texts.runDateCalendar,
-            latest: context.read<AppDay>().today,
-            minTouchTarget: target,
-            onCalendarOpening: releaseFieldFocus,
-          ),
+        CalendarDateField(
+          value: head.date,
+          onChanged: _dateChanged,
+          allowEmpty: false,
+          label: widget.label,
+          hint: widget.label,
+          errorMessage: (error) => cellDateError(texts, error),
+          calendarButtonLabel: texts.runDateCalendar,
+          latest: context.read<AppDay>().today,
+          minTouchTarget: target,
+          onCalendarOpening: releaseFieldFocus,
         ),
         const SizedBox(height: 8),
         TimeField(

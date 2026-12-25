@@ -178,19 +178,16 @@ abstract interface class RunsRepository {
   /// (decision D61 (a)), or would have another cell than the one its typed
   /// values point to: no value ever moves to another cell.
   ///
-  /// [settledFrom] is given once the diver settles on [date] (a date picked,
-  /// the field left, the checklist closed): the date the run had when that
-  /// change began. The run then becomes "a past checklist typed by hand"
-  /// when [date] is an earlier day (REQUIREMENTS.md, line 172; his "a" to
-  /// FU8, docs/step-7/questions-for-arnaud.md line 85), in the transaction
-  /// that writes the date. Without it, [date] can be a date the text only
-  /// passes through while the diver types: the origin is not touched.
+  /// The run is "a past checklist typed by hand" exactly when [date] is an
+  /// earlier day than the day it was started (REQUIREMENTS.md, line 172;
+  /// his "a" to FU8, docs/step-7/questions-for-arnaud.md line 85; decision
+  /// D131 (c)), written in the transaction that writes the date: the last
+  /// date saved decides.
   Future<SaveOutcome> saveDateTime(
     int runId,
     CalendarDate date,
-    ClockTime? time, {
-    CalendarDate? settledFrom,
-  });
+    ClockTime? time,
+  );
 
   /// Saves the state of the step [stepKey]: passed, failed, skipped, or back
   /// to not answered. It never refuses a later step for an earlier one

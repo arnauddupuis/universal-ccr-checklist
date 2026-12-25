@@ -285,7 +285,7 @@ class _RunConfirmationScreenState extends State<RunConfirmationScreen>
               ? ClosingLines(
                   runId: widget.runId,
                   unitId: _unitOf(state),
-                  linesShown: _linesShown(state),
+                  linesShown: _linesShown(_lastRead),
                 )
               : switch (state) {
                   ScreenGone() => _Ended(
@@ -346,12 +346,14 @@ class _RunConfirmationScreenState extends State<RunConfirmationScreen>
     _ => null,
   };
 
-  /// Whether the closing lines are shown in place for the run read in
-  /// [state] ([closingLinesShownFor]: not for a past checklist typed by
-  /// hand, REQUIREMENTS.md line 172), as the last read of this screen says
-  /// how the run was entered (a completion changes neither its date nor its
-  /// origin); with no read, as before.
-  static bool _linesShown(ScreenState<RunRead> state) => switch (state) {
+  /// Whether the closing lines are shown in place for the run of [read],
+  /// the LAST READ of the run that succeeded ([_lastRead]), never the state
+  /// of a read that failed since ([closingLinesShownFor]: not for a past
+  /// checklist typed by hand, REQUIREMENTS.md line 172; the review 2 of
+  /// round B of his answers of 2026-12-25, M3). A completion changes
+  /// neither the date nor the origin of the run, and it needs a read first;
+  /// with none, as before.
+  static bool _linesShown(ScreenState<RunRead>? read) => switch (read) {
     ScreenReady(data: RunOpened(:final view)) => closingLinesShownFor(
       view.head,
     ),

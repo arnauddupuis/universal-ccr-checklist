@@ -92,7 +92,10 @@ const String chk11 =
 /// CHK-47, REQUIREMENTS.md line 172. When a checklist is "a past
 /// checklist typed by hand": follow-up FU8 of
 /// docs/step-7/questions-for-arnaud.md (line 83), "a) as soon as you change
-/// its date to an earlier day"; his words, line 85: "a".
+/// its date to an earlier day"; his words, line 85: "a"; decision D131 (c)
+/// of docs/step-7/decisions.md: while its date is an earlier day than the
+/// day it was started (the day of the start read from the run, so that the
+/// tests hold in every time zone of the machine).
 const String chk47 =
     'They are not shown when a scanned sheet or a past checklist typed by '
     'hand is validated: it is a past sheet.';
@@ -444,6 +447,14 @@ Future<T> _ask<T>(WidgetTester tester, Future<T> Function() ask) async {
 Future<RunRead> _read(WidgetTester tester, RunsFixture fx, int id) =>
     _ask(tester, () => fx.runs.run(id));
 
+/// The day [days] days after [day] (negative: before).
+CalendarDate _shift(CalendarDate day, int days) =>
+    CalendarDate.fromDateTime(DateTime(day.year, day.month, day.day + days));
+
+/// The day the run [id] was started, as the phone reads it (local time).
+Future<CalendarDate> _startDay(RunsFixture fx, int id) async =>
+    CalendarDate.fromDateTime((await fx.store.run(id))!.startedAt.toLocal());
+
 Future<RunView> _view(WidgetTester tester, RunsFixture fx, int id) async =>
     ((await _read(tester, fx, id)) as RunOpened).view;
 
@@ -701,22 +712,19 @@ void main() {
     );
   });
 
-  testWidgets('CHK-47, line 172: "$chk47" A run whose date the diver '
-      'changed to an earlier day (his "a" to FU8), filled and completed '
-      'through the screens on the real repository: the screen after the '
-      'completion shows neither of the two closing lines, and "Done"; the '
-      'run is recorded typed by hand, its fingerprint matches', (tester) async {
-    // INVENTED: the day before the day of the run, after the cells were
-    // installed.
-    final earlier = CalendarDate(runDay.year, runDay.month, runDay.day - 1);
-    expect(earlier.isAfter(installedDay), isTrue);
+  testWidgets('CHK-47, line 172: "$chk47" A run whose date is an earlier day '
+      'than the day it was started (his "a" to FU8; decision D131 (c)), '
+      'filled and completed through the screens on the real repository: the '
+      'screen after the completion shows neither of the two closing lines, '
+      'and "Done"; the run is recorded typed by hand, its fingerprint '
+      'matches', (tester) async {
+    late CalendarDate earlier;
     final (fx, runs, id, _) = await _run(
       tester,
       answer: (fx, id) async {
-        expect(
-          await fx.runs.saveDateTime(id, earlier, runTime, settledFrom: runDay),
-          const Saved(),
-        );
+        earlier = _shift(await _startDay(fx, id), -1);
+        expect(earlier.isAfter(installedDay), isTrue);
+        expect(await fx.runs.saveDateTime(id, earlier, runTime), const Saved());
         await _fill(fx, id);
       },
     );
@@ -748,6 +756,7 @@ void main() {
     expect(record.hash, RunHashCheck.matches);
     final row = await _ask(tester, () => fx.store.run(id));
     expect(row!.origin, db.RunOrigin.typed);
+    expect(row.date, earlier);
   });
 
   testWidgets('CHK-11, line 172: "$chk11" and CHK-47 (its other side, FU8): '
@@ -788,8 +797,9 @@ void main() {
     expect(row.time, ClockTime(21, 0));
   });
 
-  group('CHK-47, the date typed in the field of the run screen (the review '
-      'of round B of his answers of 2026-12-25, M1)', () {
+  group('CHK-47 on the run screen: the origin follows the date last saved '
+      '(decision D131 (c); the reviews 1 and 2 of round B of his answers of '
+      '2026-12-25)', () {
     /// The date of the run on the run screen: the field that shows the day
     /// of the run when the screen opens, found by its element, which stays
     /// while its text changes.
@@ -803,38 +813,40 @@ void main() {
       return find.byElementPredicate((e) => e == element);
     }
 
-    /// Types [texts] one after the other in [field], the database answering
-    /// after each.
+    /// The date the run screen holds, as its last read gave it.
+    String held(WidgetTester tester) => tester
+        .widget<RunDateTime>(find.byType(RunDateTime))
+        .rows
+        .view
+        .head
+        .date
+        .format();
+
+    /// Types [texts] one after the other in the date field, each a valid
+    /// date, the database answering after each: every date the text passes
+    /// through is saved (decision D34) and read back.
     Future<void> type(
       WidgetTester tester,
-      Finder field,
-      List<String> texts,
-    ) async {
+      List<CalendarDate> dates, {
+      Finder? into,
+    }) async {
+      final field = into ?? date();
       await tester.ensureVisible(field);
       await tester.pump();
-      for (final text in texts) {
+      for (final d in dates) {
+        final text = d.format();
         await tester.enterText(field, text);
-        // The date is saved and read back: the screen holds it, and so
-        // does the field.
         await _settle(
           tester,
           until: () =>
-              tester
-                      .widget<RunDateTime>(find.byType(RunDateTime))
-                      .rows
-                      .view
-                      .head
-                      .date
-                      .format() ==
-                  text &&
+              held(tester) == text &&
               tester.widget<TextField>(field).controller!.text == text,
         );
-        expect(tester.widget<TextField>(field).controller!.text, text);
+        expect(held(tester), text);
       }
     }
 
-    /// Completes the run with the two touches; the field typed in still has
-    /// the focus.
+    /// Completes the run with the two touches.
     Future<void> complete(WidgetTester tester, Finder after) async {
       await _touch(
         tester,
@@ -848,44 +860,211 @@ void main() {
       );
     }
 
-    testWidgets('CHK-11, line 172: "$chk11" and CHK-47, line 172: "$chk47" '
-        'A typo in the date corrected at once passes through an earlier day '
-        '(the day before, then the day of the run again, INVENTED): that is '
-        'not a change of the date to an earlier day (his "a" to FU8), the '
-        'run completed shows the two lines and is recorded as made in the '
-        'application, on its day', (tester) async {
-      final (fx, runs, id, _) = await _run(tester, answer: _fill);
-      final field = date();
-      final before = CalendarDate(runDay.year, runDay.month, runDay.day - 1);
-      await type(tester, field, [before.format(), runDay.format()]);
-      await complete(tester, find.text(en.closingBubbleCheck));
-      expect(runs.completions, 1);
-      expect(find.text(en.closingBubbleCheck), findsOneWidget);
-      expect(find.text(en.closingKnowYourPo2), findsOneWidget);
-      final row = await _ask(tester, () => fx.store.run(id));
-      expect(row!.status, db.RunStatus.completed);
-      expect(row.date, runDay);
-      expect(row.origin, db.RunOrigin.app);
-    });
-
-    testWidgets('CHK-47, line 172: "$chk47" The date typed on the day before '
-        '(INVENTED) and the run completed with the field still in hand: the '
-        'completion settles that date first (his "a" to FU8), the screen '
-        'after the completion shows neither line, and the run is recorded '
-        'typed by hand on that day', (tester) async {
-      final (fx, runs, id, _) = await _run(tester, answer: _fill);
-      final field = date();
-      final before = CalendarDate(runDay.year, runDay.month, runDay.day - 1);
-      await type(tester, field, [before.format()]);
-      await complete(tester, find.byKey(const Key('closingDone')));
+    /// Completes the run and checks what the diver sees and what is
+    /// recorded: the two lines when [typed] is false, neither when it is
+    /// true; the run stored on [on] with its origin.
+    Future<void> completeAndCheck(
+      WidgetTester tester,
+      RunsFixture fx,
+      _Counting runs,
+      int id, {
+      required bool typed,
+      required CalendarDate on,
+    }) async {
+      await complete(
+        tester,
+        typed
+            ? find.byKey(const Key('closingDone'))
+            : find.text(en.closingBubbleCheck),
+      );
       expect(runs.completions, 1);
       expect(find.byType(RunCompletedScreen), findsOneWidget);
-      expect(find.text(en.closingBubbleCheck), findsNothing);
-      expect(find.text(en.closingKnowYourPo2), findsNothing);
+      expect(find.text(en.closingBubbleCheck), typed ? findsNothing : findsOne);
+      expect(find.text(en.closingKnowYourPo2), typed ? findsNothing : findsOne);
       final row = await _ask(tester, () => fx.store.run(id));
       expect(row!.status, db.RunStatus.completed);
-      expect(row.date, before);
+      expect(row.date, on);
+      expect(row.origin, typed ? db.RunOrigin.typed : db.RunOrigin.app);
+    }
+
+    testWidgets('CHK-47, line 172: "$chk47" An earlier day than the day of '
+        'the start typed, and the run completed with the field still in '
+        'hand: neither line, recorded typed by hand on that day', (
+      tester,
+    ) async {
+      final (fx, runs, id, _) = await _run(tester, answer: _fill);
+      final earlier = _shift(await _ask(tester, () => _startDay(fx, id)), -1);
+      await type(tester, [earlier]);
+      await completeAndCheck(tester, fx, runs, id, typed: true, on: earlier);
+    });
+
+    testWidgets('CHK-11, line 172: "$chk11" and CHK-47, line 172: "$chk47" '
+        'An earlier day typed, then brought back to the day of the start: '
+        'run in the application again, the two lines shown (FU18 (a) not '
+        'answered: the safe side)', (tester) async {
+      final (fx, runs, id, _) = await _run(tester, answer: _fill);
+      final started = await _ask(tester, () => _startDay(fx, id));
+      await type(tester, [_shift(started, -1), started]);
+      await completeAndCheck(tester, fx, runs, id, typed: false, on: started);
+    });
+
+    testWidgets('CHK-11 and CHK-47, line 172: "$chk47" An earlier day typed, '
+        'then a later day than the day of the start: run in the '
+        'application, the two lines shown', (tester) async {
+      final (fx, runs, id, _) = await _run(tester, answer: _fill);
+      final started = await _ask(tester, () => _startDay(fx, id));
+      await type(tester, [_shift(started, -1), _shift(started, 1)]);
+      await completeAndCheck(
+        tester,
+        fx,
+        runs,
+        id,
+        typed: false,
+        on: _shift(started, 1),
+      );
+    });
+
+    testWidgets('CHK-11 and CHK-47, line 172: "$chk47" An earlier TIME of the '
+        'day of the start is not an earlier day: the two lines shown', (
+      tester,
+    ) async {
+      final (fx, runs, id, _) = await _run(tester, answer: _fill);
+      final started = await _ask(tester, () => _startDay(fx, id));
+      await type(tester, [started]);
+      final time = find.widgetWithText(TextField, en.runTimeLabel);
+      await tester.ensureVisible(time);
+      await tester.pump();
+      // INVENTED: five past midnight.
+      await tester.enterText(time, '00:05');
+      await _settle(
+        tester,
+        until: () =>
+            tester
+                .widget<RunDateTime>(find.byType(RunDateTime))
+                .rows
+                .view
+                .head
+                .time ==
+            ClockTime(0, 5),
+      );
+      await completeAndCheck(tester, fx, runs, id, typed: false, on: started);
+      final row = await _ask(tester, () => fx.store.run(id));
+      expect(row!.time, ClockTime(0, 5));
+    });
+
+    testWidgets('CHK-11 and CHK-47, line 172: "$chk47" A date typed digit by '
+        'digit that passes through earlier days and ends on the day of the '
+        'start (the review 1, M1: a date corrected through the first of the '
+        'month): the two lines shown, recorded on that day', (tester) async {
+      final (fx, runs, id, _) = await _run(tester, answer: _fill);
+      final started = await _ask(tester, () => _startDay(fx, id));
+      // The first of the month, after the cells were installed (a day with
+      // no cell is refused, decision D61 (a)).
+      final first = CalendarDate(started.year, started.month, 1);
+      expect(first.isBefore(_shift(started, -1)), isTrue);
+      expect(first.isAfter(installedDay), isTrue);
+      await type(tester, [_shift(started, -1), first, started]);
+      await completeAndCheck(tester, fx, runs, id, typed: false, on: started);
+    });
+
+    testWidgets('CHK-47, line 172: "$chk47" A date typed that passes through '
+        'a later day and ends on an earlier day: neither line, typed by '
+        'hand', (tester) async {
+      final (fx, runs, id, _) = await _run(tester, answer: _fill);
+      final started = await _ask(tester, () => _startDay(fx, id));
+      await type(tester, [_shift(started, 1), _shift(started, -1)]);
+      await completeAndCheck(
+        tester,
+        fx,
+        runs,
+        id,
+        typed: true,
+        on: _shift(started, -1),
+      );
+    });
+
+    testWidgets('CHK-11 and CHK-47, line 172: "$chk47" An earlier day typed, '
+        'then the calendar opened and a later day picked (the review 2, '
+        'probe PA): the two lines shown', (tester) async {
+      final (fx, runs, id, _) = await _run(tester, answer: _fill);
+      final started = await _ask(tester, () => _startDay(fx, id));
+      final later = _shift(started, 1);
+      await type(tester, [_shift(started, -1)]);
+      await _touch(
+        tester,
+        find.byTooltip(en.runDateCalendar),
+        until: () => find.byType(Dialog).evaluate().isNotEmpty,
+      );
+      final dialog = find.byType(Dialog);
+      final strings = MaterialLocalizations.of(tester.element(dialog));
+      await tester.tap(
+        find.descendant(of: dialog, matching: find.text('${later.day}')),
+      );
+      await tester.pump();
+      await _touch(
+        tester,
+        find.text(strings.okButtonLabel),
+        until: () => held(tester) == later.format(),
+      );
+      expect(held(tester), later.format());
+      await completeAndCheck(tester, fx, runs, id, typed: false, on: later);
+    });
+
+    testWidgets('CHK-47, line 172: "$chk47" An earlier day typed, the field '
+        'still in hand, then the application sent to the background and '
+        'ended (the review 2, M2, probe PC): opened again, the run is a past '
+        'checklist typed by hand with nothing more to do', (tester) async {
+      final (fx, _, id, _) = await _run(tester, answer: _fill);
+      final earlier = _shift(await _ask(tester, () => _startDay(fx, id)), -1);
+      await type(tester, [earlier]);
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+        await tester.pump();
+      }
+      // The application ends: its screens go, the file is closed and opened
+      // again.
+      await tester.pumpWidget(const SizedBox.shrink());
+      await _settle(tester);
+      // The lifecycle as the next test expects it.
+      for (final state in [
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tester.runAsync(fx.reopen);
+      final row = await _ask(tester, () => fx.store.run(id));
+      expect(row!.date, earlier);
       expect(row.origin, db.RunOrigin.typed);
+      final head = (await _view(tester, fx, id)).head;
+      expect(head.howEntered, HowEntered.typedByHand);
+      expect(closingLinesShownFor(head), isFalse);
+    });
+
+    testWidgets('CHK-47, line 172: "$chk47" An earlier day typed, then a '
+        'text that is not a date left in the field (the review 2, S-a): the '
+        'date last saved decides, it is the date the run shows when it is '
+        'read again, and neither line is shown', (tester) async {
+      final (fx, runs, id, _) = await _run(tester, answer: _fill);
+      final earlier = _shift(await _ask(tester, () => _startDay(fx, id)), -1);
+      final field = date();
+      await type(tester, [earlier], into: field);
+      final refused = earlier.format().substring(0, 9);
+      await tester.enterText(field, refused);
+      await _settle(tester);
+      expect(tester.widget<TextField>(field).controller!.text, refused);
+      expect(held(tester), earlier.format());
+      expect(
+        (await _view(tester, fx, id)).head.date,
+        earlier,
+        reason: 'the run read again',
+      );
+      await completeAndCheck(tester, fx, runs, id, typed: true, on: earlier);
     });
   });
 

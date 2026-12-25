@@ -518,11 +518,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(runs.calls, [
         'saveDateTime(41, 2026-12-05, 08:15)',
-        // The date field left for the time: the diver settles on the date
-        // typed, an earlier day than the one the run had (REQUIREMENTS.md,
-        // line 172; his "a" to FU8; the review of round B of his answers of
-        // 2026-12-25, M1).
-        'saveDateTime(41, 2026-12-05, 08:15, settled from 2026-12-06)',
         'saveDateTime(41, 2026-12-05, 07:40)',
       ]);
     });

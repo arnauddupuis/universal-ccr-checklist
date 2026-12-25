@@ -143,12 +143,12 @@ class _RunCompletedScreenState extends State<RunCompletedScreen> {
 /// Whether the two closing lines, TX5 and TX6, are shown when the run of
 /// [head] is validated. REQUIREMENTS.md, line 172: "They are not shown
 /// when a scanned sheet or a past checklist typed by hand is validated: it
-/// is a past sheet." A past checklist typed by hand is a run whose date was
-/// changed to an earlier day (his answer "a" to FU8 of
-/// docs/step-7/questions-for-arnaud.md, line 85; the layer decides it,
-/// `RunOrigin.afterDateChange`): not shown for it. A run made in the
-/// application, its date never moved to an earlier day, shows them, also
-/// when it was started one evening and completed the next morning. A
+/// is a past sheet." A past checklist typed by hand is a run whose date is
+/// an earlier day than the day it was started (his answer "a" to FU8 of
+/// docs/step-7/questions-for-arnaud.md, line 85, and decision D131 (c); the
+/// layer decides it at each save of the date, `RunOrigin.ofRunInProgress`):
+/// not shown for it. A run whose date is not an earlier day shows them,
+/// also when it was started one evening and completed the next morning. A
 /// scanned sheet is not built (milestone M9, with the exception of line
 /// 172 for a list dated the same day as the scan): nothing is decided for
 /// it here.
@@ -157,8 +157,8 @@ bool closingLinesShownFor(RunHead head) =>
 
 /// The two closing lines, TX5 and TX6, large, in the normal colour of the
 /// text (unless [linesShown] is false: a past checklist typed by hand,
-/// [closingLinesShownFor]), then the reminder lists that follow the completed list, shown in
-/// place with their timer ([RemindersAfterCompletion]; nothing when none
+/// [closingLinesShownFor]), then the reminder lists that follow the
+/// completed list, shown in place with their timer ([RemindersAfterCompletion]; nothing when none
 /// follows it), then "Done", which goes to the screen of the unit [unitId]
 /// (the home screen when it is not known).
 class ClosingLines extends StatelessWidget {

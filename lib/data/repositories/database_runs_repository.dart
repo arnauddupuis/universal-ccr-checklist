@@ -406,9 +406,8 @@ class DatabaseRunsRepository implements RunsRepository {
   Future<SaveOutcome> saveDateTime(
     int runId,
     CalendarDate date,
-    ClockTime? time, {
-    CalendarDate? settledFrom,
-  }) async {
+    ClockTime? time,
+  ) async {
     final row = await _database.run(runId);
     if (row == null) return const RunGone();
     if (row.status != db.RunStatus.inProgress) {
@@ -423,15 +422,7 @@ class DatabaseRunsRepository implements RunsRepository {
       await _database.valuesOf(runId),
     );
     if (refused.isNotEmpty) return RefusedCellsAtDate(refused);
-    return _save(
-      runId,
-      () => _database.saveRunDateTime(
-        runId,
-        date,
-        time,
-        settledFrom: settledFrom,
-      ),
-    );
+    return _save(runId, () => _database.saveRunDateTime(runId, date, time));
   }
 
   @override

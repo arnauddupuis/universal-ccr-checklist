@@ -375,14 +375,11 @@ class FakeRunsRepository implements RunsRepository {
   Future<SaveOutcome> saveDateTime(
     int runId,
     CalendarDate date,
-    ClockTime? time, {
-    CalendarDate? settledFrom,
-  }) => _save(
+    ClockTime? time,
+  ) => _save(
     FakeRunWrite.saveDateTime,
     runId,
-    settledFrom == null
-        ? 'saveDateTime($runId, $date, $time)'
-        : 'saveDateTime($runId, $date, $time, settled from $settledFrom)',
+    'saveDateTime($runId, $date, $time)',
   );
 
   @override

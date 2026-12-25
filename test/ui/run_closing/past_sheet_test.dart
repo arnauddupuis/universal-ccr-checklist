@@ -16,9 +16,9 @@
 // screens (round B of his answers of 2026-12-25). REQUIREMENTS.md, line 172:
 // "They are not shown when a scanned sheet or a past checklist typed by hand
 // is validated: it is a past sheet."; follow-up FU8 of
-// docs/step-7/questions-for-arnaud.md, his words (line 85): "a" (a run whose
-// date was changed to an earlier day; the layer decides it, the head says
-// it: RunHead.howEntered).
+// docs/step-7/questions-for-arnaud.md, his words (line 85): "a"; decision
+// D131 (c): a run whose date is an earlier day than the day it was started;
+// the layer decides it, the head says it: RunHead.howEntered).
 //
 // NOT SETTLED, held here as built: the reminder lists that follow the
 // checklist stay shown after a past checklist typed by hand (follow-up
@@ -125,8 +125,8 @@ void main() {
     expectQuoted(chk11);
   });
 
-  testWidgets('CHK-47, $chk47 A completed run whose date was changed to an '
-      'earlier day (his "a" to FU8): the screen after the completion shows '
+  testWidgets('CHK-47, $chk47 A completed run whose date is an earlier day '
+      'than the day it was started (his "a" to FU8): the screen after the completion shows '
       'neither "Always perform a bubble check." nor "Always know your '
       'PO2!"; the reminder list that follows the checklist is still shown '
       '(FU18 (b), not answered), and "Done"', (tester) async {
@@ -194,6 +194,37 @@ void main() {
     expect(find.text(en.closingKnowYourPo2), findsNothing);
     expect(find.text(_reminderTitle), findsOneWidget);
     expect(find.byKey(const Key('closingDone')), findsOneWidget);
+  });
+
+  testWidgets('CHK-47, $chk47 On the final confirmation, the lines follow '
+      'the LAST READ of the run that succeeded, not a read that failed since '
+      '(the review 2 of round B of his answers of 2026-12-25, M3, probe PG): '
+      'a typed run completed while another screen was on top, then a read '
+      'that fails once back: neither line', (tester) async {
+    final runs = fakeRunsWith(
+      _entered(completableView(), HowEntered.typedByHand),
+    );
+    await startClosing(tester, runs, data: _data(runs));
+    await openTheRun(tester);
+    await touchBigButton(tester);
+    runs.holdWrites = Completer<void>();
+    await touch(tester, const Key('closingCompleteConfirm'), settle: false);
+    homeOf(tester).read<AppNavigator>().openUnitFromNotification(3);
+    await tester.pumpAndSettle();
+    runs.readFailure = StateError('INVENTED read failure');
+    runs.holdWrites!.complete();
+    runs.holdWrites = null;
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    runs.emit(DataChange(const {DataArea.runs}));
+    await tester.pumpAndSettle();
+    expect(closings(runs), ['complete($fixtureRunId)']);
+    expect(find.byType(RunConfirmationScreen), findsOneWidget);
+    expect(find.byType(ClosingLines), findsOneWidget);
+    expect(find.text(en.closingBubbleCheck), findsNothing);
+    expect(find.text(en.closingKnowYourPo2), findsNothing);
+    expect(find.text(_reminderTitle), findsOneWidget);
   });
 
   testWidgets('the same on the final confirmation for a run entered in the '

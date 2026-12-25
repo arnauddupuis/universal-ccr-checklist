@@ -151,39 +151,57 @@ enum RunOrigin {
   /// The text stored in the database. Never change it.
   final String storageName;
 
-  /// THE ONE FUNCTION that decides how a run in progress of this origin is
-  /// entered once the diver settles its date on [after] from [before], the
-  /// date it had when that change began: [LocalDatabase.saveRunDateTime]
-  /// writes what it gives, in the transaction that writes the date (a date
-  /// the text of the field only passes through while the diver types
-  /// decides nothing).
+  /// THE ONE FUNCTION that decides how a run in progress is entered, from
+  /// its [date] (the date of the run, which the diver can change) and the
+  /// moment it was started, [startedAt] (the column `started_at`), and from
+  /// nothing else: [RunOrigin.typed], "a past checklist typed by hand",
+  /// exactly when [date] is an earlier calendar day than the day of
+  /// [startedAt]; [RunOrigin.app] otherwise. [LocalDatabase.saveRunDateTime]
+  /// writes what it gives in the same `UPDATE` as the date, at every save of
+  /// the date, so the last save decides and a date the typing only passes
+  /// through leaves no trace.
   ///
   /// REQUIREMENTS.md, line 172: "They are not shown when a scanned sheet or
   /// a past checklist typed by hand is validated: it is a past sheet."
   /// Follow-up FU8 of docs/step-7/questions-for-arnaud.md (line 83) asked
   /// when a checklist is "a past checklist typed by hand": "a) as soon as
   /// you change its date to an earlier day; b) something else, in your
-  /// words."; his words, line 85: "a". So a run made in the application
-  /// whose date moves to an earlier calendar day than the day it had before
-  /// that change becomes [RunOrigin.typed]. An earlier time of the same day
-  /// is not an earlier day, and neither is a later day: the origin stays.
+  /// words."; his words, line 85: "a". An earlier time of the same day is
+  /// not an earlier day.
   ///
-  /// NOT SETTLED BY HIS WORDS: a run that is already [RunOrigin.typed]
-  /// STAYS typed whatever its date becomes afterwards (changed back to the
-  /// day it was started, or to a later day), as his "as soon as" reads;
-  /// follow-up FU18 (a) of docs/step-7/questions-for-arnaud.md asks him
-  /// ("You change the date of a checklist to an earlier day, then back to
-  /// the day you started it: is it still "a past checklist typed by
-  /// hand"?"). Only this function changes if he answers otherwise. A
-  /// [RunOrigin.scanned] run is never made by a change of date (the import
-  /// of a scanned sheet is not built): it stays as it is.
-  RunOrigin afterDateChange({
-    required CalendarDate before,
-    required CalendarDate after,
-  }) => switch (this) {
-    RunOrigin.app when after.isBefore(before) => RunOrigin.typed,
-    _ => this,
-  };
+  /// NOT SETTLED BY HIS WORDS: a date brought back to the day of the start,
+  /// or moved to a later day, makes the run an ordinary checklist again
+  /// ([RunOrigin.app]), and its two closing lines are shown again. That is
+  /// what follow-up FU18 (a) of docs/step-7/questions-for-arnaud.md (line
+  /// 127) asks him; until he answers, decision D131 (c) of
+  /// docs/step-7/decisions.md takes it as the safe side: the two lines are
+  /// safety reminders, and a diver who mistypes a date and corrects it must
+  /// not lose them. Only this function changes if he answers otherwise.
+  ///
+  /// THE DAY OF THE START: [startedAt] is read in its own time zone
+  /// (`CalendarDate.fromDateTime`); the layer gives it in the local time of
+  /// the phone AT THE MOMENT OF THE SAVE, as the diver reads a day on the
+  /// phone. Its limits, held by test/data/db/past_checklist_origin_test.dart:
+  /// - after the phone moves to a time zone further EAST, the day of the
+  ///   start can read one day later than it did (a run started late in the
+  ///   evening): the next save of the date or of the time makes a run whose
+  ///   date was never changed [RunOrigin.typed], and its two lines are not
+  ///   shown;
+  /// - after it moves further WEST, the day of the start can read one day
+  ///   earlier (a run started early in the morning): a date moved back by
+  ///   one day reads as the day of the start, the run stays
+  ///   [RunOrigin.app] and shows its two lines;
+  /// - a change of the clock of the phone after the start changes nothing
+  ///   here ([startedAt] is the moment written then); a clock that was wrong
+  ///   when the run started gave a wrong [startedAt] and the same wrong day
+  ///   as the date of the run, so a date set right afterwards to an earlier
+  ///   day than that wrong day makes the run [RunOrigin.typed].
+  static RunOrigin ofRunInProgress({
+    required CalendarDate date,
+    required DateTime startedAt,
+  }) => date.isBefore(CalendarDate.fromDateTime(startedAt))
+      ? RunOrigin.typed
+      : RunOrigin.app;
 }
 
 /// The four states of a step (plan, "Data model": Answer).
@@ -2459,23 +2477,14 @@ abstract interface class LocalDatabase {
   /// Saves the date and the time of a run in progress. Throws as
   /// [saveRunText].
   ///
-  /// Without [settledFrom], [date] may be a date the text of the field only
-  /// passes through while the diver types (lib/widgets/date_field/
-  /// date_field.dart, `onChanged`: "A caller must never tie anything
-  /// irreversible to one call"): the origin of the run is not touched.
-  ///
-  /// With [settledFrom], the diver settled on [date] (a date picked, the
-  /// field left, the checklist closed) and the run had [settledFrom] when
-  /// that change of its date began: in the same transaction, its origin
-  /// becomes what [RunOrigin.afterDateChange] gives from [settledFrom] to
-  /// [date]. A run whose date moves to an earlier day is "a past checklist
-  /// typed by hand" (REQUIREMENTS.md, line 172; his answer to FU8).
-  Future<void> saveRunDateTime(
-    int runId,
-    CalendarDate date,
-    ClockTime? time, {
-    CalendarDate? settledFrom,
-  });
+  /// In the same `UPDATE`, the origin of the run becomes what
+  /// [RunOrigin.ofRunInProgress] gives from [date] and the moment the run
+  /// was started, read in the local time of the phone now: a run dated an
+  /// earlier day than the day it was started is "a past checklist typed by
+  /// hand" (REQUIREMENTS.md, line 172; his answer "a" to FU8), any other is
+  /// run in the application. A [RunOrigin.scanned] run keeps its origin
+  /// (the import of a scanned sheet is not built).
+  Future<void> saveRunDateTime(int runId, CalendarDate date, ClockTime? time);
 
   /// Saves the state of one step: one transaction. Throws as [saveRunText].
   Future<void> saveStepState(int runId, String stepKey, StepState state);
