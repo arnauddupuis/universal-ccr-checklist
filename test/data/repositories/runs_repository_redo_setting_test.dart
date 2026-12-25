@@ -216,7 +216,12 @@ void main() {
         isNull,
         reason: 'the frozen file of the run holds no GR14',
       );
-      const hours = 6;
+      // TEST FIXTURE: a delay that is not the delay of GR3, so that the
+      // diver's delay and the delay by default cannot be told for the same.
+      const hours = 3;
+      final byDefault =
+          (readRedoOfferDelay(frozen.cellTypes) as RuleUsable<RedoDelay>).value;
+      expect(byDefault.length, isNot(const Duration(hours: hours)));
       setting = RedoOfferAfterHours.ofHours(hours, largestHours: largest)!;
       // The repository of this version: the shipped files, with GR14.
       final view = (await repository().run(oldRun) as RunOpened).view;
