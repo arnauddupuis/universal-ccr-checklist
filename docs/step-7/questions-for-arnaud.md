@@ -96,6 +96,38 @@ Your answers of 2026-12-23 are read one by one in [reviews/answers-2026-12-23/](
 
 - Arnaud: b (the checklist was aborted, so we don't know if the timed check would have completed. The fact that the diver abort the checklist is a strong indication that he knows that his CCR is not safe to dive).
 
+## Follow-ups to your answers of 2026-12-25
+
+Your answers of 2026-12-25 (FU1 to FU11) are read one by one in [reviews/answers-2026-12-25/check-of-the-readings.md](reviews/answers-2026-12-25/check-of-the-readings.md). What they settle is being built. Seven points are left where your words do not say enough to build on. Each is one line to answer; nothing here is about presentation.
+
+**FU12 (after FU5 and R9). A solid state sensor on a Sidewinder.** You wrote that the point of FU5 is moot "because the Sidewinder does not support solid state cells and any such modifications is not supported by the app". Today the application offers the solid state sensor on every unit, with an orange warning on a unit that is not a Symbios: that comes from your answer R9 ("a) yes. b) a warning."). On a Sidewinder: a) still offered with that warning, as today; b) not offered at all. a or b. (The sentence W30 for REQUIREMENTS.md says "offered, with a warning": it is held until this answer.)
+
+- Arnaud:
+
+**FU13 (after FU1). The cell created for a past checklist: when it was taken out.** You type its installation date. That cell is no longer in the unit today (another cell is installed at its position). Its removal date: a) you type it too; b) the application takes the installation date of the cell that is at that position now. a or b.
+
+- Arnaud:
+
+**FU14 (after FU3). One cell entered out of three.** You answered "warning" for a unit with two of its three cells entered. Is it "warning" for every unit with at least one cell entered but not all of them (one of three, four of five)? Yes or no.
+
+- Arnaud:
+
+**FU15 (after FU4). Two levels with the same number, and other zeros.** (a) You wrote that a critical level must be lesser than the warning level. When a diver types a number that makes two levels of one reading equal: a) the number is refused, as a number that puts the levels out of order is refused today; b) it is accepted with a warning, as 0 is. (b) You wrote "0 is bad" and gave the reason for 0 mV. Is 0 also a bad number for an age (0 months, 0 years) and for the linearity limit (0 %)? Yes or no.
+
+- Arnaud:
+
+**FU16 (after FU6; this is Q4 of the cell types sheet). The missing manufacture date of a solid state sensor.** A solid state sensor has no warning from its manufacture date (your FU6 (b)). Is the blue info "the manufacture date is missing" still shown for a solid state sensor whose manufacture date is empty? Yes or no.
+
+- Arnaud:
+
+**FU17 (after FU7). The record of an aborted checklist and the missing dates.** The record of an aborted checklist carries the age warning of the cells that have no reading yet. Does it also carry, for those cells, the blue info of a missing installation date or of a missing manufacture date? Yes or no.
+
+- Arnaud:
+
+**FU18 (after FU8). A past checklist typed by hand.** (a) You change the date of a checklist to an earlier day, then back to the day you started it: is it still "a past checklist typed by hand" (the two closing lines not shown)? Yes or no. (b) When a past checklist typed by hand is validated, the two closing lines are not shown. Are the reminder lists that follow the checklist (the lists of things to remember after the checklist) still shown? Yes or no.
+
+- Arnaud:
+
 ## Sentences for REQUIREMENTS.md from your answers of 2026-12-23 (W13 to W38)
 
 The five sentences you said yes to or worded are in REQUIREMENTS.md since 2026-12-23 (W8, W12, W1, W2, and line 210 for W4). Your other answers of that day are not in it yet: 26 sentences are proposed in [reviews/answers-2026-12-23/proposed-sentences.md](reviews/answers-2026-12-23/proposed-sentences.md), each with the line it concerns, where it goes, and your words. Each says only what your answer says, for the case the question asked. Eleven are marked optional there (REQUIREMENTS.md does not need them). Nothing waits for this: what your answers settle is built from your answers.
