@@ -126,7 +126,14 @@ void main() {
         key,
   ];
 
-  test('the texts of the parts exist in the five languages, each a draft', () {
+  // The English texts are no longer all drafts: Arnaud's ok of 2026-12-25 on
+  // the interface texts of docs/content/app-texts.md (decision D130 (b)).
+  // Whether an English description carries the draft mark follows its block
+  // of the sheet, and test/l10n/draft_mark_test.dart holds that for every
+  // key; the four translations stay drafts until their own validation
+  // (decision D115 (c) (5)), which is what is asserted here.
+  test('the texts of the parts exist in the five languages, each '
+      'translation a draft', () {
     expect(mine, isNotEmpty);
     for (final language in ['en', 'fr', 'de', 'es', 'pl']) {
       final arb = jsonDecode(
@@ -135,6 +142,8 @@ void main() {
       for (final key in mine) {
         expect(arb[key], isA<String>(), reason: '$language $key');
         final about = arb['@$key']! as Map<String, Object?>;
+        expect(about['description'], isA<String>(), reason: '$language $key');
+        if (language == 'en') continue;
         expect(
           about['description'] as String,
           startsWith('Draft, not validated by Arnaud'),
