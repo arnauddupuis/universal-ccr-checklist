@@ -10,34 +10,46 @@ Arnaud cleared the context on 2026-12-25 at 02:44 and typed "load memory". This 
 
 ## His messages, 2026-12-25
 
-At 09:25, after the report of the content round of R18:
+At 09:37, after the report of the content round of R18:
 
 ```
 push to github
 ```
 
-At 09:37:
+At 09:38:
 
 ```
 what is the current status?
 ```
 
-At about 10:05:
+At 10:07:
 
 ```
 I answered in questions-for-arnaud.md. For the app-texts.md, it looks good to me (that's a lot to read in one sitting, if I see anything weird in the app we'll fix it later). What are Q48 and Q49 of the Sidewinder sheet? What do you need from me for GR14?
 ```
 
-A few minutes later, after the main session had answered what Q48 and Q49 are:
+At about 10:12, after the main session had answered what Q48 and Q49 are:
 
 ```
 where are the words for the sidewinder?
 ```
 
-At about 10:40, after the main session had said where Q48 and Q49 are (lines 1397 and 1406 of `docs/content/sidewinder.md`) and that an "ok" in the chat is enough for them and for GR14:
+At 10:20, after the main session had said where Q48 and Q49 are (lines 1397 and 1406 of `docs/content/sidewinder.md`) and that an "ok" in the chat is enough for them and for GR14:
 
 ```
 Q48 ok, Q49 ok, GR14 ok (I answered "ok" in sidewinder.md too)
+```
+
+At 10:21:
+
+```
+are you still using ultracode?
+```
+
+He was told: no, since the clear of the morning each agent was started one at a time with the Agent tool, because his word "ultracode" was in earlier sessions and not in this one; that the word, typed again, brings the workflows back. At about 10:22:
+
+```
+ultracode
 ```
 
 ## What he wrote in the file
