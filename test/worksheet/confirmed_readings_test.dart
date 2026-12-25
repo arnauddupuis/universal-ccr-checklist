@@ -87,6 +87,13 @@ const lin19 =
     'That value is cut, not rounded: 74.996 is shown as 74.99 and raises '
     'the critical warning.';
 
+/// LIN-24: the sentence of his "all yes" of 2026-12-25 to W29, from his
+/// answer F19 (docs/step-7/reviews/answers-2026-12-23/proposed-sentences.md,
+/// W29), written at the end of line 121 by round A.
+const lin24 =
+    'The other values that the application computes, for example the "/ '
+    '.21" column of the worksheet, are shown the same way: 2 decimals, cut.';
+
 /// PRE-35.
 const pre35 = 'Where both readings exist, the linearity is computed.';
 
@@ -913,7 +920,8 @@ void main() {
     // computes shown, for example the "/ .21" column of the worksheet?" (line
     // 370). "same" is the display of the linearity: the oracle's decimals,
     // read from the sentence of LIN-07, and its cut, of LIN-19.
-    test('the theoretical value of the shipped files is shown as the '
+    test('LIN-24 (the "/ .21" column of its sentence): the theoretical '
+        'value of the shipped files is shown as the '
         'linearity is, at the decimals of "$lin07", cut as "$lin19" (answer '
         'F19: "same => 2 decimals cut"); empty when its reading is '
         'missing', () {
@@ -939,6 +947,51 @@ void main() {
         reason: 'the fixture of position 3 tells a cut from a rounding',
       );
       expect(entryAt(t, 2, shipped.theoretical), const EntryEmpty());
+    });
+
+    // The values that the application computes, in the shipped files, are
+    // the parts of the worksheet definitions that it fills (FORMAT.md: "A
+    // worksheet is a table in which the application computes or compares").
+    // This test takes every one of them, not only the theoretical value, so
+    // that a computed value added later is held to the sentence too; the
+    // test above checks the entries of the theoretical value on the table.
+    test('LIN-24 "$lin24": every part of the shipped worksheet definitions '
+        'that the application computes, the linearity aside, is shown with '
+        'the decimals of the sentence, cut; on the table of the shipped '
+        'Sidewinder, the only such column is the theoretical value', () {
+      final decimals = int.parse(numberIn(lin24, r'(\d+) decimals, cut'));
+      final rounding = Rounding.values.singleWhere(
+        (r) => r.wire == numberIn(lin24, r'decimals, (\w+)\.$'),
+      );
+      expect(rounding, Rounding.cut);
+      final others = [
+        for (final d in shipped.cellTypes.definitions)
+          for (final p in d.parts)
+            if (p.body.filled == const Known(FilledBy.application) &&
+                !holdsLinearity(p.body))
+              p,
+      ];
+      expect(
+        others.map((p) => p.id),
+        contains(shipped.theoretical.part!.valueOrNull),
+      );
+      for (final p in others) {
+        expect(
+          p.body.shown,
+          Known(Shown(decimals: Known(decimals), rounding: Known(rounding))),
+          reason: p.id,
+        );
+      }
+      final t = SwRun({1: ('10.4', '44.4')}).table();
+      expect(
+        [
+          for (final c in t.columns)
+            if (c.filled == const Known(FilledBy.application) &&
+                !c.showsLinearity)
+              c.id,
+        ],
+        [shipped.theoretical.id],
+      );
     });
   });
 

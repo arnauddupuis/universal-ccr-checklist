@@ -52,6 +52,14 @@ final lin07 = quoteOf(
   'L121: "The coefficient is shown as a percentage with 2 decimals (more is '
   'useless)."',
 );
+// LIN-24: the sentence of his "all yes" of 2026-12-25 to W29, from his
+// answer F19 (docs/step-7/reviews/answers-2026-12-23/proposed-sentences.md,
+// W29), written at the end of line 121 by round A.
+final lin24 = quoteOf(
+  'L121: "The other values that the application computes, for example the '
+  '"/ .21" column of the worksheet, are shown the same way: 2 decimals, '
+  'cut."',
+);
 // LIN-08
 final lin08 = quoteOf(
   'L122: "The application presents the result as the linearity of the cell '
@@ -331,10 +339,12 @@ void main() {
     // decimals, cut or rounded, are the other values that the application
     // computes shown, for example the "/ .21" column of the worksheet?" (line
     // 370). It ends the dash and the line of decision D61 (i).
-    testWidgets('the second column, shown as the linearity is (answer F19: '
-        '"same => 2 decimals cut"): its value once its reading is typed, 2 '
-        'decimals, cut and not rounded, with its unit; empty before; no dash '
-        'and no line under the table', (tester) async {
+    testWidgets('LIN-24, "$lin24": the second column, shown as the '
+        'linearity is (answer F19: "same => 2 decimals cut"): its value once '
+        'its reading is typed, 2 decimals, cut and not rounded, with its '
+        'unit; empty before; no dash and no line under the table', (
+      tester,
+    ) async {
       final none = shipped.sheetView(_r11, _w1);
       await show(tester, _r11, none);
       expect(find.text(en.worksheetDash), findsNothing);
@@ -354,6 +364,11 @@ void main() {
           .divisorNumber!;
       // The 2 of his words "2 decimals cut".
       const f19Decimals = 2;
+      // The same number in the sentence of LIN-24.
+      expect(
+        int.parse(RegExp(r'(\d+) decimals, cut').firstMatch(lin24)!.group(1)!),
+        f19Decimals,
+      );
       final step = ExactDecimal.fromScaledInt(1, f19Decimals);
       final i = sheet.columns.indexWhere((c) => c.columnId == _c2);
       var roundingWouldDiffer = false;
