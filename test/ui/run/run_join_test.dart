@@ -35,8 +35,25 @@ import 'package:universal_ccr_checklist/ui/run/run_screen.dart';
 
 import '../../support/fake_runs_repository.dart';
 import 'join_fixtures.dart';
+import 'parts/support/parts_fixtures.dart' show quoteOf;
 import 'run_fixtures.dart'
     show fakeRunsWith, pumpRunScreen, showRead, sidewinderShapedView;
+
+// FIELD-63: the sentence of his "all yes" of 2026-12-25 to W23, from his
+// answer R15 (docs/step-7/reviews/answers-2026-12-23/proposed-sentences.md,
+// W23), written on line 92 of REQUIREMENTS.md by round A. The model half:
+// test/timers/keep_going_test.dart; the stop on the screen:
+// test/ui/run/parts/timed_step_part_test.dart.
+final _field63 = quoteOf(
+  'L92: "When a timer is left running, the application is left for a long '
+  'time and "keep going" is chosen on the way back, the whole time since '
+  'the start is the time held."',
+);
+
+/// TEST FIXTURE, INVENTED: how long the application is left after the end
+/// of a timer (question R15: "the application is left for a long time"),
+/// the same as in test/timers/keep_going_test.dart.
+const Duration _longAbsence = Duration(hours: 3);
 
 /// A start of the timer of [rowId] at [at], as the run stores it (the
 /// model's `startTimer`).
@@ -397,6 +414,70 @@ void main() {
       expect(held.held, greaterThan(r37timer.length));
       expect(timerSavesOf(runs.calls, r37), [timerSave(r37, held)]);
     });
+
+    // R15 of docs/step-7/questions-for-arnaud.md (line 27), his words of
+    // 2026-12-23: "Yes it is"; FIELD-63 on line 92. That one case, closed
+    // with no stop (review 1 of round H, Must 1); nothing claimed for any
+    // other.
+    for (final id in [r35, r37, r46]) {
+      if (!timerOf(shipped, id).keepGoingOffered) continue;
+      testWidgets('$id: FIELD-63 "$_field63": the timer left running, the '
+          'application left for a long time (its end written on the way '
+          'back, at the duration), "keep going" chosen, then the big button '
+          'with no stop: the closing saves as the time held the whole time '
+          'since the start', (tester) async {
+        addTearDown(
+          () => tester.binding.handleAppLifecycleStateChanged(
+            AppLifecycleState.resumed,
+          ),
+        );
+        final timer = timerOf(shipped, id);
+        final start = _startedAt(shipped, id, t0);
+        final runs = fakeRunsWith(timedRunView(shipped, records: {id: start}));
+        // INVENTED: the screen is in front a second after the start.
+        final clock = FixtureClock(t0.add(const Duration(seconds: 1)));
+        await pumpJoinedScreen(
+          tester,
+          () async => runs,
+          clock: clock,
+          alerts: FakeTimerAlerts(),
+        );
+        expect(timerSavesOf(runs.calls, id), isEmpty, reason: 'it runs');
+        await goAway(tester);
+        clock.advance(timer.length + _longAbsence);
+        await comeBack(tester);
+        await frameFor(tester);
+        final ended = TimerRecord(
+          startedAt: start.startedAt,
+          held: timer.length,
+        );
+        expect(timerSavesOf(runs.calls, id), [timerSave(id, ended)]);
+        await showReadFrames(
+          tester,
+          runs,
+          timedRunView(shipped, records: {id: ended}),
+        );
+        // Past the wait after "Keep going" took the place of the button
+        // (decision D95 (a)).
+        clock.advance(TimedStepPart.noPressAfterChange);
+        await frameFor(tester);
+        final keepGoing = find.byKey(const Key('timerKeepGoing'));
+        expect(keepGoing, findsOneWidget, reason: '"keep going" is offered');
+        await tester.ensureVisible(keepGoing);
+        await tester.tap(keepGoing);
+        await frameFor(tester);
+        runs.calls.clear();
+        // INVENTED: two minutes more.
+        clock.advance(const Duration(minutes: 2));
+        await beforeClosingOf(tester)();
+        await frameFor(tester);
+        final whole = clock.now().difference(start.startedAt!);
+        expect(whole, greaterThan(timer.length + _longAbsence));
+        expect(timerSavesOf(runs.calls, id), [
+          timerSave(id, TimerRecord(startedAt: start.startedAt, held: whole)),
+        ]);
+      });
+    }
 
     testWidgets('a timer past its end that nobody stopped nor kept going '
         'records its duration; a timer never run records nothing', (

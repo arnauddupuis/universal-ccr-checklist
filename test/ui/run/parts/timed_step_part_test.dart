@@ -29,8 +29,10 @@
 // HERE is what the screen does with it: it shows the duration and offers a
 // button (FIELD-09), never offers "keep going" on a maximum (FIELD-41),
 // records the time held at a stop and at the end through the saves of the
-// run (FIELD-45), keeps the timer of the pre-breathe (FIELD-11), and shows
-// the end (FIELD-42, its first part).
+// run (FIELD-45), keeps the timer of the pre-breathe (FIELD-11), shows
+// the end (FIELD-42, its first part), and, the application left for a long
+// time past the end of a running timer, offers "keep going" on the way back
+// and records the whole time since the start at a stop (FIELD-63).
 import 'dart:async';
 import 'dart:io';
 
@@ -66,6 +68,16 @@ final field45 = quoteOf('L92: "The time a test was really held is recorded."');
 final field42 = quoteOf('L92: "the application shows it"');
 // FIELD-11
 final field11 = quoteOf('L93: "the step and its timer are kept."');
+// FIELD-63: the sentence of his "all yes" of 2026-12-25 to W23, from his
+// answer R15 (docs/step-7/reviews/answers-2026-12-23/proposed-sentences.md,
+// W23), written on line 92 of REQUIREMENTS.md by round A. The model half:
+// test/timers/keep_going_test.dart; the closing of the run screen:
+// test/ui/run/run_join_test.dart.
+final field63 = quoteOf(
+  'L92: "When a timer is left running, the application is left for a long '
+  'time and "keep going" is chosen on the way back, the whole time since '
+  'the start is the time held."',
+);
 // Not a requirement of M6: why the end of a timer never ticks the step
 // (map of M6, P16).
 final everyStepIsATick = quoteOf(
@@ -82,6 +94,11 @@ const Duration _keptPast = Duration(seconds: 9, milliseconds: 120);
 
 /// TEST FIXTURE, INVENTED: a time past the end before the diver looks.
 const Duration _pastTheEnd = Duration(seconds: 4);
+
+/// TEST FIXTURE, INVENTED: how long the application is left after the end
+/// of a timer (question R15: "the application is left for a long time"),
+/// the same as in test/timers/keep_going_test.dart.
+const Duration _longAbsence = Duration(hours: 3);
 
 /// One timed row of the shipped list, under test.
 final class _Row {
@@ -600,6 +617,107 @@ void main() {
                 Duration(milliseconds: _keptPast.inMilliseconds),
           ),
         ));
+      });
+    }
+  });
+
+  // R15 of docs/step-7/questions-for-arnaud.md (line 27), his words of
+  // 2026-12-23: "Yes it is"; the sentence W23 he said yes to on 2026-12-25,
+  // FIELD-63 on line 92. These tests run that one case on the screen the
+  // diver uses (review 1 of round H, Must 1): the timer left running, the
+  // application left for a long time, so that its end is written while
+  // away, "keep going" chosen on the way back. They claim nothing for any
+  // other case.
+  group('FIELD-63, keep going after a long absence (the shipped rows that '
+      'offer it): ', () {
+    const toBackground = [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+    ];
+    const toFront = [
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ];
+    void cycle(WidgetTester tester, List<AppLifecycleState> states) {
+      for (final state in states) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+    }
+
+    /// "Keep going" is offered, is touched, and a stop a little later
+    /// saves as the time held the whole time since the start.
+    Future<void> keepGoingThenStop(WidgetTester tester, _Row row) async {
+      final keepGoing = find.byKey(const Key('timerKeepGoing'));
+      expect(keepGoing, findsOneWidget, reason: '"keep going" is offered');
+      // Past the wait after "Keep going" took the place of the button
+      // (decision D95 (a)).
+      await row.advance(tester, TimedStepPart.noPressAfterChange);
+      await row.tap(tester, 'timerKeepGoing');
+      expect(row.keepGoing.of(row.id), isNotNull);
+      expect(_status(tester), startsWith(en.timerKeepingGoing('').trimRight()));
+      await row.advance(tester, _keptPast);
+      await row.tap(tester, 'timerStop');
+      final whole = row.clock.at.difference(row.started);
+      expect(whole, greaterThan(row.timer.length + _longAbsence));
+      expect(row.writes.asked.last, (
+        row.id,
+        TimerRecord(startedAt: row.started, held: whole),
+      ));
+    }
+
+    for (final id in rows) {
+      final timer = shipped.timerOf(id) as TimedRow;
+      if (!timer.keepGoingOffered) continue;
+      testWidgets('$id: FIELD-63 "$field63"; FIELD-45 "$field45": the timer '
+          'left running, the application in the background for a long time '
+          '(its end written while away, at the duration), "keep going" '
+          'chosen back in front, then a stop: the time held saved is the '
+          'whole time since the start', (tester) async {
+        addTearDown(
+          () => tester.binding.handleAppLifecycleStateChanged(
+            AppLifecycleState.resumed,
+          ),
+        );
+        final row = _Row(shipped, id);
+        await row.open(tester);
+        await row.tap(tester, 'timerStart');
+        await row.playBack(tester);
+        cycle(tester, toBackground);
+        await tester.pump();
+        // Left for a long time: the clock and the time of the test move on
+        // together, past the end; the part wakes once, at the end.
+        row.clock.advance(row.timer.length + _longAbsence);
+        await tester.pump(row.timer.length + _longAbsence);
+        await tester.pump();
+        expect(row.helds, [
+          TimerRecord(startedAt: row.started, held: row.timer.length),
+        ]);
+        await row.playBack(tester);
+        cycle(tester, toFront);
+        await tester.pump();
+        await keepGoingThenStop(tester, row);
+      });
+
+      testWidgets('$id: FIELD-63 "$field63"; FIELD-45 "$field45": the timer '
+          'left running, the run screen gone for a long time and opened '
+          'again (its end written on the way back, at the duration), "keep '
+          'going" chosen, then a stop: the time held saved is the whole time '
+          'since the start', (tester) async {
+        final row = _Row(shipped, id);
+        await row.open(tester);
+        await row.tap(tester, 'timerStart');
+        await row.playBack(tester);
+        final started = row.writes.asked.last.$2;
+        await tester.pumpWidget(const SizedBox.shrink());
+        row.clock.advance(row.timer.length + _longAbsence);
+        await row.open(tester, record: started);
+        expect(row.helds, [
+          TimerRecord(startedAt: row.started, held: row.timer.length),
+        ]);
+        await row.playBack(tester);
+        await keepGoingThenStop(tester, row);
       });
     }
   });
