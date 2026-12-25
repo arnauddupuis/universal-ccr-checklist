@@ -74,6 +74,7 @@ Numbered R1 to R7. These numbers do not change. Ordered by the first milestone t
 - The date changes the age warnings and the statistic of L229: "time since an O2 cell was changed (per cell)".
 - From: finding F800.10; the side point of gap G36. Merged.
 - Answered on 2026-12-23: see [questions-for-arnaud.md](questions-for-arnaud.md). The point stays open: follow-up FU1 of that file asks it again.
+- Follow-up FU1 answered on 2026-12-25: see [questions-for-arnaud.md](questions-for-arnaud.md). One part is asked again there: follow-up FU13.
 
 **R3. Imperial and the depths written inside texts. Needed in M2.**
 
@@ -100,6 +101,7 @@ Numbered R1 to R7. These numbers do not change. Ordered by the first milestone t
 - The storage research of 2026-12-02 wrote one way ("are computed from the run's date, not from today", storage.md, "First sketch of the entities"). It was never shown to Arnaud. It is not an answer.
 - From: gap G16.
 - Answered on 2026-12-23: see [questions-for-arnaud.md](questions-for-arnaud.md). Follow-up FU2 of that file asks which date is meant.
+- Follow-up FU2 answered on 2026-12-25: see [questions-for-arnaud.md](questions-for-arnaud.md).
 
 **R5. Are the words "so it is decided case by case" yours? Needed in M3.**
 
@@ -462,7 +464,7 @@ Status of the first pass, checked by a second agent. Where they disagree, the ro
 | G13 | No link between checklists | Answered | Plan, P22 | answered |
 | G14 | The disclaimer | Partly answered | When and acceptance: L11. The text: not written. | R1 (answered on 2026-12-23), S21, M-1 |
 | G15 | A required value also needs a tick | Answered | Plan, P21 | answered |
-| G16 | Header time; which date judges cell age | Partly answered | Time: plan, P2. Age: not said. | R4 (answered on 2026-12-23; follow-up FU2) |
+| G16 | Header time; which date judges cell age | Partly answered | Time: plan, P2. Age: not said. | R4 (answered on 2026-12-23; follow-up FU2, answered on 2026-12-25: see questions-for-arnaud.md) |
 | G17 | Where the number and type of cells live | Answered. The first pass said partly; the checker said answered. | Same quote and same reason as T6. Type: plan, "Data model", Cell: "Its own identity, type". | answered; M-8 |
 | G18 | What a rEvo variation is | Partly answered | Which ships: L210. What each option switches: rEvo sheet. | S16, S17 |
 | G19 | Hardware options | Partly answered | Mechanism: plan, "Data model". The list of options: rEvo sheet. | S16 |
