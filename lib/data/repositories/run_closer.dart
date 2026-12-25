@@ -136,9 +136,11 @@ class RunCloser {
   /// A run aborted before any value about a cell is typed records the
   /// warnings about the age of each cell that the row of the ages showed
   /// (question R16 of docs/step-7/questions-for-arnaud.md, his words "Yes
-  /// it should carry it"; docs/step-7/rules.md, 2.8): [cellAgesAtAbort]
-  /// gives the values they point to, and [warningsAtAbort] keeps, about
-  /// those values, the warnings of the age alone. What one attempt chose
+  /// it should carry it"; docs/step-7/rules.md, 2.8), and so does a run
+  /// aborted after some readings, for each cell with no reading yet
+  /// (follow-up FU7, his words "yes"): [cellAgesAtAbort] gives the values
+  /// they point to, and [warningsAtAbort] keeps, about those values, the
+  /// warnings of the age alone. What one attempt chose
   /// is never carried to another: an abort that fails writes nothing, and
   /// the next one chooses again.
   Future<void> abort(int runId, {String? reason}) async {
@@ -223,9 +225,9 @@ List<db.NewWarning> warningsAtClosing(
 /// number for the age of a cell, [cellAgesAtAbort]), only the warnings about
 /// the age of the cell are kept ([ageCauses]): the question R16 asked about
 /// "that warning", the warning of the age of a cell that the screen showed,
-/// and nothing else that the same judgement gives (the warnings of a
-/// missing date wait for follow-up FU7 of
-/// docs/step-7/questions-for-arnaud.md).
+/// and follow-up FU7 asked about "the age warning" too; nothing else that
+/// the same judgement gives (the warnings of a missing date wait for
+/// follow-up FU17 of docs/step-7/questions-for-arnaud.md).
 List<db.NewWarning> warningsAtAbort(
   db.RunAtClosing run, {
   RunJudge judge = judgeRun,
@@ -277,17 +279,24 @@ final Set<String> ageCauses = {
 /// the record of such an abort carry it?"; his words: "Yes it should carry
 /// it"; docs/step-7/rules.md, 2.4.1 and 2.8).
 ///
-/// Only when NO value of the run is about a cell: then no cell is judged
-/// (rules.md, R7: "For each cell that a value of the run is about"). An
-/// abort after some readings gives nothing here (follow-up FU7, not
-/// answered), nor does a completion (never called there).
+/// Only about a cell that NO value of the run is about: such a cell is not
+/// judged (rules.md, R7: "For each cell that a value of the run is
+/// about"). Before any reading, that is every cell; after some readings,
+/// the cells with no reading yet (follow-up FU7 of
+/// docs/step-7/questions-for-arnaud.md, line 79: "For a checklist aborted
+/// after some readings are typed: does its record also carry the age
+/// warning of the cells that have no reading yet? Yes or no."; his words,
+/// line 81: "yes"). A cell that a value of the run is about, a reading
+/// typed then cleared included, gets no value here: it is judged through
+/// its own values as before, once. Never called by a completion.
 ///
 /// The value is the first value of the list, in its order, whose type is
 /// the age of a cell (`cellAgeFromInstallation`, Sidewinder row R10), in a
 /// row and with a hardware that apply to the unit, as the screen shows it;
 /// one per position of the run that holds exactly one cell at the date of
-/// the run ([cellsAtRunDate]), the cell the screen judged there, whose type
-/// has a kind (the database takes a value about such a cell only), and
+/// the run ([cellsAtRunDate]), the cell the screen judged there, that no
+/// value of the run is about, whose type has a kind (the database takes a
+/// value about such a cell only), and
 /// ONLY when the screen showed a warning of its age there
 /// ([ageWarnedAtRunDate]: a warning of a cause of [ageCauses], judged as
 /// the screen judges it). A cell with no warning of its age, or with only
@@ -304,7 +313,10 @@ List<AgeValueAtAbort> cellAgesAtAbort(
   List<db.CellTypeRow> cellTypes,
 ) {
   try {
-    if (run.values.any((v) => v.subject is db.CellSubject)) return const [];
+    final read = {
+      for (final v in run.values)
+        if (v.subject case db.CellSubject(:final cellId)) cellId,
+    };
     final frozen = decodeFrozenRun(run.run);
     final options = run.run.unitHardwareOptions;
     final byId = rowsByIdOf(frozen.list);
@@ -326,7 +338,8 @@ List<AgeValueAtAbort> cellAgesAtAbort(
                     if (c.position == p) c,
                 ]
                 case [final cell]
-                when kinded.containsKey(cell.cellTypeId) &&
+                when !read.contains(cell.id) &&
+                    kinded.containsKey(cell.cellTypeId) &&
                     ageWarnedAtRunDate(
                       cell,
                       kinded[cell.cellTypeId]!,
