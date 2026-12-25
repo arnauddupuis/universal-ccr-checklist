@@ -925,6 +925,7 @@ void main() {
         'linearity is, at the decimals of "$lin07", cut as "$lin19" (answer '
         'F19: "same => 2 decimals cut"); empty when its reading is '
         'missing', () {
+      quoted(lin24);
       quoted(lin19);
       // INVENTED readings; the one at position 3 has an exact theoretical
       // value whose next decimal would round it up.
@@ -959,6 +960,7 @@ void main() {
         'that the application computes, the linearity aside, is shown with '
         'the decimals of the sentence, cut; on the table of the shipped '
         'Sidewinder, the only such column is the theoretical value', () {
+      quoted(lin24);
       final decimals = int.parse(numberIn(lin24, r'(\d+) decimals, cut'));
       final rounding = Rounding.values.singleWhere(
         (r) => r.wire == numberIn(lin24, r'decimals, (\w+)\.$'),

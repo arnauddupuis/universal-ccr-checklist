@@ -78,11 +78,12 @@ const String _chk50 =
     'The delay is a setting: the diver can set it up to 24 hours, and can '
     'turn the offer off altogether (it is his or her responsibility).';
 
-/// [_chk50], after checking that line 169 of REQUIREMENTS.md holds it word
-/// for word.
+/// [_chk50], after checking that REQUIREMENTS.md holds it word for word
+/// (on line 169 when this was written; no fixed line number is read, so a
+/// line added above it does not break this test: review 1 of round H,
+/// Should 2).
 String _chk50Quoted() {
-  final line = File('REQUIREMENTS.md').readAsLinesSync()[168];
-  expect(line, contains(_chk50), reason: 'REQUIREMENTS.md, line 169');
+  expect(File('REQUIREMENTS.md').readAsStringSync(), contains(_chk50));
   return _chk50;
 }
 
