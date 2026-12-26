@@ -35,6 +35,14 @@ import 'support/timer_fixtures.dart';
 // FIELD-45
 const field45 = 'L92: "The time a test was really held is recorded."';
 
+// FIELD-63: the sentence of his "all yes" of 2026-12-25 to W23, from his
+// answer R15 (docs/step-7/reviews/answers-2026-12-23/proposed-sentences.md,
+// W23), written on line 92 of REQUIREMENTS.md by round A.
+const field63 =
+    'L92: "When a timer is left running, the application is left for a long '
+    'time and "keep going" is chosen on the way back, the whole time since '
+    'the start is the time held."';
+
 /// TEST FIXTURE, INVENTED: how long after the end the diver acts.
 const Duration _pastTheEnd = Duration(seconds: 2);
 
@@ -237,11 +245,12 @@ void main() {
   // chosen on the way back, the whole time since the start is recorded as
   // the time held. Is that the time a test was really held?" This test runs
   // that one case whole; it claims nothing for any other.
-  test('R15, FIELD-45 $field45: a timer left running, the application left '
-      'for a long time (the end written while away), "keep going" chosen on '
-      'the way back: a stop, and the closing, record as the time held the '
-      'whole time since the start', () {
+  test('FIELD-63 $field63; R15, FIELD-45 $field45: a timer left running, the '
+      'application left for a long time (the end written while away), "keep '
+      'going" chosen on the way back: a stop, and the closing, record as the '
+      'time held the whole time since the start', () {
     quoteOf(field45);
+    quoteOf(field63);
     for (final MapEntry(key: id, value: timed) in offered.entries) {
       final started = startTimer(timed, TimerRecord.none, t0)!;
       // The application comes back long after the end.

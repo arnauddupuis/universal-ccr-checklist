@@ -34,6 +34,7 @@
 // of Android, the shipped cell types file with GR14 taken out. The default
 // delay and the largest delay are read from the shipped cell types file.
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -68,6 +69,23 @@ const String _field43 =
 
 /// R18, his words.
 const String _r18 = 'R18: "a) Yes (up to 24h). b) Yes"';
+
+/// CHK-50, REQUIREMENTS.md line 169: the sentence of his "all yes" of
+/// 2026-12-25 to W34, from his answer R18
+/// (docs/step-7/reviews/answers-2026-12-23/proposed-sentences.md, W34),
+/// written at the end of line 169 by round A.
+const String _chk50 =
+    'The delay is a setting: the diver can set it up to 24 hours, and can '
+    'turn the offer off altogether (it is his or her responsibility).';
+
+/// [_chk50], after checking that REQUIREMENTS.md holds it word for word
+/// (on line 169 when this was written; no fixed line number is read, so a
+/// line added above it does not break this test: review 1 of round H,
+/// Should 2).
+String _chk50Quoted() {
+  expect(File('REQUIREMENTS.md').readAsStringSync(), contains(_chk50));
+  return _chk50;
+}
 
 /// TEST FIXTURE: the cell types as they apply now, the shipped file, or
 /// that file without its general rule GR14 when [withoutLargest].
@@ -545,6 +563,41 @@ void main() {
         expect(store.values[SettingKey.redoOfferDelay], kept);
         expect(_shownDelay(tester), shown);
       }
+    });
+
+    testWidgets('CHK-50, REQUIREMENTS.md line 169: "$_chk50": the delay is '
+        'in the settings; its whole hours end at the number of hours of the '
+        'sentence, which is the largest delay of the shipped content (GR14), '
+        'nothing above it; off is offered; that number of hours, and off, '
+        'chosen, are each kept and shown', (tester) async {
+      final sentence = _chk50Quoted();
+      final hours = int.parse(
+        RegExp(r'up to (\d+) hours').firstMatch(sentence)!.group(1)!,
+      );
+      expect(_largest, hours);
+      final store = storeWithDisclaimerSkipped();
+      await _open(tester, store: store, data: _DataWithRules());
+      final keys = tester
+          .widget<DropdownButton<Object?>>(_dropdown)
+          .items!
+          .map((i) => i.key)
+          .toList();
+      expect(keys, contains(ValueKey('redoSetting:$hours')));
+      expect(keys, isNot(contains(ValueKey('redoSetting:${hours + 1}'))));
+      expect(keys, contains(const ValueKey('redoSetting:off')));
+      final numbered = [
+        for (final k in keys)
+          if (k case ValueKey<String>(:final value)
+              when RegExp(r'^redoSetting:\d+$').hasMatch(value))
+            int.parse(value.split(':').last),
+      ];
+      expect(numbered.reduce((a, b) => a > b ? a : b), hours);
+      await _pick(tester, '$hours');
+      expect(store.values[SettingKey.redoOfferDelay], '$hours');
+      expect(_shownDelay(tester), _en.redoHours('$hours'));
+      await _pick(tester, 'off');
+      expect(store.values[SettingKey.redoOfferDelay], 'off');
+      expect(_shownDelay(tester), _en.settingsRedoOff);
     });
 
     testWidgets('the setting kept is shown when the settings open again; one '

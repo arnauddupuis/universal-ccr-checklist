@@ -55,6 +55,14 @@ const String _chk29 =
     'CHK-29, REQUIREMENTS.md, line 169: "The offer appears after 6 hours by '
     'default"';
 
+/// CHK-50, REQUIREMENTS.md line 169: the sentence of his "all yes" of
+/// 2026-12-25 to W34, from his answer R18
+/// (docs/step-7/reviews/answers-2026-12-23/proposed-sentences.md, W34),
+/// written at the end of line 169 by round A.
+const String _chk50 =
+    'The delay is a setting: the diver can set it up to 24 hours, and can '
+    'turn the offer off altogether (it is his or her responsibility).';
+
 /// R18, his words.
 const String _r18 =
     'R18: "a) Yes (up to 24h). b) Yes (it\'s his/her responsibility)"';
@@ -155,8 +163,10 @@ void main() {
   });
 
   for (final hours in [redoOfferSmallestHours, 6, largest]) {
-    test('$_r18: the diver set $hours h: no offer one second under it, the '
-        'offer at it, with that delay in hours', () async {
+    test('CHK-50 "$_chk50" (the delay set, from the smallest to the largest '
+        'of the shipped content); $_r18: the diver set $hours h: no offer one '
+        'second under it, the offer at it, with that delay in hours', () async {
+      expectQuoted(_chk50);
       setting = RedoOfferAfterHours.ofHours(hours, largestHours: largest)!;
       final view = await read();
       // The reader is given the largest delay of the shipped file.
@@ -170,8 +180,9 @@ void main() {
     });
   }
 
-  test('$_r18: off, the offer never appears, however long after the last '
-      'change', () async {
+  test('CHK-50 "$_chk50" (the offer turned off); $_r18: off, the offer '
+      'never appears, however long after the last change', () async {
+    expectQuoted(_chk50);
     setting = const RedoOfferOff();
     final view = await read();
     expect(view.positiveChecks, isEmpty);
