@@ -188,14 +188,16 @@ final class UnitRuns {
 /// unit is gone ([UnitViewModel]): this one is a part of it, not a screen
 /// of a row.
 class UnitRunsViewModel extends ReadingViewModel<UnitRuns> with RunStartWrites {
-  /// The checklists of the unit [unitId] of [diver].
+  /// The checklists of the unit [unitId] of [diver]. [now] gives the date,
+  /// the time and the moment of a start: by default the clock of [day]
+  /// ([AppDay.now]), the clock of the screens ([RunStartWrites]).
   UnitRunsViewModel({
     required this.diver,
     required this.unitId,
     required super.day,
     required super.log,
-    this.now = systemNow,
-  });
+    Now? now,
+  }) : now = now ?? day.now;
 
   /// The diver's data.
   @override
@@ -204,7 +206,7 @@ class UnitRunsViewModel extends ReadingViewModel<UnitRuns> with RunStartWrites {
   /// The unit.
   final int unitId;
 
-  /// The clock of the time of a start.
+  /// The clock of a start: its date, its time and its moment.
   @override
   final Now now;
 

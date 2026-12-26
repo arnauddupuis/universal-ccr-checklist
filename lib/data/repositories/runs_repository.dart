@@ -140,6 +140,22 @@ abstract interface class RunsRepository {
     required ClockTime time,
   });
 
+  /// Starts the list [definitionId] on the unit [unitId] at the instant
+  /// [startedAt], as [start] does, with the same outcomes: dated the
+  /// calendar day of [startedAt] at its time of day, both read in its own
+  /// time zone, and [startedAt] kept as the moment the run was started. The
+  /// date written at the start and the day of the start thus come from ONE
+  /// reading of the clock and cannot differ: a run started by the screens
+  /// is never dated an earlier day than the day it was started, so it is
+  /// not "a past checklist typed by hand" before the diver moves its date
+  /// (review of round B of his answers of 2026-12-25, S1; REQUIREMENTS.md,
+  /// line 172; `RunOrigin.ofRunInProgress`). What the screens call.
+  Future<StartOutcome> startAt({
+    required int unitId,
+    required int definitionId,
+    required DateTime startedAt,
+  });
+
   /// The run [runId] with its rows, its entries and its judgement, read in
   /// one transaction: [RunOpened]; or [RunGone] (cancelled, or never
   /// there); or [RunUnreadable] when its own frozen copies cannot be read
@@ -182,7 +198,10 @@ abstract interface class RunsRepository {
   /// earlier day than the day it was started (REQUIREMENTS.md, line 172;
   /// his "a" to FU8, docs/step-7/questions-for-arnaud.md line 85; decision
   /// D131 (c)), written in the transaction that writes the date: the last
-  /// date saved decides.
+  /// date saved decides. It is decided again only when [date] differs from
+  /// the date stored: a save of the time alone keeps how the run is entered
+  /// (review of round B of his answers of 2026-12-25, S2;
+  /// `RunOrigin.ofRunInProgress` gives what is left).
   Future<SaveOutcome> saveDateTime(
     int runId,
     CalendarDate date,

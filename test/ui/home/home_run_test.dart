@@ -216,26 +216,23 @@ void main() {
     });
 
     testWidgets('CHK-04: one touch starts the list on the DEFAULT unit, dated '
-        'the day of the application at the time of the clock, and opens the '
-        'new run at once, with no screen of its own (CHK-05: the name is the '
-        'repository\'s, from the settings: one_at_a_time_test.dart). '
-        '$chk04 $chk05', (tester) async {
+        'the day and the time of ONE reading of the clock of the application '
+        '(also the moment of the start: review of round B of his answers of '
+        '2026-12-25, S1), and opens the new run at once, with no screen of '
+        'its own (CHK-05: the name is the repository\'s, from the settings: '
+        'one_at_a_time_test.dart). $chk04 $chk05', (tester) async {
       expectQuoted(chk04);
       expectQuoted(chk05);
       final data = await _home(tester);
       final runs = data.runs_;
       final firstId = runs.nextId;
-      final before = DateTime.now();
       await tapScrolled(tester, _start);
-      final after = DateTime.now();
       expect(runs.calls, hasLength(1));
       expect(
         runs.calls.single,
-        anyOf([
-          for (final t in [before, after])
-            'start(2, $fixtureListId, $_today, ${ClockTime.fromDateTime(t)})',
-        ]),
+        'start(2, $fixtureListId, $_today, ${ClockTime.fromDateTime(_now())})',
       );
+      expect(runs.startedAts, [_now()]);
       expect(_runScreens(tester), 1);
       expect(_top(tester).name, RunRoutes.run);
       expect(_top(tester).arguments, RunRoute(firstId));
@@ -479,14 +476,42 @@ void main() {
       },
     );
 
-    test('the day of the application on another day than the clock of the '
-        'start (a test clock): the day of the application (decision D43 '
-        '(k)), as before', () {
+    test('the day of the application LAGGING hours behind the clock of the '
+        'start (a home screen left open across midnight, a change of time '
+        'zone while the application stays in front): the run is dated the '
+        'day of the instant of its start at its time, never the day of the '
+        'application, and that same instant is given as the moment of the '
+        'start (review of round B of his answers of 2026-12-25, S1: a run '
+        'dated the day before its start would become a past checklist typed '
+        'by hand, REQUIREMENTS.md line 172)', () async {
+      // TEST FIXTURES, INVENTED: the day of the application made at 23:00,
+      // the start at 08:00 two days later.
       final instant = DateTime(2026, 12, 9, 8);
-      expect(startMoment(instant, CalendarDate(2026, 12, 7)), (
-        CalendarDate(2026, 12, 7),
-        ClockTime.fromDateTime(instant),
-      ));
+      final data = fixtureHomeRunData();
+      final day = AppDay(now: () => DateTime(2026, 12, 7, 23));
+      addTearDown(day.dispose);
+      expect(day.today, CalendarDate(2026, 12, 7));
+      final model = HomeViewModel(
+        diver: data,
+        data: data,
+        day: day,
+        log: RecordingLog(),
+        now: () => instant,
+      );
+      addTearDown(model.dispose);
+      expect(
+        await model.startList(
+          unitId: 2,
+          definitionId: fixtureListId,
+          chooseSystem: () async => null,
+        ),
+        isNotNull,
+      );
+      expect(data.runs_.calls, [
+        'start(2, $fixtureListId, ${CalendarDate(2026, 12, 9)}, '
+            '${ClockTime.fromDateTime(instant)})',
+      ]);
+      expect(data.runs_.startedAts, [instant]);
     });
   });
 

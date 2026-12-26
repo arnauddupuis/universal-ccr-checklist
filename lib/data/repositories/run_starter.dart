@@ -47,7 +47,9 @@ class RunStarter {
   final ShippedContent _content;
 
   /// Starts a run of the list [definitionId] on the unit [unitId], and
-  /// returns its identifier.
+  /// returns its identifier. [startedAt], when given, is written as the
+  /// moment the run was started (`NewRun.startedAt`): the instant [date]
+  /// and [time] were taken from; otherwise the clock of the layer.
   ///
   /// Throws what `LocalDatabase.startRun` throws (among them a
   /// [ConstraintViolationException] of [ConstraintKind.retired] for a list
@@ -62,6 +64,7 @@ class RunStarter {
     required RunOrigin origin,
     ClockTime? time,
     String? diverName,
+    DateTime? startedAt,
   }) async {
     final copies = frozenCopiesOf(
       _content,
@@ -76,6 +79,7 @@ class RunStarter {
         time: time,
         origin: origin,
         diverName: diverName,
+        startedAt: startedAt,
         cellTypesJson: copies.cellTypesJson,
         appTextsJson: copies.appTextsJson,
       ),

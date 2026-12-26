@@ -1370,4 +1370,78 @@ void main() {
     );
     expect(await fx.store.verifyRunHash(id), isNull);
   });
+
+  test('R16 and FU7 (his words "yes", questions-for-arnaud.md line 81), a '
+      'reading of the OLD cell 1, whose age the screen warns of at R10, '
+      'typed and then cleared (the review of round E, S1, probe T7): its '
+      'empty row is still about cell 1, so cell 1 counts as read and gets no '
+      'value at R10 (its age stays where the rules put it, at R11, once); '
+      'cell 2, with no reading, records at R10 the age the screen showed; '
+      'everything but R10 is what the same run aborted as before R16 '
+      'records', () async {
+    // TEST FIXTURE, INVENTED: a reading in air of the old cell 1, typed and
+    // then cleared.
+    Future<void> typeAndClear(_Fx fx, int id) async {
+      final sheet = sheetOf(await fx.view(id), r11, w1);
+      final unit = sheet.columns.singleWhere((c) => c.columnId == c1).spec.unit;
+      final target = typedSlot(sheet, c1, 1).target!;
+      for (final number in [ExactDecimal.parse('10.5'), null]) {
+        expect(
+          await fx.runs.saveNumber(
+            id,
+            target,
+            number: number,
+            typedText: null,
+            typedIn: unit,
+          ),
+          const Saved(),
+        );
+      }
+    }
+
+    final fx = await _open(_threeAges);
+    final id = await fx.start();
+    await typeAndClear(fx, id);
+    expect(await fx.cellValues(id), ['$r11 $c1 1 null null']);
+    final view = await fx.view(id);
+    final expected = _ageOnly(_shownAtR10(view, id));
+    // What the fixture is for: the screen still shows the age of cells 1
+    // and 2 at R10.
+    expect([for (final l in expected) l.substring(0, 1)], ['1', '2']);
+    final ofCell2 = [
+      for (final l in expected)
+        if (l.startsWith('2 ')) l,
+    ];
+
+    expect(await fx.runs.abort(id), const RunAborted(reasonKept: true));
+    expect(await fx.cellValues(id), [
+      '$r11 $c1 1 null null',
+      '$r10 $v5 2 null null',
+    ]);
+    expect(await fx.recordedAtR10(id), ofCell2);
+
+    final before = await _open(_threeAges);
+    final old = await before.start();
+    await typeAndClear(before, old);
+    await _abortAsBeforeR16(before, old);
+    List<String> butR10(List<String> content) => [
+      for (final line in content)
+        if (!line.contains(' $r10 ')) line,
+    ];
+    final now = await _closedContent(fx, id);
+    final then = await _closedContent(before, old);
+    expect(butR10(now), butR10(then));
+    // About the cleared row of cell 1: its age once, and the info of its
+    // missing manufacture date, as before R16.
+    final aboutCell1 = [
+      for (final line in now)
+        if (line.startsWith('warning $r11 $c1 1 ')) line.split(' ')[6],
+    ];
+    expect(
+      aboutCell1..sort(),
+      [WarningCause.cellAge.wire, WarningCause.cellManufactureDateMissing.wire]
+        ..sort(),
+    );
+    expect(await fx.store.verifyRunHash(id), isNull);
+  });
 }

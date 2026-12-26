@@ -196,8 +196,9 @@ void main() {
         'under the heading "Checklists", near the draft notice and above the '
         'cells, one row "Start" per list that the repository gives for THIS '
         'unit, of the whole width and the height of a target of a run; one '
-        'touch starts the list on this unit, dated the day of the '
-        'application, and opens the run at once. $chk04', (tester) async {
+        'touch starts the list on this unit, dated the day and the time of '
+        'ONE reading of the clock of the application (also the moment of the '
+        'start), and opens the run at once. $chk04', (tester) async {
       expectQuoted(chk04);
       final lists = [
         fixtureStartable(),
@@ -228,17 +229,13 @@ void main() {
       expect(button.height, greaterThanOrEqualTo(sizes.runScreenTouchTarget));
       expect(button.width, tester.getRect(find.byType(ListView)).width - 32);
 
-      final before = DateTime.now();
       await tapScrolled(tester, _startOf(fixtureSecondListId));
-      final after = DateTime.now();
       expect(
         runs.calls.single,
-        anyOf([
-          for (final t in [before, after])
-            'start($_unitId, $fixtureSecondListId, $_today, '
-                '${ClockTime.fromDateTime(t)})',
-        ]),
+        'start($_unitId, $fixtureSecondListId, $_today, '
+        '${ClockTime.fromDateTime(_now())})',
       );
+      expect(runs.startedAts, [_now()]);
       expect(_runScreens(tester), 1);
       expect(_top(tester).arguments, RunRoute(runs.running!.runId));
     });

@@ -135,6 +135,34 @@ final class _FailingAbort extends DatabaseRunsRepository {
   }
 }
 
+/// A runs repository whose abort of the run [first], once it has closed
+/// it, starts another run and aborts it from inside that call, so in the
+/// zone of [abortWithStoppedTimers] of [first] (TEST FIXTURE: no path of the
+/// application does this; the review of round E, S2, probe F6).
+final class _AbortsAnotherInside extends DatabaseRunsRepository {
+  _AbortsAnotherInside(this.fx)
+    : super(database: fx.store, content: fx.content);
+
+  final RunsFixture fx;
+
+  /// The run whose abort aborts another.
+  int? first;
+
+  /// The run started and aborted inside the abort of [first].
+  int? second;
+
+  @override
+  Future<AbortOutcome> abort(int runId, {String? reason}) async {
+    final outcome = await super.abort(runId, reason: reason);
+    if (runId == first) {
+      final other = second = await fx.start();
+      await _heldHalfWay(fx, other, [r35]);
+      expect(await abort(other), const RunAborted(reasonKept: true));
+    }
+    return outcome;
+  }
+}
+
 void main() {
   test('FU11 (his answer "b"), FIELD-45, REQUIREMENTS.md line 92: '
       '"$field45": a checklist ABORTED while the timers of the negative '
@@ -448,5 +476,28 @@ void main() {
       const Duration(seconds: 5),
     );
     expect(await store.verifyRunHash(id), isNull);
+  });
+
+  test('FU11, the guard of the zone value: the steps that '
+      'abortWithStoppedTimers gives are those of ITS run only (keyed by the '
+      'run; the review of round E, S2). FIELD-57, REQUIREMENTS.md line 92: '
+      '"$field57" Another run aborted from inside that call keeps the '
+      'warning of its timer that THE DIVER stopped; the first records none '
+      'for the timer its abort stopped', () async {
+    expectQuoted(field57);
+    final fx = await RunsFixture.open();
+    final nested = _AbortsAnotherInside(fx);
+    final id = nested.first = await fx.start();
+    await _heldHalfWay(fx, id, [r35]);
+    expect(
+      await nested.abortWithStoppedTimers(id, stoppedByAbort: {r35}),
+      const RunAborted(reasonKept: true),
+    );
+    expect(await _stoppedEarly(fx, id), isEmpty);
+    final other = nested.second!;
+    expect(other, isNot(id));
+    expect((await fx.store.run(other))!.status, db.RunStatus.aborted);
+    expect(await _stoppedEarly(fx, other), [r35]);
+    expect(await fx.store.verifyRunHash(other), isNull);
   });
 }

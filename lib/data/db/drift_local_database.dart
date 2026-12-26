@@ -787,7 +787,10 @@ class DriftLocalDatabase implements LocalDatabase {
             unitHardwareOptionsJson: jsonEncode([
               for (final o in options) o.optionKey,
             ]),
-            startedAt: now,
+            // The instant the caller dated the run from, when it gives one
+            // (NewRun.startedAt): the date and the day of the start cannot
+            // then differ.
+            startedAt: run.startedAt?.toUtc().millisecondsSinceEpoch ?? now,
             lastChangedAt: now,
           ),
         );
@@ -940,14 +943,14 @@ class DriftLocalDatabase implements LocalDatabase {
         // A field of the run, and what a list of the runs shows and orders.
         areas: const {DataArea.runs, DataArea.runContent},
         () async {
-          // The moment the run was started and its origin, read in the
-          // transaction that writes the date: the origin follows the date
-          // (REQUIREMENTS.md, line 172; his answer "a" to FU8;
+          // The moment the run was started, its origin and its date, read
+          // in the transaction that writes the date: the origin follows the
+          // date (REQUIREMENTS.md, line 172; his answer "a" to FU8;
           // RunOrigin.ofRunInProgress). No column of a frozen copy is read.
           final runs = _db.runs;
           final row =
               await (_db.selectOnly(runs)
-                    ..addColumns([runs.startedAt, runs.origin])
+                    ..addColumns([runs.startedAt, runs.origin, runs.runDate])
                     ..where(runs.id.equals(runId)))
                   .getSingleOrNull();
           if (row == null) throw StateError('no run $runId');
@@ -956,13 +959,20 @@ class DriftLocalDatabase implements LocalDatabase {
             (v) => v.storageName,
             row.read(runs.origin)!,
           );
+          // The origin is decided again only when the date written differs
+          // from the date stored: a save of the time alone keeps it (review
+          // of round B of his answers of 2026-12-25, S2), so that a run
+          // whose date was never changed is not made a past checklist by a
+          // save of its time after the phone moved to a time zone further
+          // east (the day of the start would then read one day later).
+          final dateChanged = _date(row.read(runs.runDate)!) != date;
           await _updateRun(
             runId,
             RunsCompanion(
               runDate: Value(date.format()),
               runTime: Value(time?.format()),
               // A scanned run keeps its origin (the import is not built).
-              origin: origin == RunOrigin.scanned
+              origin: origin == RunOrigin.scanned || !dateChanged
                   ? const Value.absent()
                   : Value(
                       RunOrigin.ofRunInProgress(
