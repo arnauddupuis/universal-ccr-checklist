@@ -183,6 +183,11 @@ void main() {
       ('52 mV', 'one of its two examples'),
       ('10.2 ', 'a space after the number'),
       ('52mV', 'a unit with no space'),
+      // The unit of a percentage, typed with a space and with none (the
+      // second review of round H, point 1); the unit of each kind of field
+      // of a run: run_fields_units_real_test.dart.
+      ('21 %', 'the unit of a percentage, with a space'),
+      ('21%', 'the unit of a percentage, with no space'),
     ]) {
       testWidgets('FIELD-67, "$_field67": "$typed", $which, '
           'typed in a field of a value and in a millivolt field of the '
@@ -245,12 +250,19 @@ void main() {
       );
     });
 
-    testWidgets('a millivolt field takes no minus sign (decision D61 (c)); '
-        'another field does', (tester) async {
+    testWidgets('a millivolt field takes no minus sign (decision D61 (c)): '
+        'a minus typed, then a 9, gives 9; another field does take it (a '
+        'text PASTED with a minus: run_fields_minus_test.dart)', (
+      tester,
+    ) async {
       final runs = fakeRunsWith(sidewinderShapedView());
       await pumpRunScreen(tester, runs);
       final cell = _field(_en.runCellValue('1', 'Fixture typed one'));
-      await _type(tester, cell, '-9');
+      // Typed key by key: the minus, then the 9 (one edit of the whole
+      // "-9" is a paste, which the field now keeps as pasted, refused: the
+      // review of round D, S2).
+      await _type(tester, cell, '-');
+      await _type(tester, cell, '9');
       expect(tester.widget<TextField>(cell).controller!.text, '9');
       expect(
         tester.widget<TextField>(cell).keyboardType,

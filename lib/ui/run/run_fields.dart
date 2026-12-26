@@ -216,7 +216,9 @@ InputDecoration runFieldDecoration(
 ///   "9,5"), exactly as typed, with no number (it is then judged as
 ///   missing, and the field says "not a number yet" once it loses the
 ///   focus); nothing when it is emptied;
-/// - a millivolt field takes no minus sign (decision D61 (c));
+/// - a millivolt field takes no minus sign (decision D61 (c)): a minus
+///   typed is dropped as it is typed; a text pasted with a minus is kept as
+///   pasted, as a text that is not a number (`_RunNumberInput`);
 /// - a read that comes back never replaces what is typed while the field
 ///   has the focus, nor while a save of it runs;
 /// - a save that fails keeps what is typed and says "not saved" under it,
@@ -405,8 +407,14 @@ class _RunNumberFieldState extends State<RunNumberField> {
   /// decimals ([_cutsExtraDecimals]), a typed number never holds more than
   /// it takes; "too many decimals" is then said only of a text kept as typed
   /// before the cut existed, which is stored with no number.
+  ///
+  /// A text with a minus in a field that takes no minus sign (a text pasted
+  /// with one, kept as pasted: the review of round D, S2) is "not a number
+  /// yet" also when it has extra decimals ("-13.004"): fewer decimals would
+  /// not make it a number this field takes.
   String _notANumberText(AppLocalizations texts, String text) =>
       switch (_parse(text).refusal) {
+        _ when widget.refusesMinus && text.contains('-') => texts.runNotANumber,
         TypedDecimalRefusal.tooManyDecimals => texts.runTooManyDecimals(
           _maxDecimals.toString(),
         ),
@@ -563,11 +571,17 @@ class _RunNumberFieldState extends State<RunNumberField> {
               textInputAction: TextInputAction.next,
               autocorrect: false,
               enableSuggestions: false,
+              // ONE formatter for the minus and the cut, so that no order of
+              // two formatters can change what a text becomes (the review
+              // of round D, S1). The cut happens as the diver types, before
+              // the save: what the field shows is always what is saved and
+              // judged.
               inputFormatters: [
-                if (widget.refusesMinus) FilteringTextInputFormatter.deny('-'),
-                // The cut happens as the diver types, before the save: what
-                // the field shows is always what is saved and judged.
-                if (_cutsExtraDecimals) _CutExtraDecimals(_cut),
+                if (widget.refusesMinus || _cutsExtraDecimals)
+                  _RunNumberInput(
+                    refusesMinus: widget.refusesMinus,
+                    cut: _cutsExtraDecimals ? _cut : null,
+                  ),
               ],
               onChanged: _changed,
               onSubmitted: (_) => focusNextField(_focus),
@@ -602,34 +616,101 @@ class _RunNumberFieldState extends State<RunNumberField> {
   }
 }
 
-/// Cuts the extra decimals of a correctly formatted number as the diver
-/// types or pastes it, with no message ([runFieldDecimalsCutSilently]): the
-/// field then holds the number that is saved, never the longer one. Any
-/// other text goes through as typed, and the field says what it says today.
-class _CutExtraDecimals extends TextInputFormatter {
-  _CutExtraDecimals(this._cut);
+/// What a number field of a run does to each edit, as the diver types or
+/// pastes, in this order:
+///
+/// 1. In a field that takes no minus sign (a millivolt field, decision D61
+///    (c)), a minus TYPED is dropped: an edit that puts in minus signs only
+///    is undone, and nothing else is done to it, so the key saves nothing.
+///    Any other edit that brings a minus (a text pasted with one, as
+///    "-13.00", or a minus inside a pasted text) goes on as it is: the
+///    parser refuses it, the field keeps it with the line of a text that is
+///    not a number, and the value counts as missing (the review of round D,
+///    S2: a pasted minus used to be dropped and the rest taken as a positive
+///    number, with nothing said).
+/// 2. With [cut] ([runFieldDecimalsCutSilently]), the extra decimals of a
+///    correctly formatted number are cut, with no message: the field then
+///    holds the number that is saved, never the longer one. A number cut to
+///    a negative zero ("-0.009" gives "-0.00") loses its minus too, so that
+///    the field shows the number that is stored, 0.00 (the review of round
+///    D, S3). The cut never takes a text with a minus in a field that takes
+///    no minus sign, so the two steps never act on the same text.
+///
+/// Any other text goes through as typed, and the field says what it says.
+class _RunNumberInput extends TextInputFormatter {
+  _RunNumberInput({required this.refusesMinus, required this.cut});
 
-  /// The text cut, or null to leave it.
-  final String? Function(String text) _cut;
+  /// Whether a typed minus is dropped.
+  final bool refusesMinus;
+
+  /// The text cut, or null to leave it; null for a field that cuts nothing.
+  final String? Function(String text)? cut;
 
   @override
   TextEditingValue formatEditUpdate(
     TextEditingValue oldValue,
     TextEditingValue newValue,
   ) {
-    final cut = _cut(newValue.text);
-    if (cut == null) return newValue;
-    int within(int offset) => offset > cut.length ? cut.length : offset;
+    if (refusesMinus) {
+      final (at, putIn) = _putIn(oldValue, newValue);
+      if (putIn.isNotEmpty && putIn.replaceAll('-', '').isEmpty) {
+        final text = newValue.text;
+        return TextEditingValue(
+          text: text.substring(0, at) + text.substring(at + putIn.length),
+          selection: TextSelection.collapsed(offset: at),
+        );
+      }
+    }
+    final cutText = cut?.call(newValue.text);
+    if (cutText == null) return newValue;
+    // A negative zero, every digit of the number cut a 0: shown with no
+    // minus, as the number stored.
+    final negativeZero =
+        cutText.startsWith('-') &&
+        cutText.substring(1).replaceAll(RegExp('[0.,]'), '').isEmpty;
+    final shown = negativeZero ? cutText.substring(1) : cutText;
+    final dropped = negativeZero ? 1 : 0;
+    int within(int offset) => (offset - dropped).clamp(0, shown.length);
     final selection = newValue.selection;
     return TextEditingValue(
-      text: cut,
+      text: shown,
       selection: selection.isValid
           ? selection.copyWith(
               baseOffset: within(selection.baseOffset),
               extentOffset: within(selection.extentOffset),
             )
-          : TextSelection.collapsed(offset: cut.length),
+          : TextSelection.collapsed(offset: shown.length),
     );
+  }
+
+  /// Where the edit from [before] to [after] put text in, and the text it
+  /// put in: what replaced the selection of [before] when [after] reads so
+  /// (a key typed at the cursor, a paste over a selection); else what lies
+  /// between the start and the end that the two texts share.
+  static (int, String) _putIn(TextEditingValue before, TextEditingValue after) {
+    final old = before.text, now = after.text;
+    final selection = before.selection;
+    if (selection.isValid && selection.end <= old.length) {
+      final start = selection.start, end = selection.end;
+      final kept = old.length - end;
+      if (now.length >= start + kept &&
+          now.startsWith(old.substring(0, start)) &&
+          now.endsWith(old.substring(end))) {
+        return (start, now.substring(start, now.length - kept));
+      }
+    }
+    final shortest = old.length < now.length ? old.length : now.length;
+    var head = 0;
+    while (head < shortest && old.codeUnitAt(head) == now.codeUnitAt(head)) {
+      head++;
+    }
+    var tail = 0;
+    while (tail < shortest - head &&
+        old.codeUnitAt(old.length - 1 - tail) ==
+            now.codeUnitAt(now.length - 1 - tail)) {
+      tail++;
+    }
+    return (head, now.substring(head, now.length - tail));
   }
 }
 
