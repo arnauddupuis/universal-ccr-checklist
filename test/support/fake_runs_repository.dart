@@ -316,6 +316,27 @@ class FakeRunsRepository implements RunsRepository {
     () => startOutcome ?? _start(unitId, definitionId, date, time),
   );
 
+  /// The instants given to [startAt], in order.
+  final List<DateTime> startedAts = [];
+
+  /// As the contract says: [start] on the calendar day and the time of day
+  /// of [startedAt] (recorded in [calls] as that `start`), with [startedAt]
+  /// kept in [startedAts].
+  @override
+  Future<StartOutcome> startAt({
+    required int unitId,
+    required int definitionId,
+    required DateTime startedAt,
+  }) {
+    startedAts.add(startedAt);
+    return start(
+      unitId: unitId,
+      definitionId: definitionId,
+      date: CalendarDate.fromDateTime(startedAt),
+      time: ClockTime.fromDateTime(startedAt),
+    );
+  }
+
   StartOutcome _start(
     int unitId,
     int definitionId,

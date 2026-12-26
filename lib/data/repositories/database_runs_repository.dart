@@ -337,7 +337,31 @@ class DatabaseRunsRepository implements RunsRepository {
     required int definitionId,
     required CalendarDate date,
     required ClockTime time,
-  }) async {
+  }) => _start(unitId, definitionId, date, time, null);
+
+  @override
+  Future<StartOutcome> startAt({
+    required int unitId,
+    required int definitionId,
+    required DateTime startedAt,
+  }) => _start(
+    unitId,
+    definitionId,
+    // ONE instant: the date, the time and the moment of the start.
+    CalendarDate.fromDateTime(startedAt),
+    ClockTime.fromDateTime(startedAt),
+    startedAt,
+  );
+
+  /// Starts the run dated [date] at [time]; [startedAt], when given, is the
+  /// moment written as its start (`NewRun.startedAt`).
+  Future<StartOutcome> _start(
+    int unitId,
+    int definitionId,
+    CalendarDate date,
+    ClockTime time,
+    DateTime? startedAt,
+  ) async {
     final running = await _database.runInProgress();
     if (running != null) {
       return StartRefusedRunInProgress(await _headOf(running));
@@ -365,6 +389,7 @@ class DatabaseRunsRepository implements RunsRepository {
         time: time,
         origin: db.RunOrigin.app,
         diverName: settings.diverName,
+        startedAt: startedAt,
       );
       return RunStarted(id);
     } on db.RunAlreadyInProgressException {

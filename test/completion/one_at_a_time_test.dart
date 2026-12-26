@@ -245,8 +245,10 @@ void main() {
     testWidgets('CHK-05, and the setting asked before the first start '
         '(decision D65 (f)): from home, "Start" asks Metric or Imperial '
         'first; once Metric is chosen, the Sidewinder starts on the default '
-        'unit with the name of the settings, the day of the application and '
-        'the time of the clock, and its depths and weights are given in the '
+        'unit with the name of the settings, the day and the time of ONE '
+        'reading of the clock of the application (the review of round B of '
+        'his answers of 2026-12-25, S1), and its depths and weights are '
+        'given in the '
         'units of the choice. $chk05 $unitsSetting', (tester) async {
       expectQuoted(chk05);
       expectQuoted(unitsSetting);
@@ -259,7 +261,6 @@ void main() {
       // Before the choice: the setting is not chosen.
       expect((await _run(tester, settings.read)).measurementSystem, isNull);
       await scrollTo(tester, _firstStart(const Key('homeStarts')));
-      final before = DateTime.now();
       await tester.tap(_firstStart(const Key('homeStarts')));
       await settleOnData(
         tester,
@@ -272,7 +273,6 @@ void main() {
       // The run screen reads the run from the database: real time passes
       // until that read has ended.
       await settleOnData(tester, until: runScreenRead);
-      final after = DateTime.now();
       expect(
         (await _run(tester, settings.read)).measurementSystem,
         MeasurementSystem.metric,
@@ -280,12 +280,7 @@ void main() {
       final head = (await _run(tester, runs.inProgress))!;
       expect(head.unitId, unitId);
       expect(head.date, _today);
-      expect(
-        head.time,
-        anyOf([
-          for (final t in [before, after]) ClockTime.fromDateTime(t),
-        ]),
-      );
+      expect(head.time, ClockTime.fromDateTime(_now()));
       final top = tester.widget<RunScreen>(find.byType(RunScreen));
       expect(top.runId, head.runId);
       final read = await _run(tester, () => runs.run(head.runId));

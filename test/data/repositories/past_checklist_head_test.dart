@@ -164,4 +164,64 @@ void main() {
     expect(record.view.head.howEntered, HowEntered.typedByHand);
     expect(record.hash, RunHashCheck.matches);
   });
+
+  group('RunsRepository.startAt: the date, the time and the moment of the '
+      'start from ONE instant (review of round B of his answers of '
+      '2026-12-25, S1)', () {
+    test('CHK-47 (the repository), REQUIREMENTS.md line 172: "They are not '
+        'shown when a scanned sheet or a past checklist typed by hand is '
+        'validated: it is a past sheet." A run started at an instant is '
+        'dated the day of that instant at its time, the instant is the '
+        'moment of its start, whatever the clock of the database reads; it '
+        'is entered in the application, also after a save of its time '
+        'alone', () async {
+      final fx = await RunsFixture.open();
+      // INVENTED: 08:15 of the day after the day of the fixture, in local
+      // time; the clock of the database reads another moment.
+      final instant = DateTime(2026, 12, 7, 8, 15);
+      final outcome = await fx.runs.startAt(
+        unitId: fx.unitId,
+        definitionId: fx.definitionId,
+        startedAt: instant,
+      );
+      expect(outcome, isA<RunStarted>());
+      final id = (outcome as RunStarted).runId;
+      final row = (await fx.store.run(id))!;
+      expect(row.date, CalendarDate(2026, 12, 7));
+      expect(row.time, ClockTime(8, 15));
+      expect(row.startedAt.isAtSameMomentAs(instant), isTrue);
+      expect(row.origin, db.RunOrigin.app);
+      expect(await _startDay(fx, id), row.date);
+      expect((await fx.view(id)).head.howEntered, HowEntered.inApplication);
+      // INVENTED: a later time of the same day.
+      expect(
+        await fx.runs.saveDateTime(id, row.date, ClockTime(9, 0)),
+        const Saved(),
+      );
+      expect((await fx.store.run(id))!.origin, db.RunOrigin.app);
+      expect((await fx.view(id)).head.howEntered, HowEntered.inApplication);
+    });
+
+    test('the cells are checked at the day of the instant: an instant '
+        'before the cells of the fixture were installed is refused, nothing '
+        'started', () async {
+      final fx = await RunsFixture.open();
+      // INVENTED: the day before the installation day of the fixture.
+      final instant = DateTime(
+        installedDay.year,
+        installedDay.month,
+        installedDay.day - 1,
+        12,
+      );
+      expect(
+        await fx.runs.startAt(
+          unitId: fx.unitId,
+          definitionId: fx.definitionId,
+          startedAt: instant,
+        ),
+        isA<RefusedCellsAtDate>(),
+      );
+      expect(await fx.store.runInProgress(), isNull);
+    });
+  });
 }

@@ -87,14 +87,15 @@ final class HomeView {
 /// start of the process (map of M5, C.3 and F.1 (7)).
 class HomeViewModel extends ReadingViewModel<HomeView> with RunStartWrites {
   /// The home screen of [diver] and [data] on [day]; a failure is logged to
-  /// `log`. [now] gives the time of a start (the clock of the phone).
+  /// `log`. [now] gives the date, the time and the moment of a start: by
+  /// default the clock of [day] ([AppDay.now]), the clock of the screens.
   HomeViewModel({
     required this.diver,
     required this.data,
     required super.day,
     required super.log,
-    this.now = systemNow,
-  });
+    Now? now,
+  }) : now = now ?? day.now;
 
   /// The diver's data: the units and their cells, the runs.
   @override
@@ -103,7 +104,7 @@ class HomeViewModel extends ReadingViewModel<HomeView> with RunStartWrites {
   /// The data of the application: what it ships.
   final ApplicationData data;
 
-  /// The clock of the time of a start.
+  /// The clock of a start: its date, its time and its moment.
   @override
   final Now now;
 
@@ -248,33 +249,18 @@ final class RunStartNotSaved extends RunStartSaid {
   const RunStartNotSaved(super.definitionId);
 }
 
-/// The date and the time of a start, both from ONE reading of the clock,
-/// [instant] (review of task E, "Should" 4: from two readings, a start one
-/// second after midnight could be dated the day before at 00:00).
-///
-/// The date is the day of the application, [today] (`AppDay`, decision D43
-/// (k)), when [instant] is on it. `AppDay` reads the day again only
-/// [AppDay.afterMidnight] after midnight: when [instant] is on the next day
-/// and within that margin of its midnight, the day has turned and `AppDay`
-/// has not yet, so the date is the day of [instant]. Any other difference
-/// (the clock of the application that a test gives `AppDay`, which the
-/// clock of the start is not) keeps the day of the application, as before.
-(CalendarDate, ClockTime) startMoment(DateTime instant, CalendarDate today) {
-  final day = CalendarDate.fromDateTime(instant);
-  final midnight = DateTime(instant.year, instant.month, instant.day);
-  final turning =
-      day != today &&
-      CalendarDate.fromDateTime(midnight.subtract(const Duration(hours: 12))) ==
-          today &&
-      instant.difference(midnight) <= AppDay.afterMidnight;
-  return (turning ? day : today, ClockTime.fromDateTime(instant));
-}
-
 /// How a screen starts a checklist (REQUIREMENTS.md, line 167: "start a
 /// checklist process [...], pre-fill user data (name, date, time)"): on the
-/// unit and the list given, dated the day of the application (`AppDay`) at
-/// the time of [now]; the runs repository pre-fills the name of the diver
-/// from the settings.
+/// unit and the list given, at ONE reading of [now], which gives the date,
+/// the time and the moment of the start alike (`RunsRepository.startAt`);
+/// the runs repository pre-fills the name of the diver from the settings.
+///
+/// Never the day of the application (`AppDay`), which can lag behind the
+/// clock (a home screen left open across midnight; a change of time zone
+/// while the application stays in front): a run dated the day before its
+/// start would be "a past checklist typed by hand" at the first save of
+/// its date, and its two closing lines would not be shown (REQUIREMENTS.md,
+/// line 172; review of round B of his answers of 2026-12-25, S1).
 ///
 /// While the setting Metric or Imperial is not chosen (REQUIREMENTS.md, line
 /// 37, gives no default), the choice is asked first and saved through the
@@ -290,7 +276,7 @@ mixin RunStartWrites<T> on ReadingViewModel<T> {
   /// The diver's data.
   DiverData get diver;
 
-  /// The clock of the time of a start.
+  /// The clock of a start: its date, its time and its moment.
   Now get now;
 
   int? _starting;
@@ -364,13 +350,12 @@ mixin RunStartWrites<T> on ReadingViewModel<T> {
           return null;
         }
       }
-      final (date, time) = startMoment(now(), day.today);
+      final startedAt = now();
       final outcome = await runWrite<StartOutcome>(
-        () async => (await diver.runs()).start(
+        () async => (await diver.runs()).startAt(
           unitId: unitId,
           definitionId: definitionId,
-          date: date,
-          time: time,
+          startedAt: startedAt,
         ),
         log: log,
         failure: 'A checklist could not be started',
@@ -379,7 +364,11 @@ mixin RunStartWrites<T> on ReadingViewModel<T> {
         case WriteDone(value: RunStarted(:final runId)):
           return runId;
         case WriteDone(value: final refusal):
-          _said = RunStartRefused(definitionId, refusal, date);
+          _said = RunStartRefused(
+            definitionId,
+            refusal,
+            CalendarDate.fromDateTime(startedAt),
+          );
           return null;
         case WriteRefused() || WriteGone() || WriteFailed():
           _said = RunStartNotSaved(definitionId);

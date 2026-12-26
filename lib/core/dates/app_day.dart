@@ -55,6 +55,15 @@ class AppDay extends ChangeNotifier with WidgetsBindingObserver {
   /// Today, in the local time of the phone.
   CalendarDate get today => _today;
 
+  /// The clock of the screens, read now: one instant. A checklist is
+  /// started at such an instant, which gives its date, its time and the
+  /// moment of its start alike (`RunsRepository.startAt`), never at
+  /// [today], which is read again only at midnight and on a return to the
+  /// foreground and can lag behind the clock: a home screen left open
+  /// across midnight, a change of the time zone while the application stays
+  /// in front (review of round B of his answers of 2026-12-25, S1).
+  DateTime now() => _now();
+
   /// Starts to follow the day: listens to the return of the application to
   /// the foreground and sets the timer of the next midnight. Once only.
   void start() {

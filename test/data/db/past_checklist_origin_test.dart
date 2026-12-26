@@ -380,4 +380,158 @@ void main() {
       }
     });
   });
+
+  group('the origin is decided again only when the DATE written differs from '
+      'the date stored (review of round B of his answers of 2026-12-25, S2)', () {
+    test('CHK-47 (the layer), REQUIREMENTS.md line 172: "They are not shown '
+        'when a scanned sheet or a past checklist typed by hand is '
+        'validated: it is a past sheet." A move of time zone further EAST: a '
+        'run whose date was never changed, whose day of the start the phone '
+        'now reads one day later, stays app at a save of its time alone, and '
+        'completes app', () async {
+      // INVENTED: a run started late in the evening of 2026-01-02 and dated
+      // so; after a move further east, the phone reads the moment of its
+      // start on 2026-01-03. The process cannot change its time zone: the
+      // moment written is chosen so that it reads 2026-01-03 here, while
+      // the run is dated 2026-01-02 (what the move gives).
+      var now = DateTime(2026, 1, 3, 1);
+      final db = await openLocalDatabaseAt(testFolder(), () => now);
+      addTearDown(db.close);
+      final s = await seed(db);
+      final runId = await startInventedRun(db, s);
+      final run = (await db.run(runId))!;
+      expect(run.date, _started);
+      expect(
+        CalendarDate.fromDateTime(run.startedAt.toLocal()),
+        isNot(_started),
+      );
+      expect(
+        RunOrigin.ofRunInProgress(
+          date: _started,
+          startedAt: run.startedAt.toLocal(),
+        ),
+        RunOrigin.typed,
+        reason: 'the fixture: the date read against the day of the start now',
+      );
+      now = DateTime(2026, 1, 3, 9);
+      await db.saveRunDateTime(runId, _started, ClockTime(23, 30));
+      expect(await _origin(db, runId), RunOrigin.app);
+      expect((await db.run(runId))!.time, ClockTime(23, 30));
+      await db.saveRunDateTime(runId, _started, null);
+      expect(await _origin(db, runId), RunOrigin.app);
+      await db.completeRun(runId);
+      expect(await _origin(db, runId), RunOrigin.app);
+      expect(await db.verifyRunHash(runId), isNull);
+    });
+
+    test('CHK-47 (the layer): a change of the clock of the phone. A run '
+        'started by the version before this round while the clock had just '
+        'been set one day forward, dated from the day of the application '
+        'that had not followed it, its date never changed; the clock set '
+        'back: a save of its time alone keeps it app', () async {
+      // INVENTED: the clock of the phone set to 2026-01-03 at 08:00 while
+      // the day of the application still read 2026-01-02, the date of the
+      // run; then the clock set back to 2026-01-02 at 12:00.
+      var now = DateTime(2026, 1, 3, 8);
+      final db = await openLocalDatabaseAt(testFolder(), () => now);
+      addTearDown(db.close);
+      final s = await seed(db);
+      final runId = await startInventedRun(db, s);
+      expect(await _origin(db, runId), RunOrigin.app);
+      now = _noon();
+      await db.saveRunDateTime(runId, _started, ClockTime(8, 0));
+      expect(await _origin(db, runId), RunOrigin.app);
+      expect((await db.run(runId))!.time, ClockTime(8, 0));
+    });
+
+    test('CHK-47 (the layer): a run whose date the diver moved to an earlier '
+        'day stays a past checklist typed by hand when he then changes only '
+        'its time, and the UPDATE of a save of the time alone writes no '
+        'origin', () async {
+      final updates = _Updates();
+      final db = DriftLocalDatabase(
+        AppDriftDatabase(NativeDatabase.memory().interceptWith(updates)),
+        now: _noon,
+      );
+      addTearDown(db.close);
+      final s = await seed(db);
+      final runId = await startInventedRun(db, s);
+      // INVENTED: the day before the day of the start.
+      final earlier = CalendarDate(2026, 1, 1);
+      await db.saveRunDateTime(runId, earlier, ClockTime(3, 4));
+      expect(await _origin(db, runId), RunOrigin.typed);
+      for (final time in [ClockTime(6, 7), null]) {
+        updates.updates.clear();
+        await db.saveRunDateTime(runId, earlier, time);
+        expect(await _origin(db, runId), RunOrigin.typed);
+        final run = (await db.run(runId))!;
+        expect(run.date, earlier);
+        expect(run.time, time);
+        final ofRuns = [
+          for (final u in updates.updates)
+            if (u.$1.contains('"runs"')) u.$1,
+        ];
+        expect(ofRuns, hasLength(1), reason: '${updates.updates}');
+        expect(ofRuns.single, contains('"run_time"'));
+        expect(ofRuns.single, isNot(contains('"origin"')));
+      }
+    });
+
+    test('THE LIMIT, what is left after a move of time zone further EAST: a '
+        'diver who CHANGES THE DATE has it compared with the day of the start '
+        'as the phone reads it now; the day of the start as he knew it, typed '
+        'back after another date, makes the run typed', () async {
+      // INVENTED: as in the first test of this group.
+      final db = await openLocalDatabaseAt(
+        testFolder(),
+        () => DateTime(2026, 1, 3, 1),
+      );
+      addTearDown(db.close);
+      final s = await seed(db);
+      final runId = await startInventedRun(db, s);
+      await db.saveRunDateTime(runId, CalendarDate(2026, 1, 4), null);
+      expect(await _origin(db, runId), RunOrigin.app);
+      await db.saveRunDateTime(runId, _started, null);
+      expect(await _origin(db, runId), RunOrigin.typed);
+    });
+  });
+
+  group('the moment of the start given by the caller (review of round B of '
+      'his answers of 2026-12-25, S1)', () {
+    test('NewRun.startedAt is written as the moment the run was started, '
+        'whatever the clock of the layer reads; with none, the clock of the '
+        'layer, as before', () async {
+      // INVENTED: the clock of the layer at noon of 2026-01-02, the instant
+      // given at 08:15 of 2026-01-05.
+      final db = await openLocalDatabaseAt(testFolder(), _noon);
+      addTearDown(db.close);
+      final s = await seed(db);
+      final instant = DateTime(2026, 1, 5, 8, 15);
+      final given = await db.startRun(
+        NewRun(
+          unitId: s.unitId,
+          definitionId: s.definitionId,
+          date: CalendarDate.fromDateTime(instant),
+          time: ClockTime.fromDateTime(instant),
+          origin: RunOrigin.app,
+          startedAt: instant,
+          cellTypesJson: inventedCellTypesJson,
+          appTextsJson: inventedAppTextsJson,
+        ),
+      );
+      final run = (await db.run(given))!;
+      expect(run.startedAt.isAtSameMomentAs(instant), isTrue);
+      expect(run.date, CalendarDate(2026, 1, 5));
+      expect(run.time, ClockTime(8, 15));
+      await db.saveRunDateTime(given, run.date, ClockTime(8, 20));
+      expect(await _origin(db, given), RunOrigin.app);
+      await db.cancelRun(given);
+
+      final clocked = await startInventedRun(db, s);
+      expect(
+        (await db.run(clocked))!.startedAt.isAtSameMomentAs(_noon()),
+        isTrue,
+      );
+    });
+  });
 }

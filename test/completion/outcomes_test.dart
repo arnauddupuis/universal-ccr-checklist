@@ -41,14 +41,18 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:universal_ccr_checklist/core/dates/app_day.dart';
 import 'package:universal_ccr_checklist/core/time/clock.dart' show systemNow;
 import 'package:universal_ccr_checklist/data/db/local_database.dart' as db;
 import 'package:universal_ccr_checklist/data/format/format_model.dart';
 import 'package:universal_ccr_checklist/data/repositories/database_runs_repository.dart';
+import 'package:universal_ccr_checklist/data/repositories/diver_settings_repository.dart'
+    show MeasurementSystem;
 import 'package:universal_ccr_checklist/data/repositories/runs_repository.dart';
 import 'package:universal_ccr_checklist/navigation/routes/run_routes.dart';
 import 'package:universal_ccr_checklist/ui/common/notice_box.dart';
 import 'package:universal_ccr_checklist/ui/home/home_screen.dart';
+import 'package:universal_ccr_checklist/ui/home/home_view_model.dart';
 import 'package:universal_ccr_checklist/ui/run/run_rows.dart'
     show RunDateTime, RunRow;
 import 'package:universal_ccr_checklist/ui/run/run_screen.dart';
@@ -63,6 +67,7 @@ import 'package:universal_ccr_checklist/ui/units/unit_screen.dart';
 
 import '../data/repositories/runs_repository_support.dart';
 import '../support/app_fixtures.dart';
+import '../support/home_fixtures.dart' show fixtureSettingsWith;
 import '../ui/run/real_sidewinder_reads.dart' show changedAt;
 import '../ui/run_closing/closing_fixtures.dart'
     show
@@ -175,6 +180,19 @@ const String answerQ24 = '- Arnaud: "Yes." (chat, 2026-12-05)';
 /// The data of the application with the REAL runs repository [real].
 final class _RealData extends FixedApplicationData {
   _RealData(this.real);
+
+  final RunsRepository real;
+
+  @override
+  Future<RunsRepository> runs() async => real;
+}
+
+/// The diver's data of a start from the home screen: the REAL runs
+/// repository [real], the Metric setting chosen (so that nothing is asked
+/// before the start).
+final class _RealDiver extends FixedApplicationData {
+  _RealDiver(this.real)
+    : super(diverSettings: fixtureSettingsWith(MeasurementSystem.metric));
 
   final RunsRepository real;
 
@@ -384,16 +402,20 @@ int _slotOf(RunView view, String key) =>
 /// A database seeded from the shipped files, the Metric setting chosen
 /// (the weight of R24 is a required value: decision D65 (f)), a Sidewinder
 /// run started on it; the application started on the real repository,
-/// with its run screen opened through RunRoutes.openRun.
+/// with its run screen opened through RunRoutes.openRun. [start] starts
+/// the run in place of [RunsFixture.start] when it is given.
 Future<(RunsFixture, _Counting, int, FakeTimerAlerts)> _run(
   WidgetTester tester, {
   Future<void> Function(RunsFixture fx, int id)? answer,
+  Future<int> Function(RunsFixture fx)? start,
 }) async {
   final fx = (await tester.runAsync(RunsFixture.open))!;
   await tester.runAsync(
     () => fx.store.setMeasurementSystem(db.MeasurementSystem.metric),
   );
-  final id = (await tester.runAsync(fx.start))!;
+  final id = (await tester.runAsync(
+    () => start == null ? fx.start() : start(fx),
+  ))!;
   if (answer != null) await tester.runAsync(() => answer(fx, id));
   addTearDown(() async {
     await tester.pumpWidget(const SizedBox.shrink());
@@ -1065,6 +1087,169 @@ void main() {
         reason: 'the run read again',
       );
       await completeAndCheck(tester, fx, runs, id, typed: true, on: earlier);
+    });
+
+    /// Types [time] in the time field of the run screen, the date left as
+    /// it is, and waits until the run screen holds it.
+    Future<void> typeTime(WidgetTester tester, ClockTime time) async {
+      final field = find.widgetWithText(TextField, en.runTimeLabel);
+      await tester.ensureVisible(field);
+      await tester.pump();
+      await tester.enterText(field, time.format());
+      await _settle(
+        tester,
+        until: () =>
+            tester
+                .widget<RunDateTime>(find.byType(RunDateTime))
+                .rows
+                .view
+                .head
+                .time ==
+            time,
+      );
+      expect(
+        tester
+            .widget<RunDateTime>(find.byType(RunDateTime))
+            .rows
+            .view
+            .head
+            .time,
+        time,
+      );
+    }
+
+    testWidgets('CHK-11, line 172: "$chk11" and CHK-47, line 172: "$chk47" '
+        'A run started from the home screen while the day of the application '
+        'LAGS hours behind the clock (a home screen left open across '
+        'midnight; the review of round B of his answers of 2026-12-25, S1), '
+        'on the real database: dated the day of the instant of its start, '
+        'that instant written as its start, run in the application; its '
+        'time then changed on the run screen, completed: the two lines', (
+      tester,
+    ) async {
+      // INVENTED: the day of the application read at 23:00 of the day of
+      // the fixture, the start at 08:15 the next day.
+      var clock = DateTime(runDay.year, runDay.month, runDay.day, 23);
+      final instant = DateTime(
+        runDay.year,
+        runDay.month,
+        runDay.day + 1,
+        8,
+        15,
+      );
+      final dayOfStart = CalendarDate.fromDateTime(instant);
+      final (fx, runs, id, _) = await _run(
+        tester,
+        start: (fx) async {
+          final day = AppDay(now: () => clock);
+          addTearDown(day.dispose);
+          clock = instant;
+          expect(day.today, runDay, reason: 'the day of the application lags');
+          final model = HomeViewModel(
+            diver: _RealDiver(fx.runs),
+            data: _RealDiver(fx.runs),
+            day: day,
+            log: RecordingLog(),
+          );
+          addTearDown(model.dispose);
+          final id = await model.startList(
+            unitId: fx.unitId,
+            definitionId: fx.definitionId,
+            chooseSystem: () async => null,
+          );
+          expect(id, isNotNull, reason: '${model.said}');
+          return id!;
+        },
+        answer: _fill,
+      );
+      final row = await _ask(tester, () => fx.store.run(id));
+      expect(row!.date, dayOfStart);
+      expect(row.time, ClockTime.fromDateTime(instant));
+      expect(row.startedAt.isAtSameMomentAs(instant), isTrue);
+      expect(row.origin, db.RunOrigin.app);
+      expect(held(tester), dayOfStart.format());
+      // INVENTED: a later time of the day of the start.
+      await typeTime(tester, ClockTime(9, 30));
+      await completeAndCheck(
+        tester,
+        fx,
+        runs,
+        id,
+        typed: false,
+        on: dayOfStart,
+      );
+    });
+
+    for (final (story, why) in [
+      (
+        'after a move of time zone further EAST',
+        'a run started late in the evening, whose day of the start the '
+            'phone now reads one day later',
+      ),
+      (
+        'after a change of the clock of the phone',
+        'a run started by the version before this round while the clock had '
+            'just been set forward, dated from the day of the application '
+            'that had not followed it',
+      ),
+    ]) {
+      testWidgets('CHK-11, line 172: "$chk11" and CHK-47, line 172: "$chk47" '
+          '$story ($why): a run dated an earlier day than the day of its '
+          'start as the phone reads it now, its date NEVER changed by the '
+          'diver; only its time changed on the run screen: run in the '
+          'application, the two lines shown (the review of round B of his '
+          'answers of 2026-12-25, S2)', (tester) async {
+        late CalendarDate dated;
+        final (fx, runs, id, _) = await _run(
+          tester,
+          // The process cannot change its time zone or its clock: the run
+          // is written as those give it, dated the day before the day of
+          // the moment the database writes as its start (the clock of the
+          // fixture, INVENTED).
+          start: (fx) async {
+            final startDay = CalendarDate.fromDateTime(fx.clock().toLocal());
+            dated = _shift(startDay, -1);
+            expect(dated.isAfter(installedDay), isTrue);
+            final outcome = await fx.runs.start(
+              unitId: fx.unitId,
+              definitionId: fx.definitionId,
+              date: dated,
+              time: runTime,
+            );
+            return (outcome as RunStarted).runId;
+          },
+          answer: _fill,
+        );
+        expect(
+          (await _ask(tester, () => _startDay(fx, id))).isAfter(dated),
+          isTrue,
+          reason: 'the fixture: the date is an earlier day than the start',
+        );
+        expect(
+          (await _ask(tester, () => fx.store.run(id)))!.origin,
+          db.RunOrigin.app,
+        );
+        // INVENTED: another time of the same date.
+        await typeTime(tester, ClockTime(6, 7));
+        await completeAndCheck(tester, fx, runs, id, typed: false, on: dated);
+        final row = await _ask(tester, () => fx.store.run(id));
+        expect(row!.time, ClockTime(6, 7));
+      });
+    }
+
+    testWidgets('CHK-47, line 172: "$chk47" An earlier day typed, then ONLY '
+        'the time changed: still a past checklist typed by hand, neither '
+        'line (the review of round B of his answers of 2026-12-25, S2)', (
+      tester,
+    ) async {
+      final (fx, runs, id, _) = await _run(tester, answer: _fill);
+      final earlier = _shift(await _ask(tester, () => _startDay(fx, id)), -1);
+      await type(tester, [earlier]);
+      // INVENTED: another time of the earlier day.
+      await typeTime(tester, ClockTime(6, 7));
+      await completeAndCheck(tester, fx, runs, id, typed: true, on: earlier);
+      final row = await _ask(tester, () => fx.store.run(id));
+      expect(row!.time, ClockTime(6, 7));
     });
   });
 
