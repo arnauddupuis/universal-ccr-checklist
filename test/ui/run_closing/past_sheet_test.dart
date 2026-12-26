@@ -247,6 +247,52 @@ void main() {
     expect(find.text(en.closingKnowYourPo2), findsOneWidget);
   });
 
+  for (final (first, then) in [
+    (HowEntered.inApplication, HowEntered.typedByHand),
+    (HowEntered.typedByHand, HowEntered.inApplication),
+  ]) {
+    final shown = then == HowEntered.inApplication;
+    testWidgets('CHK-11, $chk11 and CHK-47, $chk47 On the final '
+        'confirmation, the lines follow a LATER successful read (the review '
+        'of round B of his answers of 2026-12-25, S3): the run read as '
+        '${first.name}, then read again as ${then.name} after a change of '
+        'the runs, completed while another screen was on top: '
+        '${shown ? 'the two lines' : 'neither line'} once back', (
+      tester,
+    ) async {
+      final runs = fakeRunsWith(_entered(completableView(), first));
+      await startClosing(tester, runs, data: _data(runs));
+      await openTheRun(tester);
+      await touchBigButton(tester);
+      expect(find.byType(RunConfirmationScreen), findsOneWidget);
+      runs.runs[fixtureRunId] = RunOpened(_entered(completableView(), then));
+      runs.emit(DataChange(const {DataArea.runs}));
+      await tester.pumpAndSettle();
+      runs.holdWrites = Completer<void>();
+      await touch(tester, const Key('closingCompleteConfirm'), settle: false);
+      homeOf(tester).read<AppNavigator>().openUnitFromNotification(3);
+      await tester.pumpAndSettle();
+      expect(find.byType(UnitScreen), findsOneWidget);
+      runs.holdWrites!.complete();
+      runs.holdWrites = null;
+      await tester.pumpAndSettle();
+      expect(closings(runs), ['complete($fixtureRunId)']);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byType(RunConfirmationScreen), findsOneWidget);
+      expect(find.byType(ClosingLines), findsOneWidget);
+      expect(
+        find.text(en.closingBubbleCheck),
+        shown ? findsOneWidget : findsNothing,
+      );
+      expect(
+        find.text(en.closingKnowYourPo2),
+        shown ? findsOneWidget : findsNothing,
+      );
+      expect(find.text(_reminderTitle), findsOneWidget);
+    });
+  }
+
   test('closingLinesShownFor: not for a past checklist typed by hand; for a '
       'run entered in the application; a scanned sheet is not built (M9) '
       'and nothing is decided for it here', () {
