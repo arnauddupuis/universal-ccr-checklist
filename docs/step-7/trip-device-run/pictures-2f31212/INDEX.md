@@ -26,3 +26,25 @@ Twenty-two of the 53 pictures of the run (the report: [trip-release-package-21.m
 | u12-new-home-kept.png | 2f31212: home, run in progress, unit and cells kept |
 | u14-new-delay-list-100-01.png | the list of the delay: default, 1 h to 24 h, off; 3 h highlighted |
 | u16-new-delay-list-200-01.png | 200%: the list, 3 h highlighted, to 24 h and off |
+
+## The second pass (instance trip-dt-package-21b)
+
+Fifteen of its 45 pictures. The main session opened four of them (decision D135): b2a-03-completed, b2b-02-completed, b3a-03-time-only-changed, b1-11-new-run-kept.
+
+| File | What it shows |
+|---|---|
+| b1-11-new-run-kept.png | run kept, 3 of 34, cell 2 10.8 |
+| b1-15-new-settings-delay-default.png | "Delay / Default (6 h)" |
+| b2a-01-field-reads-2026-12-01.png | the field on the way: 2026-12-01 |
+| b2a-03-completed.png | two lines and Done |
+| b2b-02-completed.png | Done only |
+| b2c-03-completed.png | two lines and Done |
+| b2d-02-reopened.png | reopened: 2026-12-24 |
+| b3a-03-time-only-changed.png | time 20:35 |
+| b3a-04-completed.png | two lines and Done |
+| b3b-01-after-west-move.png | after America/Los_Angeles: "This date is after today." |
+| b3c-02-started-after-midnight.png | run started at 00:00:03: 2026-12-27 00:00 |
+| b4b-01-record-step31.png | record: "Held 0:12 of 3 min." and the critical warning |
+| b4c-01-dialog-timer-running.png | "A timer is running" dialog |
+| b4c-03-record-step26.png | record: "Held 0:17 of 60 s." and the critical warning |
+| b5-03-completed-lines-200.png | 200%: two lines and Done |

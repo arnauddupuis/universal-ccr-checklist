@@ -228,3 +228,260 @@ UUID    NAME    ADB SERIAL    STATE
 ## Questions for Arnaud
 
 none
+
+---
+
+<!-- THE SECOND PASS, saved by the main session on 2026-12-25 from the report file of the same device-tester, whole: the cases the first pass could not run in its 60 minutes. Instance trip-dt-package-21b, limit 150 minutes; anything wrong: False. -->
+
+# Second pass: Second device pass on package 2f31212 (versionCode 1350): upgrade from e231f67, dates typed digit by digit, clock and time zone, timed steps, delay list, 200%
+
+Package: /home/arnaud/.claude/jobs/1e84495a/tmp/r25-package/universal-ccr-checklist-trip-2f31212.apk, sha256 f73b3d01a89e0cd672a8d866f04806e840debdb355fbcf226c033b9cc4867c4e (checked again). Old package build/trip/universal-ccr-checklist-trip-e231f67.apk: sha256 3a9510fe75af70b172af22f2e8663d2f7df28cfd12b06896d7ffab290d36541f, the same as report 20. The packages in build/trip/ were not changed.
+
+I judged no diving content and no wording. I connected to no phone, changed no code and no tracked file, and did not call the advisor tool. The cloud device has no vibrator, no sound I can hear and no on-screen keyboard; text was typed with `adb shell input text` and key events, one key at a time. The device ran in UTC (GMT) except where case 3 says otherwise. The pass ran on 2026-12-26, from about 03:03 to 04:11 UTC (host clock), so "today" on the device was 2026-12-26. Every case asked for was run, so none was cut.
+
+## Results to read first
+
+**Anything wrong: NO.** No fault of the application was found against the decisions and the round reports.
+
+One result differs from the expectation in the brief:
+- **The abort from the final confirmation with a timer running records the warning.** Expected by the brief: the time held, and NO warning. Seen: "Held 0:17 of 60 s." AND "Critical warning: The test was stopped before its duration." (b4c-03).
+  - The final confirmation cannot be reached while a timer runs. Its button first shows "A timer is running", offering only "Stop the timer and continue" or "Back to the checklist" (b4c-01). So the timer is always stopped by the diver before the abort.
+  - The round E report, "FOR THE DEVICE TESTER", point 4, describes this exact path and expects the critical warning ("unchanged on purpose: his answer named the abort only"). By the round report this is as built; by the brief it is not.
+
+Points to read, not faults:
+1. **After a time zone move to the WEST, the run shows "This date is after today."** under its date (b3b-01). The run was dated 2026-12-26 and the local day became 2026-12-25. It was still completed, and showed the two lines.
+2. **After the clock was set back** (from 2026-12-27 00:00 to the real 2026-12-26), the run started after midnight shows the same kind of line under 2026-12-27 (b3c-03). I cancelled that run.
+3. **No jump-back** of the date text was seen while typing digit by digit (case 2a): every dump showed the text just typed.
+
+## The invented values
+
+All INVENTED by me:
+- **Unit:** "Invented-U21b-Unit-Old" (Sidewinder, 3 galvanic cells). Its installation dates are 2026-11-01, 2026-11-02 and 2026-11-03, with no manufacture dates.
+- **Locations:** "Invented-U21b-Old-Reef", "Invented-U21b-Reef-2b", "-2c", "-2d", "-3b-west", "-3a-east", "-4a", "-4c".
+- **Millivolts:** 10.8 for cell 2 under e231f67.
+- **The value 10 typed by my script into every empty required field** of the completed runs. It is not a reading. It raised warnings, for example "Critical warning: Below 35 mV."; I judge none of them.
+- **"Passed"** was given to the steps without a field.
+- **Abort reasons:** "Invented-reason-U21b-stop-then-abort" and "Invented-reason-U21b-abort-from-final".
+- **Dates and times typed:** 2026-12-01, 2026-12-24, 2026-12-25 and the refused "2026-12-2". Times 03:40 and 20:35.
+- **Device clocks set by me:** 2026-12-26 20:30:00 UTC and 2026-12-26 23:59:20 UTC.
+
+## The device
+
+- **Before the start:** `gmsaas doctor` exited 0, "Authentication OK. Android SDK OK.". `gmsaas instances list` was empty.
+- **The start:** `gmsaas instances start dba512d7-021a-4f18-8fe5-38d4548dbcfb trip-dt-package-21b --max-run-duration 150` exited 0, UUID ea65e8c6-db49-4361-b75c-071bd8938dce.
+- **Verified:** `instances get` showed it ONLINE. `adbconnect` gave localhost:43801, listed as `device`.
+- **Set-up:** `wm dismiss-keyguard`, `svc power stayon true`, `pm grant ... POST_NOTIFICATIONS` and `appops set ... SCHEDULE_EXACT_ALARM allow`.
+- **adb:** /home/arnaud/Android/Sdk/platform-tools/adb.
+- "demo-android-16" was never listed and not touched.
+
+## Case 1: the upgrade from e231f67
+
+1. **Install of e231f67:** `adb install` gave "Performing Streamed Install / Success", versionCode 1041.
+2. **Set-up under e231f67:**
+   - The disclaimer has its one sentence (b1-00). Ticked and accepted.
+   - The unit and its 3 cells (b1-01).
+   - A checklist, with Metric chosen in its first-time dialog, started at 03:05 and dated 2026-12-26. Location typed; steps 1, 2 and 3 passed; cell 2 = 10.8 (b1-02).
+   - The unit screen: "A checklist is in progress on this unit: Predive Checklist, 2026-12-26." (b1-03).
+3. **2f31212 over it:** `adb install -r` gave "Performing Streamed Install / **Success**", versionCode=1350.
+   - When opened: the four-sentence disclaimer (b1-10). Ticked and accepted.
+   - **The run was kept:** "3 of 34 steps answered", cell 2 10.8 (b1-11). Date 2026-12-26, time 03:05, the location (b1-12). Steps 1 to 3 "Passed" (b1-13).
+   - **Home:** "Checklist in progress: Predive Checklist, Invented-U21b-Unit-Old, 2026-12-26", with the unit and its 3 cells (b1-14).
+   - **Settings:** "Delay / **Default (6 h)**" (b1-15).
+   - **As expected.**
+   - The kept run still shows the e231f67 wording of step 4 ("fill in column 1 and 2"), from its frozen copy. New runs read "column 1". I judge nothing.
+
+## Case 2: a date typed digit by digit (run started 2026-12-26)
+
+**(a) Through an earlier day, ending on today** (the run carried over the upgrade). The sequence and what the field read at each step, from a dump after each key:
+
+| Key | The date field read |
+|---|---|
+| (start) | "2026-12-26" |
+| DEL | "2026-12-2" |
+| DEL | "2026-12-" |
+| 0 | "2026-12-0" |
+| 1 | **"2026-12-01"**, an earlier valid date (b2a-01) |
+| DEL | "2026-12-0" |
+| DEL | "2026-12-" |
+| 2 | "2026-12-2" |
+| 6 | "2026-12-26" |
+| field left (touch on the location) | "2026-12-26" (b2a-02) |
+
+- No jump-back was seen.
+- Completed: **"Always perform a bubble check." and "Always know your PO2!" are shown** (b2a-03). History: "2026-12-26 03:05 ... Completed".
+- **As expected.**
+
+**(b) An earlier day typed and left** (new run, 03:16):
+- DEL then "5" gave "2026-12-25"; the field was left (b2b-01).
+- Completed: **"Done" only, no closing lines** (b2b-02). History: "2026-12-25 03:16". **As expected.**
+
+**(c) An earlier day typed, then the calendar of the same field** (new run):
+- DEL then "4" gave "2026-12-24". The calendar button opened "Select date / Thu, Dec 24" (b2c-01).
+- I picked Dec 26 (today) and pressed OK: the field read "2026-12-26" (b2c-02).
+- Completed: **the two lines are shown** (b2c-03). **As expected.**
+
+**(d) A refused text left in the field** (new run, 03:36):
+- DEL gave "2026-12-2", "4" gave "2026-12-24", then DEL again gave **"2026-12-2"**, which is refused. The field was left.
+- The field keeps "2026-12-2" with "Write the date as YYYY-MM-DD." under it (b2d-01).
+- **Opened again** (Back, unit screen, "Continue the checklist"): the unit screen reads "A checklist is in progress on this unit: Predive Checklist, 2026-12-24." and the run's date field shows **2026-12-24**, the last valid date typed (b2d-02).
+- Completed: **"Done" only, no closing lines** (b2d-03). History: "2026-12-24 03:36" (b2-04).
+- **As round B3 says (its point 5): no lines, and the reopened run shows the earlier day.**
+
+## Case 3: the clock and the time zone
+
+Commands that worked, with no root (each exited 0):
+- `adb shell cmd alarm set-timezone <Olson id>` (persist.sys.timezone read back);
+- `adb shell settings put global auto_time 0`;
+- `adb shell cmd alarm set-time <epoch ms>`.
+
+I did not try `setprop` or root.
+
+**Put back at the end:**
+- `cmd alarm set-timezone GMT` and `settings put global auto_time 1`. 5 s later the device clock read 03:58:55 GMT, the same as the host's UTC.
+- At the end, `auto_time` read 1, `auto_time_zone` 1, persist.sys.timezone GMT, and font_scale 1.0.
+
+**(b) West, done first, on the real clock:**
+- A run started at 03:43 GMT, dated 2026-12-26.
+- `cmd alarm set-timezone America/Los_Angeles`: the device read "Fri Dec 25 19:43:40 PST 2026". The run still shows 2026-12-26 03:43, with "This date is after today." (b3b-01).
+- Only its time was changed, from 03:43 to 03:40 (b3b-02).
+- Completed: **the two lines are shown** (b3b-03). **As expected.**
+
+**(a) East:**
+- Time zone back to GMT, then the clock set to 2026-12-26 20:30:00 UTC.
+- A run started at 20:30, dated 2026-12-26 (b3a-01).
+- `cmd alarm set-timezone Asia/Tokyo`: the device read "Sun Dec 27 05:30:22 JST 2026", so the local day changed. The run still shows 2026-12-26 20:30, with no line under it (b3a-02).
+- Only the time was changed, from 20:30 to 20:35 (b3a-03).
+- Completed: **the two lines are shown** (b3a-04). **As expected.**
+
+**(c) Midnight:**
+- Time zone GMT. The application on its home screen (b3c-01). The clock set to 2026-12-26 23:59:20 UTC.
+- I waited with the home screen in front until the device read "Sun Dec 27 00:00:00", then touched "Start Predive Checklist" at 00:00:03.
+- **The run shows 2026-12-27, 00:00** (b3c-02): the day of the device clock at the start. **As expected.**
+- The clock was then put back to automatic. The run showed "2026-12-27" with a line under it (b3c-03), and I cancelled it ("The checklist is cancelled and is not recorded.").
+
+## Case 4: the timed steps
+
+**The second timed step, step 31** ("Perform positive check. Check that cells maintain above 1.00", "Duration: 3 min, minimum."):
+- **Left to run to its end in the background:**
+  - Started at 03:59:57.57 (b4a-01), then Home. `dumpsys alarm` showed two alarms with origWhen 1798257778000 (04:02:58.000).
+  - `dumpsys notification --noredact` at 04:03:10 (logs-b/b4a-notification.txt):
+    - the child id 2000100031, `when=1798257778011` (**+0.011 s**), channel `timer-end` (the default "Sound and vibration", carried over from e231f67), text "Step 31: 3 min reached.";
+    - the summary id 2147483647 (+0.021 s).
+  - **POSTED, ON TIME.**
+  - Back in the run, step 31 reads "Time reached: 3:00." with "Keep going with the timer of step 31" and "Run the timer of step 31 again" (b4b-00).
+- **Stopped with its button, then the checklist ABORTED at once:**
+  - "Run again", then after about 12 s "Stop the timer of step 31" was touched, at 04:03:46.07. The menu and "Abort / Do not dive" were touched in the same `adb shell` call, the dialog open at 04:03:47.26. I typed the reason and confirmed at 04:03:58.
+  - History: "2026-12-26 03:59 / Predive Checklist / Aborted / Do not dive / Critical warning: recorded on this checklist." (b4-00).
+  - The record, step 31: "Held 0:12 of 3 min." and "**Critical warning: The test was stopped before its duration.**" (b4b-01). **As expected.**
+- **Abort from the final confirmation with a timer running** (step 26, 60 s):
+  - Started at 04:07:49. The completion button opened "A timer is running", with "Step 26: Perform negative check on air (should hold .18/.19)", "A test stopped before its duration is recorded as stopped.", "Stop the timer and continue" and "Back to the checklist" (b4c-01).
+  - I chose "Stop the timer and continue" at 04:08:06.79. On the final confirmation I touched "Aborted / Do not dive" (b4c-02). The dialog "Abort this checklist?" opened; I typed the invented reason and confirmed.
+  - The record, step 26: "Held 0:17 of 60 s." and "**Critical warning: The test was stopped before its duration.**" (b4c-03).
+  - **NOT as the brief expects (no warning), but as the round E report, point 4, expects.** See "Results to read first".
+
+## Case 5: the delay list at the moment the settings open; three screens at 200%
+
+- **The delay list, as early as I could:** one `adb shell` call did the touch on Settings, a screencap, eight fast flings, the touch on the delay and another screencap.
+  - The first screencap, right after the touch, catches the transition: home screen and settings blended (b5-01).
+  - The list was open about 1 to 2 s after the touch. It already held "Default (6 h)" highlighted, 1 h ... 16 h and on (b5-02); the dump lists the same.
+  - **The early state (only the default and off) was not seen**; the settings had loaded before the list could be opened.
+- **200% (font_scale 2.0):**
+  - **The completed screen with the two lines** (b5-03): "Checklist completed", "Always perform a bubble check.", "Always know your PO2!", "Done"; all in view.
+  - **The record of an aborted checklist** (b5-04-top: its head; b5-04-step26): "26. Perform negative check on air (should hold .18/.19)", "Held 0:17 of 60 s." and the critical warning, all whole.
+  - **The run screen with a refused text** (b5-05): the date "2026-12-2" with "Write the date as YYYY-MM-DD." on two lines; the time, location and depth below it. Nothing is cut.
+  - The run of b5-05 was then cancelled, and font_scale was set back to 1.0.
+
+## logcat
+
+- The whole logcat is in logs-b/logcat-all.txt (61071 lines); the lines of the application's processes are in logs-b/logcat-app.txt.
+- No FATAL EXCEPTION, no "E flutter", no ANR, no unhandled exception.
+- The application's E lines are those of the system at each start (ashmem, HWUI, jdwp, vulkan.vbox86.so), plus two "ImeBackDispatcher" lines.
+- **No error or crash of the application.**
+
+## The pictures
+
+**Folder:** /home/arnaud/.claude/jobs/1e84495a/tmp/dt-package-21/pictures-b/, 45 PNG files. English, 100% unless marked 200.
+
+| File | What it shows |
+|---|---|
+| b1-00-e231f67-disclaimer | e231f67: one-sentence disclaimer |
+| b1-01-e231f67-cells | e231f67: the 3 cells |
+| b1-02-e231f67-run | e231f67: run, cells, 3 answered |
+| b1-03-e231f67-unit | e231f67: unit screen, checklist in progress |
+| b1-10-new-disclaimer-after-upgrade | 2f31212 after install -r: four-sentence disclaimer |
+| b1-11-new-run-kept | run kept, 3 of 34, cell 2 10.8 |
+| b1-12-new-run-top | run header kept: 2026-12-26 03:05, location |
+| b1-13-new-steps-kept | steps 1 to 3 Passed |
+| b1-14-new-home | home: checklist in progress, unit, cells |
+| b1-15-new-settings-delay-default | "Delay / Default (6 h)" |
+| b2a-01-field-reads-2026-12-01 | the field on the way: 2026-12-01 |
+| b2a-02-field-left-2026-12-26 | ended on 2026-12-26, field left |
+| b2a-03-completed | two lines and Done |
+| b2b-01-earlier-typed-left | 2026-12-25 typed and left |
+| b2b-02-completed | Done only |
+| b2c-01-calendar-after-typed-24 | calendar opened on Dec 24 after typing |
+| b2c-02-today-picked | 2026-12-26 picked |
+| b2c-03-completed | two lines and Done |
+| b2d-01-refused-left | "2026-12-2" refused, "Write the date as YYYY-MM-DD." |
+| b2d-02-reopened | reopened: 2026-12-24 |
+| b2d-03-completed | Done only |
+| b2-04-history | history of the runs of case 2 at their dates |
+| b3a-01-started-2030-utc | run started at 20:30 UTC |
+| b3a-02-after-east-move | after the move to Asia/Tokyo: 2026-12-26 20:30 kept |
+| b3a-03-time-only-changed | time 20:35 |
+| b3a-04-completed | two lines and Done |
+| b3b-01-after-west-move | after America/Los_Angeles: "This date is after today." |
+| b3b-02-time-only-changed | time 03:40 |
+| b3b-03-completed | two lines and Done |
+| b3c-01-home-before-midnight | home screen at 23:59:20 |
+| b3c-02-started-after-midnight | run started at 00:00:03: 2026-12-27 00:00 |
+| b3c-03-after-clock-restored | the same run after the clock was put back |
+| b4-00-history | history with the aborted run of step 31 |
+| b4a-01-step31-running | step 31 timer running |
+| b4b-00-step31-reached | "Time reached: 3:00." |
+| b4b-01-record-step31 | record: "Held 0:12 of 3 min." and the critical warning |
+| b4c-01-dialog-timer-running | "A timer is running" dialog |
+| b4c-02-final-confirmation | final confirmation, end, "Aborted / Do not dive" |
+| b4c-03-record-step26 | record: "Held 0:17 of 60 s." and the critical warning |
+| b5-01-settings-right-after-tap | the frame right after the touch on Settings (transition) |
+| b5-02-delay-list-early | the list about 1 to 2 s after the touch: full list |
+| b5-03-completed-lines-200 | 200%: two lines and Done |
+| b5-04-record-aborted-200-top | 200%: head of the aborted record |
+| b5-04-record-aborted-200-step26 | 200%: step 26 held and the warning |
+| b5-05-run-refused-date-200 | 200%: refused date with its line |
+
+## What I could not do, and why
+
+- **The list of the delay before the settings load:** not caught. The settings loaded before the list could be opened (b5-01, b5-02).
+- **The abort from the final confirmation "while a timer runs":** it cannot be done literally. The final confirmation is reached only after "Stop the timer and continue" (b4c-01).
+- **What only a phone can show:** sound and vibration felt; Gboard and real keyboard behaviour.
+
+## The runs left on the device
+
+Eight runs were recorded:
+- six completed: 03:05 (2a), 2026-12-25 03:16 (2b), 03:28 (2c), 2026-12-24 03:36 (2d), 03:40 (3b) and 20:35 (3a);
+- two aborted: 03:59 and 04:07.
+
+Two runs were cancelled: the midnight run and the 200% run. The device was then stopped.
+
+## The instance
+
+- `gmsaas instances stop ea65e8c6-db49-4361-b75c-071bd8938dce`: exit 0, at 04:11:34 UTC.
+- `gmsaas instances list` after the stop:
+```
+UUID    NAME    ADB SERIAL    STATE
+------  ------  ------------  -------
+```
+- trip-dt-package-21b is no longer listed. "demo-android-16" was never listed and was not touched.
+
+## Files
+
+- **Scratch:** /home/arnaud/.claude/jobs/1e84495a/tmp/dt-package-21/:
+  - report-b.md and pictures-b/;
+  - logs-b/: start, installs, the drive logs, the b4a notification dump, logcat-all.txt, logcat-app.txt, stop, list-after.
+- The first report and its pictures were kept. The UI dumps were deleted.
+- `git status --short` of the repository was empty at the end.
+
+## Questions for Arnaud
+
+none
